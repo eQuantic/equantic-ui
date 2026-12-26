@@ -1,4 +1,4 @@
-import { $VariantValue, Box, BoxStyle, BuildContext, ChipTheme, ContentStyle, CornerRadii, EdgeInsets, Icon, IconGlyph, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
+import { $VariantValue, Box, BoxStyle, BuildContext, ChipTheme, ContentStyle, CornerRadii, EdgeInsets, Icon, IconGlyph, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { SdkStrings } from "./SdkStrings";
 
@@ -15,13 +15,6 @@ export class Chip extends StatelessComponent {
 
     constructor(child?: any, kind: any = 'filter', selected: any = false, onPressed: any = null, onRemove: any = null, avatar: any = null, style: any = null, props?: any) {
         super();
-        if (child !== undefined) this.child = child;
-        if (kind !== undefined) this.kind = kind;
-        if (selected !== undefined) this.selected = selected;
-        if (onPressed !== undefined) this.onPressed = onPressed;
-        if (onRemove !== undefined) this.onRemove = onRemove;
-        if (avatar !== undefined) this.avatar = avatar;
-        if (style !== undefined) this.style = style;
         if (this.kind === undefined) this.kind = 'filter';
         if (this.selected === undefined) this.selected = false;
         if (this.variant === undefined) this.variant = 'secondary';
@@ -44,7 +37,7 @@ export class Chip extends StatelessComponent {
         let fill = (() => { const $s = this.kind; if (($s === 'filter') && (this.selected)) return primary.subtle; if ($s === 'filter') return null; if ($s === 'tag') return tint.subtle; return quietFill; })();
         let textColor = (() => { const $s = this.kind; if (($s === 'filter') && (this.selected)) return primary.onSubtle; if ($s === 'tag') return tint.onSubtle; return theme.textPrimary; })();
         let iconSize = slot?.iconSize ?? 16;
-        let look = new ContentStyle({ role: 'caption', type: new TypeStyle(slot?.labelSize ?? 13, slot?.labelLineHeight ?? 16, slot?.labelWeight ?? 'semiBold', slot?.labelTracking ?? 0, Math.fround(1.3)), maxLines: 1, iconSize: iconSize });
+        let look = new ContentStyle({ role: 'caption', type: new TypeStyle(slot?.labelSize ?? 13, slot?.labelLineHeight ?? 16, slot?.labelWeight ?? 'semiBold', slot?.labelTracking ?? 0, TypeScaling.linear(1, Math.fround(1.3))), maxLines: 1, iconSize: iconSize });
         let content = new Row(slot?.gap ?? 6, 'start', 'center', false, null, null, { main: 'center', height: SizeValue.fill });
         if (this.kind === 'filter' && this.selected) {
             content.add(new Icon(IconGlyph.fromIcons('check'), iconSize, textColor));

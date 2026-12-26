@@ -109,7 +109,7 @@ public class ImageRealizerTests
     [Fact]
     public void TheFramedPicture_CarriesTheClassesTheTwinProduces()
     {
-        var frame = WebRealizer.Lower(Framed(), PhotonTheme.Instance, 1f, new StyleSink()).Render();
+        var frame = WebRealizer.Lower(Framed(), PhotonTheme.Instance, TypeScale.None, new StyleSink()).Render();
 
         frame.Attributes.GetValueOrDefault("class").Should().Be("eq-12dgucd eq-1fusabo eq-elib30 eq-lc8w9s eq-mbtjfn");
         frame.Children[0].Attributes.GetValueOrDefault("class").Should().Be("eq-12dgucd eq-18isjz0 eq-19qisgk eq-1cnz5gh eq-1fusabo eq-racph6");

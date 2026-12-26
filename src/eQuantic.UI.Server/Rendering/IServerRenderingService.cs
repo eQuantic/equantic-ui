@@ -25,7 +25,7 @@ namespace eQuantic.UI.Server.Rendering;
 ///
 /// This bypasses the TypeScript compilation entirely for the initial render.
 /// </remarks>
-public interface IServerRenderingService
+internal interface IServerRenderingService
 {
     /// <summary>
     /// Renders a page component to HTML string for SSR.
@@ -71,7 +71,7 @@ public interface IServerRenderingService
 /// <summary>
 /// Result of server-side rendering operation.
 /// </summary>
-public sealed class ServerRenderResult
+internal sealed class ServerRenderResult
 {
     private ServerRenderResult(bool success, string? html, MetadataCollection? metadata, string? error, string? serializedState, AssetCollection? assets = null)
     {
@@ -105,7 +105,7 @@ public sealed class ServerRenderResult
 
     /// <summary>
     /// Whether the render was attempted and broke, as opposed to not attempted: a page that opted
-    /// out of server rendering (<c>DisableSsr</c>) is not a failure, and must not be answered with
+    /// out of server rendering (<c>ServerRendering = false</c>) is not a failure, and must not be answered with
     /// the app's error page.
     /// </summary>
     public bool Failed { get; private init; }

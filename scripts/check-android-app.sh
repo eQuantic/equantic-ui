@@ -9,12 +9,14 @@
 #
 # So the native template's app is moved to net10.0-android and given an SVG and an icon drawn from it, which has the
 # catalog written before .NET for Android's cleaning, and it builds:
-#   from clean, again with nothing changed, and after a property changed;
+#   from clean, again with nothing changed, and after the project and a property changed;
 #   then with a Java class of its own to bind, twice, with the compiler's generated files written to disk too, since those
 #   go to the same folder by default;
 #   then with what an SDK before this one left in that folder, which an app that takes a newer SDK still has;
 #   then with the Java class gone, and its binding gone with it;
 #   then cleaned, which leaves nothing the SDK wrote.
+# The app states no id, as the template writes it, so the first build gives it the default and says so, and the third is of
+# the project with one stated (#2798).
 # The app is the template's with tabs, whose profile composes a component of its own by its factory (#2744), so the file that
 # declares the factory is one of those written.
 # After each build the files are looked for on disk, where the visual editor reads them, not only in the exit code.
@@ -98,13 +100,39 @@ build() {
   echo "built $what"
 }
 
+# identified <name of the build> <id>: the id the package of that build has, which a store knows the app by.
+identified() {
+  local id; id="$(sed -n 's/.* package="\([^"]*\)".*/\1/p' "$obj/android/AndroidManifest.xml" | head -1)"
+  [ "$id" = "$2" ] || said "the Android package is '$id', where $2 was expected" "$1"
+  [ -n "$(find bin -name "$2*.apk" -print | head -1)" ] || said "no Android package named $2" "$1"
+  echo "it is $2"
+}
+
 build first "from clean"
+identified first com.equantic.gate
+# A Debug build says nothing of an id nobody chose. One that may reach a store does.
+if grep -q EQ4015 "$work/first.log"; then said "a Debug build warned of the default id" first; fi
+dotnet msbuild -t:_EqSayDefaultBundleId -p:Configuration=Release > "$work/release.log" 2>&1 || said "the app was not read in Release" release
+grep -q "warning EQ4015.*'com.equantic.gate'" "$work/release.log" || said "a Release build under the default id did not say so" release
 touch "$work/after-first"
 build second "again, with nothing changed"
 for file in $(find "$obj" \( -name '*.Designer.cs' -o -name 'Vectors.g.cs' \) -newer "$work/after-first"); do
   said "a build with nothing changed wrote $file again" second
 done
-build changed "after a property changed" -p:ApplicationVersion=7
+# Stated in the project, where an app states it: .NET for Android writes the manifest again when the project's file changed,
+# and not for a property of the command line alone.
+sed 's|</TargetFramework>|</TargetFramework><EqBundleId>com.acme.gate</EqBundleId>|' Gate.csproj > stated && mv stated Gate.csproj
+grep -q com.acme.gate Gate.csproj || said "the template's project did not take an id" second
+build changed "after the project stated its id" -p:ApplicationVersion=7
+identified changed com.acme.gate
+
+# A package the app's own manifest names is the app's, whatever the project states.
+cat > AndroidManifest.xml <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.acme.own"><application /></manifest>
+XML
+build own "with a manifest of its own that names the package"
+identified own com.acme.own
+rm AndroidManifest.xml
 
 cat > Greeter.java <<'JAVA'
 package tech.equantic.bound;

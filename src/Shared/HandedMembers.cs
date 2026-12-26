@@ -4,9 +4,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace eQuantic.UI;
 
 /// <summary>
-/// Which members of a component its PARENT hands it, by the twin's names: what says whose the server's
+/// Which members of a component its PARENT hands it: what says whose the server's
 /// data is once the browser's tree changes (#2677, <c>shared/lowering/server-data.ts</c>).
-/// eqc writes them on the twin, and the source generator in the hydration manifest
+/// eqc writes them on the twin, by the slots it keeps them in, and the source generator in the hydration manifest
 /// (<c>HandedMemberAttribute</c>), where a component test reads them (#2726). Both link this one rule.
 /// <para>
 /// A captured primary-constructor parameter, a property or a field other code can set, and a member
@@ -31,15 +31,15 @@ internal static class HandedMembers
 {
     /// <summary>The members, the component's own type first and each app-declared base after it.</summary>
     /// <param name="component">The component the server carries values to.</param>
-    /// <param name="carried">The names of what the twin holds, by which a primary constructor's parameter that a member
-    /// reads is told from one that only construction reads. A hand of the host is held and never crosses.</param>
+    /// <param name="isHeld">Whether the twin holds a primary constructor's parameter: one a member reads, told from one that
+    /// only construction reads. A hand of the host is held and never crosses.</param>
     /// <param name="source">The source that can be read of it and of its bases.</param>
-    public static IReadOnlyList<HandedMember> Of(INamedTypeSymbol component, ICollection<string> carried, ComponentSource source)
+    public static IReadOnlyList<HandedMember> Of(INamedTypeSymbol component, Func<IParameterSymbol, bool> isHeld, ComponentSource source)
     {
         var chain = new ComponentChain(component, source);
         var construction = new ConstructionReads(chain, source);
-        var server = new ServerWrites(chain, source);
-        var handed = new List<(string Name, ISymbol Member)>();
+        var server = new ServerWrites(chain);
+        var handed = new List<HandedMember>();
         foreach (var declared in chain.Types)
         {
             foreach (var member in declared.GetMembers())
@@ -47,28 +47,26 @@ internal static class HandedMembers
                 if (member.IsStatic) continue;
                 switch (member)
                 {
-                    case IPropertySymbol { IsIndexer: false } property when chain.StoreOf(property) is { } store
+                    case IPropertySymbol { IsIndexer: false } property when ComponentChain.KeepsAStore(property)
                                                                       && property.Type.TypeKind != TypeKind.Delegate:
-                        if (IsHanded(property, property.Type, IsSetFromOutside(property))) Add(store, property);
+                        if (IsHanded(property, property.Type, IsSetFromOutside(property))) Add(property);
                         break;
                     case IFieldSymbol { IsImplicitlyDeclared: false, IsConst: false } field
                         when field.Type.TypeKind != TypeKind.Delegate:
                         if (IsHanded(field, field.Type, !field.IsReadOnly && IsReachable(field.DeclaredAccessibility)))
-                            Add(TwinName.Of(field.Name), field);
+                            Add(field);
                         break;
                 }
             }
 
             // A parameter no member reads is no member of the twin, and the manifest names the ones that are.
             foreach (var parameter in PrimaryParameters(declared, chain))
-                if (carried.Contains(TwinName.Of(parameter.Name))) Add(TwinName.Of(parameter.Name), parameter);
+                if (isHeld(parameter)) Add(parameter);
         }
 
-        return handed.GroupBy(member => member.Name, StringComparer.Ordinal)
-            .Select(same => new HandedMember(same.Key, same.Any(member => server.MayWrite(member.Member)), same.Select(member => member.Member).ToList()))
-            .ToList();
+        return handed;
 
-        void Add(string name, ISymbol member) => handed.Add((name, member));
+        void Add(ISymbol member) => handed.Add(new HandedMember(member, server.MayWrite(member)));
 
         bool IsHanded(ISymbol member, ITypeSymbol type, bool settable) =>
             !(construction.StartsAnew(member) && server.Writes(member))

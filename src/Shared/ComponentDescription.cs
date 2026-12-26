@@ -116,19 +116,18 @@ internal sealed class ComponentDescription
     private static List<ISymbol> Handed(INamedTypeSymbol component, IReadOnlyCollection<ISymbol> unread, ComponentSource source, CancellationToken token)
     {
         var kept = new HashSet<ISymbol>(unread.Select(member => member.OriginalDefinition), SymbolEqualityComparer.Default);
-        var captured = new HashSet<string>(StringComparer.Ordinal);
+        var captured = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         for (var type = component; type is not null && source.Holds(type); type = type.BaseType)
             foreach (var parameter in CapturedParameters(type, source, token))
-                if (!StaysBehind(parameter.Type) && !kept.Contains(parameter.OriginalDefinition)) captured.Add(TwinName.Of(parameter.Name));
+                if (!StaysBehind(parameter.Type) && !kept.Contains(parameter.OriginalDefinition)) captured.Add(parameter.OriginalDefinition);
 
-        return HandedMembers.Of(component, captured, source).SelectMany(handed => handed.Members).ToList();
+        return HandedMembers.Of(component, captured.Contains, source).Select(handed => handed.Member).ToList();
     }
 
     private static string KindOf(ISymbol storage, ComponentSource source) => storage switch
     {
         IParameterSymbol => "CapturedParameter",
-        IPropertySymbol property when ComponentChain.KeepsAStore(property)
-            && ComponentChain.IsReadThroughField(source.DeclarationsOf(property)) => "BackingField",
+        IPropertySymbol property when ComponentChain.KeepsItsOwnStore(property, source.DeclarationsOf(property)) => "BackingField",
         IPropertySymbol => "Property",
         _ => "Field",
     };

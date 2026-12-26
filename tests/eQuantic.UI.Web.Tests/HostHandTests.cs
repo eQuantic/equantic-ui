@@ -549,11 +549,8 @@ public class HostHandTests
         ]),
         ("the server's own: its options, and what it answers a request with",
         [
-            "eQuantic.UI.Gtm.GtmOptions", "eQuantic.UI.Images.ImageOptimizationOptions", "eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult",
-            "eQuantic.UI.Server.FrameHostOptions", "eQuantic.UI.Server.HtmlTag", "eQuantic.UI.Server.Metadata.LinkTag",
-            "eQuantic.UI.Server.Metadata.MetaTag", "eQuantic.UI.Server.Metadata.NameMetaTag", "eQuantic.UI.Server.Metadata.PropertyMetaTag",
-            "eQuantic.UI.Server.Rendering.ServerRenderResult", "eQuantic.UI.Server.SsrCultureController", "eQuantic.UI.Server.SsrThemeController",
-            "eQuantic.UI.Server.SsrUiDispatcher", "eQuantic.UI.Server.TemplateContext", "eQuantic.UI.Web.RenderContext",
+            "eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult", "eQuantic.UI.Server.FrameHostOptions",
+            "eQuantic.UI.Server.HtmlTag", "eQuantic.UI.Web.RenderContext",
         ]),
     ];
 

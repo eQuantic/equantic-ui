@@ -22,17 +22,4 @@ internal sealed class CarriedMember
 
     /// <summary>The type that declares it, by the name the runtime gives it.</summary>
     public string DeclaringType => Member.ContainingType.MetadataFullName();
-
-    /// <summary>The name the twin keeps it under: the member's, or the slot of a property that keeps its store through
-    /// <c>field</c>.</summary>
-    public string Key => Kind == "BackingField" ? TwinName.BackingSlot(Name) : TwinName.Of(Name);
-
-    /// <summary>What it holds, as C# types it.</summary>
-    public ITypeSymbol? Type => Member switch
-    {
-        IFieldSymbol stored => stored.Type,
-        IPropertySymbol property => property.Type,
-        IParameterSymbol parameter => parameter.Type,
-        _ => null,
-    };
 }

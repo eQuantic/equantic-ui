@@ -17,11 +17,6 @@ export class SegmentedControl extends StatelessComponent {
 
     constructor(segments?: any, selectedIndex?: any, onChanged: any = null, style: any = null, segmentBuilder: any = null, props?: any) {
         super();
-        if (segments !== undefined) this.segments = segments;
-        if (selectedIndex !== undefined) this.selectedIndex = selectedIndex;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (style !== undefined) this.style = style;
-        if (segmentBuilder !== undefined) this.segmentBuilder = segmentBuilder;
         if (this.selectedIndex === undefined) this.selectedIndex = 0;
         if (this.size === undefined) this.size = 'medium';
         if (this.disabled === undefined) this.disabled = false;

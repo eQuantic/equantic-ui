@@ -21,7 +21,7 @@ box states, as it refuses one a `Text` names, since no mail client clamps lines.
 
 #### Scenario: A text that names its own role
 
-- **WHEN** the same box, with `Type = TypeStyle.OfSize(15, FontWeight.SemiBold)`, holds `Text("Note", TypeRole.Caption)`
+- **WHEN** the same box, with `Type = TypeStyle.OfSize(15, FontWeight.SemiBold, 0, TypeScaling.Platform)`, holds `Text("Note", TypeRole.Caption)`
 - **THEN** the text is drawn in the `Caption` role's own style, not the box's
 
 #### Scenario: Nothing stated

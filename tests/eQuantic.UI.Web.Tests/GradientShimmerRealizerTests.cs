@@ -340,7 +340,7 @@ public class GradientShimmerRealizerTests
         {
             Patterns = [new DrawingPattern(Square, 40) { HorizontalRepeat = TileRepeat.Once }],
             Hover = new StyleDiff { Gradient = gradient },
-        }), Theme, 1f, sink);
+        }), Theme, TypeScale.None, sink);
         var css = sink.Css;
         css.Should().Contain(":hover{background-repeat:repeat, no-repeat repeat}",
             "under the hover the gradient is the first layer, so the base's entry moves to the second");

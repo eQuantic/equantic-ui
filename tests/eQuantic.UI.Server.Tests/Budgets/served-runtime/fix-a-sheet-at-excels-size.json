@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 30,
+  "bought": "#2268, #2269: no byte of the core's text changes. The spreadsheet's engine refuses an insert that would push a cell off the sheet and copies what a selection holds, and the names of the chunks the core imports moved with it"
+}

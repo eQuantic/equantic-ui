@@ -27,12 +27,12 @@ internal sealed class HydrationManifest
     private const string HandedMember = "eQuantic.UI.Primitives.HandedMemberAttribute";
 
     /// <summary>
-    /// Each value the component carries: the twin's name for it, its C# type, and the
-    /// projection it crosses as when it is a server value (null when it crosses whole).
+    /// Each value the component carries: the twin's name for it, the C# member that holds it with its
+    /// type, and the projection it crosses as when it is a server value (null when it crosses whole).
     /// </summary>
-    public IReadOnlyList<(string Key, ITypeSymbol? Type, string? Projection)> Carried { get; private init; } = [];
+    public IReadOnlyList<CarriedValue> Carried { get; private init; } = [];
 
-    /// <summary>The twin's names for what the component's parent hands it, one that never
+    /// <summary>The slots the twin holds the captured parameters in that the component's parent hands it, one that never
     /// crosses included: a controller, by its instance, still says who a row is.</summary>
     public IReadOnlyCollection<string> Handed { get; private init; } = [];
 
@@ -51,7 +51,9 @@ internal sealed class HydrationManifest
     {
         var written = Written(component, compilation).ToList();
         var handed = Entries(HandedMember, component, compilation)
-            .Select(attribute => attribute.ConstructorArguments is [_, _, { Value: string member }] ? member.ToCamelCase() : null)
+            .Select(attribute => attribute.ConstructorArguments is [_, { Value: string declaring }, { Value: string member }]
+                ? ParameterOf(OnChain(component, compilation.GetTypeByMetadataName(declaring)), member)?.HeldSlot()
+                : null)
             .OfType<string>().ToHashSet(StringComparer.Ordinal);
 
         var isMarked = ManifestMark.Marks(compilation.Assembly);
@@ -69,14 +71,14 @@ internal sealed class HydrationManifest
             .ToList();
         // All of them: the generator names what a component is handed only beside something of it that crosses, which may be
         // the library's alone.
-        handed.UnionWith(description.Handed(isPage).Select(member => member.Name.ToCamelCase()));
+        handed.UnionWith(description.Handed(isPage).OfType<IParameterSymbol>().Select(parameter => parameter.HeldSlot()));
         return new HydrationManifest
         {
             Carried =
             [
                 .. written.Where(entry => !described.Any(member => member.DeclaringType == entry.Declaring && member.Name == entry.Member))
                     .Select(entry => entry.Carried),
-                .. described.Select(member => (member.Key, member.Type, member.Projection)),
+                .. described.Select(member => new CarriedValue(member.Member.TwinSlot(), member.Member, member.Member.TypeHeld(), member.Projection)),
             ],
             Handed = handed,
             // One that stands on another project is listed with nothing too, so the server knows it was read.
@@ -119,7 +121,7 @@ internal sealed class HydrationManifest
     }
 
     /// <summary>What the generator wrote of the component.</summary>
-    private static IEnumerable<(string Declaring, string Member, (string Key, ITypeSymbol? Type, string? Projection) Carried)> Written(
+    private static IEnumerable<(string Declaring, string Member, CarriedValue Carried)> Written(
         INamedTypeSymbol component, Compilation compilation)
     {
         foreach (var attribute in Entries(Hydrated, component, compilation))
@@ -132,10 +134,10 @@ internal sealed class HydrationManifest
                 .Where(argument => argument.Key == "Projection")
                 .Select(argument => argument.Value.Value as string)
                 .FirstOrDefault();
-            // HydratedMemberKind.BackingField crosses into the slot the twin keeps the property's store in.
-            var key = kind == 3 ? TwinName.BackingSlot(member) : member.ToCamelCase();
-            yield return (declaringName, member,
-                (key, TypeOf(OnChain(component, compilation.GetTypeByMetadataName(declaringName)), member, kind), projection));
+            // Under the slot the twin keeps it in: a property's own store is beside its name, an override's its own, and a
+            // captured parameter's where the instance holds it.
+            var held = MemberOf(OnChain(component, compilation.GetTypeByMetadataName(declaringName)), member, kind);
+            yield return (declaringName, member, new CarriedValue(held?.TwinSlot() ?? member.ToCamelCase(), held, held.TypeHeld(), projection));
         }
     }
 
@@ -160,17 +162,26 @@ internal sealed class HydrationManifest
         return definition;
     }
 
-    /// <summary>The C# type of the member an entry names, by the kind it was declared with.</summary>
-    private static ITypeSymbol? TypeOf(INamedTypeSymbol? declaring, string member, int kind) => kind switch
+    private static IPropertySymbol? PropertyOf(INamedTypeSymbol? declaring, string member) =>
+        declaring?.GetMembers(member).OfType<IPropertySymbol>().FirstOrDefault();
+
+    /// <summary>The member an entry names, by the kind it was declared with.</summary>
+    private static ISymbol? MemberOf(INamedTypeSymbol? declaring, string member, int kind) => kind switch
     {
         // HydratedMemberKind.Field
-        0 => declaring?.GetMembers(member).OfType<IFieldSymbol>().FirstOrDefault()?.Type,
+        0 => declaring?.GetMembers(member).OfType<IFieldSymbol>().FirstOrDefault(),
         // HydratedMemberKind.Property, and HydratedMemberKind.BackingField, whose store is of the property's type
-        1 or 3 => declaring?.GetMembers(member).OfType<IPropertySymbol>().FirstOrDefault()?.Type,
+        1 or 3 => PropertyOf(declaring, member),
         // HydratedMemberKind.CapturedParameter: a parameter of the primary constructor.
-        2 => declaring?.InstanceConstructors
-            .SelectMany(constructor => constructor.Parameters)
-            .FirstOrDefault(parameter => parameter.Name == member)?.Type,
+        2 => ParameterOf(declaring, member),
         _ => null,
     };
+
+    /// <summary>The parameter an entry names, the primary constructor's where one of another constructor shares its name.</summary>
+    private static IParameterSymbol? ParameterOf(INamedTypeSymbol? declaring, string member) =>
+        declaring?.InstanceConstructors
+            .SelectMany(constructor => constructor.Parameters)
+            .Where(parameter => parameter.Name == member)
+            .OrderByDescending(parameter => parameter.IsPrimaryConstructorParameter())
+            .FirstOrDefault();
 }

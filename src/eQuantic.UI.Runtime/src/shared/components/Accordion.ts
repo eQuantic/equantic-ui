@@ -21,8 +21,6 @@ export class Accordion extends StatefulComponent {
 
     constructor(items?: any, openIndex: any = -1, style: any = null, props?: any) {
         super();
-        if (items !== undefined) this.items = items;
-        if (style !== undefined) this.style = style;
         this.items = items;
         this._openSingle = openIndex;
         this.style = style;

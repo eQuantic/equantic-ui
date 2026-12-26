@@ -186,7 +186,7 @@ public class APackagesTypeTests
 
         built.Failed.Should().BeTrue();
         built.ErrorsIn("App").Should().ContainSingle()
-            .Which.Should().Contain($"error EQ2004: '{name}' derives from {named}").And.Contain("'Vendor'");
+            .Which.Should().Contain($"error EQ2004: {named} has no JavaScript translation").And.Contain("'Vendor'").And.Contain($"`{name}` would extend");
     }
 
     /// <summary>Each way the code that crosses reaches the class: its construction, one of a class over it, its static, and a
@@ -203,15 +203,15 @@ public class APackagesTypeTests
 
         built.Failed.Should().BeTrue();
         built.ErrorsIn("App").Should().ContainSingle()
-            .Which.Should().Contain("Home.cs(8,").And.Contain("error EQ2004: 'Dial' derives from 'Vendor.Gauge'");
+            .Which.Should().Contain("Home.cs(8,").And.Contain("error EQ2004: 'Vendor.Gauge'").And.Contain("`Dial` would extend");
     }
 
     /// <summary>A record is refused where it is declared, since its class rebuilds every value of it that crosses, and so is a
     /// component, which is there to be drawn: the code that makes one is not refused beside it.</summary>
     [Theory]
-    [InlineData("private Price _price = new(\"x\");", "_price.Shown", "public record Price(string Shown) : Money(1m, \"EUR\");", "'Price' derives from 'Vendor.Money'")]
-    [InlineData("private readonly Lamp _lamp = new();", "_lamp.Key ?? \"\"", "public class Lamp : Lit;", "'Lamp' derives from 'Vendor.Lit'")]
-    public void ARecordOrAComponentOverAPackages_IsRefusedOnce_WhereItIsDeclared(string field, string shown, string declaration, string refused)
+    [InlineData("private Price _price = new(\"x\");", "_price.Shown", "public record Price(string Shown) : Money(1m, \"EUR\");", "'Vendor.Money'", "`Price` would extend")]
+    [InlineData("private readonly Lamp _lamp = new();", "_lamp.Key ?? \"\"", "public class Lamp : Lit;", "'Vendor.Lit'", "`Lamp` would extend")]
+    public void ARecordOrAComponentOverAPackages_IsRefusedOnce_WhereItIsDeclared(string field, string shown, string declaration, string named, string refused)
     {
         using var solution = new Solution()
             .Package("Vendor", ("Vendor.cs", Vendor + "\n\npublic class Lit : eQuantic.UI.Primitives.StatelessComponent\n{\n"
@@ -221,7 +221,7 @@ public class APackagesTypeTests
         var built = solution.Build();
 
         built.Failed.Should().BeTrue();
-        built.ErrorsIn("App").Should().ContainSingle().Which.Should().Contain("Declared.cs(5,").And.Contain($"error EQ2004: {refused}");
+        built.ErrorsIn("App").Should().ContainSingle().Which.Should().Contain("Declared.cs(5,").And.Contain($"error EQ2004: {named}").And.Contain(refused);
     }
 
     /// <summary>A service the browser builds for a page is a construction of its class too, though no code of the page's
@@ -257,7 +257,7 @@ public class APackagesTypeTests
 
         built.Failed.Should().BeTrue();
         built.ErrorsIn("App").Should().ContainSingle()
-            .Which.Should().Contain("DialPage.cs(").And.Contain("error EQ2004: 'Dial' derives from 'Vendor.Gauge'");
+            .Which.Should().Contain("DialPage.cs(").And.Contain("error EQ2004: 'Vendor.Gauge'").And.Contain("`Dial` would extend");
     }
 
     /// <summary>A class of the server's over a package's, as a database context is, which the page keeps for its server
@@ -335,7 +335,7 @@ public class APackagesTypeTests
 
         built.Failed.Should().BeTrue();
         built.ErrorsIn("App").Should().ContainSingle()
-            .Which.Should().Contain("error EQ2004: 'Store' derives from 'Vendor.Gauge'");
+            .Which.Should().Contain("error EQ2004: 'Vendor.Gauge'").And.Contain("`Store` would extend");
     }
 
     /// <summary>An exception of the app's over a package's stands on the runtime's own exception, which carries the .NET types

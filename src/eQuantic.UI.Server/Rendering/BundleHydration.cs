@@ -16,10 +16,10 @@ internal sealed class BundleHydration
     /// <summary>The file's path in the web root, where eqc writes it beside the bundle.</summary>
     public const string Path = "_equantic/hydration.json";
 
-    private static readonly BundleFile<BundleHydration> File = new(Path, root => new BundleHydration(root));
-
     /// <summary>What an app with no such file has.</summary>
     public static readonly BundleHydration None = new();
+
+    private static readonly BundleFile<BundleHydration> Written = new(Path, None, root => new BundleHydration(root));
 
     private readonly Dictionary<string, IReadOnlyList<HydratedMemberAttribute>> _components = new(StringComparer.Ordinal);
 
@@ -43,7 +43,11 @@ internal sealed class BundleHydration
 
     /// <summary>What <paramref name="files"/> holds, or one that lists nothing. Read as a save writes it, it is what it was
     /// before the save.</summary>
-    public static BundleHydration Of(IFileProvider? files) => File.In(files) ?? File.LastIn(files) ?? None;
+    public static BundleHydration Of(IFileProvider? files)
+    {
+        var now = Written.In(files);
+        return ReferenceEquals(now, None) ? Written.LastIn(files) : now;
+    }
 
     /// <summary>The members it lists for <paramref name="component"/>, or null where it does not list it.</summary>
     public IReadOnlyList<HydratedMemberAttribute>? MembersOf(Type component) =>

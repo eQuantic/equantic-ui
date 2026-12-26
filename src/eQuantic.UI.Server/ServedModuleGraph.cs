@@ -25,9 +25,7 @@ internal sealed class ServedModuleGraph
 
     private static readonly ServedModuleGraph None = new(null, new Dictionary<string, (IReadOnlyList<string>, IReadOnlyList<string>)>());
 
-    /// <summary>The graph each web root holds. Read halfway, as eqc writes it, it is none: that document preloads the core,
-    /// and the next reads it whole.</summary>
-    private static readonly BundleFile<ServedModuleGraph> File = new(Path, Parse);
+    private static readonly BundleFile<ServedModuleGraph> Written = new(Path, None, Parse);
 
     private readonly string? _set;
     private readonly IReadOnlyDictionary<string, (IReadOnlyList<string> App, IReadOnlyList<string> Runtime)> _modules;
@@ -39,7 +37,7 @@ internal sealed class ServedModuleGraph
     }
 
     /// <summary>The graph <paramref name="files"/> holds, or one that holds nothing where there is none.</summary>
-    public static ServedModuleGraph Of(IFileProvider? files) => File.In(files) ?? None;
+    public static ServedModuleGraph Of(IFileProvider? files) => Written.In(files);
 
     /// <summary>
     /// The URLs a document preloads, in the order the browser meets them and each once: the core's closure, the layout's

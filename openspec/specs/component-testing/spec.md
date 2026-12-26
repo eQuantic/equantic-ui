@@ -334,8 +334,8 @@ else.
 
 #### Scenario: An icon size the browser refuses
 
-- **WHEN** a page sets an icon's size to 22 once it is mounted, which happens in the browser alone
-- **THEN** the test fails, saying the page reported an error that names "Icon size 22"
+- **WHEN** a page sets an icon's size to 0 once it is mounted, which happens in the browser alone
+- **THEN** the test fails, saying the page reported an error that names "An icon's size is a finite number of dp above zero."
 
 #### Scenario: A string kept in the first request's language
 

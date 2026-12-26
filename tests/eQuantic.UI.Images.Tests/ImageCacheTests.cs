@@ -242,4 +242,23 @@ public class ImageCacheTests : IDisposable
             if (Directory.Exists(directory)) Directory.Delete(directory, true);
         }
     }
+
+    /// <summary>A folder the app may not write to answered every request for an image 500, with the picture already made.</summary>
+    [Fact]
+    public async Task AFolderThatCannotBeWritten_CostsTheCopy_NotThePicture()
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            using var cache = new ImageCache(new ImageOptimizationOptions { CacheDirectory = Path.Combine(file, "images") });
+
+            var data = await cache.GetOrCreateAsync("a.jpg", 640, 75, "image/webp", () => Task.FromResult<byte[]>([1, 2, 3]));
+
+            data.Should().Equal(1, 2, 3);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
 }

@@ -122,6 +122,83 @@ public class WhatALibrarysBaseLoadsTests
         Said(built, "App:App.Row").Should().BeEmpty();
     }
 
+    /// <summary>
+    /// A base says the same of itself wherever it is declared: the slot of a property an override has a store of its own
+    /// for, the one of a captured parameter whose name its base has too (#2772), whether it crosses or is only handed, and
+    /// an object of the app's whose code the browser runs (#2922).
+    /// </summary>
+    [Fact]
+    public void WhatABaseHolds_IsAdoptedAlike_InALibraryAndInTheApp()
+    {
+        const string stock =
+            """
+            using System.Threading;
+            using eQuantic.UI.Primitives;
+
+            namespace Common;
+
+            public sealed class Basket
+            {
+                private readonly List<string> _lines = [];
+                public IReadOnlyList<string> Lines => _lines;
+                public void Add(string line) => _lines.Add(line);
+            }
+
+            public abstract class Shell(string title, FocusNode focus) : StatelessComponent
+            {
+                public string Title { get; set; } = title;
+                public virtual string Note { get; protected set; } = "none";
+                protected bool IsOutside => focus.HasFocus;
+            }
+
+            public abstract class Stock(string title, FocusNode focus) : Shell(title + "!", new FocusNode()), IServerPrefetch
+            {
+                private readonly Basket _basket = new();
+                private Basket? _found;
+                public override string Note { get; protected set; } = "mine";
+                protected string Shown => title + focus.HasFocus + string.Join('+', _basket.Lines) + (_found?.Lines.Count ?? 0);
+                protected void Take() => _basket.Add("salt");
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    _basket.Add("tea");
+                    _found = new Basket();
+                    (title, Note) = ("LOADED", "found");
+                    return Task.CompletedTask;
+                }
+            }
+            """;
+        const string shelf =
+            """
+            using Common;
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            public sealed class Shelf() : Stock("tea", new FocusNode())
+            {
+                public override VisualNode Build(ComponentContext context) =>
+                    new Pressable(new Text(Shown + Title + Note + IsOutside, TypeRole.BodyM), Take);
+            }
+            """;
+        using var apart = new Solution().Library("Common", files: ("Stock.cs", stock)).App("App", ["Common"], files: ("Screens/Shelf.cs", shelf)).WithTheSdk("App");
+        using var together = new Solution().App("App", files: [("Screens/Stock.cs", stock), ("Screens/Shelf.cs", shelf)]).WithTheSdk("App");
+
+        var library = apart.Build();
+        var app = together.Build();
+
+        library.Failed.Should().BeFalse(library.Errors);
+        app.Failed.Should().BeFalse(app.Errors);
+        Adopted(app, "Shelf").Should().Contain(entry => entry.StartsWith("title$Stock:", StringComparison.Ordinal))
+            .And.Contain(entry => entry.StartsWith("$note$Stock:", StringComparison.Ordinal))
+            .And.Contain(entry => entry.StartsWith("$note:", StringComparison.Ordinal))
+            .And.Contain(entry => entry.StartsWith("_basket: { same:", StringComparison.Ordinal));
+        Adopted(library, "Shelf").Should().BeEquivalentTo(Adopted(app, "Shelf"));
+        Handed(app, "Shelf").Should().Contain(["'focus$Stock'", "'focus'", "'title$Stock'"]);
+        Handed(library, "Shelf").Should().BeEquivalentTo(Handed(app, "Shelf"));
+    }
+
     /// <summary>What a base of the app's own project loads, its assembly says, so the file says nothing and is not written.</summary>
     [Fact]
     public void TheAppsOwnBase_IsSaidByItsAssemblyAlone()
@@ -264,7 +341,7 @@ public class WhatALibrarysBaseLoadsTests
 
         built.Failed.Should().BeFalse(built.Errors);
         Said(built, "App:App.Row").Should().BeEquivalentTo([.. OfLoading, "Common.Loading.heading CapturedParameter"]);
-        Regex.Match(built.Module("Row")!, @"\$handed\b[^\[]*\[([^\]]*)\]").Groups[1].Value.Split(", ").Should().Contain(["'heading'", "'focus'"]);
+        Handed(built, "Row").Should().Contain(["'heading'", "'focus'"]);
     }
 
     /// <summary>A page of a plain library, which holds a service the container hands it.</summary>
@@ -665,7 +742,7 @@ public class WhatALibrarysBaseLoadsTests
 
         built.Failed.Should().BeTrue();
         built.ErrorsIn("App").Should().ContainSingle()
-            .Which.Should().Contain("Row.cs(6,").And.Contain("error EQ2004: 'Row' derives from 'Common.Loading'").And.Contain("'Common'");
+            .Which.Should().Contain("Row.cs(6,").And.Contain("error EQ2004: 'Common.Loading'").And.Contain("'Common'").And.Contain("`Row` would extend");
     }
 
     /// <summary>A save under hot reload that has the library's base load one member more, and one after which nothing of the app
@@ -709,6 +786,10 @@ public class WhatALibrarysBaseLoadsTests
     private static IReadOnlyList<string> Adopted(Built built, string component) =>
         Regex.Match(built.Module(component)!, @"static get \$hydration\(\) \{\s*return \{ (.*) \};").Groups[1].Value
             .Split(", ", StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>The slots the twin says its parent hands it.</summary>
+    private static IReadOnlyList<string> Handed(Built built, string component) =>
+        Regex.Match(built.Module(component)!, @"\$handed\b[^\[]*\[([^\]]*)\]").Groups[1].Value.Split(", ");
 
     /// <summary>What the build wrote for the server beside the bundle, or null where it wrote nothing.</summary>
     private static string? Hydration(Built built)

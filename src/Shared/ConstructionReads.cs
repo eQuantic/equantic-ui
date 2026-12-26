@@ -49,7 +49,7 @@ internal sealed class ConstructionReads
     {
         _chain = chain;
         _source = source;
-        _handedOn = new MemberWrites(chain, source);
+        _handedOn = new MemberWrites(chain);
         _unreadFrom = chain.Types.Count;
         (int, int, int, int) known;
         do
@@ -205,5 +205,5 @@ internal sealed class ConstructionReads
         && (value.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
             .Any(name => model.GetSymbolInfo(name).Symbol is ILocalSymbol
                 or IParameterSymbol { ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.PropertySet } })
-        || _chain.MembersIn(value, model).Any(member => IsFed(member) || member is IPropertySymbol property && _chain.StoreOf(property) is null));
+        || _chain.MembersIn(value, model).Any(member => IsFed(member) || member is IPropertySymbol property && !ComponentChain.KeepsAStore(property)));
 }
