@@ -211,6 +211,7 @@ public class CodeRenameTwinTests
                 case "accept": return editor.Rename.Accept();
                 case "close": return editor.Rename.Close();
                 case "focus": editor.FocusChanged(step.A == 1); return true;
+                case "inField": editor.Rename.FieldFocusChanged(step.A == 1); return true;
                 case "field": editor.Rename.HasField = step.A == 1; return true;
                 case "wash": editor.Occurrences.Enabled = step.A == 1; return true;
                 case "readOnly": editor.ReadOnly = step.A == 1; return true;
@@ -247,6 +248,9 @@ public class CodeRenameTwinTests
                         // A whole rename, or one left at any of its steps.
                         steps.Add(Caret());
                         steps.Add(new Step("key", "F2", 0, 0));
+                        // The keyboard goes to the field, mostly, and now and then on to somewhere else.
+                        if (random.Next(5) > 0) steps.Add(new Step("inField", null, 1, 0));
+                        if (random.Next(5) == 0) steps.Add(new Step("inField", null, 0, 0));
                         steps.Add(new Step("name", NewNames[random.Next(NewNames.Length)], 0, 0));
                         steps.Add(random.Next(6) switch
                         {
@@ -359,6 +363,7 @@ public class CodeRenameTwinTests
               case 'accept': claimed = editor.rename.accept(); break;
               case 'close': claimed = editor.rename.close(); break;
               case 'focus': editor.focusChanged(a === 1); break;
+              case 'inField': editor.rename.fieldFocusChanged(a === 1); break;
               case 'field': editor.rename.hasField = a === 1; break;
               case 'wash': editor.occurrences.enabled = a === 1; break;
               case 'readOnly': editor.readOnly = a === 1; break;

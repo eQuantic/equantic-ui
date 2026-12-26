@@ -121,8 +121,8 @@ export const ICodeCompletionProvider = {
 
 /** `ICodeActionProvider`'s defaults. */
 export const ICodeActionProvider = {
-  /** `Task<CodeAction> ResolveAsync(action, cancellation) => Task.FromResult(action);` */
-  resolveAsync: <T>(_provider: unknown, action: T, _cancellation?: unknown): Promise<T> =>
+  /** `Task<CodeAction> ResolveActionAsync(action, cancellation) => Task.FromResult(action);` */
+  resolveActionAsync: <T>(_provider: unknown, action: T, _cancellation?: unknown): Promise<T> =>
     Promise.resolve(action),
 };
 
