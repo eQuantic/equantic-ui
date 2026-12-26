@@ -71,9 +71,15 @@ public class VariantMatrixTests(ITestOutputHelper output)
             }
             // The extra small is a size of its own (#2570): a lookup that answers another size's arm for it draws that
             // size's cell again.
-            foreach (var (cell, body) in bodies.Where(entry => entry.Key.Size == SizeVariant.XSmall))
-                fallenThrough.AddRange(bodies
-                    .Where(other => other.Key.Size is { } size && size != SizeVariant.XSmall && other.Key.Variant == cell.Variant
+            // A control every size of which draws alike, a switcher with nothing to switch, says nothing about a lookup.
+            var sized = bodies.Where(entry => entry.Key.Size is not null)
+                .GroupBy(entry => (entry.Key.Variant, entry.Key.Density))
+                .Where(group => group.Select(entry => entry.Value).Distinct().Count() > 1)
+                .SelectMany(group => group)
+                .ToDictionary(entry => entry.Key, entry => entry.Value);
+            foreach (var (cell, body) in sized.Where(entry => entry.Key.Size == SizeVariant.XSmall))
+                fallenThrough.AddRange(sized
+                    .Where(other => other.Key.Size != SizeVariant.XSmall && other.Key.Variant == cell.Variant
                                     && other.Key.Density == cell.Density && other.Value == body)
                     .Select(other => $"{control.Name}: {cell} draws what {other.Key.Size} draws"));
 

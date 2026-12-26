@@ -13,46 +13,46 @@ delta's two modified requirements are written on #712's text. No realizer change
 
 - [ ] 1.1 Pin the start on the branch as cut: the variant matrix, the component parity fixture, the transpiled
       pins, `ThemeBridgeTests`' and `PartStyleFixtureTests`' pins, and the census's baselines. Keep the outputs.
-- [ ] 1.2 The frame after a press in `PerfHarnessTests`, in bytes, under `PhotonTheme` and under `MaterialTheme`,
+- [x] 1.2 The frame after a press in `PerfHarnessTests`, in bytes, under `PhotonTheme` and under `MaterialTheme`,
       before any edit. Write both in `design.md` under "Measured, and not".
-- [ ] 1.3 The theme's JSON in bytes under `PhotonTheme` and `MaterialTheme`, before any edit, and the size of its
+- [x] 1.3 The theme's JSON in bytes under `PhotonTheme` and `MaterialTheme`, before any edit, and the size of its
       `controls` and `button` members.
-- [ ] 1.4 A test that states what the design computed by hand: a medium button's label under `PhotonTheme` is 15
+- [x] 1.4 A test that states what the design computed by hand: a medium button's label under `PhotonTheme` is 15
       on 19, semi-bold, 0.1, `Linear(1, 1.3)`, and a medium segment's 15 on 18.5 on the `Label` role's own scaling;
       at each size and density. It passes before any edit, and is what groups 4 and 6 are held to.
-- [ ] 1.5 The owner's answer to `design.md`, Open 1 (Photon's extra small) and Open 2 (the default size), written
+- [x] 1.5 The owner's answer to `design.md`, Open 1 (Photon's extra small) and Open 2 (the default size), written
       there. Group 5 is not started without the second.
-- [ ] 1.6 Proof: each of 1.2 to 1.4 is a number in `design.md`, and 1.4's test is on the branch, green.
+- [x] 1.6 Proof: each of 1.2 to 1.4 is a number in `design.md`, and 1.4's test is on the branch, green.
 
 ## 2. The vocabulary
 
-- [ ] 2.1 `SizeVariant.XSmall = 4`. `SizeLadder.XSmall`, in `Merge`; `SizeLadder.Of(SizeVariant)` and
+- [x] 2.1 `SizeVariant.XSmall = 4`. `SizeLadder.XSmall`, in `Merge`; `SizeLadder.Of(SizeVariant)` and
       `DensityLadder.Of(SizeVariant, Density)`, each refusing a value outside the enum by name.
-- [ ] 2.2 `Sizing`: every switch names five arms and throws on a sixth, `Radius` and `HitTarget` included. The
+- [x] 2.2 `Sizing`: every switch names five arms and throws on a sixth, `Radius` and `HitTarget` included. The
       extra small's arms are the values of 1.5.
-- [ ] 2.3 `SizeStyles`: `All` and a `PartStyle?` per size, `Of`, `LookOf`, `Merge` (the nearest layer whole, as
+- [x] 2.3 `SizeStyles`: `All` and a `PartStyle?` per size, `Of`, `LookOf`, `Merge` (the nearest layer whole, as
       `VariantStyles.Merge`). `SizeStylesTests` holds the record to the enum by reflection, and `Merge` and
       `LookOf` to `VariantStylesTests`' cases, written for a size.
-- [ ] 2.4 `ControlsTheme`: `DefaultSize`, `OutlineWidth`, `Container` and `CompactContainer` arrive, in `Merge`;
+- [x] 2.4 `ControlsTheme`: `DefaultSize`, `OutlineWidth`, `Container` and `CompactContainer` arrive, in `Merge`;
       `LabelSize`, `Icon` and `Radius` go. Every construction in `src`, `tests` and `samples` moves to the lines of
       `design.md`, "The surface that moves".
-- [ ] 2.5 `ThemeBorder.WithWidth(float)` and `PartStyle.WithOutlineWidth(float)`: a look with no border is itself;
+- [x] 2.5 `ThemeBorder.WithWidth(float)` and `PartStyle.WithOutlineWidth(float)`: a look with no border is itself;
       a side with no width keeps none; the four diffs' borders follow. A negative width is refused where it is
       written, as #712 refuses one.
-- [ ] 2.6 `PublicAPI.Unshipped.<branch>.txt` through `./scripts/public-api.sh update`; read the diff: three
+- [x] 2.6 `PublicAPI.Unshipped.<branch>.txt` through `./scripts/public-api.sh update`; read the diff: three
       `*REMOVED*` pairs and no other removal.
-- [ ] 2.7 Proof: `EnumValueAbiTests` passes with one line added and none changed; the refusal test of D1 (every
+- [x] 2.7 Proof: `EnumValueAbiTests` passes with one line added and none changed; the refusal test of D1 (every
       method of `Sizing` that takes a size, and both `Of`, called with `(SizeVariant)255`) fails on the tree as cut
       and passes here; `PartStyleMirrorTests` passes untouched, since no member of `PartStyle` that names one of
       `BoxStyle`'s arrives.
 
 ## 3. The theme crosses, C# and its TypeScript twin in the same commits
 
-- [ ] 3.1 `ThemeBridge`: the ladder's new members and `SizeStyles` cross member by member, as `VariantStyles`
+- [x] 3.1 `ThemeBridge`: the ladder's new members and `SizeStyles` cross member by member, as `VariantStyles`
       does; a nullable `SizeVariant` crosses as its camel-cased name.
-- [ ] 3.2 `shared/theme-slots.ts`: `SizeLadder.xSmall`, `SizeStyles` with `of`, `lookOf` and `merge`,
+- [x] 3.2 `shared/theme-slots.ts`: `SizeLadder.xSmall`, `SizeStyles` with `of`, `lookOf` and `merge`,
       `ControlsTheme`'s members and its reader; `ThemeBorder.withWidth` and `PartStyle.withOutlineWidth`.
-- [ ] 3.3 `DesignSystemTsGenerator.AppendSizeSwitch`: a `case` per value and a `default` that throws naming the
+- [x] 3.3 `DesignSystemTsGenerator.AppendSizeSwitch`: a `case` per value and a `default` that throws naming the
       size. Regenerate the design system and the enum unions; read the diff: the four existing sizes' numbers are
       unchanged.
 - [ ] 3.4 Proof: `ThemeSlotsTests` passes with every new member held to its form and its `Merge`;
@@ -62,19 +62,19 @@ delta's two modified requirements are written on #712's text. No realizer change
 
 ## 4. The components
 
-- [ ] 4.1 `ControlMetrics`: `Rung` and `RungAt` go for the ladders' own `Of`; `LabelSize`, `Icon` and `Radius` go;
+- [x] 4.1 `ControlMetrics`: `Rung` and `RungAt` go for the ladders' own `Of`; `LabelSize`, `Icon` and `Radius` go;
       `Container(context, size, family)` answers the size's look through the ladder's layers, the compact table
       laid over on a compact target; `OutlineWidth` and the default size resolve as numbers do.
-- [ ] 4.2 `Button.Build`: the five layers of D7, the size's look and the kind's laid in order, then
+- [x] 4.2 `Button.Build`: the five layers of D7, the size's look and the kind's laid in order, then
       `WithOutlineWidth` where the ladder states one. The type's resize and its 1.25 go. `ButtonLabelTypeTests` is
       rewritten: a recipe that states a type or a role states the label's type at every size, and one that states
       neither takes the rung's.
-- [ ] 4.3 `SegmentedControl`, `Stepper` and `CodeBlock.MetricsFor` read the rung's look where they read
+- [x] 4.3 `SegmentedControl`, `Stepper` and `CodeBlock.MetricsFor` read the rung's look where they read
       `LabelSize` and `Radius`, each keeping today's fallback where the look states none. `IconButton` and
       `Avatar` name the extra small in their own lookups (16; the avatar's values of 1.5).
-- [ ] 4.4 `TextInput`, `NumberInput` and `MoneyInput` refuse the extra small as they refuse the small, in one
+- [x] 4.4 `TextInput`, `NumberInput` and `MoneyInput` refuse the extra small as they refuse the small, in one
       sentence that names both.
-- [ ] 4.5 Regenerate the transpiled pins and the component parity fixture; read the diffs.
+- [x] 4.5 Regenerate the transpiled pins and the component parity fixture; read the diffs.
 - [ ] 4.6 Proof: 1.4's test passes unchanged; the variant matrix's existing cells and the parity fixture's
       existing entries are byte for byte what 1.1 kept; the frame after a press is within `PerfHarnessTests`'
       ceiling, and its number is in `design.md` beside 1.2's; `VariantSwitchTests` passes, and its sibling for a
@@ -82,10 +82,10 @@ delta's two modified requirements are written on #712's text. No realizer change
 
 ## 5. The default size is the theme's
 
-- [ ] 5.1 The `size` parameter and the `Size` property of the nine controls of D6 become `SizeVariant?`, resolved
+- [x] 5.1 The `size` parameter and the `Size` property of the nine controls of D6 become `SizeVariant?`, resolved
       at build: the instance's style, the theme's family slot, the theme's `Controls`, the component's own.
-- [ ] 5.2 `UI.cs`'s factories follow their constructors; the generated factory surface is rebuilt.
-- [ ] 5.3 `ControlMatrix.CellsOf` adds, for a control with a size axis, the cell with no size stated. The new
+- [x] 5.2 `UI.cs`'s factories follow their constructors; the generated factory surface is rebuilt.
+- [x] 5.3 `ControlMatrix.CellsOf` adds, for a control with a size axis, the cell with no size stated. The new
       cells are appended to each pin.
 - [ ] 5.4 Proof: under `PhotonTheme` the cell with no size is the cell of the component's own default, byte for
       byte; under a theme that states `DefaultSize = SizeVariant.Small` in its `Button` slot, `Button("Save")`
@@ -94,7 +94,7 @@ delta's two modified requirements are written on #712's text. No realizer change
 
 ## 6. Photon's theme and the handoff
 
-- [ ] 6.1 `PhotonTheme.Controls`: the numbers from `Sizing`, and `Container` and `CompactContainer` as D8 has
+- [x] 6.1 `PhotonTheme.Controls`: the numbers from `Sizing`, and `Container` and `CompactContainer` as D8 has
       them. `ButtonTheme.Default`: its `Controls` with the button's label per size and density, its icons and its
       shape step; `Container.All` loses its `Role` and `Type`.
 - [ ] 6.2 `docs/design/tokens.json`: `controlMetrics.xsmall` with its compact numbers, `avatar.xsmall`,
@@ -108,15 +108,15 @@ delta's two modified requirements are written on #712's text. No realizer change
 
 ## 7. Material's five sizes
 
-- [ ] 7.1 `MaterialTypeScale`: the fifteen roles from `TypeScaleTokens` at 41.1.19, on `TypeScaling.Platform`,
+- [x] 7.1 `MaterialTypeScale`: the fifteen roles from `TypeScaleTokens` at 41.1.19, on `TypeScaling.Platform`,
       published in `MaterialTheme.Values`; `MaterialTheme.Type` reads it. Its sources cross to the browser as
       `MaterialColorRoles`' do.
-- [ ] 7.2 `MaterialTheme.Button.Controls`: the table of `design.md` whole, at both densities, and
+- [x] 7.2 `MaterialTheme.Button.Controls`: the table of `design.md` whole, at both densities, and
       `DefaultSize = SizeVariant.Small`. `MaterialButtons.Text` and `.Elevated` lose their padding; the pressed
       shape leaves `Container.All`. `MaterialButtons.Square`.
-- [ ] 7.3 `OneSize` states five rungs, and every other ladder `MaterialTheme` states gains its fifth. A test walks
+- [x] 7.3 `OneSize` states five rungs, and every other ladder `MaterialTheme` states gains its fifth. A test walks
       a shipped language theme's slots and fails on a `SizeLadder` that states some rungs and not all.
-- [ ] 7.4 The package's README says where it states the tokens and Compose's code departs: the 2dp and 3dp
+- [x] 7.4 The package's README says where it states the tokens and Compose's code departs: the 2dp and 3dp
       outlines, and no 36dp button under a pointer.
 - [ ] 7.5 Proof: a test beside the recipes asserts each cell of the table from the theme (height, padding, gap,
       icon, the label's size, line box, weight and tracking, the outline's width, the pressed step) and fails on

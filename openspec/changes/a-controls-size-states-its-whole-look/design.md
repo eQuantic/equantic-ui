@@ -394,7 +394,11 @@ with a record writer that writes `{}` for each of Material's records.
 | its `controls` member | 567 bytes | none |
 | its `button` member | 9 bytes (`null`, the SDK's default) | 5,324 bytes |
 
-Not measured, and each the first task of its group: the same after; the served runtime's delta. Not
+After groups 2 to 7, `theme-bridge.photon.json` is 12,222 bytes, 506 more: the size looks of `controls` (their types
+per size and density, icons and shape steps), the extra small's rungs, and the extra small on `IconButton`'s and
+`Badge`'s ladders. `MaterialTheme`'s was not measured again.
+
+Not measured: the frame after a press and Material's JSON after; the served runtime's delta. Not
 compared: a Compose screenshot of the five sizes, which this repository's CI cannot take; the goldens assert the
 tokens' values.
 
