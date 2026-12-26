@@ -48,6 +48,7 @@ public sealed partial class PhotonHost
         // added a handler each time).
         _owner.BuildRequested += RequestFrame;
         _focus.RequestAsked += AskedForFocus;
+        _surfaceChanged = SurfaceChanged;
 
         // Hot reload reaches a running app through a static seam — every live host signs up, so an
         // applied edit wakes this one too. Weakly: a host is not kept alive by having existed.
@@ -174,6 +175,10 @@ public sealed partial class PhotonHost
         onChanged?.Invoke();
         RebuildUnlessTold(marks);
     }
+
+    /// <summary><see cref="SurfaceChanged"/> as each frame is handed it: the focus manager calls it when the keyboard
+    /// comes to a surface or leaves it (#1900).</summary>
+    private readonly Action<Action?> _surfaceChanged;
 
     /// <summary>When the next frame is due even though nothing is dirty — the caret's next blink
     /// transition, or the end of a live region's quiet window, in the same clock <see cref="RenderFrame"/>
@@ -425,7 +430,7 @@ public sealed partial class PhotonHost
             hoveredAt: _hoverAt, hoveredPart: _hoveredPart,
             nodePool: RecycleFrames ? _nodePool : null,
             windowControlsInsets: WindowControlsInsets, sizedLike: previousFrame, discarded: TakeDiscarded(),
-            rebuildAll: rebuildAll, log: Log);
+            rebuildAll: rebuildAll, log: Log, surfaceChanged: _surfaceChanged);
         // Every detector this build drew keeps its recognizers, handed what the build wrote (#1563).
         KeepDetectors();
         // The carried item's copy goes over everything the frame drew, as the web's lies over the page.
@@ -455,7 +460,7 @@ public sealed partial class PhotonHost
             _focused = null;
             ForgetFocus();
         }
-        if (_textAt is { IsActive: false }) EndEditing();
+        if (_textAt is { IsActive: false }) LeaveText();
         // The frame's stops go to the focus manager, which tells the nodes whose stop left (#1897).
         AttachFocus();
         // WHAT CHANGED, once per frame. Here rather than in the semantics walk because that walk is
@@ -463,8 +468,6 @@ public sealed partial class PhotonHost
         // frame — and an announcement posted from it would fire a number of times nobody chose.
         // Costs one length check in a frame with no live region, which is almost every frame.
         _announcer.Observe(_lastFrame, timeMs);
-        AdoptAutofocus();
-        AdoptFocusRequests();
         var focusMoved = AdoptFocusNodes();
         // A subscribed frame ticker IS motion: frames keep flowing while anyone wants them, and the
         // loop goes idle the moment the last subscription is disposed. Motion builds nothing, as no
@@ -496,7 +499,7 @@ public sealed partial class PhotonHost
         // due at the next blink transition, and the shells' idle ticks ask IsFrameDue alongside
         // NeedsRender. While a drag draws a selection the caret does not blink at all (it is forced
         // solid), and the pointer is what drives frames — nothing to schedule.
-        double? caretDue = _textAt is not null && !NeedsRender && !_dragSelecting && !_codeDragging
+        double? caretDue = _textAt is not null && _hasKeyboard && !NeedsRender && !_dragSelecting && !_codeDragging
             ? _caretPhaseMs + (Math.Floor((_lastTimeMs - _caretPhaseMs) / CaretBlinkMs) + 1) * CaretBlinkMs
             : null;
         // A live region that owes its words is due when its quiet window ends (#1081): one frame then, as
@@ -716,8 +719,12 @@ public sealed partial class PhotonHost
     /// Puts the focus ON a stop, whatever kind it is. Shared by the Tab walk and by a screen
     /// reader's activate, because landing somewhere is one behaviour and not two: a field that
     /// starts editing when Tab reaches it has to start editing when TalkBack's double tap does.
+    /// <para>
+    /// A code surface and a sheet are arrived at, with a ring and no caret, unless <paramref name="enters"/>: an editor takes
+    /// Tab, so a walk that entered it would never go on. Whatever is typed there enters it (<see cref="ReachedSurface"/>).
+    /// </para>
     /// </summary>
-    private bool Land(FocusStop stop, bool reveal = true)
+    private bool Land(FocusStop stop, bool reveal = true, bool enters = false)
     {
         // Bring it into view BEFORE it takes focus: a caret blinking somewhere off screen is the
         // same as no caret at all. A stop that shows a caret (a field, a code surface, a sheet) does
@@ -730,27 +737,57 @@ public sealed partial class PhotonHost
         if (stop.Entry is not null)
         {
             // Landing on a field starts editing it — Tab into a field and type is the whole point.
-            _focused = null;
-            ForgetFocus();
             BeginEditing(stop.Entry, stop.Element);
             return true;
         }
+        if (enters && Enter(stop)) return true;
 
-        EndEditing();
-        if (stop.Adjustable is not null)
-        {
-            // A slider under focus: the ring shows, Enter does nothing, and the ARROWS are the
-            // whole point — dispatched from KeyDown against the current frame's stop.
-            _focused = null;
-            FocusOn(stop);
-            _focusVisible = true;
-            NeedsRender = true;
-            return true;
-        }
-        _focused = stop.Pressable;
+        LeaveText();
+        // A slider under focus: the ring shows, Enter does nothing, and the ARROWS are the whole
+        // point — dispatched from KeyDown against the current frame's stop.
+        _focused = stop.Adjustable is null ? stop.Pressable : null;
         FocusOn(stop);
         _focusVisible = true;   // arrived without a pointer: this is exactly who the ring is for
         NeedsRender = true;
+        ReportFocus();
+        return true;
+    }
+
+    /// <summary>Puts the keyboard in the code surface or the sheet <paramref name="stop"/> stands for, as a press does.
+    /// Answers false for any other stop.</summary>
+    private bool Enter(FocusStop stop)
+    {
+        if (stop.Code is not null) BeginCodeEditing(stop.Element);
+        else if (stop.Sheet is not null) BeginSheetEditing(stop.Element);
+        else return false;
+        return true;
+    }
+
+    /// <summary>
+    /// The code surface or the sheet a walk arrived at and nothing has entered (#1900), or null. It has the focus, and its
+    /// model hears it has, so a name box shows its address selected: a key its model claims and any text go to it, and
+    /// enter it. Tab goes on, Escape lets the focus go, and Enter enters it and writes nothing (<see cref="Activate"/>).
+    /// </summary>
+    private FocusStop? ReachedSurface() =>
+        _textAt is null && _focusedId != 0 && _lastFrame?.HolderOf(_focusedId) is { } stop
+            && (stop.Code is not null || stop.Sheet is not null)
+            ? stop
+            : null;
+
+    /// <summary>A surface Tab arrived at takes the keys its model claims, and is entered by them. Not Tab, which goes on, nor
+    /// Escape and Enter, which let it go and enter it writing nothing.</summary>
+    private bool ReachedTakes(string key, KeyModifiers modifiers, string? unmodified = null) =>
+        key is not ("Tab" or "Escape" or "Enter") && ReachedSurface() is { } reached
+            && (reached.Code?.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard, unmodified)
+                ?? reached.Sheet!.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard))
+            && EnterTyped(reached);
+
+    /// <summary>The reached surface took what was typed: it is entered, and its component hears it.</summary>
+    private bool EnterTyped(FocusStop surface)
+    {
+        Enter(surface);
+        RestartBlink();
+        SurfaceChanged(surface.Code is { } code ? code.OnChanged : surface.Sheet!.OnChanged);
         return true;
     }
 
@@ -880,10 +917,7 @@ public sealed partial class PhotonHost
     private bool RevealEditing()
     {
         if (_lastFrame is null || _textAt is not { } editing) return false;
-        var stops = _lastFrame.FocusStops;
-        for (var i = 0; i < stops.Count; i++)
-            if (stops[i].Id == editing.Id) return ScrollIntoView(stops[i]);
-        return false;
+        return _lastFrame.HolderOf(editing.Id) is { } stop && ScrollIntoView(stop);
     }
 
     /// <summary>
@@ -900,15 +934,12 @@ public sealed partial class PhotonHost
         var squeezed = _viewInsets.Bottom > 0 || laidHeight < _roomBeforeEdit;
         if (squeezed && _textAt is { } editing && _lastFrame is { } frame && !InVerticalScroll(frame, editing))
         {
-            var stops = frame.FocusStops;
-            for (var i = 0; i < stops.Count; i++)
+            if (frame.HolderOf(editing.Id) is { } edited)
             {
-                if (stops[i].Id != editing.Id) continue;
-                var field = stops[i].Bounds;
+                var field = edited.Bounds;
                 if (field.Bottom > laidHeight)
                     lift = Math.Clamp(field.Bottom + ScrollIntoViewMargin - laidHeight, 0,
                         MathF.Max(0, field.Top - ScrollIntoViewMargin));
-                break;
             }
         }
         if (lift == _lift) return false;
@@ -1021,14 +1052,13 @@ public sealed partial class PhotonHost
     private (Rect Rect, Matrix2D? ToScreen) Laid(FocusStop stop)
     {
         var stops = _lastFrame!.FocusStops;
-        for (var i = 0; i < stops.Count; i++)
-        {
-            if (stops[i].Id != stop.Id) continue;
-            if (TransformedAt(stops, i) is { } turned && turned.Inverse.Invert() is { } forward)
-                return (turned.Local, forward);
-            break;
-        }
-        return (stop.Bounds, null);
+        var apart = _lastFrame.ApartStops;
+        TransformedRegion? drawn = null;
+        for (var i = 0; i < stops.Count && drawn is null; i++)
+            if (stops[i].Id == stop.Id) drawn = TransformedAt(stops, i);
+        for (var i = 0; i < apart.Count && drawn is null; i++)
+            if (apart[i].Stop.Id == stop.Id) drawn = TransformedAt(apart, i);
+        return drawn is { } turned && turned.Inverse.Invert() is { } forward ? (turned.Local, forward) : (stop.Bounds, null);
     }
 
     /// <summary>Whether the keyboard focus (a field or code being edited, or the control wearing the
@@ -1088,6 +1118,7 @@ public sealed partial class PhotonHost
         _focusedAt = at;
         _focusVisible = visible;
         NeedsRender = true;
+        ReportFocus();
     }
 
     /// <summary>True when the focus arrived by keyboard, and the ring is therefore drawn.</summary>
@@ -1241,10 +1272,7 @@ public sealed partial class PhotonHost
             var fields = _lastFrame.TextRegions;
             for (var i = 0; i < fields.Count; i++)
                 if (ReferenceEquals(fields[i].Element, _textAt)) return fields[i].Entry;
-            var stops = _lastFrame.FocusStops;
-            for (var i = 0; i < stops.Count; i++)
-                if (ReferenceEquals(stops[i].Element, _textAt) && stops[i].Entry is { } entry) return entry;
-            return null;
+            return _lastFrame.HolderOf(_textAt.Id)?.Entry;
         }
     }
 
@@ -1323,39 +1351,35 @@ public sealed partial class PhotonHost
     /// a fill, as a code surface's does.</summary>
     private bool _sheetPressed;
 
-    private void BeginCodeEditing(CodeRegion region) => BeginCodeEditing(region.Element, region.Surface.Model);
-
-    /// <summary>Gives a code surface the keyboard, by whatever door it came: a press, its own request, or
-    /// activating its stop. The model hears that it has it, which is what lets the name box take what is
-    /// typed.</summary>
-    private void BeginCodeEditing(Element element, ICodeSurfaceModel model)
+    /// <summary>Gives a code surface the keyboard, by whatever door it came: a press, a request, an activation or what was
+    /// typed as Tab reached it. Its model hears it by the node it holds (#1900), which is what lets the name box take what
+    /// is typed.</summary>
+    private void BeginCodeEditing(Element element)
     {
-        var changed = !ReferenceEquals(_textAt, element);
-        if (changed) EndEditing();
-        _textAt = element;
-        _focused = null;
-        ForgetFocus();
-        if (changed) model.FocusChanged(true);
+        LeaveTextFor(element);
         NeedsRender = true;
+        ReportFocus();
     }
 
-    /// <summary>Gives a sheet the keyboard, by the same doors as <see cref="BeginCodeEditing(Element,
-    /// ICodeSurfaceModel)"/>, and restarts its caret's blink. The sheet builds again when it gains the keys,
-    /// as when it loses them: its selection is drawn dimmed without them.</summary>
-    private void BeginSheetEditing(Element element, SheetSurface surface)
+    /// <summary>Gives a sheet the keyboard, by the same doors as <see cref="BeginCodeEditing"/>, and restarts its caret's
+    /// blink.</summary>
+    private void BeginSheetEditing(Element element)
     {
-        var changed = !ReferenceEquals(_textAt, element);
-        if (changed) EndEditing();
+        LeaveTextFor(element);
+        RestartBlink();
+        NeedsRender = true;
+        ReportFocus();
+    }
+
+    /// <summary>What is edited is what <paramref name="element"/> holds now, and what was edited is not. Said to nobody: the
+    /// one report that follows (<see cref="ReportFocus"/>) says where the focus went, so a <see cref="Primitives.Focus"/>
+    /// around both hears nothing.</summary>
+    private void LeaveTextFor(Element element)
+    {
+        if (!ReferenceEquals(_textAt, element)) LeaveText();
         _textAt = element;
         _focused = null;
         ForgetFocus();
-        if (changed)
-        {
-            surface.Model.FocusChanged(true);
-            SurfaceChanged(surface.OnChanged);
-        }
-        RestartBlink();
-        NeedsRender = true;
     }
 
     /// <summary>Restarts the blink — anything that moved the caret, including a code command.</summary>
@@ -1392,158 +1416,46 @@ public sealed partial class PhotonHost
     /// arrived somewhere is solid the instant it gets there. While a drag is drawing a selection it
     /// does not blink at all: the end following your pointer is the one thing you are watching.
     /// </para>
+    /// <para>None is drawn while another window has the keyboard (<see cref="HasKeyboard"/>): nothing is typed here.</para>
     /// </summary>
-    public bool CaretVisible => _textAt is null || _dragSelecting || _codeDragging
-        || (int)((_lastTimeMs - _caretPhaseMs) / CaretBlinkMs) % 2 == 0;
+    public bool CaretVisible => _hasKeyboard && (_textAt is null || _dragSelecting || _codeDragging
+        || (int)((_lastTimeMs - _caretPhaseMs) / CaretBlinkMs) % 2 == 0);
 
     /// <summary>The normative phase — shared with the web mirror (CSS animates twice this).</summary>
     private const float CaretBlinkMs = CodeSurface.CaretBlinkMs;
-
-    /// <summary>
-    /// A field or a code surface that asked for the keyboard gets it when it APPEARS: the search box
-    /// of a palette that just opened, the first field of a form, an editor opened ready to type. The
-    /// web realization focuses the same tree on mount; native ignored it, so the ⌘K panel opened
-    /// ready to type in a browser and dead in a window.
-    /// <para>
-    /// Once per MOUNT, the browser's rule. A field honoured while it stays on screen is not honoured
-    /// again, or leaving it with Escape would hand it straight back on the next frame and the field
-    /// could never be left. One that leaves the tree and comes back asks again, as the code editor's
-    /// find field does every time the bar opens. It was once per PATH for the life of the host, so a
-    /// bar opened a second time came up with no caret.
-    /// </para>
-    /// <para>
-    /// It takes the keyboard from whatever held it, as a mounted field does in a browser: it appeared
-    /// because someone opened it. It used to be refused while anything else was being typed in, and
-    /// ⌘F in the code editor opened a find bar that typing never reached. When several appear in one
-    /// frame the first field wins, then the first code surface.
-    /// </para>
-    /// </summary>
-    private void AdoptAutofocus()
-    {
-        if (_lastFrame is null) return;
-        _fieldsNow.Clear();
-        TextRegion? newField = null;
-        var fields = _lastFrame.TextRegions;
-        for (var i = 0; i < fields.Count; i++)
-        {
-            var field = fields[i];
-            if (!field.Entry.Autofocus || field.Entry.Disabled) continue;
-            _fieldsNow.Add(field.Element);
-            if (newField is null && !_fieldsShown.Contains(field.Element)) newField = field;
-        }
-        _surfacesNow.Clear();
-        CodeRegion? newSurface = null;
-        var surfaces = _lastFrame.CodeRegions;
-        for (var i = 0; i < surfaces.Count; i++)
-        {
-            var surface = surfaces[i];
-            if (!surface.Surface.Autofocus) continue;
-            _surfacesNow.Add(surface.Element);
-            if (newSurface is null && !_surfacesShown.Contains(surface.Element)) newSurface = surface;
-        }
-        (_fieldsShown, _fieldsNow) = (_fieldsNow, _fieldsShown);
-        (_surfacesShown, _surfacesNow) = (_surfacesNow, _surfacesShown);
-
-        if (newField is { } asked) BeginEditing(asked);
-        else if (newSurface is { } code) BeginCodeEditing(code);
-    }
-
-    /// <summary>The positions of the fields asking for the keyboard in the last frame, and the set the
-    /// next frame fills: two sets swapped, so a steady frame allocates nothing. A field that takes
-    /// another's place has a position of its own, so it is a new mount and asks again. The surfaces
-    /// keep their own pair, as they did when a path stood for both before #976.</summary>
-    private HashSet<Element> _fieldsShown = [];
-    private HashSet<Element> _fieldsNow = [];
-    private HashSet<Element> _surfacesShown = [];
-    private HashSet<Element> _surfacesNow = [];
-
-    /// <summary>
-    /// Gives a code surface the keyboard when its model ASKS (<see cref="ICodeSurfaceModel.FocusVersion"/>):
-    /// an IDE after a file opens, the editor's own find bar as it closes. Remembered per MODEL and
-    /// counted from 0, so a request made before the surface was first drawn is honoured when it is,
-    /// and one already honoured is not honoured again when the surface is drawn somewhere else.
-    /// </summary>
-    private void AdoptFocusRequests()
-    {
-        if (_lastFrame is null) return;
-        var surfaces = _lastFrame.CodeRegions;
-        for (var i = 0; i < surfaces.Count; i++)
-        {
-            var region = surfaces[i];
-            var model = region.Surface.Model;
-            var version = model.FocusVersion;
-            var seen = _focusRequests.TryGetValue(model, out var box) ? box.Value : 0;
-            if (version == seen) continue;
-            if (box is null) _focusRequests.Add(model, new System.Runtime.CompilerServices.StrongBox<int>(version));
-            else box.Value = version;
-            BeginCodeEditing(region);
-        }
-        // A sheet asks the same way, when the formula bar or the name box is done with the keyboard.
-        var sheets = _lastFrame.SheetRegions;
-        for (var i = 0; i < sheets.Count; i++)
-        {
-            var region = sheets[i];
-            var model = region.Surface.Model;
-            var version = model.FocusVersion;
-            var seen = _sheetFocusRequests.TryGetValue(model, out var box) ? box.Value : 0;
-            if (version == seen) continue;
-            if (box is null) _sheetFocusRequests.Add(model, new System.Runtime.CompilerServices.StrongBox<int>(version));
-            else box.Value = version;
-            BeginSheetEditing(region.Element, region.Surface);
-        }
-    }
-
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ICodeSurfaceModel,
-        System.Runtime.CompilerServices.StrongBox<int>> _focusRequests = new();
-
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ISheetSurfaceModel,
-        System.Runtime.CompilerServices.StrongBox<int>> _sheetFocusRequests = new();
 
     private void BeginEditing(TextRegion field, float? localX = null) =>
         BeginEditing(field.Entry, field.Element, localX is { } x ? IndexAt(field, x) : null);
 
     private void BeginEditing(TextEntry entry, Element at, int? caret = null)
     {
-        var field = new TextRegion(default, entry, at);
-        if (field.Entry.Disabled) return;
-        var changed = !ReferenceEquals(_textAt, field.Element);
-        // Tell the field being LEFT that it lost focus before telling the next one it gained it.
-        // Skipping this left every field the user had passed through still wearing its focus ring —
-        // a form where four boxes all look like the active one.
-        if (changed) EndEditing();
-        _textAt = field.Element;
+        if (entry.Disabled) return;
+        LeaveTextFor(at);
         // Where the pointer fell, or the end of the text when it arrived by Tab — all of it selected when the
         // field asks to be (TextEntry.SelectOnFocus), so what is typed first replaces it.
         Caret = caret ?? FieldText.Of(at, entry).Length;
         _anchor = caret is null ? (entry.SelectOnFocus && _caret > 0 ? 0 : null) : _caret;
-        _focused = null;
-        ForgetFocus();
-        if (changed) field.Entry.OnFocusChanged?.Invoke(true);
         NeedsRender = true;
+        ReportFocus();
     }
 
     /// <summary>
     /// Ends the edit: the field or surface that held the caret loses it, and with it any
     /// composition. Escape and back do this from inside; a shell does it when the platform took the
-    /// keyboard away itself (an iPad's hide-keyboard key, another app's window).
+    /// keyboard away itself (an iPad's hide-keyboard key).
     /// </summary>
     public void EndEditing()
     {
         if (_textAt is null) return;
-        TextTarget?.OnFocusChanged?.Invoke(false);
-        // A code surface hears it too: the typing run ends, and a composition the platform just
-        // dropped must not stay underlined in the document.
-        if (CodeTarget is { } code)
-        {
-            code.Model.FocusChanged(false);
-            SurfaceChanged(code.OnChanged);
-        }
-        // …and a sheet: its entry stays open, as Excel keeps it, and its composition goes.
-        if (SheetTarget is { } sheet)
-        {
-            sheet.Model.FocusChanged(false);
-            SurfaceChanged(sheet.OnChanged);
-        }
+        LeaveText();
+        ReportFocus();
+    }
+
+    /// <summary>Nothing is edited, and nobody is told yet: the report of where the focus went is what the nodes hear, once,
+    /// so that moving between two fields under one node is no leaving.</summary>
+    private void LeaveText()
+    {
+        if (_textAt is null) return;
         _textAt = null;
         _marked = "";
         Caret = 0;
@@ -1560,9 +1472,16 @@ public sealed partial class PhotonHost
     /// came from.</summary>
     private KeyModifiers _keyModifiers;
 
+    /// <summary>Whether that key was a chord's, whose text is typed nowhere.</summary>
+    private bool Chorded => (_keyModifiers & (KeyModifiers.Command | KeyModifiers.Control | KeyModifiers.Alt)) != 0;
+
     public bool TextInput(string text)
     {
         if (string.IsNullOrEmpty(text)) return false;
+        // A surface Tab arrived at takes what is typed there, and is entered by it. A chord's text is none (see the
+        // search below), but Option and AltGr are how a layout writes "@": Alt alone, or with the Ctrl AltGr holds.
+        if (ReachedSurface() is { } reached && (!Chorded || _keyModifiers.HasFlag(KeyModifiers.Alt)))
+            return (reached.Code?.Model.HandleText(text) ?? reached.Sheet!.Model.HandleText(text)) && EnterTyped(reached);
         // A focused SHEET types Excel's way: the first character REPLACES the cell (a fresh entry
         // takes it); the rest go in at the entry's caret. The document only changes on commit.
         if (SheetTarget is { } sheetTarget)
@@ -1587,8 +1506,7 @@ public sealed partial class PhotonHost
         // web's keydown reads a one-character key at. Space is a key of its own, and never searches.
         // A chord's text is not a search, as the web's keydown reads only a key with no modifier but Shift:
         // the shells hand over the text of a key KeyDown did not claim, ⌘D's "d" included.
-        if (TextTarget is null && text != " " && _focusedId != 0
-            && (_keyModifiers & (KeyModifiers.Command | KeyModifiers.Control | KeyModifiers.Alt)) == 0
+        if (TextTarget is null && text != " " && _focusedId != 0 && !Chorded
             && _lastFrame?.FocusStops is { } searchStops)
         {
             for (var i = 0; i < searchStops.Count; i++)
@@ -1620,6 +1538,13 @@ public sealed partial class PhotonHost
     /// events to the platform's input context instead of interpreting them itself.</summary>
     public bool HasTextFocus => _textAt is not null;
 
+    /// <summary>
+    /// Whether what is typed now is text: a field or a surface holds the caret (<see cref="HasTextFocus"/>), or Tab arrived
+    /// at a code surface or a sheet, which the first character enters (#1900). A desktop shell hands the platform's input
+    /// method the keyboard while it is, or a dead key and a candidate typed first there would be lost.
+    /// </summary>
+    public bool TakesText => HasTextFocus || ReachedSurface() is not null;
+
     /// <summary>The last realized frame — the shells' read-only window onto regions and semantics
     /// (probes, bridges). Null before the first render.</summary>
     public RealizeResult? LastFrame => _lastFrame;
@@ -1636,7 +1561,14 @@ public sealed partial class PhotonHost
     /// </summary>
     public bool SetMarkedText(string text)
     {
-        if (_textAt is null) return false;
+        if (_textAt is null)
+        {
+            // A composition that begins where Tab arrived enters the surface, as text does. One the model refuses does not.
+            if (text.Length == 0 || ReachedSurface() is not { } reached
+                || !(reached.Code?.Model.SetComposition(text) ?? reached.Sheet!.Model.SetComposition(text))) return false;
+            _marked = text;
+            return EnterTyped(reached);
+        }
         // A code surface composes IN its document: the model shows the marked text where it will
         // land, underlined, and a cancellation takes it back out. The host still tracks it, because
         // the platform's input client asks the host whether anything is marked.
@@ -1967,6 +1899,7 @@ public sealed partial class PhotonHost
         _focused = null;
         ForgetFocus();
         NeedsRender = true;
+        ReportFocus();
     }
 
     /// <summary>
@@ -1977,14 +1910,16 @@ public sealed partial class PhotonHost
     /// from the sheet's own stop, which a dropped keyboard had forgotten (#732).
     /// </summary>
     /// <summary>
-    /// A key a shell offers BEFORE the platform's text input, while a text target holds the caret and nothing is
-    /// being composed (the macOS shell, #984): only a spreadsheet under the selection may claim it, since its
-    /// keymap reads Shift+Space and its chords at rest. The app's own shortcuts and the focus keys wait for the
+    /// A key a shell offers BEFORE the platform's text input, while what is typed is text (<see cref="TakesText"/>) and
+    /// nothing is being composed (the macOS shell, #984): only a spreadsheet under the selection, or one Tab arrived at,
+    /// may claim it, since its keymap reads Shift+Space and its chords at rest. The app's own shortcuts and the focus keys wait for the
     /// key the input context leaves, so a character typed into a field or a code editor is never a binding's.
     /// </summary>
     public bool KeyBeforeText(string key, KeyModifiers modifiers)
     {
-        if (SheetTarget is not { } sheetSurface || !SheetKey(sheetSurface, key, modifiers)) return false;
+        _keyModifiers = modifiers;
+        if (SheetTarget is { } sheetSurface ? !SheetKey(sheetSurface, key, modifiers)
+            : ReachedSurface()?.Sheet is null || !ReachedTakes(key, modifiers)) return false;
         NeedsRender = true;
         return true;
     }
@@ -2206,7 +2141,6 @@ public sealed partial class PhotonHost
             // the catch-all this file's NativeRole was written to end.
             if (stops[i].Id != id) continue;
             if (stops[i].Pressable is not null || stops[i].Adjustable is not null) continue;
-            Land(stops[i]);
             // ARRIVING and ENTERING are the same thing for a text field and two different things
             // for a surface that owns the keyboard, which is the one place `Land` is not the whole
             // answer. Tab ARRIVES: the ring shows and the next Tab travels on. Activating ENTERS,
@@ -2224,8 +2158,7 @@ public sealed partial class PhotonHost
             // carried neither, so activating a calendar put itself in the field being edited, left every
             // target null and killed the arrows the composite exists for. A stop that is none of
             // these ARRIVES and nothing more, which is the right default for whatever comes next.
-            if (stops[i].Code is { } code) BeginCodeEditing(stops[i].Element, code.Model);
-            else if (stops[i].Sheet is { } sheet) BeginSheetEditing(stops[i].Element, sheet);
+            Land(stops[i], enters: true);
             return true;
         }
 
@@ -3131,7 +3064,7 @@ public sealed partial class PhotonHost
             var under = inert is { } control && StopOf(control, regions).Id == stop.Id ? control : region;
             if (BringsTheKeyboard(under, regions))
             {
-                EndEditing();
+                LeaveText();
                 // Focused, but not RINGED: pressing Enter after clicking a button goes on working,
                 // and the click leaves no ring behind it. On the control a pressable around it lent
                 // itself to, that pressable's stop: it is the one Tab goes on from, the one a closed
@@ -3181,7 +3114,7 @@ public sealed partial class PhotonHost
                 return true;
             }
             if (!Covers(surfaces, i, surfaces[i].Visible ?? surfaces[i].Bounds, point)) continue;
-            BeginCodeEditing(surfaces[i]);
+            BeginCodeEditing(surfaces[i].Element);
             // What the press MEANS — a caret, a word, a line, a shift-extended selection — is the
             // model's to decide. The platform counts the clicks: its double-click interval is a
             // system setting, never ours to guess.
@@ -3209,7 +3142,7 @@ public sealed partial class PhotonHost
             if (!Covers(sheetRegions, i, sheetRegions[i].Visible ?? sheetRegions[i].Bounds, point)) continue;
             // The sheet is told before the keyboard moves to it, which blurs the field that held it (the formula bar's).
             sheetRegions[i].Surface.Model.PressBegins();
-            BeginSheetEditing(sheetRegions[i].Element, sheetRegions[i].Surface);
+            BeginSheetEditing(sheetRegions[i].Element);
             var claimed = sheetRegions[i].Surface.Model.HandlePointer(PointerPhase.Down,
                 ToLocal(sheetRegions, i, sheetRegions[i].Bounds, point), modifiers, clickCount, kind);
             // A press the sheet declines over a drag surface drawn inside it is the drag's: a header's resize
@@ -4164,6 +4097,8 @@ public sealed partial class PhotonHost
         // The menu key or Shift+F10 asks the target around the focus for its menu (#1531).
         if (RequestByKeyboard(key, modifiers)) return true;
 
+        if (ReachedTakes(key, modifiers, unmodified)) return true;
+
         // A SPREADSHEET under the selection speaks Excel: arrows move (⌘ jumps to the data edge,
         // ⇧ extends), Tab/Enter walk, Delete clears, ⌘C/⌘V are TSV through the platform clipboard.
         if (SheetTarget is { } sheetSurface)
@@ -4278,6 +4213,10 @@ public sealed partial class PhotonHost
         {
             case "Tab":
                 return modifiers.HasFlag(KeyModifiers.Shift) ? FocusPrevious() : FocusNext();
+
+            // Space is text where Tab arrived at a surface, as any character is, so it is left to TextInput.
+            case " " or "Space" when ReachedSurface() is not null:
+                return false;
 
             case "Enter" or " " or "Space" when modifiers == KeyModifiers.None:
                 return ActivateFocused();

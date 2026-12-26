@@ -41,7 +41,7 @@ internal sealed partial class EmitVisitor
 
     private void EmitCode(CodeSurface surface, EmitState s)
     {
-        EmitCodeSurface(s.Node, surface, s.Input);
+        EmitCodeSurface(s.Node, surface, UnderSurface(s, surface.Model.FocusNode, surface.OnChanged));
     }
 
     /// <summary>The code surface's carets, painted once its child has been — see
@@ -202,7 +202,8 @@ internal sealed partial class EmitVisitor
     {
         // Clickable even when empty and even without a rasterizer: the region is where the caret
         // comes from, and an empty field is exactly the one you most need to click into.
-        if (!entry.Disabled) input.Add(new TextRegion(node.Bounds, entry, PositionOf(node)));
+        if (entry.Disabled) input.AddDisabled();
+        else input.Add(new TextRegion(node.Bounds, entry, PositionOf(node)));
 
         var editing = press.TextAt is not null && ReferenceEquals(node.Element, press.TextAt);
         // What the field holds is what its position keeps: what was typed, until the page builds it

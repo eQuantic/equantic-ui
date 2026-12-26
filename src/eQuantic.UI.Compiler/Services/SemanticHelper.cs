@@ -79,6 +79,25 @@ public class SemanticHelper
         return symbol;
     }
 
+    /// <summary>
+    /// The constructor the arguments of <paramref name="creation"/> are laid out by: the one the call binds, or, where the
+    /// model binds none, the only one that declares every parameter the call names. The runtime's own twins are bound with
+    /// the library's sources beside its assemblies (<see cref="RuntimeTwins"/>), so a type of the model is there twice, and a
+    /// <c>FocusNode</c> of the sources handed to the <c>Focus</c> of an assembly binds no constructor at all. Its named
+    /// arguments then went out in the order written, a skipped one left out: <c>new Focus(field, focusNode: node,
+    /// onFocusChange: hears)</c> handed the callback to <c>autofocus</c> (#1900).
+    /// </summary>
+    public IMethodSymbol? GetConstructor(BaseObjectCreationExpressionSyntax creation)
+    {
+        if (GetSymbol(creation) is IMethodSymbol bound) return bound;
+        if (Original(creation) is not BaseObjectCreationExpressionSyntax { ArgumentList.Arguments: var arguments } node || !Knows(node)) return null;
+        var names = arguments.Select(argument => argument.NameColon?.Name.Identifier.ValueText).OfType<string>().ToList();
+        if (names.Count == 0) return null;
+        var naming = ModelOf(node).GetSymbolInfo(node).CandidateSymbols.OfType<IMethodSymbol>()
+            .Where(candidate => names.All(name => candidate.Parameters.Any(parameter => parameter.Name == name))).ToList();
+        return naming is [var only] ? only : null;
+    }
+
     public ITypeSymbol? GetType(SyntaxNode node)
     {
         if (_typeOverrides.TryGetValue(node, out var overridden)) return overridden;

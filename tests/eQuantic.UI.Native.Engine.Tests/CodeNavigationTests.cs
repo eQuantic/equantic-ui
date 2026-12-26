@@ -345,8 +345,9 @@ public class CodeNavigationTests : IDisposable
     {
         var editor = Editor();
         editor.View = new Rect(16, 240, 400, 300);
-        var focus = editor.FocusVersion;
+        var keyboard = new TestKeyboard(editor.FocusNode, editor.GoTo.FocusNode);
         editor.GoTo.Open(CodeGoToMode.Line);
+        keyboard.AskedFor().Should().BeSameAs(editor.GoTo.FocusNode, "the field opens for whoever typed the chord in the code");
         editor.GoTo.Query = ":400";
         AskedTop(editor).Should().Be(99 * 20 + 10 - 150, "past the end is the last line, centred");
 
@@ -356,7 +357,7 @@ public class CodeNavigationTests : IDisposable
         AskedTop(editor).Should().Be(240, "the view stands where it stood when the field opened");
         editor.HorizontalScroll!.Offset.Should().Be(16);
         editor.Selection.Should().Be(Caret(2, 0));
-        editor.FocusVersion.Should().Be(focus + 1);
+        keyboard.AskedFor().Should().BeSameAs(editor.FocusNode);
     }
 
     /// <summary>
@@ -393,6 +394,7 @@ public class CodeNavigationTests : IDisposable
     public void AComposition_IsCancelledAsTheFieldOpens()
     {
         var editor = Editor();
+        var keyboard = TestKeyboard.On(editor.FocusNode);
         var text = editor.Document.Text;
         editor.SetComposition("か").Should().BeTrue();
 
@@ -401,7 +403,7 @@ public class CodeNavigationTests : IDisposable
         editor.Composition.Should().BeNull();
         editor.Document.Text.Should().Be(text);
         editor.SetComposition("く").Should().BeFalse("no composition starts in the code while the field shows");
-        editor.FocusChanged(false);
+        keyboard.Leaves();
         editor.Document.Text.Should().Be(text);
     }
 

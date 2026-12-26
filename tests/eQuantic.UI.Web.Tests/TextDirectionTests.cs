@@ -251,7 +251,7 @@ public class TextDirectionTests
         Direction(new CodeBlock("var x = 1;", "csharp").Build(context)).Should().Be(TextDirection.LeftToRight);
         Direction(new CodeBlock("var x = 1;", "csharp") { Standalone = false }.Build(context))
             .Should().Be(TextDirection.LeftToRight);
-        Direction(new CodeEditor("var x = 1;").Build(context)).Should().Be(TextDirection.LeftToRight);
+        Direction(((Focus)new CodeEditor("var x = 1;").Build(context)).Child).Should().Be(TextDirection.LeftToRight);
     }
 
     private static TextDirection? Direction(VisualNode built) => (built as Directionality)?.Direction;

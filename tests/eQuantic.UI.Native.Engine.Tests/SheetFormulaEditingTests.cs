@@ -410,16 +410,18 @@ public class SheetFormulaEditingTests : IDisposable
     public void APressFromTheFormulaBar_WritesTheCell_AndTheBarKeepsTheKeyboard()
     {
         var sheet = Sheet("B1");
+        var keyboard = TestKeyboard.On(sheet.FormulaBar.FocusNode, sheet.FocusNode);
         sheet.FormulaBar.HandleText("=");
         sheet.FormulaBar.HandleText("1");
         sheet.FormulaBar.HandleText("+");
-        var focus = sheet.FormulaBar.FocusVersion;
+        keyboard.MovesTo(sheet.FocusNode);
 
         Press(sheet, Center("C3"));
 
         Text(sheet).Should().Be("=1+C3");
         sheet.EntryView.Should().Be(SheetEntryView.FormulaBar);
-        sheet.FormulaBar.FocusVersion.Should().BeGreaterThan(focus, "the bar asks for the keyboard back");
+        keyboard.AskedFor().Should().BeSameAs(sheet.FormulaBar.FocusNode, "the bar asks for the keyboard back");
+        keyboard.MovesTo(sheet.FormulaBar.FocusNode);
         sheet.FormulaBar.HandleKey("ArrowDown", KeyModifiers.None, KeyboardConvention.Standard, null);
         Text(sheet).Should().Be("=1+C4", "an arrow in Point mode moves the pointed cell, from the bar as from the cell");
     }
@@ -431,11 +433,12 @@ public class SheetFormulaEditingTests : IDisposable
     public void APressFromTheFormulaBar_ThatPoints_KeepsTheHintOfTheCall()
     {
         var sheet = Sheet("B1");
+        var keyboard = TestKeyboard.On(sheet.FormulaBar.FocusNode);
         foreach (var character in "=SUM(") sheet.FormulaBar.HandleText(character.ToString());
         sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue();
 
         ((ISheetSurfaceModel)sheet).PressBegins();
-        sheet.FormulaBar.FocusChanged(false);
+        keyboard.Leaves();
         Press(sheet, Center("C3"));
 
         Text(sheet).Should().Be("=SUM(C3");
@@ -446,9 +449,10 @@ public class SheetFormulaEditingTests : IDisposable
 
         // Where no press would point, the keyboard leaving the bar closes the hint, as it always did.
         var literal = Sheet("B1");
+        var other = TestKeyboard.On(literal.FormulaBar.FocusNode);
         foreach (var character in "=SUM(1") literal.FormulaBar.HandleText(character.ToString());
         literal.Entry.SignatureHelp.IsOpen.Should().BeTrue();
-        literal.FormulaBar.FocusChanged(false);
+        other.Leaves();
         literal.Entry.SignatureHelp.IsOpen.Should().BeFalse("a press after a literal points nothing: the hint goes with the keyboard");
     }
 
@@ -459,10 +463,11 @@ public class SheetFormulaEditingTests : IDisposable
     public void TheKeyboardLeavingTheBar_ClosesTheHint_ForWhateverItWentTo()
     {
         var sheet = Sheet("B1");
+        var keyboard = TestKeyboard.On(sheet.FormulaBar.FocusNode);
         foreach (var character in "=SUM(") sheet.FormulaBar.HandleText(character.ToString());
         sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue();
 
-        sheet.FormulaBar.FocusChanged(false);
+        keyboard.Leaves();
 
         sheet.Entry.SignatureHelp.IsOpen.Should().BeFalse("nothing pressed the grid: the call is not the one being written");
         sheet.Editing.Should().BeTrue("leaving the bar keeps the entry open");
@@ -474,14 +479,16 @@ public class SheetFormulaEditingTests : IDisposable
     public void WhatAPressRemembered_EndsWithThePress()
     {
         var sheet = Sheet("B1");
+        var keyboard = TestKeyboard.On(sheet.FormulaBar.FocusNode);
         foreach (var character in "=SUM(") sheet.FormulaBar.HandleText(character.ToString());
         ((ISheetSurfaceModel)sheet).PressBegins();
-        sheet.FormulaBar.FocusChanged(false);
+        keyboard.Leaves();
         Press(sheet, Center("C3"));
         sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue("the press pointed into the call");
 
+        keyboard.MovesTo(sheet.FormulaBar.FocusNode);
         sheet.FormulaBar.HandleText(",");
-        sheet.FormulaBar.FocusChanged(false);
+        keyboard.Leaves();
         Press(sheet, Center("D4"));
 
         Text(sheet).Should().Be("=SUM(C3,D4", "the second press points too");
@@ -495,10 +502,11 @@ public class SheetFormulaEditingTests : IDisposable
     public void ABlurNoPressOfTheGridCaused_ClosesTheHintForGood_ThoughALaterPressPoints()
     {
         var sheet = Sheet("B1");
+        var keyboard = TestKeyboard.On(sheet.FormulaBar.FocusNode);
         foreach (var character in "=SUM(") sheet.FormulaBar.HandleText(character.ToString());
         sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue();
 
-        sheet.FormulaBar.FocusChanged(false);
+        keyboard.Leaves();
         Press(sheet, Center("C3"));
 
         Text(sheet).Should().Be("=SUM(C3", "the press still points");

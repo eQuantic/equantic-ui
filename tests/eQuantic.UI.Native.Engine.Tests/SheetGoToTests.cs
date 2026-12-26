@@ -70,7 +70,7 @@ public class SheetGoToTests
     {
         var sheet = new SheetController(ExcelRows, CellRef.MaxCols);
         var reveal = sheet.RevealVersion;
-        var focus = sheet.FocusVersion;
+        var keyboard = new TestKeyboard(sheet.FocusNode);
 
         sheet.GoTo("xfd1048576").Should().BeTrue();
 
@@ -79,7 +79,7 @@ public class SheetGoToTests
         sheet.ActiveCell.Should().Be(last);
         sheet.RevealVersion.Should().BeGreaterThan(reveal);
         sheet.RevealCell.Should().Be(last);
-        sheet.FocusVersion.Should().BeGreaterThan(focus);
+        keyboard.AskedFor().Should().BeSameAs(sheet.FocusNode);
     }
 
     [Fact]
@@ -121,18 +121,18 @@ public class SheetGoToTests
 
     // ---- the name box's model ------------------------------------------------------------------------------
 
-    private static (SheetController Sheet, ICodeSurfaceModel Box) Boxed()
+    /// <summary>A sheet at B2 whose name box has just been given the keyboard, which the grid is there to take back.</summary>
+    private static (SheetController Sheet, ICodeSurfaceModel Box, TestKeyboard Keyboard) Boxed()
     {
         var sheet = new SheetController(ExcelRows, CellRef.MaxCols) { Selection = new SheetRange(new CellRef(1, 1)) };
-        return (sheet, sheet.NameBox);
+        return (sheet, sheet.NameBox, TestKeyboard.On(sheet.NameBox.FocusNode, sheet.FocusNode));
     }
 
     [Fact]
     public void TakingTheKeyboard_SelectsTheAddress_AndTheFirstPressKeepsItSelected()
     {
-        var (sheet, box) = Boxed();
+        var (sheet, box, _) = Boxed();
 
-        box.FocusChanged(true);
         box.HandlePointer(PointerPhase.Down, new Point(12, 8), KeyModifiers.None, 1);
         box.HandlePointer(PointerPhase.Up, new Point(12, 8), KeyModifiers.None, 1);
 
@@ -145,23 +145,20 @@ public class SheetGoToTests
     [Fact]
     public void EnterGoesWhereItWasTold_AndHandsTheKeyboardBack()
     {
-        var (sheet, box) = Boxed();
-        box.FocusChanged(true);
-        var focus = sheet.FocusVersion;
+        var (sheet, box, keyboard) = Boxed();
 
         foreach (var c in "xfd1048576") box.HandleText(c.ToString());
         box.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null).Should().BeTrue();
 
         sheet.ActiveCell.Should().Be(new CellRef(ExcelRows - 1, CellRef.MaxCols - 1));
-        sheet.FocusVersion.Should().BeGreaterThan(focus);
+        keyboard.AskedFor().Should().BeSameAs(sheet.FocusNode);
         sheet.NameBox.Invalid.Should().BeFalse();
     }
 
     [Fact]
     public void ANameThatNamesNothing_StaysInTheBox_MarkedInvalid()
     {
-        var (sheet, box) = Boxed();
-        box.FocusChanged(true);
+        var (sheet, box, _) = Boxed();
 
         box.HandleText("B");
         box.HandleText("0");
@@ -179,13 +176,12 @@ public class SheetGoToTests
     [Fact]
     public void LeavingTheBox_ClearsTheInvalidMark()
     {
-        var (sheet, box) = Boxed();
-        box.FocusChanged(true);
+        var (sheet, box, keyboard) = Boxed();
         box.HandleText("B0");
         box.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
         sheet.NameBox.Invalid.Should().BeTrue();
 
-        box.FocusChanged(false);
+        keyboard.Leaves();
 
         sheet.NameBox.Invalid.Should().BeFalse("at rest the box shows the address, unmarked");
     }
@@ -196,8 +192,7 @@ public class SheetGoToTests
     [InlineData(KeyModifiers.Command)]
     public void EnterWithAModifier_GoesThereToo(KeyModifiers modifiers)
     {
-        var (sheet, box) = Boxed();
-        box.FocusChanged(true);
+        var (sheet, box, _) = Boxed();
         box.HandleText("D4");
 
         box.HandleKey("Enter", modifiers, KeyboardConvention.Standard, null).Should().BeTrue();
@@ -209,8 +204,7 @@ public class SheetGoToTests
     [Fact]
     public void TheBox_StaysOneLine_WhateverItIsGiven()
     {
-        var (sheet, box) = Boxed();
-        box.FocusChanged(true);
+        var (sheet, box, _) = Boxed();
 
         box.Paste("B7\nC8").Should().BeTrue();
         box.HandleKey("ArrowDown", KeyModifiers.Shift | KeyModifiers.Alt, KeyboardConvention.Standard, null);
@@ -223,15 +217,13 @@ public class SheetGoToTests
     [Fact]
     public void Escape_PutsTheAddressBack_AndHandsTheKeyboardBack()
     {
-        var (sheet, box) = Boxed();
-        box.FocusChanged(true);
+        var (sheet, box, keyboard) = Boxed();
         box.HandleText("Q");
-        var focus = sheet.FocusVersion;
 
         box.HandleKey("Escape", KeyModifiers.None, KeyboardConvention.Standard, null).Should().BeTrue();
 
         sheet.NameBox.Typing.Should().BeFalse("the box shows the address again");
-        sheet.FocusVersion.Should().BeGreaterThan(focus);
+        keyboard.AskedFor().Should().BeSameAs(sheet.FocusNode);
     }
 
     [Fact]
@@ -269,9 +261,9 @@ public class SheetGoToTests
         model.HandleKey(key, modifiers, convention, null).Should().BeFalse("with no name box the key is the host's");
 
         sheet.NameBox.Placed();
-        var version = sheet.NameBox.FocusVersion;
+        var keyboard = TestKeyboard.On(sheet.FocusNode, sheet.NameBox.FocusNode);
         model.HandleKey(key, modifiers, convention, null).Should().BeTrue();
-        sheet.NameBox.FocusVersion.Should().BeGreaterThan(version);
+        keyboard.AskedFor().Should().BeSameAs(sheet.NameBox.FocusNode);
 
         sheet.NameBox.Removed();
         model.HandleKey(key, modifiers, convention, null).Should().BeFalse();
