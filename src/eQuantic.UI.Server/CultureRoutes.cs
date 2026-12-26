@@ -26,7 +26,7 @@ namespace eQuantic.UI.Server;
 /// </summary>
 /// <param name="Default">The culture served WITHOUT a prefix.</param>
 /// <param name="Prefixed">The cultures that appear as a leading path segment.</param>
-public sealed record CultureRouteMap(string Default, IReadOnlyList<string> Prefixed)
+internal sealed record CultureRouteMap(string Default, IReadOnlyList<string> Prefixed)
 {
     /// <summary>Builds the map from a list whose FIRST entry is the unprefixed default.</summary>
     public static CultureRouteMap From(IReadOnlyList<string> cultures) =>
@@ -77,7 +77,7 @@ public sealed record CultureRouteMap(string Default, IReadOnlyList<string> Prefi
 /// resolved by the framework's inline constraint resolver, and consulted by endpoint routing
 /// before any handler runs. Only the PREFIXED cultures match: the default has no segment.
 /// </summary>
-public sealed class CultureRouteConstraint(UIOptions options) : IRouteConstraint
+internal sealed class CultureRouteConstraint(UIOptions options) : IRouteConstraint
 {
     /// <summary>The name the pattern uses: <c>{culture:culture}</c>.</summary>
     public const string Name = "culture";

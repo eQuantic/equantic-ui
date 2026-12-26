@@ -50,14 +50,14 @@ public class HtmlShellHeadTests
     public void ShellHelpers_EmitTheTypedTags()
     {
         var shell = new HtmlShellOptions()
-            .AddDescription("Products, libraries & consulting")
-            .AddPreconnect(new Uri("https://fonts.googleapis.com"))
-            .AddPreconnect(new Uri("https://fonts.gstatic.com"), crossOrigin: true)
-            .AddStylesheet(new Uri("https://fonts.googleapis.com/css2?family=Geist&display=swap"));
+            .ConfigureMetadata(seo => seo.Description("Products, libraries & consulting"))
+            .AddPreconnect("https://fonts.googleapis.com")
+            .AddPreconnect("https://fonts.gstatic.com", crossOrigin: true)
+            .AddStylesheet("https://fonts.googleapis.com/css2?family=Geist&display=swap");
 
         shell.HeadTags.Select(tag => tag.Render(nonce: null)).Should().Equal(
-            "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com/\">",
-            "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com/\" crossorigin>",
+            "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">",
+            "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>",
             "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Geist&amp;display=swap\">");
 
         // The description is deliberately NOT among them any more. As raw head HTML it shared no
