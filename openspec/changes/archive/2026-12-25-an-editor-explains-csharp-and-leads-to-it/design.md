@@ -66,6 +66,12 @@ left out.
 **A type definition goes through a collection of the framework** to what it is of: a `List<Circle>` and a `Task<Circle>` lead to
 `Circle`.
 
+**A contract's characters carry its name.** One class answers for a language, and two contracts with a member of one name share it. In .NET
+the class's own `TriggerCharacters` served both without a word: with `['.']`, the panel no longer opened on `(`. In a page an explicit one
+beside it has no name to be written under. The engine of VS Code answers it the same way: its completion provider has
+`triggerCharacters` and its signature provider `signatureHelpTriggerCharacters` (`src/vs/editor/common/languages.ts`), as
+`resolveCompletionItem` stands beside `resolveCodeAction`. A test reads every contract of the editor for a second member of one name.
+
 ### What was not chosen
 
 - **Roslyn's internal services, by reflection.** They change with any release.

@@ -23,11 +23,14 @@ the engine already, and an app that wants one writes it over Roslyn itself.
   ```
 - `CodeSignatureParameter.Start` says where a parameter stands in its signature's label, for a language service that knows. The
   label is searched for it otherwise, as it is today.
+- **BREAKING**: `ICodeSignatureProvider.TriggerCharacters` and `RetriggerCharacters` become `SignatureTriggerCharacters` and
+  `SignatureRetriggerCharacters` (#3016). A completion provider names a `TriggerCharacters` of its own, so a class that answers both, as
+  `CSharpFile` does, shared one list between them, and could not tell them apart in a page (EQ1007).
 
 ## Impact
 
 - The package's public surface grows by the six contracts `CSharpFile` answers. The engine's grows by
-  `CodeSignatureParameter.Start`, and its twin moves with it.
+  `CodeSignatureParameter.Start` and trades two names, and its twin moves with it.
 - eqc, the web realizer, the shells, the SDKs and the templates do not change.
 - Principles: the developer writes C# alone (§1). Nothing here names a type of Roslyn.
 

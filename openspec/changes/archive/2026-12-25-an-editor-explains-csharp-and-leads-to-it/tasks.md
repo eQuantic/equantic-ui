@@ -13,6 +13,7 @@
 - [x] 2.1 Each answer over code a syntax walk alone gets wrong, and against each wrong version
 - [x] 2.2 A Photon window: the card, the panel, a definition in another file, a body folded
 - [x] 2.3 What a caret move and a key cost, measured, and the symbols and the folds held to the syntax alone
+- [x] 2.4 No two contracts of the editor name a member alike, and a page builds with one class behind two of them (#3016)
 
 ## 3. Documentation
 

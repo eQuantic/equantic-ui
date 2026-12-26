@@ -132,8 +132,8 @@ public sealed class CodeSignatureHelpSession
         var retriggered = false;
         foreach (var provider in Providers)
         {
-            triggered |= provider.TriggerCharacters.Contains(typed);
-            retriggered |= provider.RetriggerCharacters.Contains(typed);
+            triggered |= provider.SignatureTriggerCharacters.Contains(typed);
+            retriggered |= provider.SignatureRetriggerCharacters.Contains(typed);
         }
         if (!triggered && !(retriggered && IsOpen)) return;
         _ = Ask(new CodeSignatureContext(CodeSignatureTrigger.Character)

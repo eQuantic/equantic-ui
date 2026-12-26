@@ -65,10 +65,10 @@ public sealed class CSharpFile : ICodeCompletionProvider, ICodeHoverProvider, IC
         AskAsync(document, read => HoverAnswer.OfAsync(read, document, position, cancellation), cancellation);
 
     /// <summary>The characters that open a list of arguments, or of type arguments.</summary>
-    IReadOnlyList<char> ICodeSignatureProvider.TriggerCharacters => ['(', '[', '<'];
+    public IReadOnlyList<char> SignatureTriggerCharacters => ['(', '[', '<'];
 
     /// <summary>A comma, and the end of a list, after which the caret is in the call around it.</summary>
-    IReadOnlyList<char> ICodeSignatureProvider.RetriggerCharacters => [',', ')', ']', '>'];
+    public IReadOnlyList<char> SignatureRetriggerCharacters => [',', ')', ']', '>'];
 
     /// <inheritdoc />
     public Task<CodeSignatureHelp?> SignatureHelpAsync(CodeDocument document, CodePosition position, CodeSignatureContext context,

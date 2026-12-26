@@ -5,3 +5,5 @@ eQuantic.UI.Code.CSharp.CSharpFile.DefinitionsAsync(eQuantic.UI.Code.CodeDocumen
 eQuantic.UI.Code.CSharp.CSharpFile.ReferencesAsync(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodePosition position, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeLocation!>!>!
 eQuantic.UI.Code.CSharp.CSharpFile.SymbolsAsync(eQuantic.UI.Code.CodeDocument! document, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeSymbol!>!>!
 eQuantic.UI.Code.CSharp.CSharpFile.FoldsAsync(eQuantic.UI.Code.CodeDocument! document, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeFold!>!>!
+eQuantic.UI.Code.CSharp.CSharpFile.SignatureRetriggerCharacters.get -> System.Collections.Generic.IReadOnlyList<char>!
+eQuantic.UI.Code.CSharp.CSharpFile.SignatureTriggerCharacters.get -> System.Collections.Generic.IReadOnlyList<char>!

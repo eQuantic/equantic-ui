@@ -157,8 +157,8 @@ public class CodeSignatureHelpTwinTests
           return help;
         };
         const calls = {
-          triggerCharacters: ['('],
-          retriggerCharacters: [','],
+          signatureTriggerCharacters: ['('],
+          signatureRetriggerCharacters: [','],
           signatureHelpAsync: (document, position) => Promise.resolve(answer(document.line(position.line), position.column)),
         };
         """;

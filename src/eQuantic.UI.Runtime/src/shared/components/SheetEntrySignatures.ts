@@ -14,14 +14,14 @@ export class SheetEntrySignatures {
 
     _document!: SheetDocument;
 
-    get triggerCharacters(): string[] {
+    get signatureTriggerCharacters(): string[] {
         let assist: any; 
-        return (assist = (this._document.calculator?.assist ?? null)) != null ? assist.signatures.triggerCharacters : [];
+        return (assist = (this._document.calculator?.assist ?? null)) != null ? assist.signatures.signatureTriggerCharacters : [];
     }
 
-    get retriggerCharacters(): string[] {
+    get signatureRetriggerCharacters(): string[] {
         let assist: any; 
-        return (assist = (this._document.calculator?.assist ?? null)) != null ? assist.signatures.retriggerCharacters : [];
+        return (assist = (this._document.calculator?.assist ?? null)) != null ? assist.signatures.signatureRetriggerCharacters : [];
     }
 
     async signatureHelpAsync(document: CodeDocument, position: CodePosition, context: CodeSignatureContext, cancellation: CancellationToken) {

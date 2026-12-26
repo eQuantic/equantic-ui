@@ -2442,8 +2442,8 @@ describe('the panel over a call', () => {
     gap.documentation = 'The space between two children.';
     signature.parameters = [gap, new CodeSignatureParameter('MainAlign main')];
     return {
-      triggerCharacters: ['('],
-      retriggerCharacters: [','],
+      signatureTriggerCharacters: ['('],
+      signatureRetriggerCharacters: [','],
       signatureHelpAsync: (document: CodeDocument, position: CodePosition) => {
         const line = document.line(position.line);
         const open = line.lastIndexOf('(', position.column - 1);
