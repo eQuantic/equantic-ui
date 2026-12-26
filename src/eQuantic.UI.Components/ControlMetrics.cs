@@ -66,19 +66,20 @@ internal static class ControlMetrics
     public static PartStyle Container(ComponentContext context, SizeVariant size, ControlsTheme? slot = null,
         ControlsTheme? own = null)
     {
-        var look = Laid(context, size, context.Theme.Controls, new PartStyle());
+        var look = Laid(context, size, context.Theme.Controls, null);
         look = Laid(context, size, slot, look);
-        return Laid(context, size, own, look);
+        return Laid(context, size, own, look) ?? new PartStyle();
     }
 
     /// <summary>One layer of the ladder laid over <paramref name="under"/>: its look of the size, then on a compact target
-    /// its compact one. A layer that states no table is skipped.</summary>
-    public static PartStyle Laid(ComponentContext context, SizeVariant size, ControlsTheme? layer, PartStyle under)
+    /// its compact one. A layer that states no table is skipped, and the first one that states a look is that look itself,
+    /// not a copy of it laid over an empty one: a button is built on every press of its screen.</summary>
+    public static PartStyle? Laid(ComponentContext context, SizeVariant size, ControlsTheme? layer, PartStyle? under)
     {
         var look = under;
-        if (layer?.Container is { } table) look = PartStyle.Merge(look, table.Of(size))!;
+        if (layer?.Container is { } table) look = PartStyle.Merge(look, table.Of(size));
         if (context.Density == Density.Compact && layer?.CompactContainer is { } compact)
-            look = PartStyle.Merge(look, compact.Of(size))!;
+            look = PartStyle.Merge(look, compact.Of(size));
         return look;
     }
 
