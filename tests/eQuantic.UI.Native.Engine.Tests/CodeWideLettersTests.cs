@@ -20,7 +20,7 @@ public class CodeWideLettersTests
     /// syllable, on a target that spaces letters or one that does not.</summary>
     private sealed class Fallbacks(bool spaces) : ITextMeasurer
     {
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             var width = 0f;
             foreach (var rune in content.EnumerateRunes())
@@ -58,7 +58,7 @@ public class CodeWideLettersTests
             var content = Content(text);
             for (var at = 0; at < content.Length; at += char.IsHighSurrogate(content[at]) ? 2 : 1)
             {
-                var before = measurer.Measure(content[..at], ((Text)text.Source).StyleOverride!.Value, 1, float.PositiveInfinity, 1);
+                var before = measurer.Measure(content[..at], ((Text)text.Source).StyleOverride!.Value, TypeScale.None, float.PositiveInfinity, 1);
                 (text.Bounds.X - texts[0].Bounds.X + before.Width).Should().BeApproximately(cell * Column, 0.34f,
                     "character {0} of {1} stands on its cells", at, content);
                 cell += content[at] < 0x1100 ? 1 : 2;
@@ -116,7 +116,7 @@ public class CodeWideLettersTests
         var context = new ComponentContext(PhotonTheme.Instance, measureText: (text, style) =>
         {
             if (text.Contains('\u6F22')) letters++;
-            return measurer.Measure(text, style, 1, float.PositiveInfinity, 1).Width;
+            return measurer.Measure(text, style, TypeScale.None, float.PositiveInfinity, 1).Width;
         });
 
         new CodeBlock(new string('\u6F22', 300)) { ShowLineNumbers = false }.Build(context);
