@@ -192,7 +192,7 @@ public class SubtreeThemeSpacingTests
         if (!framed)
         {
             var sink = new StyleSink();
-            return (WebRealizer.Lower(node, theme, 1f, sink).Render(), sink.Css);
+            return (WebRealizer.Lower(node, theme, null, sink).Render(), sink.Css);
         }
         var channels = new RenderChannels(theme);
         var host = new MarkupHost(theme);

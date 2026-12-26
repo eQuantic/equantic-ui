@@ -113,6 +113,15 @@ public class TypeScriptEmitter
     private string DefaultOf(TypeSyntax type) =>
         BindType(type) is { } symbol ? _converter.DefaultAt(symbol, type) : TypeDeclarationExtensions.DefaultFor(type);
 
+    /// <summary>Whether an action's parameter is the request's cancellation token, which never crosses: a
+    /// <c>CancellationToken</c> or a nullable one, the rule the server reads by
+    /// (<c>ServerActionsEndpoint</c>).</summary>
+    private bool IsCancellationToken(ParameterDefinition parameter) => BindType(parameter.Node?.Type) switch
+    {
+        null or IErrorTypeSymbol => parameter.Type.TrimEnd('?') is "CancellationToken" or "System.Threading.CancellationToken",
+        var type => type.IsNamed("System.Threading.CancellationToken"),
+    };
+
     /// <summary>The VALUE a [ServerAction] resolves to on the client: its return type with the
     /// task unwrapped — <c>Task&lt;List&lt;Todo&gt;&gt;</c> is <c>List&lt;Todo&gt;</c>; void and a
     /// bare Task carry nothing.</summary>
@@ -169,37 +178,40 @@ public class TypeScriptEmitter
 
     /// <summary>
     /// The class's TYPED BOUNDARY: <c>static get $hydration() { return { total: 'decimal', … }; }</c>,
-    /// naming every value the server carries to this component (the hydration manifest) and how it is
+    /// naming the values the server carries to this component (the hydration manifest) and how each is
     /// coerced: by its wire spec where its JSON form differs from its runtime type (HydrationSpec), and
     /// <c>'declared'</c> otherwise. The runtime adopts exactly the keys this map lists, so a value the
     /// server sends lands even in a member the instance has not assigned yet (a captured
-    /// primary-constructor parameter the router did not pass). Nothing is emitted for a component
-    /// the manifest does not describe: it never receives state.
+    /// primary-constructor parameter the router did not pass). A value the build refuses has no key, nor has a
+    /// collection of the app's own whose code the browser runs (<see cref="HeldObjects.Crosses"/>), and nothing is emitted for a component the manifest does not
+    /// describe: it never receives state.
     /// </summary>
-    private void EmitHydrationMap(TypeScriptCodeBuilder.ClassBuilder c,
-        IEnumerable<(string Key, ITypeSymbol? Type, string? Projection)> carried)
+    private void EmitHydrationMap(TypeScriptCodeBuilder.ClassBuilder c, ComponentDefinition component, IReadOnlyList<CarriedValue> carried,
+        HeldObjects held)
     {
-        var referenced = _hydrationReferences;
+        if (carried.Count == 0) return;
         var entries = carried
+            .Where(value => value.Projection is not null || held.Crosses(value.Member, value.Type))
             .Select(value => $"{value.Key}: {(value.Projection is { } projection
-                ? ProjectionSpec(value.Type, projection)
-                : HydrationSpec.Of(value.Type, referenced, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote) ?? "'declared'")}")
+                ? ProjectionSpec(value.Type, projection, held)
+                : HeldSpec(value, held) ?? "'declared'")}")
             .ToList();
-        if (entries.Count == 0) return;
+        if (entries.Any(HydrationSpec.NamesItself)) component.UsedHelpers.Add(Eq.Import);
         // A GETTER, never a field: the map can name a class (`_geometry: BarChartGeometry`), and a
         // static field initializer runs when THIS class is defined — which, inside the runtime
         // bundle's import cycles, came before the named class was, and the whole bundle failed to
         // load on a TDZ ReferenceError. The runtime reads the map when it hydrates, after every
         // module has loaded.
         c.Member(JsClassMember.Getter("static ", "$hydration", "",
-            JsStatement.Raw($"return {{ {string.Join(", ", entries)} }};")));
+            JsStatement.Raw(entries.Count == 0 ? "return {};" : $"return {{ {string.Join(", ", entries)} }};")));
     }
 
     /// <summary>
     /// Which members the parent hands a component the server carries values to:
     /// <c>static get $handed() { return ['symbol']; }</c>. The runtime knows the component by them once
     /// its tree changes, and a member it does not name is always the server's (<see cref="HandedMembers"/>).
-    /// <c>$loads</c> names the ones among them the server's own code writes, or may.
+    /// <c>$loads</c> names the ones among them the server's own code writes, or may. Each is named by the slot
+    /// the twin keeps it in, and a slot a type and its base each keep a member in is named once.
     /// </summary>
     private static void EmitHandedMembers(TypeScriptCodeBuilder.ClassBuilder c, IReadOnlyList<HandedMember> handed)
     {
@@ -208,10 +220,17 @@ public class TypeScriptEmitter
 
         void Names(string getter, IEnumerable<HandedMember> members)
         {
-            var names = string.Join(", ", members.Select(member => $"'{member.Name}'"));
+            var names = string.Join(", ", members.Select(member => $"'{SlotOf(member.Member)}'").Distinct());
             if (names.Length > 0)
                 c.Member(JsClassMember.Getter("static ", getter, "", JsStatement.Raw($"return [{names}];")));
         }
+
+        static string SlotOf(ISymbol member) => member switch
+        {
+            IParameterSymbol parameter => parameter.HeldSlot(),
+            IPropertySymbol property => PropertyStore.SlotOf(property) ?? TwinName.Of(property.Name),
+            _ => TwinName.Of(member.Name),
+        };
     }
 
     /// <summary>
@@ -220,7 +239,7 @@ public class TypeScriptEmitter
     /// browser reads, so rebuilt on the twin it would answer from members that never crossed. Each leaf
     /// the projection reads is coerced by its C# type, the way a field of that type would be.
     /// </summary>
-    private string ProjectionSpec(ITypeSymbol? type, string projection)
+    private string ProjectionSpec(ITypeSymbol? type, string projection, HeldObjects held)
     {
         var reads = new ProjectionReads();
         foreach (var read in projection.Split(',', StringSplitOptions.RemoveEmptyEntries))
@@ -235,18 +254,29 @@ public class TypeScriptEmitter
             }
             if (!presence) node.Leaf = current;
         }
-        return Members(reads) ?? "{ members: {} }";
+        return Members(reads, held) ?? "{ members: {} }";
     }
 
+    /// <summary>The spec of what a member of the component holds, given to the very object it holds where that one stays
+    /// (<see cref="HeldObjects.Stays"/>).</summary>
+    private string? HeldSpec(CarriedValue value, HeldObjects held) => SpecOf(value.Type, held, isHeld: true) is { } spec
+        ? held.Stays(value.Member, value.Type) ? $"{{ same: {spec} }}" : spec
+        : null;
+
+    /// <summary>What a value of <paramref name="type"/> becomes in the browser, where the component's own code says what it
+    /// runs of the app's classes.</summary>
+    private string? SpecOf(ITypeSymbol? type, HeldObjects held, bool isHeld) =>
+        HydrationSpec.For(type, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote, held, isHeld);
+
     /// <summary>The members of one level that need coercing, or null when every one crosses as it is.</summary>
-    private string? Members(ProjectionReads node)
+    private string? Members(ProjectionReads node, HeldObjects held)
     {
         var entries = new List<string>();
         foreach (var (segment, child) in node.Children)
         {
             var spec = child.Children.Count > 0
-                ? Members(child)
-                : HydrationSpec.Of(child.Leaf, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote);
+                ? Members(child, held)
+                : SpecOf(child.Leaf, held, isHeld: false);
             if (spec is not null) entries.Add($"{segment.ToCamelCase()}: {spec}");
         }
         return entries.Count == 0 ? null : $"{{ members: {{ {string.Join(", ", entries)} }} }}";
@@ -650,6 +680,8 @@ public class TypeScriptEmitter
         // The base is a write of the type it names, recorded with the rest of the module's (#830).
         if (component.ClassSyntax is { } derived && semanticModel?.GetDeclaredSymbol(derived) is INamedTypeSymbol { BaseType: { } baseType })
             _converter.WrittenTwins.Wrote(baseType, baseClass);
+        // What becomes of the app's own objects here, asked of the values the server carries and of a Server Action's answer.
+        HeldObjects? held = null;
         _builder.Class(component.Name, baseClass, c =>
             {
                 // WHO THIS IS at the seam with the server: the CLR full name, as a string the compiler
@@ -761,10 +793,17 @@ public class TypeScriptEmitter
                     && classModel.GetDeclaredSymbol(declaration) is INamedTypeSymbol componentSymbol)
                 {
                     var carried = HydrationManifest.Of(componentSymbol, classModel.Compilation);
-                    EmitHydrationMap(c, carried);
+                    held = new HeldObjects(componentSymbol, classModel.Compilation,
+                        (at, severity, message) => _converter.Report(at, severity, "EQ2021", message));
+                    held.RefuseWhatIsLeftOut();
+                    EmitHydrationMap(c, component, carried, held);
                     if (carried.Count > 0)
-                        EmitHandedMembers(c, HandedMembers.Of(componentSymbol,
-                            carried.Select(value => value.Key).ToHashSet(StringComparer.Ordinal), classModel.Compilation));
+                    {
+                        var heldIn = carried.Select(value => value.Key).Concat(HydrationManifest.HandedTo(componentSymbol, classModel.Compilation))
+                            .ToHashSet(StringComparer.Ordinal);
+                        EmitHandedMembers(c, HandedMembers.Of(componentSymbol, parameter => heldIn.Contains(parameter.HeldSlot()),
+                            classModel.Compilation, static symbol => symbol.ReadDeclarations().AsEnumerable()));
+                    }
                 }
 
                 // Computed/get-set/static properties, the statics that initialize in order, the operators and
@@ -1105,13 +1144,20 @@ public class TypeScriptEmitter
                 {
                     ClassBuilder = c;
                     // Each parameter under a legal JS name, the same one the invocation passes on:
-                    // `Run(int @class)` wrote `run(class)` and `[class]`, a module that did not parse.
-                    var paramsList = string.Join(", ", action.Parameters.Select(p => Lowering.Param(p.Name.ToJsIdentifier(), Annotate(p.Type))));
+                    // `Run(int @class)` wrote `run(class)` and `[class]`, a module that did not parse. With its C#
+                    // default, which a call that leaves it out is sent with: written without one, `Find("tea")` over
+                    // `int page = 1` posted null for the page, and the server refused it.
+                    var paramsList = string.Join(", ", action.Parameters.Select(p => Lowering.ParamWithDefault(p.Name.ToJsIdentifier(), Annotate(p.Type),
+                        p.DefaultValueNode is { } value ? _converter.ConvertExpression(value, p.Type) : null,
+                        p.Node is { } written && Strategies.BoundArguments.IsRest(written, _converter.Compilation))));
                     // The stub annotates each parameter with its type's name, so one the build writes no
                     // module for names a twin nothing declares, where the module writes it (#823).
                     foreach (var parameter in action.SyntaxNode?.ParameterList.Parameters ?? default)
                         if (parameter.Type is { } typed) _converter.RefuseKeptOutIn(BindType(typed), typed);
-                    var argsList = string.Join(", ", action.Parameters.Select(p => p.Name.ToJsIdentifier()));
+                    // A cancellation token is the request's, which the server hands the action itself: the caller's
+                    // stays in the browser, where cancelling it ends the request (#3013).
+                    var tokens = action.Parameters.ToLookup(IsCancellationToken, p => p.Name.ToJsIdentifier());
+                    var argsList = string.Join(", ", tokens[false]);
                     var returnType = Annotate(action.ReturnType);
 
                     // The action's RESULT crosses the typed boundary too: a Task<decimal> arrives
@@ -1119,12 +1165,16 @@ public class TypeScriptEmitter
                     // the spec of the C# return type, so the caller computes with runtime types.
                     // An action that states how long the browser waits for it hands the runtime its
                     // own timeout; one that states none keeps the runtime's default, and its old shape.
-                    var options = action.TimeoutSeconds is > 0 and var seconds
-                        ? $", {{ timeoutMs: {seconds * 1000} }}"
-                        : "";
+                    var stated = new List<string>();
+                    if (action.TimeoutSeconds is > 0 and var seconds) stated.Add($"timeoutMs: {seconds * 1000}");
+                    if (tokens.Contains(true)) stated.Add($"cancellationTokens: [{string.Join(", ", tokens[true])}]");
+                    var options = stated.Count > 0 ? $", {{ {string.Join(", ", stated)} }}" : "";
                     var invoke = $"getServerActionsClient().invoke('{action.ActionId}', [{argsList}]{options})";
-                    var resultSpec = HydrationSpec.Of(ActionValueType(action.SyntaxNode), _hydrationReferences,
-                        _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote);
+                    var result = ActionValueType(action.SyntaxNode);
+                    if (action.SyntaxNode is { } declaredAction) held?.RefuseWhatIsLost(declaredAction, result);
+                    var resultSpec = held is null
+                        ? HydrationSpec.Of(result, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote)
+                        : SpecOf(result, held, isHeld: false);
                     if (resultSpec is not null) component.UsedHelpers.Add(Eq.Import);
 
                     c.Member(JsClassMember.Method("async ", action.MethodName.ToCamelCase(), "", paramsList, "", JsStatement.Block(new[]
@@ -2525,12 +2575,12 @@ public class TypeScriptEmitter
     private JsStatement? OperatorBody(BaseMethodDeclarationSyntax op) =>
         op.Body is null && op.ExpressionBody is null
             ? null
-            : Lowering.Body(op.Body, op.ExpressionBody?.Expression, isIterator: false, byReference: []);
+            : Lowering.Body(op.Body, op.ExpressionBody?.Expression, byReference: []);
 
     /// <summary>An extension property's or indexer's getter: its expression, or its block lowered as
     /// an accessor's is, an iterator's included (#432).</summary>
     private JsStatement ExtensionGetter(BlockSyntax? block, ExpressionSyntax? expression) =>
-        block is not null ? Lowering.AccessorBody(block) : Lowering.Body(null, expression, isIterator: false, []);
+        block is not null ? Lowering.AccessorBody(block) : Lowering.Body(null, expression, []);
 
     /// <summary>
     /// C# 14 extension blocks (<c>extension(T receiver) { … }</c>): every member lowers to a
@@ -3669,12 +3719,6 @@ public class TypeScriptEmitter
         var isAsync = method.SyntaxNode is { } declaration
             ? Lowering.IsAsync(declaration)
             : method.ReturnType != null && method.ReturnType.StartsWith("Task");
-        // An iterator method (yield in its OWN body — nested lambdas/local functions don't count)
-        // MATERIALISES: it fills an array and returns it. A JS generator would look right and then
-        // read as undefined the moment a LINQ operator touched the result, because every sequence
-        // in the emitted world is an array. See ConversionContext.IteratorBuffer.
-        var isIterator = method.SyntaxNode?.Body.IsIteratorBody() == true;
-        if (isIterator) Lowering.ReportIfEndless(method.SyntaxNode!.Body);
         var asyncPrefix = isAsync ? "async " : "";
         var promiseReturnType = isAsync && returnType == "void" ? "Promise<void>" : 
                                  isAsync ? $"Promise<{returnType}>" : returnType;
@@ -3682,7 +3726,7 @@ public class TypeScriptEmitter
         if (method.SyntaxNode != null)
         {
             _converter.SetCurrentClass(className);
-            var body = Lowering.Body(method.SyntaxNode.Body, method.SyntaxNode.ExpressionBody?.Expression, isIterator, byReference);
+            var body = Lowering.Body(method.SyntaxNode.Body, method.SyntaxNode.ExpressionBody?.Expression, byReference);
             c.Member(JsClassMember.Method((method.IsStatic ? "static " : "") + asyncPrefix, methodName,
                 Lowering.TypeParameters(method.SyntaxNode), parameters,
                 Lowering.Returns(method.SyntaxNode, DeclaredType, TupleReturn), body), method.SyntaxNode);

@@ -18,7 +18,7 @@ namespace eQuantic.UI.Server.Tests;
 /// #2283 linked the shell's stylesheet, which every page is drawn from, and the first paint of a cold load came twice as
 /// late under the benchmark's weak 4G: a render-blocking link costs a round trip after the document's first byte, and its
 /// bytes crossed beside every module the head preloads. By default every document carries the sheet again. An app that
-/// opts in with <c>UseLinkedShellStylesheet</c> is sent the sheet on a browser's first page, with a cookie naming it and a
+/// opts in with <c>LinkedShellStylesheet</c> is sent the sheet on a browser's first page, with a cookie naming it and a
 /// link that fetches it without blocking anything, and a link on every later page, which the browser's cache answers.
 /// </para>
 /// <para>
@@ -112,7 +112,7 @@ public partial class FirstPaintTests(DashboardSite site) : IClassFixture<Dashboa
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
-        builder.Services.AddUI(options => options.ScanAssembly(Assembly.GetExecutingAssembly()).UseLinkedShellStylesheet());
+        builder.Services.AddUI(options => options.ScanAssembly(Assembly.GetExecutingAssembly()).LinkedShellStylesheet = true);
         if (consent is not null) builder.Services.Configure(consent);
         var app = builder.Build();
         if (consent is not null) app.UseCookiePolicy();
@@ -151,7 +151,7 @@ public partial class FirstPaintTests(DashboardSite site) : IClassFixture<Dashboa
         faults.Should().BeEmpty("by default every document carries the sheet its first paint needs, and nothing varies by a cookie");
     }
 
-    // ---- Under UseLinkedShellStylesheet the first page carries the sheet and a later one links it.
+    // ---- Under LinkedShellStylesheet the first page carries the sheet and a later one links it.
 
     /// <summary>
     /// The guard on a first visit, under the option: each page paints from its document, which carries the very file a later

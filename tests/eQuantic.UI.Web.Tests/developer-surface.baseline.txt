@@ -35,9 +35,13 @@ msbuild eQuantic.UI.Sdk.Native EqVectorsNamespace
 metadata eQuantic.UI.Sdk.Native EmbeddedResource EqFont
 config Eq:ContentSecurityPolicy
 config Eq:FrameHost
+config Eq:Gtm
+config Eq:Images
 config Eq:Photon
 config Eq:ServerActions
 config Eq:ServerEvents
+config Eq:ThemeCookie
+config Eq:UI
 config Eq:Uploads
 template equantic-app --shell
 template equantic-app --shell=blank

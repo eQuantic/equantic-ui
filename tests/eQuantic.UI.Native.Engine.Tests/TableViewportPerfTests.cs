@@ -72,7 +72,7 @@ public class TableViewportPerfTests
     {
         public int Count { get; private set; }
 
-        public TextMeasurement Measure(string text, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string text, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             Count++;
             return ApproximateTextMeasurer.Instance.Measure(text, style, typeScale, maxWidth, maxLines);

@@ -256,7 +256,9 @@ public sealed class RuntimeSetBuild
             RedirectStandardError = true,
         };
         start.ArgumentList.Add("build");
-        foreach (var entry in entries) start.ArgumentList.Add(Path.Combine(Path.GetFullPath(_options.Scratch), entry + ".ts"));
+        // Each entry by its name in the scratch folder, where bun runs. Named by its whole path, the line grew with every entry
+        // times the folder's depth, and Windows starts no program whose line passes 32,767 characters.
+        foreach (var entry in entries) start.ArgumentList.Add($"./{entry}.ts");
         foreach (var argument in new[]
                  {
                      "--outdir", output, "--splitting", "--entry-naming", "[name].[ext]",

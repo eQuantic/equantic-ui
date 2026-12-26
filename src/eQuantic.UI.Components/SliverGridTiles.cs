@@ -1,4 +1,5 @@
 using System;
+using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
 
@@ -8,6 +9,7 @@ namespace eQuantic.UI.Components;
 /// of <see cref="SliverGridDelegateWithFixedCrossAxisCount"/> and <see cref="SliverGridDelegateWithMaxCrossAxisExtent"/>
 /// holds one and says only how many columns it draws.
 /// </summary>
+[ToldByWhatItHolds]
 internal sealed class SliverGridTiles
 {
     public SliverGridTiles(float mainAxisSpacing, float crossAxisSpacing, float childAspectRatio, float? mainAxisExtent)

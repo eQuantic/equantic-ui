@@ -194,14 +194,26 @@
     {
       "id": "type-scaling",
       "name": "Per-role type growth",
-      "status": "request",
+      "status": "shipped",
       "probe": {
-        "apiContains": "TypeStyle.Growth",
+        "api": [
+          "eQuantic.UI.Primitives.TypeStyle.Scaling",
+          "eQuantic.UI.Primitives.TypeScaling.Linear",
+          "eQuantic.UI.Primitives.TypeScaling.Stops"
+        ],
         "in": "eQuantic.UI.Primitives"
       },
       "claims": [
         "REQUEST · type scaling"
       ]
+    },
+    {
+      "id": "large-type-layouts",
+      "name": "Layouts that switch mode at a large text size",
+      "status": "request",
+      "probe": null,
+      "checkedByHand": "a row that stacks when it cannot fit (#2479): a behaviour of the components, with no public API entry that proves it",
+      "claims": []
     },
     {
       "id": "haptics",

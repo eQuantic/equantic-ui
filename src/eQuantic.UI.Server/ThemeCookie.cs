@@ -4,7 +4,7 @@ namespace eQuantic.UI.Server;
 
 /// <summary>The cookie the browser's theme controller writes, and the only reason the server can
 /// paint a visitor's chosen mode on the first byte.</summary>
-public static class ThemeCookie
+internal static class ThemeCookie
 {
     public const string Name = "eq-theme";
 
