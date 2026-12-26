@@ -212,6 +212,13 @@ rounds them from 3 wide. WebKit (`GraphicsContext::dashedLinePatternWidthForStro
 three widths and fills each corner with a square, and strokes a rounded border's path with dashes of three widths.
 So the dashes of a browser other than Chrome differ from Photon's, which CSS allows.
 
+**Open: thin dots and the gaps that give.** The same measurement reads Chromium 145's dotted sides of 1 to 3 with
+every gap exactly one width but one at an end: it does not give there. Photon gives, by the rule above, so a 1 wide
+dotted side of 200 has gaps of 1.0101, its dots drift half a pixel across the grid and a stretch of about 12 pixels
+at the middle reads as a solid grey line at one device pixel a unit (seen 2026-12-26). Widths 2 and 3 stay within a
+pixel of Chrome's runs. The cure is in `Sdf.cs` and `Sdf.slang`: up to 3 wide, keep the gap one width and give the
+remainder to the gap before the last dot.
+
 A dash array of the author's own (the tokens format's `dashArray`, Figma's dash and gap, MAUI's
 `StrokeDashArray`) is not in this change. No design language read states one, and the web cannot write one as a
 border: it needs the vector layer slice 14 (#2533) builds. It is one member beside `Line` then, a measure a dashed

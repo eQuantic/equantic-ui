@@ -54,6 +54,10 @@ const cases: Record<string, unknown> = {
     hover: { border: new Border(2, strong) },
   },
   'state-takes-it-away': { border: new Border(1, edge), hover: { border: new Border(0, edge) } },
+  'state-takes-an-outline-away': {
+    border: withPatch(new Border(1, edge), { overlay: true }),
+    hover: { border: new Border(0, edge) },
+  },
   'outline-glides': {
     border: withPatch(new Border(1, edge), { overlay: true }),
     transition: { channels: StyleChannels.colors, durationMs: 200 },

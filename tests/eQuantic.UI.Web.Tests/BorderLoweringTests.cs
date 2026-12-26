@@ -49,6 +49,7 @@ public class BorderLoweringTests
         ("outline-over-a-border", new() { Border = new Border(1, Edge), Hover = new StyleDiff { Border = new Border(2, Strong) { Overlay = true } } }),
         ("border-over-an-outline", new() { Padding = EdgeInsets.All(4), Border = new Border(1, Edge) { Overlay = true }, Hover = new StyleDiff { Border = new Border(2, Strong) } }),
         ("state-takes-it-away", new() { Border = new Border(1, Edge), Hover = new StyleDiff { Border = default(Border) } }),
+        ("state-takes-an-outline-away", new() { Border = new Border(1, Edge) { Overlay = true }, Hover = new StyleDiff { Border = default(Border) } }),
         ("outline-glides", new() { Border = new Border(1, Edge) { Overlay = true }, Transition = new TransitionSpec(StyleChannels.Colors, 200) }),
     ];
 
@@ -153,6 +154,7 @@ public class BorderLoweringTests
         Writes("outline-over-a-border", $"hover outline:2px solid {S}", "hover border-color:transparent");
         Writes("border-over-an-outline", "hover outline:none", $"hover border:2px solid {S}");
         Writes("state-takes-it-away", "hover border-color:transparent");
+        Writes("state-takes-an-outline-away", "hover outline:none");
     }
 
     /// <summary>A custom property draws nothing by itself: whatever states the slot, the node declares it blank at rest,

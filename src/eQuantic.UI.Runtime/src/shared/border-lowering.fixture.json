@@ -16,6 +16,7 @@
   "state-no-room": "eq-box eq-16r7fqf eq-1wza9vf eq-kngwsg eq-1xgyh6w",
   "state-no-room-one-side": "eq-box eq-16r7fqf eq-26zue0 eq-kngwsg eq-1ss9uaw",
   "state-past-the-padding": "eq-box eq-16r7fqf eq-18689rg eq-1aoicmy eq-1wza9vf eq-17ren67 eq-1px0pze",
+  "state-takes-an-outline-away": "eq-box eq-1dy5j3c eq-1k32sqx eq-muiuht",
   "state-takes-it-away": "eq-box eq-1aoicmy eq-y9kd8z",
   "state-takes-padding": "eq-box eq-1aoicmy eq-vbgyzw eq-1gv69p6 eq-ab0hh4",
   "two-states": "eq-box eq-1wza9vf eq-kngwsg eq-th94jx eq-1ys2wsi eq-uzke4v"
