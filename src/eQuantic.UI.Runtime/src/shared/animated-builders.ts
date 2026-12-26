@@ -240,7 +240,7 @@ export class AnimatedBuilderState implements NodeState {
   }
 }
 
-/** The page's frame ticker: the one the device registry made, or one made now and registered for everyone. */
+/** The page's frame ticker: the one a page asked for already, or one made now and registered for everyone. */
 function frameTicker(): WebFrameTicker {
   const services = getRootServiceProvider();
   const registered = services.getService<WebFrameTicker>('IFrameTicker');

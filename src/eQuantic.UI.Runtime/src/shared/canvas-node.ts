@@ -10,6 +10,9 @@ import { SizeValue } from './value-types';
 import { assignSized, type EqConfig, VisualNode } from './vocabulary';
 import './lowering/canvas';
 
+// What a canvas hands the app's handlers, which a page names only beside one.
+export { CanvasPointer } from './canvas-pointer';
+
 /**
  * W3: a component draws its OWN pixels inside the box the layout gives it, once per frame.
  *
