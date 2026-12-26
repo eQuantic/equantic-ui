@@ -33,22 +33,4 @@ public static class FieldEdits
         if (end > 0 && char.IsLowSurrogate(before[^end])) end--;
         return (start, before.Length - start - end, after.Length - start - end);
     }
-
-    /// <summary>
-    /// The edit a field's value went through, when it was one: <see cref="Between"/>, except for a text that is a window
-    /// on a larger document (a code surface hands a reader the lines around its caret, <see cref="TextReading"/>). That
-    /// window slides when the caret moves to another line, and the text changes with no edit made, so there a change is
-    /// an edit only when it ends where the caret now stands, which is how typing, deleting and pasting look and a slide
-    /// never does (#2180).
-    /// </summary>
-    /// <param name="before">The value before.</param>
-    /// <param name="after">The value now.</param>
-    /// <param name="caret">Where the caret stands now in <paramref name="after"/>, or null when the field has none.</param>
-    /// <param name="windowed">Whether the value is a window on a larger text.</param>
-    public static (int From, int Removed, int Added)? Edited(string before, string after, int? caret, bool windowed)
-    {
-        if (Between(before, after) is not (var from, var removed, var added)) return null;
-        if (windowed && caret != from + added) return null;
-        return (from, removed, added);
-    }
 }

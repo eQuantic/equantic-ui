@@ -43,7 +43,7 @@ export function lowerOverlay(node: OverlayNode, context: LoweringContext, path: 
     // is shown, and its autofocus asks, each time the layer opens, as on Photon, which draws no closed layer.
     if (node.open === false) layer.attributes['inert'] = '';
     appendDeclarations(layer, {
-      transition: motionTransition(node.motion, false),
+      transition: motionTransition(node.motion, false, node.open !== false),
       ...(node.open === false
         ? { opacity: '0', visibility: 'hidden', 'pointer-events': 'none' }
         : {}),

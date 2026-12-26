@@ -165,10 +165,11 @@ public readonly record struct BoxStyle
 
     /// <summary>
     /// ELEMENT blur (the design's <c>blur-3xl</c> glow washes): blurs THIS box's own pixels —
-    /// distinct from <see cref="BackdropBlur"/>, which blurs what lies behind. Web =
-    /// <c>filter: blur()</c>; Photon fence: renders the subtree as an offscreen layer through the
-    /// engine's dual-Kawase pyramid when a native consumer arrives (the machinery is the same one
-    /// BackdropBlur uses). 0 = none.
+    /// distinct from <see cref="BackdropBlur"/>, which blurs what lies behind. The number is a
+    /// Gaussian's standard deviation in logical px, and everything the box draws takes it: its shadow,
+    /// its border and its children, before its <see cref="Opacity"/> and before what clips the box, so
+    /// the glow runs past the box's bounds. Web = <c>filter: blur()</c>; Photon draws the subtree as a
+    /// layer through the engine's dual-Kawase pyramid, up to some 375 device px. 0 = none.
     /// </summary>
     public float Blur { get; init; }
 
