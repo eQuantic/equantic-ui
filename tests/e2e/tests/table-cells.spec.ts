@@ -121,6 +121,10 @@ async function mountTable(page: Page): Promise<void> {
     host.style.cssText = 'position: fixed; left: 20px; top: 80px; width: 420px; z-index: 9; background: white;';
     document.body.appendChild(host);
     new Probe().mount(host);
+    // The call ends in a task of its own, once the pass the mount queued has run: Chromium loses the answer of a call that
+    // imported modules ("Promise was collected", which Playwright reports as a navigation) when the young heap is collected
+    // in the turns between its end and its answer, and that pass allocates in them. It does so with no runtime in the page.
+    await new Promise((done) => setTimeout(done));
   }, NAME);
   await nextFrames(page);
 }
@@ -641,6 +645,8 @@ test('a panel opened in a table view that was scrolled across stays inside the w
     host.style.cssText = 'position: fixed; left: 300px; top: 100px; width: 900px; z-index: 9; background: white;';
     document.body.appendChild(host);
     new Probe().mount(host);
+    // Ends in a task of its own, as `mountTable` does and for its reason.
+    await new Promise((done) => setTimeout(done));
   });
   await nextFrames(page);
   // Scrolled by 100 the cells' layer is moved and nothing is built again: the pass that opens the panel writes the cells at
