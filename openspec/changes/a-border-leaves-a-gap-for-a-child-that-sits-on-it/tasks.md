@@ -13,7 +13,7 @@
 - [x] 3.1 Photon: the band less an interval on the Reference backend, Metal and Vulkan; the claim and its refusal;
       the gap's progress on the box's transition.
 - [x] 3.2 The web, by the pieces above, with its TypeScript twin and the shell's rules.
-- [ ] 3.3 Proof: one golden both targets are compared with, the spec's first scenario on a gradient, a pixel asserted
+- [x] 3.3 Proof: one golden both targets are compared with, the spec's first scenario on a gradient, a pixel asserted
       inside the gap, 3 inside each end and 1 outside, left to right and right to left; `StyleCoverageTests` for
       `Border.Cutout`; the frames of an opening gap never shorter than the one before.
 
