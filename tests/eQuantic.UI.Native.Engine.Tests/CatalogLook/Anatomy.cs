@@ -57,6 +57,7 @@ internal sealed class Anatomy
         new(null, "Obscure", "behaviour: whether a field hides what is typed"),
         new(null, "Disabled", "behaviour: whether a node takes input"),
         new(null, "Autofocus", "behaviour: whether a field takes the focus"),
+        new(null, "SelectOnFocus", "behaviour: whether a field selects its text as it takes the focus"),
         new(null, "Invalid", "behaviour: whether a field is in error"),
     ];
 

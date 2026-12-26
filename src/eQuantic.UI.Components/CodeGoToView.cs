@@ -56,18 +56,8 @@ internal static class CodeGoToView
         var panel = listed
             ? List(theme, metrics, goTo, width, top, pick)
             : Said(theme, metrics, Saying(editor));
-        // The field in the find bar's coat, so the code under it does not show through; the list hangs from
-        // its edges.
-        var coated = new Box(new BoxStyle
-        {
-            Width = SizeValue.Fill,
-            Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
-            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
-            Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
-            Shadow = theme.Elevation(2),
-        }, field);
+        // The field in the find bar's coat; the list hangs from its edges.
+        var coated = CodeFindBar.Coat(theme, field, SizeValue.Fill);
         return new Box(new BoxStyle { Width = width }, new Anchored(coated, panel,
             open: true,
             panelRole: listed ? AnchorPanelRole.Listbox : AnchorPanelRole.None,

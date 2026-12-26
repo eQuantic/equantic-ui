@@ -28,13 +28,15 @@ public sealed class Shortcut : SingleChildNode
 {
     public override string NodeKind => "shortcut";
 
-    public Shortcut(VisualNode child, KeyChord chord, Action onPressed, bool focusScoped = false, bool enabled = true)
+    public Shortcut(VisualNode child, KeyChord chord, Action onPressed, bool focusScoped = false, bool enabled = true,
+        KeyboardConvention? convention = null)
         : base(child)
     {
         Chord = chord;
         OnPressed = onPressed;
         FocusScoped = focusScoped;
         Enabled = enabled;
+        Convention = convention;
     }
 
     public KeyChord Chord { get; init; }
@@ -57,6 +59,16 @@ public sealed class Shortcut : SingleChildNode
     /// parameter, as <see cref="FocusScoped"/> is.
     /// </summary>
     public bool Enabled { get; }
+
+    /// <summary>
+    /// The keyboard tradition the chord belongs to, or null for both: a command bound to ⌥⌘F on a Mac and to
+    /// Ctrl+H everywhere else is two shortcuts, each naming its own. On a host of the other tradition the chord
+    /// binds nothing and the key goes on to whatever else would take it, which is what keeps Alt+C, a chord on
+    /// Windows, from taking the ç a Mac types with it. Only the host knows where it runs, so the component names
+    /// the convention and never asks which one it is in; Flutter picks its map of shortcuts by
+    /// <c>defaultTargetPlatform</c>. A constructor parameter, as <see cref="FocusScoped"/> is.
+    /// </summary>
+    public KeyboardConvention? Convention { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);
