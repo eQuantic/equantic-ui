@@ -15,6 +15,7 @@ internal sealed partial class EmitVisitor
     private void EmitImageNode(Image image, EmitState s)
     {
         EmitImage(s.Node, image, s.Section, s.Mode, s.Contrast, s.Builder, s.Motion);
+        PlaceRing(s, image.CornerRadius);
     }
 
     private void EmitCamera(CameraPreview camera, EmitState s)
@@ -174,7 +175,7 @@ internal sealed partial class EmitVisitor
             var bounds = ShapeHit.BoundsOf(drawing.Artwork, shape, s.Node.Bounds);
             // A shape keeps no slop beyond its path: grown to a finger's minimum, a small concelho's
             // target would take its neighbours' presses. Its box is the region, and its path decides.
-            var control = new Pressable(drawing, shape.OnPressed) { Label = shape.Label, Selected = shape.Selected };
+            var control = new Pressable(drawing, shape.OnPressed, label: shape.Label, selected: shape.Selected);
             s.Input.Add(new HitRegion(bounds, bounds, control, at)
             {
                 Id = ids[i],

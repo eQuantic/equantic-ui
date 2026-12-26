@@ -66,6 +66,21 @@ public class ComponentCompiler
     /// </summary>
     public RuntimeModules? RuntimeModules { get; set; }
 
+    /// <summary>
+    /// What a browser can do, by the interface a component asks for it by (#2340): the class eqc writes into each place that
+    /// resolves one. The manifest's, unless a host says otherwise: the SDK's own library is written with no manifest, since
+    /// it is what the manifest is built from, and hands the list the manifest is written with.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Capabilities
+    {
+        get => _capabilities ?? RuntimeModules?.Capabilities ?? NoCapabilities;
+        set => _capabilities = value;
+    }
+
+    private IReadOnlyDictionary<string, string>? _capabilities;
+
+    private static readonly IReadOnlyDictionary<string, string> NoCapabilities = new Dictionary<string, string>();
+
     private string MapSourceRoot() =>
         SourceRoot is { Length: > 0 } root && SourceMapDirectory is { Length: > 0 } maps
             ? Path.GetRelativePath(maps, root).Replace('\\', '/').TrimEnd('/') + "/"
@@ -658,6 +673,7 @@ public class ComponentCompiler
             var authoritative = SymbolsAreAuthoritative ?? _semanticModelProvider.HasProjectCompilation;
             _tsEmitter.SymbolsAreAuthoritative = authoritative;
             _tsEmitter.RuntimeModules = RuntimeModules;
+            _tsEmitter.Capabilities = Capabilities;
             // Whether the module rule read each class's chain off its symbol, which is what makes an
             // exception class a module: asked of the provider itself, never of the regime above, which a
             // host may demote while it holds the compilation. The compilation itself is the view a
@@ -717,6 +733,7 @@ public class ComponentCompiler
                     ProjectCompilation = _semanticModelProvider.ProjectCompilation,
                     ResourceIds = _resourceIds,
                     AppServices = _services,
+                    Capabilities = Capabilities,
                 };
                 SemanticModel? recordModel = null;
                 if (component.SyntaxTree != null)
@@ -829,6 +846,11 @@ public class ComponentCompiler
             // Collect transpilation diagnostics (unconverted or impossible constructs). Errors fail
             // the build; warnings are surfaced but do not. Replaces silent verbatim fallbacks.
             CollectDiagnostics(result, component.SourcePath, _tsEmitter.GetLastDiagnostics());
+
+            // What a base of another project carries, which the server has from here alone, and what its code would lose
+            // on the way, which the source generator could not read (#2958).
+            result.Described = _tsEmitter.LastManifest?.Described;
+            result.Errors.AddRange(_tsEmitter.LastManifest?.Broken ?? []);
 
             CollectResourceUses(_tsEmitter.GetLastResourceUses(), result);
 
@@ -1028,6 +1050,10 @@ public class CompilationResult
     /// ships, and what a catalogue holds of the app's own resx.</summary>
     internal SortedSet<string> StringKeys { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>What eqc says the component carries to the browser that its assembly does not (#2958), or null where the
+    /// assembly says it all.</summary>
+    internal CodeGen.DescribedComponent? Described { get; set; }
+
     public List<CompilationError> Errors { get; set; } = new();
     public List<CompilationError> Warnings { get; set; } = new();
 }
@@ -1044,4 +1070,8 @@ public class CompilationError
 
     /// <summary>Stable diagnostic id (e.g. <c>EQ2001</c>), or empty for legacy errors.</summary>
     public string Code { get; set; } = string.Empty;
+
+    /// <summary>What is wrong, where several components can meet it: one mistake in a base is each derived component's, and
+    /// the build says it once (#2958). Null for an error that is its own component's.</summary>
+    internal string? Mistake { get; init; }
 }

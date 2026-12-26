@@ -81,6 +81,17 @@ public static class SdkStrings
     public static string PreviousMatch => SdkResources.PreviousMatch;
     public static string NextMatch => SdkResources.NextMatch;
     public static string CloseFind => SdkResources.CloseFind;
+    public static string MatchCase => SdkResources.MatchCase;
+    public static string WholeWord => SdkResources.WholeWord;
+    public static string UseRegex => SdkResources.UseRegex;
+    public static string ToggleReplace => SdkResources.ToggleReplace;
+    public static string Replace => SdkResources.Replace;
+    public static string ReplaceAll => SdkResources.ReplaceAll;
+    public static string NoMatches => SdkResources.NoMatches;
+
+    /// <summary>Which match the selection is on, a question mark when it is on none, and how many there are.</summary>
+    public static string MatchPosition(string index, string count) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.MatchPosition, index, count);
 
     // The code editor's go-to field (#1083): its name, how to start, what a line it reads says, and what its
     // symbols say when there are none to list.

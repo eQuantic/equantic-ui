@@ -37,7 +37,7 @@ export class Tabs extends StatelessComponent {
             cell.add(new Flexible(labelRow));
             cell.add(new Box(new BoxStyle({ width: SizeValue.fill, height: indicator, padding: EdgeInsets.symmetric(slot?.indicatorInset ?? 16, 0) }), isActive ? new Box(new BoxStyle({ width: SizeValue.fill, height: indicator, background: primary.base, cornerRadius: new CornerRadii(slot?.indicatorRadius ?? 2, slot?.indicatorRadius ?? 2, 0, 0) })) : null));
             let surface = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, pressed: new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }) }), cell);
-            row.add(new Flexible(new Pressable(surface, this.onSelect == null ? null : () => this.onSelect!(index), { label: $eq.collections.item(this.labels, i), role: 'tab', selected: isActive })));
+            row.add(new Flexible(new Pressable(surface, this.onSelect == null ? null : () => this.onSelect!(index), $eq.collections.item(this.labels, i), isActive, false, null, 'tab')));
         }
         if (this.onSelect == null || $eq.collections.count(this.labels) === 0) return row;
         let count = $eq.collections.count(this.labels);

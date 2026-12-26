@@ -1,6 +1,9 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.FlowAnalysis;
+using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 
 namespace eQuantic.UI.Compiler.Services;
 
@@ -122,6 +125,19 @@ public class SemanticHelper
         if (_operationOverrides.TryGetValue(node, out var overridden)) return overridden;
         node = Original(node);
         return Knows(node) ? ModelOf(node).GetOperation(node) : null;
+    }
+
+    /// <summary>
+    /// An argument of a call as bound. Roslyn gives its operation the argument's own syntax only where the value stands
+    /// bare in it: in parentheses, <c>out (cell.Value)</c>, under a <c>!</c> and in a <c>checked</c>, the operation is the
+    /// value's parent.
+    /// </summary>
+    internal IArgumentOperation? GetArgument(ArgumentSyntax argument)
+    {
+        if (GetOperation(argument) is IArgumentOperation bound) return bound;
+        var operation = GetOperation(argument.Expression.Bare())?.Parent;
+        while (operation is IConversionOperation { IsImplicit: true }) operation = operation.Parent;
+        return operation as IArgumentOperation;
     }
 
     /// <summary>The OPERATION a synthetic node stands for, where the bound tree has one no syntax of its own
@@ -265,6 +281,41 @@ public class SemanticHelper
     public bool Knows(SyntaxNode node) =>
         _semanticModel is not null
         && (ReferenceEquals(node.SyntaxTree, _semanticModel.SyntaxTree) || _speculated.ContainsKey(node.SyntaxTree));
+
+    /// <summary>
+    /// C#'s flow graph of the function <paramref name="body"/> is the body of, a method's, an accessor's, an operator's or a local
+    /// function's, or of the one a strategy's copy stands for. The graph of a function written inside another is asked of the
+    /// other's. Null where the file's model cannot be asked.
+    /// </summary>
+    internal ControlFlowGraph? FlowOf(BlockSyntax body)
+    {
+        if (Original(body).Parent is not { } declaration || _semanticModel is not { } model
+            || !ReferenceEquals(declaration.SyntaxTree, model.SyntaxTree) || model.GetOperation(declaration) is not { } operation)
+            return null;
+
+        var around = new Stack<IOperation>();
+        for (; operation.Parent is { } outer; operation = outer)
+            if (operation is ILocalFunctionOperation or IAnonymousFunctionOperation) around.Push(operation);
+
+        var graph = operation switch
+        {
+            IMethodBodyOperation method => ControlFlowGraph.Create(method),
+            IConstructorBodyOperation constructor => ControlFlowGraph.Create(constructor),
+            IBlockOperation block => ControlFlowGraph.Create(block),
+            IFieldInitializerOperation field => ControlFlowGraph.Create(field),
+            IPropertyInitializerOperation property => ControlFlowGraph.Create(property),
+            _ => null,
+        };
+        while (graph is not null && around.TryPop(out var inner))
+            graph = inner is ILocalFunctionOperation { Symbol: var local }
+                ? graph.LocalFunctions.Contains(local, SymbolEqualityComparer.Default) ? graph.GetLocalFunctionControlFlowGraph(local) : null
+                : graph.Blocks.SelectMany(block => block.BranchValue is { } value ? block.Operations.Append(value) : block.Operations)
+                    .SelectMany(run => run.DescendantsAndSelf()).OfType<IFlowAnonymousFunctionOperation>()
+                    .FirstOrDefault(lambda => ReferenceEquals(lambda.Syntax, inner.Syntax)) is { } written
+                    ? graph.GetAnonymousFunctionControlFlowGraph(written)
+                    : null;
+        return graph;
+    }
 
     /// <summary>The model that answers for <paramref name="node"/>: the one a tree was speculated in
     /// (<see cref="Speculate"/>), and the file's otherwise.</summary>

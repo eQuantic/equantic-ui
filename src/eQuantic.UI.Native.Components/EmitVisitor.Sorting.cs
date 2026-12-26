@@ -73,6 +73,8 @@ internal sealed partial class EmitVisitor
             Overlays = [],
             // The copy is drawn again wherever the pointer carries it: a moved picture (#1937).
             UnderTransform = true,
+            Ring = null,
+            Room = null,
         };
         foreach (var child in s.Node)
             Emit(still with { Node = child });

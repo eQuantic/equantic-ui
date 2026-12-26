@@ -165,7 +165,7 @@ public class FormControlSlotsTests
         ExpectHeight("the compact search bar", new SearchField("harbour", _ => { }), 56);
         ExpectHeight("the compact chip", new Chip("Income", ChipKind.Filter, false, () => { }), 32);
         ExpectHeight("the compact small segmented button",
-            new SegmentedControl(["All", "Income"], 0, _ => { }) { Size = SizeVariant.Small }, 40);
+            new SegmentedControl(["All", "Income"], 0, _ => { }, size: SizeVariant.Small), 40);
 
         missing.Should().BeEmpty("Material 3 does not shrink these controls for a dense layout or a size");
     }

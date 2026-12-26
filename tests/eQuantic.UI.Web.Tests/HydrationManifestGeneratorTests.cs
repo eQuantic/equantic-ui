@@ -186,6 +186,45 @@ public class HydrationManifestGeneratorTests
             .And.NotContain("App.Warmed");
     }
 
+    /// <summary>A server value the browser never reads is in no twin, so no page is told by it, a generic base's as any
+    /// other's: the page's chain holds the base's parameter as the page closes it.</summary>
+    [Theory]
+    [InlineData("Base<T>(Db db, T start)", "Base<int>(db, 3)")]
+    [InlineData("Base(Db db, int start)", "Base(db, 3)")]
+    public void AServerValueTheBrowserNeverReads_IsNotNamedAsHanded(string @base, string over)
+    {
+        var (source, errors) = Run($$"""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            public sealed class Db { public int Count() => 1; }
+
+            public abstract class {{@base}} : StatelessComponent, IServerPrefetch
+            {
+                private int _count;
+                protected string Shown => _count + " " + start;
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                { _count = db.Count(); return Task.CompletedTask; }
+            }
+
+            [Page("/me")]
+            public sealed class Me(Db db) : {{over}}
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(Shown, TypeRole.BodyM);
+            }
+            """);
+
+        errors.Should().BeEmpty();
+        source.Split('\n').Where(line => line.Contains("HandedMember(", StringComparison.Ordinal))
+            .Should().ContainSingle().Which.Should().Contain("\"start\"");
+    }
+
     [Fact]
     public void AnAssemblyWithALoader_SaysItsManifestWasWritten_EvenWhereItNamesNothing()
     {

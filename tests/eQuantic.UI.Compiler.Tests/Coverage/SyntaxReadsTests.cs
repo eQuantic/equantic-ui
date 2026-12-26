@@ -48,6 +48,9 @@ public class SyntaxReadsTests
             "reads declarations alone (the kinds of members a class declares and its attributes, never a body), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/CompilationExtensions.cs:NamedLikeTheRuntime"] =
             "reads declarations alone (the names of the classes and structs of the app and of the runtime), which a save that changed bodies alone leaves as they were",
+        ["src/Shared/ServerOnlyCode.cs:_answering"] = OfOneDescription,
+        ["src/Shared/ServerOnlyCode.cs:_bodies"] = OfOneDescription,
+        ["src/Shared/ServerValueAnalysis.cs:_projections"] = OfOneDescription,
         ["src/eQuantic.UI.Compiler/CodeGen/BrowserCode.cs:_reached"] =
             "is made and dropped inside the compile of the one component that holds objects, which notes each file as it reads it",
         ["src/eQuantic.UI.Compiler/CodeGen/BrowserCode.cs:_reads"] =
@@ -71,6 +74,9 @@ public class SyntaxReadsTests
         ["src/eQuantic.UI.Compiler/CodeGen/OwnState.cs:_hidden"] =
             "is made and dropped inside the compile of the one component that holds objects, which notes each file as it reads it",
     };
+
+    private const string OfOneDescription =
+        "lives for the description of one component, which one compile makes and drops, so every file it read is noted by the compile that takes its answers";
 
     private static readonly HashSet<string> KeyedBy = new(StringComparer.Ordinal)
     {
