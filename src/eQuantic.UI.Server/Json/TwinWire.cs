@@ -19,10 +19,10 @@ namespace eQuantic.UI.Server.Json;
 /// </para>
 /// <para>
 /// THE POSITION DECIDES, NOT THE TYPE. The browser rebuilds a value by the type its position declares: a <c>Row</c> in a
-/// <c>List&lt;Row&gt;</c> field is rebuilt, and the same <c>Row</c> under <c>object</c>, in a plain class or in a package's
-/// type is read as the JSON it arrived as, where a member left out is a member lost. So the lean contract is entered by a
-/// declared type (<see cref="For"/>, <see cref="Held"/>) and left at the first member the browser does not rebuild, which is
-/// written by <see cref="EqJson.Options"/>, whatever it holds. A shape nobody thought of here is whole, never cut.
+/// <c>List&lt;Row&gt;</c> field is rebuilt, and the same <c>Row</c> under <c>object</c> or in a package's type is read as the
+/// JSON it arrived as, where a member left out is a member lost. Nor does this say what a plain class does with what it is
+/// given. So the lean contract is entered by a declared type (<see cref="For"/>, <see cref="Held"/>) and left at the first
+/// member that is not a value rebuilt on its twin, which is written by <see cref="EqJson.Options"/>, whatever it holds. A shape nobody thought of here is whole, never cut.
 /// </para>
 /// </summary>
 internal sealed class TwinWire

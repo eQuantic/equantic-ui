@@ -700,12 +700,12 @@ names.
 - **WHEN** the web root holds no `_equantic/derived-members.json`
 - **THEN** every public member crosses
 
-### Requirement: A value the browser reads as JSON crosses whole
+### Requirement: A value held in any of these positions crosses whole
 
-Where the browser does not rebuild a value on its twin, the server SHALL write every public member of it and of what it
-holds: under a declared `object` or an interface, inside a class or a package's type, in a shape the browser holds as no
-class of its own, where the value's own type is not the one declared, and in a member a generic component declares by a type
-parameter of its own. A member the app keeps from the wire SHALL stay out of it whichever way the value is written.
+Whatever the browser makes of it, the server SHALL write every public member of a value, and of what the value holds, in
+each of these positions: under a declared `object` or an interface, inside a class or a package's type, in a shape the
+browser holds as no class of its own, where the value's own type is not the one declared, and in a member a generic
+component declares by a type parameter of its own. A member the app keeps from the wire SHALL stay out of it whichever way the value is written.
 
 #### Scenario: The same record in a plain class
 
