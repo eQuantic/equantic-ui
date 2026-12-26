@@ -13,7 +13,7 @@
 
 ## 3. Proof
 
-- [ ] 3.1 `samples/SharedLibrary` has a page over the library's loading bases, and `scripts/check-shared-library-sample.sh` reads the file its build wrote. Verify: `LibraryStateHydrationTests` hydrates the served page with the built twins
-- [ ] 3.2 The suites of the compiler, the server, the web, the tester and the conformance, whole, on a Linux runner, and on Linux and Windows in CI
-- [ ] 3.3 The ledger entry, the diagnostics page, the bundle's list in `CLAUDE.md`, and the wiki's Build Flow and Server Integration in five languages with the entry of 0.3.0-preview.3 in Upgrading, on the branch of the same name
-- [ ] 3.4 The company site: `src/` on its `origin/main` searched for what a library's component carries
+- [x] 3.1 `samples/SharedLibrary` has a page over the library's loading bases, and `scripts/check-shared-library-sample.sh` reads the file its build wrote. Verify: `LibraryStateHydrationTests` hydrates the served page with the built twins
+- [x] 3.2 The suites of the compiler, the server, the web, the tester and the conformance, whole, on a Linux runner. CI runs them on Linux and Windows
+- [x] 3.3 The ledger entry, the diagnostics page, the bundle's list in `CLAUDE.md`, and the wiki's Build Flow and Server Integration in five languages with the entry of 0.3.0-preview.3 in Upgrading, on the branch of the same name
+- [x] 3.4 The company site: `src/` on its `origin/main` searched for what a library's component carries
