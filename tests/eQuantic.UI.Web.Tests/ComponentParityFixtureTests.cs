@@ -531,6 +531,9 @@ public class ComponentParityFixtureTests
         // The navigation's content half (#1611): a title that is not a string, and destinations that are nodes.
         ("app-bar-row-title", new AppBar(Line(false, new Text("Acme"), new Text("beta", TypeRole.Caption)),
             actions: [new IconButton(new Icon(Icons.Search), "Search"), new Text("Help")]), NoPresses),
+        // Both bars of a wide window: the list's title names the screen and the detail's is one level under (#2675).
+        ("list-detail-titles", new ListDetail(() => new Text("The list"), () => new Text("The message"),
+            listTitle: () => "Inbox", title: () => "Message"), NoPresses),
         ("bottom-navigation-node-icons", new BottomNavigation(
         [
             new(new Icon(Icons.Person), "Home", new Icon(Icons.Heart)) { BadgeCount = 2 },
@@ -1182,13 +1185,7 @@ public class ComponentParityFixtureTests
         }
     }
 
-    /// <summary>
-    /// A generated ID reduced to its shape. An anchored panel's id is a HASH, and the two sides
-    /// hash different inputs — safe today only because an open panel never comes from SSR, so the
-    /// two never meet in one document. Comparing the hashes would fail on a difference the product
-    /// allows; NOT comparing them would hide a reference that points at nothing, so
-    /// <see cref="ReferencesResolve"/> checks that separately, on the un-normalised tree.
-    /// </summary>
+    /// <summary>An attribute's value as the two sides are compared by it.</summary>
     private static string Normalize(string attribute, string value)
     {
         // CLASS is compared as a SET. Attribute order does not enter the CSS cascade — the
@@ -1199,7 +1196,7 @@ public class ComponentParityFixtureTests
         if (attribute == "class")
             value = string.Join(' ', value.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                 .OrderBy(name => name, StringComparer.Ordinal));
-        return System.Text.RegularExpressions.Regex.Replace(value, @"eq-panel-[a-z0-9]+", "eq-panel-#");
+        return value;
     }
 
     /// <summary>Every ARIA reference in the tree points at an id the tree HAS. A dangling

@@ -19,7 +19,7 @@ public enum IconButtonKind : byte
 /// <summary>
 /// The design system's IconButton (spec A13): a square icon control with a REQUIRED accessibility
 /// label ("an unlabeled icon button does not compile" — the constructor demands it). Sizes
-/// 32/40/48/56 with icons 16/20/24/24 (§07 whitelist); hit ≥ 48 always (the Pressable contract).
+/// 32/40/48/56 with icons 16/20/24/24 under Photon; hit ≥ 48 always (the Pressable contract).
 /// Toggle semantics via <see cref="Selected"/>: the icon swaps to <see cref="SelectedIcon"/>
 /// (outline → filled pairs are DISTINCT glyphs, spec A10). Press physics identical to Button.
 /// </summary>
@@ -62,7 +62,7 @@ public sealed class IconButton : StatelessComponent
     /// <summary>
     /// What the button shows: <c>Icon(Icons.Close)</c>, <c>Icon(LucideIcons.Power)</c>, or a node of the developer's
     /// own (#2091). It is drawn whole, centred, in a box that states the size step and the tint by kind, selection and
-    /// disabled state, so an icon that names neither is drawn at the §07 whitelist's size in the kind's tint, and one
+    /// disabled state, so an icon that names neither is drawn at the theme's size in the kind's tint, and one
     /// that names its own keeps it. The button is named by its <see cref="Label"/>, whatever this draws.
     /// </summary>
     public VisualNode Icon { get; }

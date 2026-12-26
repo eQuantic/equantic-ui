@@ -170,9 +170,9 @@ public class FormControlSlotsTests
         missing.Should().BeEmpty("Material 3 does not shrink these controls for a dense layout or a size");
     }
 
-    /// <summary>Every glyph a slot sizes is held to the §07 whitelist, which an icon enforces by throwing:
-    /// a Material 3 size off it (the chip's 18) turned the control into its boundary's error panel. Each
-    /// control that draws a slot-sized glyph is built under both themes and must not fall back.</summary>
+    /// <summary>Every glyph a slot sizes reaches an icon, which refuses what is no size by throwing, and a control
+    /// that handed it one turned into its boundary's error panel. Each control that draws a slot-sized glyph is built
+    /// under both themes and must not fall back.</summary>
     [Fact]
     public void EveryGlyphASlotSizes_BuildsUnderBothThemes()
     {
@@ -191,7 +191,7 @@ public class FormControlSlotsTests
         foreach (var theme in new IAppTheme[] { Photon, MaterialTheme.Instance })
         {
             var broken = glyphs.Where(node => FellBack(node, theme)).Select(node => node.GetType().Name).ToList();
-            broken.Should().BeEmpty($"every slot-sized glyph is on the §07 whitelist under {theme.GetType().Name}");
+            broken.Should().BeEmpty($"every slot-sized glyph is a size under {theme.GetType().Name}");
         }
     }
 

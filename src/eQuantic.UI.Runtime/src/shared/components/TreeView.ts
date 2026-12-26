@@ -217,7 +217,7 @@ export class TreeView extends StatefulComponent {
             let offset: any; 
             if ((offset = target) != null) {
                 this._scrollVersion = this._scrollVersion + 1 | 0;
-                this._scrollRequest = new ScrollRequest(this._scrollVersion, { offset: offset });
+                this._scrollRequest = $eq.withPatch(new ScrollRequest(this._scrollVersion), { offset: offset });
             }
         }
         if (this._viewport > 0) this._scrollToActive = false;

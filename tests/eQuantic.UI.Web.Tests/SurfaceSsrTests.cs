@@ -246,7 +246,13 @@ public class SurfaceSsrTests
         html.Should().NotContain("role=\"grid\"");
         html.Should().Contain("aria-label=\"Budget\"");
         html.Should().Contain("tabindex=\"0\"");
-        html.Should().Contain("role=\"status\"").And.Contain("aria-live=\"polite\"").And.Contain("B3, 14,02");
+        // The field holds what the grid says, once: the status a reader speaks the moves from is there and empty, since
+        // nothing moved, so a reader who walks the page meets the words in the field alone (#1444).
+        html.Should().Contain("role=\"status\"").And.Contain("aria-live=\"polite\"");
+        html.Split("B3, 14,02").Should().HaveCount(2, "the field's value is the one place that says it");
+        html.IndexOf("B3, 14,02", StringComparison.Ordinal).Should()
+            .BeLessThan(html.IndexOf("</textarea>", StringComparison.Ordinal))
+            .And.BeGreaterThan(html.IndexOf("<textarea", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -262,6 +268,9 @@ public class SurfaceSsrTests
             .And.Contain("role=\"columnheader\"").And.Contain("role=\"rowheader\"")
             .And.Contain("role=\"gridcell\"").And.Contain("role=\"row\"")
             .And.Contain("aria-current=\"true\"").And.Contain("A1, blank");
+        html.IndexOf("<textarea", StringComparison.Ordinal).Should().BeLessThan(
+            html.IndexOf("role=\"grid\"", StringComparison.Ordinal),
+            "a reader meets the field that says where the sheet is before its cells, as on Photon (#1444)");
     }
 
 

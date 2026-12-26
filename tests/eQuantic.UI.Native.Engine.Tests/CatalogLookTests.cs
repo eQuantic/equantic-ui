@@ -348,7 +348,7 @@ public class CatalogLookTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// A value a component refuses (an icon is on a whitelist of four sizes) is no verdict on any look: the census finds the one
+    /// A value a component refuses (an icon it draws at four sizes alone) is no verdict on any look: the census finds the one
     /// member whose value it was and drops that value for it alone, so the icon's colour beside it is still asked, the member it
     /// refused is not called dead, and no other member loses a value.
     /// </summary>

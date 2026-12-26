@@ -85,9 +85,10 @@ internal sealed partial class EmitVisitor
         s.Input.Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node), Offered: offered, Notes: notes));
         // What the grid says now is announced as a polite live region's text is, recorded here because this
         // walk runs once a frame (#1081, the Visit(LiveRegion) arm says why); the semantics walk makes the
-        // surface's field the region a shell marks live.
+        // surface's field the region a shell marks live. A sheet that arrives says nothing, as on the web: its
+        // field says where it is to a reader who reaches it (#1444).
         s.Input.Add(new LiveRegionMark(PositionOf(s.Node), "", LiveRegionUrgency.Polite, s.Node,
-            sheetSurface.Announcement));
+            sheetSurface.Announcement, ArrivesSilent: true));
         var children = s.Node.Children;
         if (children.Count > 0) Emit(s with { Node = children[0] });
         EmitCarets(s.Node, sheetSurface.Model.Carets, sheetSurface.CaretColor, s.Theme, s.Mode, s.Contrast, s.Builder, s.Press);

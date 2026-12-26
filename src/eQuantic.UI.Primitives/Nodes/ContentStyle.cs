@@ -31,15 +31,17 @@ public sealed record ContentStyle
     public TextAlignment? Align { get; init; }
 
     /// <summary>
-    /// The size an <see cref="Icon"/> that names none takes, in dp, from the §07 whitelist (16, 20, 24 or 32), which
-    /// an <see cref="Icon"/> holds itself to.
+    /// The size an <see cref="Icon"/> that names none takes, in dp: any finite number above zero, which an
+    /// <see cref="Icon"/> holds itself to.
     /// </summary>
     public float? IconSize
     {
         get => _iconSize;
-        init => _iconSize = value is null or 16 or 20 or 24 or 32 ? value
-            : throw new ArgumentOutOfRangeException(nameof(IconSize), value,
-                "An icon's size is on the §07 whitelist (16/20/24/32), here as on Icon itself.");
+        init
+        {
+            if (value is { } size) Primitives.IconSize.Require(size, nameof(IconSize));
+            _iconSize = value;
+        }
     }
 
     private readonly float? _iconSize;

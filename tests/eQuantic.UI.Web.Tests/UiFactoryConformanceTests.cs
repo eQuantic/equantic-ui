@@ -229,11 +229,13 @@ public class UiFactoryConformanceTests
         }
     }
 
+    private static void Marked([System.ComponentModel.DataAnnotations.AllowedValues(1, 2, ErrorMessage = "One or two.")] int count) { }
+
     /// <summary>
     /// A mirrored parameter allows what its constructor's allows (#1776): the build reads a constant
     /// against the <c>[AllowedValues]</c> of the parameter the CALL binds (EQ3106), and a screen calls the
-    /// factory, so a mark on the constructor alone let <c>Icon(glyph, 22)</c> through while
-    /// <c>new Icon(glyph, 22)</c> failed. Its words travel too, since they are what the error says.
+    /// factory, so a mark on the constructor alone let the factory take what
+    /// <c>new</c> refused. Its words travel too, since they are what the error says.
     /// </summary>
     [Fact]
     public void EveryMirroredParameter_AllowsWhatItsConstructorAllows()
@@ -243,7 +245,6 @@ public class UiFactoryConformanceTests
                 ? (string.Join(", ", allowed.Values), allowed.ErrorMessage)
                 : null;
 
-        var marked = 0;
         foreach (var factory in Factories)
         {
             if (MirroredConstructor(factory) is not { } constructor) continue;
@@ -253,11 +254,13 @@ public class UiFactoryConformanceTests
                 var mine = Allowed(factory.GetParameters()[index]);
                 Allowed(parameter).Should().Be(mine,
                     $"{factory.Name}'s '{parameter.Name}' must allow what new {constructor.DeclaringType!.Name}(…)'s allows");
-                if (mine is not null) marked++;
             }
         }
 
-        marked.Should().BeGreaterThan(0, "Icon's size is marked, so a rule that found no mark reads nothing");
+        // No parameter of the SDK's catalog is marked today (#2571 took the icon's), so the reader is shown a mark it
+        // must find: a rule that found no mark would read nothing.
+        Allowed(typeof(UiFactoryConformanceTests).GetMethod(nameof(Marked), BindingFlags.NonPublic | BindingFlags.Static)!
+            .GetParameters()[0]).Should().Be(("1, 2", "One or two."));
     }
 
     /// <summary>
