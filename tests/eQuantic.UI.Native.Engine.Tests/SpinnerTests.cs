@@ -79,10 +79,13 @@ public class SpinnerTests
         bar.Shape.Rect.Height.Should().Be(10, "5×scale");
         bar.Shape.Radii.TopLeft.Should().Be(2, "1×scale — full-round bar ends");
 
-        // Any size above zero (#2571): at 18 the em-box scales by 1.125.
+        // Any size above zero (#2571): at 18 the em-box scales by 1.125. The second bar is at 45°, so it keeps the exact
+        // geometry, where the first one's edges are laid on whole device pixels.
         var (_, eighteen) = Render(new Spinner(18));
-        var thin = eighteen.First(c => c.Kind == DrawCommandKind.FillRRect);
-        thin.Shape.Radii.TopLeft.Should().Be(1.125f, "1×scale at size 18");
+        var slanted = eighteen.Where(c => c.Kind == DrawCommandKind.FillRRect).ElementAt(1);
+        slanted.Shape.Rect.Width.Should().Be(2.25f, "2×scale at size 18");
+        slanted.Shape.Rect.Height.Should().Be(5.625f, "5×scale");
+        slanted.Shape.Radii.TopLeft.Should().Be(1.125f, "1×scale");
     }
 
     [Theory]

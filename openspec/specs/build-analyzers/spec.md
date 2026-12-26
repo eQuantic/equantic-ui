@@ -15,14 +15,13 @@ error, where a call hands a compile-time constant to a parameter marked
 the mark lists. Numbers SHALL compare by their value, whatever type each is written in. The message
 SHALL name the value, the parameter, its method, the values it takes, and the mark's `ErrorMessage`
 when it has one. A value known only when the code runs, a default the parameter writes for itself and
-a `params` array SHALL NOT be reported. `Icon`'s constructor and the `Icon` factory SHALL mark `size`
-with the four steps of `IconSize`, and every factory parameter that mirrors a constructor parameter
-SHALL carry the same mark and words.
+a `params` array SHALL NOT be reported. Every factory parameter that mirrors a constructor parameter
+SHALL carry the same mark and words. `Icon`'s `size` SHALL carry no mark: any size above zero is one.
 
 #### Scenario: An icon off the scale
 
-- **WHEN** an app's code writes `Icon(Icons.Search, 22)` or `new Icon(Icons.Search, 22)`
-- **THEN** the build fails with EQ3106, naming 22, `size`, and the sizes 16, 20, 24 or 32
+- **WHEN** an app's code writes `Icon(Icons.Search, 18)` or `new Icon(Icons.Search, 22.5f)`
+- **THEN** nothing is reported: any size above zero is an icon's
 
 #### Scenario: A step of the scale, written any way
 
