@@ -10,69 +10,31 @@ namespace eQuantic.UI.Native.Components;
 /// <para>Top-level rather than nested since S6, for the reason <see cref="MotionScope"/> is: the walk
 /// that threads it is <c>EmitVisitor</c>'s now. ONE PER LAYER — <see cref="PhotonRealizer"/> builds a fresh
 /// scope for the page and for each overlay, because the fields below are pushed and restored down a
-/// subtree and a leftover must not cross between layers.</para>
-internal sealed class PressScope
+/// subtree and a leftover must not cross between layers. What is the same for the whole frame is not one of
+/// them: it is the <see cref="FrameInput"/> every layer's scope reads.</para>
+internal sealed class PressScope(FrameInput frame)
 {
-    public PressScope(Pressable? pressed, Pressable? focused, VisualNode? hovered = null,
-        Element? pressedAt = null, int focusedId = 0,
-        Element? textAt = null, int caretIndex = 0, bool caretVisible = true,
-        int selectionStart = 0, int selectionEnd = 0,
-        Density density = Density.Comfortable,
-        IReadOnlyList<Element>? hoveredAt = null)
-    {
-        Density = density;
-        SelectionStart = selectionStart;
-        SelectionEnd = selectionEnd;
-        Pressed = pressed;
-        Focused = focused;
-        Hovered = hovered;
-        HoveredAt = hoveredAt;
-        PressedAt = pressedAt;
-        FocusedId = focusedId;
-        TextAt = textAt;
-        CaretIndex = caretIndex;
-        CaretVisible = caretVisible;
-    }
-
-    /// <summary>The IME composition in flight for the focused field ("" when none).</summary>
-    public string MarkedText { get; init; } = "";
-
-    /// <summary>The id of the input shape of a <see cref="Drawing"/> under the pointer, which draws its
-    /// Hover, or zero. A shape is a part of its drawing's position rather than a position of its own,
-    /// so the hover chain, which holds positions, cannot name it (#674).</summary>
-    public int HoveredPart { get; init; }
-
-    /// <summary>A phone keyboard's composition in the focused field, as a range of the text it was
-    /// composed in, or null (see <see cref="TextEditingValue"/>). Drawn only over that text.</summary>
-    public (int Start, int End, string Text)? Composing { get; init; }
-
-    /// <summary>The selected range in the field under edit (equal = no selection).</summary>
-    public int SelectionStart { get; }
-    public int SelectionEnd { get; }
-
-    /// <summary>The field under edit, its caret, and whether the caret is in its ON blink.</summary>
-    public Element? TextAt { get; }
-    public int CaretIndex { get; }
-    public bool CaretVisible { get; }
-
-    /// <summary>The target's density — what the hit-rect expansion answers to.</summary>
-    public Density Density { get; }
-
-    public Pressable? Pressed { get; }
-    public Pressable? Focused { get; }
-
-    /// <summary>Where the held press LIVES, its control's position, which is what survives a rebuild,
-    /// and the id the focus is held by (zero for none). The node reference is kept alongside as the
-    /// answer for a single frame that never rebuilt.</summary>
-    public Element? PressedAt { get; }
-    public int FocusedId { get; }
+    // What the host says for the whole frame, read here so that the walk asks one thing.
+    public Density Density => frame.Density;
+    public Pressable? Focused => frame.Focused;
+    public int FocusedId => frame.FocusedId;
+    public int HoveredPart => frame.HoveredPart;
+    public Element? TextAt => frame.TextAt;
+    public int CaretIndex => frame.CaretIndex;
+    public bool CaretVisible => frame.CaretVisible;
+    public int SelectionStart => frame.SelectionStart;
+    public int SelectionEnd => frame.SelectionEnd;
+    public string MarkedText => frame.MarkedText;
+    public (int Start, int End, string Text)? Composing => frame.Composing;
+    public Rect Window => frame.Window;
+    public bool ReportsInView => frame.ReportsInView;
 
     /// <summary>True when this node is the pressed control: by its position when the host tracks one
     /// (the tree may have been rebuilt since), by reference otherwise.</summary>
     public bool IsPressed(LayoutNode node) =>
-        PressedAt is not null
-            ? ReferenceEquals(node.Element, PressedAt)
-            : Pressed is not null && ReferenceEquals(node.Source, Pressed);
+        frame.PressedAt is not null
+            ? ReferenceEquals(node.Element, frame.PressedAt)
+            : frame.Pressed is not null && ReferenceEquals(node.Source, frame.Pressed);
 
     /// <summary>True when this node is the focused control: by its position's id when the host tracks
     /// one, by reference otherwise.</summary>
@@ -81,28 +43,20 @@ internal sealed class PressScope
             ? node.Element is { } at && at.Id == FocusedId
             : Focused is not null && ReferenceEquals(node.Source, Focused);
 
-    /// <summary>Spec S5: the node the pointer is over — its Box applies its Hover diff. Fed by
-    /// the host's pointer tracking (the gesture slice); tests pass it directly.</summary>
-    public VisualNode? Hovered { get; }
-
-    /// <summary>Where the hover LIVES — the positions under the pointer, which survive a rebuild
-    /// exactly as <see cref="PressedAt"/> does for the press, and a CHAIN because CSS :hover matches
-    /// every ancestor under the pointer (the web twin's semantics). Null = reference-only (tests).</summary>
-    public IReadOnlyList<Element>? HoveredAt { get; }
-
     /// <summary>True when this node is under the pointer: by its position's place in the hover chain
     /// when the host supplied one, by reference against the topmost otherwise.</summary>
     public bool IsHovered(LayoutNode node, VisualNode? candidate)
     {
-        if (HoveredAt is { Count: > 0 } chain)
+        if (frame.HoveredAt is { Count: > 0 } chain)
         {
             if (node.Element is not { } at) return false;
             for (var i = 0; i < chain.Count; i++)
                 if (ReferenceEquals(chain[i], at)) return true;
             return false;
         }
-        return candidate is not null && ReferenceEquals(Hovered, candidate);
+        return candidate is not null && ReferenceEquals(frame.Hovered, candidate);
     }
+
     /// <summary>
     /// The states this subtree is being DRAWN as, set by a <see cref="Simulated"/> node while
     /// its child is emitted and restored after. Not part of the host's tracking: nothing was
@@ -110,12 +64,9 @@ internal sealed class PressScope
     /// </summary>
     public SimulatedState Simulated { get; set; }
 
-    /// <summary>The surface an <see cref="Primitives.InView"/> is measured against.</summary>
-    public Rect Surface { get; set; }
-
-    /// <summary>The window, the surface of fixed chrome: what a floating <see cref="Primitives.Pinned"/> shows is
-    /// measured against it, whatever scrollers it is written in (#2161).</summary>
-    public Rect Window { get; init; }
+    /// <summary>The surface an <see cref="Primitives.InView"/> is measured against: the window, until a scroller
+    /// narrows it for what it holds.</summary>
+    public Rect Surface { get; set; } = frame.Window;
 
     /// <summary>How deep the paint walk is in this layer: back at zero, the layer's root is drawn and its
     /// <see cref="Fixed"/> chrome follows it.</summary>
@@ -124,10 +75,6 @@ internal sealed class PressScope
     /// <summary>The fixed chrome kept for the end of this layer (#2161), in the order it was written; null while
     /// there is none.</summary>
     public List<EmitVisitor.FixedChrome>? Fixed { get; set; }
-
-    /// <summary>Whether an <see cref="Primitives.InView"/> reports in this frame: only in a tree that
-    /// is drawn again, a frame realized with a live owner (see <see cref="InViewState"/>).</summary>
-    public bool ReportsInView { get; init; }
 
     public bool PendingFocusRing { get; set; }
 

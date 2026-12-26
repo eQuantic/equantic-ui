@@ -277,24 +277,18 @@ public class PerfHarnessTests
     private const long PooledLayerCeilingBytesPerFrame = 528;
 
     /// <summary>Managed bytes a steady frame of <paramref name="scene"/> allocates with RecycleFrames
-    /// on, the way the shells run: warmed up, then averaged over the frames that follow, with one
-    /// builder reset per frame.</summary>
+    /// on, the way the shells run, with one builder reset per frame.</summary>
     private static long PooledBytesPerFrame(VisualNode scene)
     {
         var host = Open(scene, recycleFrames: true);
         host.LastFrame!.HasActiveMotion.Should().BeTrue("the loop strip is what makes this steady state");
-        for (var frame = 0; frame < 10; frame++)
-            host.RenderFrame(new DisplayListBuilder(), frame * 8f);
-
-        const int measured = 60;
         var builder = new DisplayListBuilder();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var frame = 0; frame < measured; frame++)
+        var at = 0f;
+        return SteadyBytesPerFrame(() =>
         {
             builder.Reset();
-            host.RenderFrame(builder, 80f + frame * 8f);
-        }
-        return (GC.GetAllocatedBytesForCurrentThread() - before) / measured;
+            host.RenderFrame(builder, at += 8f);
+        });
     }
 
     [Fact]
