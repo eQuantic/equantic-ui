@@ -14,7 +14,7 @@
 
 - [x] 3.1 The September code, compiled again and read by the same program: 506 bytes a layer as the test read it, 432 steady
 - [x] 3.2 The bytes of a layer by type, in September and today, from the runtime's own allocation samples
-- [x] 3.3 With the scope as it was, the layer's ruler fails
+- [x] 3.3 With the scope as it was, the layer's ruler fails, and with one more object of 24 bytes in every layer, twelve runs of twelve
 - [x] 3.4 Six runs on Windows, six on Linux and six on a Mac
 - [x] 3.5 The native suites that draw a press, a focus, a hover, a caret, a selection, a composition, a pinned header and a carried copy pass
 

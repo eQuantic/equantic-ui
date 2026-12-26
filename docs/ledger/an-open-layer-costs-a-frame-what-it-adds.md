@@ -9,5 +9,6 @@
   the press, the focus, the pointer, the caret, the composition and the window, which grew with every feature that added
   to it. A frame holds one of those now, which all of its layers read, and a layer adds 336. The four rulers of a scene
   read a steady frame, past the JIT's last tier, and their ceilings came down to it: 352 bytes a layer, where one more
-  object fails. Six readings on each of Windows, Linux and a Mac give 332 to 336. Proposed and archived through OpenSpec
-  (`openspec/specs/frame-passes`).
+  object reads 360 and fails. The review found that a warm-up of a fixed length still stopped a tier short and let that
+  object through when a few tests ran alone, so a ruler reads in rounds, until three in a row read no less. Proposed and
+  archived through OpenSpec (`openspec/specs/frame-passes`).
