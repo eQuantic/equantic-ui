@@ -1,6 +1,7 @@
 import { $eq, $SizeVariantValue, $TextEntryKindValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DescriptionPart, EdgeInsets, Flexible, InputTheme, LabelPart, LiveRegion, Row, SizeValue, StatefulComponent, Text, TextEntry, UiComponent } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { SdkStrings } from "./SdkStrings";
+import { Focus } from "../focus-nodes";
 
 export class TextInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TextInput';
@@ -33,16 +34,15 @@ export class TextInput extends StatefulComponent {
     declare disabled: boolean;
     declare autofocus: boolean;
     declare obscure: boolean;
-    declare onFocusChanged: ((bool: boolean) => void) | null;
+    declare focusNode: any;
 
-    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = 'large', trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, onFocusChanged: any = null, formatter: any = null, props?: any) {
+    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = 'large', trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, focusNode: any = null, formatter: any = null, props?: any) {
         super();
         if (this.size === undefined) this.size = 'small';
         if (this.kind === undefined) this.kind = 'text';
         if (this.disabled === undefined) this.disabled = false;
         if (this.autofocus === undefined) this.autofocus = false;
         if (this.obscure === undefined) this.obscure = false;
-        if (size === 'small') throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'TextInput has no Small size — text + padding can\'t fit 32dp (spec B9).', { paramName: 'size' });
         this.value = value;
         this.onChanged = onChanged;
         this.title = title;
@@ -52,7 +52,7 @@ export class TextInput extends StatefulComponent {
         this.error = error;
         this.leading = leading;
         this.trailing = trailing;
-        this.size = size;
+        this.size = TextInput.sizeOf(size);
         this.kind = kind;
         this.prefix = prefix;
         this.suffix = suffix;
@@ -60,7 +60,7 @@ export class TextInput extends StatefulComponent {
         this.disabled = disabled;
         this.autofocus = autofocus;
         this.obscure = obscure;
-        this.onFocusChanged = onFocusChanged;
+        this.focusNode = focusNode;
         this.formatter = formatter;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
@@ -88,13 +88,11 @@ export class TextInput extends StatefulComponent {
         }
         let prefix: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (prefix = $0, true)))(this.prefix)) row.add(TextInput.affix(prefix, theme));
-        row.add(new Flexible(new TextEntry(this.value, this.onChanged == null ? null : (value: string) => {
+        let entry = new TextEntry(this.value, this.onChanged == null ? null : (value: string) => {
             this.value = value;
             this.onChanged?.(value);
-        }, named ? this.accessibleName(this.semanticLabel!) : null, this.placeholder, this.disabled, this.obscure, null, hasError, null, (focused: boolean) => {
-            this.setState(() => this._focused = focused);
-            this.onFocusChanged?.(focused);
-        }, this.kind, this.formatter, 'bodyL', this.autofocus), 1));
+        }, named ? this.accessibleName(this.semanticLabel!) : null, this.placeholder, this.disabled, this.obscure, null, hasError, null, this.kind, this.formatter);
+        row.add(new Flexible(new Focus(entry, this.focusNode, this.autofocus, (focused: boolean) => this.setState(() => this._focused = focused), !this.disabled), 1));
         let suffix: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (suffix = $0, true)))(this.suffix)) row.add(TextInput.affix(suffix, theme));
         let trailing: any; 
@@ -111,6 +109,10 @@ export class TextInput extends StatefulComponent {
         let captionColor = hasError ? theme.colors('destructive').base : theme.textMuted;
         column.add(new DescriptionPart(new LiveRegion(new Box(new BoxStyle({ foreground: captionColor, content: new ContentStyle({ role: slot?.captionRole ?? 'caption', maxLines: 1 }), padding: new EdgeInsets(0, slot?.captionGap ?? 5, 0, 0) }), caption))));
         return column;
+    }
+
+    static sizeOf(size: $SizeVariantValue) {
+        return size !== 'small' ? size : $eq.exceptions.raise($eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A text field has no Small size: text and padding cannot fit 32dp (spec B9).', { paramName: 'size' }));
     }
 
     adoptConfig(next: UiComponent) {
@@ -135,7 +137,7 @@ export class TextInput extends StatefulComponent {
         this.disabled = fresh.disabled;
         this.autofocus = fresh.autofocus;
         this.obscure = fresh.obscure;
-        this.onFocusChanged = fresh.onFocusChanged;
+        this.focusNode = fresh.focusNode;
     }
 
     static drawn(node: any) {

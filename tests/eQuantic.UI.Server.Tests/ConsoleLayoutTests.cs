@@ -103,6 +103,7 @@ public class ConsoleLayoutTests
     [InlineData("/charts", "Charts", "/charts")]
     [InlineData("/", "Payments", "/")]
     [InlineData("/passkeys", "Passkeys", "/identity")]
+    [InlineData("/focus/fields", "Focus", "/focus")]
     [InlineData("/focus/layers", "Focus", "/focus")]
     [InlineData("/focus/nothing", "Not found", null)]
     [InlineData("/map", "Map", null)]

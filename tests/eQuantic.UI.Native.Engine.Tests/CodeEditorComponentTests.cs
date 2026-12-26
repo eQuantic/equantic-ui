@@ -258,7 +258,7 @@ public class CodeEditorComponentTests
     public void TheAppCanAskForTheKeyboard_BeforeTheFirstFrameOrAfter()
     {
         var early = new CodeEditor("x", "csharp");
-        early.Editor.RequestFocus();
+        early.Editor.FocusNode.RequestFocus();
         var first = Host(early);
         Frame(first);
         first.CodeTarget.Should().NotBeNull("asked before it was drawn");
@@ -267,7 +267,7 @@ public class CodeEditorComponentTests
         var second = Host(late);
         Settle(second);
         second.CodeTarget.Should().BeNull("nothing asked yet");
-        late.Editor.RequestFocus();
+        late.Editor.FocusNode.RequestFocus();
         Frame(second);
         second.CodeTarget.Should().NotBeNull("asked after");
     }
@@ -276,7 +276,7 @@ public class CodeEditorComponentTests
     public void ASurfaceDrawnAgainDoesNotTakeTheKeyboardAgain()
     {
         var editor = new CodeEditor("x", "csharp");
-        editor.Editor.RequestFocus();
+        editor.Editor.FocusNode.RequestFocus();
         var host = Host(editor);
         Frame(host);
         host.KeyDown("Escape");

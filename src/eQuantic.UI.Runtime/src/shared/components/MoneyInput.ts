@@ -12,6 +12,15 @@ export class MoneyInput extends StatefulComponent {
     declare title: any;
     declare semanticLabel: any;
     declare currency: Currency;
+
+    get focusNode() {
+        return this._entry.focusNode;
+    }
+
+    get autofocus() {
+        return this._entry.autofocus;
+    }
+
     declare min: any;
     declare max: any;
     declare placeholder: any;
@@ -21,11 +30,10 @@ export class MoneyInput extends StatefulComponent {
     declare style: any;
     declare disabled: boolean;
 
-    constructor(amount?: any, onChanged?: any, title?: any, currency?: any, min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, semanticLabel: any = null, disabled: any = false, props?: any) {
+    constructor(amount?: any, onChanged?: any, title?: any, currency?: any, min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, semanticLabel: any = null, disabled: any = false, focusNode: any = null, autofocus: any = false, props?: any) {
         super();
         if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
-        if (size === 'small') throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A text field has no Small size: text and padding cannot fit 32dp (spec B9).', { paramName: 'size' });
         this.amount = amount;
         this.onChanged = onChanged;
         this.title = title;
@@ -37,9 +45,9 @@ export class MoneyInput extends StatefulComponent {
         this.placeholder = placeholder;
         this.helper = helper;
         this.error = error;
-        this.size = size;
+        this.size = TextInput.sizeOf(size);
         this.style = style;
-        this._entry = new NumberEntry($eq.delegates.bound(this, this.read), $eq.delegates.bound(this, this.write), $eq.delegates.bound(this, this.expected), $eq.delegates.bound(this, this.name));
+        this._entry = new NumberEntry($eq.delegates.bound(this, this.read), $eq.delegates.bound(this, this.write), $eq.delegates.bound(this, this.expected), $eq.delegates.bound(this, this.name), focusNode, autofocus);
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -47,14 +55,15 @@ export class MoneyInput extends StatefulComponent {
         let shown = this._entry.shown(this.amount);
         let leads = (($0) => ($0 === 0 || $0 === 2))($eq.text.numberFormat(false).currencyPositivePattern);
         let error = this.error ?? VisualNode.fromString(this._entry.complaint(this.min, this.max));
-        return new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.title, this.placeholder, this.helper, error, null, this.size, null, (($0) => ($0 != null && $0 >= 0n))(this.min) ? 'decimal' : 'signedDecimal', leads ? this.currency.symbol : null, leads ? null : this.currency.symbol, this.style, this.semanticLabel, this.disabled, false, false, $eq.delegates.bound(this, this.focus));
+        let input = new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.title, this.placeholder, this.helper, error, null, this.size, null, (($0) => ($0 != null && $0 >= 0n))(this.min) ? 'decimal' : 'signedDecimal', leads ? this.currency.symbol : null, leads ? null : this.currency.symbol, this.style, this.semanticLabel, this.disabled, this._entry.autofocus, false, this._entry.focusNode);
+        return this._entry.settling(input, this.min, this.max, () => this.setState(() => this._entry.typing = null));
     }
 
     adoptConfig(next: UiComponent) {
         let fresh: any; 
         if (!((next instanceof MoneyInput && (fresh = next, true)))) return;
         this.currency = fresh.currency;
-        this._entry.adopt(this.amount, fresh.amount);
+        this._entry.adopt(this.amount, fresh.amount, fresh._entry);
         this.amount = fresh.amount;
         this.onChanged = fresh.onChanged;
         this.title = fresh.title;
@@ -72,10 +81,6 @@ export class MoneyInput extends StatefulComponent {
     type(text: string) {
         if ($eq.text.trim(text).length === 0) this.onChanged?.(null); else { let amount: any; if ((amount = this._entry.takes(text, this.min, this.max)) != null) this.onChanged?.(amount); }
         this.setState(() => this._entry.typing = text);
-    }
-
-    focus(focused: boolean) {
-        if (!focused && this._entry.settles(this.min, this.max)) this.setState(() => this._entry.typing = null);
     }
 
     write(amount: bigint) {

@@ -141,11 +141,8 @@ public sealed class TextInputSession
     private bool TakesKeys()
     {
         if (_host.CodeTarget is not null || _host.SheetTarget is not null) return true;
-        if (_host.FocusedId is not { } focus || _host.LastFrame is not { } frame) return false;
-        var stops = frame.FocusStops;
-        for (var i = 0; i < stops.Count; i++)
-            if (stops[i].Id == focus && stops[i] is { Code: not null } or { Sheet: not null }) return true;
-        return false;
+        return _host.FocusedId is { } focus && _host.LastFrame?.HolderOf(focus) is { } stop
+            && (stop.Code is not null || stop.Sheet is not null);
     }
 
     /// <summary>Whether the keyboard is editing a field and the caret is still in it: what the keyboard

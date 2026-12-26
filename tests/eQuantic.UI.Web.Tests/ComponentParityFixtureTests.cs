@@ -178,6 +178,20 @@ public class ComponentParityFixtureTests
         // control the host is a stop of its own; around a control it is none.
         ("focus", new Focus(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 })), NoPresses),
         ("focus-around-a-control", new Focus(new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => { })), NoPresses),
+        // A field that asks for the keyboard says so to the browser as the page is parsed, unless it may not have it (#1900).
+        ("focus-autofocus-on-a-field", new Focus(new TextEntry("", null, "Name"), autofocus: true), NoPresses),
+        ("focus-autofocus-on-a-field-that-may-not-take-it",
+            new Focus(new TextEntry("", null, "Name"), autofocus: true, canRequestFocus: false), NoPresses),
+        // Around a control nobody can use now it is none either (#1900): Tab goes past the field, and past what hears it.
+        ("focus-around-a-disabled-field", new Focus(new TextEntry("", null, "Name", disabled: true)), NoPresses),
+        ("focus-around-a-disabled-button", new Focus(
+            new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => { }) { Disabled = true }), NoPresses),
+        ("focus-around-a-disabled-tree-item", new Focus(new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => { })
+        {
+            Disabled = true,
+            Role = PressableRole.TreeItem,
+            TreePlace = new TreePlace(1, 1, 1),
+        }), NoPresses),
         ("focus-scope", new FocusScope(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 })), NoPresses),
         // A node that may not take the focus around no control is no stop: a press would focus a host with a tabindex.
         ("focus-that-may-not-take-the-focus",
@@ -772,6 +786,7 @@ public class ComponentParityFixtureTests
             new AdaptiveNode(Spacer.Fixed(24), null, Spacer.Fixed(64)) { ExpandedFrom = 980 },
             new Text("below", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
         ("adaptive-positioned-in-stack", AdaptiveCorner(), NoPresses),
+        ("fields-in-the-corners-of-a-stack", FieldsInCorners(), NoPresses),
         // A drawing whose shapes are inputs (#674): two concelhos, one picked and with a hover in every
         // member a path has, beside a line that stays a picture. Hydration adopts each path by its
         // role, its state and its classes, the hover's among them.
@@ -957,6 +972,16 @@ public class ComponentParityFixtureTests
         return stack;
     }
 
+    /// <summary>A bare field and one with a Focus around it, each in a corner of a stack taller than both (#1900).</summary>
+    private static Primitives.Stack FieldsInCorners()
+    {
+        var stack = new Primitives.Stack();
+        stack.Add(new Box(new BoxStyle { Width = 300, Height = 400 }));
+        stack.Add(new Positioned(new TextEntry("", null, "Bare"), top: 8, start: 8));
+        stack.Add(new Positioned(new Focus(new TextEntry("", null, "Focused")), top: 80, start: 8));
+        return stack;
+    }
+
     /// <summary>The control of the control-states cases: a raised surface with a hover, a focus and a
     /// press, each changing what the others do not, and the pressed fill it has always had, in its
     /// own Pressed diff since #616.</summary>
@@ -1006,7 +1031,7 @@ public class ComponentParityFixtureTests
     {
         var sheet = new eQuantic.UI.Sheet.SheetController(rows: 30, cols: 6);
         var box = (eQuantic.UI.Primitives.ICodeSurfaceModel)sheet.NameBox;
-        box.FocusChanged(true);
+        TestKeyboard.On(sheet.NameBox.FocusNode);
         box.HandleText("B0");
         box.HandleKey("Enter", KeyModifiers.None, eQuantic.UI.Primitives.KeyboardConvention.Standard, null);
         return sheet;

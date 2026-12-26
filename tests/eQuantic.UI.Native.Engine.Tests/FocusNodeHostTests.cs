@@ -52,9 +52,10 @@ public class FocusNodeHostTests
 
     /// <summary>
     /// The name of what holds the keyboard: the pressable's own label, or else the words drawn inside it, which is how a
-    /// <c>Button</c> is named since it takes the developer's own content (#2076).
+    /// <c>Button</c> is named since it takes the developer's own content (#2076). A field is named by its label.
     /// </summary>
-    private static string? Held(PhotonHost host) => host.Focused is { } held ? held.Label ?? Words(held.Child) : null;
+    private static string? Held(PhotonHost host) =>
+        host.Focused is { } held ? held.Label ?? Words(held.Child) : host.TextTarget?.Label;
 
     /// <summary>The first words drawn in <paramref name="node"/>, in tree order.</summary>
     private static string? Words(VisualNode? node) => node switch
@@ -447,7 +448,7 @@ public class FocusNodeHostTests
         Frame(host);
         Frame(host);
 
-        far.HasPrimaryFocus.Should().BeTrue($"the {kind} has the keyboard");
+        far.HasFocus.Should().BeTrue($"the {kind} has the keyboard");
         Offset().Should().BeGreaterThan(0, $"the {kind} shows a caret, which a request brings into view as the web's does");
     }
 
@@ -485,7 +486,7 @@ public class FocusNodeHostTests
         Frame(host);
         Frame(host);
 
-        far.HasPrimaryFocus.Should().BeTrue($"the {kind} has the keyboard");
+        far.HasFocus.Should().BeTrue($"the {kind} has the keyboard");
         var view = host.LastFrame!.ScrollRegions.Single(r => r.MaxOffset > 0).Bounds;
         var stop = host.LastFrame.FocusStops.Single(one => one.Code is not null || one.Sheet is not null).Bounds;
         var input = kind == "code" ? code.Carets[0] : sheet.InputBounds;
@@ -527,7 +528,7 @@ public class FocusNodeHostTests
             editor.Editor.Caret.Line.Should().Be(0);
         }
 
-        far.HasPrimaryFocus.Should().BeTrue("the editor has the keyboard");
+        far.HasFocus.Should().BeTrue("the editor has the keyboard");
         var code = host.LastFrame!.CodeRegions.Single();
         var caret = code.Bounds.Y + code.Surface.Model.Carets[0].Y;
         var views = host.LastFrame.ScrollRegions.Where(r => r.Axis == ScrollAxis.Vertical && r.MaxOffset > 0
@@ -712,6 +713,21 @@ public class FocusNodeHostTests
         Tab(host, 4).Should().Equal(["A", "B", "C", "A"]);
     }
 
+    [Fact]
+    public void AFocusAroundADisabledControl_IsNoStop_AndTabGoesPastIt()
+    {
+        var pressable = new Pressable(new Box(new BoxStyle { Width = SizeValue.Fixed(40), Height = SizeValue.Fixed(40) }), () => { })
+        {
+            Disabled = true,
+            Label = "Off",
+        };
+        var host = Settle(Host(Controls(Button("A"), new Focus(new TextEntry("", _ => { }, "Name", disabled: true)),
+            new Focus(pressable), new DateTimePicker(disabled: true), Button("B"))));
+
+        host.LastFrame!.FocusStops.Should().HaveCount(2, "a disabled field, a button and a picker are controls, and no stops");
+        Tab(host, 3).Should().Equal(["A", "B", "A"]);
+    }
+
     // ---- what a node tells ----------------------------------------------------------------------------
 
     [Fact]
@@ -775,6 +791,20 @@ public class FocusNodeHostTests
         told.Should().Equal("outer True", "inner True");
     }
 
+    /// <summary>Fixed chrome is drawn at the end of its layer and stands in the document where it is written, its focus
+    /// nodes included: a floating bar inside a scope left the scope's walk, and the nodes around it heard nothing.</summary>
+    [Fact]
+    public void FloatingChrome_StandsUnderTheNodesItIsWrittenUnder()
+    {
+        var told = new List<bool>();
+        var host = Settle(Host(Controls(Button("A"),
+            new Focus(new FocusScope(Controls(Button("B"), new Pinned(Button("C")) { Float = true })), onFocusChange: told.Add),
+            Button("D"))));
+
+        Tab(host, 4).Should().Equal("A", "B", "C", "B");
+        told.Should().Equal([true], "C is inside it as B is");
+    }
+
     // ---- autofocus -------------------------------------------------------------------------------------
 
     [Fact]
@@ -792,23 +822,27 @@ public class FocusNodeHostTests
         Held(host).Should().Be("A", "the second build does not ask again");
     }
 
-    [Fact]
-    public void Autofocus_DoesNotTakeTheKeyboard_WhenAStopInsideItsScopeAlreadyHasIt()
+    /// <summary>Only somebody typing keeps the keyboard from an autofocus (#1900): a button that has it is what the person
+    /// pressed to show the control that asks.</summary>
+    [Theory]
+    [InlineData(false, "B")]
+    [InlineData(true, "Name")]
+    public void Autofocus_TakesTheKeyboardFromAControl_AndNotFromSomebodyTyping(bool typing, string holds)
     {
         var showB = false;
         var screen = new Screen(_ =>
         {
-            var column = Controls(Button("A"));
+            var column = Controls(typing ? new TextEntry("", _ => { }, label: "Name") : Button("A"));
             if (showB) column.Add(new Focus(Button("B"), autofocus: true));
             return column;
         });
         var host = Settle(Host(screen));
-        Tab(host, 1).Should().Equal("A");
+        Tab(host, 1).Should().Equal(typing ? "Name" : "A");
 
         screen.Change(() => showB = true);
         Frame(host);
 
-        Held(host).Should().Be("A", "the keyboard was already inside the root scope");
+        Held(host).Should().Be(holds);
     }
 
     // ---- a modal layer --------------------------------------------------------------------------------
@@ -944,7 +978,7 @@ public class FocusNodeHostTests
         Held(host).Should().Be("Paris");
 
         Press(host, "Escape");
-        Held(host).Should().BeNull("the field edits, and no button holds the keyboard");
+        Held(host).Should().Be("Search a city", "the field has it back, and no button holds the keyboard");
         KeyboardLine(host).Should().Be("The keyboard is on the search field.");
     }
 

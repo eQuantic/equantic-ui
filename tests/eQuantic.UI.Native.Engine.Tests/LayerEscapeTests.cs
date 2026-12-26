@@ -212,7 +212,7 @@ public class LayerEscapeTests
 
         var box = new SheetController(rows: 4, cols: 4);
         AnswersAsItsEscape(box.NameBox, convention, false, "the name box at rest");
-        box.NameBox.FocusChanged(true);
+        TestKeyboard.On(box.NameBox.FocusNode);
         AnswersAsItsEscape(box.NameBox, convention, true, "the name box being typed into");
     }
 }

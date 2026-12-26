@@ -1310,22 +1310,29 @@ export function lowerSafeArea(node: SafeAreaNode, context: LoweringContext, path
   if (child) {
     // C# twin: transparent to its child's size, read off what the child lowered to (a component's
     // fill is only known once it has built), with the insets inside the box it takes.
-    const asked = asksForAll(child);
-    if (asked.width || asked.height) {
-      mergeAtomicDeclaration(wrapper, 'box-sizing', 'border-box');
-      if (asked.width) {
-        // The whole width contract: the fill AND its cap (C# twin).
-        mergeAtomicDeclaration(wrapper, 'width', '100%');
-        if (asked.cap !== undefined) mergeAtomicDeclaration(wrapper, 'max-width', asked.cap);
-      }
-      if (asked.height) mergeAtomicDeclaration(wrapper, 'height', '100%');
-      // FILL means the parent's extent, never more (C# twin, as lowerFlex writes it).
-      if (asked.width) mergeAtomicDeclaration(wrapper, 'min-width', '0');
-      if (asked.height) mergeAtomicDeclaration(wrapper, 'min-height', '0');
-    }
+    if (takeAllItAsksFor(wrapper, child)) mergeAtomicDeclaration(wrapper, 'box-sizing', 'border-box');
     wrapper.children.push(child);
   }
   return wrapper;
+}
+
+/**
+ * C# `TakeAllItAsksFor`: gives a wrapper the axes the child it holds asks its parent for all of, with the child's cap,
+ * and answers whether it asked for any.
+ */
+export function takeAllItAsksFor(wrapper: HtmlNode, child: HtmlNode): boolean {
+  const asked = asksForAll(child);
+  // FILL means the parent's extent, never more (C# twin, as lowerFlex writes it).
+  if (asked.width) {
+    mergeAtomicDeclaration(wrapper, 'width', '100%');
+    if (asked.cap !== undefined) mergeAtomicDeclaration(wrapper, 'max-width', asked.cap);
+    mergeAtomicDeclaration(wrapper, 'min-width', '0');
+  }
+  if (asked.height) {
+    mergeAtomicDeclaration(wrapper, 'height', '100%');
+    mergeAtomicDeclaration(wrapper, 'min-height', '0');
+  }
+  return asked.width || asked.height;
 }
 
 /**

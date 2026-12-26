@@ -63,8 +63,8 @@ public class TextInputTests
         var formatter = new Refusing();
         var form = new FormController();
         form.Add("cpf");
-        var input = (TextInput)new FormInput(form, "cpf", "CPF", formatter: formatter).Build(new ComponentContext(Theme));
-        input.Formatter.Should().BeSameAs(formatter);
+        var heard = (Focus)new FormInput(form, "cpf", "CPF", formatter: formatter).Build(new ComponentContext(Theme));
+        ((TextInput)heard.Child).Formatter.Should().BeSameAs(formatter);
     }
 
     [Fact]

@@ -32,13 +32,11 @@ public class KeyboardTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-            column.Add(new TextEntry(Name, value => SetState(() => Name = value),
+            column.Add(new Focus(new TextEntry(Name, value => SetState(() => Name = value),
                 placeholder: "Full name",
-                onFocusChanged: focused => FocusEvents.Add($"name:{focused}"),
-                onSubmit: () => Submitted++));
-            column.Add(new TextEntry(Email, value => SetState(() => Email = value),
-                placeholder: "Email",
-                onFocusChanged: focused => FocusEvents.Add($"email:{focused}")));
+                onSubmit: () => Submitted++), onFocusChange: focused => FocusEvents.Add($"name:{focused}")));
+            column.Add(new Focus(new TextEntry(Email, value => SetState(() => Email = value),
+                placeholder: "Email"), onFocusChange: focused => FocusEvents.Add($"email:{focused}")));
             column.Add(new Button("Save", onPressed: () => SetState(() => Saved++)));
             return column;
         }
@@ -332,7 +330,7 @@ public class AutofocusTests
     private static PhotonHost Open(bool autofocus)
     {
         var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-        column.Add(new TextEntry("", _ => { }, placeholder: "Search", autofocus: autofocus));
+        column.Add(new Focus(new TextEntry("", _ => { }, placeholder: "Search"), autofocus: autofocus));
         column.Add(new TextEntry("", _ => { }, placeholder: "Other"));
         var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
@@ -350,6 +348,7 @@ public class AutofocusTests
     /// comes and goes.</summary>
     private sealed class Page : Primitives.StatefulComponent
     {
+        public readonly FocusNode Search = new();
         public bool PaletteOpen;
 
         public void Toggle() => SetState(() => PaletteOpen = !PaletteOpen);
@@ -358,13 +357,15 @@ public class AutofocusTests
         {
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
             column.Add(new TextEntry("", _ => { }, placeholder: "Notes"));
-            if (PaletteOpen) column.Add(new TextEntry("", _ => { }, placeholder: "Search", autofocus: true));
+            if (PaletteOpen) column.Add(new Focus(new TextEntry("", _ => { }, placeholder: "Search"), Search, autofocus: true));
             return column;
         }
     }
 
+    /// <summary>A field that appears does not take the keyboard from somebody typing in another (#1900), as Flutter's
+    /// <c>autofocus</c> does not and a browser's does not after the page loaded: whoever opened it asks for it.</summary>
     [Fact]
-    public void AFieldThatAppears_TakesTheKeyboardFromTheOneBeingTypedIn()
+    public void AFieldThatAppears_LeavesTheOneBeingTypedInAlone_AndTheAppAsksForIt()
     {
         var page = new Page();
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 300, 200);
@@ -376,7 +377,12 @@ public class AutofocusTests
         page.Toggle();
         host.RenderFrame(new DisplayListBuilder());
 
-        (host.TextTarget?.Placeholder).Should().Be("Search", "it appeared because someone opened it, as in a browser");
+        (host.TextTarget?.Placeholder).Should().Be("Notes", "somebody is typing there");
+
+        page.Search.RequestFocus();
+        host.RenderFrame(new DisplayListBuilder());
+
+        (host.TextTarget?.Placeholder).Should().Be("Search", "the app asked");
     }
 
     [Fact]
@@ -408,17 +414,16 @@ public class AutofocusTests
         {
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
             column.Add(Code
-                ? new CodeSurface(new Text("code", TypeRole.BodyM), new CodeEditorController("x")) { Autofocus = true }
-                : new TextEntry("", _ => { }, placeholder: "Name", autofocus: true));
+                ? new Focus(new CodeSurface(new Text("code", TypeRole.BodyM), new CodeEditorController("x")), autofocus: true) { Key = "code" }
+                : new Focus(new TextEntry("", _ => { }, placeholder: "Name"), autofocus: true) { Key = "name" });
             return column;
         }
     }
 
     /// <summary>
-    /// A code surface in the place a field held is a new mount, as a textarea replacing an input is in
-    /// a browser, and so is the field that comes back. The two share the slot's path, and a history
-    /// of paths alone took each for the other. Each is left first: the keyboard is remembered by path
-    /// too, and a surface arriving on the path being typed in would get it without asking.
+    /// A code surface in the place a field held is a new mount, and so is the field that comes back: each
+    /// <c>Focus</c> has a key of its own, so each is a position that appears, and asks as it does. Each is left
+    /// first, since a surface that took the place of a field being typed in would not take the keyboard.
     /// </summary>
     [Fact]
     public void ASurfaceThatTakesAFieldsPlace_AsksAgain_AndSoDoesTheFieldThatComesBack()

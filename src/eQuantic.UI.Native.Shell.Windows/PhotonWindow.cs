@@ -299,6 +299,8 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
 
         _clock.Start();
         _lifecycle = Lifecycle is { } relay ? new WindowLifecycle(relay) : null;
+        // Another window has the keyboard, and no field here answers that it has the focus until it is back (#1900).
+        using var keyboard = Lifecycle is { } followed ? _host.FollowKeyboard(followed) : null;
         ShowWindow(_hwnd, SW_SHOW);
 
         try
@@ -691,14 +693,14 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
     // ---- IME ----------------------------------------------------------------------------------
 
     /// <summary>
-    /// The IME is ASSOCIATED only while a field holds the caret: with a Japanese or Chinese method
+    /// The IME is ASSOCIATED only while what is typed is text: with a Japanese or Chinese method
     /// active, typing "k" over a button would otherwise open a composition for a chord. Re-associated
     /// with the window's default context the moment a field takes focus.
     /// </summary>
     private void SyncIme()
     {
         if (_host is null) return;
-        var wanted = _host.HasTextFocus;
+        var wanted = _host.TakesText;
         if (wanted == _imeAssociated) return;
         if (wanted) ImmAssociateContextEx(_hwnd, IntPtr.Zero, IACE_DEFAULT);
         else ImmAssociateContext(_hwnd, IntPtr.Zero);

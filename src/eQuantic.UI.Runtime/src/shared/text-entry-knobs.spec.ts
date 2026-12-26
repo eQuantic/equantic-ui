@@ -10,7 +10,6 @@ import { TextEntry } from './vocabulary';
 describe('a text entry takes every knob as an argument', () => {
   const changed = (): void => {};
   const submit = (): void => {};
-  const focus = (): void => {};
   const formatter = { format: (current: never) => current, command: () => null } as never;
 
   it("the vocabulary's TextEntry holds every knob it is given, in the C# constructor's order", () => {
@@ -24,11 +23,9 @@ describe('a text entry takes every knob as an argument', () => {
       'Required',
       true,
       submit,
-      focus,
       'email',
       formatter,
       'bodyM',
-      true,
       true,
       3,
     );
@@ -42,13 +39,11 @@ describe('a text entry takes every knob as an argument', () => {
       invalid: true,
       kind: 'email',
       role: 'bodyM',
-      autofocus: true,
       selectOnFocus: true,
       lines: 3,
     });
     expect(entry.onChanged).toBe(changed);
     expect(entry.onSubmit).toBe(submit);
-    expect(entry.onFocusChanged).toBe(focus);
     expect(entry.formatter).toBe(formatter);
   });
 
@@ -62,11 +57,9 @@ describe('a text entry takes every knob as an argument', () => {
       description: null,
       invalid: false,
       onSubmit: null,
-      onFocusChanged: null,
       kind: 'text',
       formatter: null,
       role: 'bodyL',
-      autofocus: false,
       selectOnFocus: false,
       lines: 1,
     });
@@ -83,11 +76,9 @@ describe('a text entry takes every knob as an argument', () => {
       'Required',
       true,
       submit,
-      focus,
       'email',
       formatter,
       'bodyM',
-      true,
       true,
       3,
     );
@@ -108,11 +99,9 @@ describe('a text entry takes every knob as an argument', () => {
       null,
       false,
       null,
-      null,
       'text',
       null,
       'bodyL',
-      false,
       false,
       1,
       { key: 'search' },

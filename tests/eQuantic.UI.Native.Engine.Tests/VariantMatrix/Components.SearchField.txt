@@ -7,10 +7,12 @@
 </path>
 </svg>
 <div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
 <input class="eq-entry eq-type-bodym eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="x" placeholder="Search…" aria-label="Search…" />
 <span class="eq-desc" hidden="">
 </span>
+</div>
 </div>
 </div>
 <button aria-label="Clear search" class="eq-pressable eq-press">
@@ -65,7 +67,8 @@ SearchField 0 0 480x40
     Row 14 0 452x40
       Icon 14 10 20x20
       Flexible 44 10 364x20
-        TextEntry 44 10 364x20 1 line(s)
+        Focus 44 10 364x20
+          TextEntry 44 10 364x20 1 line(s)
       Pressable 418 0 48x40
         Box 418 0 48x40
           Row 418 0 48x40
@@ -80,10 +83,12 @@ SearchField 0 0 480x40
 </path>
 </svg>
 <div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
 <input class="eq-entry eq-type-bodym eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="x" placeholder="Search…" aria-label="Search…" />
 <span class="eq-desc" hidden="">
 </span>
+</div>
 </div>
 </div>
 <button aria-label="Clear search" class="eq-pressable eq-press">
@@ -138,7 +143,8 @@ SearchField 0 0 480x32
     Row 14 0 452x32
       Icon 14 6 20x20
       Flexible 44 6 364x20
-        TextEntry 44 6 364x20 1 line(s)
+        Focus 44 6 364x20
+          TextEntry 44 6 364x20 1 line(s)
       Pressable 418 0 48x32
         Box 418 0 48x32
           Row 418 0 48x32

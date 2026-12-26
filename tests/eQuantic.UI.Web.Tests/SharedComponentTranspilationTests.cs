@@ -604,6 +604,69 @@ public class SharedComponentTranspilationTests
             "and nothing names, or imports, what the bundle has not");
     }
 
+    /// <summary>
+    /// A type of the model declared in the sources beside the assembly that holds it, as the twins' own compilation has the
+    /// focus nodes, and handed to a vocabulary node's constructor, which takes the assembly's.
+    /// </summary>
+    private const string TwiceDeclaredSource = """
+        using eQuantic.UI.Primitives;
+
+        namespace eQuantic.UI.Primitives
+        {
+            public class FocusNode { }
+        }
+
+        namespace App
+        {
+            public static class Fields
+            {
+                public static VisualNode Held(FocusNode node, Action<bool> hears) =>
+                    new Focus(new Text("x"), focusNode: node, onFocusChange: hears);
+            }
+        }
+        """;
+
+    /// <summary>
+    /// NAMED ARGUMENTS KEEP THEIR PLACES WHERE THE CALL BINDS NO CONSTRUCTOR (#1900). The two <c>FocusNode</c>s are two types
+    /// to C#, so the call binds none, and its arguments went out in the order written with the skipped one left out:
+    /// <c>CodeGoToView</c>'s twin handed its callback to <c>autofocus</c>, and the go-to field never heard the keyboard leave.
+    /// </summary>
+    [Fact]
+    public void ANamedArgument_KeepsItsPlace_WhereAnArgumentsTypeIsDeclaredTwice()
+    {
+        var path = Path.Combine(RepoRoot(), "tests", "eQuantic.UI.Web.Tests", "Fixtures", "Fields.cs");
+        var compiler = new ComponentCompiler { SymbolsAreAuthoritative = false };
+        compiler.SetProjectCompilation(BindingCompilation(TwiceDeclaredSource, path));
+
+        compiler.CompileSource(TwiceDeclaredSource, path).Single(result => result.ComponentName == "Fields$held")
+            .TypeScript.Should().Contain("node, false, hears)", "the skipped `autofocus` is passed its default, before the callback");
+    }
+
+    /// <summary>
+    /// And no construction of the library is laid out by the order it is written in: each that names an argument binds a
+    /// constructor, or names the only one that declares what it names.
+    /// </summary>
+    [Fact]
+    public void EveryConstructionOfTheLibraryThatNamesAnArgument_FindsItsConstructor()
+    {
+        var compilation = Transpile().Compilation;
+        var lost = new List<string>();
+        var asked = 0;
+        foreach (var tree in compilation.SyntaxTrees)
+        {
+            var helper = new SemanticHelper(compilation.GetSemanticModel(tree));
+            foreach (var creation in tree.GetRoot().DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>()
+                .Where(creation => creation.ArgumentList?.Arguments.Any(argument => argument.NameColon is not null) == true))
+            {
+                asked++;
+                if (helper.GetConstructor(creation) is null) lost.Add($"{creation.GetLocation().GetLineSpan()}: {creation}");
+            }
+        }
+
+        asked.Should().BeGreaterThan(100, "a reader that finds no construction proves nothing of any");
+        lost.Should().BeEmpty("its arguments would reach the twin in the order written, each in another's place");
+    }
+
     /// <summary>The semantic setup the SDK gives eqc, for a source of this test's own.</summary>
     private static CSharpCompilation BindingCompilation(string source, string path)
     {

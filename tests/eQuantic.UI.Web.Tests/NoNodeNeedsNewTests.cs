@@ -58,11 +58,10 @@ public class NoNodeNeedsNewTests
     {
         var editor = new CodeEditorController();
         var changed = 0;
-        var made = CodeSurface(Child, editor, onChanged: () => changed++, label: "Source", autofocus: true);
+        var made = CodeSurface(Child, editor, onChanged: () => changed++, label: "Source");
 
         made.Model.Should().BeSameAs(editor, "the model is a live object the caller owns");
         made.Label.Should().Be("Source");
-        made.Autofocus.Should().BeTrue();
 
         made.OnChanged!.Invoke();
         changed.Should().Be(1);

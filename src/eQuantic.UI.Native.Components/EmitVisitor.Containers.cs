@@ -82,7 +82,8 @@ internal sealed partial class EmitVisitor
         // What it offers and explains over its grid (#989) is its own, as a code surface's: a press there never reaches
         // the grid.
         var (offered, notes) = OffersOf(s.Node, sheetSurface.Options is not null);
-        s.Input.Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node), Offered: offered, Notes: notes));
+        UnderSurface(s, sheetSurface.Model.FocusNode, sheetSurface.OnChanged)
+            .Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node), Offered: offered, Notes: notes));
         // What the grid says now is announced as a polite live region's text is, recorded here because this
         // walk runs once a frame (#1081, the Visit(LiveRegion) arm says why); the semantics walk makes the
         // surface's field the region a shell marks live. A sheet that arrives says nothing, as on the web: its

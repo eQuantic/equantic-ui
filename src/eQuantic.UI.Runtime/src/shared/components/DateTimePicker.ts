@@ -1,11 +1,14 @@
 import { $eq, BuildContext, DateOnly, DateTime, DevelopmentNotices, Flexible, Row, SizeValue, StatefulComponent, TimeOnly, UiComponent } from "../runtime-exports";
 import { DatePicker } from "./DatePicker";
 import { TimePicker } from "./TimePicker";
+import { Focus } from "../focus-nodes";
 
 export class DateTimePicker extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.DateTimePicker';
     _date: any = null;
     _time: any = null;
+    _focusNode: any = null;
+    _autofocus: boolean = false;
     _reported: any = null;
     declare selected: any;
     declare onChanged: ((dateTime: DateTime) => void) | null;
@@ -22,7 +25,7 @@ export class DateTimePicker extends StatefulComponent {
     declare disabled: boolean;
     declare titleHidden: boolean;
 
-    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, stepMinutes: any = 30, dateTitle: any = null, timeTitle: any = null, style: any = null, calendarStyle: any = null, firstDayOfWeek: any = null, dateSemanticLabel: any = null, timeSemanticLabel: any = null, titleHidden: any = false, disabled: any = false, props?: any) {
+    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, stepMinutes: any = 30, dateTitle: any = null, timeTitle: any = null, style: any = null, calendarStyle: any = null, firstDayOfWeek: any = null, dateSemanticLabel: any = null, timeSemanticLabel: any = null, titleHidden: any = false, disabled: any = false, focusNode: any = null, autofocus: any = false, props?: any) {
         super();
         if (this.stepMinutes === undefined) this.stepMinutes = 0;
         if (this.disabled === undefined) this.disabled = false;
@@ -41,6 +44,8 @@ export class DateTimePicker extends StatefulComponent {
         this.firstDayOfWeek = firstDayOfWeek;
         this.titleHidden = titleHidden;
         this.disabled = disabled;
+        this._focusNode = focusNode;
+        this._autofocus = autofocus;
         let value: any; 
         this._date = (value = selected) != null ? $eq.time.dateOnly.fromDateTime(value) : null;
         let moment: any; 
@@ -51,9 +56,9 @@ export class DateTimePicker extends StatefulComponent {
     build(_context: BuildContext) {
         let row = new Row(12, 'start', 'center', false, null, null, { cross: 'start', width: SizeValue.fill });
         let lower: any; let upper: any; 
-        row.add(new Flexible(new DatePicker(this._date, $eq.delegates.bound(this, this.pickDate), (lower = this.min) != null ? $eq.time.dateOnly.fromDateTime(lower) : null, (upper = this.max) != null ? $eq.time.dateOnly.fromDateTime(upper) : null, this.dateTitle, this.style, this.calendarStyle, this.firstDayOfWeek, this.dateSemanticLabel, this.titleHidden, this.disabled, { composed: true })));
+        row.add(new Flexible(new DatePicker(this._date, $eq.delegates.bound(this, this.pickDate), (lower = this.min) != null ? $eq.time.dateOnly.fromDateTime(lower) : null, (upper = this.max) != null ? $eq.time.dateOnly.fromDateTime(upper) : null, this.dateTitle, this.style, this.calendarStyle, this.firstDayOfWeek, this.dateSemanticLabel, this.titleHidden, this.disabled, null, false, { composed: true })));
         row.add(new Flexible(new TimePicker(this._time, $eq.delegates.bound(this, this.pickTime), this.stepMinutes, null, null, this.titleHidden ? null : this.timeTitle, this.style, this.timeSemanticLabel, this.disabled, { composed: true })));
-        return row;
+        return new Focus(row, this._focusNode, this._autofocus);
     }
 
     adoptConfig(next: UiComponent) {
@@ -77,6 +82,8 @@ export class DateTimePicker extends StatefulComponent {
         this.firstDayOfWeek = fresh.firstDayOfWeek;
         this.disabled = fresh.disabled;
         this.titleHidden = fresh.titleHidden;
+        this._focusNode = fresh._focusNode;
+        this._autofocus = fresh._autofocus;
         if (moved) {
             let value: any; 
             this._date = (value = this.selected) != null ? $eq.time.dateOnly.fromDateTime(value) : null;

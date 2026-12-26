@@ -16,7 +16,6 @@ public sealed class SheetNameBox : ICodeSurfaceModel
 {
     private readonly SheetController _sheet;
     private readonly CodeEditorController _box = new("", new SheetEntryLanguage()) { SingleLine = true };
-    private int _focusVersion;
     private int _placed;
 
     /// <summary>The press that gave the box the keyboard: it leaves the address selected, as a click on
@@ -24,7 +23,12 @@ public sealed class SheetNameBox : ICodeSurfaceModel
     private bool _focusingPress;
     private bool _justFocused;
 
-    internal SheetNameBox(SheetController sheet) => _sheet = sheet;
+    internal SheetNameBox(SheetController sheet)
+    {
+        _sheet = sheet;
+        // After the box's own entry, which heard its node first.
+        FocusNode.Changed += KeyboardMoved;
+    }
 
     /// <summary>Where the box draws its text, in its own surface's coordinates, measured in its own type.</summary>
     public CodeGrid Grid
@@ -59,7 +63,8 @@ public sealed class SheetNameBox : ICodeSurfaceModel
     public int RevealVersion => _box.RevealVersion;
 
     /// <inheritdoc />
-    public int FocusVersion => _focusVersion;
+    /// <remarks>Its entry's: what is typed in the box is typed in that entry and nowhere else.</remarks>
+    public FocusNode FocusNode => _box.FocusNode;
 
     /// <inheritdoc />
     /// <remarks>What is typed into the box while it holds the keyboard, and the active cell's address at
@@ -69,9 +74,6 @@ public sealed class SheetNameBox : ICodeSurfaceModel
     /// <inheritdoc />
     [ServerOnly]
     public WholeReading ReadWhole() => Typing ? _box.ReadWhole() : WholeReading.Of(Reading);
-
-    /// <summary>Asks for the keyboard: F5 and the Go To chord, through the sheet's keymap.</summary>
-    public void RequestFocus() => _focusVersion++;
 
     /// <inheritdoc />
     public bool HandleKey(string key, KeyModifiers modifiers, KeyboardConvention convention, ITextClipboard? clipboard,
@@ -93,7 +95,7 @@ public sealed class SheetNameBox : ICodeSurfaceModel
             case "Escape":
                 Invalid = false;
                 Typing = false;
-                _sheet.RequestFocus();
+                _sheet.FocusNode.RequestFocus();
                 return true;
             case "Tab":
                 return false;
@@ -146,10 +148,10 @@ public sealed class SheetNameBox : ICodeSurfaceModel
         return _box.HandlePointer(phase, position, modifiers, clicks);
     }
 
-    /// <inheritdoc />
-    public void FocusChanged(bool focused)
+    /// <summary>The box's node said the keyboard arrived or left.</summary>
+    private void KeyboardMoved()
     {
-        _box.FocusChanged(focused);
+        var focused = FocusNode.HasFocus;
         if (focused == Typing) return;
         Typing = focused;
         // Leaving puts the address back, and a refused name with it.

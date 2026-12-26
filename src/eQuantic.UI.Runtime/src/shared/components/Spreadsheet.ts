@@ -328,7 +328,7 @@ export class Spreadsheet extends SheetView {
     marks(palette: SheetPalette, theme: any) {
         let marks: TableViewCell[] = [];
         let selection = this.controller.selection;
-        let focused = this.controller.hasKeyboard;
+        let focused = this.controller.focusNode.hasFocus;
         let fill = focused ? palette.rangeFill : palette.dimmedRangeFill;
         let outline = focused ? palette.rangeOutline : palette.dimmedOutline;
         let ranges = this.controller.ranges;

@@ -6,7 +6,7 @@
  * A LEAF: nothing here may reach the runtime's export barrel.
  */
 
-import { adaptiveGateOpen, atomizeEntries, isAdaptiveGate } from '../shared/style-atomizer';
+import { adaptiveGateOpen, adaptiveGatesIn, atomizeEntries } from '../shared/style-atomizer';
 import { CONTROLS, reachOf, type Reach } from '../shared/tab-stops';
 
 /**
@@ -48,38 +48,86 @@ function reach(element: Element): Reach {
 const LEFT_OUT = '[hidden], [inert], [data-eq-exiting]';
 
 /**
+ * What one read of the document learned of its adaptive arms: whether each gate is open, asked of the window once, and
+ * from it the answer of each list of classes and of each element something stands in. It holds while the document's
+ * classes and tree do and the window answers every gate as it did (`hold`).
+ */
+export class Arms {
+  private readonly gates = new Map<string, boolean>();
+  private readonly lists = new Map<string, boolean>();
+  private readonly elements = new Map<Element, boolean>();
+
+  /** Whether the window still opens and closes the arms it did: it may have been resized with nothing written. */
+  hold(): boolean {
+    for (const [gate, open] of this.gates) if (adaptiveGateOpen(gate) !== open) return false;
+    return true;
+  }
+
+  /** Whether `at` and everything around it is in an arm the window shows. */
+  show(at: Element): boolean {
+    const known = this.elements.get(at);
+    if (known !== undefined) return known;
+    const answer = this.open(at.getAttribute('class') ?? '') && (at.parentElement === null || this.show(at.parentElement));
+    this.elements.set(at, answer);
+    return answer;
+  }
+
+  /** Whether no gate among `classes` is closed. A page writes few lists many times over, so each is read once. */
+  private open(classes: string): boolean {
+    let answer = this.lists.get(classes);
+    if (answer === undefined) {
+      answer = adaptiveGatesIn(classes).every((gate) => {
+        const open = this.gates.get(gate) ?? adaptiveGateOpen(gate);
+        this.gates.set(gate, open);
+        return open;
+      });
+      this.lists.set(classes, answer);
+    }
+    return answer;
+  }
+}
+
+/**
  * Whether every adaptive arm around `element` is on screen NOW. The web mounts every arm of an adaptive node and its
  * CSS shows one, so a control in an arm the window has just hidden is still in the document: asked when the Tab or the
  * focus arrives, never when the pass ran, as the shortcut dispatcher asks the gates around a binding when its key
- * comes (#363), and from the gates' own media conditions, never the layout (#1185, #1833). `seen` memoizes the
- * answer of each ancestor for one snapshot.
+ * comes (#363), and from the gates' own media conditions, never the layout (#1185, #1833).
  */
-export function onScreen(element: Element, seen?: Map<Element, boolean>): boolean {
-  const at = element.parentElement;
-  if (!at) return true;
-  const known = seen?.get(at);
-  if (known !== undefined) return known;
-  let open = true;
-  for (const name of Array.from(at.classList)) {
-    if (isAdaptiveGate(name) && !adaptiveGateOpen(name)) {
-      open = false;
-      break;
-    }
+export function onScreen(element: Element, arms: Arms = new Arms()): boolean {
+  return element.parentElement === null || arms.show(element.parentElement);
+}
+
+/**
+ * The attributes what this module reads of an element is written in: what `reachOf` asks for, what leaves a subtree out,
+ * and the class list, for its gates.
+ */
+export const READ_FROM = [
+  'class', 'contenteditable', 'controls', 'data-eq-exiting', 'disabled', 'hidden', 'href', 'inert', 'tabindex', 'type',
+];
+
+/**
+ * Whether a change the browser recorded may make a stop, end one, or move one in the walk: an element came or went, or an
+ * attribute a stop is read from was written, a class only when it names a gate. A text that changes moves nothing.
+ */
+export function movesAStop(record: MutationRecord): boolean {
+  if (record.type === 'childList') {
+    return [record.addedNodes, record.removedNodes].some((nodes) =>
+      Array.from(nodes).some((node) => node.nodeType === Node.ELEMENT_NODE));
   }
-  const answer = open && onScreen(at, seen);
-  seen?.set(at, answer);
-  return answer;
+  if (record.attributeName !== 'class') return true;
+  const now = (record.target as Element).getAttribute('class');
+  return [record.oldValue, now].some((classes) => adaptiveGatesIn(classes ?? '').length > 0);
 }
 
 /** Whether `element`, one the selector of candidates matched, is a stop of Tab's walk as the document stands:
  * in the walk, not left out, on screen. */
-function isStop(element: Element, seen: Map<Element, boolean>): boolean {
-  return reach(element) === 'tab' && element.closest(LEFT_OUT) === null && onScreen(element, seen);
+function isStop(element: Element, arms: Arms): boolean {
+  return reach(element) === 'tab' && element.closest(LEFT_OUT) === null && onScreen(element, arms);
 }
 
 /** The stops under `scope`, in document order, which is the order Tab walks when no `tabindex` is positive. */
-export function focusablesUnder(scope: ParentNode, seen: Map<Element, boolean> = new Map()): HTMLElement[] {
-  return Array.from(scope.querySelectorAll<HTMLElement>(CANDIDATES)).filter((element) => isStop(element, seen));
+export function focusablesUnder(scope: ParentNode, arms: Arms = new Arms()): HTMLElement[] {
+  return Array.from(scope.querySelectorAll<HTMLElement>(CANDIDATES)).filter((element) => isStop(element, arms));
 }
 
 /**
@@ -89,9 +137,9 @@ export function focusablesUnder(scope: ParentNode, seen: Map<Element, boolean> =
  * Firefox focus a scroller by themselves, and a custom element that delegates its focus to its shadow root. The browser
  * has the last word: one it refuses is no stop (`commitFocusNodes`).
  */
-export function mayTakeFocusBack(element: Element, seen: Map<Element, boolean> = new Map()): boolean {
+export function mayTakeFocusBack(element: Element, arms: Arms = new Arms()): boolean {
   const disabled = CONTROLS.includes(element.localName) && reach(element) === 'none';
-  return element.isConnected && !disabled && element.closest(LEFT_OUT) === null && onScreen(element, seen);
+  return element.isConnected && !disabled && element.closest(LEFT_OUT) === null && onScreen(element, arms);
 }
 
 /** Every element the BROWSER's own Tab could land on under `scope`, the ones the walk leaves out included. */
@@ -129,7 +177,7 @@ function scrollingClasses(axis: 'overflow-x' | 'overflow-y'): string {
  * scroller an app's own stylesheet makes is not seen. Asked only when a Tab arrives, never for a report or a write. The
  * answer is in no order: the snapshot puts each box in its place.
  */
-export function scrollersUnder(scope: ParentNode, seen: Map<Element, boolean> = new Map()): HTMLElement[] {
+export function scrollersUnder(scope: ParentNode, arms: Arms = new Arms()): HTMLElement[] {
   const firefox = isFirefox();
   const found: HTMLElement[] = [];
   const scrollsAcross = scrollingClasses('overflow-x');
@@ -139,8 +187,8 @@ export function scrollersUnder(scope: ParentNode, seen: Map<Element, boolean> = 
   // From the last to the first, so a box is read after the ones it holds.
   for (const element of Array.from(scope.querySelectorAll<HTMLElement>(mayScroll)).reverse()) {
     if (reach(element) !== 'none') continue;
-    if (!firefox && holdsAStop(element, found, seen)) continue;
-    if (element.closest(LEFT_OUT) !== null || !onScreen(element, seen)) continue;
+    if (!firefox && holdsAStop(element, found, arms)) continue;
+    if (element.closest(LEFT_OUT) !== null || !onScreen(element, arms)) continue;
     const inline = element.style;
     const across = element.matches(scrollsAcross) || SCROLLS.includes(inline.overflowX);
     const down = element.matches(scrollsDown) || SCROLLS.includes(inline.overflowY);
@@ -153,10 +201,10 @@ export function scrollersUnder(scope: ParentNode, seen: Map<Element, boolean> = 
 }
 
 /** Whether Tab stops inside `box`: at a control, or at one of the `scrollers` found so far. */
-function holdsAStop(box: Element, scrollers: Element[], seen: Map<Element, boolean>): boolean {
+function holdsAStop(box: Element, scrollers: Element[], arms: Arms): boolean {
   return (
     scrollers.some((scroller) => box.contains(scroller)) ||
-    Array.from(box.querySelectorAll(CANDIDATES)).some((inner) => isStop(inner, seen))
+    Array.from(box.querySelectorAll(CANDIDATES)).some((inner) => isStop(inner, arms))
   );
 }
 

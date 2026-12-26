@@ -673,6 +673,11 @@ export function isAdaptiveGate(className: string): boolean {
   return gateCondition(className) !== null;
 }
 
+/** The adaptive gates a `class` attribute names. Most name none, and those are told without taking the list apart. */
+export function adaptiveGatesIn(classes: string): string[] {
+  return classes.includes('eq-v') ? classes.split(/\s+/).filter(isAdaptiveGate) : [];
+}
+
 /** The gate's rules, derived from its NAME (the C# AdaptiveGates.Css twin: joined, the same blob). */
 export function adaptiveGateRules(gate: string): string[] {
   const condition = gateCondition(gate);

@@ -3,8 +3,8 @@ const BACKSTOP_MS = 50;
 
 /**
  * Runs `run` once, in the next frame, or after {@link BACKSTOP_MS} when none comes: a browser keeps
- * `requestAnimationFrame` defined in a hidden tab and stops calling it back. Both ways the focus goes into what a pass
- * has just drawn wait here, a field's own autofocus and a modal layer's start, so they run in the order they were asked.
+ * `requestAnimationFrame` defined in a hidden tab and stops calling it back. A modal layer's start waits here, for what the
+ * pass has just drawn.
  */
 export function inTheNextFrame(run: () => void): void {
   if (typeof requestAnimationFrame !== 'function') {

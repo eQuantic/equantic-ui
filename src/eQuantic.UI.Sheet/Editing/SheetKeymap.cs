@@ -146,7 +146,7 @@ public static class SheetKeymap
         if (IsGoTo(key, modifiers, convention))
         {
             if (!sheet.NameBox.IsPlaced) return false;
-            sheet.NameBox.RequestFocus();
+            sheet.NameBox.FocusNode.RequestFocus();
             return true;
         }
 

@@ -841,7 +841,12 @@ public class CodeEditorCompletionTests
 
         // A parent's next build: the retained editor adopts the fresh one's configuration, a new
         // list around the same provider, and builds again with it.
-        parent.Hand(new CodeEditor(Lines(20), "csharp") { Completions = [provider] });
+        parent.Hand(new CodeEditor(Lines(20), "csharp")
+        {
+            ShowLineNumbers = false,
+            Height = SizeValue.Fill,
+            Completions = [provider],
+        });
         Settle(host);
 
         editor.Editor.Completion.IsOpen.Should().BeTrue();

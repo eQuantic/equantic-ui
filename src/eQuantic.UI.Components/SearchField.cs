@@ -16,13 +16,16 @@ public sealed class SearchField : StatelessComponent
     // The default cannot live IN the signature: a default parameter is a compile-time constant,
     // and the placeholder is SDK vocabulary the localization seam owns (I18N-PLAN D14).
     public SearchField(string query, Action<string>? onChanged = null,
-        string? placeholder = null, Action? onSubmit = null, InputTheme? style = null)
+        string? placeholder = null, Action? onSubmit = null, InputTheme? style = null, FocusNode? focusNode = null,
+        bool autofocus = false)
     {
         Query = query;
         OnChanged = onChanged;
         Placeholder = placeholder ?? SdkStrings.SearchPlaceholder;
         OnSubmit = onSubmit;
         Style = style;
+        FocusNode = focusNode;
+        Autofocus = autofocus;
     }
 
     public string Query { get; init; }
@@ -33,6 +36,13 @@ public sealed class SearchField : StatelessComponent
     /// <summary>This field's own look, laid over the theme's <see cref="IAppTheme.Input"/> slot with
     /// <see cref="InputTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
     public InputTheme? Style { get; init; }
+
+    /// <summary>The node that holds the field's focus, or null for one kept at the field's place:
+    /// <see cref="TextInput.FocusNode"/>.</summary>
+    public FocusNode? FocusNode { get; }
+
+    /// <summary>Whether the field takes the keyboard when it first appears: <see cref="TextInput.Autofocus"/>.</summary>
+    public bool Autofocus { get; }
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -46,13 +56,13 @@ public sealed class SearchField : StatelessComponent
         // Fill the pill's content box so Cross=Center truly centers within the 40dp frame.
         var row = new Row(gap: slot?.Gap ?? 10) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
         row.Add(new Icon(Icons.Search, iconSize, theme.TextMuted)); // spec B10: Md-20 glyph
-        row.Add(new Flexible(new TextEntry(Query, OnChanged,
+        row.Add(new Flexible(new Focus(new TextEntry(Query, OnChanged,
             // The pill has no visible label, so the placeholder text is PROMOTED to the real
             // accessible name — a placeholder alone vanishes under text and names nothing.
             label: Placeholder.Length > 0 ? Placeholder : null,
             placeholder: Placeholder,
             onSubmit: OnSubmit,
-            role: TypeRole.BodyM), 1));
+            role: TypeRole.BodyM), FocusNode, Autofocus), 1));
         if (Query.Length > 0)
         {
             // B10: "glyph 20 in Full circle, hit 48". It was a bare Pressable around the glyph, so

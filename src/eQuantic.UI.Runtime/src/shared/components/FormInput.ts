@@ -1,6 +1,7 @@
 import { $SizeVariantValue, $TextEntryKindValue, Box, BuildContext, StatelessComponent, VisualNode } from "../runtime-exports";
 import { FormController } from "./FormController";
 import { TextInput } from "./TextInput";
+import { Focus } from "../focus-nodes";
 
 export class FormInput extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.FormInput';
@@ -18,10 +19,11 @@ export class FormInput extends StatelessComponent {
     declare style: any;
     declare formatter: any;
     declare obscure: boolean;
+    declare focusNode: any;
     declare autofocus: boolean;
     declare disabled: boolean;
 
-    constructor(form?: any, name?: any, title: any = null, placeholder: any = null, helper: any = null, leading: any = null, size: any = 'large', kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, formatter: any = null, props?: any) {
+    constructor(form?: any, name?: any, title: any = null, placeholder: any = null, helper: any = null, leading: any = null, size: any = 'large', kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, focusNode: any = null, autofocus: any = false, formatter: any = null, props?: any) {
         super();
         if (this.size === undefined) this.size = 'small';
         if (this.kind === undefined) this.kind = 'text';
@@ -40,6 +42,8 @@ export class FormInput extends StatelessComponent {
         this.prefix = prefix;
         this.suffix = suffix;
         this.style = style;
+        this.focusNode = focusNode;
+        this.autofocus = autofocus;
         this.formatter = formatter;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
@@ -47,9 +51,11 @@ export class FormInput extends StatelessComponent {
     build(_context: BuildContext) {
         let field = this.form.field(this.name);
         if (field == null) return new Box();
-        return new TextInput(field.value, (value: string) => this.form.set(this.name, value), this.title, this.placeholder, this.helper, VisualNode.fromString(field.visibleError), this.leading, this.size, null, this.kind, this.prefix, this.suffix, this.style, this.semanticLabel, this.disabled || this.form.submitting, this.autofocus, this.obscure, (focused: boolean) => {
+        let disabled = this.disabled || this.form.submitting;
+        let input = new TextInput(field.value, (value: string) => this.form.set(this.name, value), this.title, this.placeholder, this.helper, VisualNode.fromString(field.visibleError), this.leading, this.size, null, this.kind, this.prefix, this.suffix, this.style, this.semanticLabel, disabled, this.autofocus, this.obscure, this.focusNode, this.formatter);
+        return new Focus(input, null, false, (focused: boolean) => {
             if (!focused) this.form.touch(this.name);
-        }, this.formatter);
+        });
     }
 }
 
