@@ -1,4 +1,6 @@
 using eQuantic.UI.Compiler;
+using eQuantic.UI.Primitives;
+using Microsoft.CodeAnalysis;
 using Xunit;
 
 namespace eQuantic.UI.Compiler.Tests;
@@ -159,13 +161,51 @@ public class HydrationMapManifestTests
         Assert.Contains("return { identity: { members: {} } };", ServerTwin("LoginPage"));
     }
 
+    /// <summary>The twin of <paramref name="component"/>. What it says its parent hands it, the build's manifest says too:
+    /// a component test reads there what the browser reads on the twin (#2726).</summary>
     private static string GeneratedTwin(string source, string component)
     {
         var compiler = new ComponentCompiler();
-        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Generated.cs"));
+        var project = GeneratedProject.Of(source, "Generated.cs");
+        compiler.SetProjectCompilation(project);
         var result = compiler.CompileSource(source, "Generated.cs").Single(r => r.ComponentName == component);
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
+        Assert.Equal(NamesOf(result.TypeScript, "$handed"), HandedIn(project, component));
         return result.TypeScript;
+    }
+
+    /// <summary>The members the manifest of <paramref name="project"/> says <paramref name="component"/>'s parent hands it,
+    /// by the slots of its twin: an override's store names its type, and so does a captured parameter a base has a member of
+    /// the name of (#2772).</summary>
+    private static string[] HandedIn(Compilation project, string component)
+    {
+        var entries = project.Assembly.GetAttributes().Where(entry => Of(entry, 0).Split('.', '+')[^1] == component).ToList();
+        var kinds = entries.Where(entry => entry.AttributeClass!.Name == nameof(HydratedMemberAttribute))
+            .ToDictionary(entry => (Of(entry, 1), Of(entry, 2)), entry => (HydratedMemberKind)(int)entry.ConstructorArguments[3].Value!);
+        return [.. entries.Where(entry => entry.AttributeClass!.Name == nameof(HandedMemberAttribute))
+            .Select(entry => Slot(Of(entry, 1), Of(entry, 2)))
+            .Distinct().Order(StringComparer.Ordinal)];
+
+        string Slot(string declaring, string member)
+        {
+            var type = project.GetTypeByMetadataName(declaring)!;
+            var name = char.ToLowerInvariant(member[0]) + member[1..];
+            return kinds.TryGetValue((declaring, member), out var kind) ? kind switch
+            {
+                HydratedMemberKind.BackingField => "$" + name + (type.GetMembers(member).Single().IsOverride ? "$" + type.Name : ""),
+                HydratedMemberKind.CapturedParameter when IsInherited(type, member) => name + "$" + type.Name,
+                _ => name,
+            } : name;
+        }
+
+        static bool IsInherited(INamedTypeSymbol type, string member)
+        {
+            for (var holder = type.BaseType; holder is not null; holder = holder.BaseType)
+                if (holder.GetMembers().Any(held => held.Name.Equals(member, StringComparison.OrdinalIgnoreCase))) return true;
+            return false;
+        }
+
+        static string Of(AttributeData entry, int at) => (string)entry.ConstructorArguments[at].Value!;
     }
 
     [Fact]
@@ -562,6 +602,80 @@ public class HydrationMapManifestTests
 
         Assert.Equal(["chosen", "symbol"], NamesOf(twin, "$handed"));
         Assert.Equal(["symbol"], NamesOf(twin, "$loads"));
+    }
+
+    /// <summary>The container hands a page its service, which its twin keeps where the browser reads it alone. A parent
+    /// hands the same to a component of its own, whose twin keeps it either way. <see cref="GeneratedTwin"/> holds the
+    /// manifest to the same.</summary>
+    [Theory]
+    [InlineData("[Page(\"/about\")]", "_title", "")]
+    [InlineData("[Page(\"/about\")]", "$\"{_title} {options.Title}\"", "options")]
+    [InlineData("", "_title", "options")]
+    public void AServiceAPageLoadsFrom_IsHanded_WhereItsBrowserReadsIt(string route, string drawn, string handed)
+    {
+        var twin = GeneratedTwin($$"""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            public sealed class SiteOptions { public string Title { get; set; } = ""; }
+
+            {{route}}
+            public sealed class About(SiteOptions options) : StatelessComponent, IServerPrefetch
+            {
+                private string _title = "";
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    _title = options.Title;
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text({{drawn}}, TypeRole.BodyM);
+            }
+            """, "About");
+
+        Assert.Equal(handed, string.Join(",", NamesOf(twin, "$handed")));
+    }
+
+    [Theory]
+    [InlineData("CodeEditorController", "editor.Document.LineCount")]
+    [InlineData("VisualNode", "(editor is Text ? 1 : 0)")]
+    [InlineData("List<CodeEditorController>", "editor.Count")]
+    public void ACapturedHandOfTheHost_IsHanded_ThoughItNeverCrosses(string type, string reads)
+    {
+        // A row is told by the controller its page gave it, as by any argument (#2771).
+        var twin = GeneratedTwin($$"""
+            using System;
+            using System.Collections.Generic;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Code;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            public sealed class Row({{type}} editor) : StatelessComponent, IServerPrefetch
+            {
+                private int _lines;
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    _lines = 2;
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text($"{_lines} {{{reads}}}", TypeRole.BodyM);
+            }
+            """, "Row");
+
+        Assert.Equal(["editor"], NamesOf(twin, "$handed"));
+        Assert.Contains("return { _lines: 'declared' };", twin);
     }
 
     [Fact]

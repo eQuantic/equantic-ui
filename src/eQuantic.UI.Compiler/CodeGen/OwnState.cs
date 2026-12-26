@@ -242,7 +242,7 @@ internal sealed class OwnState(Compilation compilation)
     }
 
     /// <summary>Whether reading <paramref name="property"/> reads the store the compiler keeps for it, and runs nothing.</summary>
-    private static bool IsRead(IPropertySymbol property) => HandedMembers.StoreOf(property.OriginalDefinition) is not null
+    private static bool IsRead(IPropertySymbol property) => PropertyStore.SlotOf(property.OriginalDefinition) is not null
         && property.OriginalDefinition.ReadDeclarations().Select(reference => reference.GetSyntax()).OfType<PropertyDeclarationSyntax>()
             .Any(declared => declared.AccessorList?.Accessors.Any(accessor => accessor is
                 { RawKind: (int)SyntaxKind.GetAccessorDeclaration, Body: null, ExpressionBody: null }) == true);

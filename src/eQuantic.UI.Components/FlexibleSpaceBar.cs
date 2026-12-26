@@ -13,6 +13,7 @@ namespace eQuantic.UI.Components;
 /// <c>SliverAppBar.Title</c>, which moves into the toolbar as the bar collapses.
 /// </para>
 /// </summary>
+[ToldByWhatItHolds]
 public sealed class FlexibleSpaceBar
 {
     /// <param name="background">What fills the bar behind its toolbar, a cover image by convention.</param>

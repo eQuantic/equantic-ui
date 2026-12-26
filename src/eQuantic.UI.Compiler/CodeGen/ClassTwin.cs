@@ -60,7 +60,7 @@ internal static class ClassTwin
     {
         IFieldSymbol field => (field.TwinSlot(), field.Type),
         IParameterSymbol parameter => (parameter.HeldSlot(), parameter.Type),
-        IPropertySymbol own when HandedMembers.StoreOf(own.OriginalDefinition) is { } slot && slot != property.Name.ToCamelCase() => (slot, own.Type),
+        IPropertySymbol own when PropertyStore.SlotOf(own.OriginalDefinition) is { } slot && slot != property.Name.ToCamelCase() => (slot, own.Type),
         _ => null,
     };
 
