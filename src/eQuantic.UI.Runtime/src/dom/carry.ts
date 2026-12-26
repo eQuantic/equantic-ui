@@ -52,6 +52,9 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     for (const mark of marks) element.removeAttribute(mark);
   }
   copy.setAttribute('aria-hidden', 'true');
+  // Nothing in it is under the pointer, its words included, which say they are (the theme's sheet): what is behind the
+  // copy is what a wheel turns and what the item is let go over.
+  copy.setAttribute('inert', '');
   // Laid over the page outside the app's root, so what the item inherits from its ancestors comes with it.
   keepSectionValues(item, copy);
   Object.assign(copy.style, {
@@ -61,7 +64,6 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     width: `${box.width}px`,
     height: `${box.height}px`,
     margin: '0',
-    pointerEvents: 'none',
     zIndex: '2147483000',
     opacity: num(look.copyOpacity ?? SortPlacement$copyOpacity),
     boxShadow: shadowOf(look.copyElevation ?? SortPlacement$copyElevation),

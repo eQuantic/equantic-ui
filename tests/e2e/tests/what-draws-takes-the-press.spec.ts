@@ -12,14 +12,16 @@ type Layer =
   | 'a row at the top' | 'a column on four edges' | 'a bare row' | 'a bare column' | 'a picture' | 'an icon' | 'a paragraph with a link' | 'a row with a link'
   | 'a button' | 'a disabled button in a card' | 'a canvas in a button' | 'a layer the page is used through'
   | 'a word past the edge of its button' | 'a word over a button in a card' | 'the same card in a layer the page is used through'
-  | 'a modal overlay' | 'a header painted once scrolled'
+  | 'a modal overlay' | 'a header painted once scrolled' | 'a row with an icon and a word' | 'a row with an image' | 'a field with its panel open'
   | 'a painted box' | 'a field' | 'a canvas that listens' | 'an opaque listener' | 'a scroll view' | 'an empty box';
 
-/** A button of 400 by 400 that a file can be dropped on, or a listener or a list of that size, and the layer over it. */
-async function mount(page: Page, layer: Layer, listening = false, turning = false): Promise<void> {
+/** What a layer stands over, 400 by 400: a button a file can be dropped on, a text that says it was pressed, or a list that turns. */
+type Under = 'a button' | 'a text' | 'a list';
+
+async function mount(page: Page, layer: Layer, under: Under = 'a button'): Promise<void> {
   await page.goto('/');
   await hydration(page);
-  await page.evaluate(async ([on, heard, turns]) => {
+  await page.evaluate(async ([on, under]) => {
     const parts = ['@equantic/runtime', ...['canvas-node', 'listener-node', 'overlay-nodes'].map((name) => `@equantic/runtime/${name}.js`)];
     const v = Object.assign({}, ...(await Promise.all(parts.map((part) => import(part))))) as Record<string, any>;
     const pressed: string[] = ((window as any).pressed = []);
@@ -27,6 +29,7 @@ async function mount(page: Page, layer: Layer, listening = false, turning = fals
     const filled = (width: number, height: number, child?: unknown) =>
       new v.Box(new v.BoxStyle({ width, height, background: v.getPhotonTheme().surface }), child);
     const words = () => new v.Text('Closed');
+    const dot = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
     const row = () => new v.Row(0, { width: v.SizeValue.fill }).with(words());
     const column = () => new v.Column(0, 'start', 'start', false, null, null, { width: v.SizeValue.fill }).with(words());
     const stack = (...layers: unknown[]) => {
@@ -56,6 +59,12 @@ async function mount(page: Page, layer: Layer, listening = false, turning = fals
       'a modal overlay': () => new v.Overlay(stack(new v.Positioned(filled(100, 48), 80, null, null, 300))),
       'a header painted once scrolled': () =>
         new v.Pinned(row(), 80, { float: true, scrolledStyle: new v.StyleDiff({ background: v.getPhotonTheme().surface }) }),
+      'a row with an icon and a word': () =>
+        new v.Row(0, { width: v.SizeValue.fill }).with(new v.Icon(v.IconGlyph.fromIcons('check'), 24)).with(words()),
+      'a row with an image': () => new v.Row(0, { width: v.SizeValue.fill }).with(new v.Image(dot, 50, 24)),
+      'a field with its panel open': () => new v.Positioned(new v.Anchored(
+        new v.TextEntry(''), new v.Column(40, 'start', 'start', false, null, null, { width: 200, height: 160 }).with(words()),
+        'bottomStart', null, 4, true, () => void pressed.push('dismissed')), 0, null, null, 0),
       'a painted box': () => new v.Positioned(filled(100, 48), 0, null, null, 0),
       'a field': () => new v.Positioned(new v.Box(new v.BoxStyle({ width: 100 }), new v.TextEntry('')), 0, null, null, 0),
       'a canvas that listens': () => new v.Positioned(new v.Canvas(() => undefined, 100, 48, { onPointerDown: () => void pressed.push('canvas') }), 0, null, null, 0),
@@ -67,8 +76,8 @@ async function mount(page: Page, layer: Layer, listening = false, turning = fals
     class Page extends v.StatefulComponent {
       build() {
         const all = new v.Stack('topStart', { width: 400, height: 400 });
-        all.add(turns ? new v.ScrollView(filled(400, 2000), 'vertical', { height: 400 }) : heard
-          ? new v.Listener(filled(400, 400), { onPointerDown: () => void pressed.push('behind') })
+        all.add(under === 'a list' ? new v.ScrollView(filled(400, 2000), 'vertical', { height: 400 }) : under === 'a text'
+          ? new v.Listener(filled(400, 400, new v.Text('what lies behind the layer '.repeat(40))), { onPointerDown: () => void pressed.push('behind') })
           : new v.DropTarget(press(filled(400, 400), 'behind'), (files: { name: string }[]) => void pressed.push(`${files[0].name} dropped`)));
         all.add(layers[on as string]());
         return all;
@@ -79,7 +88,7 @@ async function mount(page: Page, layer: Layer, listening = false, turning = fals
     host.style.cssText = 'position: fixed; left: 300px; top: 80px; width: 400px; height: 400px; z-index: 1200; background: white;';
     document.body.appendChild(host);
     new Page().mount(host);
-  }, [layer, listening, turning] as const);
+  }, [layer, under] as const);
 }
 
 /** What a click at a point of the probe pressed. */
@@ -100,7 +109,7 @@ for (const layer of ['a row at the top', 'a column on four edges', 'a bare row',
 
 for (const layer of ['a bare row', 'a picture', 'an icon'] as Layer[])
   test(`a listener behind ${layer} hears the pointer beside what it draws, and not on it`, async ({ page }) => {
-    await mount(page, layer, true);
+    await mount(page, layer, 'a text');
 
     expect(await click(page, 200, 12), 'beside what it draws').toEqual(['behind']);
     expect(await click(page, 12, 12), 'on what it draws').toEqual([]);
@@ -115,7 +124,7 @@ for (const [layer, heard] of [['a painted box', []], ['a field', []], ['a canvas
   });
 
 test('a list under the empty part of a column turns with the wheel', async ({ page }) => {
-  await mount(page, 'a column on four edges', false, true);
+  await mount(page, 'a column on four edges', 'a list');
 
   await page.mouse.move(500, 300);
   await page.mouse.wheel(0, 120);
@@ -161,15 +170,16 @@ test('the words of a link over a button follow the link', async ({ page }) => {
   expect(new URL(page.url()).hash).toBe('#there');
 });
 
-test('a link the browser dragged out of a layer leaves the next press beside it alone', async ({ page }) => {
-  await mount(page, 'a row with a link');
+for (const layer of ['a row with a link', 'a row with an image'] as Layer[])
+  test(`in ${layer}, what the browser dragged out of the layer leaves the next press beside it alone`, async ({ page }) => {
+    await mount(page, layer);
 
-  await page.mouse.move(312, 92);
-  await page.mouse.down();
-  await page.mouse.move(352, 212, { steps: 10 });
-  await page.mouse.up();
-  expect(await click(page, 200, 12)).toEqual(['behind']);
-});
+    await page.mouse.move(312, 92);
+    await page.mouse.down();
+    await page.mouse.move(352, 212, { steps: 10 });
+    await page.mouse.up();
+    expect(await click(page, 200, 12)).toEqual(['behind']);
+  });
 
 test("a button's own words and pictures press the button", async ({ page }) => {
   await mount(page, 'a button');
@@ -221,9 +231,10 @@ test('a header lets the page through until it scrolls, and from there on is in i
   expect(await click(page, 200, 12), 'scrolled').toEqual([]);
 });
 
-for (const [where, x, y] of [['past their end', 200, 12], ['past their foot', 100, 200]] as const)
+for (const [layer, where, x, y] of [['a bare row', 'past their end', 200, 12], ['a bare row', 'past their foot', 100, 200],
+  ['a row with an icon and a word', 'from the icon past their end', 200, 12]] as const)
   test(`the words of a layer stay selected as the mouse goes ${where}, over what lies behind`, async ({ page }) => {
-    await mount(page, 'a bare row');
+    await mount(page, layer, 'a text');
 
     await page.mouse.move(302, 92);
     await page.mouse.down();
@@ -232,3 +243,76 @@ for (const [where, x, y] of [['past their end', 200, 12], ['past their foot', 10
     await page.mouse.up();
     expect(await click(page, 200, 12), 'and then the press beside them goes through again').toEqual(['behind']);
   });
+
+test("a press between the words of a field's open panel is the panel's, and leaves the keyboard in the field", async ({ page }) => {
+  await mount(page, 'a field with its panel open');
+  const field = page.locator('#probe input');
+  await field.focus();
+
+  expect(await click(page, 150, 120)).toEqual([]);
+  await expect(field).toBeFocused();
+});
+
+/** The words of a carried item's copy, and of a layer that is leaving, are drawn and are not there to press or to turn. */
+test('the wheel turns a list under the item that is carried over it', async ({ page }) => {
+  await page.goto('/');
+  await hydration(page);
+  await page.evaluate(async () => {
+    const v = Object.assign({}, await import('@equantic/runtime' as string), await import('@equantic/runtime/sortable-nodes.js' as string)) as Record<string, any>;
+    class List extends v.StatefulComponent {
+      build() {
+        const all = new v.Column(0, 'start', 'start', false, null, null, { width: 400 });
+        for (let i = 0; i < 40; i++)
+          all.add(new v.SortableItem(new v.Row(0, { width: 300, padding: v.EdgeInsets.all(8) }).with(new v.Text(`Item ${i}`)), `i${i}`, { name: `Item ${i}` }));
+        return new v.ScrollView(new v.Sortable(all, 'list', () => undefined), 'vertical', { height: 400 });
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'probe';
+    host.style.cssText = 'position: fixed; left: 300px; top: 80px; width: 400px; height: 400px; z-index: 1; background: white;';
+    document.body.appendChild(host);
+    new List().mount(host);
+  });
+
+  await page.mouse.move(312, 100);
+  await page.mouse.down();
+  await page.mouse.move(316, 240, { steps: 8 });
+  await expect(page.locator('body > [aria-hidden="true"][inert]'), 'the copy follows the pointer').toHaveCount(1);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => page.evaluate(() => Math.max(...[...document.querySelectorAll('#probe *')].map((element) => element.scrollTop)))).toBeGreaterThan(100);
+  await page.mouse.up();
+});
+
+test('a layer that is leaving lets the press through, its words included', async ({ page }) => {
+  await page.goto('/');
+  await hydration(page);
+  await page.evaluate(async () => {
+    const v = Object.assign({}, ...await Promise.all(['', '/Dialog.js', '/DialogAction.js'].map((part) => import('@equantic/runtime' + part)))) as Record<string, any>;
+    class Host extends v.StatefulComponent {
+      open = true;
+      build() {
+        const all = new v.Column(8);
+        all.add(new v.Text('page'));
+        if (this.open) all.add(new v.Dialog(new v.Text('Leaving'), new v.Text('Every word of it'), [new v.DialogAction(new v.Text('Go'))]));
+        return all;
+      }
+    }
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const host = ((window as any).host = new Host());
+    host.mount(root);
+  });
+  const words = page.getByText('Every word of it');
+  await expect(words).toBeVisible();
+
+  const reached = await words.evaluate(async (element) => {
+    const box = element.getBoundingClientRect();
+    const onTheLayer = () => document.elementFromPoint(box.x + 4, box.y + box.height / 2)!.closest('.eq-overlay') !== null;
+    const open = onTheLayer();
+    const host = (window as any).host;
+    host.setState(() => (host.open = false));
+    while (!document.querySelector('[data-eq-exiting]')) await new Promise(requestAnimationFrame);
+    return { open, leaving: onTheLayer() };
+  });
+  expect(reached).toEqual({ open: true, leaving: false });
+});

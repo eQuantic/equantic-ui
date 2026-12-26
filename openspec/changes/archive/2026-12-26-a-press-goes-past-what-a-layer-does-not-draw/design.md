@@ -30,7 +30,15 @@ the control's edge ran what is behind it, and one over a button in a card ran th
 
 `.eq-overlay` takes the pointer by itself. It is as wide as the window whatever it holds, and in a layer, or in a row that paints
 nothing, it had given up what a modal layer is for. A `Pinned` header's scrolled look adds the pointer when it paints a fill, a border
-or a shadow, in the variant that paints it, so the page is in reach under the header until then.
+or a shadow, in the variant that paints it, so the page is in reach under the header until then. The panel of an `Anchored` takes it
+over all of it by the sheet's rule, where it took it before only as long as what holds its anchor did: between its words a press is
+the panel's, which leaves the keyboard in the field behind it, and its scrollbar is held.
+
+### What is only pixels is inert
+
+Two things are drawn and are not there to press: the copy that follows the pointer while an item is carried, and a layer that is
+leaving, with the listeners it had already gone. Each said `pointer-events: none`, which its words no longer inherit, and `inert` says it
+for all it holds. A dialog's card, which paints, had been in the way of the page for as long as it faded.
 
 ### The layer's element gives it up, except while it is pressed
 
@@ -40,9 +48,13 @@ pointer up now, so there is nothing to look for.
 
 A selection is why it is not always so. Once a selection has begun in a layer's words, the browser extends it to the element under the
 mouse, and past the end of the words that is now what lies behind: the selection jumped there. While something in the layer is pressed
-the layer takes the pointer (`:active`), so the selection goes on in it, as before. A link and a picture are left out of that. No
-selection begins on one, since the browser drags it, and Firefox keeps what it dragged `:active` after the button is up: the layer went
-on taking the pointer, and swallowed the next press beside it.
+the layer takes the pointer (`:active`), so the selection goes on in it, as before. A link that has an address and an `img` are left
+out of that. No selection begins on one, since the browser drags it, and Firefox keeps what it dragged `:active` after the button is
+up: the layer went on taking the pointer, and swallowed the next press beside it. An icon, a drawing and a canvas are not left out: the
+browser drags none of them, and a selection does begin there.
+
+What is left of it is words that are already selected and are then dragged out of a layer, in Firefox alone: the layer stays `:active`,
+and the next press beside it is its own. No selector tells that drag from a selection.
 
 ### Alternatives
 
@@ -54,6 +66,6 @@ on taking the pointer, and swallowed the next press beside it.
 
 ## What it costs
 
-Four rules in the theme's sheet and a class on each layer, icon, picture and canvas: 595 bytes on most pages of the sample, 1.4%
-of one at most, and 215 bytes at most compressed. The walk it replaces was longer than all of it, so the served runtime is 51 bytes
+Four rules in the theme's sheet and a class on each layer, icon, picture and canvas: 619 bytes on most pages of the sample, 1.5%
+of one at most, and 222 bytes at most compressed. The walk it replaces was longer than all of it, so the served runtime is 56 bytes
 smaller.

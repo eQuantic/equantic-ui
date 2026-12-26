@@ -75,8 +75,8 @@ public class WebRealizerTests
 
     /// <summary>
     /// What draws takes the pointer where it is drawn (#2871): words by the class of their role, everything else by
-    /// <c>eq-ink</c>. A control's words and pictures, and those of a layer the page is used through, take what is around them.
-    /// The pictures are listed here one by one, so a node that draws and forgets the class fails.
+    /// <c>eq-ink</c>. Those of a disabled control and of a layer the page is used through take what is around them. The
+    /// nodes that draw are listed here one by one, and one that forgets the class fails.
     /// </summary>
     [Fact]
     public void WhatDraws_SaysSoByItsClass_AndTheStylesheetGivesItThePointer()

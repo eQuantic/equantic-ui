@@ -192,10 +192,10 @@ public static class ThemeStylesheet
             + "{ pointer-events: inherit; }");
         // A stack's layer is no target beside what it holds (#2865), but while something in it is pressed: a selection
         // that began in its words follows the mouse past their end, and over what lies behind it would jump there. No
-        // selection begins on a link or a picture, which the browser drags instead, and Firefox leaves what it dragged
+        // selection begins on a link or an image, which the browser drags instead, and Firefox leaves what it dragged
         // pressed after the button is up: a layer that was one's would swallow the next press beside it.
         css.AppendLine($".{WebLoweringVisitor.Layer} {{ pointer-events: none; }}");
-        css.AppendLine($".{WebLoweringVisitor.Layer}:active:not(:has(a:active, .{WebLoweringVisitor.Ink}:active)) "
+        css.AppendLine($".{WebLoweringVisitor.Layer}:active:not(:has(a[href]:active, img:active)) "
             + "{ pointer-events: auto; }");
         css.AppendLine(".eq-loading { display: flex; justify-content: center; align-items: center; height: 100vh; font-size: 1.5rem; }");
         // The page's own scrollbars only when the theme has an opinion on them. `scrollbar-color` is
@@ -359,8 +359,11 @@ public static class ThemeStylesheet
         // instead of overflowing — and an author who knows their own offset says it exactly:
         // `MaxHeight = SizeValue.WindowMinus(88)`. The default protects everyone; the vocabulary
         // is for being precise.
+        //
+        // It takes the pointer over all of it, its scrollbar and what lies between its words included, wherever its anchor
+        // stands: a press there is the panel's and not the page's.
         css.AppendLine(".eq-anchor-panel { position: absolute; z-index: 1050; width: max-content; "
-            + "max-width: min(92vw, 420px); max-height: 100vh; overflow-y: auto; }");
+            + "max-width: min(92vw, 420px); max-height: 100vh; overflow-y: auto; pointer-events: auto; }");
         // A PAINTED scrim (ScrimStyle) must dim the page, never its own anchor: the anchor lifts
         // between the scrim (1040) and the panel (1050).
         css.AppendLine(".eq-anchor-above { position: relative; z-index: 1045; }");

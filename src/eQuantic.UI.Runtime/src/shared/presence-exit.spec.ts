@@ -3,7 +3,7 @@
  * carries presence subtrees is REPARENTED to document.body (position:fixed keeps it visually
  * identical, and the diffed parent's index math stays exact), plays the reverse animation, and is
  * removed on animationend (jsdom never fires it — tests dispatch). The departed copy is pixels
- * only: listeners cleaned, pointer-events dead. A rapid re-open cross-fades: the fresh layer
+ * only: listeners cleaned, and inert. A rapid re-open cross-fades: the fresh layer
  * enters in the container WHILE the old copy exits under body.
  */
 
@@ -67,7 +67,7 @@ describe('presence exit (removal deferral)', () => {
     const exiting = document.body.querySelector<HTMLElement>('.eq-overlay[data-eq-exiting]')!;
     expect(exiting).not.toBeNull();
     expect(exiting.parentElement).toBe(document.body);
-    expect(exiting.style.pointerEvents).toBe('none');
+    expect(exiting.hasAttribute('inert')).toBe(true);
     const layer = exiting.querySelector('[data-eq-exit]')!;
     expect(layer.classList.contains('eq-presence-exit-fade')).toBe(true);
 

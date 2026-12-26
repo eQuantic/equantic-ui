@@ -40,5 +40,6 @@ Flutter's is the one where an app writes nothing, and Photon's stack already ans
 
 - On Photon a press on words or on a picture drawn over a button still runs the button. That is #2923.
 - An item that is carried still finds its drop zone through whatever stands over it. That is #2834.
-- A selection that is dragged past the end of a layer's words follows the mouse as it did, since a layer pressed inside takes the
-  pointer until the button is up.
+- A selection that begins in a layer's words and is dragged past their end follows the mouse as it did, since a layer pressed inside
+  takes the pointer until the button is up. One that begins beside the words begins on the page behind, as a press there does.
+- In Firefox, after words that were already selected are dragged out of a layer, the next press beside it is still the layer's.

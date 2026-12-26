@@ -171,8 +171,10 @@ around them leave on screen, while their whole bounds still place the caret and 
 A layer of a `Stack` SHALL be no target where it draws nothing: a press, a hover, a wheel and a file that is dropped beside what the
 layer draws SHALL reach what is under the layer, whether the layer stands by itself or in a `Positioned`, and as wide as it is. What a
 layer holds SHALL take the pointer where it stands: a box that paints, a control, a field, a canvas, a listener that is hit there and
-a scroll view. So SHALL a modal `Overlay`, over the whole window, and a `Pinned` header from the moment its scrolled look paints. On
-the web a `Box` that paints nothing and holds something still takes the pointer over the whole of it (#3004).
+a scroll view. So SHALL a modal `Overlay`, over the whole window, the open panel of an `Anchored`, over all of it, and a `Pinned`
+header from the moment its scrolled look paints. The copy of an item that is carried and a layer that is leaving SHALL be no target,
+nor SHALL what they hold. On the web a `Box` that paints nothing and holds something still takes the pointer over the whole of it, as do
+a `Hoverable` and a `Listener` that defers around a row that paints nothing (#3004).
 
 On the web a text, an icon, a picture, a drawing and a canvas SHALL take the pointer over the box they are laid out in, whatever they
 stand in, so a press on one SHALL NOT reach what lies behind it. A text that a column stretches is as wide as the column. Those a
@@ -212,6 +214,21 @@ be selected as any other, and a selection that began in it SHALL NOT leave it fo
 - **WHEN** a modal `Overlay` with no scrim is a layer over a button of the page, and the page is pressed beside what the overlay holds
 - **THEN** the button does not run
 
+#### Scenario: Between the words of an open panel
+
+- **WHEN** a field in a layer has its panel open and the keyboard, and the panel is pressed between two of its lines
+- **THEN** the field keeps the keyboard, and what lies behind is not pressed
+
+#### Scenario: The wheel under a carried item
+
+- **WHEN** an item of a list that scrolls is carried by the pointer and the wheel is turned
+- **THEN** the list under the item scrolls
+
+#### Scenario: A dialog that is leaving
+
+- **WHEN** a dialog has been closed and is still fading, and the page is pressed where one of its words is drawn
+- **THEN** the page takes the press
+
 #### Scenario: A header that paints once the page has scrolled
 
 - **WHEN** a floating `Pinned` header whose scrolled look has a background is a layer over a page, and is pressed away from its words
@@ -224,5 +241,5 @@ be selected as any other, and a selection that began in it SHALL NOT leave it fo
 
 #### Scenario: A selection past the end of a layer's words
 
-- **WHEN** a selection is dragged from a word of a layer to a point beside its last word, over a text of the page
+- **WHEN** a selection is dragged from a word or an icon of a layer to a point beside its last word, over a text of the page
 - **THEN** what is selected is the layer's

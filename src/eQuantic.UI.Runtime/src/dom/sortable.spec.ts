@@ -241,6 +241,7 @@ describe('lists a pointer sorts', () => {
     const copy = document.body.lastElementChild as HTMLElement;
     expect(copy.style.position).toBe('fixed');
     expect(copy.getAttribute('aria-hidden')).toBe('true');
+    expect(copy.hasAttribute('inert'), 'what lies behind it takes the wheel and the drop').toBe(true);
     expect(copy.querySelector('[data-eq-sort-item]')).toBeNull();
     pointer(document, 'pointermove', 20, 10);
     expect(last(hovered)?.index).toBe(0);
