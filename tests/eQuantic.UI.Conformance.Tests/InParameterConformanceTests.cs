@@ -12,7 +12,8 @@ public class InParameterConformanceTests
     private const string Types = """
         #nullable enable
         using System; using System.Collections; using System.Collections.Generic; using System.Linq;
-        public struct Cell { public int Value; public int Up() => ++Value; public int Asked(in Cell other) { Value = 7; return other.Value; } public int OnItself() => Asked(in this); }
+        public interface IStep { int Up(); }
+        public struct Cell : IStep { public int Value; public int Up() => ++Value; public int Asked(in Cell other) { Value = 7; return other.Value; } public int OnItself() => Asked(in this); }
         public struct Box { public Cell In; public int Size; }
         public enum Tone { Calm, Loud }
         public delegate int Reads(in Cell cell);
@@ -34,6 +35,7 @@ public class InParameterConformanceTests
             public static int By(in int by = 5) => by * 2;
             public static int ByWhole(in Cell cell = default) => cell.Value + 1;
             public static T Kept<T>(in T value, Action change) { var kept = value; change(); return kept; }
+            public static T Stepped<T>(ref T cell, in T same) where T : IStep { var kept = same; cell.Up(); return kept; }
             public static T After<T>(in T value, Action change) { change(); return value; }
             public static int OnACopy(in Cell cell) => cell.Up() * 10 + cell.Value;
             public static string Matched(in Cell cell) => cell is { Value: 1 } ? nameof(cell) : $"{cell.Value}";
@@ -114,6 +116,7 @@ public class InParameterConformanceTests
     [SkippableTheory, InlineData(true), InlineData(false)]
     public void WhatTheBodyKeeps_IsItsOwn(bool annotate) => Same(annotate,
         ("generic, a value kept", "var c = new Cell { Value = 1 }; return Refs.Kept(in c, () => c.Value = 5).Value * 10 + c.Value;"),
+        ("generic, a value kept beside a ref that steps", "var c = new Cell { Value = 1 }; return Refs.Stepped(ref c, in c).Value * 10 + c.Value;"),
         ("generic, a value read after", "var c = new Cell { Value = 1 }; return Refs.After(in c, () => c.Value = 5).Value * 10 + c.Value;"),
         ("generic, answered and written", "var c = new Cell { Value = 1 }; var other = Refs.After(in c, () => { }); other.Value = 8; return other.Value * 10 + c.Value;"),
         ("generic, a number", "var n = 1; return Refs.Kept(in n, () => n = 5) * 10 + Refs.After(in n, () => n = 7);"),
