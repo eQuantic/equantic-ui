@@ -53,9 +53,17 @@ public class ComponentFieldsTests
             private readonly string _own = "own";
             public override VisualNode Build(ComponentContext context) => new Text(_own + Data);
         }
+
+        public sealed class Marked(FocusNode mark) : Library.Loads
+        {
+            public override VisualNode Build(ComponentContext context) => new Text(Data + mark.HasFocus);
+        }
         """;
 
-    private static IEnumerable<string> Crossing(string component, bool isRead, string app = App)
+    private static IEnumerable<string> Crossing(string component, bool isRead, string app = App) =>
+        FieldsOf(component, isRead, app).Crossing.Select(field => field.Name);
+
+    private static ComponentFields FieldsOf(string component, bool isRead, string app = App)
     {
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
@@ -69,7 +77,7 @@ public class ComponentFieldsTests
         Compilation read = Compiled("App", app, [.. references, library.ToMetadataReference()]);
         if (isRead) CSharpGeneratorDriver.Create(new HydrationManifestGenerator()).RunGeneratorsAndUpdateCompilation(read, out read, out _);
 
-        return ComponentFields.Of(Load(read).GetType(component, throwOnError: true)!).Crossing.Select(field => field.Name);
+        return ComponentFields.Of(Load(read).GetType(component, throwOnError: true)!);
 
         Assembly Load(Compilation compilation)
         {
@@ -99,6 +107,15 @@ public class ComponentFieldsTests
         var app = App[..App.IndexOf("public sealed class Dressed", StringComparison.Ordinal)];
 
         Crossing("App.Bare", isRead: true, app).Should().Equal("_data");
+    }
+
+    /// <summary>What a parent hands a row that never crosses, over a library's base that alone loads, says whose the loaded value
+    /// is: a test that draws two such rows in another order gives each its own, as the browser does.</summary>
+    [Fact]
+    public void WhatAParentHandsARowWhoseLibrarysBaseAloneLoads_IsNamed()
+    {
+        FieldsOf("App.Marked", isRead: true).Handed.Select(field => field.Name).Should().Contain("<mark>P");
+        FieldsOf("App.Bare", isRead: true).Handed.Select(field => field.Name).Should().NotContain("_focus");
     }
 
     [Fact]

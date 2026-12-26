@@ -403,8 +403,9 @@ public class WhatALibrarysBaseLoadsTests
     }
 
     /// <summary>A page of the app over a library's base that keeps the server value the container hands the page, and what the
-    /// library's own code reads of it (<paramref name="read"/>).</summary>
-    private static Solution Holding(string read, string session = "{ get; set; } = null!;") =>
+    /// library's own code reads of it (<paramref name="read"/>). <paramref name="shown"/> is what the page draws beside it, and
+    /// <paramref name="current"/> a member of the library's that answers it.</summary>
+    private static Solution Holding(string read, string session = "{ get; set; } = null!;", string shown = "Held()", string current = "") =>
         new Solution().Library("Common", files: ("SessionPage.cs",
             $$"""
             using eQuantic.UI.Primitives;
@@ -422,9 +423,10 @@ public class WhatALibrarysBaseLoadsTests
             {
                 protected Session Session {{session}}
                 protected string Held() => {{read}};
+                {{current}}
             }
             """)).App("App", ["Common"], files: ("Screens/Shop.cs",
-            """
+            $$"""
             using Common;
             using eQuantic.UI.Primitives;
 
@@ -435,7 +437,7 @@ public class WhatALibrarysBaseLoadsTests
             {
                 public Shop(Session session) { Session = session; }
 
-                public override VisualNode Build(ComponentContext context) => new Text(Session.Name + Held(), TypeRole.BodyM);
+                public override VisualNode Build(ComponentContext context) => new Text(Session.Name + {{shown}}, TypeRole.BodyM);
             }
             """)).WithTheSdk("App");
 
@@ -450,6 +452,87 @@ public class WhatALibrarysBaseLoadsTests
 
         built.Failed.Should().BeTrue();
         built.ErrorsIn("Common").Should().ContainSingle().Which.Should().Contain("SessionPage.cs(15,").And.Contain("error EQ2114");
+    }
+
+    /// <summary>The page's own code loses the server value behind a member of the library's that answers it. The app's generator
+    /// sees that member and no body of it, so it says nothing, and eqc, which follows it, refuses it in the page's file.</summary>
+    [Theory]
+    [InlineData("Current.Describe()", "protected Session Current => Session;")]
+    [InlineData("Current().Describe()", "protected Session Current() => Session;")]
+    public void AServerValueLostInThePageBehindAMemberOfTheLibrarys_IsRefusedInThePagesFile(string shown, string current)
+    {
+        using var solution = Holding("Session.Mail", shown: shown, current: current);
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("App").Should().ContainSingle().Which.Should().Contain("Shop.cs(11,").And.Contain("error EQ2114");
+    }
+
+    /// <summary>What the page reads through that member crosses, as what it reads of the property itself does.</summary>
+    [Fact]
+    public void WhatThePageReadsBehindAMemberOfTheLibrarys_Crosses()
+    {
+        using var solution = Holding("\"\"", shown: "Current.Mail", current: "protected Session Current => Session;");
+
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        Said(built, "App:App.Shop").Should().ContainSingle().Which.Should().Contain("Name").And.Contain("Mail");
+    }
+
+    /// <summary>Two pages lose a server value each in one place of the library's: each is told, since mending one leaves the
+    /// other.</summary>
+    [Fact]
+    public void OnePlaceThatLosesTwoServerValues_IsToldOfBoth()
+    {
+        const string bases =
+            """
+            using eQuantic.UI.Primitives;
+
+            namespace Common;
+
+            public sealed class Orders { public int Count { get; set; } }
+
+            public sealed class Clients { public int Count { get; set; } }
+
+            public static class Say { public static string One(object given) => "" + given; }
+
+            public abstract class OrdersPage : StatelessComponent
+            {
+                protected Orders Orders { get; set; } = null!;
+                protected string Shown => Say.One(Orders);
+            }
+
+            public abstract class ClientsPage : StatelessComponent
+            {
+                protected Clients Clients { get; set; } = null!;
+                protected string Shown => Say.One(Clients);
+            }
+            """;
+        static string Page(string name) =>
+            $$"""
+            using Common;
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            [Page("/{{name}}")]
+            public sealed class {{name}}Home : {{name}}Page
+            {
+                public {{name}}Home({{name}} given) { {{name}} = given; }
+
+                public override VisualNode Build(ComponentContext context) => new Text(Shown, TypeRole.BodyM);
+            }
+            """;
+        using var solution = new Solution().Library("Common", files: ("Pages.cs", bases))
+            .App("App", ["Common"], files: [("Screens/OrdersHome.cs", Page("Orders")), ("Screens/ClientsHome.cs", Page("Clients"))]).WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("Common").Should().HaveCount(2).And.OnlyContain(error => error.Contains("error EQ2114"))
+            .And.ContainSingle(error => error.Contains("uses 'Orders'")).And.ContainSingle(error => error.Contains("uses 'Clients'"));
     }
 
     /// <summary>The page reads one member of the server value and the library's base another: the generator names the property
@@ -497,12 +580,15 @@ public class WhatALibrarysBaseLoadsTests
         built.Module("Row").Should().MatchRegex(@"static get \$handed\(\) \{\s*return \[[^\]]*'focus'");
     }
 
-    /// <summary>One mistake in a base, met by the two components that stand on it in its own file.</summary>
-    [Fact]
-    public void AMistakeInABase_IsSaidOnce_WhereItsComponentsShareItsFile()
+    /// <summary>One mistake in a base, met by the two components that stand on it in its own file, is told once, and a second
+    /// mistake of that file is told beside it.</summary>
+    [Theory]
+    [InlineData("Form.Validate();", 1)]
+    [InlineData("Form.Validate(); Form.Reset();", 2)]
+    public void AMistakeInABase_IsSaidOnce_WhereItsComponentsShareItsFile(string filled, int mistakes)
     {
-        const string filling =
-            """
+        var filling =
+            $$"""
             using System.Threading;
             using eQuantic.UI.Primitives;
 
@@ -515,7 +601,7 @@ public class WhatALibrarysBaseLoadsTests
                 [ServerOnly]
                 public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
                 {
-                    Form.Validate();
+                    {{filled}}
                     return Task.CompletedTask;
                 }
 
@@ -533,7 +619,8 @@ public class WhatALibrarysBaseLoadsTests
         var built = solution.Build();
 
         built.Failed.Should().BeTrue();
-        built.ErrorsIn("Common").Should().ContainSingle().Which.Should().Contain("Filling.cs(13,").And.Contain("error EQ2117");
+        built.ErrorsIn("Common").Should().HaveCount(mistakes)
+            .And.OnlyContain(error => error.Contains("Filling.cs(13,") && error.Contains("error EQ2117"));
     }
 
     /// <summary>An app with no library, whose page takes a service only its server action uses: nothing of it crosses and no

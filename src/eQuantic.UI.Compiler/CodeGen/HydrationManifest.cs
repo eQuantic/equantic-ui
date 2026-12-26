@@ -64,8 +64,6 @@ internal sealed class HydrationManifest
         // what is said here is the whole of it and stands in the other's place.
         bool IsOurs(ISymbol member) => !isMarked
             || !SymbolEqualityComparer.Default.Equals(member.ContainingAssembly, component.ContainingAssembly);
-        bool IsWrittenOurs(BoundaryStop stop) => !isMarked
-            || stop.Location.SourceTree is { } tree && !compilation.ContainsSyntaxTree(tree);
         var described = description.Carried(isPage).Where(member => IsOurs(member.Member))
             .OrderBy(member => member.DeclaringType, StringComparer.Ordinal).ThenBy(member => member.Name, StringComparer.Ordinal)
             .ToList();
@@ -85,11 +83,12 @@ internal sealed class HydrationManifest
             Described = described.Count == 0 && !StandsOnAnotherProject(component) ? null : new DescribedComponent(
                 compilation.Assembly.Name, component.MetadataFullName(),
                 described.Select(member => new DescribedMember(member.DeclaringType, member.Name, member.Kind, member.Projection)).ToList()),
+            // Whichever file it is written in: what the generator could say stopped the build before this ran, so what is
+            // left in the app's own file is what only a library's body tells, a property of it that answers the server value.
             Broken =
             [
-                .. description.Filled(isPage).Where(filled => IsOurs(filled.Hand) || IsWrittenOurs(filled.Stop))
-                    .Select(filled => ErrorOf(BoundaryRule.HostHandFilledIn, filled.Stop)),
-                .. description.Escapes(isPage).Where(IsWrittenOurs).Select(stop => ErrorOf(BoundaryRule.ServerValueEscapes, stop)),
+                .. description.Filled(isPage).Select(filled => ErrorOf(BoundaryRule.HostHandFilledIn, filled.Stop)),
+                .. description.Escapes(isPage).Select(stop => ErrorOf(BoundaryRule.ServerValueEscapes, stop)),
             ],
         };
     }
@@ -115,7 +114,7 @@ internal sealed class HydrationManifest
             Column = at.StartLinePosition.Character + 1,
             Message = string.Format(System.Globalization.CultureInfo.InvariantCulture, rule.Message,
                 stop.Page, stop.Value, stop.Expression, stop.Reason),
-            Mistake = $"{rule.Code} {at.Path}:{stop.Location.SourceSpan}: {stop.Reason}",
+            Mistake = $"{rule.Code} {at.Path}:{stop.Location.SourceSpan}: {stop.Value}: {stop.Reason}",
         };
     }
 

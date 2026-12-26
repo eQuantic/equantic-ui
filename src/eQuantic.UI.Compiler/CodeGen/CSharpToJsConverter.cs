@@ -254,7 +254,8 @@ public class CSharpToJsConverter
     /// <summary>
     /// Reports EQ2010 at <paramref name="at"/> for a type of source in <paramref name="type"/> the build
     /// writes no module for, the type itself, an array's element or a type argument, where an emitter
-    /// writes its name with no expression being converted: a Server Action stub's parameter (#823).
+    /// writes its name with no expression being converted: a Server Action stub's parameter (#823). One over a package's has a
+    /// module, which the name alone never loads, so it is not asked here (<see cref="TwinBase.RefusalOf"/>).
     /// </summary>
     internal void RefuseKeptOutIn(ITypeSymbol? type, SyntaxNode at)
     {
@@ -264,7 +265,7 @@ public class CSharpToJsConverter
                 RefuseKeptOutIn(array.ElementType, at);
                 return;
             case INamedTypeSymbol named:
-                if (named.ReportIfKeptOut(at, _context)) return;
+                if (named.IsKeptOut() && named.ReportIfKeptOut(at, _context)) return;
                 // A dictionary annotates as `any`, erasing its type arguments from the stub.
                 if (TypeScriptEmitter.IsDictionaryName($"{named.Name}<>")) return;
                 foreach (var argument in named.TypeArguments) RefuseKeptOutIn(argument, at);

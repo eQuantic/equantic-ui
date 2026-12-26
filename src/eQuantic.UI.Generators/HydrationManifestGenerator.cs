@@ -111,8 +111,18 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
         public string Component { get; } = description.Component.MetadataFullName();
         public bool IsPage { get; } = FactorySurface.IsPage(description.Component);
         public bool Prefetches { get; } = description.Prefetches;
+        /// <summary>Whether it loads and a base of another project may keep what it loaded, where this cannot see it.</summary>
+        public bool LoadsInAnother { get; } = description.Prefetches && StandsOnAnother(description.Component);
         public Side AsComponent { get; } = new(description, isPage: false);
         public Side AsPage { get; } = new(description, isPage: true);
+    }
+
+    private static bool StandsOnAnother(INamedTypeSymbol component)
+    {
+        for (var type = component.BaseType; type is not null && type.ContainingAssembly?.Name != "eQuantic.UI.Primitives"; type = type.BaseType)
+            if (!SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, component.ContainingAssembly))
+                return true;
+        return false;
     }
 
     private static string? Routed(GeneratorSyntaxContext ctx, System.Threading.CancellationToken token) =>
@@ -136,14 +146,14 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
             .GroupBy(component => component.Component, System.StringComparer.Ordinal)
             .Select(declarations => declarations.First())
             .OrderBy(component => component.Component, System.StringComparer.Ordinal)
-            .Select(component => (component.Component, component.Prefetches,
+            .Select(component => (component.Component, component.Prefetches, component.LoadsInAnother,
                 Side: component.IsPage || pages.Contains(component.Component) ? component.AsPage : component.AsComponent))
             .ToList();
 
         // The components that derive from one base each met the stops in it.
         var reported = new HashSet<string>(System.StringComparer.Ordinal);
         foreach (var (rule, stop) in described.SelectMany(component => component.Side.Broken))
-            if (reported.Add($"{stop.Location.SourceTree?.FilePath}:{stop.Location.SourceSpan}:{stop.Reason}"))
+            if (reported.Add($"{stop.Location.SourceTree?.FilePath}:{stop.Location.SourceSpan}:{stop.Value}:{stop.Reason}"))
                 spc.ReportDiagnostic(Diagnostic.Create(rule, stop.Location, stop.Page, stop.Value, stop.Expression, stop.Reason));
 
         if (!described.Any(component => component.Prefetches || component.Side.Entries.Count > 0)) return;
@@ -162,8 +172,8 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
                     + $"\"{entry.Member}\", {Kind}.{entry.Kind}"
                     + (entry.Projection is null ? "" : $", Projection = \"{entry.Projection}\"")
                     + ")]");
-        // Said of what crosses alone, as eqc writes it on a twin that adopts something.
-        foreach (var component in described.Where(component => component.Side.Entries.Count > 0))
+        // Said of what something crosses to, as eqc writes it on a twin that adopts something.
+        foreach (var component in described.Where(component => component.LoadsInAnother || component.Side.Entries.Count > 0))
             foreach (var (declaring, member) in component.Side.Handed)
                 source.AppendLine($"[assembly: {HandedAttribute}(\"{component.Component}\", \"{declaring}\", \"{member}\")]");
 

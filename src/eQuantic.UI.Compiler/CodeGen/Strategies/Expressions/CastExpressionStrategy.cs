@@ -177,14 +177,15 @@ public class CastExpressionStrategy : IExpressionIrStrategy
     /// Whether a TypeScript annotation can name <paramref name="target"/>, a class that is not generic: it is the app's
     /// or the runtime's, and has a twin. A type with no twin to name writes the value alone, as it did, and the fence
     /// stays where the code reads it. Which type has none is asked of its kind: an app's type the build writes no module
-    /// for, its base kept on the server included (IsKeptOut), and a type of the runtime that is itself the server's. A
+    /// for, its base kept on the server included (IsKeptOut), or one nothing may load, a class over a package's
+    /// (<see cref="TwinBase.RefusalOf"/>), and a type of the runtime that is itself the server's. A
     /// runtime type over a base the server keeps (<c>Pressable : SingleChildNode</c>, <c>Row : FlexNode</c>) has a twin
     /// of its own, and read as kept out, its cast was dropped, so a member it inherits was read off the static type,
     /// which tsc refused (#1396). A type parameter's constraint asks the same question (#1854).
     /// </summary>
     internal static bool NamesATwin(INamedTypeSymbol target) =>
         (target.Locations.Any(location => location.IsInSource) || target.IsRuntimeProvided())
-        && !(target.IsRuntimeProvided() ? StaysOnTheServer(target) : target.IsKeptOut());
+        && !(target.IsRuntimeProvided() ? StaysOnTheServer(target) : target.IsKeptOut() || TwinBase.RefusalOf(target) is not null);
 
     /// <summary>Whether a type of the runtime is the server's own: marked <c>[ServerOnly]</c> itself, or
     /// declared inside a type that is, which the runtime carries no twin of either, by the attribute or by its

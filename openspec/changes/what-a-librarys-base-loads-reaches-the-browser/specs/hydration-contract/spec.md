@@ -13,7 +13,8 @@ A component with nothing to carry SHALL be listed with nothing, and one its asse
 with no component to list SHALL write no file, and SHALL leave none that lists one. The same rule SHALL describe a component
 for the manifest and for the file, so what is a hand of the host stays, a server's value crosses as its projection, and what
 the build refuses with EQ2114 or EQ2117 in the app it SHALL refuse in the library, naming the library's file, once for each
-mistake however many components stand on it.
+mistake however many components stand on it. A value the app's own code loses behind a member of the library's that answers
+it SHALL be refused at the app's file.
 
 The server SHALL read the file with the assembly's manifest, and again after it changes. A file caught halfway through a
 write SHALL leave the last reading in place. For a component the file is needed for and does not list, the server SHALL log
@@ -40,6 +41,12 @@ once the component, the base whose members do not cross and the file's path.
 
 - **WHEN** a page a plain class library declares takes a server value and hands it whole to `string.Concat` as it builds
 - **THEN** the build fails with EQ2114 at that line of the library's file
+
+#### Scenario: A server value behind a property of the library
+
+- **WHEN** a library's base answers a server value from its property `Current`, and a page of the app calls
+  `Current.Describe()` as it builds
+- **THEN** the build fails with EQ2114 at that line of the page
 
 #### Scenario: A base of the library that fills in a controller
 
@@ -115,7 +122,8 @@ declares SHALL be left out, however that project reaches the build, since the ge
 the app's own source.
 
 An assembly with a component that prefetches SHALL say that its manifest was written, even where it names nothing, so that
-a component it names nothing of is told from one that no build described.
+a component it names nothing of is told from one that no build described. A component that loads over a base of another project SHALL have what it is handed
+named as well, where nothing of its own crosses, since that base may keep what it loaded.
 
 #### Scenario: A title kept in a field of the component's own
 

@@ -282,6 +282,62 @@ public class APackagesTypeTests
         built.Module("Home").Should().NotContain("new Store").And.NotContain("new Row");
     }
 
+    /// <summary>Where the page's code only annotates with such a class, a server action's parameter, a collection's argument and a
+    /// cast, the JavaScript holds no trace of it: a page may load one, keep it and send it back.</summary>
+    [Theory]
+    [InlineData("[eQuantic.UI.Primitives.ServerAction] public System.Threading.Tasks.Task Save(Dial dial) => System.Threading.Tasks.Task.CompletedTask;", "\"x\"")]
+    [InlineData("[eQuantic.UI.Primitives.ServerAction] public System.Threading.Tasks.Task Save(Dial? dial, Dial[] dials, System.Collections.Generic.List<Dial> all) => System.Threading.Tasks.Task.CompletedTask;", "\"x\"")]
+    [InlineData("private readonly System.Collections.Generic.Dictionary<string, Dial> _by = new();", "_by.Count.ToString()")]
+    [InlineData("private readonly System.Collections.Generic.HashSet<Dial> _by = new();", "_by.Count.ToString()")]
+    [InlineData("private readonly System.Collections.Generic.Queue<Dial> _by = new();", "_by.Count.ToString()")]
+    [InlineData("private static int Of(System.Collections.Generic.Dictionary<string, Dial> by) => by.Count;", "Of(new()).ToString()")]
+    [InlineData("private readonly object _value = \"x\";", "((Dial)_value).Name")]
+    public void AClassOverAPackages_ThatTheBrowsersCodeOnlyAnnotatesWith_Builds(string member, string shown)
+    {
+        using var solution = With(Home(shown, members: "    " + member) + "\npublic class Dial : Gauge { public new string Name { get; set; } = \"\"; }\n");
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("Home").Should().NotContain("instanceof Dial").And.NotContain("new Dial");
+    }
+
+    /// <summary>A class only the server uses may name itself, or another over a package's, in its own body: its module is written
+    /// where a page's field is annotated with it, and nothing loads that module.</summary>
+    [Theory]
+    [InlineData("public static Store Open() => new();")]
+    [InlineData("public override bool Equals(object? other) => other is Store; public override int GetHashCode() => 1;")]
+    [InlineData("private static int s_opened = 1; public int Opened => s_opened + Store.s_opened;")]
+    [InlineData("public Orders Orders => new Orders();")]
+    public void AClassOnlyTheServerUses_MayNameOneOverAPackagesInItsOwnBody(string body)
+    {
+        const string members =
+            """
+                private readonly Store _store;
+                public Home(Store store) { _store = store; }
+
+                [eQuantic.UI.Primitives.ServerAction]
+                public System.Threading.Tasks.Task<int> Load() => System.Threading.Tasks.Task.FromResult(_store.GetHashCode());
+            """;
+        using var solution = With(Home("\"x\"", members: members) + $"\npublic sealed class Store : Gauge {{ {body} }}\n\npublic sealed class Orders : Gauge;\n");
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+    }
+
+    /// <summary>A type nested in such a class is a module of its own, which the page can load, so what its body names is asked of
+    /// it.</summary>
+    [Fact]
+    public void ATypeNestedInAClassOverAPackages_IsRefusedWhereItNamesIt()
+    {
+        const string store = "\npublic class Store : Gauge { public int Rows = 1; public class Reader { public static int Read() => new Store().Rows; } }\n";
+        using var solution = With(Home("Store.Reader.Read().ToString()") + store);
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("App").Should().ContainSingle()
+            .Which.Should().Contain("error EQ2004: 'Store' derives from 'Vendor.Gauge'");
+    }
+
     /// <summary>An exception of the app's over a package's stands on the runtime's own exception, which carries the .NET types
     /// it is, the package's among them, so a typed <c>catch</c> asks for either.</summary>
     [Fact]

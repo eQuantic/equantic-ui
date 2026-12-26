@@ -365,17 +365,28 @@ internal static class HostOnlySymbolExtensions
     /// </para>
     /// <para>
     /// A class over a package's is refused here too, with EQ2004: its module could not load
-    /// (<see cref="TwinBase.RefusalOf"/>, #2958).
+    /// (<see cref="TwinBase.RefusalOf"/>, #2958). One's own module may name it, or another like it: whatever loads that
+    /// module names a class that is refused already.
     /// </para>
     /// </summary>
     internal static bool ReportIfKeptOut(this INamedTypeSymbol type, SyntaxNode node, ConversionContext context)
     {
         if (!type.Locations.Any(location => location.IsInSource)) return false;
         if (type.IsKeptOut()) Refuse(WhereWritten(node, context), "EQ2010", KeptOutMessage(type.ToDisplayString()), context);
-        else if (TwinBase.RefusalOf(type) is { } standsOnAPackages) Refuse(WhereWritten(node, context), "EQ2004", standsOnAPackages, context);
+        else if (TwinBase.RefusalOf(type) is { } standsOnAPackages && !IsInOneNothingLoads(node, context))
+            Refuse(WhereWritten(node, context), "EQ2004", standsOnAPackages, context);
         else return false;
         context.RefusedTwins.Add(type.TwinReference());
         return true;
+    }
+
+    /// <summary>Whether <paramref name="node"/> is written in a class over a package's, whose module nothing may load: the type
+    /// that declares it, and not one around that, since a nested type is a module of its own.</summary>
+    private static bool IsInOneNothingLoads(SyntaxNode node, ConversionContext context)
+    {
+        var declaration = context.SemanticHelper.Original(node).AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        return declaration is not null && context.SemanticModel is { } model && model.SyntaxTree == declaration.SyntaxTree
+            && model.GetDeclaredSymbol(declaration) is INamedTypeSymbol declaring && TwinBase.RefusalOf(declaring) is not null;
     }
 
     /// <summary>
