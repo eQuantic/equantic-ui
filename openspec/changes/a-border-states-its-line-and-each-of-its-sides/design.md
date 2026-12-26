@@ -217,6 +217,12 @@ rounds them from 3 wide. WebKit (`GraphicsContext::dashedLinePatternWidthForStro
 three widths and fills each corner with a square, and strokes a rounded border's path with dashes of three widths.
 So the dashes of a browser other than Chrome differ from Photon's, which CSS allows.
 
+**WebKit 26 and Firefox 146, measured on Linux (2026-12-26).** At one device pixel a unit, WebKit draws a dashed side of 1,
+2 and 3 as dashes and gaps of three widths, and dots as Chrome does; Firefox shifts some runs by a pixel. The join of two
+colours and the taper of a side that meets none are Chrome's in WebKit but for the levels of antialiasing along the line,
+and an outline at offsets of minus the width, minus half and zero is Chrome's pixel for pixel in WebKit; Firefox differs
+in a few antialiased pixels on a radius.
+
 **Open: thin dots and the gaps that give.** The same measurement reads Chromium 145's dotted sides of 1 to 3 with
 every gap exactly one width but one at an end: it does not give there. Photon gives, by the rule above, so a 1 wide
 dotted side of 200 has gaps of 1.0101, its dots drift half a pixel across the grid and a stretch of about 12 pixels

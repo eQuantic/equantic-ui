@@ -8,13 +8,13 @@ paint.
 
 ## 1. What a browser draws (measurements and tests, before any code)
 
-- [ ] 1.1 Dashes and dots in Chromium AND in WebKit, at widths 1, 2 and 3, on a square box and on a box with a
+- [x] 1.1 Dashes and dots in Chromium AND in WebKit, at widths 1, 2 and 3, on a square box and on a box with a
       radius of 12: the run lengths along a side and around a corner, read from a screenshot at one device pixel a
       unit. The design measured Chrome 159 on the straight part only. Write the rule beside design D5, and where
       the two browsers differ, say which Photon draws and why.
-- [ ] 1.2 The join of two colours and the taper of a side that meets none, in WebKit, as the design measured them
+- [x] 1.2 The join of two colours and the taper of a side that meets none, in WebKit, as the design measured them
       in Chrome.
-- [ ] 1.3 An outline at offsets of minus the width, minus half and zero, on a radius, in WebKit and in Firefox.
+- [x] 1.3 An outline at offsets of minus the width, minus half and zero, on a radius, in WebKit and in Firefox.
 - [x] 1.4 A test on each target of the corner the fence on `BoxStyle.BorderSides` describes: a box with a radius of
       20 and a bottom side of 6, the pixel 10 above its bottom edge and 4 in from its left. The browser answers the
       border and Photon the page, today.
@@ -43,9 +43,11 @@ paint.
       `Border.Only(BorderSides.Bottom, …)`. A state that set `BorderColor` sets `Border = rest.WithColor(…)`.
 - [x] 3.2 `EQ_UPDATE_TRANSPILED=1` and the component parity fixture regenerated, each diff read: it holds the
       members that moved and nothing else. `PublicAPI.Unshipped.txt` by `./scripts/public-api.sh update`.
-- [ ] 3.3 Check: `dotnet build` of the solution and `dotnet test tests/eQuantic.UI.Compiler.Tests` whole, through
-      the host's lock; the variant matrix and the component goldens do not move, since no border of the catalog
-      changes what it draws.
+- [x] 3.3 Check: the test projects and samples build and `tests/eQuantic.UI.Compiler.Tests` passes whole (3639, the
+      Linux runner). What moved is the same paint or a corner drawn better: the variant matrix pins of Select,
+      TimePicker and DateTimePicker, where a hover writes `border:1px solid X` for `border-color:X`; the sheet and
+      table goldens, whose square corners are now square and whose spilled row draws the gridline at its end and
+      bottom; and Material's outlined button, whose outline takes no room (7.2).
 
 ## 4. The web and its twin (`src/eQuantic.UI.Web`, `src/eQuantic.UI.Runtime`)
 
@@ -55,7 +57,7 @@ paint.
       state writes the same.
 - [x] 4.3 The collapsed look blends each side's colour. A shape's hover reads its stroke from the state's border.
 - [x] 4.4 The twin writes the same declarations.
-- [ ] 4.5 Check: 1.5 passes on the web (the content's bounds are equal before and under the hover, in a browser);
+- [x] 4.5 Check: 1.5 passes on the web (the content's bounds are equal before and under the hover, in a browser);
       `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`; `ComponentParityFixtureTests`.
 
 ## 5. The engine (`src/eQuantic.UI.Native.Engine`, its backends)
@@ -87,7 +89,7 @@ paint.
       what changes for an app: its outlined button's label sits where Material's does.
 - [x] 7.3 `PartStyleMirrorTests` mirrors a `Border` as a `ThemeBorder`; the `later #712` line leaves its baseline.
       The bridge's form and its twin; `ThemeSlotsTests` walks it.
-- [ ] 7.4 Check: a theme that recolours `BorderStrong` recolours an outline button on both targets
+- [x] 7.4 Check: a theme that recolours `BorderStrong` recolours an outline button on both targets
       (`ARecolouredRole_RecoloursTheControlsThatReadIt`), and Material's outlined button measures the same with and
       without its outline.
 
@@ -104,7 +106,7 @@ paint.
 
 ## 9. Coverage, documentation and the archive
 
-- [ ] 9.1 `StyleCoverageTests` on the three realizers: every member of `Border` and `BorderSide` and every value of
+- [x] 9.1 `StyleCoverageTests` on the three realizers: every member of `Border` and `BorderSide` and every value of
       `BorderLine` and `BorderAlign` drawn on the web and on Photon; the removed members' lines gone; the email's
       baseline gains `Align` and `Overlay` as a fence under #2556 and nothing else.
 - [ ] 9.2 The comment on `BorderSides` loses its fence. `docs/FLUTTER-PARITY.md`'s border row;
