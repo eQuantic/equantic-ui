@@ -305,7 +305,7 @@ public class CodeActionTwinTests
             const word = wordAt(request.document, request.range.start);
             return Promise.resolve(word.length === 0 ? [] : [action('Extract ' + word, 'extract', { data: request.range })]);
           },
-          resolveAsync: async (chosen) => chosen.with({ edits: [here(new CodeTextEdit(chosen.data, 'Taken()'))] }),
+          resolveActionAsync: async (chosen) => chosen.with({ edits: [here(new CodeTextEdit(chosen.data, 'Taken()'))] }),
         };
         const fixes = (ran) => ({
           async actionsAsync(request) {
@@ -329,7 +329,7 @@ public class CodeActionTwinTests
             }
             return found;
           },
-          resolveAsync: async (chosen) => chosen,
+          resolveActionAsync: async (chosen) => chosen,
         });
         const whole = {
           formatAsync: async (request) => request.range == null && request.document.text === text

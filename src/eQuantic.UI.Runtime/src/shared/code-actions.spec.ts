@@ -137,8 +137,8 @@ const offers = (...actions: CodeAction[]) => ({
     this.asked.push(request.trigger);
     return actions;
   },
-  resolveAsync(action: CodeAction, cancellation: unknown): Promise<CodeAction> {
-    return ICodeActionProvider.resolveAsync(this, action, cancellation);
+  resolveActionAsync(action: CodeAction, cancellation: unknown): Promise<CodeAction> {
+    return ICodeActionProvider.resolveActionAsync(this, action, cancellation);
   },
 });
 
