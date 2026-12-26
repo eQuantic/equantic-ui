@@ -68,7 +68,9 @@ public sealed record PartStyle
     /// <summary>The size an <see cref="Icon"/> inside the part that names none takes.</summary>
     public float? IconSize { get; init; }
 
-    /// <summary>How a change of the part's look glides.</summary>
+    /// <summary>How a change of the part's look glides. Laid over the one beneath it by channel
+    /// (<see cref="TransitionSpec.Merge"/>), where every other member replaces it: a look that states
+    /// <see cref="TransitionSpec.Snap"/> before its own entries leaves nothing of what was beneath.</summary>
     public TransitionSpec? Transition { get; init; }
 
     /// <summary>What the pointer over the part changes.</summary>
@@ -128,7 +130,7 @@ public sealed record PartStyle
             Type = over.Type ?? (over.Role is null ? under.Type : null),
             IconSize = over.IconSize ?? under.IconSize,
             Caret = over.Caret ?? under.Caret,
-            Transition = over.Transition ?? under.Transition,
+            Transition = TransitionSpec.Merge(under.Transition, over.Transition),
             Hover = PartDiff.Merge(under.Hover, over.Hover),
             Focus = PartDiff.Merge(under.Focus, over.Focus),
             Pressed = PartDiff.Merge(under.Pressed, over.Pressed),
@@ -161,6 +163,7 @@ public sealed record PartStyle
         var shape = Shape;
         var width = Width;
         var height = Height;
+        var transition = Transition;
         if (disabled)
         {
             if (Disabled is { } dimmed)
@@ -176,6 +179,7 @@ public sealed record PartStyle
                     (cornerRadius, shape) = (dimmed.CornerRadius, dimmed.Shape);
                 if (dimmed.Width is { } dimmedWidth) width = dimmedWidth;
                 if (dimmed.Height is { } dimmedHeight) height = dimmedHeight;
+                transition = TransitionSpec.Merge(transition, dimmed.Transition);
             }
             else
             {
@@ -206,7 +210,7 @@ public sealed record PartStyle
             Opacity = opacity ?? box.Opacity,
             Shadows = ThemeShadow.Resolve(shadows, theme, variant) ?? box.Shadows,
             Content = content,
-            Transition = Transition ?? box.Transition,
+            Transition = TransitionSpec.Merge(box.Transition, transition),
             Hover = disabled ? box.Hover : Applied(Hover, box.Hover, theme, variant),
             Focus = disabled ? box.Focus : Applied(Focus, box.Focus, theme, variant),
             Pressed = disabled ? box.Pressed : Applied(Pressed, box.Pressed, theme, variant),
@@ -242,10 +246,19 @@ public sealed record PartStyle
         };
     }
 
-    /// <summary>The state's diff resolved, or the box's own where the look states none or states nothing.</summary>
+    /// <summary>
+    /// The state's diff resolved, or the box's own where the look states none or states nothing. The motion into the state
+    /// is laid over the box's own by channel, as every transition is, and a look that states nothing but a motion keeps what
+    /// the box's state changes.
+    /// </summary>
     private static StyleDiff? Applied(PartDiff? diff, StyleDiff? own, IAppTheme theme, Variant variant)
     {
         var resolved = diff?.Resolve(theme, variant);
-        return resolved is null || resolved.IsEmpty ? own : resolved;
+        if (resolved is null || resolved.IsEmpty) return own;
+        if (own is null) return resolved;
+        var motion = TransitionSpec.Merge(own.Transition, resolved.Transition);
+        return resolved with { Transition = null } is { IsEmpty: true }
+            ? own with { Transition = motion }
+            : resolved with { Transition = motion };
     }
 }

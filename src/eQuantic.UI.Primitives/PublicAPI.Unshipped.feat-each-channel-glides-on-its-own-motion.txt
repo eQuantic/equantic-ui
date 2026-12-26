@@ -1,0 +1,12 @@
+#nullable enable
+eQuantic.UI.Primitives.StyleChannels.Corners = 64 -> eQuantic.UI.Primitives.StyleChannels
+eQuantic.UI.Primitives.StyleDiff.Transition.get -> eQuantic.UI.Primitives.TransitionSpec?
+eQuantic.UI.Primitives.StyleDiff.Transition.init -> void
+eQuantic.UI.Primitives.TransitionSpec.Others.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TransitionSpec>?
+eQuantic.UI.Primitives.TransitionSpec.Others.init -> void
+eQuantic.UI.Primitives.TransitionSpec.And(eQuantic.UI.Primitives.TransitionSpec next) -> eQuantic.UI.Primitives.TransitionSpec
+static eQuantic.UI.Primitives.TransitionSpec.Merge(eQuantic.UI.Primitives.TransitionSpec? under, eQuantic.UI.Primitives.TransitionSpec? over) -> eQuantic.UI.Primitives.TransitionSpec?
+eQuantic.UI.Primitives.TransitionSpec.MotionOf(eQuantic.UI.Primitives.StyleChannels channel) -> eQuantic.UI.Primitives.TransitionSpec?
+static eQuantic.UI.Primitives.TransitionSpec.Snap(eQuantic.UI.Primitives.StyleChannels channels = eQuantic.UI.Primitives.StyleChannels.All) -> eQuantic.UI.Primitives.TransitionSpec
+eQuantic.UI.Primitives.PartDiff.Transition.get -> eQuantic.UI.Primitives.TransitionSpec?
+eQuantic.UI.Primitives.PartDiff.Transition.init -> void

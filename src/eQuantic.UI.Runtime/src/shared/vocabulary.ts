@@ -77,6 +77,7 @@ import {
   ShadowSpec,
   SizeValue,
   StyleChannels,
+  motionOf,
   TreePlace,
 } from './value-types';
 import { Curve, Motion } from './design-system.generated';
@@ -190,6 +191,8 @@ export class StyleDiff implements Settled {
   height?: StyleDiffValue['height'];
   /** The type the box hands down while active (C# `StyleDiff.Type`, #3010). */
   type?: StyleDiffValue['type'];
+  /** How a change glides into the state (C# `StyleDiff.Transition`, #3012). */
+  transition?: StyleDiffValue['transition'];
 
   constructor(config?: StyleDiffValue) {
     if (config) initialize(this, config);
@@ -371,6 +374,12 @@ export class BoxStyle implements Settled {
     }
     // A collapsed border blends colours alone, so whichever of the two is written second is checked against the other.
     if (!this.border.isNone || (set != null && 'border' in set && !('collapsed' in set))) this.requireCollapsedBorder();
+    if (this.collapsed?.transition != null) {
+      throw invalidArgument(
+        'A collapsed look cannot set Transition: it follows the scroll exactly, and has no motion of its own.',
+        'Collapsed',
+      );
+    }
     if (this.collapsed?.type != null) {
       throw invalidArgument(
         'A collapsed look cannot set Type: a text set again moves layout, and a collapse moves only paint.',
@@ -1374,6 +1383,8 @@ export class TransitionSpec {
   durationMs: number;
   delayMs: number;
   easing: CurveValue = Curve.standard;
+  /** The entries after this one, none holding a list of its own (C# `TransitionSpec.Others`, #2728). */
+  others: readonly TransitionSpec[] | null = null;
 
   constructor(
     channels: number,
@@ -1398,6 +1409,34 @@ export class TransitionSpec {
   /** C# twin: `TransitionSpec.All(200)`. */
   static all(durationMs: number = Motion.baseMs): TransitionSpec {
     return new TransitionSpec(StyleChannels.all, durationMs);
+  }
+
+  /** C# twin: `TransitionSpec.Snap()`, an entry of no time. */
+  static snap(channels: number = StyleChannels.all): TransitionSpec {
+    return new TransitionSpec(channels, 0);
+  }
+
+  /** C# twin: `TransitionSpec.Merge`, `over`'s entries after `under`'s, or null when both are. */
+  static merge(under: TransitionSpec | null | undefined, over: TransitionSpec | null | undefined): TransitionSpec | null {
+    if (under == null) return over ?? null;
+    return over == null ? under : under.and(over);
+  }
+
+  /** C# twin: `first.And(next)`, these entries followed by `next`'s. */
+  and(next: TransitionSpec): TransitionSpec {
+    const entries = [...(this.others ?? []), next, ...(next.others ?? [])];
+    return Object.assign(this.entry(), { others: entries.map((entry) => entry.entry()) });
+  }
+
+  /** C# twin: `MotionOf`, the entry `channel` glides on, as a spec of that one entry, or null (`motionOf`). */
+  motionOf(channel: number): TransitionSpec | null {
+    const found = motionOf(this, channel) as TransitionSpec | null;
+    return found === null ? null : found.entry();
+  }
+
+  /** This entry alone, without the ones after it. */
+  private entry(): TransitionSpec {
+    return Object.assign(new TransitionSpec(this.channels, this.durationMs, this.delayMs), { easing: this.easing });
   }
 }
 
@@ -3284,4 +3323,4 @@ hashesByValue(
 );
 
 /** A part look builds boxes and diffs, and cannot import this module (it is imported by the design system it is part of). */
-bindStyleClasses({ BoxStyle, StyleDiff, Brush, SolidBrush });
+bindStyleClasses({ BoxStyle, StyleDiff, Brush, SolidBrush, TransitionSpec });

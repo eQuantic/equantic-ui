@@ -674,7 +674,7 @@ export type OverlayMembers = [
 ];
 
 export type PartDiffMembers = [
-    MayRead<PartDiff, 'background' | 'border' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'role' | 'shadows' | 'shape' | 'type' | 'width'>,
+    MayRead<PartDiff, 'background' | 'border' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'role' | 'shadows' | 'shape' | 'transition' | 'type' | 'width'>,
     Calls<PartDiff, 'resolve'>,
     Calls<typeof PartDiff, 'merge'>,
 ];
@@ -977,7 +977,7 @@ export type StatusScaleMembers = [
 
 export type StyleDiffMembers = [
     Reads<StyleDiff, 'isEmpty'>,
-    MayRead<StyleDiff, 'backdropBlur' | 'background' | 'border' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'shadows' | 'transform' | 'type' | 'width'>,
+    MayRead<StyleDiff, 'backdropBlur' | 'background' | 'border' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'shadows' | 'transform' | 'transition' | 'type' | 'width'>,
     Calls<typeof StyleDiff, 'changesType' | 'requireStatedSize'>,
 ];
 
@@ -1102,7 +1102,9 @@ export type Transform2DMembers = [
 
 export type TransitionSpecMembers = [
     Reads<TransitionSpec, 'channels' | 'delayMs' | 'durationMs' | 'easing'>,
-    Calls<typeof TransitionSpec, 'all' | 'colors' | 'of'>,
+    MayRead<TransitionSpec, 'others'>,
+    Calls<TransitionSpec, 'and' | 'motionOf'>,
+    Calls<typeof TransitionSpec, 'all' | 'colors' | 'merge' | 'of' | 'snap'>,
 ];
 
 export type TreePlaceMembers = [

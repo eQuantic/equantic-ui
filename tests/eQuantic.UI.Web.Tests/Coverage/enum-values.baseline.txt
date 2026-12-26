@@ -601,6 +601,7 @@ StyleChannels.Shadow = 8
 StyleChannels.Filters = 16
 StyleChannels.Size = 32
 StyleChannels.All = 63
+StyleChannels.Corners = 64
 TableCellRole.Cell = 0
 TableCellRole.ColumnHeader = 1
 TableCellRole.RowHeader = 2
