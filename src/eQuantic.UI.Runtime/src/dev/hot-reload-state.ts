@@ -419,8 +419,12 @@ function resolve(
   if ('dict' in spec) {
     const values = spec.dict === null ? null : resolve(spec.dict, undefined, undefined, undefined);
     if (values === UNRESOLVED) return UNRESOLVED;
+    // How a refusal writes its key is a function the capture does not hold: the page says it again.
+    const parts =
+      held instanceof Dictionary ? held.parts : (declared as DictionarySpec | undefined)?.parts;
     return {
       dict: values,
+      ...(parts !== undefined ? { parts } : {}),
       ...(spec.key !== undefined ? { key: spec.key } : {}),
       ...(spec.byValue !== undefined ? { byValue: spec.byValue } : {}),
     };

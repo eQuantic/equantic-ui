@@ -10,7 +10,7 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// from the binding it starts with, <c>.D</c> and <c>.D.Move</c> in <c>a?.D.Move(4)</c>, which is read off the receiver the
 /// guard took.
 /// <para>
-/// The dispatcher asks here before anything else, so every strategy, and everything that asks for the translation of the
+/// The dispatcher asks here before any strategy, so every strategy, and everything that asks for the translation of the
 /// storage a value is in, reads what was evaluated and never evaluates it again. The translation of a node that reads
 /// one holds only while it is held, so it is kept here and never in the module's cache.
 /// </para>

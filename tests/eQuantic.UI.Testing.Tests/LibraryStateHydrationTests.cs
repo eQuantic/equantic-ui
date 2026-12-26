@@ -19,8 +19,9 @@ public class LibraryStateHydrationTests(SharedLibrarySiteFactory site) : IClassF
         using (var client = site.CreateClient())
         {
             var served = await client.GetStringAsync("/live");
-            served.Should().Contain("Good morning").And.Contain("1 EUR = 1.0875 USD")
-                .And.Contain("9007199254740994 after the next delivery").And.Contain("Last order: 13.00 EUR");
+            // The site draws in the culture of the machine that serves it, so a number is written here in that culture too.
+            served.Should().Contain("Good morning").And.Contain($"1 EUR = {1.0875m} USD")
+                .And.Contain("9007199254740994 after the next delivery").And.Contain($"Last order: {13m:0.00} EUR");
         }
 
         var report = await HydrationAssert.PageAsync(site, "/live");

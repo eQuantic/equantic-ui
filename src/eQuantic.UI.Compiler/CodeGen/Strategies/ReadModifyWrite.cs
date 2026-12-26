@@ -38,6 +38,14 @@ public static class ReadModifyWrite
         Func<JsExpr, IReadOnlyList<JsExpr>, JsExpr> next, bool answerOld, ConversionContext context)
     {
         var (place, parts) = Named(target);
+        // `this` of a struct takes the state of the value (`this += by`), as `this = value` does: JavaScript gives it no other.
+        if (place == "this")
+        {
+            var (state, values) = Spelled([], value => $"Object.assign(this, {value})", answerOld ? "this.$clone()" : "this",
+                operands, next, answerOld, context);
+            return JsExpr.Template(state, values);
+        }
+
         if (!answerOld && parts.All(IsPlainRead))
             return JsExpr.Binary(target, "=", next(target, operands));
 
