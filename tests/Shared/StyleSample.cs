@@ -138,6 +138,9 @@ internal static class StyleSample
                     new ImagePattern("img/sample.png", 14, 14),
                 },
             ];
+        // A transition's further entries (#2728): one over the colours, four times as long as the stage's.
+        if (StyleSurface.ElementOf(core) == typeof(TransitionSpec))
+            return [new TransitionSpec[] { new(StyleChannels.Colors, 480) }];
         if (StyleSurface.ElementOf(core) is { } element)
         {
             // A list of whole values: the stage's, one longer.

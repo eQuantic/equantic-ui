@@ -64,6 +64,8 @@ public static class StyleAtomizer
         // The slot a state's inset border is drawn in (#712): declared blank at rest and written by a state's rule,
         // which an inline declaration would outrank.
         TokenCss.BorderInsetVariable,
+        // The motion of a channel a state states one for (#3012): declared at rest and written again by the state's rule.
+        .. GlideTimings.Channels.Select(entry => entry.Variable),
     ];
 
     /// <summary>The custom properties of <paramref name="custom"/> that stay inline: all of them but the

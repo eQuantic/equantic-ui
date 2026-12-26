@@ -555,17 +555,21 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>
-    /// The Anchored open/close transition list: opacity (+ transform for the panel) riding the
-    /// spec's duration/easing, and ALWAYS visibility — it flips at the fade's end on exit and its
-    /// start on enter (the CSS discrete-interpolation rule), which is what parks a closed panel
-    /// outside hit-testing and the focus order without JS.
+    /// The Anchored open/close transition list: opacity (+ transform for the panel), each on the entry of the motion its
+    /// channel takes (#2728), and ALWAYS visibility, on the fade's: it flips at the fade's end on exit and its start on
+    /// enter (the CSS discrete-interpolation rule), which is what parks a closed panel outside hit-testing and the focus
+    /// order without JS. A motion of one entry moves all three whatever channels it names, as it always did.
     /// </summary>
-    private string MotionTransition(TransitionSpec motion, bool withTransform)
+    private static string MotionTransition(TransitionSpec motion, bool withTransform)
     {
-        var timing = $"{TokenCss.MotionTime(motion.DurationMs)} {TokenCss.Bezier(motion.Easing)}";
-        return withTransform
-            ? $"opacity {timing}, transform {timing}, visibility {timing}"
-            : $"opacity {timing}, visibility {timing}";
+        var whole = motion.Others is null ? TokenCss.Timing(motion) : null;
+        var fade = whole ?? TokenCss.Timing(motion, StyleChannels.Opacity);
+        var move = withTransform ? whole ?? TokenCss.Timing(motion, StyleChannels.Transform) : null;
+        var visibility = fade ?? move;
+        var list = string.Join(", ", new[] { ("opacity", fade), ("transform", move), ("visibility", visibility) }
+            .Where(entry => entry.Item2 is not null)
+            .Select(entry => $"{entry.Item1} {entry.Item2}"));
+        return list.Length > 0 ? list : "none";
     }
 
     private string PlacementClass(AnchorPlacement placement) => placement switch
@@ -728,7 +732,6 @@ internal sealed partial class WebLoweringVisitor
                 ZIndex = pinned.Float ? FloatingChromeLayer : PinnedLayer,
                 // Spec S6: the scrolled swap GLIDES (the design's transparent-until-scrolled bar
                 // fades its veil in) instead of flipping in one frame.
-                Transition = pinned.Transition is { } transition ? TokenCss.Transition(transition) : null,
             },
         };
 
@@ -740,8 +743,11 @@ internal sealed partial class WebLoweringVisitor
         // A header's chrome is no box and states no size, so a scrolled style that sets one is refused (#2569).
         // The header's chrome, as a box's: its scrolled state over no resting style, which is where its border finds
         // no room and draws inside the header's edge (#712).
-        var chrome = new BoxStyle { Scrolled = pinned.ScrolledStyle };
+        var chrome = new BoxStyle { Transition = pinned.Transition, Scrolled = pinned.ScrolledStyle };
         StyleDiff.RequireStatedSize(chrome);
+        var glides = new GlideTimings(pinned.Transition, GlideTimings.NamedBy(pinned.ScrolledStyle));
+        element.Style!.Transition = TokenCss.WholeList(glides);
+        foreach (var (property, value) in glides.Declarations()) Declare(element.Style!, property, value);
         // A scrolled border is drawn in the border's slot, which the header declares and reads as a box does.
         if (DeclareBorderSlot(element.Style!, chrome)) element.Style!.BoxShadow = ShadowList(chrome);
         if (pinned.ScrolledStyle is { IsEmpty: false } scrolled)
@@ -940,25 +946,23 @@ internal sealed partial class WebLoweringVisitor
     /// state sets the fill, it says so all the same, because the first child of a pressable glides <c>background-color</c>
     /// by the theme's sheet. The twin is <c>boxTransition</c> in lowering/containers.ts.
     /// </summary>
-    private static string? BoxTransition(in BoxStyle style, CollapsedLook? collapsed)
+    private static string? BoxTransition(in BoxStyle style, CollapsedLook? collapsed, GlideTimings glides)
     {
         var states = StateFills(style);
         var layered = !IsOneColor(style.Background) || states.Any(fill => !IsOneColor(fill));
         // A border drawn with an outline has its colour glide with the colours too.
-        var outline = style.Transition is { } glide && new StateBorders(style).HasOutline
-            && collapsed?.Properties.Contains("outline-color") != true
-            ? TokenCss.OutlineColorTransition(glide)
+        var outline = new StateBorders(style).HasOutline && collapsed?.Properties.Contains("outline-color") != true
+            ? TokenCss.OutlineColorTransition(glides)
             : null;
-        // The type a state changes glides with the geometry (#3010), where the spec names it.
-        if (style.Transition is { } glided && StyleDiff.ChangesType(style))
-            outline = Joined(outline, TokenCss.TypeTransition(glided));
+        // The type a state changes glides with the geometry (#3010), where the motion names it.
+        if (StyleDiff.ChangesType(style)) outline = Joined(outline, TokenCss.TypeTransition(glides));
         if (!layered && collapsed is null)
-            return style.Transition is { } whole ? Joined(TokenCss.Transition(whole), outline) : null;
+            return Joined(TokenCss.WholeList(glides), outline);
 
         var left = new HashSet<string>(collapsed?.Properties ?? (IEnumerable<string>)[], StringComparer.Ordinal);
         if (layered) left.Add("background-color");
-        var kept = style.Transition is { } transition ? TokenCss.TransitionExcept(transition, left) : null;
-        var swaps = layered && (style.Transition is not null || states.Any(fill => fill is not null));
+        var kept = TokenCss.TransitionList(glides, TokenCss.Glided, left);
+        var swaps = layered && (glides.Moves || states.Any(fill => fill is not null));
         return Joined(kept, outline) ?? (swaps ? "background-color 0s" : null);
     }
 
@@ -1035,6 +1039,7 @@ internal sealed partial class WebLoweringVisitor
         var collapsed = CollapsedLookOf(style);
         var border = new CssBorder(style.Border);
         var padding = border.Padding(style.Padding);
+        var glides = GlidesOf(style);
         var element = new RealizedElement("div")
         {
             // Photon borders draw INSIDE the bounds, so border-box is the CSS-parity contract, and a box
@@ -1094,7 +1099,7 @@ internal sealed partial class WebLoweringVisitor
                 AspectRatio = style.AspectRatio > 0 ? TokenCss.Number(style.AspectRatio) : null,
                 // Spec S6 — changes to the covered channels GLIDE (hover diffs, the scrolled
                 // variant, re-rendered values). Native fence: the style interpolator (snap).
-                Transition = BoxTransition(style, collapsed),
+                Transition = BoxTransition(style, collapsed, glides),
                 // The CSS cursor mirror (Photon twin: a cursor region the host answers from).
                 Cursor = style.Cursor != PointerCursor.Default ? TokenCss.Cursor(style.Cursor) : null,
                 // "Draw nothing" means intercept nothing — see PaintsNothing. And the other
@@ -1112,6 +1117,8 @@ internal sealed partial class WebLoweringVisitor
         foreach (var (property, value) in border.Declarations())
             Declare(element.Style!, property, value);
         DeclareBorderSlot(element.Style!, style);
+        // A channel a state states a motion for is a custom property, declared at rest and by the state's rule (#3012).
+        foreach (var (property, value) in glides.Declarations()) Declare(element.Style!, property, value);
         // The colour of the caret of an entry inside, which CSS hands down (#3010).
         if (style.Content?.Caret is { } caret) element.Style!.CaretColor = TokenCss.Value(caret);
         if (StyleDiff.ChangesType(style)) StateRestingType(element, style);
@@ -1214,7 +1221,7 @@ internal sealed partial class WebLoweringVisitor
             }
             element.Children.Add(child);
         }
-        return sized ? Slot(element, style) : element;
+        return sized ? Slot(element, style, glides) : element;
     }
 
     /// <summary>The class of the room a box a state resizes stands in (<see cref="Slot"/>). Its rules, and the control's
@@ -1226,7 +1233,7 @@ internal sealed partial class WebLoweringVisitor
     /// layout and whatever a parent sets on its child, holding the box centred on it, so a state's size moves nothing around
     /// it. The box keeps its classes, its states and its children. The TypeScript twin is <c>sizedSlot</c>.
     /// </summary>
-    private RealizedElement Slot(HtmlElement box, BoxStyle style)
+    private RealizedElement Slot(RealizedElement box, BoxStyle style, GlideTimings glides)
     {
         var slot = new RealizedElement("div")
         {
@@ -1241,9 +1248,15 @@ internal sealed partial class WebLoweringVisitor
                 MaxWidth = Size(style.MaxWidth),
                 MaxHeight = Size(style.MaxHeight, vertical: true),
                 // A resting size that changes glides here, where it is: the box fills the slot and follows.
-                Transition = style.Transition is { } glide ? TokenCss.SizeTransition(glide) : null,
+                Transition = TokenCss.SizeTransition(glides),
             },
         };
+        // The slot reads the size's motion as the box does, and takes it from the same states' rules (#3012).
+        var size = GlideTimings.Channels.Single(entry => entry.Channel == StyleChannels.Size).Variable;
+        foreach (var (property, value) in glides.Declarations())
+            if (property == size) Declare(slot.Style!, property, value);
+        foreach (var declaration in box.PseudoDeclarations)
+            if (declaration.Prop == size) slot.PseudoDeclarations.Add(declaration);
         slot.Children.Add(box);
         return slot;
     }
@@ -1291,6 +1304,18 @@ internal sealed partial class WebLoweringVisitor
             _ => false,
         };
     }
+
+    /// <summary>
+    /// What each channel of a box glides on: its own transition, and the channels of the states it lowers a rule or a
+    /// declaration for that state a motion (#3012). A disabled control's boxes show no hover, focus or press, and outside
+    /// every control nothing is populated.
+    /// </summary>
+    private GlideTimings GlidesOf(in BoxStyle style) => new(style.Transition, GlideTimings.NamedBy(
+        _inDisabledControl ? null : style.Hover,
+        _inDisabledControl ? null : style.Focus,
+        _inDisabledControl ? null : style.Pressed,
+        _controlDepth > 0 ? style.Populated : null,
+        style.Scrolled));
 
     /// <summary>Declares the slot a state's inset border is drawn in, blank at rest so that a box around this one does not
     /// hand it down (#712), and answers whether the style's states draw in one. The list that reads it is
@@ -1385,6 +1410,8 @@ internal sealed partial class WebLoweringVisitor
         if (diff.Transform is { } transform) declarations.Add(("transform", TokenCss.Transform(transform) ?? "none"));
         if (new StateCorners(style).Of(diff) is { } corners) declarations.Add(("border-radius", TokenCss.Radius(corners)));
         // The box's own rectangle, centred in its slot (#2569).
+        // The motion into the state, and while it holds (#3012).
+        if (diff.Transition is { } motion) declarations.AddRange(GlideTimings.Declarations(motion));
         if (diff.Width is { } width) declarations.Add(("width", OverItsSlot(width, style.Width.Value)));
         if (diff.Height is { } height) declarations.Add(("height", OverItsSlot(height, style.Height.Value)));
         return declarations;
@@ -1518,6 +1545,7 @@ internal sealed partial class WebLoweringVisitor
         Width = over.Width ?? under.Width,
         Height = over.Height ?? under.Height,
         Type = over.Type ?? under.Type,
+        Transition = TransitionSpec.Merge(under.Transition, over.Transition),
     };
 
     /// <summary>Spec S5: a StyleDiff's set members as pseudo-state declarations (base values keep).</summary>

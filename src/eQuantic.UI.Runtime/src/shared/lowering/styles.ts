@@ -6,7 +6,8 @@
 import { StateCorners } from '../state-corners';
 import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
-import { BORDER_INSET_VARIABLE, floatText, hex, motionTime, num, pair, px, tokenValue } from '../css-values';
+import { BORDER_INSET_VARIABLE, floatText, hex, num, pair, px, tokenValue } from '../css-values';
+import { GlideTimings, channelTiming, timingOf } from './glide-timings';
 import { CssBorder, NO_BORDER, StateBorders, statesABorder } from './borders';
 import { cssUrl, dataUrlText, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
@@ -15,10 +16,9 @@ import { Space, StyleChannels, cssFontWeight, isWellFormedFace, type Border } fr
 import { MONO_STACK, faceStack } from '../face-stacks';
 import { CONTROL_FOCUS, CONTROL_PRESSED, HEADER_SCROLLED, NODE_POPULATED, atomizeEntries, atomizePseudo } from '../style-atomizer';
 import { fontSize, letterSpacing, lineHeight } from '../type-css';
-import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, EdgeInsetsValue, KeyChordValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue, TypeStyleValue, VectorDrawingValue } from '../nodes';
+import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, EdgeInsetsValue, KeyChordValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue, TypeStyleValue, VectorDrawingValue } from '../nodes';
 import type { BoxAreaValue, TileRepeatValue } from '../enums.generated';
 import { spaceVariable } from '../space-steps';
-import { Curve, Motion } from '../design-system.generated';
 
 // ---- token → CSS value formatting (mirrors C# TokenCss) ------------------------------------------
 
@@ -174,69 +174,76 @@ export function prependClass(node: HtmlNode, semanticClass: string): void {
   node.attributes['class'] = existing ? `${semanticClass} ${existing}` : semanticClass;
 }
 
-/** Mirror of C# TokenCss.Bezier: the curve's own data, its four points in the record's order. */
-export function bezier(easing: CurveValue | undefined): string {
-  const c = easing ?? Curve.standard;
-  return `cubic-bezier(${num(c.x1)}, ${num(c.y1)}, ${num(c.x2)}, ${num(c.y2)})`;
+/**
+ * Every property a box's transition lists, with the family of channels it belongs to, in the order they are written
+ * (C# `TokenCss.Glided`). The mapping is NORMATIVE and must stay byte-identical to the C# side: SSR emits these
+ * declarations and hydration re-derives them, so class identity depends on the exact string.
+ */
+const GLIDED: readonly (readonly [channel: number, property: string])[] = [
+  [StyleChannels.colors, 'background-color'],
+  [StyleChannels.colors, 'background-image'],
+  [StyleChannels.colors, 'border-color'],
+  [StyleChannels.colors, 'color'],
+  [StyleChannels.colors, 'fill'],
+  [StyleChannels.colors, 'stroke'],
+  [StyleChannels.opacity, 'opacity'],
+  [StyleChannels.transform, 'transform'],
+  [StyleChannels.shadow, 'box-shadow'],
+  [StyleChannels.filters, 'filter'],
+  [StyleChannels.filters, 'backdrop-filter'],
+  [StyleChannels.size, 'width'],
+  [StyleChannels.size, 'height'],
+  [StyleChannels.size, 'max-width'],
+  [StyleChannels.size, 'max-height'],
+  // The corners are geometry too (C# twin, #2569), and can be given a motion apart (#2728).
+  [StyleChannels.corners, 'border-radius'],
+];
+
+/** The type's four properties, which glide with the geometry (C# `GlidedType`, #3010). */
+const GLIDED_TYPE = ['font-size', 'line-height', 'letter-spacing', 'font-weight'].map(
+  (property) => [StyleChannels.size, property] as const,
+);
+
+/** The list of `properties` under `glides`, without `left`'s, or undefined when nothing is left (C# `TransitionList`). */
+export function transitionList(
+  glides: GlideTimings,
+  properties: readonly (readonly [number, string])[] = GLIDED,
+  left?: ReadonlySet<string>,
+): string | undefined {
+  const list: string[] = [];
+  for (const [channel, property] of properties) {
+    const timing = left?.has(property) ? undefined : glides.of(channel);
+    if (timing !== undefined) list.push(`${property} ${timing}`);
+  }
+  return list.length > 0 ? list.join(', ') : undefined;
+}
+
+/** C# `TokenCss.Transition`: the list of a spec with no state's motion, empty where nothing it names glides. */
+export function transitionValue(spec: TransitionSpecValue): string {
+  return transitionList(new GlideTimings(spec)) ?? '';
+}
+
+/** C# `TokenCss.WholeList`: a box's whole list, or undefined where nothing of it glides. */
+export function wholeList(glides: GlideTimings): string | undefined {
+  if (!glides.moves) return undefined;
+  const one = glides.states === StyleChannels.none && glides.rest && !glides.rest.others ? glides.rest : undefined;
+  return one ? transitionValue(one) : transitionList(glides);
+}
+
+/** The `outline-color` entry beside the box's list: what a border drawn with an outline glides its colour by (C#, #712). */
+export function outlineColorTransition(glides: GlideTimings): string | undefined {
+  return transitionList(glides, [[StyleChannels.colors, 'outline-color']]);
 }
 
 /**
- * Mirror of C# TokenCss.Transition (spec S6) — one entry per covered channel, all sharing the
- * duration/easing/delay. The channel → property mapping is NORMATIVE and must stay byte-identical
- * to the C# side: SSR emits these declarations and hydration re-derives them, so class identity
- * (and therefore a repaint-free handover) depends on the exact string.
+ * The list for the sizes alone: what the slot of a box a state resizes glides (#2569), which draws no corner and no
+ * colour (C# `SizeTransition`).
  */
-export function transitionValue(spec: TransitionSpecValue, left?: ReadonlySet<string>): string {
-  const timing = timingOf(spec);
-  const properties: string[] = [];
-  const channels = spec.channels ?? 0;
-  if (channels & StyleChannels.colors)
-    properties.push(
-      'background-color',
-      'background-image',
-      'border-color',
-      'color',
-      'fill',
-      'stroke',
-    );
-  if (channels & StyleChannels.opacity) properties.push('opacity');
-  if (channels & StyleChannels.transform) properties.push('transform');
-  if (channels & StyleChannels.shadow) properties.push('box-shadow');
-  if (channels & StyleChannels.filters) properties.push('filter', 'backdrop-filter');
-  // The corners are geometry too (C# twin, #2569).
-  if (channels & StyleChannels.size) properties.push('width', 'height', 'max-width', 'max-height', 'border-radius');
-  // Without `left`'s properties (C# `TransitionExcept`): the members a box's collapsed look writes follow the scroll
-  // exactly, so they stay out of its transition or each frame's value would glide behind the finger (#1558).
-  return properties
-    .filter((property) => !left?.has(property))
-    .map((property) => `${property} ${timing}`)
-    .join(', ');
-}
-
-/** The `outline-color` entry beside `transitionValue`'s, or undefined where the spec does not name Colors: what a
- * border drawn with an outline glides its colour by (C# `OutlineColorTransition`, #712). */
-export function outlineColorTransition(spec: TransitionSpecValue): string | undefined {
-  return (spec.channels ?? 0) & StyleChannels.colors
-    ? `outline-color ${timingOf(spec)}`
-    : undefined;
-}
-
-/** A transition's duration, curve and delay (C# `Timing`). */
-function timingOf(spec: TransitionSpecValue): string {
-  return (
-    `${motionTime(spec.durationMs ?? Motion.baseMs)} ${bezier(spec.easing)}` +
-    (spec.delayMs && spec.delayMs > 0 ? ` ${motionTime(spec.delayMs)}` : '')
+export function sizeTransition(glides: GlideTimings): string | undefined {
+  return transitionList(
+    glides,
+    GLIDED.filter(([channel]) => channel === StyleChannels.size),
   );
-}
-
-/**
- * The list for the sizes alone, or undefined where the spec does not name Size: what the slot of a box a state resizes
- * glides (#2569), which draws no corner and no colour (C# `SizeTransition`).
- */
-export function sizeTransition(spec: TransitionSpecValue): string | undefined {
-  return (spec.channels ?? 0) & StyleChannels.size
-    ? transitionValue({ ...spec, channels: StyleChannels.size }, new Set(['border-radius']))
-    : undefined;
 }
 
 /**
@@ -249,14 +256,22 @@ function overItsSlot(side: number, resting: number): string {
   return side > resting ? `calc(100% + ${px(side - resting)})` : `calc(100% - ${px(resting - side)})`;
 }
 
-/** The C# MotionTransition twin: the Anchored open/close list. `visibility` always rides along —
- * it flips at the fade's end on exit and its start on enter, which is what parks a closed panel
- * outside hit-testing and the focus order without any JS. */
+/** The C# MotionTransition twin: the Anchored open/close list, each property on the entry its channel takes (#2728).
+ * `visibility` always rides along, on the fade's: it flips at the fade's end on exit and its start on enter, which is
+ * what parks a closed panel outside hit-testing and the focus order without any JS. A motion of one entry moves all
+ * three whatever channels it names. */
 export function motionTransition(motion: TransitionSpecValue, withTransform: boolean): string {
-  const timing = `${motionTime(motion.durationMs ?? Motion.baseMs)} ${bezier(motion.easing)}`;
-  return withTransform
-    ? `opacity ${timing}, transform ${timing}, visibility ${timing}`
-    : `opacity ${timing}, visibility ${timing}`;
+  const whole = motion.others ? undefined : timingOf(motion);
+  const fade = whole ?? channelTiming(motion, StyleChannels.opacity);
+  const move = withTransform ? (whole ?? channelTiming(motion, StyleChannels.transform)) : undefined;
+  const list = [
+    ['opacity', fade],
+    ['transform', move],
+    ['visibility', fade ?? move],
+  ]
+    .filter(([, timing]) => timing !== undefined)
+    .map(([property, timing]) => `${property} ${timing}`);
+  return list.length > 0 ? list.join(', ') : 'none';
 }
 
 /** Fraction → CSS percentage, mirroring C# TokenCss.Percent ("0.##": -0.35 → "-35%"). */
@@ -470,10 +485,17 @@ export function applyDiff(
   Object.assign(entries, diffEntries(diff, style));
 }
 
+/** The entries of `under` followed by `over`'s, as C# `TransitionSpec.Merge` writes them. */
+function mergedEntries(under: TransitionSpecValue, over: TransitionSpecValue): TransitionSpecValue {
+  return { ...under, others: [...(under.others ?? []), { ...over, others: null }, ...(over.others ?? [])] };
+}
+
 /** `over`'s members laid over `under`'s, each one it sets replacing the other's (C# `LaidOver`, #1769). */
 export function laidOver(under: StyleDiffValue, over: StyleDiffValue): StyleDiffValue {
   const laid: Record<string, unknown> = { ...under };
   for (const [member, value] of Object.entries(over)) if (value !== undefined && value !== null) laid[member] = value;
+  // A transition is laid over by channel (C# `TransitionSpec.Merge`).
+  if (under.transition && over.transition) laid['transition'] = mergedEntries(under.transition, over.transition);
   return laid as StyleDiffValue;
 }
 
@@ -519,11 +541,9 @@ export function changesType(style: BoxStyleValue): boolean {
   return (style.hover?.type ?? style.focus?.type ?? style.pressed?.type ?? style.scrolled?.type ?? style.populated?.type) != null;
 }
 
-/** C# `TokenCss.TypeTransition`: the type's four properties where the spec names the geometry, else nothing. */
-export function typeTransition(spec: TransitionSpecValue): string | undefined {
-  return (spec.channels ?? 0) & StyleChannels.size
-    ? ['font-size', 'line-height', 'letter-spacing', 'font-weight'].map((property) => `${property} ${timingOf(spec)}`).join(', ')
-    : undefined;
+/** C# `TokenCss.TypeTransition`: the type's four properties where something glides the geometry, else nothing. */
+export function typeTransition(glides: GlideTimings): string | undefined {
+  return transitionList(glides, GLIDED_TYPE);
 }
 
 /** The declarations of a family, as the classes it hashes them to, after the element's own. */
@@ -571,6 +591,8 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants
   if (diff.transform) entries['transform'] = transformValue(diff.transform) ?? 'none';
   const corners = new StateCorners(style).of(diff);
   if (corners) entries['border-radius'] = radiusValue(corners);
+  // The motion into the state, and while it holds (C# twin, #3012).
+  if (diff.transition) Object.assign(entries, GlideTimings.stateDeclarations(diff.transition));
   // The box's own rectangle, centred in its slot (#2569): a state's side needs both of the box's stated (C# twin).
   if (diff.width != null) entries['width'] = overItsSlot(diff.width, style.width!.value);
   if (diff.height != null) entries['height'] = overItsSlot(diff.height, style.height!.value);

@@ -176,6 +176,12 @@ internal sealed class StyleSurface
         if (!StyleSample.IsWhole(core) && ElementOf(core) is { } element)
         {
             var last = steps[^1];
+            // A list of a value's own kind (a transition's further entries, none holding a list) is asked as one value.
+            if (element == last.Owner)
+            {
+                _paths.Add(new StylePath(name, root, steps, null));
+                return;
+            }
             if (element.IsAbstract && element.Assembly == Vocabulary)
             {
                 if (element.IsAssignableFrom(last.Owner))
