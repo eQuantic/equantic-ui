@@ -4,8 +4,8 @@
 
 A public struct or record of an assembly an app compiles against SHALL keep nothing that the wire's names do not fill in the
 browser: each store SHALL be that of a public property held as it is, or of one whose setter takes what it answered. One that
-keeps more SHALL be brought back another way, and the test that reads every such type SHALL name it with how. A value the
-server loaded SHALL equal the same value made in the browser, whether it is held in a field, in a list or inside another
+keeps more SHALL be brought back another way, or be one no page loads, and the test that reads every such type SHALL name
+it with which. A value the server loaded SHALL equal the same value made in the browser, whether it is held in a field, in a list or inside another
 value, or is what a Server Action answered.
 
 #### Scenario: A cell's text

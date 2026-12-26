@@ -24,5 +24,5 @@ Here the app writes neither half, so the type has to be one the browser can fill
 - **The guard reads stores, not behaviour.** It asks of each what the browser asks: whether a public property is held as it is,
   or takes what it is given. A field of the author's own says neither, so the types that have one are listed with what brings
   it back: a setter that checks first, the colour token's converter, a constructor's stops, a twin that holds what the wire
-  writes.
+  writes. Two are never loaded by a page: the scope one build opens, and a formula's function, which is code.
 - **A value sent back to the server is not part of this.** It has a cause of its own, and an issue of its own.

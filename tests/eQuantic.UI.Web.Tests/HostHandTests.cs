@@ -501,7 +501,7 @@ public class HostHandTests
     /// it shows. A <c>SheetValue</c> kept its text in a private field its <c>Text</c> was computed from, so the text a page
     /// loaded arrived and nothing took it (#3001). So what one keeps is what it shows: each store is an automatic property's,
     /// or a property's that a setter fills, which is the way the browser gives it back. The few that keep more are below, each
-    /// with what brings it back.
+    /// with what brings it back or why no page loads it.
     /// </summary>
     [Fact]
     public void AValueOfTheContract_ShowsAllItKeeps()
@@ -510,12 +510,12 @@ public class HostHandTests
         values.Should().HaveCountGreaterThan(80).And.Contain(type => type.Name == "SheetValue");
 
         var kept = values.SelectMany(type => KeptFromTheWire(type).Select(name => $"{NameOf(type)}.{name}")).ToList();
-        var listed = BroughtBack.SelectMany(one => one.Stores).ToList();
+        var listed = KeepingMore.SelectMany(one => one.Stores).ToList();
         kept.Except(listed).Should().BeEmpty("the browser makes a value again from what it shows, and gives nothing back to these");
         listed.Except(kept).Should().BeEmpty("the list names what is there, and only shrinks");
     }
 
-    private static readonly (string How, string[] Stores)[] BroughtBack =
+    private static readonly (string Why, string[] Stores)[] KeepingMore =
     [
         ("a public property answers it, and its setter fills it with what it was given once it has checked it",
         [

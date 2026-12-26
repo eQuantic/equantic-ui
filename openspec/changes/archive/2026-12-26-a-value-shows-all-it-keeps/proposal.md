@@ -14,7 +14,7 @@ data and asks nothing more, so it could not see this one.
 - `SheetValue.Text` is a property with a store of its own and a private setter, which is how a value that crossed gets its
   text back. A value with no text keeps none, so `default(SheetValue)` is still `SheetValue.Empty` on both sides.
 - A guard reads every public struct and record of the contract's assemblies, as the one for classes does. It fails on one that
-  keeps something no name of the wire fills, and lists the few that do with what brings each back. It found no other one that
+  keeps something no name of the wire fills, and lists the few that do with what brings each back, or why no page loads it. It found no other one that
   loses what it keeps.
 
 Nothing an app writes changes, and the public surface does not move.

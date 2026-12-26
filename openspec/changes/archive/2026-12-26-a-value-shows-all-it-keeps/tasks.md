@@ -8,7 +8,7 @@
 ## 2. The guard
 
 - [x] 2.1 Every public struct and record of the contract is read whole, and one that keeps what the wire does not fill fails
-- [x] 2.2 The ones that keep more are listed, each with what brings it back
+- [x] 2.2 The ones that keep more are listed, each with what brings it back or why no page loads it
 
 ## 3. Proof and documentation
 
