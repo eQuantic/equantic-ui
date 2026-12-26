@@ -477,6 +477,13 @@ container 600 wide. "→" is before and after the file arrives. Both engines agr
 | the declarations of decision 6 together (`width: 100%; height: fit-content; aspect-ratio: 4/5; min-width: 0; display: block`) | column 600×750, and 600×750 in a column 300 tall; row beside a rigid 200, 400×500; grid cell beside a taller one, 300×375; the dark pair in a column, 600×750 |
 | `height: 100%; width: fit-content; min-height: 0` and 4/5 in a row 400 tall | 320×400 |
 | `width: calc(100vw - 200px); height: fit-content` and 4/5, window 1000 wide | 800×1000 |
+| `width: 100%; height: 100%`, 4/5, `min-width: 0; min-height: 0` in a column of content height, with and without the `min-height`, and in a column inside it | 600×750 → 600×750; beside a 50 px sibling the column is 800 |
+| `contain: size`, no aspect, both `100%`: a column of content height; a column 400 tall | 600×0 → 600×0; 600×400 → 600×400 |
+| the same with 4/5, both `100%`, in a column 400 tall | 600×400 → 600×400 |
+| `height: 100%; width: fit-content; min-height: 0` and 4/5 in a column of content height | 0×0 → 1200×1500 |
+| the same with `contain: size; contain-intrinsic-size: 1200px 1500px`; in a column 400 tall | 1200×1500 → 1200×1500; 320×400 |
+| a 1200 by 900 picture with a marked centre and corners in 600×400, `object-fit: cover` and `contain`, with and without `contain: size` | the same screenshot, byte for byte, in each engine |
+| a 40 by 20 JPEG with EXIF orientation 6, its natural size | 20×40 |
 
 In .NET (SDK 11.0.100, a file-based program, 2026-12-26): `Images.Hero` binds to the app's class beside
 `using eQuantic.UI.Images;` and inside `namespace eQuantic.Web.Sections`; a null `string` handed to an
@@ -485,13 +492,20 @@ for a struct; `1200f / 900` is 1.3333334, `601 / (1200f / 900)` is 450.75, `600 
 
 In the tree and the consumers, by the commands the Context names.
 
+**The loaders and the sampling**, read and then driven (2026-12-26, a probe over `CoreGraphicsImageLoader` and
+`ReferenceBackend`): the loader answers the orientation 6 JPEG as 40×20, its pixels unturned, where both
+browsers draw it 20×40; `WicImageLoader` reads the first frame with no transform either (read, not driven). A
+2×1 texture drawn 8 wide comes out as two flat halves: Photon samples the nearest pixel, on the reference
+backend (driven) and in the Metal and Vulkan shader (read, `textured_rgba_fragment` loads a texel). Both are
+bugs of their own under #2451, and neither is fixed here.
+
+**One case where the box still moves:** a height that fills with the width left out, in a column that takes its
+height from its content (the row above): nothing bounds the height, so the picture decides it once it arrives.
+`contain: size` with `contain-intrinsic-size` at the source's size holds it, and is not part of decision 6.
+
 **Not measured:** WebKit (not installed here), so Safari's handling of `fit-content` and `contain: size`
-on an `<img>` is unverified and is task 1.1's first check; nothing on Photon was driven, and its rows are
-read from the code; that `cover` still fits the picture under `contain: size` beyond its middle pixel
-being drawn; an email client; whether Photon's loaders apply a JPEG's orientation (read: ImageIO's
-`CGImageSourceCreateImageAtIndex` and WIC's first frame are asked for no transform), which would draw a
-turned photograph in a box the catalog sized as displayed; the filter Photon samples a scaled picture with
-(`BindTexture` defaults to nearest).
+on an `<img>`, and of `cover` under `contain: size`, is unverified and is tasks 1.1 and 1.2's last leg;
+`WicImageLoader`, driven; an email client.
 
 ## Risks / Trade-offs
 

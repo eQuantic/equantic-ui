@@ -16,14 +16,14 @@ the check that proves it against the real thing.
       in the pull request
 - [ ] 1.2 That `object-fit: cover` and `contain` still fit the picture under `contain: size`: a 1200 by 900
       picture with a marked centre and corners in a 600 by 400 box, read back by pixel in Chromium, Firefox
-      and WebKit
-- [ ] 1.3 The same cases with `min-height: 0` beside `height: 100%` and an `aspect-ratio` in a column that
+      and WebKit (Chromium and Firefox measured; WebKit has no driver on this Mac)
+- [x] 1.3 The same cases with `min-height: 0` beside `height: 100%` and an `aspect-ratio` in a column that
       takes its height from its content (design.md measured it in a block: 600 by 750)
-- [ ] 1.4 On Photon, read then driven: whether `CoreGraphicsImageLoader` and `WicImageLoader` apply a
+- [x] 1.4 On Photon, read then driven: whether `CoreGraphicsImageLoader` and `WicImageLoader` apply a
       JPEG's orientation (a fixture with orientation 6), and the filter an image's texture is sampled with.
       A loader that draws the photograph turned, or a picture sampled by its nearest pixel, is filed as a
       bug under #2451 with the fixture, never fixed here in silence
-- [ ] 1.5 Verify: design.md's "Measured" and "Not measured" say what these found, each with its browser or
+- [x] 1.5 Verify: design.md's "Measured" and "Not measured" say what these found, each with its browser or
       shell and its version
 
 ## 2. The vocabulary (`eQuantic.UI.Primitives`, `eQuantic.UI.Components`)
