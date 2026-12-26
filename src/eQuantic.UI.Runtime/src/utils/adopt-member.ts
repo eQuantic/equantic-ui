@@ -20,13 +20,21 @@
  * one for both (an accessor of the instance's own).
  *
  * A leaf module, so both hydration modules and the component read it without importing each other.
+ *
+ * Answers whether a setter took the value, which may have changed other members too.
  */
-export function adoptMember(target: object, key: string, value: unknown): void {
+export function adoptMember(target: object, key: string, value: unknown): boolean {
   const accessor = declaredAccessor(target, key);
   if (accessor) {
     if (accessor.set) (target as Record<string, unknown>)[key] = value;
-    return;
+    return accessor.set !== undefined;
   }
+  keepMember(target, key, value);
+  return false;
+}
+
+/** Makes `key` the value's own member, whatever its class declares under that name. */
+export function keepMember(target: object, key: string, value: unknown): void {
   Object.defineProperty(target, key, {
     value,
     writable: true,

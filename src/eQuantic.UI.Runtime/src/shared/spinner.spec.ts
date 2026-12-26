@@ -1,3 +1,4 @@
+import { TypeScale } from './value-types';
 /**
  * Spinner (spec B15) + the B14 value transition on the client — byte-for-byte cross-pins with the
  * C# SpinnerRealizerTests, plus the transpiled stateful ProgressBar end to end: forward changes
@@ -20,7 +21,7 @@ setPhotonTheme(photonTheme);
 const lower = (node: unknown) =>
   lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
-    componentContext: { theme: photonTheme, typeScale: 1 },
+    componentContext: { theme: photonTheme, typeScale: TypeScale.none },
   });
 
 /**

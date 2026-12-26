@@ -305,7 +305,7 @@ export class CodeCompletion {
             let match: any; 
             if (!((match = CodeFuzzyMatch.of(typed, offer.filter)) != null)) continue;
             offer.typed = typed;
-            listed[offer.group] = true;
+            $eq.collections.arraySet(listed, offer.group, true);
             let highlights = offer.filter === item.label ? match.positions : CodeFuzzyMatch.of(typed, item.label, true)?.positions ?? [];
             $eq.collections.listAdd(matches, new CodeCompletionMatch(item, match.score, highlights));
             $eq.collections.listAdd(offers, offer);

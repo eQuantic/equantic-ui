@@ -1,4 +1,4 @@
-import { $eq, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, NavigationTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TypeStyle, VisualNode } from "../runtime-exports";
+import { $eq, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, NavigationTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
 
 export class Tabs extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Tabs';
@@ -29,7 +29,7 @@ export class Tabs extends StatelessComponent {
             let isActive = i === this.selected;
             let index = i;
             let tint = isActive ? primary.base : slot?.inactiveColor ?? theme.textMuted;
-            let type = new TypeStyle(slot?.tabLabelSize ?? 14, slot?.tabLabelLineHeight ?? 18, isActive ? slot?.tabSelectedLabelWeight ?? 'bold' : slot?.tabLabelWeight ?? 'semiBold', slot?.tabLabelTracking ?? Math.fround(0.1), Math.fround(1.3));
+            let type = new TypeStyle(slot?.tabLabelSize ?? 14, slot?.tabLabelLineHeight ?? 18, isActive ? slot?.tabSelectedLabelWeight ?? 'bold' : slot?.tabLabelWeight ?? 'semiBold', slot?.tabLabelTracking ?? Math.fround(0.1), TypeScaling.linear(1, Math.fround(1.3)));
             let labelRow = new Row(0, 'start', 'center', false, null, null, { main: 'center', height: SizeValue.fill });
             let builder: any; 
             if ((builder = this.tabBuilder) != null) labelRow.add(new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ role: 'caption', type: type, maxLines: 1 }) }), builder(index))); else labelRow.add(new Text($eq.collections.item(this.labels, i), 'caption', tint, 1, null, false, false, null, 0, false, false, null, null, null, { styleOverride: type }));

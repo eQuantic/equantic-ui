@@ -611,9 +611,14 @@ public class CSharpToJsConverter
     public JsExpr ConvertIr(ExpressionSyntax expression, string? expectedType = null)
     {
         _context.ExpectedType = expectedType;
+        // What the write around it evaluated already is read from its temporary, and what a `?.` tail names is read off the
+        // receiver its guard took (HeldNodes).
+        if (_context.Held.Of(expression) is { } held) return held;
+        if (_context.Held.Guarded(expression) is { } guarded) return ConvertIr(guarded, expectedType);
+        var readsHeld = _context.Held.IsReadBy(expression);
         // A translation naming a temporary another statement declares is converted again where it
         // stands now, so the statement it lands in declares its own (#539).
-        var cached = _context.GetCached(expression);
+        var cached = readsHeld ? _context.Held.Translated(expression) : _context.GetCached(expression);
         if (cached != null && _context.Temporaries.Serves(expression)) return cached;
 
         // A comparer handed to a collection has no translation WHICHEVER strategy builds the
@@ -634,27 +639,33 @@ public class CSharpToJsConverter
             // The node every fence reports at, the settling included: an implicit conversion C# applied
             // around this expression is written below, and the twin it calls is named there.
             var outer = _context.Converting;
+            var writing = _context.Writing;
             _context.Converting = expression;
             JsExpr result;
+            // What a write into a value evaluates before the value is given its copy (#2846, #2886).
+            using var write = StorageWrite.Open(expression, _context);
+            _context.Writing = write;
             try
             {
                 result = strategy is IExpressionIrStrategy ir
                     ? StampIr(expression, ir.ConvertIr(expression, _context))
                     : JsExpr.Opaque(Stamp(expression, strategy.Convert(expression, _context)));
-                // A call C# runs on a copy of a value runs on one here, whichever strategy wrote it (#2672).
+                // A method C# runs on a copy of a value runs on one here, whichever strategy writes the call (#2672, #2857).
                 result = ValueCopies.OnACopy(expression, result, _context);
                 // The bound tree has the last word: the implicit conversion C# applied around this
                 // expression, the string it flows into — settled once here, for every site.
                 result = ValueFlow.Settle(expression, result, _context);
                 // A write of a mutable struct or tuple copies the value first, as C# copies it (#560).
-                result = ValueCopies.Settle(expression, result, _context);
+                result = ValueCopies.Settle(expression, result, write, _context);
             }
             finally
             {
                 _context.Converting = outer;
+                _context.Writing = writing;
             }
             _context.Temporaries.Remember(expression, mark);
-            _context.SetCached(expression, result);
+            if (readsHeld) _context.Held.Keep(expression, result);
+            else _context.SetCached(expression, result);
             return result;
         }
 

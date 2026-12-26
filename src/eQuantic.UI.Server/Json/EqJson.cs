@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace eQuantic.UI.Server.Json;
 
@@ -19,7 +20,8 @@ namespace eQuantic.UI.Server.Json;
 /// </list>
 /// A dictionary crosses as its <c>[key, value]</c> pairs, which keep the order a JSON object loses for
 /// integer-like keys (<see cref="DictionaryPairsConverter"/>), and a rectangular array as its lengths and its
-/// elements (<see cref="RectangularArrayConverter"/>).
+/// elements (<see cref="RectangularArrayConverter"/>). What a value of the SDK's works out from its own members is not
+/// written (<see cref="DerivedMembers"/>), and a member left out by its value is (<see cref="ConditionalMembers"/>).
 /// Reads stay lenient (string <i>or</i> number). This keeps Server Action payloads and SSR state precise.
 /// </summary>
 public static class EqJson
@@ -50,6 +52,8 @@ public static class EqJson
         options.Converters.Add(new DictionaryPairsConverter());
         options.Converters.Add(new RectangularArrayConverter());
         options.Converters.Add(new ColorTokenConverter());
+        options.TypeInfoResolver = (options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
+            .WithAddedModifier(DerivedMembers.LeaveOut).WithAddedModifier(ConditionalMembers.Write);
     }
 
     /// <summary>
