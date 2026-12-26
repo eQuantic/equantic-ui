@@ -68,7 +68,9 @@ function over(spec: HydrationSpec | 'declared', base: typeof StatelessComponent 
     }
 
     build(): VisualNodeValue {
-      return text(`${this.title}: ${Array.isArray(this.value) ? JSON.stringify(this.value) : ''};`);
+      // Of a list of records it reads nothing: one of them may throw, and what a build throws is written to the console.
+      const names = Array.isArray(this.value) && this.value.every((item) => typeof item === 'string');
+      return text(`${this.title}: ${names ? JSON.stringify(this.value) : ''};`);
     }
   }
   return Watch;

@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 804,
+  "bought": "a component that loads keeps the very object its page handed it, and takes a list of its own of what the server loaded (#2942, #2943)"
+}

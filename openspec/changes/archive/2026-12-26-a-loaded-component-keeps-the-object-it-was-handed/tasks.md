@@ -8,10 +8,10 @@
 ## 2. Proof
 
 - [x] 2.1 Each of the 48 wrong versions of the fix fails at least one spec
-- [ ] 2.2 `tests/e2e/tests/server-data.spec.ts` over the dashboard's served page: the bench's list, the crate that comes back, and the pick list. Verify: the first and the last fail with the sources from before the fix, and the second with the comparison by text alone
+- [x] 2.2 `tests/e2e/tests/server-data.spec.ts` over the dashboard's served page: the bench's list, the crate that comes back, and the pick list. Verify: the first and the last fail with the sources from before the fix, and the second with the comparison by text alone
 
 ## 3. What it says outside the code
 
 - [x] 3.1 The ledger entry under `docs/ledger/`, citing #2942 and #2943
 - [x] 3.2 The wiki: Server Integration in its five languages, and the entry in Upgrading, on the branch of the same name
-- [ ] 3.3 The served runtime's budget
+- [x] 3.3 The served runtime's budget
