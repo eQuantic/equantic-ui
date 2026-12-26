@@ -12,10 +12,13 @@
   pressed. The third found what a picture or a gap had left to what is around it: a press on a picture under an opaque
   `Listener` became the browser's drag of the picture, a river drawn over a map took the region's press, and a hint about
   an icon and a word closed between the two. Eighteen versions of the rules, each without one part, are refused by a case
-  in a browser, two of them in Firefox alone. A page is 256 bytes larger at most, compressed, and the served runtime 40
-  smaller. On Photon a press on words still goes through ([#2923](https://github.com/eQuantic/equantic-ui/issues/2923)), a
-  box that paints nothing and holds something still takes the press on the web
-  ([#3004](https://github.com/eQuantic/equantic-ui/issues/3004)), and an item that is carried finds its zone through what
-  stands over it until [#2834](https://github.com/eQuantic/equantic-ui/issues/2834)
+  in a browser, two of them in Firefox alone. A page is 256 bytes larger at most, compressed, and the served runtime 50
+  smaller. The page delta of the ring drawn inside its control (#2807) is measured again here, over the commit before
+  it (#2878): it is 820 bytes on every page, where the one recorded was 641 short on `/azulejo`, 615 over on the home
+  page and 127 to 145 over on the others. On Photon a press on words still goes through
+  ([#2923](https://github.com/eQuantic/equantic-ui/issues/2923)), a box that paints nothing and holds something still
+  takes the press on the web ([#3004](https://github.com/eQuantic/equantic-ui/issues/3004)), and an item that is
+  carried finds its zone through what stands over it until
+  [#2834](https://github.com/eQuantic/equantic-ui/issues/2834)
   ([#2865](https://github.com/eQuantic/equantic-ui/issues/2865),
   [#2871](https://github.com/eQuantic/equantic-ui/issues/2871)).
