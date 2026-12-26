@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HtmlNode } from '../core/types';
+import { installFocusManager, resetFocusManager } from '../dom/focus-manager';
 import { Reconciler } from '../dom/reconciler';
 import { resetShortcuts } from '../dom/shortcuts';
 import { CodeDocument } from './components/CodeDocument';
@@ -15,6 +16,7 @@ import { CodePosition } from './components/CodePosition';
 import { CodeRange } from './components/CodeRange';
 import { CodeRenameEdits } from './components/CodeRenameEdits';
 import { CodeRenameTarget } from './components/CodeRenameTarget';
+import { CodeSearch } from './components/CodeSearch';
 import { CodeTextEdit } from './components/CodeTextEdit';
 import { ElementRoots, enterPass, exitPass } from './element-roots';
 import { lowerVisualNode } from './lowering';
@@ -41,6 +43,8 @@ class Page {
   readonly editor: CodeEditor;
   readonly parent = document.createElement('div');
   private readonly reconciler = new Reconciler();
+  // One for the page's life, as a page keeps it: made anew at each draw, the code's input was replaced and lost the keyboard.
+  private readonly roots = new ElementRoots(null);
   private mounted: HtmlNode | null = null;
 
   constructor(text: string, configure: (editor: CodeEditor) => void = () => {}) {
@@ -52,7 +56,7 @@ class Page {
   }
 
   draw(): void {
-    enterPass(new ElementRoots(null), null, true);
+    enterPass(this.roots, null, true);
     let next: HtmlNode;
     try {
       next = lowerVisualNode(this.editor.build(context as never) as never, context as never);
@@ -127,10 +131,13 @@ class Service {
 beforeEach(() => {
   vi.useFakeTimers();
   setPhotonTheme(theme as never);
+  resetFocusManager();
+  installFocusManager();
 });
 
 afterEach(() => {
   document.body.innerHTML = '';
+  resetFocusManager();
   resetShortcuts();
   vi.useRealTimers();
 });
@@ -158,6 +165,8 @@ describe('the rename', () => {
     expect(elsewhere).toEqual(['Other.cs sum']);
     expect(service.asked).toEqual(['prepare 0:2', 'rename 0:2 sum']);
     expect(page.field).toBeNull();
+    await page.settle();
+    expect(document.activeElement).toBe(page.code);
 
     page.editor.editor.undo();
     expect(page.text).toBe('total = total + 1;');
@@ -174,6 +183,8 @@ describe('the rename', () => {
     expect(await page.press(page.field!, 'Escape')).toBe(true);
     expect(page.field).toBeNull();
     expect(page.text).toBe('total = total + 1;');
+    await page.settle();
+    expect(document.activeElement).toBe(page.code);
   });
 
   it('says why a name cannot be renamed, in a live region', async () => {
@@ -203,6 +214,48 @@ describe('the rename', () => {
     page.code.focus();
     await page.settle();
     expect(page.field).not.toBeNull();
+    expect(document.activeElement).toBe(page.field);
+
+    page.code.focus();
+    await page.settle();
+    expect(page.field).toBeNull();
+  });
+
+  it('leaves the keyboard in the find’s field when a step takes the caret off the name', async () => {
+    const page = new Page(
+      'total = total + 1;\nif (total > 0) return;\nif (total > 1) return;',
+      (editor) => (editor.renameProviders = [new Service()]),
+    );
+    const { find } = page.editor.editor;
+    find.search = new CodeSearch('if');
+    find.open();
+    await page.caret(0, 2);
+    await page.press(page.code, 'F2');
+    expect(document.activeElement).toBe(page.field);
+
+    await page.settle();
+    const bar = page.parent.querySelector<HTMLInputElement>('input[aria-label="Find"]')!;
+    bar.focus();
+    await page.settle();
+    expect(page.field).not.toBeNull();
+    find.next();
+    await page.settle();
+    expect(page.field).toBeNull();
+    await page.settle();
+    expect(document.activeElement).toBe(bar);
+  });
+
+  it('closes a field a button opened when the keyboard goes from it to the code', async () => {
+    const page = new Page(
+      'total = total + 1;',
+      (editor) => (editor.renameProviders = [new Service()]),
+    );
+    const button = document.createElement('button');
+    document.body.appendChild(button);
+    button.focus();
+    expect(page.editor.editor.execute('rename')).toBe(true);
+    await page.settle();
+    await page.settle();
     expect(document.activeElement).toBe(page.field);
 
     page.code.focus();

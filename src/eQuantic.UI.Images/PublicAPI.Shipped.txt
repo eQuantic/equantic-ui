@@ -1,4 +1,5 @@
 #nullable enable
+const eQuantic.UI.Images.ImageOptimizationOptions.SectionName = "Eq:Images" -> string!
 eQuantic.UI.Images.BlurPlaceholderGenerator
 eQuantic.UI.Images.BlurPlaceholderGenerator.BlurPlaceholderGenerator(eQuantic.UI.Images.ImageOptimizationOptions! options) -> void
 eQuantic.UI.Images.BlurPlaceholderGenerator.GenerateAsync(System.IO.Stream! source) -> System.Threading.Tasks.Task<string!>!
@@ -12,8 +13,7 @@ eQuantic.UI.Images.ImageCache.SetAsync(string! source, int width, int quality, s
 eQuantic.UI.Images.ImageExtensions
 eQuantic.UI.Images.ImageOptimizationMiddleware
 eQuantic.UI.Images.ImageOptimizationOptions
-eQuantic.UI.Images.ImageOptimizationOptions.AllowedWidths.get -> int[]!
-eQuantic.UI.Images.ImageOptimizationOptions.CacheDirectory.get -> string!
+eQuantic.UI.Images.ImageOptimizationOptions.CacheDirectory.get -> string?
 eQuantic.UI.Images.ImageOptimizationOptions.CacheDirectory.set -> void
 eQuantic.UI.Images.ImageOptimizationOptions.CacheTtlSeconds.get -> int
 eQuantic.UI.Images.ImageOptimizationOptions.CacheTtlSeconds.set -> void
@@ -32,8 +32,6 @@ eQuantic.UI.Images.ImageOptimizationOptions.MaxSourceSize.get -> long
 eQuantic.UI.Images.ImageOptimizationOptions.MaxSourceSize.set -> void
 eQuantic.UI.Images.ImageOptimizationOptions.Qualities.get -> int[]!
 eQuantic.UI.Images.ImageOptimizationOptions.Qualities.set -> void
-eQuantic.UI.Images.ImageOptimizationOptions.QualityFor(int requested) -> int
-eQuantic.UI.Images.ImageOptimizationOptions.Validate() -> void
 eQuantic.UI.Images.ImageOptimizer
 eQuantic.UI.Images.ImageOptimizer.GetDimensionsAsync(System.IO.Stream! source) -> System.Threading.Tasks.Task<(int Width, int Height)>!
 eQuantic.UI.Images.ImageOptimizer.ImageOptimizer(eQuantic.UI.Images.ImageOptimizationOptions! options) -> void
