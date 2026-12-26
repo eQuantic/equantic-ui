@@ -24,6 +24,10 @@ namespace eQuantic.UI.Server.Json;
 /// given. So the lean contract is entered by a declared type (<see cref="For"/>, <see cref="Held"/>) and left at the first
 /// member that is not a value rebuilt on its twin, which is written by <see cref="EqJson.Options"/>, whatever it holds. A shape nobody thought of here is whole, never cut.
 /// </para>
+/// <para>
+/// THE APP'S TYPES ALONE. What is written of a type of the SDK's own is <see cref="EqJson"/>'s to say, alike in every position,
+/// and this is laid over its contract: a <c>Rect</c> in an app's record is no twin eqc listed, so it is written as anywhere.
+/// </para>
 /// </summary>
 internal sealed class TwinWire
 {
