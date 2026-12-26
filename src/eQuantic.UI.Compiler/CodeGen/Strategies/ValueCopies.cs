@@ -36,7 +36,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 internal static class ValueCopies
 {
     /// <summary>
-    /// <c>this</c> of a mutable struct, by whichever name (<see cref="HeldValues.MayBeThis"/>), or a value a parameter by
+    /// <c>this</c> of a mutable struct, by whichever name (<see cref="HeldValues.MayBeThis(Microsoft.CodeAnalysis.IOperation, ConversionContext)"/>), or a value a parameter by
     /// reference names, where it leaves the member for somewhere that keeps it, as a copy: each may be written in place
     /// (<see cref="HeldValues"/>), so what holds it would change with it. Asked before the conversions around it are written (<see cref="ValueFlow"/>), which take the copy: around one of
     /// the app's own, <c>int n = this;</c> copied the number.
@@ -113,7 +113,7 @@ internal static class ValueCopies
     /// <summary>
     /// <paramref name="write"/>, an assignment that gives a variable another value whole, over what its target is reached
     /// through read once: written to the <c>this</c> of the member around it where the variable holds that very object
-    /// (<see cref="HeldValues.MayBeThis"/>), and answering a copy where the answer <paramref name="isKept"/>.
+    /// (<see cref="HeldValues.MayBeThis(Microsoft.CodeAnalysis.IOperation, ConversionContext)"/>), and answering a copy where the answer <paramref name="isKept"/>.
     /// </summary>
     private static JsExpr WrittenWhole(IOperation operation, JsExpr write, bool isKept, ConversionContext context)
     {
@@ -235,7 +235,7 @@ internal static class ValueCopies
 
     /// <summary>What holds a value one of whose members is written: the value's type, the place that is given a copy
     /// of it, what writes that place where JavaScript assigns no such one, and whether the place may be the one the member
-    /// around it runs on, which goes on naming the object it holds (<see cref="HeldValues.MayBeThis"/>): it is asked when it
+    /// around it runs on, which goes on naming the object it holds (<see cref="HeldValues.MayBeThis(Microsoft.CodeAnalysis.IOperation, ConversionContext)"/>): it is asked when it
     /// runs, and left as it is where it is.</summary>
     internal readonly record struct Holder(ITypeSymbol Type, JsExpr Place, Place? Writer = null, bool MayBeThis = false)
     {
