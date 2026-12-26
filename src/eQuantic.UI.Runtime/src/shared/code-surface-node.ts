@@ -16,10 +16,6 @@ import './lowering/code-surface';
  */
 export class CodeSurface extends OfferingSurface {
   readonly nodeKind = 'codeSurface';
-  child: VisualChild;
-  model: unknown;
-  onChanged: (() => void) | null = null;
-  label: string | null = null;
   /** Why the text is invalid, or how to fill it (C# `CodeSurface.Description`). */
   description: string | null = null;
   /** What the surface holds fails validation (C# `CodeSurface.Invalid`). */
@@ -29,9 +25,7 @@ export class CodeSurface extends OfferingSurface {
   scrollPadding: EdgeInsets = new EdgeInsets();
 
   constructor(child: VisualChild, model: unknown, config?: EqConfig) {
-    super();
-    this.child = child;
-    this.model = model;
+    super(child, model);
     if (config) Object.assign(this, config);
   }
 }

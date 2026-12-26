@@ -70,8 +70,7 @@ public sealed record CalendarTheme
     /// <summary>The panel's padding (12).</summary>
     public float? PanelPadding { get; init; }
 
-    /// <summary>The size of the glyph that opens the panel (20), a size on the §07 whitelist (16, 20, 24
-    /// or 32): an icon of any other size throws when it is built.</summary>
+    /// <summary>The size of the glyph that opens the panel (20), in dp.</summary>
     public float? OpenerIconSize { get; init; }
 
     /// <summary>That glyph's colour (<see cref="IAppTheme.TextSecondary"/>).</summary>

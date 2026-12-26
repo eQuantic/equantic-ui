@@ -8,8 +8,9 @@ import { adoptMember, declaresMember } from './adopt-member';
  * received `$name` and bound nothing to the property. A store is written under its property's name,
  * read through the property, as the serializer reads a property through its getter. The `$` is
  * decisive, since no C# member's name can begin with one, and a `$name` with no member of that name
- * along the chain is copied as it is. Each key is defined, as every wire object the runtime builds
- * is, so a member called `__proto__` stays a member.
+ * along the chain is copied as it is. An override's store names its type too (`$name$Type`), beside the
+ * one of the property it overrides, and both stand for the one property. Each key is defined, as every
+ * wire object the runtime builds is, so a member called `__proto__` stays a member.
  *
  * A key with a `$` AFTER its name is a field that moved a case apart from a member of its class
  * (`value$` beside `value`, #396), with a `$` more for each slot an ancestor already held
@@ -45,13 +46,18 @@ export function twinJson(value: object, members?: readonly (string | readonly [s
     adoptMember(json, name, source[name]);
   };
   for (const key of Object.keys(value)) {
+    // A store first: an override's ends with a `$` where its type's twin does (`$name$Math$`, #890).
+    if (key.startsWith('$')) {
+      const property = key.split('$')[1];
+      write(property !== '' && declaresMember(value, property) ? property : key);
+      continue;
+    }
     if (key.endsWith('$')) {
       const member = key.replace(/\$+$/, '');
       if (declaresMember(value, member)) write(member);
       continue;
     }
-    const property = key.startsWith('$') ? key.slice(1) : '';
-    write(property !== '' && declaresMember(value, property) ? property : key);
+    write(key);
   }
   return json;
 }

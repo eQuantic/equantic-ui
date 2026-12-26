@@ -57,4 +57,20 @@ public sealed class ParityComparisonTests
 
         Assert.Single(new ParityComparison(steps, lines).Differences());
     }
+
+    /// <summary>A framework whose step could not be read has nothing after it: what it lacks is that failure and no difference.</summary>
+    [Fact]
+    public void AFrameworkThatStopped_IsComparedByTheStepsItHas()
+    {
+        var steps = new Dictionary<string, IReadOnlyList<ParityStepResult>>
+        {
+            ["a"] = [Step("form: loaded", "x"), Step("form: submit", "y"), Step("navigation: loaded", "z")],
+            ["b"] = [Step("form: loaded", "x"), Step("navigation: loaded", "other")],
+        };
+        var lines = new Dictionary<string, IReadOnlyList<IReadOnlyList<string>>> { ["a"] = [["x"], ["y"], ["z"]], ["b"] = [["x"], ["other"]] };
+
+        var difference = Assert.Single(new ParityComparison(steps, lines, new HashSet<string> { "b" }).Differences());
+
+        Assert.Equal("b differs from a at 'navigation: loaded': line 1: a has 'z', b has 'other'", difference);
+    }
 }

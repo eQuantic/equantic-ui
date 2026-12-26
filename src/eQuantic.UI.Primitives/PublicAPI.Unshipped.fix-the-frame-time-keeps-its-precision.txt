@@ -1,0 +1,7 @@
+#nullable enable
+eQuantic.UI.Primitives.FrameTick.Deconstruct(out double TimeMs, out float DeltaMs) -> void
+eQuantic.UI.Primitives.FrameTick.FrameTick(double TimeMs, float DeltaMs) -> void
+eQuantic.UI.Primitives.FrameTick.TimeMs.get -> double
+*REMOVED*eQuantic.UI.Primitives.FrameTick.Deconstruct(out float TimeMs, out float DeltaMs) -> void
+*REMOVED*eQuantic.UI.Primitives.FrameTick.FrameTick(float TimeMs, float DeltaMs) -> void
+*REMOVED*eQuantic.UI.Primitives.FrameTick.TimeMs.get -> float

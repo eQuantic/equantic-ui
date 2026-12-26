@@ -23,6 +23,13 @@ namespace eQuantic.UI.Primitives;
 /// AsyncLocal, like every other per-render ambient here, because SSR renders concurrent requests on
 /// shared instances.
 /// </para>
+/// <para>
+/// What arms it is the host's, and a test's: <see cref="Current"/>, <see cref="With{T}"/> and
+/// <see cref="Require{T}"/> are <c>[ServerOnly]</c>, and a page that names one does not build. <see cref="Resolve{T}"/>
+/// crosses, to the browser's own registry, though a component asks its context or itself,
+/// <c>GetService&lt;T&gt;()</c>, which every target answers. The factories the SDK generates for an app's components
+/// call it, and their twin resolves a dependency in the component's own constructor.
+/// </para>
 /// </summary>
 public static class CapabilityScope
 {
@@ -35,25 +42,14 @@ public static class CapabilityScope
     /// </summary>
     public static Func<Type, object?>? Current
     {
-        get => Scoped.Value;
-        set => Scoped.Value = value;
+        [ServerOnly] get => Scoped.Value;
+        [ServerOnly] set => Scoped.Value = value;
     }
 
     /// <summary>The capability, or null when this target does not have it — or when nothing armed a
     /// resolver, which is the case in a plain unit test.</summary>
     public static T? Resolve<T>() where T : class => Current?.Invoke(typeof(T)) as T;
 
-    /// <summary>
-    /// The capability a component said it cannot work without — <c>IClock</c> rather than
-    /// <c>IClock?</c> in its constructor. Absent here is a mistake, and this is where saying so is
-    /// still cheap: the alternative is a null travelling into the component and failing later,
-    /// inside code that never mentions capabilities at all.
-    /// <para>
-    /// The message names the capability, the component asking, and both ways out — because the
-    /// person reading it is usually on the target that does not have it, wondering why the same
-    /// screen works elsewhere.
-    /// </para>
-    /// </summary>
     /// <summary>
     /// Arms ONE capability for as long as the returned handle lives, over whatever is already in
     /// force — a test hands a fake clock, a preview hands a stub clipboard, and everything else
@@ -69,6 +65,7 @@ public static class CapabilityScope
     /// using var _ = CapabilityScope.With&lt;IClock&gt;(fake);
     /// </code></example>
     /// </summary>
+    [ServerOnly]
     public static IDisposable With<T>(T capability) where T : class
     {
         var outer = Current;
@@ -90,6 +87,18 @@ public static class CapabilityScope
         }
     }
 
+    /// <summary>
+    /// The capability a component said it cannot work without — <c>IClock</c> rather than
+    /// <c>IClock?</c> in its constructor. Absent here is a mistake, and this is where saying so is
+    /// still cheap: the alternative is a null travelling into the component and failing later,
+    /// inside code that never mentions capabilities at all.
+    /// <para>
+    /// The message names the capability, the component asking, and both ways out — because the
+    /// person reading it is usually on the target that does not have it, wondering why the same
+    /// screen works elsewhere.
+    /// </para>
+    /// </summary>
+    [ServerOnly]
     public static T Require<T>(string component) where T : class =>
         Resolve<T>() ?? throw new InvalidOperationException(
             $"{component} needs {typeof(T).Name}, and this target has none. Register it in Program.cs "

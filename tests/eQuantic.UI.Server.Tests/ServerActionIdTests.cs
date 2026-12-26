@@ -56,7 +56,6 @@ public class ServerActionIdTests
         ActionId = "Shop/Save",
         ComponentType = typeof(Overloaded),
         Method = typeof(Overloaded).GetMethod(name, BindingFlags.Public | BindingFlags.Instance, parameters)!,
-        ParameterTypes = parameters,
     };
 
     public static class Billing

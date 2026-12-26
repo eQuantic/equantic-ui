@@ -27,6 +27,9 @@ public class MaterialPackageConformanceTests
         { "a red seed's roles", "return MaterialProbe.Roles(MaterialTheme.FromSeed(Color.FromRgb(0xB3, 0x26, 0x1E)));" },
         { "a seeded theme's vocabulary colours", "return MaterialProbe.Colours(MaterialTheme.FromSeed(Color.FromRgb(0x00, 0x50, 0xA0)));" },
         { "its shape, type and slot", "return MaterialProbe.Scales(MaterialTheme.FromSeed(Color.FromRgb(0x00, 0x50, 0xA0)));" },
+        // The buttons' recipes (#2568): every kind, at rest and disabled, resolved by the browser's twin of a part look from the
+        // package's own transpiled recipes, against what .NET resolves.
+        { "its buttons, kind by kind and state by state", "return MaterialProbe.Buttons(MaterialTheme.FromSeed(Color.FromRgb(0x00, 0x50, 0xA0)));" },
     };
 
     [SkippableTheory]
@@ -101,8 +104,13 @@ public class MaterialPackageConformanceTests
             .Concat(Enum.GetNames<TypeRole>().Select(role =>
                 $"\"Type.{role} \" + theme.Type(TypeRole.{role}).Size + \" \" + theme.Type(TypeRole.{role}).LineHeight + \" \" + theme.Type(TypeRole.{role}).Weight"))
             .Append("\"DisabledOpacity \" + theme.DisabledOpacity")
-            .Append("\"Button.LinkPaddingX \" + theme.Button?.LinkPaddingX")
+            .Append("\"Button.MinWidth \" + theme.Button?.MinWidth")
             .Append("\"Button.Gap.Medium \" + theme.Button?.Controls?.Gap?.Medium"));
+        // Each variant's look, laid over a box, at rest and disabled; and the elevated button handed to three of them.
+        var buttonReads = Lines(Enum.GetNames<Variant>().SelectMany(variant => new[] { "false", "true" }.Select(disabled =>
+                $"Look(\"{variant} {disabled}\", theme.Button!.Container!.Of(Variant.{variant}), theme, Variant.{variant}, {disabled})"))
+            .Concat(new[] { "Primary", "Outline", "Link" }.SelectMany(variant => new[] { "false", "true" }.Select(disabled =>
+                $"Look(\"Elevated {variant} {disabled}\", MaterialButtons.Elevated.Container!.Of(Variant.{variant}), theme, Variant.{variant}, {disabled})"))));
         return $$"""
             public static class MaterialProbe
             {
@@ -122,6 +130,24 @@ public class MaterialPackageConformanceTests
                 {
                     var lines = new List<string>();
             {{colourReads}}
+                    return string.Join("\n", lines);
+                }
+
+                private static string N(ColorToken? t) => t is { } x ? T(x) : "none";
+
+                private static string Diff(StyleDiff? d) => d is null ? "-" : N(d.Background) + "/" + (d.Elevation is { } e ? e.ToString() : "-");
+
+                private static string Look(string name, PartStyle look, IAppTheme theme, Variant variant, bool disabled)
+                {
+                    var box = look.ApplyTo(new BoxStyle(), theme, variant, disabled);
+                    return name + " " + N(box.Background) + " | " + N(box.Foreground) + " | " + (box.BorderWidth > 0 ? T(box.BorderColor) : "-")
+                        + " | " + box.BorderWidth + " | " + box.Elevation + " | " + box.Padding.Start + " | " + Diff(box.Hover) + " | " + Diff(box.Focus) + " | " + Diff(box.Pressed);
+                }
+
+                public static string Buttons(MaterialTheme theme)
+                {
+                    var lines = new List<string>();
+            {{buttonReads}}
                     return string.Join("\n", lines);
                 }
 

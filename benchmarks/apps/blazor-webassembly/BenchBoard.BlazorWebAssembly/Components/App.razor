@@ -7,7 +7,7 @@
     <base href="/" />
     <ResourcePreloader />
     <link rel="stylesheet" href="@Assets["app.css"]" />
-    <link rel="stylesheet" href="@Assets["BenchBoard.BlazorWebAssembly.styles.css"]" />
+    @* The template links the bundle of scoped styles too. No component here has a .razor.css, so .NET builds none. *@
     <ImportMap />
     <HeadOutlet @rendermode="InteractiveWebAssembly" />
 </head>

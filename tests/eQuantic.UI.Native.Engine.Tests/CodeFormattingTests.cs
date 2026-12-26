@@ -304,12 +304,12 @@ public class CodeFormattingTests : IDisposable
         editor.Folding.IsHidden(4).Should().BeFalse("an undo is an edit like any other");
     }
 
-    /// <summary>⌥ makes the key type another letter on a Mac, which is what a host reports (#2629).</summary>
+    /// <summary>⌥ makes the key type another letter on a Mac, and a host reports the key beside it (#2629).</summary>
     [Fact]
     public void OnAMac_TheKeyTypedWithOption_FormatsToo()
     {
         var editor = Editor(Text, Whole(Formatted));
-        editor.HandleKey("Ï", KeyModifiers.Shift | KeyModifiers.Alt, KeyboardConvention.Apple, null).Should().BeTrue();
+        editor.HandleKey("Ï", KeyModifiers.Shift | KeyModifiers.Alt, KeyboardConvention.Apple, null, "f").Should().BeTrue();
         editor.Document.Text.Should().Be(Formatted);
     }
 

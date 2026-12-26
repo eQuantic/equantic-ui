@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Code;
 
 /// <summary>
@@ -5,6 +7,7 @@ namespace eQuantic.UI.Code;
 /// of the parameter an argument is given to, the type a name was inferred to have. It is asked about the lines in view and
 /// the ones around them, as the document opens, as the view leaves them and after an edit.
 /// </summary>
+[NotAService]
 public interface ICodeInlayHintProvider
 {
     /// <summary>

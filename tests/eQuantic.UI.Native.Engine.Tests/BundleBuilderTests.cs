@@ -11,6 +11,41 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class BundleBuilderTests
 {
     /// <summary>
+    /// The methods .NET's analyzer names in a phone app (<c>CA1416</c>) are the ones whose key a phone's
+    /// manifest leaves out, asked of both: the mark on the method, and the key each method writes (#878). The
+    /// ones stated by name have no method to mark, and are <c>EQ3009</c>'s (<c>AFactAPhoneLeavesOutTests</c>).
+    /// </summary>
+    [Fact]
+    public void TheMethodsOnlyAMacReads_AreMarkedForAPhone_AndNoOtherIs()
+    {
+        var stated = new Dictionary<string, Action<PhotonBundleBuilder>>
+        {
+            ["Copyright"] = bundle => bundle.Copyright("Acme"),
+            ["Category"] = bundle => bundle.Category(AppCategory.Utilities),
+            ["MinimumSystemVersion"] = bundle => bundle.MinimumSystemVersion("13.0"),
+            ["Agent"] = bundle => bundle.Agent(),
+            ["Key"] = bundle => bundle.Key("CFBundleName", "Acme"),
+            ["Flag"] = bundle => bundle.Flag("ITSAppUsesNonExemptEncryption", false),
+            ["UrlScheme"] = bundle => bundle.UrlScheme("acme"),
+        };
+        var methods = typeof(PhotonBundleBuilder).GetMethods()
+            .Where(method => method.ReturnType == typeof(PhotonBundleBuilder)).ToArray();
+        methods.Select(method => method.Name).Should().BeEquivalentTo(stated.Keys, "each method is asked here");
+
+        foreach (var method in methods)
+        {
+            var bundle = new PhotonBundleBuilder();
+            stated[method.Name](bundle);
+            var onlyAMac = bundle.Declared.Keys.Any(PhoneFactRule.OnlyAMacReads);
+
+            method.GetCustomAttributes(typeof(System.Runtime.Versioning.UnsupportedOSPlatformAttribute), false)
+                .Cast<System.Runtime.Versioning.UnsupportedOSPlatformAttribute>()
+                .Select(mark => mark.PlatformName)
+                .Should().BeEquivalentTo(onlyAMac ? ["ios", "android"] : Array.Empty<string>(), method.Name);
+        }
+    }
+
+    /// <summary>
     /// Schemes compare without regard to case everywhere they are matched (RFC 3986), so two casings
     /// of one scheme are ONE manifest entry — and the one spelling is the lower-case canonical form,
     /// which is also the spelling <c>OpenUrlPolicy</c> stores its own in.

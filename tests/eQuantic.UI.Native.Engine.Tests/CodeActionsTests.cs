@@ -38,7 +38,7 @@ public class CodeActionsTests : IDisposable
             return answer(request);
         }
 
-        public Task<CodeAction> ResolveAsync(CodeAction action, CancellationToken cancellation) => Resolves(action);
+        public Task<CodeAction> ResolveActionAsync(CodeAction action, CancellationToken cancellation) => Resolves(action);
     }
 
     private static CodeRange On(int line, int from, int to) => new(new CodePosition(line, from), new CodePosition(line, to));
@@ -93,6 +93,8 @@ public class CodeActionsTests : IDisposable
     [Fact]
     public async Task ThreeCharactersTypedAtOnce_AreOneQuestion_AboutTheTextWithTheThree()
     {
+        var ui = new HeldUiThread();
+        UiDispatcher.Current = ui;
         var provider = new Provider(Spelling);
         var editor = Editor();
         editor.Actions.Delay = TimeSpan.FromMilliseconds(40);
@@ -101,7 +103,8 @@ public class CodeActionsTests : IDisposable
         editor.Insert("b");
         editor.Insert("c");
         provider.Asked.Should().BeEmpty();
-        for (var i = 0; i < 200 && provider.Asked.Count == 0; i++) await Task.Delay(10);
+        await ui.RunUntil(() => provider.Asked.Count > 0);
+        await ui.RunFor(editor.Actions.Delay);
         provider.Asked.Should().ContainSingle().Which.Document.Line(0).Should().StartWith("abc");
     }
 

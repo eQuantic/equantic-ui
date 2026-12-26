@@ -308,10 +308,10 @@ public class FormulaValuesTests
         var evaluator = new FormulaEvaluator(sheet.Document, catalog);
         var at = new CellRef(0, 0);
 
-        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(200)"), at).Should().Be(Number(10));
-        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(\"x\")"), at).Should().Be(Error(SheetError.Value));
-        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(#N/A)"), at).Should().Be(Error(SheetError.NotAvailable));
-        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(1/0)"), at).Should().Be(Error(SheetError.DivideByZero));
+        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(200)"), at, FormulaTestSupport.Step()).Should().Be(Number(10));
+        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(\"x\")"), at, FormulaTestSupport.Step()).Should().Be(Error(SheetError.Value));
+        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(#N/A)"), at, FormulaTestSupport.Step()).Should().Be(Error(SheetError.NotAvailable));
+        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(1/0)"), at, FormulaTestSupport.Step()).Should().Be(Error(SheetError.DivideByZero));
     }
 
     [Fact]
@@ -322,9 +322,21 @@ public class FormulaValuesTests
         var formula = FormulaTestSupport.Parse("=IFERROR(SQRT(-1)+1/0,0)");
         var evaluator = new FormulaEvaluator(sheet.Document, sheet.Catalog);
         var errors = 0;
-        AppDomain.CurrentDomain.FirstChanceException += (_, _) => errors++;
-
-        for (var i = 0; i < 20_000; i++) evaluator.Evaluate(formula, new CellRef(i % 100, 0));
+        // It is raised on the thread that throws, and other tests throw on theirs.
+        var here = Environment.CurrentManagedThreadId;
+        void Count(object? sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs thrown)
+        {
+            if (Environment.CurrentManagedThreadId == here) errors++;
+        }
+        AppDomain.CurrentDomain.FirstChanceException += Count;
+        try
+        {
+            for (var i = 0; i < 20_000; i++) evaluator.Evaluate(formula, new CellRef(i % 100, 0), FormulaTestSupport.Step());
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.FirstChanceException -= Count;
+        }
 
         errors.Should().Be(0, "no error is thrown on the way");
     }

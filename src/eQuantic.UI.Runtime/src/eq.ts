@@ -15,9 +15,10 @@ import {
   removeDelegate,
   removeFromEvent,
 } from './utils/delegates';
+import { arrayIndex, arraySet } from './utils/array-element';
 import { listAdd, listClear, listForEach, listSet, listWalk, sequenceWalk } from './utils/list-version';
 import * as query from './utils/query';
-import { hydrate } from './utils/hydrate';
+import { hydrate, nestedSpec } from './utils/hydrate';
 import { twinJson } from './utils/twin-json';
 import { long } from './utils/long';
 import {
@@ -35,6 +36,8 @@ import {
   bitDecrementSingle,
   ieeeRemainder,
   logBase,
+  pow,
+  scaleB,
   hypotSingle,
   fmaSingle,
   ilogb,
@@ -187,6 +190,7 @@ import {
   zip,
 } from './utils/collections';
 import { dictionary, pair } from './utils/dictionary';
+import { rectangular, rectangularOf } from './utils/rectangular-array';
 import { hashSet, hashSetOf } from './utils/hash-set';
 import {
   equalsOwn,
@@ -200,12 +204,14 @@ import {
 } from './utils/key-equality';
 import {
   addRange,
+  arrayClear,
   arrayFind,
   arrayFindIndex,
   arrayFindLast,
   arrayFindLastIndex,
   arrayIndexOf,
   arrayLastIndexOf,
+  arrayResize,
   arrayReverse,
   arraySort,
   arraySortBy,
@@ -269,6 +275,7 @@ import {
   zero as enumZero,
 } from './utils/enums';
 import { closing, closingLike, sameClosure, statics } from './utils/closures';
+import { back, hand, take } from './utils/handed-starts';
 import {
   throwIfEqual,
   throwIfGreaterThan,
@@ -276,6 +283,7 @@ import {
   throwIfLessThan,
   throwIfLessThanOrEqual,
   throwIfNegative,
+  throwIfNegativeCount,
   throwIfNegativeOrZero,
   throwIfNotEqual,
   throwIfNull,
@@ -286,6 +294,8 @@ import {
 import { implementsInterface, named as namedType, of as typeOfValue, same as sameType } from './utils/runtime-types';
 import {
   box,
+  compareTo as enumCompareTo,
+  hasFlag as enumHasFlag,
   isBoxOf,
   isDefined as enumIsDefined,
   name as enumName,
@@ -299,6 +309,7 @@ import { lockGate, newObject } from './utils/net-object';
 import { provideService, resolveService } from './utils/services';
 import { StyleBuilder } from './utils/style-builder';
 import { ClassBuilder, joinClasses, whenClass } from './utils/class-builder';
+import type { Settled } from './utils/initializer';
 
 /**
  * `$eq` — the single runtime namespace the transpiler emits for .NET-compat helpers, organised by
@@ -316,8 +327,12 @@ import { ClassBuilder, joinClasses, whenClass } from './utils/class-builder';
  * plain object spread would drop the prototype, taking every method on it. This copies the
  * prototype, then the fields, then the patch.
  */
-export const withPatch = <T extends object>(value: T, patch: Partial<T>): T =>
-  Object.assign(closingLike(Object.create(Object.getPrototypeOf(value)) as T, value), value, patch);
+export const withPatch = <T extends object>(value: T, patch: Partial<T>): T => {
+  const copy = Object.assign(closingLike(Object.create(Object.getPrototypeOf(value)) as T, value), value, patch);
+  // The members the patch sets pass the type's init accessors, as an object initializer's do.
+  (copy as Partial<Settled>).$settle?.(patch);
+  return copy;
+};
 
 /**
  * C# `value[range]` where an endpoint may count from the END and may be ZERO. The direct shapes
@@ -366,7 +381,7 @@ export const or = (left: boolean, right: boolean): boolean => left || right;
 export const and = (left: boolean, right: boolean): boolean => left && right;
 
 export const $eq = {
-  /** A boxing conversion of an enum member or a float into `object`, which carries its type (#552, #768, #954). */
+  /** A boxing conversion of an enum member or a float into `object`, `Enum` or an interface, which carries its type (#552, #768, #954, #2499). */
   box,
   /** An unboxing to a primitive value type, which refuses a box of another type and a value that cannot be one. */
   unbox,
@@ -413,6 +428,8 @@ export const $eq = {
   /** A generic record's closed type, by value, and the comparison of two — see `closing`. */
   closing,
   closingLike,
+  /** A derived type's first values, written before its base's constructor reads them (#2772) — see `hand`. */
+  starts: { hand, back, take },
   /** A static generic class's statics for one closed type — see `statics`. */
   statics,
   sameClosure,
@@ -427,6 +444,7 @@ export const $eq = {
   origin,
   /** The typed boundary: a server value coerced ONCE to its runtime type — see utils/hydrate. */
   hydrate,
+  nestedSpec,
   /** Numeric compat: exact decimal and 64-bit integer, every numeric type read from text as .NET
    * reads it, and an integer read or written in a base. */
   num: {
@@ -484,8 +502,8 @@ export const $eq = {
     toBase,
   },
   /** Math with .NET semantics: banker's rounding, the *Pi family (exact at special angles),
-   * fused multiply-add, the neighbours of a double or a single, the IEEE remainder, sign-aware
-   * roots, and the min/max tie rules. */
+   * fused multiply-add, the neighbours of a double or a single, the IEEE remainder, a whole power
+   * and a scale by a power of two rounded once, sign-aware roots, and the min/max tie rules. */
   math: {
     round,
     roundSingle,
@@ -501,6 +519,8 @@ export const $eq = {
     bitDecrementSingle,
     ieeeRemainder,
     logBase,
+    pow,
+    scaleB,
     hypotSingle,
     fmaSingle,
     ilogb,
@@ -592,7 +612,7 @@ export const $eq = {
   time: { dateTime, timeSpan, dateOnly, timeOnly, dateTimeOffset },
   /** An enum as .NET reads it, from the shape the compiler writes: its text, Parse and TryParse,
    * its default, GetNames, GetValues and IsDefined. */
-  enums: { text: enumText, parse: enumParse, tryParse: enumTryParse, zero: enumZero, name: enumName, names: enumNames, values: enumValues, unbox: enumUnbox, isDefined: enumIsDefined },
+  enums: { text: enumText, parse: enumParse, tryParse: enumTryParse, zero: enumZero, name: enumName, names: enumNames, values: enumValues, unbox: enumUnbox, isDefined: enumIsDefined, hasFlag: enumHasFlag, compareTo: enumCompareTo },
   /**
    * Collections — Queue (FIFO), Stack (LIFO), Dictionary (by slot, as .NET's), LinkedList, and the
    * sorted family (SortedSet / SortedDictionary / SortedList).
@@ -607,6 +627,9 @@ export const $eq = {
     dictionary,
     linkedList,
     linkedListNode,
+    /** `new T[a, b]`, and the form with its values: .NET's rectangular array (#2651). */
+    rectangular,
+    rectangularOf,
     sortedSet,
     sortedDictionary,
     sortedList,
@@ -659,6 +682,9 @@ export const $eq = {
     listAdd,
     listClear,
     listSet,
+    /** An element of a `T[]` written, and the place of one a write names first: outside the array both refuse (#2886). */
+    arraySet,
+    arrayIndex,
     listForEach,
     listInsert,
     listRemoveAt,
@@ -677,6 +703,9 @@ export const $eq = {
     /** `List<T>.Reverse` and `Array.Reverse`, in place, a range of them too (#1076). */
     listReverse,
     arrayReverse,
+    /** `Array.Clear`, a range of it too, and `Array.Resize`, with the element type's default (#2666, #2693). */
+    arrayClear,
+    arrayResize,
     binarySearch,
     /** `new List<T>(collection)`'s copy, and its refusal of a null collection (#726). */
     listCopy,
@@ -784,6 +813,7 @@ export const $eq = {
     throwIfNullOrWhiteSpace,
     throwIfZero,
     throwIfNegative,
+    throwIfNegativeCount,
     throwIfNegativeOrZero,
     throwIfEqual,
     throwIfNotEqual,

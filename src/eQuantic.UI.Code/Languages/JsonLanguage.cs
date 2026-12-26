@@ -23,7 +23,7 @@ public sealed class JsonLanguage : ICodeLanguage
         while (i < line.Length)
         {
             var c = line[i];
-            if (char.IsWhiteSpace(c)) { i++; continue; }
+            if (IsJsonWhiteSpace(c)) { i++; continue; }
 
             if (c == '"')
             {
@@ -67,10 +67,14 @@ public sealed class JsonLanguage : ICodeLanguage
         return 0;
     }
 
+    /// <summary>The white space JSON has (RFC 8259, section 2). <c>char.IsWhiteSpace</c> is C#'s set, and takes in
+    /// the no-break space, which no JSON parser skips.</summary>
+    private static bool IsJsonWhiteSpace(char c) => c is ' ' or '\t' or '\n' or '\r';
+
     private static char NextNonSpace(string line, int from)
     {
         for (var i = from; i < line.Length; i++)
-            if (!char.IsWhiteSpace(line[i])) return line[i];
+            if (!IsJsonWhiteSpace(line[i])) return line[i];
         return '\0';
     }
 }

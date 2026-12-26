@@ -93,7 +93,7 @@ export class PythonLanguage {
         }
         while (i < line.length) {
             let c = line[i];
-            if ($eq.text.isWhiteSpace(c)) {
+            if (PythonLanguage.isPythonWhiteSpace(c)) {
                 i = i + 1 | 0;
                 continue;
             }
@@ -165,8 +165,12 @@ export class PythonLanguage {
         return -1;
     }
 
+    static isPythonWhiteSpace(c: string) {
+        return ((((c === ' ' || c === '\t') || c === '\u000C') || c === '\n') || c === '\r');
+    }
+
     static nextNonSpace(line: string, from: number) {
-        for (let i = from; i < line.length; i = i + 1 | 0) if (!$eq.text.isWhiteSpace(line[i])) return line[i];
+        for (let i = from; i < line.length; i = i + 1 | 0) if (!PythonLanguage.isPythonWhiteSpace(line[i])) return line[i];
         return '\u0000';
     }
 

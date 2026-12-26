@@ -6,8 +6,8 @@ namespace eQuantic.UI.Web;
 internal sealed partial class WebLoweringVisitor
 {
     /// <summary>
-    /// A SUBTREE HEARD AS ONE STOP (TS twin: lowerMergeSemantics): a host, and the child lowered inside
-    /// it, then read by <see cref="MergedReading"/>, which names the one stop by the parts it hides. Photon's
+    /// A SUBTREE HEARD AS ONE STOP (TS twin: lowerMergeSemantics): the child lowered and read by
+    /// <see cref="MergedReading"/>, which names the one stop by the parts it hides, and a host around it. Photon's
     /// semantics walk says the same stop. The host takes the child's fill and cap, as the
     /// <see cref="LowerGroup"/> host does: it is the group a reader outlines when nothing in it is a control.
     /// <para>
@@ -18,6 +18,12 @@ internal sealed partial class WebLoweringVisitor
     /// <c>role="heading"</c> and <c>aria-level</c> when it is not, since a row cannot sit inside a heading
     /// element. The two are one heading with one name.
     /// </para>
+    /// <para>
+    /// A host nothing names is no stop, so it takes neither the heading's tag nor a role: an empty title, or one
+    /// made only of controls, is a plain host around what it draws, as Photon announces no heading for it (#2060).
+    /// An empty <c>h1</c> is a heading a reader lands on and hears nothing from, and a heading with no
+    /// <c>aria-labelledby</c> takes the text of the controls inside it for its name.
+    /// </para>
     /// </summary>
     private HtmlElement LowerMergeSemantics(MergeSemantics merge)
     {
@@ -26,21 +32,19 @@ internal sealed partial class WebLoweringVisitor
         var attributes = new Dictionary<string, string>();
         var tag = "div";
         var heading = merge.HeadingLevel is not null && child is not null;
-        if (heading)
+        if (child is not null && MergedReading.Merge(child, $"eq-merge-{scope}", heading) is { } named)
         {
-            if (PhrasingContent.Holds(child!)) tag = $"h{merge.HeadingLevel}";
+            if (merge.HeadingLevel is not { } level) attributes["role"] = "group";
+            else if (PhrasingContent.Holds(child)) tag = $"h{level}";
             else
             {
                 attributes["role"] = "heading";
-                attributes["aria-level"] = merge.HeadingLevel!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                attributes["aria-level"] = level.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
+            attributes["aria-labelledby"] = named;
         }
         var host = SemanticsHost(merge.Child, attributes, null, takesPointer: false, tag, heading);
-        if (child is not null)
-        {
-            host.Children.Add(child);
-            MergedReading.Merge(host, child, $"eq-merge-{scope}", heading);
-        }
+        if (child is not null) host.Children.Add(child);
         return host;
     }
 

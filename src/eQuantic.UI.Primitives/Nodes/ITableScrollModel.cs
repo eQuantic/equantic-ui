@@ -13,6 +13,7 @@ namespace eQuantic.UI.Primitives;
 /// across rebuilds, and the node carries it.
 /// </para>
 /// </summary>
+[NotAService]
 public interface ITableScrollModel
 {
     /// <summary>How far the grid has scrolled under the window, across and down.</summary>

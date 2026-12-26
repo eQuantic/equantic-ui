@@ -19,11 +19,8 @@ public sealed class SettingsPage : StatefulComponent
             Text("Settings", TypeRole.Heading, theme.TextPrimary, maxLines: 1),
             new TextInput(_name, value => SetState(() => _name = value), "Display name"),
             Card(Column(gap: 0, children: [
-                new ListItem("Notifications")
-                {
-                    Trailing = Switch(_notifications,
-                        () => SetState(() => _notifications = !_notifications)),
-                },
+                ListItem("Notifications",
+                    trailing: Switch(_notifications, () => SetState(() => _notifications = !_notifications))),
             ])),
             Text(_name.Length == 0 ? "Type a name above." : $"Hello, {_name}.",
                 TypeRole.Caption, theme.TextMuted, maxLines: 1),

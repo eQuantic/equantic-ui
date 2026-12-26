@@ -1,0 +1,23 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Engine.IRhiCommandList.Draw(in eQuantic.UI.Native.Engine.DrawUniforms uniforms) -> void
+[EQX0001]eQuantic.UI.Native.Engine.IRhiCommandList.Draw(in eQuantic.UI.Native.Engine.DrawUniforms uniforms, in eQuantic.UI.Native.Engine.RhiScissor scissor) -> void
+[EQX0001]eQuantic.UI.Native.Engine.RhiScissor
+[EQX0001]eQuantic.UI.Native.Engine.RhiScissor.Deconstruct(out int X, out int Y, out int Width, out int Height) -> void
+[EQX0001]eQuantic.UI.Native.Engine.RhiScissor.Equals(eQuantic.UI.Native.Engine.RhiScissor other) -> bool
+[EQX0001]eQuantic.UI.Native.Engine.RhiScissor.Height.get -> int
+[EQX0001]eQuantic.UI.Native.Engine.RhiScissor.Height.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.RhiScissor.IsEmpty.get -> bool
+[EQX0001]eQuantic.UI.Native.Engine.RhiScissor.RhiScissor() -> void
+[EQX0001]eQuantic.UI.Native.Engine.RhiScissor.RhiScissor(int X, int Y, int Width, int Height) -> void
+[EQX0001]eQuantic.UI.Native.Engine.RhiScissor.Width.get -> int
+[EQX0001]eQuantic.UI.Native.Engine.RhiScissor.Width.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.RhiScissor.X.get -> int
+[EQX0001]eQuantic.UI.Native.Engine.RhiScissor.X.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.RhiScissor.Y.get -> int
+[EQX0001]eQuantic.UI.Native.Engine.RhiScissor.Y.init -> void
+[EQX0001]override eQuantic.UI.Native.Engine.RhiScissor.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Engine.RhiScissor.Surface(int width, int height) -> eQuantic.UI.Native.Engine.RhiScissor
+[EQX0001]static eQuantic.UI.Native.Engine.RhiScissor.operator !=(eQuantic.UI.Native.Engine.RhiScissor left, eQuantic.UI.Native.Engine.RhiScissor right) -> bool
+[EQX0001]static eQuantic.UI.Native.Engine.RhiScissor.operator ==(eQuantic.UI.Native.Engine.RhiScissor left, eQuantic.UI.Native.Engine.RhiScissor right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.RhiScissor.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.RhiScissor.ToString() -> string

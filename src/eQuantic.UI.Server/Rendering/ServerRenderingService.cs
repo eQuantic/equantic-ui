@@ -18,7 +18,7 @@ namespace eQuantic.UI.Server.Rendering;
 /// Default implementation of <see cref="IServerRenderingService"/>.
 /// Provides server-side rendering for eQuantic.UI components.
 /// </summary>
-public class ServerRenderingService : IServerRenderingService
+internal class ServerRenderingService : IServerRenderingService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly UIOptions _options;
@@ -114,7 +114,7 @@ public class ServerRenderingService : IServerRenderingService
         {
             // Check if SSR is disabled for this page
             var pageAttr = pageType.GetCustomAttributes<PageAttribute>().FirstOrDefault();
-            if (pageAttr?.DisableSsr == true)
+            if (pageAttr is { ServerRendering: false })
             {
                 _logger.LogDebug("SSR disabled for page: {PageType}", pageTypeName);
                 return ServerRenderResult.NotAvailable();
@@ -139,6 +139,9 @@ public class ServerRenderingService : IServerRenderingService
             // bridge is built at it, the drawing's and the navigation's discovery walk alike, or a page
             // that composes by its density answers a navigation from a tree the browser never builds.
             var density = DensityCookie.Resolve(context);
+            // And the app's mode, the one the page's colors are painted in (RequestThemeMode): light where the page
+            // follows the visitor's system, which the browser settles once it hydrates (#2613).
+            var appMode = RequestThemeMode.Of(context, _options) ?? ThemeMode.Light;
             // Every in-app href picks up THIS request's language prefix. The culture is the one
             // UseRequestLocalization negotiated — from the path segment first — so a page served
             // at /pt-BR/pricing links to /pt-BR/about without any page saying so. Both travel with
@@ -223,7 +226,7 @@ public class ServerRenderingService : IServerRenderingService
                         Report = (failed, error) => _logger.LogError(error,
                             "Component {Component} failed to render and was contained", failed.GetType().Name),
                     };
-                    var host = page is null ? null : PageHost(density, route, boundary);
+                    var host = page is null ? null : PageHost(density, appMode, route, boundary);
                     // What the host builds: the page, or the app's layout around it.
                     var tree = page is null ? null : PageTree(page);
 
@@ -246,7 +249,8 @@ public class ServerRenderingService : IServerRenderingService
                         // page or composed inside a Core component, collects its atomic rules, the
                         // gradients the page paints with and the families its text names into this one
                         // set, and names each component it expands into the scope.
-                        var channels = new Web.RenderChannels(Theme, renderScope, density, linkPolicy, route, boundary);
+                        var channels = new Web.RenderChannels(Theme, renderScope, density, linkPolicy, route, boundary,
+                            appMode: appMode);
                         var styles = channels.Styles;
                         var gradients = channels.Gradients;
                         var faces = channels.Faces;
@@ -381,8 +385,8 @@ public class ServerRenderingService : IServerRenderingService
                     // visit showed the default. The root's own kind decides how the ROOT is asked —
                     // directly, above — and says nothing about what it composes.
                     navigationPayload = component is Web.VisualNodeComponent navigated
-                        ? await PrefetchPageAsync(navigated, context, density, route)
-                        : await PrefetchTreeAsync(component, prefetched, asked, context, density, route);
+                        ? await PrefetchPageAsync(navigated, context, density, appMode, route)
+                        : await PrefetchTreeAsync(component, prefetched, asked, context, density, appMode, route);
                 }
 
                 // THEN metadata, and the order is the whole point. ConfigureMetadata used to run first,
@@ -409,15 +413,16 @@ public class ServerRenderingService : IServerRenderingService
                 // crosses as what the browser reads of it, or the browser draws the branch the server
                 // did not.
                 string? serializedState = null;
+                var bundle = BundleOf(context);
                 var payload = new Dictionary<string, IReadOnlyDictionary<string, object?>>(StringComparer.Ordinal);
 
                 // A Core root is in no scope's Expanded — it never passes through the realizer's
                 // component visit — but it IS the instance that drew: the pipeline renders that object
                 // and never rebuilds it. Read here rather than beside the load, so what ships is the
                 // state the markup left. Its ordinal is 0 by construction.
-                if (metadataSource is not Primitives.UiComponent && (coreRoot is not null || CarriesProjection(metadataSource)))
+                if (metadataSource is not Primitives.UiComponent && (coreRoot is not null || CarriesProjection(metadataSource, bundle)))
                 {
-                    payload[coreRootKey ?? Web.ComponentIdentity.Key(metadataSource.GetType(), 0)] = Snapshot(metadataSource);
+                    payload[coreRootKey ?? Web.ComponentIdentity.Key(metadataSource.GetType(), 0)] = Snapshot(metadataSource, bundle);
                 }
 
                 if (renderScope is not null)
@@ -429,7 +434,7 @@ public class ServerRenderingService : IServerRenderingService
                     // reached past the bound and drew its defaults, which then travel with it.
                     foreach (var (key, drew) in renderScope.Expanded)
                     {
-                        if (drew is Primitives.IServerPrefetch || CarriesProjection(drew)) payload[key] = Snapshot(drew);
+                        if (drew is Primitives.IServerPrefetch || CarriesProjection(drew, bundle)) payload[key] = Snapshot(drew, bundle);
                     }
                 }
                 else if (navigationPayload is not null)
@@ -517,8 +522,10 @@ public class ServerRenderingService : IServerRenderingService
         HashSet<string> asked,
         HttpContext context,
         Density density,
+        ThemeMode appMode,
         Primitives.RouteValues route)
     {
+        var bundle = BundleOf(context);
         var wire = new Dictionary<string, IReadOnlyDictionary<string, object?>>(StringComparer.Ordinal);
 
         // The LAST round's tree, which is the one the client will build — the filter below reads it.
@@ -528,7 +535,7 @@ public class ServerRenderingService : IServerRenderingService
         {
             var scope = new Web.ComponentExpansionScope { Restore = loaded };
             settled = scope;
-            Expand(component, Theme, scope, density, route);
+            Expand(component, Theme, scope, density, appMode, route);
 
             var pending = scope.Expanded
                 .Where(pair => pair.Value is Primitives.IServerPrefetch
@@ -560,7 +567,7 @@ public class ServerRenderingService : IServerRenderingService
                 // the response. A navigation draws nothing, so there is no rendered instance to read
                 // the payload from later.
                 loaded[pair.Key] = Web.ComponentExpansionScope.WhatLoaded(pair.Value, asBuilt);
-                wire[pair.Key] = Snapshot(pair.Value);
+                wire[pair.Key] = Snapshot(pair.Value, bundle);
             }
         }
 
@@ -581,7 +588,7 @@ public class ServerRenderingService : IServerRenderingService
             // browser reads of it travels with the navigation as it does with the page.
             foreach (var (key, instance) in settled.Expanded)
             {
-                if (!wire.ContainsKey(key) && CarriesProjection(instance)) wire[key] = Snapshot(instance);
+                if (!wire.ContainsKey(key) && CarriesProjection(instance, bundle)) wire[key] = Snapshot(instance, bundle);
             }
         }
 
@@ -597,10 +604,11 @@ public class ServerRenderingService : IServerRenderingService
     /// container joins.
     /// </summary>
     private async Task<Dictionary<string, IReadOnlyDictionary<string, object?>>> PrefetchPageAsync(
-        Web.VisualNodeComponent page, HttpContext context, Density density, Primitives.RouteValues route)
+        Web.VisualNodeComponent page, HttpContext context, Density density, ThemeMode appMode, Primitives.RouteValues route)
     {
+        var bundle = BundleOf(context);
         var wire = new Dictionary<string, IReadOnlyDictionary<string, object?>>(StringComparer.Ordinal);
-        var host = PageHost(density, route);
+        var host = PageHost(density, appMode, route);
         // The tree the browser builds for the navigation: under a layout, the page in the layout's slot,
         // so every key names the position the browser's walk reaches it at.
         var tree = PageTree(page);
@@ -610,7 +618,7 @@ public class ServerRenderingService : IServerRenderingService
         Web.ComponentExpansionScope Round()
         {
             settled = new Web.ComponentExpansionScope();
-            Discover(host, Theme, tree, settled, density, route);
+            Discover(host, Theme, tree, settled, density, appMode, route);
             return settled;
         }
 
@@ -621,7 +629,7 @@ public class ServerRenderingService : IServerRenderingService
             foreach (var (key, named) in settled.Expanded)
             {
                 if (!ReferenceEquals(named, loader)) continue;
-                wire[key] = Snapshot(loader);
+                wire[key] = Snapshot(loader, bundle);
                 break;
             }
         }
@@ -640,7 +648,7 @@ public class ServerRenderingService : IServerRenderingService
 
         foreach (var (key, instance) in settled.Expanded)
         {
-            if (!wire.ContainsKey(key) && CarriesProjection(instance)) wire[key] = Snapshot(instance);
+            if (!wire.ContainsKey(key) && CarriesProjection(instance, bundle)) wire[key] = Snapshot(instance, bundle);
         }
 
         return wire;
@@ -660,11 +668,11 @@ public class ServerRenderingService : IServerRenderingService
     /// component would draw its defaults in the browser, in silence.
     /// </para>
     /// </summary>
-    private Web.MarkupHost PageHost(Density density, Primitives.RouteValues route,
+    private Web.MarkupHost PageHost(Density density, ThemeMode appMode, Primitives.RouteValues route,
         Primitives.ComponentBoundary? boundary = null) =>
         _options.Layout is null
-            ? Web.MarkupHost.ForPage(Theme, 1f, density, route, boundary)
-            : Web.MarkupHost.Structural(Theme, 1f, density, route, boundary);
+            ? Web.MarkupHost.ForPage(Theme, TypeScale.None, density, route, boundary, appMode)
+            : Web.MarkupHost.Structural(Theme, TypeScale.None, density, route, boundary, appMode);
 
     /// <summary>
     /// What a write-once page is drawn as: the page, or the app's layout around it,
@@ -679,12 +687,12 @@ public class ServerRenderingService : IServerRenderingService
     /// <summary>A frame of <paramref name="host"/>'s tree built and lowered with <paramref name="scope"/>
     /// naming its components, the markup thrown away: <see cref="Expand"/>, for a tree the request owns.</summary>
     private static void Discover(Web.MarkupHost host, IAppTheme theme, VisualNode tree, Web.ComponentExpansionScope scope,
-        Density density, Primitives.RouteValues route)
+        Density density, ThemeMode appMode, Primitives.RouteValues route)
     {
         // Channels of its own, so nothing the discovery collects reaches the page the request serves:
         // only the scope it names components into is read.
         host.Build(tree);
-        host.Lower(new Web.RenderChannels(theme, scope, density, route: route));
+        host.Lower(new Web.RenderChannels(theme, scope, density, route: route, appMode: appMode));
         host.EndFrame();
     }
 
@@ -693,9 +701,9 @@ public class ServerRenderingService : IServerRenderingService
     /// channels of its own so nothing it collects reaches the page the request actually serves.
     /// </summary>
     private static void Expand(IComponent component, IAppTheme theme, Web.ComponentExpansionScope scope, Density density,
-        Primitives.RouteValues route)
+        ThemeMode appMode, Primitives.RouteValues route)
     {
-        using (Web.RenderChannels.BridgeWith(new Web.RenderChannels(theme, scope, density, route: route)))
+        using (Web.RenderChannels.BridgeWith(new Web.RenderChannels(theme, scope, density, route: route, appMode: appMode)))
             component.Render();
     }
 
@@ -713,7 +721,7 @@ public class ServerRenderingService : IServerRenderingService
             return false;
 
         var pageAttr = pageType.GetCustomAttributes<PageAttribute>().FirstOrDefault();
-        return pageAttr?.DisableSsr != true;
+        return pageAttr is not { ServerRendering: false };
     }
 
     /// <summary>
@@ -836,6 +844,10 @@ public class ServerRenderingService : IServerRenderingService
     /// <summary>Members left out because they held a service, so a page served a thousand times says it once.</summary>
     private readonly System.Collections.Concurrent.ConcurrentDictionary<(Type, string), byte> _reportedServices = new();
 
+    /// <summary>Members left out because the page could not write them. Apart from <see cref="_reportedServices"/>: a member
+    /// can be left out for one reason in a request and for the other in the next.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(Type, string), byte> _reportedUnwritten = new();
+
     /// <summary>What the container registered, which a value it hands out is never written whole for.</summary>
     private readonly IServiceProviderIsService? _isService;
 
@@ -863,38 +875,52 @@ public class ServerRenderingService : IServerRenderingService
     /// Whether a component's state crosses although it asked for no data: a page holding a value from the
     /// container, which crosses as what the browser reads of it.
     /// </summary>
-    private static bool CarriesProjection(object component) =>
-        Rendering.HydrationContract.For(component.GetType()) is { HasProjection: true };
+    private static bool CarriesProjection(object component, BundleHydration bundle) =>
+        Rendering.HydrationContract.For(component.GetType(), bundle) is { HasProjection: true };
+
+    /// <summary>What the bundle in the app's web root says components carry, read once for a request.</summary>
+    private static BundleHydration BundleOf(HttpContext context) => BundleHydration.Of(
+        context.RequestServices.GetService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>()?.WebRootFileProvider);
 
     /// <summary>
     /// ONE component's state as the wire carries it: in the page's payload and in the navigation payload.
     /// <para>
     /// WHAT THE BUILD DESCRIBED, AND NOTHING ELSE. The hydration manifest the source generator writes
-    /// into the component's assembly says which members cross (<see cref="Rendering.HydrationContract"/>),
+    /// into the component's assembly, and what eqc writes beside the bundle of a base another project
+    /// declares, say which members cross (<see cref="Rendering.HydrationContract"/>),
     /// and each goes out under the name the twin reads it by. This used to be decided here, by walking
     /// the fields: a member was named after the field the C# compiler synthesized and kept unless its
     /// type was an interface, so an auto-property and a public field in Pascal case crossed under a name
     /// the twin does not declare, and never landed.
     /// </para>
     /// </summary>
-    private IReadOnlyDictionary<string, object?> Snapshot(object state)
+    private IReadOnlyDictionary<string, object?> Snapshot(object state, BundleHydration bundle)
     {
         try
         {
             var stateDict = new Dictionary<string, object?>();
+            var twins = Json.TwinWire.Of(_serviceProvider.GetService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>()?.WebRootFileProvider);
 
             var type = state.GetType();
-            var contract = Rendering.HydrationContract.For(type);
+            var contract = Rendering.HydrationContract.For(type, bundle);
             if (contract is null)
             {
                 if (_reportedContracts.TryAdd(type, 0))
                     _logger.LogWarning(
-                        "[SSR Hydration] {Component} carries no state to the browser: its assembly's hydration "
-                        + "manifest describes nothing of it. The SDK's source generator describes every component "
-                        + "that prefetches and every page holding a value from the container, so either it holds "
-                        + "nothing that crosses, or its assembly was built without the generator.", type.FullName);
+                        "[SSR Hydration] {Component} carries no state to the browser: neither its assembly's hydration "
+                        + "manifest nor {File}, under the app's web root, describes it. The build describes every "
+                        + "component that prefetches and every page holding a value from the container, so either it "
+                        + "holds nothing that crosses, or the web root is not the one the app was built with.",
+                        type.FullName, BundleHydration.Path);
                 return stateDict;
             }
+
+            if (contract.Undescribed is { } undescribed && _reportedContracts.TryAdd(type, 0))
+                _logger.LogWarning(
+                    "[SSR Hydration] {Component} stands on {Base}, which another project declares, and nothing says what "
+                    + "that base carries, so what it loaded does not reach the browser. The build says it in {File}, "
+                    + "under the app's web root: deploy the app's wwwroot/_equantic with the app it was built with.",
+                    type.FullName, undescribed.FullName, BundleHydration.Path);
 
             if (contract.Unresolved.Count > 0 && _reportedContracts.TryAdd(type, 0))
                 _logger.LogWarning(
@@ -984,7 +1010,8 @@ public class ServerRenderingService : IServerRenderingService
                 }
                 else
                 {
-                    stateDict[hydrated.Name] = value;
+                    // Without what the browser's twin of it computes, where the browser rebuilds it (#2357).
+                    stateDict[hydrated.Name] = hydrated.IsErased ? value : twins.Held(hydrated.Declared, value);
                 }
             }
 
@@ -1007,9 +1034,10 @@ public class ServerRenderingService : IServerRenderingService
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogDebug(ex,
-                        "[SSR Hydration] Dropping {FieldName}: it cannot be written to the payload. "
-                        + "The rest of the page's state is unaffected.", key);
+                    if (_reportedUnwritten.TryAdd((type, key), 0))
+                        _logger.LogWarning(ex,
+                            "[SSR Hydration] {Component}.{Member} cannot be written to the page, so the browser keeps what "
+                            + "its own code gives it. The rest of the page's state is unaffected.", type.FullName, key);
                     stateDict.Remove(key);
                 }
             }

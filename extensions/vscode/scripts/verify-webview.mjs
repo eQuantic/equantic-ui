@@ -53,7 +53,6 @@ try {
  */
 const survives = [
   [String.raw`/^-?\d+(\.\d+)?[fFdDmM]?$/`, 'the number-literal test'],
-  [String.raw`/^"(?:[^"\\]|\\.)*"$/`, 'the string-literal test'],
   [String.raw`/"@equantic\/runtime"/g`, 'the runtime specifier the compiled module is pointed at'],
   [String.raw`'\n\n'`, 'the blank line in a reported error'],
   // Written as the CHARACTER in the source rather than as `\u2192`, precisely so there is no
@@ -68,6 +67,45 @@ if (eaten.length > 0) {
     console.error(`verify-webview: ${what} did not survive the template — expected ${needle} in the emitted script.`);
   }
   console.error('A template literal consumes escapes; double the backslash, or write the character itself.');
+  process.exit(1);
+}
+
+/**
+ * A string literal reaches the panel as the file writes it, and the text box reads it with JSON.parse. C# has escapes
+ * that JSON does not (`\'`, `\0`, `\x41`, `\U0001F600`), and takes a tab as it is typed, so a literal the box accepts
+ * and JSON refuses throws while the panel is being drawn, and leaves it without one property. Such a literal is edited
+ * as the C# it is.
+ */
+const simple = script[1].match(/const SIMPLE_STRING = (\/.*\/);/);
+if (!simple) {
+  console.error('verify-webview: SIMPLE_STRING is gone from the script; what decides which string is a text box?');
+  process.exit(1);
+}
+const isSimple = new Function(`return ${simple[1]}`)();
+const literals = [
+  [String.raw`"Save"`, 'Save'],
+  [String.raw`""`, ''],
+  [String.raw`"a \"b\" \\ c"`, 'a "b" \\ c'],
+  [String.raw`"one\ntwo\tthree"`, 'one\ntwo\tthree'],
+  [String.raw`"caf\u00e9"`, 'caf\u00e9'],
+  [String.raw`"It\'s done"`, null],
+  [String.raw`"\U0001F600 Hi"`, null],
+  [String.raw`"\x41"`, null],
+  [String.raw`"\0"`, null],
+  [String.raw`"\e[0m"`, null],
+  ['"a\ttab as typed"', null],
+  [String.raw`$"Add {1}"`, null],
+  [String.raw`@"C:\temp"`, null],
+  [String.raw`"Add" + " one"`, null],
+];
+const misread = literals.filter(([literal, text]) => {
+  if (!isSimple.test(literal)) return text !== null;
+  try { return JSON.parse(literal) !== text; } catch { return true; }
+});
+if (misread.length > 0) {
+  for (const [literal, text] of misread) {
+    console.error(`verify-webview: ${literal} should be ${text === null ? 'edited as C#' : 'a text box'}, and is not.`);
+  }
   process.exit(1);
 }
 

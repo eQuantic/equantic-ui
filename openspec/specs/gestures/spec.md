@@ -88,3 +88,82 @@ On the web, the click a browser sends where an armed drag on the gesture core wa
 
 - **WHEN** a pointer drags a draggable past the slop and lifts, and its controller is reset before any click
 - **THEN** no timer of the guard is left, and a click afterwards is the page's
+
+### Requirement: The browser's own drag takes no press a gesture follows
+
+On the web, while a gesture of the gesture core follows a press, or an app's recognizer competes for the pointer, the browser
+SHALL NOT start its own drag of a picture, a link or selected text under it, from the press on. An element whose markup says
+`draggable="true"` SHALL keep that drag, and so SHALL a field, whose selected text is moved by it. A picture or a link no
+gesture follows SHALL keep it too.
+
+#### Scenario: A card grabbed by a picture
+
+- **WHEN** a mouse presses on a picture inside a sortable card and moves past the third card, a pixel at a time
+- **THEN** in chromium and in firefox the card is carried there, and the page hears no `pointercancel`
+
+#### Scenario: A card grabbed by a link
+
+- **WHEN** the same is done on a link inside the card
+- **THEN** the card is carried, and the link is not followed
+
+#### Scenario: Under an app's recognizer
+
+- **WHEN** a mouse presses on a picture under a `RawGestureDetector` whose recognizer has not decided
+- **THEN** the browser's drag does not start, and once that pointer has ended it is the browser's again
+
+#### Scenario: Selected text in a field
+
+- **WHEN** a field stands in a sheet that a drag dismisses, and a mouse drags the text selected in it
+- **THEN** the browser moves the text, and the sheet stays
+
+#### Scenario: Markup that asks for the browser's drag
+
+- **WHEN** the picture says `draggable="true"`
+- **THEN** the browser drags it, and the card stays
+
+### Requirement: On Photon, the gesture that takes a press ends the others it armed
+
+A press on Photon MAY arm several of the host's own gestures. When one of them takes it (a table's pan, a scroll view's
+pan, a `Draggable`'s or a `DragDismiss`'s drag, an item of a `Sortable` or a `DropZone` picked up, a `ContextTarget`'s
+hold), every other SHALL end there: a control is drawn at rest, a selection being drawn stops where it is, an item is no
+longer waiting to be picked up, and a table's scroll is told once that it lost the press. Two SHALL go on. The scroll views
+around a table go on with its pan, since they take what the table cannot follow. A finger's press on a sheet goes on under a
+hold that asked for a menu, so its release selects the cell or the header the menu was asked of, as it does on the web. A pen
+selected it as it went down, and the range it draws from there ends. A release SHALL leave nothing armed, whatever it went to.
+
+#### Scenario: An item to carry in a table that pans
+
+- **WHEN** a finger presses an item of a `Sortable`, or of a `DropZone`, in a table's cell, pans the table by 25 dp and
+  rests there past the item's hold
+- **THEN** the item is not picked up, the release is the table's, and a mouse that moves next with no button down pans
+  nothing
+
+#### Scenario: An item held in a table's cell
+
+- **WHEN** a finger holds that item for `SortPlacement.HoldMs`, then moves 90 dp and lifts
+- **THEN** the item is carried and dropped, and the table hears a cancel, no move and no up
+
+#### Scenario: A menu asked for in a table's cell
+
+- **WHEN** a finger holds a `ContextTarget` in a table's cell until its menu is asked for, and then moves
+- **THEN** the table stays where it is
+
+#### Scenario: A menu asked for on a sheet's cell
+
+- **WHEN** a finger holds a cell of a sheet inside a `ContextTarget` until its menu is asked for, and lifts
+- **THEN** that cell is the active one
+
+#### Scenario: A pen that goes on after its menu
+
+- **WHEN** a pen holds that cell until the menu is asked for, and then moves two rows down
+- **THEN** that cell alone is selected
+
+#### Scenario: A surface dragged around a table
+
+- **WHEN** a finger pans a table inside a horizontal `Draggable` and lifts, and a mouse then moves with no button down
+- **THEN** the surface reports nothing and stays where it is
+
+#### Scenario: A sheet's fill in a scroll view
+
+- **WHEN** a mouse drags the fill handle of a sheet inside a scroll view, releases it, and then moves with no button down
+- **THEN** the fill is poured, and the scroll view stays where it is

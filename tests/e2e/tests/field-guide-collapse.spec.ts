@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hydration } from '../support/pages';
 
+/** The page's own scroll view, which stands in the layout's: every scroll view carries the marker. */
+const VIEW = '[data-eq-scroll] [data-eq-scroll]';
+
 /**
  * The field guide's collapsing bar and pinned section headers, measured in a real browser (#1558, tasks 4.3, 5.5 and 5.6),
  * on the sample's `/field-guide`, in chromium and in firefox.
@@ -89,7 +92,7 @@ async function open(page: Page): Promise<void> {
 
 /** Scrolls the guide's own view, the surface the bar and the headers pin to. */
 async function scrollTo(page: Page, offset: number): Promise<void> {
-  await page.locator('[data-eq-scroll]').evaluate((view, top) => {
+  await page.locator(VIEW).evaluate((view, top) => {
     view.scrollTop = top;
   }, offset);
 }
@@ -122,7 +125,7 @@ async function measure(page: Page, row: { offset: number; fraction: number }, he
  * heading, and the background the box the bar's stack draws first.
  */
 function read(page: Page): Promise<Reading> {
-  return page.locator('[data-eq-scroll]').evaluate((view): Reading => {
+  return page.locator(VIEW).evaluate((view): Reading => {
     const viewRect = view.getBoundingClientRect();
     const rect = (element: Element): Rect => {
       const box = element.getBoundingClientRect();
@@ -132,8 +135,9 @@ function read(page: Page): Promise<Reading> {
     const toolbar = bar.querySelector('[data-eq-pinned]')!;
     const barBox = bar.firstElementChild!;
     // The bar's box holds a stack: the background's wrapper and the column of the toolbar and the title. The wrapper holds the
-    // box that states the background's collapsed look, which is the one that fades and moves.
-    const background = barBox.firstElementChild!.firstElementChild!.firstElementChild!;
+    // box that cuts the background at the bar's edges, and that one the box that states the background's collapsed look,
+    // which is the one that fades and moves.
+    const background = barBox.firstElementChild!.firstElementChild!.firstElementChild!.firstElementChild!;
     const title = bar.querySelector('h1')!.parentElement!;
     // The chain is the tree `SliverAppBar.Build` writes, and nothing the realizer marks: a change of that tree must fail here,
     // naming the chain, and not read the toolbar's column or the title's box as the background.
@@ -257,7 +261,11 @@ test.describe('the flexible space\'s background, by CollapseMode', () => {
    * What it reads is the browser's layout of what the runtime lowered. The parallax mount is the control: it must read what the
    * real screen reads, or the harness would be measuring itself.
    */
-  async function mounted(page: Page, mode: 'pin' | 'parallax' | 'none'): Promise<{ barTop: number; backgroundTop: number; opacity: number }> {
+  async function mounted(
+    page: Page,
+    mode: 'pin' | 'parallax' | 'none',
+    row: { offset: number; fraction: number } = table.offsets.at(-1)!,
+  ): Promise<{ barTop: number; backgroundTop: number; opacity: number; barTakes: number[] }> {
     await page.evaluate(
       async ({ mode, offset }) => {
         const runtime = await import('@equantic/runtime');
@@ -293,26 +301,52 @@ test.describe('the flexible space\'s background, by CollapseMode', () => {
         await new Promise((resolve) => setTimeout(resolve, 300));
         (host.querySelector('[data-eq-scroll]') as HTMLElement).scrollTop = offset;
       },
-      { mode, offset: table.offsets.at(-1)!.offset },
+      { mode, offset: row.offset },
     );
     const probe = page.locator('#collapse-mode-probe');
     const bar = probe.locator('[data-eq-collapse]');
     await expect
       .poll(() => bar.evaluate((element) => Number((element as HTMLElement).style.getPropertyValue('--eq-collapse'))), {
-        message: `the fraction of the ${mode} bar, fully scrolled`,
+        message: `the fraction of the ${mode} bar, scrolled to ${row.offset}`,
       })
-      .toBeCloseTo(1, 3);
+      .toBeCloseTo(row.fraction, 3);
     return probe.locator('[data-eq-scroll]').evaluate((view) => {
       const viewTop = view.getBoundingClientRect().top;
       const bar = view.querySelector('[data-eq-collapse]')!;
-      // The bar's box, its stack, the stack's first child (the background's wrapper) and the box that states the look.
-      const background = bar.firstElementChild!.firstElementChild!.firstElementChild!.firstElementChild!;
+      // The bar's box, its stack, the stack's first child (the background's wrapper), the box that cuts it at the bar's edges
+      // and the box that states the look.
+      const background = bar.firstElementChild!.firstElementChild!.firstElementChild!.firstElementChild!.firstElementChild!;
       if (background.querySelector('h1, [data-eq-pinned]')) throw new Error('the bar\'s first box is not the background: the bar\'s tree is not the one this chain reads');
+      // The points down the view whose press would be the bar's, the background's among them.
+      const { left, height } = view.getBoundingClientRect();
+      const barTakes: number[] = [];
+      for (let y = 1; y < height; y += 2) if (bar.contains(document.elementFromPoint(left + 400, viewTop + y))) barTakes.push(y);
       return {
         barTop: bar.getBoundingClientRect().top - viewTop,
         backgroundTop: background.getBoundingClientRect().top - viewTop,
         opacity: Number(getComputedStyle(background).opacity),
+        barTakes,
       };
+    });
+  }
+
+  for (const mode of ['pin', 'parallax', 'none'] as const) {
+    test(`a row under the bar takes its press while a ${mode} background moves behind it`, async ({ page }) => {
+      const problems = watch(page);
+      await open(page);
+
+      // Halfway through the collapse the background is half transparent, and past it nothing of it shows: at neither may the
+      // bar take a press under its own end.
+      for (const row of [table.offsets.find((each) => each.fraction === 0.5)!, table.offsets.at(-1)!]) {
+        const drawn = await mounted(page, mode, row);
+        expect(drawn.barTop, `the bar's top, scrolled to ${row.offset}`).toBeCloseTo(row.barTop, 1);
+        expect(drawn.barTakes.length, 'the bar takes the presses inside it').toBeGreaterThan(20);
+        expect(Math.max(...drawn.barTakes), `the last point the bar takes, scrolled to ${row.offset}`).toBeLessThan(
+          drawn.barTop + table.barHeight,
+        );
+        await page.locator('#collapse-mode-probe').evaluate((host) => host.remove());
+      }
+      expect(problems).toEqual([]);
     });
   }
 

@@ -223,6 +223,7 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
         // ---- What the system reads ABOUT the app -----------------------------------------------
         // One more step along the same road: fluent call → assembly attribute → Info.plist. The
         // keys are Apple's; the app author never types one unless they reach for the escape hatch.
+        var iPhone = PlatformGuard.IsAnIPhones(compilation);
         var facts = new System.Collections.Generic.List<BundleDeclarations.Declaration>();
         foreach (var stated in bundle)
         {
@@ -233,6 +234,9 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
                     BundleDeclarations.ValueMustBeConstant, declaration.Location, declaration.Method));
                 continue;
             }
+            if (iPhone && declaration.LeftOutBecause is { } reason)
+                context.ReportDiagnostic(Diagnostic.Create(
+                    BundleDeclarations.NotInAPhonesManifest, declaration.Location, declaration.Key, reason));
             facts.Add(declaration);
         }
 
@@ -283,8 +287,7 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
         // so a scheme that cannot be read here can never be listed: the app would open the link and
         // be told nothing opens it. That is an error where a manifest is written. On a desktop
         // nothing reads the list, and a scheme built at run time is as good as any other.
-        var phone = compilation.GetTypeByMetadataName("Android.App.ActivityAttribute") is not null
-            || compilation.GetTypeByMetadataName("UIKit.UIApplication") is not null;
+        var phone = iPhone || PlatformGuard.IsAnAndroids(compilation);
         var openedSchemes = new System.Collections.Generic.SortedSet<string>(System.StringComparer.Ordinal);
         foreach (var stated in opened)
         {
@@ -319,13 +322,20 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
         foreach (var asked in capabilities)
         {
             if (asked is not { } declaration) continue;
-            if (string.IsNullOrEmpty(declaration.Reason))
+            if (declaration.Missing is { } missing)
             {
                 context.ReportDiagnostic(Diagnostic.Create(
-                    CapabilityDeclarations.ReasonMustBeConstant, declaration.Location, declaration.Capability));
+                    CapabilityDeclarations.MustBeReadAtBuildTime, declaration.Location, missing));
                 continue;
             }
-            declared[declaration.Capability] = declaration;
+            var capability = declaration.Capability!;
+            if (CapabilityDeclarations.HasNoRealization(capability))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(
+                    CapabilityDeclarations.NoApiUsesIt, declaration.Location, capability));
+                continue;
+            }
+            declared[capability] = declaration;
         }
 
         if (declared.Count > 0)
@@ -337,10 +347,10 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
             caps.AppendLine("// The attribute is how a DECLARATION reaches the build: the SDK reads these off the");
             caps.AppendLine("// compiled assembly and writes the Apple manifest keys. Nobody writes them by hand —");
             caps.AppendLine("// the app said what it needs once, fluently, on the builder.");
-            foreach (var declaration in declared.Values)
+            foreach (var declaration in declared)
             {
                 caps.AppendLine($"[assembly: global::eQuantic.UI.Native.Hosting.PhotonCapability("
-                    + $"{Quote(declaration.Capability)}, {Quote(declaration.Reason)})]");
+                    + $"{Quote(declaration.Key)}, {Quote(declaration.Value.Reason!)})]");
             }
 
             // Android reads its permissions from the manifest, and the manifest is merged from
@@ -349,8 +359,8 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
             if (compilation.GetTypeByMetadataName("Android.App.UsesPermissionAttribute") is not null)
             {
                 caps.AppendLine();
-                foreach (var declaration in declared.Values)
-                foreach (var permission in CapabilityDeclarations.AndroidPermissions(declaration.Capability))
+                foreach (var capability in declared.Keys)
+                foreach (var permission in CapabilityDeclarations.AndroidPermissions(capability))
                 {
                     caps.AppendLine($"[assembly: global::Android.App.UsesPermission({Quote(permission)})]");
                 }
@@ -361,7 +371,7 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
 
         // Android launches an Activity, and it has to be one in the APP's assembly: an activity in
         // the shell would leave the app assembly unreferenced, unloaded, and its program unnamed.
-        if (compilation.GetTypeByMetadataName("Android.App.ActivityAttribute") is not null)
+        if (PlatformGuard.IsAnAndroids(compilation))
         {
             var activity = new System.Text.StringBuilder();
             activity.AppendLine("// <auto-generated/> Written by eQuantic.UI.Native.Generators.");

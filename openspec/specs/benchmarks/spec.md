@@ -8,7 +8,8 @@ The benchmark of eQuantic.UI against Blazor's two interactive modes: the harness
 ### Requirement: The apps are checked for parity before anything is measured
 
 The harness SHALL drive the three BenchBoard implementations through the same gestures by the same element ids, SHALL
-read each app's DOM after every step as `id=value` lines in document order, and SHALL end the run with a failure and
+read each app's DOM after every step as `id=value` lines in document order, once the page waits for no answer of its
+server and has stopped changing, and SHALL end the run with a failure and
 measure nothing when the DOM of any framework differs from the first framework's at any step. It SHALL also check that
 the first item of the list is the generator's and that a valid form's reference is the shared record's.
 
@@ -22,6 +23,11 @@ the first item of the list is the generator's and that a valid form's reference 
 - **WHEN** one framework's DOM differs from another's at a step
 - **THEN** the run fails before any round, and the difference names the step, the first differing line and both
   frameworks
+
+#### Scenario: An answer that takes its time
+
+- **WHEN** a framework's server holds the answer to a step's gesture for 1.5 seconds, over HTTP or over a circuit
+- **THEN** the step is read after the answer, and the comparison reports no difference
 
 ### Requirement: Bytes are the total page, with the encoding of every response
 
@@ -107,7 +113,7 @@ labelled as exploratory.
 ### Requirement: The benchmark is not part of the main build
 
 The benchmark SHALL have its own solution and its own workflow, SHALL not be listed by the repository's solution, and the
-workflow SHALL run only by hand and on a release tag and SHALL commit nothing.
+workflow SHALL run only by hand and on a release tag and SHALL commit nothing to the branch it measured.
 
 #### Scenario: The workflow's triggers
 
@@ -147,3 +153,109 @@ output for the latest published run, or for none.
 
 - **WHEN** the committed `REPORT.json` differs from the writer's output
 - **THEN** the harness's tests fail
+
+### Requirement: A step that could not be read is reported as that
+
+When a call of the page has no answer within its limit, or a gesture finds nothing to act on, the parity check SHALL fail
+that step by name, with the call's address and how long the page waited for it, SHALL drive the segments that follow, and
+SHALL report neither the step nor the ones after it as a difference between the frameworks. A run with such a step SHALL
+measure nothing.
+
+#### Scenario: A call that is never answered
+
+- **WHEN** a framework's server never answers the form
+- **THEN** the result names the step, the request's address and the seconds waited, and lists no difference
+
+#### Scenario: A call that keeps the page from starting
+
+- **WHEN** a framework's page waits for a script its server never sends, so its first click never works
+- **THEN** the result names the segment's opening, the script's address and the seconds waited
+
+#### Scenario: A circuit the harness can't read
+
+- **WHEN** a page's WebSocket carried no call the harness knows
+- **THEN** the result has a failure that names the socket, and the frameworks after it are driven
+
+### Requirement: The parity check keeps what the browser said
+
+`parity.json` SHALL hold, for each framework, the browser's console, what the page threw, and every request that failed or
+was answered with an error, each with the step it happened in.
+
+#### Scenario: A refused form
+
+- **WHEN** a framework's server answers the form with 413
+- **THEN** `parity.json` holds the request's address and the status under that step, and the console's lines beside it
+
+### Requirement: An app is not measured while a request of its page is refused
+
+The parity check SHALL fail the run, and the run SHALL measure nothing, when a request of an app's page is answered with
+a status of 400 or more, gets no answer because its connection is dropped, or asks for a WebSocket that never opens. The
+result SHALL name the framework, the first step it happened in, the request, and the status or, where the browser gives
+none, what it says, once for each request, and SHALL report it neither as a difference between the frameworks nor as a
+step that could not be read. A request the page gave up, or a WebSocket it closed before it opened, SHALL not be one. A
+step SHALL be read once every WebSocket the page asked for has opened or been refused. This check SHALL be a run's
+first, since a page that does not start stops the others without a name. What a worker asks for is not read, and no app
+of the benchmark has one.
+
+#### Scenario: A stylesheet the app does not have
+
+- **WHEN** a framework's page links a stylesheet its server answers with 404, and every step of it leaves the same DOM as
+  the others'
+- **THEN** the run fails, the result names the stylesheet's address and 404 under the segment's opening, and it lists no
+  difference and no step that could not be read
+
+#### Scenario: A stylesheet whose connection is dropped
+
+- **WHEN** a framework's server drops the connection its page asks a stylesheet over
+- **THEN** the run fails, and the result names the stylesheet's address and the browser's reason
+
+#### Scenario: A socket the server refuses
+
+- **WHEN** a framework's page opens a WebSocket its server answers with 403, and its steps leave the same DOM as the others'
+- **THEN** the run fails, and the result names the socket's address and 403
+
+#### Scenario: A socket refused with no status to read
+
+- **WHEN** the server answers the handshake with 401, of which the browser gives no status
+- **THEN** the run fails, and the result names the socket's address and says it was refused
+
+#### Scenario: A refused script that keeps a page from starting
+
+- **WHEN** a framework's server answers its page's script with 500, and no click of the page works
+- **THEN** the result lists the step that could not be read, and the script's address and 500 as a request refused
+
+#### Scenario: One request refused twice
+
+- **WHEN** a framework's server answers the same request with 413 in two steps
+- **THEN** the result names it once, under the first of the two
+
+### Requirement: A full run publishes itself through a pull request
+
+The benchmark's workflow SHALL open one pull request when a full run ends with its parity held, and SHALL open none for a
+quick run, a run whose parity failed or a run that stopped before its report. The pull request SHALL hold the run's folder
+without the servers' logs, and `REPORT.md`, `REPORT.json` and the README's section written by the harness's report writer
+from the latest run, and nothing else, on a branch named after the run. Its body SHALL carry the README's own table and the
+link of the Actions run. It SHALL go into the branch that was measured, or into `main` when a tag was, and nothing SHALL
+reach `main` before a person merges it. Only the job that opens it SHALL hold write permissions, and that job SHALL build
+nothing.
+
+#### Scenario: A full run ends
+
+- **WHEN** the workflow's full run ends with parity holding
+- **THEN** a pull request is open with the run's files and the report written from them, and the run's artifact also holds
+  the servers' logs and `REPORT.json`
+
+#### Scenario: A quick run
+
+- **WHEN** the workflow runs with its quick input
+- **THEN** the run's artifact is uploaded and no pull request opens
+
+#### Scenario: A run that started before the latest published one
+
+- **WHEN** a run of an older start is published after a newer one was
+- **THEN** its folder joins the history, the report and the README's section stay the newer run's, and the pull request says so
+
+#### Scenario: Its checks
+
+- **WHEN** the pull request goes into `main`
+- **THEN** its body says that its checks start once a person with write access approves the workflows on its page

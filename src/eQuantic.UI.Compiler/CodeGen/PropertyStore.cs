@@ -21,7 +21,8 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// writes one accessor and leaves the other to the compiler), and an auto-property declared
 /// <c>virtual</c> or <c>override</c>, keep a STORE of their own, <c>$name</c>
 /// (<see cref="TwinName.BackingSlot"/>), which accessors on the prototype read and write, and which the
-/// twin's constructor starts;</item>
+/// twin's constructor starts. Each level of a chain has one of its own, as in C#: an override's slot names
+/// its type;</item>
 /// <item>every other auto-property keeps its value under its own name, the cheapest read there is: no
 /// override can reach it.</item>
 /// </list>
@@ -61,6 +62,17 @@ internal static class PropertyStore
         : IsKeptUnderItsName(property) ? TwinName.Of(property.Identifier.ValueText)
         : null;
 
+    /// <summary>
+    /// The slot of an instance property by its symbol, by the rule the source generator names a store with in the hydration
+    /// manifest (<see cref="ComponentChain.KeepsItsOwnStore"/>), so what the server sends for one lands where the twin keeps
+    /// it. An override's slot names its type.
+    /// </summary>
+    public static string? SlotOf(IPropertySymbol property) =>
+        ComponentChain.KeepsItsOwnStore(property, property.ReadDeclarations().AsEnumerable())
+            ? TwinName.BackingSlot(property.Name, property.IsOverride ? property.ContainingType.TwinTypeName() : null)
+        : ComponentChain.KeepsAStore(property) ? TwinName.Of(property.Name)
+        : null;
+
     /// <summary>Whether an instance property of a class, a record or a struct keeps its value under its
     /// own name: an auto-property no override can reach, which the twin holds as a field, so reading it
     /// runs nothing.</summary>
@@ -89,23 +101,27 @@ internal static class PropertyStore
     }
 
     /// <summary>
-    /// Whether a property it overrides keeps the store <paramref name="property"/> keeps, in a base whose
-    /// twin is written from its source: the store is one slot along the chain (<c>$name</c>), so the
-    /// base's twin defines it on the instance, and the derived twin only writes it. Asked of the model;
-    /// false where there is none, and for a base the twin cannot see the source of.
+    /// Whether the store <paramref name="property"/> keeps is an override's, which the base's constructor may
+    /// already have written, through the setter it overrides, when the twin comes to start it: C# started it
+    /// before that constructor ran, so the twin starts it only where nothing was written, and declares it for
+    /// TypeScript alone, since a class field would be defined over what was written.
     /// </summary>
-    public static bool BaseKeepsTheStore(PropertyDeclarationSyntax property, SemanticModel? model)
-    {
-        if (!property.Modifiers.Any(SyntaxKind.OverrideKeyword)
-            || model?.GetDeclaredSymbol(property) is not IPropertySymbol { OverriddenProperty: { } overridden })
-            return false;
-        return Along(overridden, candidate => candidate.ReadDeclarations()
-            .Select(reference => reference.GetSyntax())
-            .OfType<PropertyDeclarationSyntax>()
-            // A partial property is its implementing half (#1172).
-            .Where(declaration => !declaration.DefinesAPartialBesideItsImplementation())
-            .Any(KeepsAStore));
-    }
+    public static bool KeepsAnOverridesStore(PropertyDeclarationSyntax property) =>
+        KeepsAStore(property) && property.Modifiers.Any(SyntaxKind.OverrideKeyword);
+
+    /// <summary>
+    /// The store <paramref name="place"/> writes when it names a property with no setter: C# lets only the
+    /// constructor and the initializers of the type that declares it write one, and writes the backing field, past
+    /// every override. Through the accessor the twin gives it for hydration, a base's <c>Title = title;</c> reached the
+    /// store of the type that overrides it. Null for any other read or write, which goes to the property.
+    /// </summary>
+    public static string? WrittenWithNoSetter(ISymbol? symbol, SyntaxNode place) =>
+        symbol is IPropertySymbol { SetMethod: null, IsStatic: false, IsIndexer: false } property && place.IsWritten()
+            && property.ContainingType.ResolveComponentBase() != ComponentBaseKind.HtmlElement
+            && property.ReadDeclarations().Select(reference => reference.GetSyntax()).OfType<PropertyDeclarationSyntax>()
+                .FirstOrDefault(KeepsAStore) is { } declared
+            ? FieldExpressionStrategy.BackingSlot(declared)
+            : null;
 
     /// <summary>
     /// The accessors the compiler writes for an instance property, the one rule both emitters write them

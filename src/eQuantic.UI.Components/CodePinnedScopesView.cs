@@ -36,10 +36,8 @@ internal static class CodePinnedScopesView
         for (var i = lines.Count - 1; i >= 0; i--)
         {
             var line = lines[i].Line;
-            layer.Add(new Positioned(new Pressable(block.PinnedLine(context, line, scrolled), () => pressed(line))
-            {
-                CanRequestFocus = false,
-            }, top: lines[i].Top, start: 0, end: 0));
+            layer.Add(new Positioned(new Pressable(block.PinnedLine(context, line, scrolled), () => pressed(line), canRequestFocus: false),
+                top: lines[i].Top, start: 0, end: 0));
         }
         return new Pinned(new ExcludeSemantics(layer));
     }

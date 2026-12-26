@@ -71,6 +71,10 @@ public sealed class PhotonViewController : UIViewController
     /// what it contains is named on the self-test's summary line.</summary>
     public ComponentBoundary Boundary { get; init; } = new();
 
+    /// <summary>The app's hand on the light and dark switch, attached once the host exists; null for a screen no app
+    /// switches (#2614).</summary>
+    public eQuantic.UI.Native.Hosting.PhotonThemeController? ThemeController { get; init; }
+
     public PhotonViewController(NativeHandle handle) : base(handle) =>
         throw new NotSupportedException("PhotonViewController is built in code, not from a storyboard.");
 
@@ -107,8 +111,7 @@ public sealed class PhotonViewController : UIViewController
 
         // The platform's locale, copied onto .NET before the first realize (I18N-PLAN D5/W6) —
         // NSLocale carries the D13 pair natively. The statics-only write: PhotonApp.Run does not
-        // carry services, so the controller instance (repaint-on-switch) joins when it does, the
-        // same fence the theme controller lives behind on this shell.
+        // carry services, so the culture's controller (repaint-on-switch) joins when it does.
         var (uiCulture, formatCulture) = AppleLocale.Resolve();
         eQuantic.UI.Native.Hosting.PhotonCultureController.ApplyToProcess(uiCulture, formatCulture);
 
@@ -139,8 +142,10 @@ public sealed class PhotonViewController : UIViewController
         _keyboard = new PhotonKeyboard(view, _host);
 
         // Each fresh read of the system goes through the follower, which keeps what the app chose: a mode it
-        // fixed is never replaced by the system's.
-        _follower = new SystemSettingsFollower(_host, system, followsMode: _forcedMode is null);
+        // fixed or switched to is never replaced by the system's.
+        _follower = new SystemSettingsFollower(_host, system, chosen: _forcedMode);
+        // Before the first frame, so one the app applied while it started is what that frame draws in.
+        ThemeController?.Attach(_follower.Choose);
         // The settings the first frame draws at, read from the unified log by the simulator's check (#499).
         PhotonLog.Write($"[photon] settings at start: {_host.Settings}");
 
@@ -230,19 +235,37 @@ public sealed class PhotonViewController : UIViewController
                 ? ContrastLevel.More
                 : ContrastLevel.Standard,
             ReducedMotion = UIAccessibility.IsReduceMotionEnabled,
-            TypeScale = TypeScale(traits),
+            TypeScale = TypeScale.OfPlatform(BodyRatio(traits), PlatformTypeSize(traits)),
         };
     }
 
     /// <summary>
     /// The factor body text grows by at the person's text size: Body's size at the screen's traits over its
-    /// size at the default text size, both asked of the platform. iOS has no factor of its own, only a size
-    /// per text style at each of its twelve content size categories, so no table of them is written here.
+    /// size at the default text size, both asked of the platform and divided in single precision, so that
+    /// <c>14f / 17</c>, written in a table of stops, is the bits this reports. iOS has no factor of its own,
+    /// only a size per text style at each of its twelve content size categories, so no table of them is written here.
     /// </summary>
-    private static float TypeScale(UITraitCollection traits) =>
-        (float)(UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body, traits).PointSize
-            / UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body,
-                UITraitCollection.Create(UIContentSizeCategory.Large)).PointSize);
+    private static float BodyRatio(UITraitCollection traits) =>
+        (float)UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body, traits).PointSize
+        / (float)UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body,
+            UITraitCollection.Create(UIContentSizeCategory.Large)).PointSize;
+
+    /// <summary>
+    /// The function the type scale carries for a screen's traits: the size <c>UIFontMetrics.default</c> scales a
+    /// value to at them. It is not Body's ratio (17 becomes 48 at the largest accessibility size, where Body is 53,
+    /// measured on a simulator at each of the twelve content sizes: design.md, D4), which is why the shell hands both.
+    /// Kept for the traits it was made for, so two reads at the same text size hold the same delegate and their
+    /// settings are equal.
+    /// </summary>
+    private Func<float, float> PlatformTypeSize(UITraitCollection traits)
+    {
+        if (_typeSizeFunction is { } kept && _typeSizeCategory == traits.PreferredContentSizeCategory) return kept;
+        _typeSizeCategory = traits.PreferredContentSizeCategory;
+        return _typeSizeFunction = size => (float)UIFontMetrics.DefaultMetrics.GetScaledValue(size, traits);
+    }
+
+    private string? _typeSizeCategory;
+    private Func<float, float>? _typeSizeFunction;
 
     // ---- Touches --------------------------------------------------------------------------------
 
@@ -342,7 +365,7 @@ public sealed class PhotonViewController : UIViewController
 
         var forced = MaxFrames > 0;
         if (_startedAt == 0) _startedAt = _clock!.Timestamp;
-        var nowMs = (float)((_clock!.Timestamp - _startedAt) * 1000);
+        var nowMs = (_clock!.Timestamp - _startedAt) * 1000;
         // Dirty, forced, DUE (the caret's next blink transition), or posted work waiting
         // (PhotonHost.WantsFrame). The vsync tick itself keeps firing either way; what it skips is
         // the render and the present.

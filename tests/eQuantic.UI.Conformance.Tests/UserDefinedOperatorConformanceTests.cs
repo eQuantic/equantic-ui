@@ -41,6 +41,19 @@ public class UserDefinedOperatorConformanceTests
     public void UserDefinedOperators_MatchDotNet(string statements) =>
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, Money);
 
+    /// <summary>
+    /// A conversion at what a LAMBDA answers, which the syntax shows nowhere: an app's function answers a value where
+    /// an operand is asked for (#2212), and that lambda is the delegate of a record.
+    /// </summary>
+    [Theory]
+    [InlineData("Func<int, Money> make = v => v; return make(3).Amount;")]                          // 3 — the body converts
+    [InlineData("Func<Money> make = () => { return 4; }; return make().Amount;")]                  // 4 — a return statement
+    [InlineData("Func<bool, Money> pick = b => b ? 1 : 2; return pick(true).Amount * 10 + pick(false).Amount;")] // 12 — a choice converts
+    [InlineData("return new Maker(v => v + 1).Make(8).Amount;")]                                   // 9 — the delegate of a record
+    [InlineData("Money Make(int v) => v; return Make(6).Amount;")]                                 // 6 — a local function's answer
+    public void AConversionAtWhatALambdaAnswers_IsApplied(string statements) =>
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Money + "\npublic sealed record Maker(Func<int, Money> Make);");
+
     private const string Factors = """
         public record struct Factor(double V) { public static implicit operator double(Factor f) => f.V; }
         public record struct Weight(double V) { public static implicit operator double(Weight? w) => w?.V ?? -1; }

@@ -212,13 +212,16 @@ public class CodeOccurrencesTests : IDisposable
     [Fact]
     public async Task NothingIsAskedUntilTheCaretRests()
     {
+        var ui = new HeldUiThread();
+        UiDispatcher.Current = ui;
         var provider = new Provider(_ => []);
         var editor = Editor(provider);
         editor.Occurrences.Delay = TimeSpan.FromMilliseconds(30);
         Caret(editor, 0, 4);
         Caret(editor, 1, 16);
         provider.Asked.Should().BeEmpty();
-        for (var i = 0; i < 200 && provider.Asked.Count == 0; i++) await Task.Delay(10);
+        await ui.RunUntil(() => provider.Asked.Count > 0);
+        await ui.RunFor(editor.Occurrences.Delay);
         provider.Asked.Should().Equal(new CodePosition(1, 16));
     }
 }

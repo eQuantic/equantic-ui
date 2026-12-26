@@ -190,7 +190,10 @@ a style its factory reaches (`Markdown`'s has to be set by an initializer). `Cat
 
 Taking a `style` is half of it: the component must be DRAWN by it. A component writes no look of its own
 and reads each from its slot, with the SDK's own value as the fallback, so a theme (a brand's, a design
-language's) reaches what the component draws. It was found one component at a time: a `DataTable`'s header
+language's) reaches what the component draws. Where a look is a part's whole look (`PartStyle`), the fallback is a
+static `Default` of the slot record and a colour in it names a role of the theme (`ThemeColor`), never a token copied
+from it and never a role left null for the component to choose by the kind it draws (#2568, `ButtonTheme.Default`).
+It was found one component at a time: a `DataTable`'s header
 set in `TypeRole.Caption` beside a slot that states its fill (#813), a `TextInput`'s label in
 `theme.TextSecondary` beside a slot that states the field's fill (#815). `CatalogLookTests` holds it by
 drawing the catalog under a theme and under the same theme with every slot member moved, and listing every

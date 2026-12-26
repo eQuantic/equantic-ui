@@ -1,0 +1,7 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Images.ImageOptimizationOptions.AllowedWidths.get -> int[]!
+*REMOVED*eQuantic.UI.Images.ImageOptimizationOptions.CacheDirectory.get -> string!
+*REMOVED*eQuantic.UI.Images.ImageOptimizationOptions.QualityFor(int requested) -> int
+*REMOVED*eQuantic.UI.Images.ImageOptimizationOptions.Validate() -> void
+const eQuantic.UI.Images.ImageOptimizationOptions.SectionName = "Eq:Images" -> string!
+eQuantic.UI.Images.ImageOptimizationOptions.CacheDirectory.get -> string?

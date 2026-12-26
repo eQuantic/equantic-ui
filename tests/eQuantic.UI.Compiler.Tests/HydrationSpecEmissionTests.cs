@@ -81,6 +81,22 @@ public class HydrationSpecEmissionTests
         Assert.DoesNotContain("$hydration", page.TypeScript);
     }
 
+    /// <summary>A rectangular array crosses as its lengths and its elements, so it always carries a spec, which
+    /// names its elements' or says they arrive as they are (#2651).</summary>
+    [Theory]
+    [InlineData("int[,]", "{ rectangular: null }")]
+    [InlineData("long[,,]", "{ rectangular: 'long' }")]
+    [InlineData("Todo[,]?", "{ rectangular: Todo }")]
+    [InlineData("decimal[][,]", "[{ rectangular: 'decimal' }]")]
+    [InlineData("decimal[,][]", "{ rectangular: ['decimal'] }")]
+    [InlineData("List<int[,]>", "[{ rectangular: null }]")]
+    public void ARectangularArray_CarriesTheSpecThatRebuildsIt(string type, string spec)
+    {
+        var result = Compile(Page.Replace("private string _label", $"private {type} _grid = null!; private string _label"));
+
+        Assert.Contains($"_grid: {spec}", result);
+    }
+
     [Fact]
     public void ActionResults_HydrateByTheReturnTypeSpec()
     {
@@ -154,6 +170,42 @@ public class HydrationSpecEmissionTests
         var page = results.Single(r => r.ComponentName == "Frame");
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
         Assert.Contains("_box: { of: Rect, members: { x: 'single', y: 'single', width: 'single', height: 'single' } }", page.TypeScript);
+    }
+
+    /// <summary>
+    /// A vocabulary type that holds ITSELF names its twin (#2568's review): a <see cref="eQuantic.UI.Primitives.ThemeColor"/> laid
+    /// over another carries the other as its <c>Under</c>, which a spec described member by member would cut where it began,
+    /// handing the browser the plain object the wire wrote. The twin's own <c>$hydration</c> revives it, nested as deep as it
+    /// goes, and a part look that holds colours names that twin for each of them.
+    /// </summary>
+    [Fact]
+    public void AVocabularyTypeThatHoldsItself_NamesItsTwin()
+    {
+        const string source = """
+            using eQuantic.UI.Primitives;
+
+            [Page("/ink")]
+            public sealed class Ink : StatefulComponent, IServerPrefetch
+            {
+                private ThemeColor? _ink;
+                private PartStyle _look = new();
+
+                [ServerOnly]
+                public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+                    => System.Threading.Tasks.Task.CompletedTask;
+
+                public override VisualNode Build(ComponentContext context)
+                    => new Text("x", TypeRole.BodyM, context.Theme.TextPrimary);
+            }
+            """;
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Ink.cs"));
+        var page = compiler.CompileSource(source, "Ink.cs").Single(r => r.ComponentName == "Ink");
+        Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
+
+        page.TypeScript.Should().Contain("_ink: ThemeColor", "the colour is its twin's own to revive, nested colours included");
+        page.TypeScript.Should().Contain("background: ThemeColor", "a part look's colours are revived on that twin");
+        page.TypeScript.Should().NotContain("of: ThemeColor", "described member by member the colour was cut where it nested");
     }
 
     /// <summary>
@@ -361,6 +413,41 @@ public class HydrationSpecEmissionTests
     }
 
     /// <summary>
+    /// A generic record that holds itself with a longer argument has no end of types in it, and its spec ends all the
+    /// same: the build described it until its stack was gone (#2771, found in review).
+    /// </summary>
+    [Fact]
+    public void ARecordThatHoldsItselfWithALongerArgument_HasASpecThatEnds()
+    {
+        const string source = """
+            using System.Collections.Generic;
+            using eQuantic.UI.Primitives;
+
+            public sealed record Tree<T>(T Value, Tree<List<T>>? Rest);
+
+            [Page("/tree")]
+            public sealed class Trees : StatefulComponent, IServerPrefetch
+            {
+                [ServerOnly]
+                public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+                    => System.Threading.Tasks.Task.CompletedTask;
+
+                private Tree<long>? _tree;
+
+                public override VisualNode Build(ComponentContext context)
+                    => new Text("x", TypeRole.BodyM, context.Theme.TextPrimary);
+            }
+            """;
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Trees.cs"));
+        var results = compiler.CompileSource(source, "Trees.cs");
+        Assert.True(results.All(r => r.Success), string.Join("\n", results.SelectMany(r => r.Errors).Select(e => e.Message)));
+        var page = results.Single(r => r.ComponentName == "Trees").TypeScript;
+        page.Should().Contain("_tree: { of: Tree, members: { value: 'long', rest: { of: Tree, members: { value: ['long'], rest: { of: Tree, members: { value: [['long']],");
+        page.Should().Contain("rest: Tree }", "below that it is described by its twin's own map");
+    }
+
+    /// <summary>
     /// An abstract record of the app's own source hands what it stores to its protected constructor, and the value
     /// crosses with it: the base's own constructor counts, since source is the same source in every build (#2073,
     /// found in review, where an abstract base was taken for one never built and held nothing as data).
@@ -540,11 +627,11 @@ public class HydrationSpecEmissionTests
         Assert.Matches(@"import \{[^}]*\$eq\b[^}]*\} from ""@equantic/runtime""", page.TypeScript);
     }
 
-    private static string Compile()
+    private static string Compile(string source = Page)
     {
         var compiler = new ComponentCompiler();
-        compiler.SetProjectCompilation(GeneratedProject.Of(Page, "Wallet.cs"));
-        var results = compiler.CompileSource(Page, "Wallet.cs");
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Wallet.cs"));
+        var results = compiler.CompileSource(source, "Wallet.cs");
         var page = results.Single(r => r.ComponentName == "Wallet");
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
         return page.TypeScript;
