@@ -174,7 +174,7 @@ export type ChipThemeMembers = [
 ];
 
 export type CodeSurfaceMembers = [
-    Reads<CodeSurface, 'autofocus' | 'child' | 'gridSpan' | 'highlightedOption' | 'invalid' | 'model' | 'nodeKind' | 'notes' | 'optionsOrigin'>,
+    Reads<CodeSurface, 'child' | 'gridSpan' | 'highlightedOption' | 'invalid' | 'model' | 'nodeKind' | 'notes' | 'optionsOrigin'>,
     MayRead<CodeSurface, 'alignSelf' | 'bookmark' | 'caretColor' | 'description' | 'globalKey' | 'key' | 'label' | 'options'>,
     MayHold<CodeSurface, 'onChanged'>,
 ];
@@ -969,9 +969,9 @@ export type TextEditingValueMembers = [
 ];
 
 export type TextEntryMembers = [
-    Reads<TextEntry, 'autofocus' | 'disabled' | 'gridSpan' | 'invalid' | 'kind' | 'lines' | 'nodeKind' | 'obscure' | 'role' | 'selectOnFocus' | 'value'>,
+    Reads<TextEntry, 'disabled' | 'gridSpan' | 'invalid' | 'kind' | 'lines' | 'nodeKind' | 'obscure' | 'role' | 'selectOnFocus' | 'value'>,
     MayRead<TextEntry, 'alignSelf' | 'bookmark' | 'description' | 'formatter' | 'globalKey' | 'key' | 'label' | 'placeholder'>,
-    MayHold<TextEntry, 'onChanged' | 'onFocusChanged' | 'onSubmit'>,
+    MayHold<TextEntry, 'onChanged' | 'onSubmit'>,
 ];
 
 export type TextReadingMembers = [
