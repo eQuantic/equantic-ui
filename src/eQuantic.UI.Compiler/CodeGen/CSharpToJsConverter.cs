@@ -49,6 +49,9 @@ public class CSharpToJsConverter
     /// <summary>The build being written, where one is known.</summary>
     internal Compilation? Compilation => _context.SemanticModel?.Compilation ?? _context.ProjectCompilation;
 
+    /// <summary>What the code being converted means, read once for each question.</summary>
+    internal SemanticHelper SemanticHelper => _context.SemanticHelper;
+
     /// <summary>See <see cref="ConversionContext.SymbolsAreAuthoritative"/> — set true by hosts
     /// that hand over the project's COMPLETE compilation (SDK build, design session, test
     /// harnesses that compile their snippets). Survives <see cref="Reset"/>: it describes the
