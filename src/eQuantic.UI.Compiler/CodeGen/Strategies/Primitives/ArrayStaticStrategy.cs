@@ -1,5 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Primitives;
 
@@ -9,6 +11,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Primitives;
 /// - Array.Sort, Array.IndexOf, Array.LastIndexOf, Array.Find, Array.FindLast, Array.FindIndex and
 ///   Array.FindLastIndex through the runtime (utils/list.ts), as .NET answers them (#488, #425)
 /// - Array.Reverse(array) -> array.reverse()
+/// - Array.Clear and Array.Resize through the runtime, with the element type's default (#2666, #2693)
 /// - Array.FindAll(array, predicate) -> array.filter(predicate)
 /// - Array.Exists(array, predicate) -> array.some(predicate)
 /// - Array.TrueForAll(array, predicate) -> array.every(predicate)
@@ -43,6 +46,30 @@ public class ArrayStaticStrategy : IConversionStrategy
         var args = invocation.ArgumentList.Arguments;
 
         if (args.Count == 0) return context.Unhandled(node, "static Array");
+
+        // A rectangular array (#2651): emptied whole, each element its type's default again. .NET itself sorts,
+        // reverses and searches no array of more than one dimension (RankException), so the rest is refused here. A value
+        // searched for can be one, in an array of them.
+        foreach (var argument in args.Where(argument => IsTheArray(argument, context)))
+        {
+            var array = Held(argument.Expression, context);
+            if (context.SemanticHelper.GetType(array) is not IArrayTypeSymbol { Rank: > 1 } || methodName == "Clear" && args.Count == 1) continue;
+            context.Report(node, ConversionSeverity.Error, "EQ2004",
+                $"'Array.{methodName}' over '{array}', an array of more than one dimension, has no JavaScript translation: "
+                + "only 'Array.Clear' of the whole array crosses. Read its elements with 'foreach' or by their indexes.");
+            return "undefined";
+        }
+
+        // A value typed 'Array' may hold one of any rank, and its type says neither that nor what an element starts as.
+        if (methodName == "Clear" && args.FirstOrDefault(argument => argument.NameColon?.Name.Identifier.ValueText == "array", args[0]) is var cleared
+            && context.SemanticHelper.GetType(Held(cleared.Expression, context)) is { } held and not IArrayTypeSymbol)
+        {
+            context.Report(node, ConversionSeverity.Error, "EQ2004",
+                $"'Array.Clear' of '{cleared.Expression}', a value of the type '{held.ToDisplayString()}', has no JavaScript translation: "
+                + "the type says neither how many dimensions the array has nor what its elements start as. Clear it by a variable "
+                + "of the array's own type, or cast it to that type.");
+            return "undefined";
+        }
 
         // Bound: the searches, the sorts and the finds as .NET answers them, each argument in its
         // parameter's place (#488, #425).
@@ -135,18 +162,6 @@ public class ArrayStaticStrategy : IConversionStrategy
                 }
                 break;
 
-            case "Clear":
-                // Array.Clear(array) -> array.splice(0)
-                return $"{arrayArg}.splice(0)";
-
-            case "Resize":
-                // Array.Resize(ref array, newSize) -> array.length = newSize
-                if (args.Count >= 2)
-                {
-                    var newSize = context.Converter.ConvertExpression(args[1].Expression);
-                    return $"{arrayArg}.length = {newSize}";
-                }
-                break;
         }
 
         return context.Unhandled(node, "static Array");
@@ -176,6 +191,34 @@ public class ArrayStaticStrategy : IConversionStrategy
                 context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call(count == 3 ? $"{Eq.ArrayReverse}({{0}}, {{1}}, {{2}})" : $"{Eq.ArrayReverse}({{0}})",
                     null, invocation, method, context);
+            // Every element its type's default again, or a range of them, and the array as long as it was (#2666): it was
+            // emptied, whatever the range.
+            case "Clear":
+            {
+                context.UsedHelpers.Add(Eq.Import);
+                var cleared = Held(ArgumentOf(invocation, method, 0).Expression, context);
+                var zero = ZeroOf(cleared, context);
+                return ParameterTemplate.Call(count == 3 ? $"{Eq.ArrayClear}({{0}}, {zero}, {{1}}, {{2}})" : $"{Eq.ArrayClear}({{0}}, {zero})",
+                    null, invocation, method, context, argument => context.Converter.ConvertIr(Held(argument.Expression, context)));
+            }
+            // Another array of the new length, what the variable holds from then on: the one it held is as it was for
+            // every other name of it, as .NET leaves it (#2693). The size is read first, and then the array the variable holds.
+            case "Resize":
+            {
+                context.UsedHelpers.Add(Eq.Import);
+                var resized = ArgumentOf(invocation, method, 0);
+                var taken = Expressions.TakenArguments.Of(invocation, context);
+                var place = taken.Of(resized) ?? context.Converter.ConvertIr(resized.Expression.Bare());
+                var size = ArgumentOf(invocation, method, 1);
+                var answer = Ir.JsExpr.Call(Ir.JsExpr.Identifier(Eq.ArrayResize),
+                    taken.Of(size) ?? context.Converter.ConvertIr(size.Expression), place, Ir.JsExpr.Opaque(ZeroOf(resized.Expression, context)));
+                // A field of a value is written into a copy of the value, as a call's reference is, once the size was read.
+                var copies = context.SemanticHelper.GetOperation(resized) is IArgumentOperation { Parameter.Type: { } type } handed
+                    ? new ValueCopies.AtTheWrites().Before(type, taken.HoldersOf(resized, handed, context)) : "";
+                if (copies.Length == 0) return taken.Before(Ir.JsExpr.Binary(place, "=", answer));
+                var resizedTo = taken.Hold(answer, context);
+                return taken.Before(Ir.JsExpr.Callish($"({copies}{Ir.JsExprWriter.Write(place)} = {Ir.JsExprWriter.Write(resizedTo)})"));
+            }
             case "Sort":
             {
                 context.UsedHelpers.Add(Eq.Import);
@@ -228,5 +271,27 @@ public class ArrayStaticStrategy : IConversionStrategy
         return null;
     }
 
+    /// <summary>A function that answers what an element of <paramref name="array"/> starts as, each one its own.</summary>
+    private static string ZeroOf(ExpressionSyntax array, ConversionContext context) => Ir.JsExprWriter.Write(
+        Types.RectangularArrayStrategy.Zero(DefaultValue.OfElement(context.SemanticHelper.GetType(array), context)));
+
+    /// <summary>The argument written for the parameter at <paramref name="ordinal"/>, wherever it is written.</summary>
+    private static ArgumentSyntax ArgumentOf(InvocationExpressionSyntax invocation, IMethodSymbol method, int ordinal) =>
+        invocation.ArgumentList.Arguments[ParameterTemplate.WrittenFor(invocation.ArgumentList.Arguments, method)[ordinal]];
+
+    /// <summary>Whether <paramref name="argument"/> hands the array the call works on, and not a value it is asked about.</summary>
+    private static bool IsTheArray(ArgumentSyntax argument, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(argument) is not IArgumentOperation { Parameter.OriginalDefinition.Type: var type }
+        || type is IArrayTypeSymbol or { SpecialType: SpecialType.System_Array };
+
     public int Priority => 20; // Higher than StringStaticStrategy to handle static array methods
+
+    /// <summary>The value an argument hands, under the casts to <c>Array</c> a call may spell: the first one whose type
+    /// is an array's own, or the last one there is.</summary>
+    private static ExpressionSyntax Held(ExpressionSyntax argument, ConversionContext context) => argument switch
+    {
+        ParenthesizedExpressionSyntax parenthesized => Held(parenthesized.Expression, context),
+        CastExpressionSyntax cast when context.SemanticHelper.GetType(cast) is not IArrayTypeSymbol => Held(cast.Expression, context),
+        _ => argument,
+    };
 }

@@ -617,11 +617,11 @@ public class TypeScriptEmitter
                 // field is class-level and carries its own initializer, so it is always safe.
                 // A component's statics initialize as any type's do (TypeInitializer, #417): when one
                 // of them can observe another, each starts at its zero and they run in declaration
-                // order on first use. A primitive keeps its fields, as its statics are its tag's.
+                // order on first use, a primitive's too.
                 // The statics are collected in ONE pass, in declaration order (TypeInitializer.Stores):
                 // every field and then every property ran a property's initializer after a field's
                 // written below it.
-                var orderedStatics = !component.IsPrimitive && component.ClassSyntax is { } staticsOf
+                var orderedStatics = component.ClassSyntax is { } staticsOf
                     && TypeInitializer.Orders(staticsOf, ModelFor);
                 _converter.SetCurrentClass(component.Name);
                 var initializedStatics = orderedStatics
@@ -662,6 +662,12 @@ public class TypeScriptEmitter
 
 
                 }
+                // A static event of its own starts at null on this class: left unwritten, a subscription on a class that
+                // derives from another landed in the base's event of that name (#2885).
+                foreach (var handler in component.ClassSyntax?.TwinMembers().OfType<EventFieldDeclarationSyntax>() ?? [])
+                    foreach (var store in TypeInitializer.StoresOf(handler, ModelFor))
+                        if (!slots.Contains(store.Name))
+                            c.Field(store.Name, Recorded(OrNullOf(DeclarationType(component, store.Type.ValueText())), store.Type), "null", handler, isStatic: true);
 
                 // The component's typed boundary: what the server carries to it, read from the
                 // hydration manifest the server writes its payload from, so the two halves cannot
@@ -1027,6 +1033,8 @@ public class TypeScriptEmitter
                 // static member, a method included, and not only before the first read of a static.
                 if (orderedStatics && TypeInitializer.HasStaticConstructor(component.ClassSyntax!))
                     c.Rewrite(member => TypeInitializer.StartedIn(member, component.Name, slots));
+                if (component.ClassSyntax is { } derived)
+                    foreach (var member in StaticsAClassHides.HandedOn(derived, ModelFor(derived), TypeAnnotations)) c.Member(member);
             }, component.ClassSyntax?.TwinTypeParameters(ConstraintType) ?? component.TypeParameters,
             // An abstract component is an abstract class, as in C# (#2246): written as a concrete one, a member it
             // declares abstract was refused (TS1244), and a subclass's `build` met the stub in its place (TS2416).
@@ -1824,6 +1832,7 @@ public class TypeScriptEmitter
             if (node.ExpressionBody != null)
             {
                 _converter.SetCurrentClass(component.Name);
+                EmitStaticStore(node, c, slots, () => StaticInitial(component, prop), () => DeclarationType(component, prop.Type));
                 c.Member(JsClassMember.Getter(stat, name, "", Lowering.ExpressionBody(node.ExpressionBody.Expression, returns: true)), node);
                 continue;
             }
@@ -1852,12 +1861,10 @@ public class TypeScriptEmitter
                         // holds its initializer or its type's default from the start, as a static
                         // auto-property's does: declared on the instance, the slot they wrote did not
                         // exist, and declared alone it read undefined until the first write (#483).
-                        // A store that initializes in order is its slot, and the accessors read it.
-                        if (prop.IsStatic && slots.Contains(slot)) { }
-                        else if (prop.IsStatic && StaticInitial(component, prop) is { } initial)
-                            c.Field(slot, Recorded(DeclarationType(component, prop.Type), (node as BasePropertyDeclarationSyntax)?.Type), initial, node, isStatic: true);
+                        if (prop.IsStatic)
+                            EmitStaticStore(node, c, slots, () => StaticInitial(component, prop), () => DeclarationType(component, prop.Type));
                         else
-                            c.Field(slot, Recorded(DeclarationType(component, prop.Type), (node as BasePropertyDeclarationSyntax)?.Type), null, node, isStatic: prop.IsStatic, isDeclare: true);
+                            c.Field(slot, Recorded(DeclarationType(component, prop.Type), (node as BasePropertyDeclarationSyntax)?.Type), null, node, isDeclare: true);
                         if (!getterHasBody && getter != null)
                             c.Member(JsClassMember.Getter(stat, name, "", JsStatement.Return(JsExpr.ThisMember(slot))), getter);
                     }
@@ -1900,6 +1907,31 @@ public class TypeScriptEmitter
             }
         }
     }
+
+    /// <summary>
+    /// The store a static property guards with <c>field</c>, on the class that declares it and at what it starts from, its
+    /// type's zero included. A store that starts at null, and one an expression body fills, was left to the first write to
+    /// make: it landed in a base class's store of that name (<c>Kid</c>'s own <c>Label =&gt; field ??= "kid"</c> over
+    /// <c>Bag</c>'s), and <c>Next =&gt; ++field</c> counted from undefined (#2885). One that initializes in order is its slot
+    /// (<paramref name="slots"/>), which the accessors read.
+    /// </summary>
+    private void EmitStaticStore(PropertyDeclarationSyntax property, TypeScriptCodeBuilder.ClassBuilder c, IReadOnlySet<string> slots,
+        Func<string?> start, Func<string> type)
+    {
+        if (!Strategies.Expressions.FieldExpressionStrategy.UsesBackingField(property)) return;
+        var slot = Strategies.Expressions.FieldExpressionStrategy.BackingSlot(property);
+        if (slots.Contains(slot)) return;
+        var value = start() ?? "null";
+        c.Field(slot, Recorded(value == "null" ? OrNullOf(type()) : type(), property.Type), value, property, isStatic: true);
+    }
+
+    /// <summary>What a class's static property starts at: its initializer, or its type's zero.</summary>
+    private string StaticStart(PropertyDeclarationSyntax property) =>
+        property.StartValue() is { } given ? StaticValue(given, property.Type) : DefaultOf(property.Type);
+
+    /// <summary>The type of a member that starts at null, which its declared type may already allow.</summary>
+    internal static string OrNullOf(string type) =>
+        type == "any" || type.EndsWith(" | null", StringComparison.Ordinal) ? type : OrNull(type);
 
     /// <summary>
     /// What a static property's store holds before anything writes it: its initializer, or its
@@ -2014,6 +2046,7 @@ public class TypeScriptEmitter
                     : "";
                 if (p.ExpressionBody != null)
                 {
+                    if (accessorQualifier.Length > 0) EmitStaticStore(p, c, slots, () => StaticStart(p), () => DeclaredType(p.Type));
                     EmitGetter(p, c, accessorQualifier);
                 }
                 else if (p.AccessorList != null)
@@ -2031,18 +2064,7 @@ public class TypeScriptEmitter
                         // accessors are emitted, so nothing below writes it (#483).
                         // On the class for a static property, where its accessors' `this` is the
                         // class: on the instance, a static `field` read undefined (#483).
-                        // A store that initializes in order is its slot, and the accessors read it.
-                        if (!slots.Contains(slot))
-                        {
-                            var slotDefault = p.StartValue() is { } given ? StaticValue(given, p.Type) : DefaultOf(p.Type);
-                            if (slotDefault == "null")
-                            {
-                                if (CanDeclareTypeOnly)
-                                    c.Member(JsClassMember.Field("declare static ", slot, $": {DeclaredType(p.Type)}"), p);
-                            }
-                            else
-                                c.Field(slot, DeclaredType(p.Type), slotDefault, p, isStatic: true);
-                        }
+                        EmitStaticStore(p, c, slots, () => StaticStart(p), () => DeclaredType(p.Type));
                         // An automatic getter reads the store. Without one the class fell to the
                         // auto-property's field below, named like the property, which shadows the
                         // setter: a write skipped it, and `Total = 3` read back 3 where C# reads 6.
@@ -2182,6 +2204,7 @@ public class TypeScriptEmitter
             // member, a method included, and not only before the first read of a static.
             if (ordered && TypeInitializer.HasStaticConstructor(cls))
                 c.Rewrite(member => TypeInitializer.StartedIn(member, StaticsHome(cls, name), slots));
+            foreach (var member in StaticsAClassHides.HandedOn(cls, ModelFor(cls), TypeAnnotations)) c.Member(member);
     }
 
     /// <summary>What a class's static members reach its statics through: the class, or <c>this</c> for a static
@@ -3655,6 +3678,17 @@ public class TypeScriptEmitter
         var isNullable = csharpType.EndsWith("?");
         var baseType = isNullable ? csharpType.Substring(0, csharpType.Length - 1) : csharpType;
 
+        // A RECTANGULAR array (`int[,]`, spelled `int[*,*]` by the symbol) is the runtime's class, declared as
+        // the other collections it holds as a class are. The outermost rank is the FIRST one written, so
+        // `int[,][]` is one and `int[][,]` is an array of them (#2651).
+        if (System.Text.RegularExpressions.Regex.Match(baseType, @"(?:\[[,*]*\])+$") is { Success: true } ranks
+            && ranks.Value.Contains(','))
+        {
+            var outer = ranks.Value.IndexOf(']') + 1;
+            if (outer > 2) return "any";
+            return Nullable(ArrayOf(CSharpTypeToTypeScript(baseType[..ranks.Index] + ranks.Value[outer..]), 1));
+        }
+
         // C# tuples ARE arrays at runtime (the deconstruction strategies bank on it), so a tuple
         // TYPE — named or not, arrays included — lowers to a TS tuple type with the names erased:
         // `(string Role, string Href)[]` → `[string, string][]`.
@@ -3870,7 +3904,7 @@ public class TypeScriptEmitter
         return null;
     }
 
-    /// <summary>Splits a type argument list on TOP-LEVEL commas (nested <c>&lt;&gt;</c>/<c>()</c> stay whole).</summary>
+    /// <summary>Splits a type argument list on TOP-LEVEL commas (nested <c>&lt;&gt;</c>/<c>()</c>/<c>[]</c> stay whole).</summary>
     private static List<string> SplitTopLevel(string text)
     {
         var parts = new List<string>();
@@ -3880,8 +3914,8 @@ public class TypeScriptEmitter
         {
             switch (text[i])
             {
-                case '<' or '(': depth++; break;
-                case '>' or ')': depth--; break;
+                case '<' or '(' or '[': depth++; break;
+                case '>' or ')' or ']': depth--; break;
                 case ',' when depth == 0:
                     parts.Add(text[start..i]);
                     start = i + 1;

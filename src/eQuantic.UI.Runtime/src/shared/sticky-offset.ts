@@ -17,6 +17,7 @@
  * from — the two are in different subtrees, so a variable on the sticky itself would not reach.
  */
 
+import { inAFrameOrAfter } from '../dom/next-frame';
 import { bookmarkTarget } from './bookmark-target';
 import { COLLAPSE_MARKER, PINNED_MARKER } from './markers';
 
@@ -375,14 +376,7 @@ function bookRecheck(): void {
  * </para>
  */
 function schedule(callback: () => void): void {
-  let ran = false;
-  const once = (): void => {
-    if (ran) return;
-    ran = true;
-    callback();
-  };
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(once);
-  setTimeout(once, BackstopMs);
+  inAFrameOrAfter(BackstopMs, callback);
 }
 
 /** Long enough not to fight rAF on a visible tab, short enough to bound a hidden one. */

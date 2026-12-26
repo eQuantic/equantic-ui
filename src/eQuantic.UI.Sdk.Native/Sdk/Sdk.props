@@ -180,6 +180,23 @@
         <CompilerVisibleProperty Include="EqAppIconSource" />
     </ItemGroup>
 
+    <!--
+        The app's OWN components join the declarative surface, as on the web (#2744): define a component,
+        get a factory named after it, so a file a web app and this one both compile reads the same in each.
+        The assembly above writes it, and the forms of the app's [FormModel] classes, from the files the web
+        SDK's generator is made of. <EqGenerateFactorySurface>false</…> leaves the factories out.
+
+        What the compiler generates is written to disk, as on the web, for a reader of files: the visual
+        editor compiles the project from its sources, and a screen that calls `Card(…)` did not compile
+        there without the file that declares it.
+    -->
+    <ItemGroup>
+        <CompilerVisibleProperty Include="EqGenerateFactorySurface" />
+    </ItemGroup>
+    <PropertyGroup>
+        <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    </PropertyGroup>
+
     <PropertyGroup>
         <EqAssetsDir Condition="'$(EqAssetsDir)' == ''">$(MSBuildProjectDirectory)/Assets</EqAssetsDir>
 
