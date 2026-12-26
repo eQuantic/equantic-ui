@@ -9,9 +9,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// A dashed or dotted side on Photon runs as Chrome's does (#712, design D5): along the top side of a 200 by 60 box, at
 /// one device pixel a unit, each dash and gap is within a pixel of the length read from a screenshot of Chromium 145, and
-/// the side begins and ends on a dash. A dotted side of 1 is not here: Chrome keeps its dots one pixel apart and takes
-/// the remainder at an end, where D5 lets the gaps give, 1.01 on this side, so Photon's dots drift across the pixel
-/// grid and read as a grey stretch at its middle (design D5, open).
+/// the side begins and ends on a dash.
 /// </summary>
 public class DashesAndDotsRunAsChromeDrawsThemTests
 {
@@ -19,6 +17,7 @@ public class DashesAndDotsRunAsChromeDrawsThemTests
     [InlineData(BorderLine.Dashed, 1, 1, 3, 2)]
     [InlineData(BorderLine.Dashed, 2, 1, 6, 4)]
     [InlineData(BorderLine.Dashed, 3, 1, 6, 3)]
+    [InlineData(BorderLine.Dotted, 1, 1, 1, 1)]
     [InlineData(BorderLine.Dotted, 2, 1, 2, 2)]
     [InlineData(BorderLine.Dotted, 3, 1, 3, 3)]
     // At scale 2 the rule is picked by the device pixels, as Chrome picks it: 2 wide is 4 pixels, two widths and one.

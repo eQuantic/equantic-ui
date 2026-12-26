@@ -264,6 +264,27 @@ float nearestGap(float fewer, float more, float nominal)
     return more <= 0.0 || abs(fewer - nominal) < abs(more - nominal) ? fewer : more;
 }
 
+// Sdf.ThinDots.
+float thinDots(float s, float length_, float width, float scale)
+{
+    float period = 2.0 * width;
+    float left = length_ - width - floor((length_ - width) / period) * period;
+    float spare = (left < width || (left == width && width * scale >= 3.0) ? left : left - period) * scale;
+    float shift = abs(spare) <= 1.0 ? trunc(spare) : floor(spare / 2.0);
+    float end = width + (spare >= 3.0 ? 1.0 : 0.0) / scale;
+
+    float distance = min(s - end, length_ - end - s);
+    float first = period + shift / scale;
+    float last = ceil((length_ - period - first) / period) - 1.0;
+    if (last >= 0.0)
+    {
+        float nearest = clamp(floor((s - first - width / 2.0) / period + 0.5), 0.0, last);
+        float dot_ = first + nearest * period;
+        distance = min(distance, max(dot_ - s, s - dot_ - width));
+    }
+    return distance;
+}
+
 // Sdf.Pattern: line 1 dashed, 2 dotted.
 float linePattern(float s, float t, float length_, float width, int lineKind, bool closed, float scale)
 {
@@ -272,6 +293,7 @@ float linePattern(float s, float t, float length_, float width, int lineKind, bo
     float dash = dotted ? width : pixels < 3.0 ? 3.0 * width : 2.0 * width;
     float gap = dotted ? width : pixels < 3.0 ? 2.0 * width : width;
     if (!(dash + gap > 0.0)) return 1.0;
+    bool square = dotted && pixels <= 3.0;
 
     if (closed)
     {
@@ -289,7 +311,7 @@ float linePattern(float s, float t, float length_, float width, int lineKind, bo
         dash *= squeeze;
         gap *= squeeze;
     }
-    else
+    else if (!square)
     {
         float fewest = floor((length_ + gap) / (dash + gap));
         gap = nearestGap((length_ - fewest * dash) / (fewest - 1.0), (length_ - (fewest + 1.0) * dash) / fewest, gap);
@@ -297,7 +319,11 @@ float linePattern(float s, float t, float length_, float width, int lineKind, bo
 
     float period = dash + gap;
     float distance;
-    if (dotted && pixels > 3.0)
+    if (square && !closed && length_ > 3.0 * width)
+    {
+        distance = thinDots(s, length_, width, scale);
+    }
+    else if (dotted && !square)
     {
         float first = closed ? 0.0 : dash / 2.0;
         float nearest = floor((s - first) / period + 0.5);

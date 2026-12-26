@@ -79,11 +79,14 @@ the line a mix of the two, on every target.
 A side whose line is `BorderLine.Dashed` SHALL be drawn as square-ended dashes and one whose line is
 `BorderLine.Dotted` as dots one width across, square up to 3 wide and round above. Photon SHALL draw the lengths
 measured in the browser: for a dashed side below 3 wide, dashes of three widths and gaps of two; from 3 up, dashes of
-two widths and gaps of one; for a dotted side, gaps of one width. The widths that choose between these, and between square and round dots, SHALL be device pixels, as the measured browser chooses them. A side of a square-cornered box, and each side of
-a border whose sides differ, SHALL begin and end on a whole dash, the gaps taking up what its length leaves; a side
-too short for two dashes and the gap between them SHALL be drawn whole. A border with four sides alike on a rounded
-box SHALL carry one pattern around its centre line, closed on itself. The web SHALL write the side's line and leave
-its lengths to the browser.
+two widths and gaps of one; for a dotted side, gaps of one width. The widths that choose between these, and between
+square and round dots, SHALL be device pixels, as the measured browser chooses them. A side of a square-cornered box,
+and each side of a border whose sides differ, SHALL begin and end on a whole dash, the gaps of dashes and of round dots
+taking up what its length leaves; a side too short for two dashes and the gap between them SHALL be drawn whole.
+Along such a side square dots SHALL stay one width apart, so that none of them reads grey, and what the length leaves
+SHALL be taken at its ends, as the measured browser takes it. A border with four sides alike on a rounded box SHALL
+carry one pattern around its centre line, closed on itself. The web SHALL write the side's
+line and leave its lengths to the browser.
 
 #### Scenario: A dashed side of 1
 
@@ -105,6 +108,12 @@ its lengths to the browser.
 
 - **WHEN** the same box's border is `BorderLine.Dotted` and 3 wide
 - **THEN** Photon draws square dots 3 pixels across, 3 pixels apart
+
+#### Scenario: A dotted side of 1 whose length leaves a pixel
+
+- **WHEN** a square-cornered box 40 wide sets a dotted border 1 wide, at scale 1
+- **THEN** every pixel of its top side is black or white, the first two black and then every other one, as the
+  measured browser draws it
 
 #### Scenario: A dotted side of 6
 
