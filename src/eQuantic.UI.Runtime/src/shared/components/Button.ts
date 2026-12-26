@@ -50,11 +50,12 @@ export class Button extends StatelessComponent {
         let padX = ControlMetrics$paddingX(context, size, ladder, (floor?.controls ?? null));
         let gap = ControlMetrics$gap(context, size, ladder, (floor?.controls ?? null));
         let outline = ControlMetrics$outlineWidth(context, size, ladder, (floor?.controls ?? null));
-        let look = new PartStyle();
-        if (!(floor == null)) look = this.laid(context, size, floor.controls, floor.container, look);
-        look = ControlMetrics$laid(context, size, theme.controls, look);
-        look = this.laid(context, size, (slot?.controls ?? null), (slot?.container ?? null), look);
-        look = this.laid(context, size, (this.style?.controls ?? null), (this.style?.container ?? null), look);
+        let laid: PartStyle | null = null;
+        if (!(floor == null)) laid = this.laid(context, size, floor.controls, floor.container, laid);
+        laid = ControlMetrics$laid(context, size, theme.controls, laid);
+        laid = this.laid(context, size, (slot?.controls ?? null), (slot?.container ?? null), laid);
+        laid = this.laid(context, size, (this.style?.controls ?? null), (this.style?.container ?? null), laid);
+        let look = laid ?? new PartStyle();
         let wide: any; 
         if ((wide = outline) != null) look = look.withOutlineWidth(wide);
         let iconSize = look.iconSize ?? Sizing.icon(size);
@@ -70,9 +71,9 @@ export class Button extends StatelessComponent {
         return new Pressable(container, inert ? null : this.onPressed, { disabled: inert });
     }
 
-    laid(context: BuildContext, size: $SizeVariantValue, ladder: any, kinds: any, under: PartStyle) {
+    laid(context: BuildContext, size: $SizeVariantValue, ladder: any, kinds: any, under: any) {
         let look = ControlMetrics$laid(context, size, ladder, under);
-        return kinds == null ? look : PartStyle.merge(look, kinds.of(this.variant))!;
+        return kinds == null ? look : PartStyle.merge(look, kinds.of(this.variant));
     }
 }
 

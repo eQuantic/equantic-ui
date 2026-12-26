@@ -791,8 +791,8 @@ public class SharedComponentTranspilationTests
         button.Should().Contain("let gap = ControlMetrics$gap(context, size, ladder");
         // The look is data, laid layer by layer: within a layer the size's and then the kind's (#2568, #2570). The
         // component names no variant and no size of its own.
-        button.Should().Contain("look = ControlMetrics$laid(context, size, theme.controls, look)");
-        button.Should().Contain("look = this.laid(context, size, (this.style?.controls ?? null), (this.style?.container ?? null), look)");
+        button.Should().Contain("laid = ControlMetrics$laid(context, size, theme.controls, laid)");
+        button.Should().Contain("laid = this.laid(context, size, (this.style?.controls ?? null), (this.style?.container ?? null), laid)");
         button.Should().Contain("look.applyTo(new BoxStyle({ height: height");
         button.Should().NotContain("'xLarge'", "no size is named: the looks of a size are the theme's");
     }

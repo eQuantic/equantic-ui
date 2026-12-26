@@ -30,18 +30,6 @@ ChipTheme.Controls.Height.Comfortable.XLarge  moves nothing  #2572: read by Chip
 ChipTheme.Controls.Height.Compact.Large  moves nothing  #2572: read by Chip.cs, in no cell the census draws
 ChipTheme.Controls.Height.Compact.Medium  moves nothing  #2572: read by Chip.cs, in no cell the census draws
 ChipTheme.Controls.Height.Compact.XLarge  moves nothing  #2572: read by Chip.cs, in no cell the census draws
-ChipTheme.Controls.Icon.Large  moves nothing  #2572: no component reads it
-ChipTheme.Controls.Icon.Medium  moves nothing  #2572: no component reads it
-ChipTheme.Controls.Icon.Small  moves nothing  #2572: no component reads it
-ChipTheme.Controls.Icon.XLarge  moves nothing  #2572: no component reads it
-ChipTheme.Controls.LabelSize.Comfortable.Large  moves nothing  #2572: no component reads it
-ChipTheme.Controls.LabelSize.Comfortable.Medium  moves nothing  #2572: no component reads it
-ChipTheme.Controls.LabelSize.Comfortable.Small  moves nothing  #2572: no component reads it
-ChipTheme.Controls.LabelSize.Comfortable.XLarge  moves nothing  #2572: no component reads it
-ChipTheme.Controls.LabelSize.Compact.Large  moves nothing  #2572: no component reads it
-ChipTheme.Controls.LabelSize.Compact.Medium  moves nothing  #2572: no component reads it
-ChipTheme.Controls.LabelSize.Compact.Small  moves nothing  #2572: no component reads it
-ChipTheme.Controls.LabelSize.Compact.XLarge  moves nothing  #2572: no component reads it
 ChipTheme.Controls.PaddingX.Comfortable.Large  moves nothing  #2572: no component reads it
 ChipTheme.Controls.PaddingX.Comfortable.Medium  moves nothing  #2572: no component reads it
 ChipTheme.Controls.PaddingX.Comfortable.Small  moves nothing  #2572: no component reads it
@@ -50,10 +38,6 @@ ChipTheme.Controls.PaddingX.Compact.Large  moves nothing  #2572: no component re
 ChipTheme.Controls.PaddingX.Compact.Medium  moves nothing  #2572: no component reads it
 ChipTheme.Controls.PaddingX.Compact.Small  moves nothing  #2572: no component reads it
 ChipTheme.Controls.PaddingX.Compact.XLarge  moves nothing  #2572: no component reads it
-ChipTheme.Controls.Radius.Large  moves nothing  #2572: no component reads it
-ChipTheme.Controls.Radius.Medium  moves nothing  #2572: no component reads it
-ChipTheme.Controls.Radius.Small  moves nothing  #2572: no component reads it
-ChipTheme.Controls.Radius.XLarge  moves nothing  #2572: no component reads it
 ChipTheme.PressOpacity  moves nothing  #2572: read by Chip.cs, in no cell the census draws
 ChipTheme.RemoveIconSize  moves nothing  #2572: read by Chip.cs, in no cell the census draws
 ControlsTheme.Container.All.Foreground  moves nothing  kept: a button's ink is its kind's, which the SDK's own slot states nearer than the control ladder, and the other sized controls read a size's type and corners alone
@@ -68,18 +52,6 @@ IconButtonTheme.Controls.Gap.Large  moves nothing  #2572: no component reads it
 IconButtonTheme.Controls.Gap.Medium  moves nothing  #2572: no component reads it
 IconButtonTheme.Controls.Gap.Small  moves nothing  #2572: no component reads it
 IconButtonTheme.Controls.Gap.XLarge  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.Icon.Large  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.Icon.Medium  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.Icon.Small  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.Icon.XLarge  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.LabelSize.Comfortable.Large  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.LabelSize.Comfortable.Medium  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.LabelSize.Comfortable.Small  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.LabelSize.Comfortable.XLarge  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.LabelSize.Compact.Large  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.LabelSize.Compact.Medium  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.LabelSize.Compact.Small  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.LabelSize.Compact.XLarge  moves nothing  #2572: no component reads it
 IconButtonTheme.Controls.PaddingX.Comfortable.Large  moves nothing  #2572: no component reads it
 IconButtonTheme.Controls.PaddingX.Comfortable.Medium  moves nothing  #2572: no component reads it
 IconButtonTheme.Controls.PaddingX.Comfortable.Small  moves nothing  #2572: no component reads it
@@ -88,10 +60,6 @@ IconButtonTheme.Controls.PaddingX.Compact.Large  moves nothing  #2572: no compon
 IconButtonTheme.Controls.PaddingX.Compact.Medium  moves nothing  #2572: no component reads it
 IconButtonTheme.Controls.PaddingX.Compact.Small  moves nothing  #2572: no component reads it
 IconButtonTheme.Controls.PaddingX.Compact.XLarge  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.Radius.Large  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.Radius.Medium  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.Radius.Small  moves nothing  #2572: no component reads it
-IconButtonTheme.Controls.Radius.XLarge  moves nothing  #2572: no component reads it
 ProgressBar  Box.Background  Colors(Destructive).Base  #2572
 ProgressBar  Box.Background  Colors(Info).Base  #2572
 ProgressBar  Box.Background  Colors(Primary).Base  #2572

@@ -33,18 +33,6 @@ InputTheme.Controls.Gap.Small  moves nothing  #815: no component reads it
 InputTheme.Controls.Gap.XLarge  moves nothing  #815: no component reads it
 InputTheme.Controls.Height.Comfortable.Small  moves nothing  #815: read by SearchField.cs, Select.cs, TextInput.cs, TimePicker.cs, in no cell the census draws
 InputTheme.Controls.Height.Compact.Small  moves nothing  #815: read by SearchField.cs, Select.cs, TextInput.cs, TimePicker.cs, in no cell the census draws
-InputTheme.Controls.Icon.Large  moves nothing  #815: no component reads it
-InputTheme.Controls.Icon.Medium  moves nothing  #815: no component reads it
-InputTheme.Controls.Icon.Small  moves nothing  #815: no component reads it
-InputTheme.Controls.Icon.XLarge  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Comfortable.Large  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Comfortable.Medium  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Comfortable.Small  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Comfortable.XLarge  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Compact.Large  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Compact.Medium  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Compact.Small  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Compact.XLarge  moves nothing  #815: no component reads it
 InputTheme.Controls.PaddingX.Comfortable.Large  moves nothing  #815: no component reads it
 InputTheme.Controls.PaddingX.Comfortable.Medium  moves nothing  #815: no component reads it
 InputTheme.Controls.PaddingX.Comfortable.Small  moves nothing  #815: no component reads it
@@ -53,10 +41,6 @@ InputTheme.Controls.PaddingX.Compact.Large  moves nothing  #815: no component re
 InputTheme.Controls.PaddingX.Compact.Medium  moves nothing  #815: no component reads it
 InputTheme.Controls.PaddingX.Compact.Small  moves nothing  #815: no component reads it
 InputTheme.Controls.PaddingX.Compact.XLarge  moves nothing  #815: no component reads it
-InputTheme.Controls.Radius.Large  moves nothing  #815: no component reads it
-InputTheme.Controls.Radius.Medium  moves nothing  #815: no component reads it
-InputTheme.Controls.Radius.Small  moves nothing  #815: no component reads it
-InputTheme.Controls.Radius.XLarge  moves nothing  #815: no component reads it
 SearchField  Box.CornerRadius.BottomLeft  999  #815
 SearchField  Box.CornerRadius.BottomRight  999  #815
 SearchField  Box.CornerRadius.TopLeft  999  #815
@@ -76,9 +60,6 @@ SegmentedControl  Box.Transition.Easing.Y2  1  #814
 SegmentedControl  Text.Color  TextPrimary  #814
 SegmentedControl  Text.Color  TextSecondary  #814
 SegmentedControl  Text.Role  Label  #814
-SegmentedControl  Text.StyleOverride.Scaling  Linear(1,2)  #814
-SegmentedControl  Text.StyleOverride.Tracking  0.1  #814
-SegmentedControl  Text.StyleOverride.Weight  SemiBold  #814
 SegmentedControl  Text.Transition.Channels  Colors  #814
 SegmentedControl  Text.Transition.DurationMs  100  #814
 SegmentedControl  Text.Transition.Easing.X1  0.2  #814
@@ -87,10 +68,6 @@ SegmentedTheme.Controls.Gap.Large  moves nothing  #814: no component reads it
 SegmentedTheme.Controls.Gap.Medium  moves nothing  #814: no component reads it
 SegmentedTheme.Controls.Gap.Small  moves nothing  #814: no component reads it
 SegmentedTheme.Controls.Gap.XLarge  moves nothing  #814: no component reads it
-SegmentedTheme.Controls.Icon.Large  moves nothing  #814: no component reads it
-SegmentedTheme.Controls.Icon.Medium  moves nothing  #814: no component reads it
-SegmentedTheme.Controls.Icon.Small  moves nothing  #814: no component reads it
-SegmentedTheme.Controls.Icon.XLarge  moves nothing  #814: no component reads it
 Select  Anchored.Gap  4  #815
 Select  Box.Background  Colors(Primary).Subtle  #815
 Select  Box.Background  Surface  #815
@@ -121,9 +98,6 @@ Stepper  Icon.Color  TextPrimary  #815
 Stepper  Text.Color  TextMuted  #815
 Stepper  Text.Color  TextPrimary  #815
 Stepper  Text.Role  Label  #815
-Stepper  Text.StyleOverride.Scaling  Linear(1,2)  #815
-Stepper  Text.StyleOverride.Tracking  0.1  #815
-Stepper  Text.StyleOverride.Weight  SemiBold  #815
 Stepper  Text.Tabular  True  #815
 TextInput  Box.Border.Bottom.Color  Colors(Destructive).Base  #815
 TextInput  Box.Border.End.Color  Colors(Destructive).Base  #815
