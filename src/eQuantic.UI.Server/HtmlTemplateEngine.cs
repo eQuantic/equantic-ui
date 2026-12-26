@@ -13,7 +13,7 @@ namespace eQuantic.UI.Server;
 /// comments ({{!-- ... --}}), which are the template's and never reach what it renders (#2283).
 /// Each placeholder of the template is filled once, and what fills it is never read as template.
 /// </summary>
-public class HtmlTemplateEngine
+internal class HtmlTemplateEngine
 {
     private readonly string _template;
     /// <summary>
@@ -310,7 +310,7 @@ public class HtmlTemplateEngine
 /// <summary>
 /// Context for building template variables and conditions.
 /// </summary>
-public class TemplateContext
+internal class TemplateContext
 {
     public Dictionary<string, string> Variables { get; } = new();
     public Dictionary<string, bool> Conditions { get; } = new();
@@ -383,7 +383,7 @@ public class TemplateContext
 /// <summary>
 /// Extension methods for fluent template variable configuration.
 /// </summary>
-public static class TemplateVariablesExtensions
+internal static class TemplateVariablesExtensions
 {
     /// <summary>
     /// Sets a variable value in the dictionary.

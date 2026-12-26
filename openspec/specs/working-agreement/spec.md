@@ -1089,10 +1089,10 @@ CI SHALL classify a pull request's or a merge group's change by the paths it tou
 run the test groups that read documents and the guards every change runs, and skip the build, the
 conformance suite, the runtime's tests, the Mac jobs, the samples and the extension; a change whose
 every path is the VS Code extension's SHALL build the extension and run no .NET test; any other change,
-and any change the classifier cannot read, SHALL run everything. A change that touches `benchmarks/`, the root README.md, `global.json` or the CI workflow, and any
-change the classifier cannot read, SHALL also run the benchmark harness's tests, which hold the committed
-`benchmarks/REPORT.md` and the README's benchmark section to the report writer's output; that job SHALL NOT be a
-required check. A tag, a manual run and a push to main the merge queue did not prove SHALL
+and any change the classifier cannot read, SHALL run everything. A change that touches `benchmarks/`, the root README.md, `global.json`, the benchmark's workflow
+or the CI workflow, and any change the classifier cannot read, SHALL also run the benchmark harness's tests, which hold the committed
+`benchmarks/REPORT.md` and the README's benchmark section to the report writer's output, and the self-test of the
+script that publishes a run; that job SHALL NOT be a required check. A tag, a manual run and a push to main the merge queue did not prove SHALL
 run everything. The required checks SHALL report under their names whatever runs.
 
 #### Scenario: A pull request that changes only documents
@@ -1121,6 +1121,11 @@ run everything. The required checks SHALL report under their names whatever runs
 
 - **WHEN** a second push reaches main while the run of the first is still going
 - **THEN** the first run ends, and the second waits for it and then runs, in place of any other push that waited
+
+#### Scenario: A pull request that changes only the benchmark's workflow
+
+- **WHEN** a pull request changes `.github/workflows/benchmarks.yml`
+- **THEN** its run also runs the benchmark harness's tests and the self-test of the script that workflow calls
 
 ### Requirement: A merge group the queue discarded does not keep its run
 

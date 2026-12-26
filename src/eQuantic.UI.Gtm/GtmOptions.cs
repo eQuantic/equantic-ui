@@ -3,9 +3,17 @@ namespace eQuantic.UI.Gtm;
 /// <summary>
 /// What <c>UseGtm</c> installs. The container id is the only thing an app MUST say; everything
 /// else has the default the GTM snippet itself ships with.
+/// <para>
+/// Each setting is one property, said in code, <c>options.UseGtm("GTM-XXXXXXX", gtm =&gt; gtm.TrackSpaPageViews = false)</c>, or
+/// in configuration under <see cref="SectionName"/>, and what the code says stands. What an app that installs two containers
+/// says of one of them alone goes under <c>Eq:Gtm:Containers:GTM-XXXXXXX</c>.
+/// </para>
 /// </summary>
 public sealed class GtmOptions
 {
+    /// <summary>The configuration section the options are read from.</summary>
+    public const string SectionName = "Eq:Gtm";
+
     /// <summary>The dataLayer global's name. Rename only when another script on the page already
     /// owns <c>dataLayer</c> — the GTM container must be configured with the same name.</summary>
     public string DataLayerName { get; set; } = "dataLayer";
@@ -20,27 +28,15 @@ public sealed class GtmOptions
     public bool TrackSpaPageViews { get; set; } = true;
 
     /// <summary>
-    /// GTM environment parameters (<c>gtm_auth</c>/<c>gtm_preview</c>), verbatim from the
-    /// environment's own snippet — for apps whose container publishes through GTM environments.
-    /// Null = the live container, which is almost everyone.
+    /// The first half of a GTM environment (<c>gtm_auth</c>), verbatim from the environment's own snippet, for an
+    /// app whose container publishes through GTM environments: a staging deployment reads its own from
+    /// configuration. Said with <see cref="EnvironmentPreview"/> or not at all. Null, the default, is the live
+    /// container, which is almost everyone.
     /// </summary>
     public string? EnvironmentAuth { get; set; }
+
+    /// <summary>The second half of a GTM environment (<c>gtm_preview</c>, <c>env-5</c>): see <see cref="EnvironmentAuth"/>.</summary>
     public string? EnvironmentPreview { get; set; }
-
-    /// <summary>Fluent spelling of <see cref="DataLayerName"/>.</summary>
-    public GtmOptions WithDataLayerName(string name)
-    {
-        DataLayerName = name;
-        return this;
-    }
-
-    /// <summary>Turns the SPA page-view pushes off — for containers using GA4's own history
-    /// trigger, where the same navigation would count twice.</summary>
-    public GtmOptions WithoutSpaPageViews()
-    {
-        TrackSpaPageViews = false;
-        return this;
-    }
 
     /// <summary>
     /// Load the container only AFTER the visitor consents (GDPR / LGPD). The head declares Google
@@ -49,37 +45,13 @@ public sealed class GtmOptions
     /// <c>IConsent</c> as the document event <c>eq:consent</c>. A visitor who declines or never answers
     /// downloads no tag manager at all, which is what "no cookie until consent" means in practice, and
     /// one who declines after granting turns every signal back to <c>denied</c> on the page (#1294).
-    /// On by default, paired with a consent component: an app whose visitors are asked nothing says so,
-    /// with <see cref="WithoutConsent"/>.
+    /// On by default, paired with a consent component: an app whose visitors no consent rule covers, and
+    /// are asked nothing, says <c>false</c>, and the container loads on every page.
     /// </summary>
     public bool RequireConsent { get; set; } = true;
 
-    /// <summary>The Consent Mode signals a grant turns on (#1294). <c>analytics_storage</c> alone by
+    /// <summary>The Consent Mode signals a visitor's grant turns on (#1294). <c>analytics_storage</c> alone by
     /// default; the advertising signals are granted only when the app names them, so its consent card
-    /// asks for them.</summary>
+    /// asks for them. Configuration names several with a comma: <c>"AnalyticsStorage, AdStorage"</c>.</summary>
     public GtmConsentSignals ConsentGrants { get; set; } = GtmConsentSignals.AnalyticsStorage;
-
-    /// <summary>Names the Consent Mode signals a visitor's grant turns on (<see cref="ConsentGrants"/>):
-    /// an app whose consent card asks for advertising too names those signals here.</summary>
-    public GtmOptions WithConsentGrants(GtmConsentSignals grants)
-    {
-        ConsentGrants = grants;
-        return this;
-    }
-
-    /// <summary>Loads the container on every page without asking the visitor first
-    /// (<see cref="RequireConsent"/> off): for an app whose visitors no consent rule covers.</summary>
-    public GtmOptions WithoutConsent()
-    {
-        RequireConsent = false;
-        return this;
-    }
-
-    /// <summary>Fluent spelling of the GTM environment pair.</summary>
-    public GtmOptions WithEnvironment(string auth, string preview)
-    {
-        EnvironmentAuth = auth;
-        EnvironmentPreview = preview;
-        return this;
-    }
 }
