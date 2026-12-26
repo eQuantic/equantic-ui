@@ -1,0 +1,7 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.ShortcutBinding.Deconstruct(out eQuantic.UI.Primitives.KeyChord Chord, out System.Action! OnPressed, out eQuantic.UI.Primitives.Element? Scope) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.ShortcutBinding.ShortcutBinding(eQuantic.UI.Primitives.KeyChord Chord, System.Action! OnPressed, eQuantic.UI.Primitives.Element? Scope = null) -> void
+[EQX0001]eQuantic.UI.Native.Components.ShortcutBinding.Deconstruct(out eQuantic.UI.Primitives.KeyChord Chord, out System.Action! OnPressed, out eQuantic.UI.Primitives.Element? Scope, out eQuantic.UI.Primitives.KeyboardConvention? Convention) -> void
+[EQX0001]eQuantic.UI.Native.Components.ShortcutBinding.ShortcutBinding(eQuantic.UI.Primitives.KeyChord Chord, System.Action! OnPressed, eQuantic.UI.Primitives.Element? Scope = null, eQuantic.UI.Primitives.KeyboardConvention? Convention = null) -> void
+[EQX0001]eQuantic.UI.Native.Components.ShortcutBinding.Convention.get -> eQuantic.UI.Primitives.KeyboardConvention?
+[EQX0001]eQuantic.UI.Native.Components.ShortcutBinding.Convention.init -> void

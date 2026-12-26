@@ -163,12 +163,8 @@ public sealed class CodeGoTo
         if (_open) return;
         _open = true;
         _view = _editor.View;
-        _editor.Completion.Dismiss();
-        _editor.Hover.Dismiss();
-        _editor.SignatureHelp.Dismiss();
+        _editor.LeaveCode();
         Unsay();
-        // A composition in flight goes with the keyboard: its text is not the code's yet.
-        if (_editor.Composition is not null) _editor.SetComposition("");
     }
 
     /// <summary>Whether <paramref name="mode"/> lists places, which the text filters and does not choose.</summary>
@@ -891,8 +887,11 @@ public sealed class CodeGoTo
         Unsay();
         if (_places.Count == 0) return;
         foreach (var edit in change.Edits)
+        {
+            var shift = new CodeShift(edit);
             for (var i = 0; i < _places.Count; i++)
-                if (_places[i].Document is null) _places[i] = _places[i] with { Range = edit.Carry(_places[i].Range) };
+                if (_places[i].Document is null) _places[i] = _places[i] with { Range = shift.Carry(_places[i].Range) };
+        }
         if (!_open || !Lists(_mode)) return;
         // The rows follow their places, and the one selected stays selected.
         _keepPlace = _selected >= 0 ? _entryPlaces[_selected] : -1;
