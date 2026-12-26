@@ -83,6 +83,6 @@ and the next press beside it is its own. No selector tells that drag from a sele
 
 ## What it costs
 
-Six rules in the theme's sheet and a class on each layer, icon, picture and canvas: 619 bytes on most pages of the sample, 1.5%
-of one at most, and 222 bytes at most compressed. The walk it replaces was longer than all of it, so the served runtime is 56 bytes
+Six rules and two declarations in the theme's sheet, and a class on each layer, icon, picture and canvas: 730 bytes on most pages of the sample, 1.5%
+of one at most, and 250 bytes at most compressed. The walk it replaces was longer than all of it, so the served runtime is 40 bytes
 smaller.
