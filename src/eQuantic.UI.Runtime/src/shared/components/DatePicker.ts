@@ -34,19 +34,6 @@ export class DatePicker extends StatefulComponent {
 
     constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, title: any = null, style: any = null, calendarStyle: any = null, firstDayOfWeek: any = null, semanticLabel: any = null, titleHidden: any = false, disabled: any = false, focusNode: any = null, autofocus: any = false, props?: any) {
         super();
-        if (selected !== undefined) this.selected = selected;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (min !== undefined) this.min = min;
-        if (max !== undefined) this.max = max;
-        if (title !== undefined) this.title = title;
-        if (style !== undefined) this.style = style;
-        if (calendarStyle !== undefined) this.calendarStyle = calendarStyle;
-        if (firstDayOfWeek !== undefined) this.firstDayOfWeek = firstDayOfWeek;
-        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
-        if (titleHidden !== undefined) this.titleHidden = titleHidden;
-        if (disabled !== undefined) this.disabled = disabled;
-        if (focusNode !== undefined) this.focusNode = focusNode;
-        if (autofocus !== undefined) this.autofocus = autofocus;
         if (this.disabled === undefined) this.disabled = false;
         if (this.autofocus === undefined) this.autofocus = false;
         if (this.titleHidden === undefined) this.titleHidden = false;

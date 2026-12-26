@@ -13,7 +13,7 @@ import { TAKES_KEY_FIRST } from '../../dom/shortcuts';
 import { FocusAttachment } from '../components/FocusAttachment';
 import { answerFocus } from './focus-answer';
 import { px } from './styles';
-import { textLeaf } from './text';
+import { textLeaves } from './text';
 
 /**
  * THE TEXT DOOR, one for every surface that keeps its text to itself: the code surface and the sheet
@@ -308,7 +308,7 @@ export function textDoor(at: DoorPlace | undefined, label: string | null | undef
       'data-eq-focus': 'node',
     },
     events: {},
-    children: text.length > 0 ? [textLeaf(text)] : [],
+    children: textLeaves(text),
   };
   if (label) door.attributes['aria-label'] = label;
   return door;

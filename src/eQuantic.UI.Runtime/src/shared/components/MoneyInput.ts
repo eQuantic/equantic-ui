@@ -32,19 +32,6 @@ export class MoneyInput extends StatefulComponent {
 
     constructor(amount?: any, onChanged?: any, title?: any, currency?: any, min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, semanticLabel: any = null, disabled: any = false, focusNode: any = null, autofocus: any = false, props?: any) {
         super();
-        if (amount !== undefined) this.amount = amount;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (title !== undefined) this.title = title;
-        if (currency !== undefined) this.currency = currency;
-        if (min !== undefined) this.min = min;
-        if (max !== undefined) this.max = max;
-        if (placeholder !== undefined) this.placeholder = placeholder;
-        if (helper !== undefined) this.helper = helper;
-        if (error !== undefined) this.error = error;
-        if (size !== undefined) this.size = size;
-        if (style !== undefined) this.style = style;
-        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
-        if (disabled !== undefined) this.disabled = disabled;
         if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
         this.amount = amount;

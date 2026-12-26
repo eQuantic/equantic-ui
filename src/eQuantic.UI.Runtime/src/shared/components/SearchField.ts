@@ -15,13 +15,6 @@ export class SearchField extends StatelessComponent {
 
     constructor(query?: any, onChanged: any = null, placeholder: any = null, onSubmit: any = null, style: any = null, focusNode: any = null, autofocus: any = false, props?: any) {
         super();
-        if (query !== undefined) this.query = query;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (placeholder !== undefined) this.placeholder = placeholder;
-        if (onSubmit !== undefined) this.onSubmit = onSubmit;
-        if (style !== undefined) this.style = style;
-        if (focusNode !== undefined) this.focusNode = focusNode;
-        if (autofocus !== undefined) this.autofocus = autofocus;
         if (this.autofocus === undefined) this.autofocus = false;
         this.query = query;
         this.onChanged = onChanged;

@@ -87,9 +87,31 @@ function pathOf(element: Element | null): string {
   return steps.join(' > ');
 }
 
+/** What an element with words of its own holds, once asked. */
+const heldWithItsWords = new WeakMap<HtmlNode, HtmlNode[]>();
+
 /**
- * Reconciler manages efficient DOM updates
+ * What an element holds in the document. Words of its own (C# `HtmlNode.TextContent`), which the server writes before its
+ * children, are a text before them, and one with a text that follows, as the browser reads the two. The node stays as the
+ * app made it, and the app may read it again.
  */
+export function childrenOf(node: HtmlNode): HtmlNode[] {
+  const children = node.children ?? [];
+  if (!node.textContent || node.tag === '#text') return children;
+  let held = heldWithItsWords.get(node);
+  if (!held) {
+    const next = children[0]?.tag === '#text' ? children[0] : null;
+    const words = node.textContent + (next?.textContent ?? '');
+    held = [{ tag: '#text', attributes: {}, events: {}, children: [], textContent: words }, ...children.slice(next ? 1 : 0)];
+    heldWithItsWords.set(node, held);
+  }
+  return held;
+}
+
+/** Whether what `element` holds is its own to say: a custom element's script wrote it, or a person writes in it. */
+const saysItself = (element: Element): boolean =>
+  element.localName.includes('-') || (element as Partial<HTMLElement>).isContentEditable === true;
+
 /**
  * Moves an element the reconciler keeps to its new place among its siblings, keeping what a move would take from it
  * (#2500). `insertBefore` takes a node out and puts it back, and the browser drops the focus of what it takes out
@@ -219,12 +241,10 @@ export class Reconciler {
       return; // This should never happen, but satisfies TypeScript
     }
 
-    // Case 2b: the DOM is MISSING a node the tree says is there. Hydration assumes the SSR markup
-    // and the client tree are isomorphic, and for one node they never are: an EMPTY text node
-    // writes nothing into HTML, so a caption rendered blank arrives as `<span></span>` with zero
-    // children while the tree holds a `#text ''`. Every later patch then landed on `undefined` and
-    // returned in silence — a field whose helper was null never showed its error again, though
-    // assistive tech read it correctly from the description. Create what is missing instead.
+    // Case 2b: the DOM is MISSING a node the tree says is there. An EMPTY text node writes nothing into
+    // HTML, so one the tree holds is not in the served page. The lowerings write none (`textLeaves`, #2100),
+    // and an escape hatch's tree still may: every later patch then landed on `undefined` and returned in
+    // silence, so a text that began empty never showed the words it was given. Create what is missing instead.
     if (!currentElement) {
       parentElement.appendChild(this.createDomElement(newNode, parentElement));
       return;
@@ -273,7 +293,7 @@ export class Reconciler {
         // `plainBag`: a node a consumer's C# built carries the runtime's Dictionary (types.ts).
         this.updateAttributes(currentElement, plainBag(oldNode.attributes), plainBag(newNode.attributes));
         this.updateEventListeners(currentElement, plainBag(oldNode.events), plainBag(newNode.events));
-        this.reconcileChildren(currentElement, oldNode.children || [], newNode.children || []);
+        this.reconcileChildren(currentElement, childrenOf(oldNode), childrenOf(newNode));
         this.showWhatThePageHolds(currentElement, newNode);
       }
     }
@@ -310,7 +330,7 @@ export class Reconciler {
     if (!hasOwn(plainBag(node.events), 'input')) return;
     const held =
       element instanceof HTMLTextAreaElement
-        ? (node.children ?? []).map((child) => child.textContent ?? '').join('')
+        ? childrenOf(node).map((child) => child.textContent ?? '').join('')
         : plainBag(node.attributes)['value'];
     if (held !== undefined && element.value !== held) element.value = held;
   }
@@ -357,7 +377,7 @@ export class Reconciler {
     }
 
     // Render children (pass this element as parent to propagate SVG context)
-    for (const child of node.children || []) {
+    for (const child of childrenOf(node)) {
       element.appendChild(this.createDomElement(child, element));
     }
 
@@ -706,10 +726,9 @@ export class Reconciler {
           }
           // Patch using the current DOM index (i)
           // Store DOM node for logic later (i corresponds to childNodes index before removals)
-          const domNode = childNodes[i];
-          newIndexToNodeMap.set(newIndex, domNode);
-
           this.reconcile(parentElement, oldNode, newCh[newIndex], i);
+          // Asked after the patch: a node of another tag took its place, and what stood there anchors nothing.
+          newIndexToNodeMap.set(newIndex, childNodes[i]);
         } else {
           // No match, mark for removal
           const node = childNodes[i];
@@ -1028,7 +1047,7 @@ export class Reconciler {
     // a virtual text node the server collapsed/omitted shifts the index alignment and the
     // following elements fail to hydrate. The DOM side drops whitespace-only text and
     // comments; mirror that on the virtual side.
-    const virtualChildren = (virtualNode.children || []).filter(
+    const virtualChildren = childrenOf(virtualNode).filter(
       (node) =>
         (node.tag !== '#text' && node.tag !== '#comment') ||
         (node.tag === '#text' && !!node.textContent?.trim()),
@@ -1052,9 +1071,9 @@ export class Reconciler {
       this.hydrate(existingChild, virtualChild, result);
     }
 
-    // What the server wrote past the client's children stays in the document, as it always did; it is
-    // recorded, because a label the client draws empty is exactly this: the empty text is no child of
-    // the client's, and the server's text is left where it was (#1775).
+    // What the server wrote past the client's children is recorded (#1775). Words of its own leave the document: a
+    // text the client draws with none is no node of its tree, so nothing would ever write over them, and the next words
+    // would stand beside them (#2100). A custom element's and an editable one's are not the server's to begin with.
     for (let i = virtualChildren.length; i < existingChildren.length; i++) {
       const extra = existingChildren[i];
       result.differences.push(
@@ -1062,6 +1081,7 @@ export class Reconciler {
           ? { kind: 'text', where: pathOf(existingElement), server: extra.textContent, client: '' }
           : { kind: 'element', where: pathOf(existingElement), server: (extra as Element).tagName.toLowerCase(), client: null },
       );
+      if (extra.nodeType === Node.TEXT_NODE && !saysItself(existingElement)) existingElement.removeChild(extra);
     }
 
     return result;
