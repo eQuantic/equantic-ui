@@ -908,7 +908,7 @@ public class RecordTypeEmitter
             null => "",
             BlockSyntax block => Own(JsClassMember.Getter(prefix, propertyName, "", _lowering.AccessorBody(block))),
             _ => Own(JsClassMember.Getter(prefix, propertyName, "",
-                _lowering.Body(null, (ExpressionSyntax)getter))),
+                _lowering.Body(null, (ExpressionSyntax)getter, isIterator: false, []))),
         };
         var setter = property.AccessorList?.Accessors.FirstOrDefault(a => a.Keyword.Text is "set" or "init");
         var setterBody = setter?.ExpressionBody is { } arrow
@@ -926,7 +926,7 @@ public class RecordTypeEmitter
     /// lowered as a method's (#432).</summary>
     private string StaticMember(string name, string parameters, BlockSyntax? block, ArrowExpressionClauseSyntax? arrow) =>
         Own(JsClassMember.Method("static ", name, "", parameters, "",
-            _lowering.Body(block, arrow?.Expression)));
+            _lowering.Body(block, arrow?.Expression, isIterator: false, [])));
 
     /// <summary>A member in the one-line layout this emitter writes a class in, and the space after it.</summary>
     private static string Written(JsClassMember member) => JsMemberWriter.Write(member, JsLayout.Compact) + " ";

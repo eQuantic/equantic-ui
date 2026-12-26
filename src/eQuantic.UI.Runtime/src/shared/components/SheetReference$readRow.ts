@@ -1,7 +1,11 @@
 import { SheetReference$digits } from "./SheetReference$digits";
 
-export function SheetReference$readRow(text: string, row: { v: number }) {
-    let at = 0;
-    return SheetReference$digits(text, { get v() { return at; }, set v($v) { at = $v; } }, row) && at === text.length;
+export function SheetReference$readRow(text: string) {
+    let row: any;
+    const $r = (() => {
+        let at = 0;
+        return ($o => (at = $o.at, row = $o.row, $o.$))(SheetReference$digits(text, at)) && at === text.length;
+    })();
+    return { $: $r, row };
 }
 

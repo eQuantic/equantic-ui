@@ -28,7 +28,7 @@ export function MermaidLayout$solveFlowchart(graph: MermaidGraph) {
             let to = $eq.mapGet(index, edge.to);
             if (from === to) continue;
             if (rank[to] < (rank[from] + 1 | 0)) {
-                $eq.collections.arraySet(rank, to, rank[from] + 1 | 0);
+                rank[to] = rank[from] + 1 | 0;
                 changed = true;
             }
         }
@@ -53,8 +53,8 @@ export function MermaidLayout$solveFlowchart(graph: MermaidGraph) {
     let crossSize = new Array(count).fill(0);
     for (let i = 0; i < count; i = i + 1 | 0) {
         let node = graph.nodes[i];
-        $eq.collections.arraySet(mainSize, i, graph.vertical ? MermaidLayout$nodeHeightOf(node) : MermaidLayout$nodeWidth(node));
-        $eq.collections.arraySet(crossSize, i, graph.vertical ? MermaidLayout$nodeWidth(node) : MermaidLayout$nodeHeightOf(node));
+        mainSize[i] = graph.vertical ? MermaidLayout$nodeHeightOf(node) : MermaidLayout$nodeWidth(node);
+        crossSize[i] = graph.vertical ? MermaidLayout$nodeWidth(node) : MermaidLayout$nodeHeightOf(node);
     }
     let rankSpan = new Array(rankCount).fill(0);
     let rankThickness = new Array(rankCount).fill(0);
@@ -65,13 +65,13 @@ export function MermaidLayout$solveFlowchart(graph: MermaidGraph) {
             span = Math.fround(span + Math.fround(crossSize[i] + (span > 0 ? MermaidLayout$siblingGap : 0)));
             if (mainSize[i] > thick) thick = mainSize[i];
         }
-        $eq.collections.arraySet(rankSpan, r, span);
-        $eq.collections.arraySet(rankThickness, r, thick);
+        rankSpan[r] = span;
+        rankThickness[r] = thick;
     }
     let maxSpan = 0;
     for (let r = 0; r < rankCount; r = r + 1 | 0) if (rankSpan[r] > maxSpan) maxSpan = rankSpan[r];
     let gapAfter = new Array(rankCount).fill(0);
-    for (let r = 0; r < rankCount; r = r + 1 | 0) $eq.collections.arraySet(gapAfter, r, MermaidLayout$rankGap);
+    for (let r = 0; r < rankCount; r = r + 1 | 0) gapAfter[r] = MermaidLayout$rankGap;
     if (!graph.vertical) {
         for (const edge of $eq.collections.listWalk(graph.edges)) {
             if (edge.label.length === 0) continue;
@@ -79,13 +79,13 @@ export function MermaidLayout$solveFlowchart(graph: MermaidGraph) {
             let toRank = rank[$eq.mapGet(index, edge.to)];
             let lower = fromRank < toRank ? fromRank : toRank;
             let needed = Math.fround(MermaidLayout$labelChipWidth(edge.label) + 24);
-            if (lower >= 0 && lower < rankCount && gapAfter[lower] < needed) $eq.collections.arraySet(gapAfter, lower, needed);
+            if (lower >= 0 && lower < rankCount && gapAfter[lower] < needed) gapAfter[lower] = needed;
         }
     }
     let mainStart = new Array(rankCount).fill(0);
     let cursor = MermaidLayout$margin;
     for (let r = 0; r < rankCount; r = r + 1 | 0) {
-        $eq.collections.arraySet(mainStart, r, cursor);
+        mainStart[r] = cursor;
         cursor = Math.fround(cursor + Math.fround(rankThickness[r] + gapAfter[r]));
     }
     let crossCenter = new Array(count).fill(0);
@@ -93,9 +93,9 @@ export function MermaidLayout$solveFlowchart(graph: MermaidGraph) {
     for (let r = 0; r < rankCount; r = r + 1 | 0) {
         let at = Math.fround(MermaidLayout$margin + Math.fround(Math.fround(maxSpan - rankSpan[r]) / 2));
         for (const i of $eq.collections.listWalk(order[r])) {
-            $eq.collections.arraySet(crossCenter, i, Math.fround(at + Math.fround(crossSize[i] / 2)));
+            crossCenter[i] = Math.fround(at + Math.fround(crossSize[i] / 2));
             at = Math.fround(at + Math.fround(crossSize[i] + MermaidLayout$siblingGap));
-            $eq.collections.arraySet(mainCenter, i, Math.fround(mainStart[rank[i]] + Math.fround(rankThickness[rank[i]] / 2)));
+            mainCenter[i] = Math.fround(mainStart[rank[i]] + Math.fround(rankThickness[rank[i]] / 2));
         }
     }
     let scene = new MermaidScene();

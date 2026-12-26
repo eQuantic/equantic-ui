@@ -62,28 +62,23 @@ internal static class PropertyStore
         : IsKeptUnderItsName(property) ? TwinName.Of(property.Identifier.ValueText)
         : null;
 
+    /// <summary>
+    /// The slot of an instance property by its symbol, by the rule the source generator names a store with in the hydration
+    /// manifest (<see cref="ComponentChain.KeepsItsOwnStore"/>), so what the server sends for one lands where the twin keeps
+    /// it. An override's slot names its type.
+    /// </summary>
+    public static string? SlotOf(IPropertySymbol property) =>
+        ComponentChain.KeepsItsOwnStore(property, property.ReadDeclarations().AsEnumerable())
+            ? TwinName.BackingSlot(property.Name, property.IsOverride ? property.ContainingType.TwinTypeName() : null)
+        : ComponentChain.KeepsAStore(property) ? TwinName.Of(property.Name)
+        : null;
+
     /// <summary>Whether an instance property of a class, a record or a struct keeps its value under its
     /// own name: an auto-property no override can reach, which the twin holds as a field, so reading it
     /// runs nothing.</summary>
     public static bool IsKeptUnderItsName(PropertyDeclarationSyntax property) =>
         !property.Modifiers.Any(SyntaxKind.StaticKeyword) && !property.Modifiers.Any(SyntaxKind.AbstractKeyword)
         && IsAuto(property) && !KeepsAStore(property);
-
-    /// <summary>Whether a property a name binds is kept so, a record's positional one included. One read from an assembly
-    /// is taken by what an override can reach, since its accessors are not to be read there: <c>this</c> reaches it
-    /// whichever way its twin holds it.</summary>
-    public static bool IsHeldByTheObject(IPropertySymbol property)
-    {
-        if (property is { IsStatic: true } or { IsIndexer: true }) return false;
-        var declarations = property.OriginalDefinition.ReadDeclarations();
-        return declarations.Any()
-            ? declarations.Any(reference => reference.GetSyntax() switch
-            {
-                PropertyDeclarationSyntax declared => IsKeptUnderItsName(declared),
-                var declared => declared is ParameterSyntax,
-            })
-            : property is { IsVirtual: false, IsAbstract: false, IsOverride: false };
-    }
 
     /// <summary>
     /// The accessors an override inherits: C# lets it declare only the getter, or only the setter, of a

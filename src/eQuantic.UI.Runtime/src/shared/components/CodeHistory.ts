@@ -79,49 +79,57 @@ export class CodeHistory {
         return this._runEnds = null;
     }
 
-    undo(document: CodeDocument, selections: { v: CodeRange[] }, made: { v: CodeEdit[] }) {
-        selections.v = [];
-        made.v = [];
-        if (this._past.length === 0) return null;
-        let step = (($0) => $0[$0.length - 1])(this._past);
-        $eq.collections.listRemoveAt(this._past, this._past.length - 1 | 0);
-        $eq.collections.listAdd(this._future, step);
-        this.break();
-        let next = document;
-        let undone: CodeEdit[] = [];
-        for (let i = $eq.collections.count(step.edits) - 1 | 0; i >= 0; i = i - 1 | 0) {
-            let edit = $eq.collections.item(step.edits, i);
-            let replaced = new CodeRange(next.clamp(edit.insertedRange.start), next.clamp(edit.insertedRange.end));
-            let removed = next.textIn(replaced);
-            let end!: CodePosition; 
-            next = next.replace(replaced, edit.removedText, { get v() { return end; }, set v($v) { end = $v; } });
-            $eq.collections.listAdd(undone, new CodeEdit(replaced, removed, next.textIn(new CodeRange(replaced.start, end)), edit.selectionAfter, edit.selectionBefore, false));
-        }
-        made.v = undone;
-        selections.v = step.before;
-        return next;
+    undo(document: CodeDocument) {
+        let selections!: CodeRange[], made!: CodeEdit[];
+        const $r = (() => {
+            selections = [];
+            made = [];
+            if (this._past.length === 0) return null;
+            let step = (($0) => $0[$0.length - 1])(this._past);
+            $eq.collections.listRemoveAt(this._past, this._past.length - 1 | 0);
+            $eq.collections.listAdd(this._future, step);
+            this.break();
+            let next = document;
+            let undone: CodeEdit[] = [];
+            for (let i = $eq.collections.count(step.edits) - 1 | 0; i >= 0; i = i - 1 | 0) {
+                let edit = $eq.collections.item(step.edits, i);
+                let replaced = new CodeRange(next.clamp(edit.insertedRange.start), next.clamp(edit.insertedRange.end));
+                let removed = next.textIn(replaced);
+                let end!: CodePosition; 
+                next = ($o => (end = $o.caret, $o.$))(next.replace(replaced, edit.removedText));
+                $eq.collections.listAdd(undone, new CodeEdit(replaced, removed, next.textIn(new CodeRange(replaced.start, end)), edit.selectionAfter, edit.selectionBefore, false));
+            }
+            made = undone;
+            selections = step.before;
+            return next;
+        })();
+        return { $: $r, selections, made };
     }
 
-    redo(document: CodeDocument, selections: { v: CodeRange[] }, made: { v: CodeEdit[] }) {
-        selections.v = [];
-        made.v = [];
-        if (this._future.length === 0) return null;
-        let step = (($0) => $0[$0.length - 1])(this._future);
-        $eq.collections.listRemoveAt(this._future, this._future.length - 1 | 0);
-        $eq.collections.listAdd(this._past, step);
-        this.break();
-        let next = document;
-        let redone: CodeEdit[] = [];
-        for (const edit of $eq.collections.sequenceWalk(step.edits)) {
-            let replaced = new CodeRange(next.clamp(edit.range.start), next.clamp(edit.range.end));
-            let removed = next.textIn(replaced);
-            let end!: CodePosition; 
-            next = next.replace(replaced, edit.insertedText, { get v() { return end; }, set v($v) { end = $v; } });
-            $eq.collections.listAdd(redone, new CodeEdit(replaced, removed, next.textIn(new CodeRange(replaced.start, end)), edit.selectionBefore, edit.selectionAfter, false));
-        }
-        made.v = redone;
-        selections.v = step.after;
-        return next;
+    redo(document: CodeDocument) {
+        let selections!: CodeRange[], made!: CodeEdit[];
+        const $r = (() => {
+            selections = [];
+            made = [];
+            if (this._future.length === 0) return null;
+            let step = (($0) => $0[$0.length - 1])(this._future);
+            $eq.collections.listRemoveAt(this._future, this._future.length - 1 | 0);
+            $eq.collections.listAdd(this._past, step);
+            this.break();
+            let next = document;
+            let redone: CodeEdit[] = [];
+            for (const edit of $eq.collections.sequenceWalk(step.edits)) {
+                let replaced = new CodeRange(next.clamp(edit.range.start), next.clamp(edit.range.end));
+                let removed = next.textIn(replaced);
+                let end!: CodePosition; 
+                next = ($o => (end = $o.caret, $o.$))(next.replace(replaced, edit.insertedText));
+                $eq.collections.listAdd(redone, new CodeEdit(replaced, removed, next.textIn(new CodeRange(replaced.start, end)), edit.selectionBefore, edit.selectionAfter, false));
+            }
+            made = redone;
+            selections = step.after;
+            return next;
+        })();
+        return { $: $r, selections, made };
     }
 
     clear() {

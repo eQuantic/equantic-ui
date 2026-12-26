@@ -5,17 +5,17 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 
 /// <summary>
-/// What a function's body says about being an ITERATOR, a method's, an accessor's, an operator's or a local
-/// function's, asked by <see cref="FunctionBody"/>. A C# iterator is lazy; the emitted one MATERIALISES into
-/// an array, because every sequence in the emitted world is an array and a JS generator would read as
-/// undefined the moment a LINQ operator touched it. So the body runs when it is called, to its end, and one
-/// that never ends is impossible — which is what <see cref="FindEndlessYieldLoop"/> is for.
+/// What a method's body says about being an ITERATOR — asked from both emitters, so the answer is
+/// defined once. A C# iterator is lazy; the emitted one MATERIALISES into an array, because every
+/// sequence in the emitted world is an array and a JS generator would read as undefined the moment
+/// a LINQ operator touched it. That trade is invisible for the sequences UI code actually builds,
+/// and impossible for one that never ends — which is what <see cref="FindEndlessYieldLoop"/> is for.
 /// </summary>
 public static class IteratorShapeExtensions
 {
     /// <summary>
     /// Whether this body yields in its OWN right. Lambdas and local functions carry their own
-    /// iterator-ness, so a yield inside one says nothing about the function containing it.
+    /// iterator-ness, so a yield inside one says nothing about the method containing it.
     /// </summary>
     public static bool IsIteratorBody(this BlockSyntax? body) =>
         body.OwnStatements().OfType<YieldStatementSyntax>().Any();

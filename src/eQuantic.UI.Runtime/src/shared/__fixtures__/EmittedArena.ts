@@ -20,15 +20,19 @@ export class EmittedArena {
         return total;
     }
 
-    find(pointer: number, found: { v: EmittedPointer | null }) {
-        let arena!: EmittedPointer; 
-        found.v = (($0) => ($0.has(pointer) ? ((arena = $0.get(pointer)), true) : ((arena = null!), false)))(this._arenas) ? arena : null;
-        return found.v != null;
+    find(pointer: number) {
+        let found!: EmittedPointer | null;
+        const $r = (() => {
+            let arena!: EmittedPointer; 
+            found = (($0) => ($0.has(pointer) ? ((arena = $0.get(pointer)), true) : ((arena = null!), false)))(this._arenas) ? arena : null;
+            return found != null;
+        })();
+        return { $: $r, found };
     }
 
     forget(pointer: number) {
         let found!: EmittedPointer | null; 
-        if (this.find(pointer, { get v() { return found; }, set v($v) { found = $v; } })) found = null;
+        if (($o => (found = $o.found, $o.$))(this.find(pointer))) found = null;
         return found == null ? 0 : 1;
     }
 

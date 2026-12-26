@@ -58,38 +58,9 @@ public class NullableConformanceTests
     [InlineData("int? a = null; return a.HasValue ? a.Value : -1;")]                                    // -1
     [InlineData("decimal? d = null; return d.GetValueOrDefault(2.5m).ToString();")]                     // "2.5"
     [InlineData("long? n = null; return n.GetValueOrDefault().ToString();")]                            // "0"
-    // Of a type parameter, alone and inside a tuple: the method is not told its argument, and its nothing counts as 0.
-    [InlineData("T Added<T>(T? held, T by) where T : struct, System.Numerics.INumber<T> => held.GetValueOrDefault() + by; return Added<int>(null, 5);")] // 5
-    [InlineData("T Within<T>(T by) where T : struct, System.Numerics.INumber<T> { (T A, int N)? held = null; return held.GetValueOrDefault().A + by; } return Within(5);")] // 5
     public void NullableStatements_MatchesDotNet(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements);
-    }
-
-    /// <summary>
-    /// An empty nullable's <c>GetValueOrDefault()</c> is the zero of its type, as every other default is (#408): a table of
-    /// its own knew the numbers, the bool and the enums, and answered null for the rest, whose first read threw.
-    /// </summary>
-    [SkippableTheory]
-    [InlineData("DateTime? d = null; return d.GetValueOrDefault().Year;")]                      // 1
-    [InlineData("DateOnly? d = null; return d.GetValueOrDefault().Year;")]                      // 1
-    [InlineData("TimeOnly? t = null; return t.GetValueOrDefault().Hour;")]                      // 0
-    [InlineData("DateTimeOffset? d = null; return d.GetValueOrDefault().Year;")]                // 1
-    [InlineData("TimeSpan? t = null; return t.GetValueOrDefault().TotalSeconds;")]              // 0
-    [InlineData("Guid? g = null; return g.GetValueOrDefault() == Guid.Empty;")]                 // true
-    [InlineData("char? c = null; return (int)c.GetValueOrDefault();")]                          // 0
-    [InlineData("Spot? s = null; return s.GetValueOrDefault().Row;")]                           // 0
-    [InlineData("Spot? s = new Spot { Row = 2 }; return s.GetValueOrDefault().Row;")]           // 2
-    [InlineData("(int A, string B)? t = null; return t.GetValueOrDefault().A;")]                // 0
-    [InlineData("KeyValuePair<int, string>? p = null; return p.GetValueOrDefault().Key;")]      // 0
-    [InlineData("Spot? s = null; var a = s.GetValueOrDefault(); a.Row = 5; return s.GetValueOrDefault().Row * 10 + a.Row;")] // 5
-    [InlineData("static T Or<T>(T? x) where T : struct => x.GetValueOrDefault(); return Or<int>(null) + 1;")]     // 1: a type parameter's
-    [InlineData("static T Or<T>(T? x) where T : struct => x.GetValueOrDefault(); return Or<double>(null) + 1.5;")] // 1.5
-    [InlineData("static T Or<T>(T? x) where T : struct => x.GetValueOrDefault(); return Or<int>(4) + 1;")]        // 5
-    public void AnEmptyNullablesDefault_IsItsTypesZero(string statements)
-    {
-        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
-        ConformanceRunner.AssertStatementsSameAsDotNet(statements, "public struct Spot { public int Row; public int Col; }");
     }
 }

@@ -297,20 +297,14 @@ public static class ExpressionVariableScanner
                 Collect(isPattern.Pattern, names);
                 break;
             // `var (a, b) = …` is written `let [a, b] = …` by the assignment itself.
-            case DeclarationExpressionSyntax { Parent: AssignmentExpressionSyntax assignment } when DeclaresItself(assignment):
+            case DeclarationExpressionSyntax { Designation: ParenthesizedVariableDesignationSyntax, Parent: AssignmentExpressionSyntax assignment } declaration
+                when assignment.Left == declaration:
                 break;
             case DeclarationExpressionSyntax declaration:
                 Designate(declaration.Designation, names);
                 break;
         }
     }
-
-    /// <summary>Whether <paramref name="assignment"/> is a <c>var (a, b) = …</c> that writes its own <c>let</c>. One that is
-    /// a statement of a switch section does not: its variables are the switch block's, which declares them for all of its
-    /// sections (<see cref="Strategies.Statements.SwitchBlock"/>), and the section assigns them.</summary>
-    internal static bool DeclaresItself(AssignmentExpressionSyntax assignment) =>
-        assignment.Left is DeclarationExpressionSyntax { Designation: ParenthesizedVariableDesignationSyntax }
-        && assignment.Parent is not ExpressionStatementSyntax { Parent: SwitchSectionSyntax };
 
     private static void Collect(PatternSyntax pattern, List<string> names)
     {

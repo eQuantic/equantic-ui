@@ -63,7 +63,7 @@ export class SheetValueReader {
         }
         if (misgrouped && !SheetValueReader.isAMomentsMark($eq.text.numberFormat(false).numberGroupSeparator)) return SheetValue.fromText(input);
         let serial: any; 
-        return SheetValueReader.hasDigit(text) && this._moments.tryRead(text, { get v() { return serial; }, set v($v) { serial = $v; } }) ? SheetValue.fromSerial(serial) : SheetValue.fromText(input);
+        return SheetValueReader.hasDigit(text) && ($o => (serial = $o.serial, $o.$))(this._moments.tryRead(text)) ? SheetValue.fromSerial(serial) : SheetValue.fromText(input);
     }
 
     write(value: SheetValue) {

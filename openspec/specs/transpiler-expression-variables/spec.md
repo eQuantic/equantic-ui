@@ -23,7 +23,7 @@ admit a null when its parameter is declared nullable or when its declaration wri
 so in every scope that declares one: a statement's block, a `while`'s, a `do`'s and a `for`'s head, where a
 definite assignment is no part of the grammar and the variable starts as `undefined!`, a `using`'s resource, a
 `catch` filter, a switch's sections and guards, a switch expression's arms, an initializer and a constructor's base
-call. A method's own `out` parameter SHALL be a reference typed by its variable's type.
+call. A method's own `out` parameter SHALL be declared by its type, the same way, in the body that assigns it.
 Where one declaration holds a name that separate C# scopes declare (two arms, two filters, two guards), the name SHALL
 be typed only when every declaration of it there is an `out var` of that one type, and SHALL stay `any` otherwise.
 

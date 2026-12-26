@@ -1,8 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Operations;
-using eQuantic.UI.Compiler.CodeGen.Extensions;
 
 namespace eQuantic.UI.Compiler.Services;
 
@@ -124,19 +122,6 @@ public class SemanticHelper
         if (_operationOverrides.TryGetValue(node, out var overridden)) return overridden;
         node = Original(node);
         return Knows(node) ? ModelOf(node).GetOperation(node) : null;
-    }
-
-    /// <summary>
-    /// An argument of a call as bound. Roslyn gives its operation the argument's own syntax only where the value stands
-    /// bare in it: in parentheses, <c>out (cell.Value)</c>, under a <c>!</c> and in a <c>checked</c>, the operation is the
-    /// value's parent.
-    /// </summary>
-    internal IArgumentOperation? GetArgument(ArgumentSyntax argument)
-    {
-        if (GetOperation(argument) is IArgumentOperation bound) return bound;
-        var operation = GetOperation(argument.Expression.Bare())?.Parent;
-        while (operation is IConversionOperation { IsImplicit: true }) operation = operation.Parent;
-        return operation as IArgumentOperation;
     }
 
     /// <summary>The OPERATION a synthetic node stands for, where the bound tree has one no syntax of its own
@@ -314,23 +299,15 @@ public class SemanticHelper
     }
 
     /// <summary>What the variables of <paramref name="code"/>, an expression or a statement of the file, are read and written
-    /// by, or null where the model cannot say. Kept: each write into a value asks it of the whole member it is in.</summary>
+    /// by, or null where the model cannot say.</summary>
     internal DataFlowAnalysis? FlowOf(SyntaxNode code)
     {
         code = Original(code);
         if (_semanticModel is null || !ReferenceEquals(code.SyntaxTree, _semanticModel.SyntaxTree)) return null;
-        if (_flows.TryGetValue(code, out var known)) return known;
-        return _flows[code] = Analyzed(code);
-    }
-
-    private readonly Dictionary<SyntaxNode, DataFlowAnalysis?> _flows = new(ReferenceEqualityComparer.Instance);
-
-    private DataFlowAnalysis? Analyzed(SyntaxNode code)
-    {
         var flow = code switch
         {
-            ExpressionSyntax expression => _semanticModel!.AnalyzeDataFlow(expression),
-            StatementSyntax statement => _semanticModel!.AnalyzeDataFlow(statement),
+            ExpressionSyntax expression => _semanticModel.AnalyzeDataFlow(expression),
+            StatementSyntax statement => _semanticModel.AnalyzeDataFlow(statement),
             _ => null,
         };
         return flow is { Succeeded: true } ? flow : null;

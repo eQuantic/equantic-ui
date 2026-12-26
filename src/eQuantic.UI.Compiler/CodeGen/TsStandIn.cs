@@ -63,12 +63,11 @@ internal static class TsStandIn
     public static string Parenthesised(string type) => type.Contains("=>") ? $"({type})" : type;
 
     /// <summary>A delegate's signature: each of its types named where this can name it, and
-    /// <c>any</c> where it cannot, since a name guessed is a type nothing declares. A <c>ref</c> and an
-    /// <c>out</c> is a reference to a variable of its type.</summary>
+    /// <c>any</c> where it cannot, since a name guessed is a type nothing declares.</summary>
     private static string Function(IMethodSymbol invoke, ISet<string>? imports)
     {
         var parameters = invoke.Parameters.Select(parameter =>
-            $"{parameter.Name.ToJsIdentifier()}: {(Strategies.VariableReference.Is(parameter) ? Strategies.VariableReference.TypeOf(Named(parameter.Type, imports)) : Named(parameter.Type, imports))}");
+            $"{parameter.Name.ToJsIdentifier()}: {Named(parameter.Type, imports)}");
         var returns = invoke.ReturnsVoid ? "void" : Named(invoke.ReturnType, imports);
         return $"({string.Join(", ", parameters)}) => {returns}";
     }

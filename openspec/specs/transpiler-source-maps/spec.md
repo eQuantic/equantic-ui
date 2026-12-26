@@ -81,8 +81,9 @@ every mapping after it keeps its line.
 ### Requirement: A body a lowering wraps maps statement by statement
 
 The statements of a body the transpiler wraps in code of its own SHALL each map to their own C# line:
-an iterator's body, which fills the buffer it returns. So SHALL a method's, a lambda's and a local function's
-body with an `out` or a `ref` parameter, which nothing wraps. The lines the wrapper adds SHALL map to the declaration whose body it wraps.
+a method's, a lambda's and a local function's body with an `out` or a `ref` parameter, which runs in an
+arrow so that its returns keep their meaning, and an iterator's body, which fills the buffer it
+returns. The lines the wrapper adds SHALL map to the declaration whose body it wraps.
 
 #### Scenario: A method with an out parameter
 

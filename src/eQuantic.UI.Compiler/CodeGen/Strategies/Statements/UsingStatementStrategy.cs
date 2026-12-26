@@ -22,7 +22,6 @@ public class UsingStatementStrategy : IStatementStrategy
         var usingStmt = (UsingStatementSyntax)node;
         string resourceVar;
         JsExpr init;
-        var keyword = "const";
         // What the resource's expression declares (`using (var r = Open(out var size))`) is the
         // statement's own — Roslyn scopes it there — and the block this lowering opens is exactly
         // that scope.
@@ -37,7 +36,6 @@ public class UsingStatementStrategy : IStatementStrategy
             init = variable.Initializer != null
                 ? context.Converter.ConvertIr(variable.Initializer.Value)
                 : JsExpr.Literal("null");
-            keyword = ValueCopies.DeclaredAs([context.SemanticHelper.GetDeclaredSymbol(variable)], usingStmt.Statement, context);
             foreach (var declaredVariable in usingStmt.Declaration.Variables)
                 UsingLowering.Fence(declaredVariable, usingStmt.Declaration.Type, isAsync, context);
         }
@@ -57,7 +55,7 @@ public class UsingStatementStrategy : IStatementStrategy
 
         var statements = new List<JsStatement>();
         if (declared.Length > 0) statements.Add(JsStatement.Raw(declared.TrimEnd()));
-        statements.Add(keyword == "let" ? JsStatement.Let(resourceVar, "", init) : JsStatement.Const(resourceVar, init));
+        statements.Add(JsStatement.Const(resourceVar, init));
         statements.Add(JsStatement.Try(body is JsBlock ? body : JsStatement.Block(new[] { body }),
             null,
             JsStatement.Block(new[] { dispose })));

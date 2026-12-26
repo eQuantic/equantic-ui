@@ -43,8 +43,6 @@ public class ForEachVariableStatementStrategy : IStatementStrategy
 
         var body = context.Converter.ConvertStatementIr(foreachStmt.Statement);
         var loopType = foreachStmt.AwaitKeyword.Value != null ? "for await" : "for";
-        var keyword = ValueCopies.DeclaredAs(foreachStmt.Variable.DescendantNodesAndSelf().OfType<SingleVariableDesignationSyntax>()
-            .Select(context.SemanticHelper.GetDeclaredSymbol), foreachStmt.Statement, context);
         // Through a Deconstruct the app wrote, at the top or at a nested level, or with a part its
         // variable's type converts (#542), each element is named and destructured in the body, where
         // the converted part is declared from its temporary. `$` cannot begin a C# identifier, so the
@@ -53,10 +51,10 @@ public class ForEachVariableStatementStrategy : IStatementStrategy
             && (lowered.Called is not null || lowered.Steps.Count > 0 || lowered.Declared.Count > 0)
             ? JsStatement.Headed($"{loopType} (const $element of {collection})", JsStatement.Block(
             [
-                JsStatement.Raw($"{keyword} {pattern} = {JsExprWriter.Write(lowered.Called is { } called ? DeconstructionPattern.Through(called, lowered.Receiver, foreachStmt.Variable, JsExpr.Identifier("$element"), context) : JsExpr.Identifier("$element"))}{DeconstructionPattern.StepDeclarators(lowered, context)};"),
+                JsStatement.Raw($"const {pattern} = {JsExprWriter.Write(lowered.Called is { } called ? DeconstructionPattern.Through(called, lowered.Receiver, foreachStmt.Variable, JsExpr.Identifier("$element"), context) : JsExpr.Identifier("$element"))}{DeconstructionPattern.StepDeclarators(lowered, context)};"),
                 body,
             ]))
-            : JsStatement.Headed($"{loopType} ({keyword} {pattern} of {collection})", body);
+            : JsStatement.Headed($"{loopType} (const {pattern} of {collection})", body);
         // What the collection expression declares is the loop's own (see ForEachStatementStrategy).
         return declared.Length == 0 ? loop : JsStatement.Block([JsStatement.Raw(declared.TrimEnd()), loop]);
     }

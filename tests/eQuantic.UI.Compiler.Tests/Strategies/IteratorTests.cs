@@ -31,9 +31,9 @@ public class IteratorTests
         var ts = Ts("private IEnumerable<int> Evens(int n) { " +
                     "  for (var i = 0; i < n; i++) { if (i % 2 == 0) yield return i; } }");
 
-        ts.Should().Contain("const $seq$ = []")
-          .And.Contain("$seq$.push(i)")
-          .And.Contain("return $seq$")
+        ts.Should().Contain("const _seq = []")
+          .And.Contain("_seq.push(i)")
+          .And.Contain("return _seq")
           .And.NotContain("yield ", "a generator would read as undefined the moment LINQ touched it");
     }
 
@@ -43,19 +43,19 @@ public class IteratorTests
         var ts = Ts("private IEnumerable<string> Upto(List<string> src) { " +
                     "  foreach (var s in src) { if (s == \"stop\") yield break; yield return s; } }");
 
-        ts.Should().Contain("if (s === 'stop') return $seq$;");
+        ts.Should().Contain("if (s === 'stop') return _seq;");
     }
 
     [Fact]
     public void ALambdaInsideAnIterator_KeepsItsOwnReturn()
     {
         // The buffer belongs to the METHOD. A lambda's `return` is the lambda's, and must not be
-        // rewritten into the iterator's `return $seq$`.
+        // rewritten into the iterator's `return _seq`.
         var ts = Ts("private IEnumerable<int> Ones() { " +
                     "  var make = () => { var acc = new List<int>(); acc.Add(1); return acc; }; " +
                     "  foreach (var x in make()) yield return x; }");
 
-        ts.Should().Contain("return acc;").And.Contain("$seq$.push(x)");
+        ts.Should().Contain("return acc;").And.Contain("_seq.push(x)");
     }
 
     [Fact]
@@ -66,8 +66,8 @@ public class IteratorTests
                     "  IEnumerable<int> inner() { yield return 1; } " +
                     "  return inner().ToList(); }");
 
-        // Local functions are written first, so a buffer of the method's own would stand before the inner one's.
-        ts.Split("const $seq$ = []").Should().HaveCount(2, "the local function fills a buffer, and the method itself yields nothing");
+        ts.Should().NotContain("const _seq = []; return inner",
+            "the method itself yields nothing");
     }
 
     // ---- EQ2005: the one shape materialisation cannot serve --------------------------------------
@@ -110,22 +110,6 @@ public class IteratorTests
     {
         Endless($"private IEnumerable<int> Go() {{ {loop} }}").Should().BeFalse();
     }
-
-    [Theory]
-    // A local function's body is an iterator's as a method's is, and so are an operator's and a property's.
-    [InlineData("private int First() { IEnumerable<int> Naturals() { var i = 0; while (true) yield return i++; } return Naturals().First(); }")]
-    [InlineData("private IEnumerable<int> Naturals { get { var i = 0; while (true) yield return i++; } }")]
-    [InlineData("private int First() { Func<int> f = () => { IEnumerable<int> Of() { for (;;) yield return 1; } return Of().First(); }; return f(); }")]
-    [InlineData("public static IEnumerable<int> operator +(C from, int n) { while (true) yield return n++; } private int First() => (this + 1).First();")]
-    public void AnIteratorThatNeverEnds_IsAnErrorWhateverDeclaresIt(string members) =>
-        Endless(members).Should().BeTrue();
-
-    [Fact]
-    public void AnOperatorThatNeverEnds_IsAnErrorToo() =>
-        new ComponentCompiler().CompileSource(
-                Header + "public class C : StatelessComponent { public override IComponent Build(RenderContext c) => new Text(((new Naturals()) + 1).First().ToString()); } "
-                + "public class Naturals { public static IEnumerable<int> operator +(Naturals a, int from) { while (true) yield return from++; } }")
-            .SelectMany(result => result.Errors).Should().ContainSingle(error => error.Code == "EQ2005");
 
     [Fact]
     public void AnEndlessLoopThatYieldsNothing_IsNotOurBusiness()

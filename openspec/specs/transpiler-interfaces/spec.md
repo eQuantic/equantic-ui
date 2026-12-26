@@ -225,8 +225,8 @@ included. One whose body hands back what the member holding its name answers (a 
 object called with its own parameters passed through as they came, or a property of it read, cast to an
 interface or not, and a property's setter writing what its getter reads, through no member a derived
 type can override on the way, and handing back the value as it was, neither widened, boxed into a copy
-nor cast down, an `out` and a `ref` handed on with their own keyword included, with no array handed to a
-`params` parameter and no async body, a server action's stub or a member kept on the server ending it) SHALL NOT be written, so that
+nor cast down, with no `out` or `ref`, no array handed to a `params` parameter and no async body, a
+server action's stub or a member kept on the server ending it) SHALL NOT be written, so that
 member answers every call through each interface, as they answer alike in .NET, and a method of the
 type's own it hands off to SHALL keep its name. A component's explicit implementation beside a method of
 its name SHALL be written with it. eqc SHALL refuse with EQ1007, naming both members and the interfaces,
@@ -256,12 +256,6 @@ of every object (`equals`, `getHashCode`, `toString`).
 - **WHEN** `class Held : IVal, IOther` declares `public int Value => 5;` and `int IVal.Value => Value;`
 - **THEN** `h.Value`, `((IVal)h).Value` and `((IOther)h).Value` answer `5|5|5`, as .NET does, where the
   explicit getter, written last, read itself
-
-#### Scenario: An out handed on under another name
-
-- **WHEN** `class Outs : IOut` declares `public void Run(out int value) { value = 42; }` and
-  `void IOut.Run(out int result) => Run(out result);`, and both are called
-- **THEN** both variables hold 42, as in .NET, and the type is not refused
 
 #### Scenario: Two interfaces of one name, each with an answer of its own
 

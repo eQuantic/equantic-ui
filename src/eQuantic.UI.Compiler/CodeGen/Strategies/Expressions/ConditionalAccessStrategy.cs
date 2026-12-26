@@ -39,9 +39,17 @@ public class ConditionalAccessStrategy : IConversionStrategy
         // C# 14 null-conditional ASSIGNMENT parses as a conditional access whose WhenNotNull is
         // the assignment itself (`a?.B = v` → ?.(a, ASSIGN(.B, v))) — and JS rejects `?.` on an
         // assignment target outright, so this shape gets its own guarded lowering.
-        if (CarriesAssignment(conditionalAccess))
-            return NullConditionalAssignment.Convert(conditionalAccess, context)
+        if (conditionalAccess.WhenNotNull is AssignmentExpressionSyntax conditionalAssignment)
+        {
+            return NullConditionalAssignment.Convert(conditionalAccess.Expression, conditionalAssignment, context)
                 ?? context.Unhandled(node, "null-conditional assignment");
+        }
+        if (conditionalAccess.WhenNotNull is ConditionalAccessExpressionSyntax assignmentTail
+            && CarriesAssignment(assignmentTail))
+        {
+            return NullConditionalAssignment.ConvertNested(conditionalAccess.Expression, assignmentTail, context)
+                ?? context.Unhandled(node, "null-conditional assignment");
+        }
 
         var whenNotNull = conditionalAccess.WhenNotNull;
         var rootBinding = RootBinding(whenNotNull);
@@ -66,10 +74,10 @@ public class ConditionalAccessStrategy : IConversionStrategy
         var readsAgain = ReadsAgain(conditionalAccess.Expression, context);
         // A temporary of its own, so a `?.` in the tail of this one binds another.
         var placeholder = readsAgain ? receiver : context.Temporaries.Fresh();
-        var (rebuilt, guarded) = Rebuild(whenNotNull, rootBinding, conditionalAccess.Expression,
-            readsAgain ? null : placeholder,
-            Received(conditionalAccess, context), context);
-        var converted = context.Held.Over(guarded, () => context.Converter.ConvertExpression(rebuilt));
+        var rebuilt = Rebuild(whenNotNull, rootBinding, conditionalAccess.Expression, readsAgain, placeholder,
+            ConvertedReceiver(conditionalAccess, context), context);
+
+        var converted = context.Converter.ConvertExpression(rebuilt);
 
         // `$n0.filter(p)` → `a?.filter(p)`; `$n0[0]` → `a?.[0]`; `$n0(x)` (a delegate's Invoke) →
         // `a?.(x)`. Anything not rooted at the receiver — `$eq.collections.contains($n0, x)`,
@@ -145,7 +153,7 @@ public class ConditionalAccessStrategy : IConversionStrategy
 
     /// <summary>The leftmost binding of the tail — the `.B` of `?.B.C(x)`, the `[i]` of `?[i]` —
     /// which is where the receiver is implicitly attached. Null for a tail this does not model.</summary>
-    internal static ExpressionSyntax? RootBinding(ExpressionSyntax tail)
+    private static ExpressionSyntax? RootBinding(ExpressionSyntax tail)
     {
         for (ExpressionSyntax current = tail; ;)
         {
@@ -165,9 +173,6 @@ public class ConditionalAccessStrategy : IConversionStrategy
                 case ConditionalAccessExpressionSyntax nested:
                     current = nested.Expression;
                     continue;
-                case PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } trusted:
-                    current = trusted.Operand;
-                    continue;
                 default:
                     return null;
             }
@@ -175,17 +180,16 @@ public class ConditionalAccessStrategy : IConversionStrategy
     }
 
     /// <summary>
-    /// The tail with its root binding replaced by an access on the receiver's placeholder (the temporary
-    /// <paramref name="placeholderName"/> names), every rebuilt node mapped to its original (Roslyn's TrackNodes survives the ReplaceNode, so the mapping is exact), and the
-    /// placeholder carrying the receiver's TYPE so shape-dependent translations (`.Count` on a Set, `Contains` on an open
-    /// collection) still see what they need. A receiver that is read again, where no name is given, takes the placeholder's
-    /// place itself, mapped to the receiver it copies. What C# does to the receiver inside the tail (<see cref="Received"/>) is done there, as the
-    /// unguarded call's is. The nodes the C# has from the binding up to the tail are answered too, each with what it is over
-    /// the placeholder, since what asks for the storage a value is in asks by those (<see cref="HeldNodes.Guarded"/>).
+    /// The tail with its root binding replaced by an access on the receiver's placeholder (the
+    /// temporary <paramref name="placeholderName"/> names), every rebuilt node mapped to its
+    /// original (Roslyn's TrackNodes survives the ReplaceNode, so the mapping is exact), and the
+    /// placeholder carrying the receiver's TYPE so shape-dependent translations (`.Count` on a Set,
+    /// `Contains` on an open collection) still see what they need. A receiver that is read again
+    /// takes the placeholder's place itself, mapped to the receiver it copies. A receiver C# converts inside the
+    /// tail (<see cref="ConvertedReceiver"/>) is converted there, as the unguarded call's is.
     /// </summary>
-    internal static (ExpressionSyntax Rebuilt, IReadOnlyList<KeyValuePair<SyntaxNode, ExpressionSyntax>> Guarded) Rebuild(
-        ExpressionSyntax tail, ExpressionSyntax rootBinding, ExpressionSyntax receiverSyntax, string? placeholderName,
-        IOperation? received, ConversionContext context)
+    private static ExpressionSyntax Rebuild(ExpressionSyntax tail, ExpressionSyntax rootBinding,
+        ExpressionSyntax receiverSyntax, bool readsAgain, string placeholderName, IOperation? converted, ConversionContext context)
     {
         var originals = tail.DescendantNodesAndSelf().ToArray();
         var tracked = tail.TrackNodes(originals);
@@ -193,7 +197,7 @@ public class ConditionalAccessStrategy : IConversionStrategy
 
         // Found again by annotation: the receiver's own name may also be written in the tail.
         var marker = new SyntaxAnnotation();
-        ExpressionSyntax placeholder = (placeholderName is null
+        ExpressionSyntax placeholder = (readsAgain
             ? receiverSyntax.WithoutTrivia()
             : SyntaxFactory.IdentifierName(placeholderName)).WithAdditionalAnnotations(marker);
         SyntaxNode replacement = trackedRoot switch
@@ -215,38 +219,29 @@ public class ConditionalAccessStrategy : IConversionStrategy
         // The replacement itself is untracked: find it through its annotation and map it to the
         // binding it replaced, so `GetSymbol(memberAccess)` answers the member's symbol.
         var placed = rebuilt.GetAnnotatedNodes(marker).First();
-        var access = (ExpressionSyntax)placed.Parent!;
-        context.SemanticHelper.MapSynthetic(access, rootBinding);
-        if (placeholderName is null) context.SemanticHelper.MapSynthetic(placed, receiverSyntax);
+        if (placed.Parent is { } access) context.SemanticHelper.MapSynthetic(access, rootBinding);
+        if (readsAgain) context.SemanticHelper.MapSynthetic(placed, receiverSyntax);
         else context.SemanticHelper.MapType(placed, context.SemanticHelper.GetType(receiverSyntax));
-        if (received is not null) context.SemanticHelper.MapOperation(placed, received);
+        if (converted is not null) context.SemanticHelper.MapOperation(placed, converted);
 
-        List<KeyValuePair<SyntaxNode, ExpressionSyntax>> guarded = [new(context.SemanticHelper.Original(rootBinding), access)];
-        for (SyntaxNode node = rootBinding; !ReferenceEquals(node, tail);)
-        {
-            node = node.Parent!;
-            if (rebuilt.GetCurrentNode(node) is ExpressionSyntax over) guarded.Add(new(context.SemanticHelper.Original(node), over));
-        }
-        return (rebuilt, guarded);
+        return rebuilt;
     }
 
     /// <summary>
-    /// The receiver as the bound tree hands it to the tail, where C# does something to it there. An extension's receiver is
-    /// its first argument, converted as any argument is: <c>tone?.IsTone()</c> over <c>IsTone(this Enum value)</c> boxes the
-    /// member. The conversion stands around no syntax, since the tail names its receiver nowhere, so the extension was
-    /// handed the member's key and found it no <c>Tone</c> (#2499). And the value inside a nullable is copied out of it, so a
-    /// method that writes its value, <c>maybe?.Move(4)</c>, runs on that copy (#2857).
+    /// The receiver as the bound tree hands it to the tail, where C# converts it there, or null where it does not.
+    /// An extension's receiver is its first argument, converted as any argument is: <c>tone?.IsTone()</c> over
+    /// <c>IsTone(this Enum value)</c> boxes the member. The conversion stands around no syntax, since the tail names
+    /// its receiver nowhere, so the extension was handed the member's key and found it no <c>Tone</c> (#2499).
     /// </summary>
-    internal static IOperation? Received(ConditionalAccessExpressionSyntax access, ConversionContext context) =>
+    private static IOperation? ConvertedReceiver(ConditionalAccessExpressionSyntax access, ConversionContext context) =>
         context.SemanticHelper.Original(access) is ConditionalAccessExpressionSyntax original
         && context.SemanticHelper.GetOperation(original) is IConditionalAccessOperation bound
         && bound.WhenNotNull.DescendantsAndSelf().OfType<IConditionalAccessInstanceOperation>()
-            .FirstOrDefault(received => original.Expression.Span.Contains(received.Syntax.Span)) is { } receiver
-        && (receiver.Parent is IConversionOperation { IsImplicit: true } || ValueCopies.IsMutableValue(receiver.Type))
+            .FirstOrDefault(received => original.Expression.Span.Contains(received.Syntax.Span)) is { Parent: IConversionOperation { IsImplicit: true } } receiver
             ? receiver
             : null;
 
-    /// <summary>Whether a <c>?.</c> chain ultimately carries an assignment (`a?.b = v`, `a?.b?.c = v`).</summary>
+    /// <summary>Whether a nested <c>?.</c> chain ultimately carries an assignment (`a?.b?.c = v`).</summary>
     private static bool CarriesAssignment(ConditionalAccessExpressionSyntax tail) =>
         tail.WhenNotNull switch
         {

@@ -17,7 +17,8 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// is not one, so a member of the same name (<c>state.hasFocus</c>), a named argument (<c>Reset(count: 0)</c>) and a
 /// nested function's own parameter leave the parameter unread. A name the model cannot bind is a read, and where there
 /// is no model the name alone decides, by its value: a search of the body's TEXT found <c>class</c> inside a function
-/// <c>_class</c>, and <c>@class</c> nowhere a body reads it as <c>class</c> (#704).
+/// <c>_class</c>, and <c>@class</c> nowhere a body reads it as <c>class</c> (#704). A <c>ref</c> parameter is always
+/// read, since the object a by-reference function answers carries its value back (<see cref="OutParameters"/>).
 /// </para>
 /// <para>
 /// The underscore meets no name the function already holds: an unread <c>y</c> beside a read <c>_y</c>, or beside a
@@ -52,6 +53,7 @@ internal sealed class UnreadParameters
         var read = new HashSet<ParameterSyntax>();
         foreach (var parameter in parameters)
         {
+            if (OutParameters.IsByReference(parameter)) { read.Add(parameter); continue; }
             var value = parameter.Identifier.ValueText;
             var declared = declaredOf(parameter);
             if (names.Any(name => name.Identifier.ValueText == value

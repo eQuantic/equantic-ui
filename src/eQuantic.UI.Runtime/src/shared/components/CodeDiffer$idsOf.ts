@@ -9,7 +9,7 @@ export function CodeDiffer$idsOf(items: string[], ids: any) {
             id = (($old) => (next = $old + 1 | 0, $old))(next);
             $eq.mapSet(ids, $eq.collections.item(items, i), id);
         }
-        $eq.collections.arraySet(result, i, id);
+        result[i] = id;
     }
     return result;
 }

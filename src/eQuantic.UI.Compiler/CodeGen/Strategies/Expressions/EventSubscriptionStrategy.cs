@@ -51,11 +51,11 @@ public class EventSubscriptionStrategy : IConversionStrategy
     /// answers, asked only where the event has accessors to call, so a field-like one converts its receiver once:
     /// the event's accessors, as C# compiles the subscription into a call of them (#746), or its invocation list,
     /// composed in <paramref name="target"/>, for a field-like event and where no receiver is known. One lowering
-    /// for a plain subscription and a null-conditional one (<c>s?.Fired += h</c>, <c>s?.Inner.Fired += h</c>), which starts
-    /// with the value its guard read once (<see cref="NullConditionalAssignment"/>, #1445). An accessor no twin holds is
+    /// for a plain subscription and a null-conditional one (<c>s?.Fired += h</c>), whose receiver is the value
+    /// its guard read once (<see cref="NullConditionalAssignment"/>, #1445). An accessor no twin holds is
     /// refused here, where either is written (EQ2010).
     /// </summary>
-    private static string Subscription(IEventSymbol symbol, AssignmentExpressionSyntax assignment, string target,
+    internal static string Subscription(IEventSymbol symbol, AssignmentExpressionSyntax assignment, string target,
         Func<string?> receiver, ConversionContext context)
     {
         var adds = assignment.IsKind(SyntaxKind.AddAssignmentExpression);
@@ -83,7 +83,7 @@ public class EventSubscriptionStrategy : IConversionStrategy
     /// written through (<paramref name="target"/> less the event's name), or null where none of these holds.
     /// </summary>
     private static string? Receiver(ExpressionSyntax left, IEventSymbol symbol, string name, string target,
-        ConversionContext context) => (context.Held.Guarded(left) ?? left) switch
+        ConversionContext context) => left switch
     {
         MemberAccessExpressionSyntax access => context.Converter.ConvertExpression(access.Expression),
         IdentifierNameSyntax when !symbol.IsStatic => "this",

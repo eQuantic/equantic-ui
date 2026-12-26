@@ -69,7 +69,7 @@ export class SheetSpans extends TableSpans {
         $eq.collections.listSort(indices, $eq.collections.order('value', 'comparable'));
         this._indices = indices.slice();
         this._added = new Array(this._indices.length + 1 | 0).fill(0);
-        for (let k = 0; k < this._indices.length; k = k + 1 | 0) $eq.collections.arraySet(this._added, k + 1 | 0, this._added[k] + ($eq.mapGet(sizes, this._indices[k]) - this.extent));
+        for (let k = 0; k < this._indices.length; k = k + 1 | 0) this._added[k + 1 | 0] = this._added[k] + ($eq.mapGet(sizes, this._indices[k]) - this.extent);
     }
 
     before(index: number) {

@@ -54,6 +54,14 @@
         <Compile Include="../Shared/CapabilityRule.cs" Link="Shared/CapabilityRule.cs" />
         <Compile Include="../Shared/TwinName.cs" Link="Shared/TwinName.cs" />
         <Compile Include="../Shared/JsNames.cs" Link="Shared/JsNames.cs" />
+        <!-- Which members of a component its parent hands it (#2677): eqc writes them on the twin, and the hydration
+             manifest says the same to what draws the component on .NET (#2726). -->
+        <Compile Include="../Shared/ComponentChain.cs" Link="Shared/ComponentChain.cs" />
+        <Compile Include="../Shared/ConstructionReads.cs" Link="Shared/ConstructionReads.cs" />
+        <Compile Include="../Shared/HandedMember.cs" Link="Shared/HandedMember.cs" />
+        <Compile Include="../Shared/HandedMembers.cs" Link="Shared/HandedMembers.cs" />
+        <Compile Include="../Shared/MemberWrites.cs" Link="Shared/MemberWrites.cs" />
+        <Compile Include="../Shared/ServerWrites.cs" Link="Shared/ServerWrites.cs" />
         <!-- What an app's own types get on every target (#2744): the factory of each of its components, and the form
              a model marked [FormModel] describes. Both name the vocabulary alone, so a tree and a form written once
              compile in a web app and in a Photon one. One file each, linked here and there. -->

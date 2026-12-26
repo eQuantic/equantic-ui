@@ -6,11 +6,9 @@ using eQuantic.UI.Compiler.CodeGen.Ir;
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Statements;
 
 /// <summary>
-/// <c>yield return</c>/<c>yield break</c>. Inside an iterator the converter names a buffer
+/// <c>yield return</c>/<c>yield break</c>. Inside an iterator method the converter names a buffer
 /// (<see cref="ConversionContext.IteratorBuffer"/>): a yield pushes into it and a break returns it,
-/// since every sequence in the emitted world is an array. With none in force the body was not lowered as an
-/// iterator's (<see cref="FunctionBody"/>), and a <c>yield</c> written as JavaScript's own is one no module loads
-/// with (#2884), so the build fails.
+/// since every sequence in the emitted world is an array. Without one, the JavaScript keyword.
 /// </summary>
 public class YieldStatementStrategy : IStatementStrategy
 {
@@ -22,21 +20,16 @@ public class YieldStatementStrategy : IStatementStrategy
     public JsStatement Convert(StatementSyntax node, ConversionContext context)
     {
         var yieldStmt = (YieldStatementSyntax)node;
-        if (context.IteratorBuffer is not { } buffer)
-        {
-            context.Report(node, ConversionSeverity.Error, "EQ1004",
-                "This `yield` stands in a body that was not written as an iterator's, and has no JavaScript of its own. "
-                + "Move the iterator into a method and call it, and report the shape it stood in.");
-            return JsStatement.Return(null);
-        }
+        var buffer = context.IteratorBuffer;
         if (yieldStmt.Kind() == SyntaxKind.YieldBreakStatement)
-            return JsStatement.Return(JsExpr.Identifier(buffer));
+            return JsStatement.Return(buffer is null ? null : JsExpr.Identifier(buffer));
 
         // What the value declares is hoisted in front, as a return's is (enclosing block).
         var declared = ExpressionVariableScanner.InFrontOf(yieldStmt, yieldStmt.Expression, context);
         var value = context.Converter.ConvertIr(yieldStmt.Expression!);
-        return JsStatement.Hoisted(declared,
-            JsStatement.Expression(JsExpr.Call(JsExpr.Member(JsExpr.Identifier(buffer), "push"), value)));
+        return JsStatement.Hoisted(declared, buffer is null
+            ? JsStatement.Raw($"yield {JsExprWriter.Write(value)};")
+            : JsStatement.Expression(JsExpr.Call(JsExpr.Member(JsExpr.Identifier(buffer), "push"), value)));
     }
 
     public int Priority => 10;

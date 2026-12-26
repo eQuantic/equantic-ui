@@ -1,4 +1,3 @@
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
@@ -51,22 +50,45 @@ public class SwitchStatementStrategy : IStatementStrategy
             : ConvertAsNativeSwitch(switchStmt, context, expr));
     }
 
+    /// <summary>
+    /// What the statements of the sections declare into their block (<c>case 1: Parse(s, out var
+    /// n);</c>): C# scopes it to the whole switch block, so another section can assign and read it,
+    /// and those statements leave it to the switch (ExpressionVariableScanner.InFrontOf). Declared
+    /// in the section that wrote it, it was in its temporal dead zone for every other section.
+    /// </summary>
+    private static IReadOnlyList<string> SectionNames(SwitchStatementSyntax switchStmt) =>
+        switchStmt.Sections
+            .SelectMany(section => section.Statements)
+            .SelectMany(ExpressionVariableScanner.BlockNames)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+    /// <summary>The expressions the sections' names come from, and the guards' conditions: what an <c>out var</c> among
+    /// the switch's declarations is typed from (#1865).</summary>
+    private static IEnumerable<ExpressionSyntax?> Declaring(SwitchStatementSyntax switchStmt) =>
+        switchStmt.Sections
+            .SelectMany(section => section.Statements)
+            .SelectMany(ExpressionVariableScanner.BlockExpressions)
+            .Concat(switchStmt.Sections
+                .SelectMany(section => section.Labels)
+                .OfType<CasePatternSwitchLabelSyntax>()
+                .Select(label => label.WhenClause?.Condition));
+
     private static JsStatement ConvertAsNativeSwitch(SwitchStatementSyntax switchStmt, ConversionContext context, JsExpr expr)
     {
         // The switch block's own declarations, in a block that is the switch's scope and no wider.
-        var declarations = SwitchBlock.Declarations(switchStmt,
-            ExpressionVariableScanner.Declarations(SwitchBlock.Names(switchStmt), SwitchBlock.Declaring(switchStmt), context).TrimEnd(), context);
+        var declared = ExpressionVariableScanner.Declarations(SectionNames(switchStmt), Declaring(switchStmt), context);
         // A section's statements sit two levels in, one more inside that block: converted there, so
         // what they lay out (a lambda's block) indents as they do (found in review, #384).
-        var cases = Deeper(context, declarations.Count == 0 ? 2 : 3, () => switchStmt.Sections.Select(section => new JsCase(
+        var cases = Deeper(context, declared.Length == 0 ? 2 : 3, () => switchStmt.Sections.Select(section => new JsCase(
             section.Labels.Select(label => label switch
             {
                 CaseSwitchLabelSyntax caseLabel => $"case {context.Converter.ConvertExpression(caseLabel.Value)}",
                 _ => "default",
             }).ToList(),
-            SwitchBlock.Written(section).Select(context.Converter.ConvertStatementIr).ToList())).ToList());
+            section.Statements.Select(context.Converter.ConvertStatementIr).ToList())).ToList());
         var switchStatement = JsStatement.Switch(expr, cases);
-        return declarations.Count == 0 ? switchStatement : JsStatement.Block([.. declarations, switchStatement]);
+        return declared.Length == 0 ? switchStatement : JsStatement.Block([JsStatement.Raw(declared.TrimEnd()), switchStatement]);
     }
 
     /// <summary><paramref name="convert"/> run <paramref name="levels"/> levels deeper than the switch.</summary>
@@ -89,8 +111,8 @@ public class SwitchStatementStrategy : IStatementStrategy
         var hoist = new List<string>();   // distinct bound names, hoisted once for the whole chain
         var seen = new HashSet<string>();
         var bound = new HashSet<string>(StringComparer.Ordinal);   // what a pattern binds, which no out var types
-        // What the sections' statements declare belongs to the switch block too (SwitchBlock).
-        foreach (var name in SwitchBlock.Names(switchStmt))
+        // What the sections' statements declare belongs to the switch block too (see SectionNames).
+        foreach (var name in SectionNames(switchStmt))
             if (seen.Add(name)) hoist.Add(name);
         SwitchSectionSyntax? defaultSection = null;
 
@@ -165,10 +187,10 @@ public class SwitchStatementStrategy : IStatementStrategy
         for (var i = arms.Count - 1; i >= 0; i--)
             chain = JsStatement.If(JsExpr.Opaque(arms[i].Condition), arms[i].Body, chain) with { Origin = arms[i].Section };
 
+        var statements = new List<JsStatement>();
         // Annotated in TypeScript, as every declaration the scanner writes is: a section's `out var`
         // may be assigned inside an arrow (a dictionary's TryGetValue), which TypeScript cannot follow.
-        var statements = SwitchBlock.Declarations(switchStmt, hoist.Count == 0 ? ""
-            : $"let {ExpressionVariableScanner.List(hoist, SwitchBlock.Declaring(switchStmt), context, bound.Concat(held))};", context);
+        if (hoist.Count > 0) statements.Add(JsStatement.Raw($"let {ExpressionVariableScanner.List(hoist, Declaring(switchStmt), context, bound.Concat(held))};"));
         statements.Add(JsStatement.Const(Subject, expr));
         if (chain is not null) statements.Add(chain);
         return JsStatement.Block(statements);
@@ -177,7 +199,7 @@ public class SwitchStatementStrategy : IStatementStrategy
     /// <summary>A section's statements as a block — minus the `break` that only C# needs — converted
     /// where they sit, two levels in: the block of the chain, then the branch's own.</summary>
     private static JsStatement ConvertSectionBody(SwitchSectionSyntax section, ConversionContext context) =>
-        JsStatement.Block(Deeper(context, 2, () => SwitchBlock.Written(section)
+        JsStatement.Block(Deeper(context, 2, () => section.Statements
             .Where(stmt => stmt is not BreakStatementSyntax)
             .Select(context.Converter.ConvertStatementIr)
             .ToList()));

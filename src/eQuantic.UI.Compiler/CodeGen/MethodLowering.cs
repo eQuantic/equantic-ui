@@ -3,7 +3,6 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
-using eQuantic.UI.Compiler.CodeGen.Strategies;
 
 namespace eQuantic.UI.Compiler.CodeGen;
 
@@ -22,6 +21,9 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// </summary>
 internal sealed class MethodLowering
 {
+    /// <summary>The array an iterator method fills — one name, so every emitter agrees.</summary>
+    private const string IteratorBufferName = "_seq";
+
     private readonly CSharpToJsConverter _converter;
     private readonly Func<bool> _typeAnnotations;
     private readonly Func<SyntaxNode, SemanticModel?> _modelFor;
@@ -44,7 +46,8 @@ internal sealed class MethodLowering
 
     /// <summary>
     /// A method as a class member: its modifiers, its name, its type parameters where the output is
-    /// TypeScript, its parameters and its body. Null for a
+    /// TypeScript, its parameters and its body. An <c>out</c> parameter leaves the signature, since
+    /// what it carries comes back in the returned object (<see cref="OutParameters"/>). Null for a
     /// method with nothing to emit: an abstract one, which TypeScript needs no stub for, one with no
     /// body, and one that stays on the server (<see cref="Parser.ComponentParser.StaysOnTheServer"/>),
     /// which no twin holds whichever emitter asks: an extension block lowered its members here without
@@ -69,7 +72,8 @@ internal sealed class MethodLowering
         if (method.Body == null && method.ExpressionBody == null) return null;
         if (Parser.ComponentParser.StaysOnTheServer(method, inAComponent: false, _modelFor(method))) return null;
 
-        var signature = method.ParameterList.Parameters;
+        var byReference = OutParameters.Of(method.ParameterList);
+        var signature = method.ParameterList.Parameters.Where(parameter => !OutParameters.IsOut(parameter)).ToList();
         // A parameter the body never mentions takes the underscore convention (UnreadParameters): the
         // interface a tokenizer implements hands over state that a simple language never reads, and the
         // runtime's own build rejects an unused name.
@@ -81,17 +85,19 @@ internal sealed class MethodLowering
                 var name = names.NameOf(parameter);
                 // An optional parameter keeps its default, converted for the parameter's type, so a
                 // caller that omits the trailing arguments runs it.
-                return ParamWithDefault(name, Strategies.VariableReference.Type(parameter, declaredType(parameter.Type)),
+                return ParamWithDefault(name, declaredType(parameter.Type),
                     parameter.Default is null
                         ? null
-                        : Strategies.VariableReference.Default(parameter, _converter.ConvertExpression(parameter.Default.Value, parameter.Type?.ValueText())),
+                        : _converter.ConvertExpression(parameter.Default.Value, parameter.Type?.ValueText()),
                     Strategies.BoundArguments.IsRest(parameter, _converter.Compilation));
             }));
 
         if (withReceiver is not null) parameters = withReceiver(parameters);
         var isAsync = IsAsync(method);
+        var isIterator = method.Body.IsIteratorBody();
+        if (isIterator) ReportIfEndless(method.Body);
         var generics = TypeParameters(method);
-        var body = Body(method.Body, method.ExpressionBody?.Expression);
+        var body = Body(method.Body, method.ExpressionBody?.Expression, isIterator, byReference);
         if (function is not null)
             return JsClassMember.Function(isAsync, function, generics, parameters, Returns(method, declaredType, returns), body);
         var modifiers = (method.Modifiers.Any(SyntaxKind.StaticKeyword) || asStatic ? "static " : "")
@@ -136,11 +142,14 @@ internal sealed class MethodLowering
     /// The return C# declares, as the twin returns it: an async method's, or one returning a task, as the promise of
     /// the task's argument (<see cref="IsAsync"/>), and a reference C# lets be null as one that may be
     /// (<see cref="NullableReturn"/>). Null where nothing is returned and nothing needs saying
-    /// (<see cref="SaysItReturnsNothing"/>).
+    /// (<see cref="SaysItReturnsNothing"/>). A method with an <c>out</c> or a <c>ref</c> parameter answers the object
+    /// that carries them back (<see cref="OutParameters"/>), a shape no annotation here names, so it is <c>any</c>, as
+    /// an abstract one's is.
     /// </summary>
     private string? DeclaredReturn(MethodDeclarationSyntax method, IMethodSymbol symbol, SemanticModel model,
         Func<TypeSyntax?, string> declaredType)
     {
+        if (OutParameters.Of(method.ParameterList).Count > 0) return "any";
         ITypeSymbol? TypeOf(ExpressionSyntax expression) => model.GetTypeInfo(expression).Type;
         if (IsAsync(method))
         {
@@ -208,8 +217,8 @@ internal sealed class MethodLowering
             Param(parameter.Identifier.ValueText.ToJsIdentifier(), declaredType(parameter.Type))));
         var annotation = TypeAnnotations ? $": {declaredType(indexer.Type)}" : "";
         var get = indexer.AccessorList?.Accessors.FirstOrDefault(accessor => accessor.IsKind(SyntaxKind.GetAccessorDeclaration));
-        var getter = indexer.ExpressionBody is { } arrow ? Body(null, arrow.Expression)
-            : get?.ExpressionBody is { } getArrow ? Body(null, getArrow.Expression)
+        var getter = indexer.ExpressionBody is { } arrow ? Body(null, arrow.Expression, isIterator: false, [])
+            : get?.ExpressionBody is { } getArrow ? Body(null, getArrow.Expression, isIterator: false, [])
             : get?.Body is { } getBlock ? AccessorBody(getBlock)
             : null;
         if (getter is not null)
@@ -223,8 +232,8 @@ internal sealed class MethodLowering
             : null;
         if (written is null) yield break;
         // A `return` in the setter ends the accessor, never the method around it: the body runs in an
-        // arrow of its own, an IR node, which keeps each statement's line.
-        // C# allows no await in an accessor, and the arrow runs once. A `return` of a lambda or a
+        // arrow of its own, an IR node, which keeps each statement's line (the shape OutParameters.Body
+        // has). C# allows no await in an accessor, and the arrow runs once. A `return` of a lambda or a
         // local function inside it ends that function alone, and asks for no arrow.
         if (set!.Body?.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
                 .OfType<ReturnStatementSyntax>().Any() == true)
@@ -319,7 +328,12 @@ internal sealed class MethodLowering
     /// buffer and returns it, where it wrote <c>yield</c> outside a generator and the module did
     /// not parse (#432).
     /// </summary>
-    public JsStatement AccessorBody(BlockSyntax block) => Body(block, null);
+    public JsStatement AccessorBody(BlockSyntax block)
+    {
+        var isIterator = block.IsIteratorBody();
+        if (isIterator) ReportIfEndless(block);
+        return Body(block, null, isIterator, []);
+    }
 
     /// <summary>
     /// A member's body as IR, so each statement reaches the class writer carrying the C# it came
@@ -328,34 +342,39 @@ internal sealed class MethodLowering
     /// line. The variables the body's expressions declare are each statement's to declare
     /// (ExpressionVariableScanner, #484), with C#'s scope.
     /// <para>
-    /// The iterator's buffer a lowering wraps around the body is IR as well: it wrapped the body's TEXT, which then
-    /// mapped no line (#487).
-    /// </para>
-    /// <para>
-    /// An iterator's and an async method's of a struct that write <c>this</c> run on a copy of it, which C# makes when it is
-    /// called (<see cref="ValueCopies.StartsOnACopy"/>, #2857).
+    /// The two shapes a lowering wraps around the body are IR as well: an iterator's buffer, and the
+    /// arrow an <c>out</c> or <c>ref</c> parameter's body runs in (<see cref="OutParameters.Body"/>).
+    /// Both wrapped the body's TEXT, so neither body mapped a single line (#487).
     /// </para>
     /// </summary>
-    public JsStatement Body(BlockSyntax? block, ExpressionSyntax? expressionBody)
+    public JsStatement Body(BlockSyntax? block, ExpressionSyntax? expressionBody, bool isIterator,
+        IReadOnlyList<ParameterSyntax> byReference)
     {
-        var owner = block?.Parent ?? expressionBody?.Parent?.Parent;
-        if (owner is null || _modelFor(owner)?.GetDeclaredSymbol(owner) is not IMethodSymbol method
-            || !ValueCopies.StartsOnACopy(method, _converter.Compilation))
-            return Lowered(block, expressionBody);
-        // The function stands one level into the body, and its block converts at the depth it is laid out at.
-        var depth = _converter.Depth + 1;
-        var body = _converter.InBlock(() => Lowered(block, expressionBody));
-        return JsStatement.Block([
-            JsStatement.Return(JsExpr.Call(
-                JsExpr.Member(JsExpr.FunctionBlock(TypeAnnotations ? "this: any" : "", body with { Origin = owner }, _converter.Layout,
-                    depth, method.IsAsync), "call"),
-                ValueCopies.CopyOfThis(method.ContainingType))),
-        ]) with { Origin = owner };
-    }
+        if (byReference.Count > 0) return OutParameters.Body(block, expressionBody, byReference, _converter);
+        if (block is null)
+            return expressionBody is null ? JsStatement.Block([]) : ExpressionBody(expressionBody, returns: true);
+        if (!isIterator) return _converter.ConvertBlockIr(block);
 
-    private JsStatement Lowered(BlockSyntax? block, ExpressionSyntax? expressionBody) =>
-        block is not null ? FunctionBody.Of(block, _converter)
-        : expressionBody is null ? JsStatement.Block([]) : ExpressionBody(expressionBody, returns: true);
+        // An iterator's yields lower to pushes onto a buffer the body fills and returns, so the
+        // buffer is named while the body converts.
+        JsStatement converted;
+        _converter.SetIteratorBuffer(IteratorBufferName);
+        try
+        {
+            converted = _converter.ConvertBlockIr(block);
+        }
+        finally
+        {
+            _converter.SetIteratorBuffer(null);
+        }
+        // The buffer's two lines are the declaration's, as an out parameter's wrapper is: the body's
+        // statements carry their own origins, and without one here those two inherited none.
+        return JsStatement.Block([
+            JsStatement.Const(IteratorBufferName, JsExpr.Array([])),
+            .. converted is JsBlock filled ? filled.Statements : [converted],
+            JsStatement.Return(JsExpr.Identifier(IteratorBufferName)),
+        ]) with { Origin = block.Parent ?? block };
+    }
 
     /// <summary>
     /// An expression body as the block of its member: a return, or the bare statement where a
@@ -382,4 +401,18 @@ internal sealed class MethodLowering
         : convertedDefault is null ? Param(name, type)
         : convertedDefault == "undefined" && TypeAnnotations ? $"{name}?: {type}"
         : $"{Param(name, type)} = {convertedDefault}";
+
+    /// <summary>
+    /// An iterator that never ends is ordinary C# — the caller stops taking. Materialised into an
+    /// array it is a hang, and a hung tab says nothing about why. Named here instead.
+    /// </summary>
+    public void ReportIfEndless(BlockSyntax? body)
+    {
+        if (body.FindEndlessYieldLoop() is not { } loop) return;
+        _converter.Report(loop, ConversionSeverity.Error, "EQ2005",
+            "This iterator never finishes, and iterators are MATERIALISED into an array — the loop "
+            + "would run forever instead of yielding lazily. Give the loop an end (a bound, a "
+            + "`yield break`), or take what you need inside it and return a finished sequence.");
+    }
+
 }

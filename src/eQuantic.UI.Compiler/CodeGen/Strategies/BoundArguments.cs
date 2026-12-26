@@ -214,9 +214,10 @@ internal sealed class BoundArguments
         if (method?.Parameters is not [.., { IsParams: true } last] || !TakesAnArray(last) || bound.IsDefault
             || !bound.Any(argument => argument.ArgumentKind is ArgumentKind.ParamArray or ArgumentKind.ParamCollection))
             return arguments;
+        var before = last.Ordinal - method.Parameters.Take(last.Ordinal).Count(parameter => parameter.RefKind == RefKind.Out);
         // An optional parameter a call left out before it takes its default.
-        var missing = Enumerable.Repeat<JsExpr>(JsExpr.Identifier("undefined"), Math.Max(0, last.Ordinal - arguments.Count));
-        return [.. arguments.Take(last.Ordinal), .. missing, JsExpr.Array(arguments.Skip(last.Ordinal).ToList())];
+        var missing = Enumerable.Repeat<JsExpr>(JsExpr.Identifier("undefined"), Math.Max(0, before - arguments.Count));
+        return [.. arguments.Take(before), .. missing, JsExpr.Array(arguments.Skip(before).ToList())];
     }
 
     /// <summary>
@@ -245,7 +246,7 @@ internal sealed class BoundArguments
     /// written. Null where a parameter takes nothing. A place kept one argument, so the elements a call
     /// lists past the parameter count were dropped: <c>new FontFamily(Name: "Brand", regular, italic)</c>
     /// lost its italic file in the browser (Copilot's third review of #1062). By the index, and never a list
-    /// of what was converted: a call that converted no <c>out</c> argument paired the argument after one with
+    /// of what was converted: a call that converts no <c>out</c> argument paired the argument after one with
     /// the value of the next (#1071).
     /// </summary>
     public static IReadOnlyList<int>?[] InPlaces(SeparatedSyntaxList<ArgumentSyntax> arguments, IMethodSymbol method)
@@ -280,9 +281,11 @@ internal sealed class BoundArguments
     /// <param name="written">Each written argument converted, by its index in the list written.</param>
     /// <param name="slots">What the call passes, in parameter order: the index of the written argument a slot
     /// holds, or -1 with the slot's own value (a default).</param>
+    /// <param name="taken">The by-reference arguments whose place the call took before it, which each written
+    /// argument reads through (an element counted from the end, #1190).</param>
     /// <param name="context">Where the temporaries are declared.</param>
     public static List<JsExpr> PassedAsWritten(SeparatedSyntaxList<ArgumentSyntax> arguments, IReadOnlyList<JsExpr> written,
-        IReadOnlyList<(int Written, JsExpr? Own)> slots, ConversionContext context)
+        IReadOnlyList<(int Written, JsExpr? Own)> slots, IReadOnlySet<ArgumentSyntax> taken, ConversionContext context)
     {
         JsExpr Placed(int at, Func<int, JsExpr> read) => slots[at].Written is var index and >= 0 ? read(index) : slots[at].Own!;
         static JsExpr Value(JsExpr part) => part is JsSpread spread ? spread.Operand : part;
@@ -296,13 +299,13 @@ internal sealed class BoundArguments
         // incremented i twice.
         bool Fixed(int index) => arguments[index].Expression is AnonymousFunctionExpressionSyntax
             || RunsNothing(arguments[index], context);
-        // What is handed by reference is read by the callee, after every argument ran, so one whose place runs nothing (a
-        // variable, a field of this, one the call declares) is passed where it stands, never held: held where it is
-        // written, `Pair(b: in i, a: ++i)` passed the i from before the increment.
-        bool AtTheCall(int index) =>
-            arguments[index].RefKindKeyword.Kind() is SyntaxKind.RefKeyword or SyntaxKind.OutKeyword or SyntaxKind.InKeyword
-            && arguments[index].Expression is IdentifierNameSyntax or DeclarationExpressionSyntax
-                or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax };
+        // A reference (`ref`, `in`) is read by the callee, after every argument ran, so one whose place runs
+        // nothing (a variable, a field of this) is read where it is passed, never held: held where it is
+        // written, `Pair(b: ref i, a: ++i)` passed the i from before the increment. One whose place the call
+        // took before it is read through what took it, which runs nothing more.
+        bool AtTheCall(int index) => arguments[index].RefKindKeyword.Kind() is SyntaxKind.RefKeyword or SyntaxKind.InKeyword
+            && (taken.Contains(arguments[index])
+                || arguments[index].Expression is IdentifierNameSyntax or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax });
         bool Runs(int index) => !Fixed(index) && !AtTheCall(index) && Value(written[index]) is not JsIdentifier;
         var order = slots.Where(slot => slot.Written >= 0 && !Fixed(slot.Written)).Select(slot => slot.Written).ToList();
         var lastRun = order.Where(Runs).DefaultIfEmpty(-1).Max();
@@ -310,8 +313,8 @@ internal sealed class BoundArguments
             return slots.Select((_, at) => Placed(at, index => written[index])).ToList();
 
         // What is passed is read where it stands, after every temporary was assigned, so a temporary holds
-        // what runs and a name written before what runs. An argument no slot passes (a dependency the twin
-        // resolves itself) is not run here, as it never was.
+        // what runs and a name written before what runs. An argument no slot passes (an `out` one, a
+        // dependency the twin resolves itself) is not run here, as it never was.
         var holds = order.Where(index => !AtTheCall(index) && (Runs(index) || index < lastRun)).ToHashSet();
         var temporaries = new string?[written.Count];
         var assignments = new List<JsExpr>();
@@ -385,18 +388,17 @@ internal sealed class BoundArguments
             if (ordinal == packed) (start, count) = (slots.Count, supplied.Count);
             slots.AddRange(supplied.Select(index => (index, (JsExpr?)null)));
         }
-        var passed = PassedAsWritten(arguments, written, slots, context);
+        var passed = PassedAsWritten(arguments, written, slots, ImmutableHashSet<ArgumentSyntax>.Empty, context);
         return start < 0 ? passed
             : [.. passed.Take(start), JsExpr.Array(passed.Skip(start).Take(count).ToList()), .. passed.Skip(start + count)];
     }
 
     /// <summary>A call's written argument converted as its parameter takes it, where the call is read
     /// from its syntax: spread where it hands a collection whole to a params parameter
-    /// (<see cref="IsHandedWhole"/>), a reference where it hands a variable
-    /// (<see cref="VariableReference"/>), and as it is otherwise.</summary>
+    /// (<see cref="IsHandedWhole"/>), and as it is otherwise.</summary>
     public static JsExpr Convert(ArgumentSyntax argument, ConversionContext context)
     {
-        var value = VariableReference.Argument(argument.Expression, context);
+        var value = context.Converter.ConvertIr(argument.Expression);
         return IsHandedWhole(argument, context) ? JsExpr.Spread(value) : value;
     }
 

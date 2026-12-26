@@ -529,8 +529,8 @@ the caller of the delegate passes beyond the delegate's parameters SHALL reach t
 SHALL be read once, where the delegate is made, and a null one SHALL be refused there, as .NET refuses
 to make the delegate: with an ArgumentException for a method .NET calls directly and a
 NullReferenceException for a virtual one. A group whose call has no translation SHALL fail the build
-with the call's own refusal, reported where the group is written. An `out` or a `ref` parameter of the
-method SHALL be the function's, a reference to the variable the delegate is handed.
+with the call's own refusal, reported where the group is written, and a group whose method hands a
+value back through an `out` or a `ref` parameter SHALL fail the build with EQ2004.
 
 #### Scenario: A reader handed to Select, in the page's culture
 
@@ -568,15 +568,15 @@ method SHALL be the function's, a reference to the variable the delegate is hand
 
 - **WHEN** a component writes `SpanReader read = TimeSpan.TryParse`, with
   `delegate bool SpanReader(string text, out TimeSpan value)`
-- **THEN** the build fails with EQ2004 naming `System.TimeSpan.TryParse`, whose call has no translation, and
-  `Reading read = int.TryParse`, whose call has one, fills the variable `read("42", out var n)` hands it, as in .NET
+- **THEN** the build fails with EQ2004 naming `System.TimeSpan.TryParse`
 
 ### Requirement: A delegate built with new is the function it is built from
 
 `new D(x)`, where `D` is a delegate type, SHALL be the function `x` is where `x` is a method group or
 a lambda. Where `x` is another delegate, it SHALL be a new function over `x`'s `Invoke`, as .NET builds
 it, and never `x` itself: `x` read once where the new one is made, and a null `x` refused there with
-the ArgumentException .NET throws, whatever `D`'s parameters are.
+the ArgumentException .NET throws. Where `D`'s parameters hand a value back through an out or a ref, a
+delegate built from another SHALL fail the build with EQ2004.
 
 #### Scenario: Three delegates built with new
 
@@ -591,12 +591,6 @@ the ArgumentException .NET throws, whatever `D`'s parameters are.
 - **THEN** `g == f` is False, `g` calls the `f` it was made over, and the null one throws ArgumentException
   "Delegate to an instance method cannot have null 'this'." where it is made, as in .NET, where `g` was
   `f` itself
-
-#### Scenario: A delegate over ref built from another
-
-- **WHEN** browser-side code makes `var f = new Handed(g)` over a delegate `g` of
-  `delegate void Handed(ref Cell cell, out int before)` and calls `f(ref cell, out var n)`
-- **THEN** `g`'s body writes `cell` and `n`, as in .NET, where the build failed with EQ2004
 
 ### Requirement: A struct's operator over nullable values is lifted as C# lifts it
 
@@ -872,8 +866,8 @@ one value whatever expression it is written as.
 #### Scenario: An out target after code
 
 - **WHEN** `Put(Swap(), out a[^1])` runs, `Swap` assigning another array to `a`
-- **THEN** the last element of the array `a` holds after `Swap` ran is written, as in .NET, since the element is taken
-  after it; the build refused it
+- **THEN** the last element of the new array is written, as in .NET, since the element is taken after `Swap` ran; the
+  build refused it
 
 ### Requirement: An explicit cast of a double or a float saturates as .NET does
 
@@ -1127,13 +1121,15 @@ Two delegates SHALL be equal when they have the same target and the same method,
 ### Requirement: A ref or out argument's element is taken once
 
 A place passed as a `ref`, an `out` or an `in` argument, an element of an array of any rank, a field or an item of a
-tuple, with a `!` after it or none, SHALL have its receiver and its position evaluated once, where the argument is
-written, and every read and write of the parameter SHALL go through that one receiver and position, whether an element is
-counted from the end or from the start, and whatever the method, another argument or a function it reaches does to the
-names the place is written with. What the call evaluates before it, the receiver, the delegate it calls and the arguments
-written ahead of it, SHALL be evaluated before it where one of them runs code or reads what a later one changes, and what
-an argument written after it writes in that place SHALL be what the method reads there. The position of an element of
-an array SHALL be checked before the call, as .NET checks it.
+tuple, with a `!` after it or none, SHALL have its receiver and its position evaluated once, where the argument is written, and the call SHALL read it and the write-back
+write it through that one receiver and position, whatever the method, another argument or a function it reaches does to
+the names the place is written with. What the call evaluates before it, the receiver, the delegate it calls and the
+arguments written ahead of it, SHALL be evaluated before it where one of them runs code or reads what a later one changes, and an argument written
+after a reference that could change what it refers to SHALL be evaluated before the value is read. A place whose names
+nothing can move SHALL be named again: a local or a parameter that no other argument and no lambda, local function or
+query writes, `this`, a constant, and a readonly field of a class or of a readonly struct outside the constructor that
+sets it. A readonly field of another struct SHALL be taken once like any other place, since a method can give `this`
+another value whole.
 
 #### Scenario: A ref element counted from the end
 
@@ -1190,12 +1186,7 @@ an array SHALL be checked before the call, as .NET checks it.
 #### Scenario: A place nothing moves
 
 - **WHEN** `Swap(ref cells[i], ref cells[j])` runs over locals no other code writes
-- **THEN** the call is one expression that evaluates each name once, and holds nothing before it
-
-#### Scenario: An element past the array's end
-
-- **WHEN** `Swap(ref cells[3], ref cells[0])` runs over an array of three
-- **THEN** `IndexOutOfRangeException` is thrown and `Swap` does not run
+- **THEN** the call is written with those names alone, and holds nothing before it
 
 ### Requirement: A value held as object keeps the type its answers depend on
 
@@ -1665,223 +1656,6 @@ the instance's method bound to `this`.
 - **WHEN** `Func<string, string> mine = Mine<string>` is made on an object and called
 - **THEN** it runs on that object
 
-### Requirement: An empty nullable's GetValueOrDefault is its type's zero
-
-`GetValueOrDefault()` with no argument, over a nullable that holds nothing, SHALL answer the default of the value's type as
-the `default` keyword answers it, for every type the browser has a zero of, and a new value each time for a struct that is
-not readonly.
-
-#### Scenario: A date, an identifier and a character
-
-- **WHEN** `d.GetValueOrDefault().Year` runs over an empty `DateTime? d`, `g.GetValueOrDefault() == Guid.Empty` over an
-  empty `Guid? g`, and `(int)c.GetValueOrDefault()` over an empty `char? c`
-- **THEN** they answer 1, true and 0, as in .NET, where the browser threw or answered null
-
-#### Scenario: A struct
-
-- **WHEN** `s.GetValueOrDefault().Row` runs over an empty nullable of `struct Spot { public int Row; }`
-- **THEN** it answers 0
-
-#### Scenario: A type parameter
-
-- **WHEN** `x.GetValueOrDefault()` runs over an empty `T? x` in a method generic over a struct `T`, called with an `int`, and
-  1 is added to the answer
-- **THEN** the sum is 1, though the method is not told what `T` is
-
-### Requirement: What a call hands by reference is the caller's variable
-
-A `ref` and an `out` parameter of a method, a constructor, a local function, a lambda and a delegate, of any type, and
-the receiver of an extension over `ref`, a classic one's or an extension block's member's, SHALL be the caller's variable:
-what the body writes, a member or the whole, SHALL be in that variable at once, whatever else names the variable while the
-body runs and however the body ends, and what it reads SHALL be what the variable holds then. The receiver and the index
-the variable is reached through SHALL be evaluated once, in the argument's place among the others. No other name that held
-the variable's value SHALL change. A body that hands the parameter on SHALL hand on the same variable. An `out` of a
-mutable struct or of a tuple SHALL start as its type's zero whatever the variable held. A static member of an extension
-block SHALL take no receiver.
-
-A mutable struct or a tuple the body of a call holds by another name than the reference SHALL be one variable with it: the
-struct a method runs on and `this` handed by reference, where the reference names the same variable when the call runs, or
-a member of it. What is written by one name SHALL be read by the other while
-the body runs, and no name outside the call SHALL change. Two forms SHALL be a build error (EQ2008), each with a local to
-hand instead: a reference to a variable the held value is a member of, as in `box.Cell.Both(ref box)`, and one handed to a
-parameter whose type is a type parameter under a constraint, since the body may change the value through an interface.
-
-#### Scenario: A number and a text
-
-- **WHEN** `public Stepper(ref int n, int by) { n += by; n++; }` runs as `new Stepper(ref at, 4)` over an `at` of 1
-- **THEN** `at` is 6, as in .NET, where the browser left it at 1
-
-#### Scenario: A member written, with another name that held the value
-
-- **WHEN** `var old = cell; Refs.Bump(ref cell);` runs a method that adds 5 to `c.Value`, over a `cell` whose `Value` is 1
-- **THEN** `cell.Value` is 6 and `old.Value` is 1
-
-#### Scenario: The whole and then a member of it
-
-- **WHEN** a body runs `(c, c.Value) = (put.At, 5)` over its `ref Cell c` and a `put.At` whose `Value` is 1
-- **THEN** the caller's `Value` is 5 and `put.At.Value` is 1
-
-#### Scenario: One variable by two names
-
-- **WHEN** `void Mirror(ref int a, ref int b) { a = 3; b += 1; }` runs as `Mirror(ref at, ref at)`
-- **THEN** `at` is 4, in a method as in a constructor
-
-#### Scenario: A variable the body reads by its own name
-
-- **WHEN** `Bump(ref At)` runs a method that adds 5 to its `ref Cell c` and then reads the static `At.Value`, which was 1
-- **THEN** it reads 6
-
-#### Scenario: A body that throws after it wrote
-
-- **WHEN** a method writes `c.Value = 5` through its `ref` and throws, and the caller catches
-- **THEN** the caller's `cell.Value` is 5
-
-#### Scenario: The struct the method runs on
-
-- **WHEN** `void Both(ref Cell o) { Value++; o.Value += 10; Value++; }` runs as `cell.Both(ref cell)` over a `cell` whose
-  `Value` is 1, with `old` declared as `var old = cell;`
-- **THEN** `cell.Value` is 13 and `old.Value` is 1, where the browser gave `cell` a new value and left the method writing the
-  one before it
-
-#### Scenario: Two elements that may be one
-
-- **WHEN** `cells[i].Take(ref cells[j])` runs, once with `i` and `j` at 1 and once with `j` at 0
-- **THEN** the first writes one element by both names and the second two, as in .NET
-
-#### Scenario: An in beside a ref of one variable
-
-- **WHEN** `int RefIn(ref Cell a, in Cell b) { a.Value = 9; return b.Value; }` runs as `RefIn(ref cell, in cell)`
-- **THEN** it answers 9
-
-#### Scenario: This, and a body that throws
-
-- **WHEN** a struct's method runs `try { Fail(ref this); } catch { }`, whose body writes `c.Value = 7` and throws
-- **THEN** `Value` is 7 in the `catch` and after it
-
-#### Scenario: This, and an argument after it that writes the struct
-
-- **WHEN** a struct's method whose `Value` is 1 runs `Raise(ref this, Value++) * 10 + Value`, whose body adds its second
-  argument to `c.Value` and answers it
-- **THEN** it answers 33
-
-#### Scenario: A value inside the variable handed
-
-- **WHEN** a component runs `box.Cell.Both(ref box)`
-- **THEN** the build fails with EQ2008 and says to hand a local
-
-#### Scenario: Handed on
-
-- **WHEN** a constructor hands its `ref Cell c` on to a method that swaps two of them, and another hands its own to its
-  base's constructor, which writes `c.Value = 5`
-- **THEN** the callers' variables hold what the method and the base's constructor wrote
-
-#### Scenario: Parameters named otherwise
-
-- **WHEN** `delegate void Handed(ref Cell cell, out int before)` holds the lambda `(ref Cell x, out int seen) => …`, and an
-  interface's `Move(ref Cell c, out int n)` is answered by `Move(ref Cell cell, out int seen)`, inherited or not
-- **THEN** both calls fill the caller's two variables
-
-#### Scenario: A delegate over ref made of a method that only reads
-
-- **WHEN** `delegate int Raised(ref Cell cell)` holds `static int Read(ref readonly Cell c) => c.Value` and is called over a
-  `cell` whose `Value` is 3
-- **THEN** it answers 3
-
-#### Scenario: The receiver of an extension
-
-- **WHEN** `var cell = put.At; cell.Add(4);` runs `static void Add(this ref Cell c, int by) { c.Value += by; }`, and
-  `cells[i++].Add(4)` runs over an array's element
-- **THEN** `cell` and the element hold 5, `put.At.Value` is 1, and `i` stepped once
-
-#### Scenario: A property of an extension block that writes its receiver
-
-- **WHEN** `extension(ref Cell c) { public int Stepped { get { c.Value++; return c.Value; } } }` is read as `cell.Stepped`
-- **THEN** it answers the stepped value, and `cell` holds it
-
-#### Scenario: A struct's own value
-
-- **WHEN** `public void Go() { new Wrote(ref this); }` runs a constructor that writes `s.X = 4` through its `ref`
-- **THEN** the value `Go` was called on holds 4, and another name that held it before does not
-
-### Requirement: A parameter that is only read is the caller's variable too
-
-An `in` and a `ref readonly` parameter of a method, a local function, a lambda and a delegate, and the receiver of an
-extension over `in`, a classic one's or an extension block's member's, SHALL read what the caller's variable holds when it
-is read, whoever wrote it since the call began: the body by a `ref` or by the variable's own name, a function it calls, or
-an argument written after it. The receiver and the index the variable is reached through SHALL be evaluated once, in the
-argument's place among the others. A variable in parentheses or in a `checked` or `unchecked` expression is still the
-variable. An argument that names no variable (a literal, a constant, a sum, a call's or a property's answer, one a
-conversion changes) and one left out, before a named argument too, SHALL be a value of the parameter's own, evaluated once,
-when the call is made, and what a generic body writes on it SHALL NOT show in what it was read from. What the body keeps of
-a mutable value, or calls a method that writes on, SHALL be a copy, one of a value inside it included. A delegate it holds
-SHALL be called by the parameter's name as the one the variable holds then. The `in` of a constructor, an operator, a
-conversion and an indexer SHALL take the value the variable holds when the call is made.
-
-#### Scenario: A variable the call also writes
-
-- **WHEN** `int Twice(ref int n, in int m) { n++; var was = m; n++; return was * 10 + m; }` runs as `Twice(ref n, in n)`,
-  or as `Twice(ref n, n)`, over an `n` of 1
-- **THEN** it answers 23, as in .NET; it answered 11
-
-#### Scenario: A static the body writes by its own name
-
-- **WHEN** `void Read(in Cell cell) { At.Value = 40; Seen = cell.Value; }` runs as `Read(in At)`
-- **THEN** `Seen` is 40, as in .NET
-
-#### Scenario: An argument written after it
-
-- **WHEN** `Both(in i, ++i)` and `Both(i + 1, ++i)` run over an `i` of 1, `Both` answering its two parameters
-- **THEN** the first answers 2 and 2, and the second 2 and 2, one because `i` is read when the method reads it and the
-  other because the sum was made first
-
-#### Scenario: An element whose index the body moves
-
-- **WHEN** `Read(in a[i])` runs a function that steps `i`, writes `a[0]` and answers its parameter, over an `i` of 0
-- **THEN** it answers what was written in `a[0]`
-
-#### Scenario: An argument left out
-
-- **WHEN** `int By(in int by = 5) => by * 2;` runs as `By()` and as `By(3)`
-- **THEN** they answer 10 and 6
-
-#### Scenario: Arguments left out before one that is named
-
-- **WHEN** `int Mixed(in int a = 1, int b = 2, in int c = 3) => a * 100 + b * 10 + c;` runs as `Mixed(b: 5)` and as
-  `Mixed(c: 9, b: 5)`
-- **THEN** they answer 153 and 159, as in .NET
-
-#### Scenario: A variable in a checked expression
-
-- **WHEN** `Later(checked(n), () => n = 5)` runs `int Later(in int a, Action change) { change(); return a; }` over an `n` of 1
-- **THEN** it answers 5, as in .NET
-
-#### Scenario: A delegate the body calls
-
-- **WHEN** `int Called(in Func<int, int> f, Action change)` calls `f(1)`, runs `change`, which gives the caller's variable
-  another function, and calls `f(1)` again
-- **THEN** the second call runs the other function, as in .NET
-
-#### Scenario: What a generic body answers of a value no variable holds
-
-- **WHEN** `var a = Same(all[0]); a.Up();` runs `T Same<T>(in T value) => value;` over a list of a mutable struct
-- **THEN** the list's element is what it was, as in .NET
-
-#### Scenario: A value kept by a generic body
-
-- **WHEN** `T Kept<T>(in T value, Action change) { var kept = value; change(); return kept; }` runs over a mutable struct
-  that `change` writes a member of
-- **THEN** it answers the value from before the write, as in .NET
-
-#### Scenario: An extension's receiver that is only read
-
-- **WHEN** `cell.Asked(() => cell.Value = 4)` runs `static int Asked(this in Cell c, Action change) { change(); return c.Value; }`
-- **THEN** it answers 4, and over a `new Cell { Value = 2 }` it answers 2
-
-#### Scenario: A collection's Add that takes its element by in
-
-- **WHEN** `new Bag { 1, 2 }` runs over a `Bag` whose `Add(in int item)` keeps the double of what it is given
-- **THEN** the bag holds 2 and 4
-
 ### Requirement: Every operator a type declares is called where C# applies it
 
 An operator a type declares in source SHALL be a static of its twin, whatever kind of type it is, a component included, and
@@ -1928,13 +1702,11 @@ whose condition asks the interface's own `operator true` SHALL be refused with E
 
 ### Requirement: A compound assignment behind a null-conditional access computes as one without it
 
-`a?.B op= v` and `a?[i] op= v` SHALL compute what `a.B op= v` and `a[i] op= v` compute over the receiver read once, whatever
-the operator, the target's type and what the target is. The types are a type's own operator, a nullable one, a bool, a
-fixed-width number, a decimal, an enum, a date and a delegate. The targets are a member of an object, a member of a value a
-member holds, a tuple's item, an element of an array, of a rectangular array or of a list, one counted from the end, an entry
-of a dictionary or of a type's own indexer, and an event, with accessors or with none, reached through a member or not. A `!`
-on the way to the target SHALL change nothing. The receiver and the index SHALL be evaluated once, and nothing after a null
-receiver SHALL be.
+`a?.B op= v` over a member of an object, and `a?[i] op= v` over an element of a one-dimensional array, SHALL compute what
+`a.B op= v` and `a[i] op= v` compute over the receiver read once, whatever the operator and the target's type: a type's own
+operator, a nullable one, a bool, a fixed-width number, a decimal, an enum, a date and a delegate. The receiver and the index
+SHALL be evaluated once, and nothing after a null receiver SHALL be. An entry of a dictionary or of a type's own indexer, an
+element counted from the end, and an element of what the receiver holds SHALL be refused there (EQ1004).
 
 #### Scenario: A type's own operator behind a null-conditional access
 
@@ -1946,16 +1718,6 @@ receiver SHALL be.
 - **WHEN** `a?[0] += 10` runs over a `byte[]` that holds 250, and `b?[0] /= 2` over an `int[]` that holds 5
 - **THEN** they hold 4 and 2, as in .NET, where the browser held 260 and 2.5
 
-#### Scenario: An entry behind a null-conditional access
-
-- **WHEN** `m?["k"] += 5` runs over a dictionary that holds 1 under `k`, and `a?[^1] += 5` over an array that ends in 3
-- **THEN** the entry holds 6 and the last element 8, as in .NET, where the build refused both
-
-#### Scenario: A member of a value behind a null-conditional access
-
-- **WHEN** `r?.M.V <<= 2` runs over a field `M` that holds a struct another name was copied from
-- **THEN** `r.M.V` is written and the other name's value is as it was
-
 ### Requirement: A logical operator over a nullable bool is three-valued
 
 `&`, `|` and `^` over a `bool?`, and their compound assignments, SHALL answer `true`, `false` or null as C# does: `|` true where
@@ -1966,121 +1728,3 @@ decide. Both sides SHALL be evaluated, in order. `!` over a `bool?` that is abse
 
 - **WHEN** browser-side code evaluates `null & false`, `null | true`, `null & true`, `null | false` and `null ^ true` over `bool?`
 - **THEN** they answer False, True, null, null and null, as in .NET, where the browser answered 0 and 1
-
-### Requirement: What names the storage of a write is evaluated once
-
-A write into a member of a mutable value (a struct or a tuple) SHALL evaluate what names the value's storage once, in C#'s
-order, and SHALL leave every other name that holds the value as it was, whatever the write is: an assignment, a compound, a step,
-a `??=`, a deconstruction, a nested initializer, a key from the end over the value's own indexer, a method that writes the
-value, and an `out` or a `ref`. What a call packs into a `params` array SHALL be evaluated element by element, in its turn. A `??=` SHALL evaluate what its target is reached through once,
-over a value and over an object.
-
-#### Scenario: An element named by an index that runs code
-
-- **WHEN** `d.Dots[d.Next()].X = 9` runs, where `Next` answers 0 and counts its calls, and `b` was copied from `d.Dots[0]` first
-- **THEN** `d.Dots[0].X` is 9, `b.X` is as it was, and `Next` ran once
-
-#### Scenario: A coalescing write
-
-- **WHEN** `a[i++].Name ??= "y"` runs over an array of two objects with no name and `i` at 0
-- **THEN** the first object's name is `y`, the second has none, and `i` is 1
-
-### Requirement: The value of a write runs before the storage is given its copy
-
-Where evaluating the value of a write into a member of a mutable value changes the value's storage, or keeps the value it holds,
-the write SHALL land in what the storage holds once the value was evaluated, and what was kept SHALL not change with the write.
-
-#### Scenario: A compound whose value writes the same tuple
-
-- **WHEN** `t[0].A += V()` runs, where `V` assigns `t[0].A` and answers `v1`, and `t[0].A` was empty
-- **THEN** `t[0].A` is `v1`
-
-#### Scenario: A value that writes a struct held inside the same local
-
-- **WHEN** `p.Last = p.C.Advance()` runs over a local struct `p`, where `Advance` adds one to its own struct and answers it
-- **THEN** `p.Last` is 1 and `p.C` moved by one
-
-#### Scenario: A value that holds itself
-
-- **WHEN** `p.Items = [p]` runs over a struct with a list of its own type
-- **THEN** the list holds the value as it was before the write, with no list of its own
-
-### Requirement: A write past an array's end is refused
-
-A write to an element of a `T[]` whose position the array has not SHALL throw `IndexOutOfRangeException` and SHALL leave the array
-as it was: an assignment, once its value ran, and a compound, a step, a `??=`, an `out`, a `ref`, a write to a member of the
-element and a method of it, before anything they evaluate after the element. A deconstruction SHALL check each
-element it writes before it evaluates its value, and write nothing, where the element's type is a value's or a sealed one's,
-and at the write of that element anywhere else. The same write behind `?.` SHALL answer the same, and a list's behind `?.` SHALL
-check the position and move the list's version as a plain one does.
-
-#### Scenario: A compound past the end
-
-- **WHEN** `a[1] += V()` runs over an array of one element
-- **THEN** `IndexOutOfRangeException` is thrown, `V` did not run, and the array has one element
-
-#### Scenario: A deconstruction past the end
-
-- **WHEN** `(a[0], a[n]) = (a[n - 1], a[0])` runs over `{ 1, 2 }` with `n` at 2
-- **THEN** `IndexOutOfRangeException` is thrown and `a[0]` is 1
-
-#### Scenario: A guarded write in a loop over the list
-
-- **WHEN** `foreach (var x in list) list?[1] = 5` runs over a list of two
-- **THEN** the next step of the loop throws `InvalidOperationException`
-
-### Requirement: A method that writes its value runs on storage or on a copy
-
-A method of a mutable value that writes the value's state, a getter among them, SHALL run on what it is called on where that is storage the code may
-write (a variable, a `foreach`'s, a `using`'s and one an arm of a `switch` binds among them, a field, an element of an array, what a `ref` refers to), and on a
-copy of it anywhere else, a field of a `foreach`'s or a `using`'s variable among them. An iterator
-and an async method that write the value SHALL start from a copy of it, whatever they are called on. An operator and a
-text C# passes the value to, a record struct's `==` and an interpolation among them, SHALL run on a copy of any value.
-
-#### Scenario: A choice between two variables
-
-- **WHEN** `(c ? a : b).Move(4)` runs, where `Move` adds to the struct's `X`
-- **THEN** `a.X` and `b.X` are as they were
-
-#### Scenario: The variable of a loop
-
-- **WHEN** `foreach (var t in tickers) read += t.Next + "|" + t.Next` runs over one struct whose getter adds one to its field and
-  answers it
-- **THEN** `read` is `1|2`, and the first `Next` of the array's own element answers 1
-
-#### Scenario: A field of a loop's variable
-
-- **WHEN** `foreach (var line in lines) line.From.Move(4)` runs, where `Move` adds to the `X` of the struct in the field
-- **THEN** `line.From.X` is as it was
-
-#### Scenario: A getter that counts its reads
-
-- **WHEN** `t.Next` is read twice off a variable another name was copied from, and twice off a property, where the getter adds one
-  to the struct's field and answers it
-- **THEN** the variable's answer 1 and 2, the other name's first answers 1, and the property's answer 1 and 1
-
-#### Scenario: A variable an arm binds
-
-- **WHEN** `o switch { Dot d => d.Moved(4) + "|" + d.X, _ => "" }` runs over a boxed struct, where `Moved` adds to `X` and
-  answers it, from 1
-- **THEN** it answers `5|5`, and the boxed struct's `X` is still 1
-
-#### Scenario: A parameter the struct keeps
-
-- **WHEN** `struct Counter(int start)` has a `Next()` that answers `++start`, `b` is a copy of `a`, and `a.Next()` runs
-- **THEN** `b.Next()` answers what `a.Next()` did the first time
-
-#### Scenario: An iterator of a struct
-
-- **WHEN** `p.Self().ToList()` runs over a struct whose iterator answers `X`, adds one to it and answers it again, from 1
-- **THEN** the list is `1,2` and `p.X` is 1
-
-#### Scenario: A nullable behind a guard
-
-- **WHEN** `d.Maybe?.Plain(3)` runs over a nullable struct whose method adds to its own field and answers it
-- **THEN** the answer is the sum, and `d.Maybe` holds what it held
-
-#### Scenario: A field behind a guard
-
-- **WHEN** `d.Root?.D.Move(4)` runs over a field `D` that another name was copied from
-- **THEN** `d.Root.D.X` moved by 4 and the other name's did not

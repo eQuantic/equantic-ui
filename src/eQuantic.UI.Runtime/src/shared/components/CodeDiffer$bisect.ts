@@ -1,4 +1,3 @@
-import { $eq } from "../runtime-exports";
 import { CodeDiffer$diff } from "./CodeDiffer$diff";
 import { CodeDiffer$maxRounds } from "./CodeDiffer$maxRounds";
 
@@ -12,11 +11,11 @@ export function CodeDiffer$bisect(a: number[], aLo: number, aHi: number, b: numb
     let forward = new Array(length).fill(0);
     let reverse = new Array(length).fill(0);
     for (let k = 0; k < length; k = k + 1 | 0) {
-        $eq.collections.arraySet(forward, k, -1);
-        $eq.collections.arraySet(reverse, k, -1);
+        forward[k] = -1;
+        reverse[k] = -1;
     }
-    $eq.collections.arraySet(forward, offset + 1 | 0, 0);
-    $eq.collections.arraySet(reverse, offset + 1 | 0, 0);
+    forward[offset + 1 | 0] = 0;
+    reverse[offset + 1 | 0] = 0;
     let delta = n - m | 0;
     let front = delta % 2 !== 0;
     let k1Start = 0;
@@ -32,7 +31,7 @@ export function CodeDiffer$bisect(a: number[], aLo: number, aHi: number, b: numb
                 x1 = x1 + 1 | 0;
                 y1 = y1 + 1 | 0;
             }
-            $eq.collections.arraySet(forward, k1Offset, x1);
+            forward[k1Offset] = x1;
             if (x1 > n) {
                 k1End = k1End + 2 | 0;
             } else if (y1 > m) {
@@ -54,7 +53,7 @@ export function CodeDiffer$bisect(a: number[], aLo: number, aHi: number, b: numb
                 x2 = x2 + 1 | 0;
                 y2 = y2 + 1 | 0;
             }
-            $eq.collections.arraySet(reverse, k2Offset, x2);
+            reverse[k2Offset] = x2;
             if (x2 > n) {
                 k2End = k2End + 2 | 0;
             } else if (y2 > m) {
@@ -73,7 +72,7 @@ export function CodeDiffer$bisect(a: number[], aLo: number, aHi: number, b: numb
             }
         }
     }
-    for (let i = aLo; i < aHi; i = i + 1 | 0) $eq.collections.arraySet(removed, i, true);
-    for (let j = bLo; j < bHi; j = j + 1 | 0) $eq.collections.arraySet(added, j, true);
+    for (let i = aLo; i < aHi; i = i + 1 | 0) removed[i] = true;
+    for (let j = bLo; j < bHi; j = j + 1 | 0) added[j] = true;
 }
 

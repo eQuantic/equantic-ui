@@ -40,7 +40,7 @@ export abstract class Element {
     abstract visitChildren(visitor: (element: Element) => void): void;
 
     static create(configuration: VisualNode) {
-        return (() => { const $s = configuration; if ($s instanceof UiComponent) { let component = $s; return new ComponentElement(component); } if ($s instanceof InheritedComponent) { let inherited = $s; return new InheritedElement(inherited); } return new NodeElement(configuration); })();
+        return (() => { const $s = configuration; if ($s instanceof UiComponent) { const component = $s; return new ComponentElement(component); } if ($s instanceof InheritedComponent) { const inherited = $s; return new InheritedElement(inherited); } return new NodeElement(configuration); })();
     }
 
     mount(owner: BuildOwner, parent: Element | null, slot: number) {

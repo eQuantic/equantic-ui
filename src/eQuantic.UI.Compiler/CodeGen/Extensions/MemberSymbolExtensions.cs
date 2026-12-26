@@ -25,6 +25,11 @@ internal static class MemberSymbolExtensions
         _ => null,
     };
 
+    /// <summary>The class and the app-declared bases it stands on, read as eqc reads source: a referenced project's too, each
+    /// file noted.</summary>
+    internal static ComponentChain Chain(this INamedTypeSymbol type, Compilation compilation) =>
+        new(type, static symbol => symbol.ReadDeclarations().AsEnumerable(), compilation.ModelOf);
+
     /// <summary>The primary constructor's parameters.</summary>
     internal static IEnumerable<IParameterSymbol> PrimaryParameters(this INamedTypeSymbol type) =>
         type.InstanceConstructors

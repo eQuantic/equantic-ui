@@ -30,18 +30,32 @@ public class LocalFunctionStatementStrategy : IStatementStrategy
         var name = LocalFunctionName.Of(localFn, context);
         var isAsync = localFn.Modifiers.Any(SyntaxKind.AsyncKeyword);
 
+        // With `out`/`ref` parameters, the callee contract every call site unwraps (OutParameters):
+        // the outs leave the signature and everything comes back in one {outs, $} object, as a
+        // method's and a lambda's do. The local function kept its outs as plain parameters and
+        // returned the bare value, so the call read each out as undefined (#541).
+        var byReference = OutParameters.Of(localFn.ParameterList);
         // A parameter the body never reads takes an underscore and keeps its place (UnreadParameters,
         // #1992), as a method's always did: the runtime's build refuses an unused name.
-        var signature = localFn.ParameterList.Parameters;
+        var signature = localFn.ParameterList.Parameters.Where(p => !OutParameters.IsOut(p)).ToList();
         var names = UnreadParameters.Of(signature, (SyntaxNode?)localFn.Body ?? localFn.ExpressionBody,
             context.SemanticHelper.GetSymbol, context.SemanticHelper.GetDeclaredSymbol);
+        if (byReference.Count > 0)
+        {
+            var kept = string.Join(", ", signature.Select(p => Parameter(p, names.NameOf(p), context)));
+            // Never async: C# refuses an `out` or a `ref` parameter on an async local function (CS1988).
+            return JsStatement.Const(name, JsExpr.ArrowBlock(kept,
+                OutParameters.Body(localFn.Body, localFn.ExpressionBody?.Expression, byReference, context.Converter),
+                context.Layout, context.Depth));
+        }
+
         var parameters = string.Join(", ", signature.Select(p => Parameter(p, names.NameOf(p), context)));
 
         // An expression body becomes a block with one return, carrying the expression, so both
         // forms read and map the same — and what the expression declares is declared in front of
         // the return, inside the function, where each call has its own.
         var body = localFn.Body != null
-            ? FunctionBody.Of(localFn.Body, context.Converter)
+            ? context.Converter.ConvertBlockIr(localFn.Body)
             : context.Converter.ConvertExpressionBodyIr(localFn.ExpressionBody!.Expression, returns: true);
 
         // The `async` has to cross (read above). A C# local function that awaits becomes a JS arrow
@@ -135,14 +149,14 @@ public class LocalFunctionStatementStrategy : IStatementStrategy
     /// </summary>
     private static string Parameter(ParameterSyntax parameter, string name, ConversionContext context)
     {
-        var type = VariableReference.Type(parameter, ParameterType(parameter.Type, context));
+        var type = ParameterType(parameter.Type, context);
         var rest = BoundArguments.IsRest(parameter, context.SemanticModel?.Compilation ?? context.ProjectCompilation);
         var name_ = context.TypeAnnotations ? $"{name}: {type}" : name;
 
         if (rest) return $"...{name_}";
         if (parameter.Default is null) return name_;
 
-        var value = VariableReference.Default(parameter, context.Converter.ConvertExpression(parameter.Default.Value));
+        var value = context.Converter.ConvertExpression(parameter.Default.Value);
         if (value is "undefined" or "null")
             return context.TypeAnnotations ? $"{name}?: {type}" : $"{name} = {value}";
         return $"{name_} = {value}";

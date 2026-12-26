@@ -1,6 +1,5 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.Services;
 using Microsoft.CodeAnalysis.CSharp;
@@ -31,34 +30,21 @@ public class LocalDeclarationStrategy : IStatementStrategy
             var declared = ExpressionVariableScanner.InFrontOf(decl, variable.Initializer?.Value, context);
             var init = variable.Initializer != null
                 ? context.Converter.ConvertIr(variable.Initializer.Value)
-                : ValueCopies.Unassigned(context.SemanticHelper.GetType(decl.Declaration.Type), context) ?? JsExpr.Literal("null");
+                : JsExpr.Literal("null");
 
             if (decl.UsingKeyword.IsKind(SyntaxKind.UsingKeyword))
             {
                 UsingLowering.Fence(variable, decl.Declaration.Type, decl.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword), context);
-                // A `using var` is a const, unless a method of its own writes it; the BLOCK it sits in wraps what follows in the
+                // A `using var` is a const; the BLOCK it sits in wraps what follows in the
                 // try/finally that disposes it (CSharpToJsConverter.ConvertBlockIr).
                 // Since this strategy only sees the statement, we'll emit a declaration
                 // and a comment. The true 100% implementation requires block-aware conversion.
-                var keyword = ValueCopies.DeclaredAs([context.SemanticHelper.GetDeclaredSymbol(variable)],
-                    context.SemanticHelper.Original(decl).Parent, context);
-                statements.Add($"{declared}{keyword} {name} = {JsExprWriter.Write(init)};");
+                statements.Add($"{declared}const {name} = {JsExprWriter.Write(init)};");
                 continue;
             }
 
-            // One another section of the switch names is declared by the switch, for all of its sections.
-            if (SwitchBlock.IsShared(variable, context))
-            {
-                if (variable.Initializer is not null)
-                    statements.Add(JsStatement.Hoisted(declared, JsStatement.Expression(JsExpr.Binary(JsExpr.Identifier(name), "=", init))));
-                continue;
-            }
-
-            var annotation = Annotation(decl.Declaration, variable, context);
-            // One typed as never null starts as C#'s null all the same, which nothing reads.
-            if (variable.Initializer is null && init is JsLiteral && annotation is not ("" or ": any") && !annotation.EndsWith("| null", StringComparison.Ordinal))
-                init = JsExpr.Opaque("null!");
-            statements.Add(JsStatement.Hoisted(declared, JsStatement.Let(name, annotation, init)));
+            statements.Add(JsStatement.Hoisted(declared,
+                JsStatement.Let(name, Annotation(decl.Declaration, variable, context), init)));
         }
         return JsStatement.Sequence(statements);
     }
@@ -159,30 +145,10 @@ public class LocalDeclarationStrategy : IStatementStrategy
             && ThisLocalAnnotation(variable, context) is { } self)
             return self;
 
-        // A tuple declared with no value starts as its zero, `[0, null]`, whose elements TypeScript would type by it, and
-        // refuse the text the second one is given next.
-        // One a call is handed by reference is written through an accessor, which TypeScript infers nothing from.
-        if (variable.Initializer is null)
-            return context.SemanticHelper.GetType(declaration.Type) switch
-            {
-                { IsTupleType: true } => ": any",
-                { } type when IsHandedByReference(variable, context) => $": {VariableReference.TypeOf(type, context)}",
-                _ => "",
-            };
-
-        if (declaration.Type.IsVar) return "";
+        if (declaration.Type.IsVar || variable.Initializer is null) return "";
 
         return DeclaredTypeAnnotation(declaration, variable.Initializer.Value, context);
     }
-
-    /// <summary>Whether a call of the local's block is handed it by reference, or is an extension's over one it is the
-    /// receiver of.</summary>
-    private static bool IsHandedByReference(VariableDeclaratorSyntax variable, ConversionContext context) =>
-        context.SemanticHelper.GetDeclaredSymbol(variable) is ILocalSymbol local
-        && variable.FirstAncestorOrSelf<BlockSyntax>() is { } scope
-        && scope.DescendantNodes().OfType<IdentifierNameSyntax>().Any(name => name.Identifier.ValueText == local.Name
-            && context.SemanticHelper.GetOperation(name)?.Parent is IArgumentOperation { Parameter: var parameter } && VariableReference.Is(parameter)
-            && SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetSymbol(name), local));
 
     /// <summary>
     /// The type of a local inferred from <c>this</c>: the class, by the name its twin has, and the null C# lets it hold

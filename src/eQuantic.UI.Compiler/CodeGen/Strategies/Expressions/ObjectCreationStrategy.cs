@@ -113,6 +113,17 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                 || context.SemanticHelper.GetType(made.Expression) is not { TypeKind: TypeKind.Delegate }
                 || delegateType.DelegateInvokeMethod is not { } invoke)
                 return context.Converter.ConvertIr(made.Expression);
+            // One whose parameters hand a value back has no function that can call its source and hand the
+            // values on: it was the source itself, a null one accepted and the same delegate answered
+            // (Copilot's review of #958).
+            if (invoke.Parameters.Any(parameter => parameter.RefKind is RefKind.Ref or RefKind.Out))
+            {
+                context.Report(delegateCreation, ConversionSeverity.Error, "EQ2004",
+                    $"'{delegateType.ToDisplayString()}' has no JavaScript translation as a delegate built from another: "
+                    + "its parameters hand a value back through an out or a ref, and no function the browser calls can "
+                    + "call its source and hand them on. Build it from the method or the lambda itself.");
+                return Undefined;
+            }
             return OverDelegate(invoke, context.Converter.ConvertIr(made.Expression), context);
         }
 
@@ -414,7 +425,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         const string Target = "$target";
         var names = invoke.Parameters.Select(parameter => parameter.Name.ToJsIdentifier()).ToList();
         var parameters = string.Join(", ", invoke.Parameters.Select((parameter, i) =>
-            LambdaExpressionStrategy.Typed(names[i], parameter, context)));
+            LambdaExpressionStrategy.Typed(names[i], parameter.Type, context)));
         var call = JsExpr.Call(JsExpr.Identifier(Target), names.Select(JsExpr.Identifier).ToArray());
         context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.DelegateOver), JsExpr.Call(JsExpr.Identifier(Eq.DelegateTarget), source),
@@ -583,10 +594,9 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         var node = JsExpr.Identifier("$n");
         var adds = context.Converter.InBlock(() => initializer.Expressions
             .Select(element => JsStatement.Expression(JsExpr.Call(JsExpr.Member(node, "add"),
-                VariableReference.Given(context.SemanticHelper.CollectionInitializerMethod(element),
-                    element is InitializerExpressionSyntax pair
-                        ? pair.Expressions.Select(e => context.Converter.ConvertIr(e))
-                        : [context.Converter.ConvertIr(element)]))) with { Origin = element })
+                element is InitializerExpressionSyntax pair
+                    ? pair.Expressions.Select(e => context.Converter.ConvertIr(e)).ToList()
+                    : [context.Converter.ConvertIr(element)])) with { Origin = element })
             .ToList());
         return JsExpr.Call(JsExpr.ArrowBlock("$n", JsStatement.Block([.. adds, JsStatement.Return(node)]),
             context.Layout, context.Depth), construction);
@@ -885,7 +895,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         ConversionContext context, JsExpr? types = null) =>
         type.IsValueType && ctor is { IsImplicitlyDeclared: true, Parameters.Length: 0 } && TwinIsWritten(type)
             ? JsExpr.Opaque(DefaultValue.Of(type, context))
-            : BoundArguments.Of(context.SemanticHelper.GetOperation(creation), argument => VariableReference.Argument(argument, context)) is { } bound
+            : BoundArguments.Of(context.SemanticHelper.GetOperation(creation), argument => context.Converter.ConvertIr(argument)) is { } bound
                 ? bound.New(TwinOf(type, context), types)
                 : types is null
                     ? JsExpr.New(JsExpr.Identifier(TwinOf(type, context)), ConstructorArguments(creation, ctor, context))

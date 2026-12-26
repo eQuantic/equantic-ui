@@ -111,15 +111,6 @@ public class ExplicitImplementationTests
             """, "run", 1, false
         },
         {
-            "an explicit one handing its out on, the caller's own variable under either name (#2653)", """
-            public class Outs : IOut
-            {
-                public void Run(out int value) { value = 42; }
-                void IOut.Run(out int result) => Run(out result);
-            }
-            """, "run", 1, false
-        },
-        {
             "an explicit one to a base's method", """
             public class Base { public string Run() => "base"; }
             public class Derived : Base, IFoo { string IFoo.Run() => Run(); }
@@ -386,6 +377,15 @@ public class ExplicitImplementationTests
                 string IBar.Run() => "client";
             }
             """, "Split", "return 'client';"
+        },
+        {
+            "a hand-off of an out, whose results come back under the names of the method that wrote them", """
+            public class Outs : IOut
+            {
+                public void Run(out int value) { value = 42; }
+                void IOut.Run(out int result) => Run(out result);
+            }
+            """, "Outs", "run$1()"
         },
         {
             "a hand-off of an array to a params parameter, which takes it as one element", """

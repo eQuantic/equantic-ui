@@ -5,9 +5,9 @@ import { EmittedPointer } from "./EmittedPointer";
 
 export class EmittedScopes extends EmittedScopedBase {
     constructor() {
-        const $$_first: number = (() => { let first!: EmittedPointer; return EmittedScopes.find(0, { get v() { return first; }, set v($v) { first = $v; } }) ? first.members.length : 0; })();
+        const $$_first: number = (() => { let first!: EmittedPointer; return ($o => (first = $o.found, $o.$))(EmittedScopes.find(0)) ? first.members.length : 0; })();
         let held!: EmittedPointer;
-        super(EmittedScopes.find(1, { get v() { return held; }, set v($v) { held = $v; } }) ? held.members.length : 0);
+        super(($o => (held = $o.found, $o.$))(EmittedScopes.find(1)) ? held.members.length : 0);
         this._first = $$_first;
     }
 
@@ -48,17 +48,25 @@ export class EmittedScopes extends EmittedScopedBase {
         EmittedScopes.$init().lists = value;
     }
 
-    static find(id: number, found: { v: EmittedPointer }) {
-        let pointer!: EmittedPointer; 
-        found.v = (($0) => ($0.has(id) ? ((pointer = $0.get(id)), true) : ((pointer = null!), false)))(EmittedScopes.pointers) ? pointer : new EmittedPointer();
-        return EmittedScopes.pointers.has(id);
+    static find(id: number) {
+        let found!: EmittedPointer;
+        const $r = (() => {
+            let pointer!: EmittedPointer; 
+            found = (($0) => ($0.has(id) ? ((pointer = $0.get(id)), true) : ((pointer = null!), false)))(EmittedScopes.pointers) ? pointer : new EmittedPointer();
+            return EmittedScopes.pointers.has(id);
+        })();
+        return { $: $r, found };
     }
 
-    static lease(id: number, held: { v: EmittedPointer }) {
-        EmittedScopes.find(id, (held.v = held.v! as EmittedPointer, held));
-        let total = 0;
-        for (const member of $eq.collections.listWalk(held.v.members)) total = total + member.length | 0;
-        return total > 0 ? new EmittedLease() : new EmittedLease();
+    static lease(id: number) {
+        let held!: EmittedPointer;
+        const $r = (() => {
+            ($o => (held = $o.found, $o.$))(EmittedScopes.find(id));
+            let total = 0;
+            for (const member of $eq.collections.listWalk(held.members)) total = total + member.length | 0;
+            return total > 0 ? new EmittedLease() : new EmittedLease();
+        })();
+        return { $: $r, held };
     }
 
     while() {
@@ -86,7 +94,7 @@ export class EmittedScopes extends EmittedScopedBase {
         let total = 0;
         {
             let held!: EmittedPointer;
-            const $disposable = EmittedScopes.lease(id, { get v() { return held; }, set v($v) { held = $v; } });
+            const $disposable = ($o => (held = $o.held, $o.$))(EmittedScopes.lease(id));
             try {
                 for (const member of $eq.collections.listWalk(held.members)) total = total + member.length | 0;
             } finally {

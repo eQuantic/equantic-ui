@@ -394,11 +394,6 @@ public static class TypeSymbolExtensions
     public static INamedTypeSymbol? ExtensionBlockHome(this ISymbol? symbol) =>
         symbol is { ContainingType: { IsExtension: true, ContainingType: { } home } } ? home : null;
 
-    /// <summary>The receiver an extension block declares for <paramref name="symbol"/>, a member of the block's that is
-    /// called on a value: <c>c</c> in <c>extension(ref Cell c) { … }</c>. Null for any other member.</summary>
-    internal static IParameterSymbol? ExtensionBlockReceiver(this ISymbol? symbol) =>
-        symbol is { IsStatic: false, ContainingType: { IsExtension: true, ExtensionParameter: { } receiver } } ? receiver : null;
-
     /// <summary>
     /// The name a twin is written by where the code names it, said once for the import too (#584): every
     /// site that writes a type's twin into the output names it through this, so a twin reached only by

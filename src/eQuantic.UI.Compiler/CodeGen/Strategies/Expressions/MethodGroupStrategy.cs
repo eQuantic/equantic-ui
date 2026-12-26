@@ -26,9 +26,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// where the delegate is made, as C# reads it: a value copied as C# boxes it (<see cref="ValueCopies"/>),
 /// and a null one refused there, as .NET refuses to make the delegate (an <c>ArgumentException</c> for a
 /// method it calls directly, a <c>NullReferenceException</c> for one it looks up on the instance). A group
-/// made on <c>this</c> needs no copy: an arrow keeps the <c>this</c> it is written in. An <c>out</c> or a <c>ref</c>
-/// parameter of the method is the arrow's, a reference as any other function's is (<see cref="VariableReference"/>):
-/// <c>Reader read = int.TryParse;</c> writes the caller's variable as the call does.
+/// made on <c>this</c> needs no copy: an arrow keeps the <c>this</c> it is written in. A group whose method
+/// hands a value back through an <c>out</c> or a <c>ref</c> has no delegate the browser can call.
 /// </para>
 /// <para>
 /// A type argument does not reach JavaScript, so a group of a method lowered by it, written as the method bound to
@@ -80,6 +79,10 @@ public class MethodGroupStrategy : IExpressionIrStrategy
     {
         var group = (ExpressionSyntax)node;
         var method = Group(node, context)!;
+        if (method.Parameters.Any(parameter => parameter.RefKind is RefKind.Out or RefKind.Ref))
+            return Refused(node, method, "it hands a value back through an out or a ref parameter, and no function "
+                + "the browser calls can. Call it where its value is needed.", context);
+
         var receiver = Receiver(group, method, context);
         if (Call(group, method, receiver, context) is not { } invocation)
             return Refused(node, method, "the types of its call cannot be written where the group is. Write the "
@@ -95,7 +98,7 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         if (raised.Any(diagnostic => diagnostic.Severity == ConversionSeverity.Error)) return JsExpr.Identifier("undefined");
 
         var parameters = string.Join(", ", method.Parameters.Select(parameter =>
-            LambdaExpressionStrategy.Typed(Named(parameter).ToJsIdentifier(), parameter, context)));
+            LambdaExpressionStrategy.Typed(Named(parameter).ToJsIdentifier(), parameter.Type, context)));
         var arrow = bound.Count == 0
             ? JsExpr.Arrow(parameters, call)
             : JsExpr.ArrowBlock(parameters, context.Converter.ExpressionBodyBlock(invocation, call, bound, returns: true),
@@ -166,11 +169,10 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         foreach (var parameter in method.Parameters)
         {
             if (Written(parameter.Type) is not { } type) return null;
-            parameters.Add(Parameter(Named(parameter), type).WithModifiers(SyntaxFactory.TokenList(Passed(parameter))));
+            parameters.Add(Parameter(Named(parameter), type));
         }
         var arguments = SyntaxFactory.ArgumentList(SyntaxFactory.SeparatedList(
-            method.Parameters.Select(parameter => SyntaxFactory.Argument(null, Passed(parameter).FirstOrDefault(),
-                SyntaxFactory.IdentifierName(Identifier(Named(parameter)))))));
+            method.Parameters.Select(parameter => SyntaxFactory.Argument(SyntaxFactory.IdentifierName(Identifier(Named(parameter)))))));
         ExpressionSyntax callee = written.WithoutTrivia();
         if (receiver is not null)
         {
@@ -216,15 +218,6 @@ public class MethodGroupStrategy : IExpressionIrStrategy
     /// <summary>A parameter of the speculated lambda, typed as C# writes the type.</summary>
     private static ParameterSyntax Parameter(string name, string type) =>
         SyntaxFactory.Parameter(Identifier(name)).WithType(SyntaxFactory.ParseTypeName(type));
-
-    /// <summary>The keyword a parameter that is a reference is declared with, and handed on with; none for any other.</summary>
-    private static IEnumerable<SyntaxToken> Passed(IParameterSymbol parameter) => parameter.RefKind switch
-    {
-        RefKind.Out => [SyntaxFactory.Token(SyntaxKind.OutKeyword)],
-        RefKind.Ref => [SyntaxFactory.Token(SyntaxKind.RefKeyword)],
-        RefKind.In or RefKind.RefReadOnlyParameter => [SyntaxFactory.Token(SyntaxKind.InKeyword)],
-        _ => [],
-    };
 
     /// <summary>A name as an identifier, a keyword escaped: the parameter's name is its value either way.</summary>
     private static SyntaxToken Identifier(string name) =>

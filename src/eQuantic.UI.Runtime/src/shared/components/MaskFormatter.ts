@@ -124,7 +124,7 @@ export class MaskFormatter {
     load(text: string) {
         let engine = this.newEngine();
         for (let position = 0; position < text.length && position < engine.length; position = position + 1 | 0) {
-            if (engine.isEditPosition(position)) engine.replace(text[position], position, { v: undefined! as any }, { v: undefined! as any });
+            if (engine.isEditPosition(position)) ($o => ($o.$))(engine.replace(text[position], position));
         }
         return engine;
     }

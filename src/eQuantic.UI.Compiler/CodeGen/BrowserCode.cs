@@ -167,8 +167,8 @@ internal sealed class BrowserCode
         .Where(member => member is IMethodSymbol { MethodKind: not (MethodKind.Constructor or MethodKind.StaticConstructor), AssociatedSymbol: null }
             or IPropertySymbol or IEventSymbol && !member.IsStatic);
 
-    private static bool IsAutoProperty(ISymbol member) => member is IPropertySymbol property && HandedMembers.StoreOf(property) is not null
-        && property.Name.ToCamelCase() == HandedMembers.StoreOf(property);
+    private static bool IsAutoProperty(ISymbol member) => member is IPropertySymbol property && PropertyStore.SlotOf(property) is not null
+        && property.Name.ToCamelCase() == PropertyStore.SlotOf(property);
 
     private bool IsReached(ISymbol member, INamedTypeSymbol type, out bool isRead)
     {
@@ -225,7 +225,7 @@ internal sealed class BrowserCode
             ? type.AllInterfaces.SelectMany(face => face.GetMembers(member.Name))
                 .Where(contract => SymbolEqualityComparer.Default.Equals(contract.OriginalDefinition, member))
                 .Select(type.FindImplementationForInterfaceMember).OfType<ISymbol>()
-            : new ComponentChain(type).OverridesOf(member));
+            : type.Chain(_compilation).OverridesOf(member));
     }
 
     private void Walk(ISymbol member)

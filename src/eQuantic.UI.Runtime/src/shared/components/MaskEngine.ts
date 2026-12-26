@@ -158,7 +158,7 @@ export class MaskEngine {
         let clone = ($n0 = new MaskEngine(this.mask, this.allowPromptAsInput, this.promptChar, this.passwordChar, this.asciiOnly), $n0.resetOnPrompt = false, $n0.resetOnSpace = false, $n0.skipLiterals = false, $n0);
         for (let position = 0; position < this._text.length; position = position + 1 | 0) {
             let descriptor = this._descriptors[position];
-            if (descriptor.isEditPosition && descriptor.isAssigned) clone.replace(this._text[position], position, { v: undefined! as any }, { v: undefined! as any });
+            if (descriptor.isEditPosition && descriptor.isAssigned) ($o => ($o.$))(clone.replace(this._text[position], position));
         }
         clone.resetOnPrompt = this.resetOnPrompt;
         clone.resetOnSpace = this.resetOnSpace;
@@ -168,280 +168,332 @@ export class MaskEngine {
         return clone;
     }
 
-    add(input: string, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        let lastAssignedPos = this.lastAssignedPosition;
-        if (lastAssignedPos === (this._text.length - 1 | 0)) {
-            testPosition.v = this._text.length;
-            resultHint.v = 'unavailableEditPosition';
-            return false;
-        }
-        testPosition.v = this.findEditPositionFrom(lastAssignedPos + 1 | 0, true);
-        if (testPosition.v === MaskEngine.invalidIndex) {
-            resultHint.v = 'unavailableEditPosition';
-            testPosition.v = this._text.length;
-            return false;
-        }
-        return this.testSetChar(input, testPosition.v, resultHint);
-    }
-
-    addString(input: string, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        $eq.guard.throwIfNull(input, 'input');
-        testPosition.v = this.lastAssignedPosition + 1 | 0;
-        if (input.length === 0) {
-            resultHint.v = 'noEffect';
-            return true;
-        }
-        return this.testSetString(input, testPosition.v, testPosition, resultHint);
-    }
-
-    insertAt(input: string, position: number, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        $eq.guard.throwIfNull(input, 'input');
-        if (position < 0 || position >= this._text.length) {
-            testPosition.v = position;
-            resultHint.v = 'positionOutOfRange';
-            return false;
-        }
-        return this.insertAtInt(input, position, testPosition, resultHint);
-    }
-
-    insertAtInt(input: string, position: number, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        if (input.length === 0) {
-            testPosition.v = position;
-            resultHint.v = 'noEffect';
-            return true;
-        }
-        if (!this.testString(input, position, testPosition, (resultHint.v = resultHint.v! as $MaskResultHintValue, resultHint))) return false;
-        let srcPos = this.findEditPositionFrom(position, true);
-        let shiftNeeded = this.findAssignedEditPositionInRange(srcPos, testPosition.v, true) !== MaskEngine.invalidIndex;
-        let lastAssignedPos = this.lastAssignedPosition;
-        if (shiftNeeded && testPosition.v === (this._text.length - 1 | 0)) {
-            resultHint.v = 'unavailableEditPosition';
-            testPosition.v = this._text.length;
-            return false;
-        }
-        let dstPos = this.findEditPositionFrom(testPosition.v + 1 | 0, true);
-        if (shiftNeeded) {
-            let tempHint: $MaskResultHintValue = 'unknown';
-            while (true) {
-                if (dstPos === MaskEngine.invalidIndex) {
-                    resultHint.v = 'unavailableEditPosition';
-                    testPosition.v = this._text.length;
-                    return false;
-                }
-                if (this._descriptors[srcPos].isAssigned && !this.testChar(this._text[srcPos], dstPos, (tempHint = tempHint! as $MaskResultHintValue, { get v() { return tempHint; }, set v($v) { tempHint = $v; } }))) {
-                    resultHint.v = tempHint;
-                    testPosition.v = dstPos;
-                    return false;
-                }
-                if (srcPos === lastAssignedPos) break;
-                srcPos = this.findEditPositionFrom(srcPos + 1 | 0, true);
-                dstPos = this.findEditPositionFrom(dstPos + 1 | 0, true);
+    add(input: string) {
+        let testPosition: any, resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            let lastAssignedPos = this.lastAssignedPosition;
+            if (lastAssignedPos === (this._text.length - 1 | 0)) {
+                testPosition = this._text.length;
+                resultHint = 'unavailableEditPosition';
+                return false;
             }
-            if ((({ 'unknown': 0, 'characterEscaped': 1, 'noEffect': 2, 'sideEffect': 3, 'success': 4, 'asciiCharacterExpected': -1, 'alphanumericCharacterExpected': -2, 'digitExpected': -3, 'letterExpected': -4, 'signedDigitExpected': -5, 'invalidInput': -51, 'promptCharNotAllowed': -52, 'unavailableEditPosition': -53, 'nonEditPosition': -54, 'positionOutOfRange': -55 } as Record<string, number>)[tempHint] ?? tempHint) > (($0) => (({ 'unknown': 0, 'characterEscaped': 1, 'noEffect': 2, 'sideEffect': 3, 'success': 4, 'asciiCharacterExpected': -1, 'alphanumericCharacterExpected': -2, 'digitExpected': -3, 'letterExpected': -4, 'signedDigitExpected': -5, 'invalidInput': -51, 'promptCharNotAllowed': -52, 'unavailableEditPosition': -53, 'nonEditPosition': -54, 'positionOutOfRange': -55 } as Record<string, number>)[$0] ?? $0))(resultHint.v)) resultHint.v = tempHint;
-            while (srcPos >= position) {
-                if (this._descriptors[srcPos].isAssigned) this.setChar(this._text[srcPos], dstPos); else this.resetChar(dstPos);
-                dstPos = this.findEditPositionFrom(dstPos - 1 | 0, false);
-                srcPos = this.findEditPositionFrom(srcPos - 1 | 0, false);
+            testPosition = this.findEditPositionFrom(lastAssignedPos + 1 | 0, true);
+            if (testPosition === MaskEngine.invalidIndex) {
+                resultHint = 'unavailableEditPosition';
+                testPosition = this._text.length;
+                return false;
             }
-        }
-        this.setString(input, position);
-        return true;
+            return ($o => (resultHint = $o.resultHint, $o.$))(this.testSetChar(input, testPosition));
+        })();
+        return { $: $r, testPosition, resultHint };
     }
 
-    replace(input: string, position: number, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        if (position < 0 || position >= this._text.length) {
-            testPosition.v = position;
-            resultHint.v = 'positionOutOfRange';
-            return false;
-        }
-        testPosition.v = position;
-        if (!this.testEscapeChar(input, testPosition.v)) testPosition.v = this.findEditPositionFrom(testPosition.v, true);
-        if (testPosition.v === MaskEngine.invalidIndex) {
-            resultHint.v = 'unavailableEditPosition';
-            testPosition.v = position;
-            return false;
-        }
-        return this.testSetChar(input, testPosition.v, resultHint);
+    addString(input: string) {
+        let testPosition: any, resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            $eq.guard.throwIfNull(input, 'input');
+            testPosition = this.lastAssignedPosition + 1 | 0;
+            if (input.length === 0) {
+                resultHint = 'noEffect';
+                return true;
+            }
+            return ($o => (testPosition = $o.testPosition, resultHint = $o.resultHint, $o.$))(this.testSetString(input, testPosition));
+        })();
+        return { $: $r, testPosition, resultHint };
     }
 
-    replaceRange(input: string, startPosition: number, endPosition: number, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        if (endPosition >= this._text.length) {
-            testPosition.v = endPosition;
-            resultHint.v = 'positionOutOfRange';
-            return false;
-        }
-        if (startPosition < 0 || startPosition > endPosition) {
-            testPosition.v = startPosition;
-            resultHint.v = 'positionOutOfRange';
-            return false;
-        }
-        if (startPosition === endPosition) {
-            testPosition.v = startPosition;
-            return this.testSetChar(input, startPosition, resultHint);
-        }
-        return this.replaceStringRange(String(input), startPosition, endPosition, testPosition, resultHint);
+    insertAt(input: string, position: number) {
+        let testPosition: any, resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            $eq.guard.throwIfNull(input, 'input');
+            if (position < 0 || position >= this._text.length) {
+                testPosition = position;
+                resultHint = 'positionOutOfRange';
+                return false;
+            }
+            return ($o => (testPosition = $o.testPosition, resultHint = $o.resultHint, $o.$))(this.insertAtInt(input, position));
+        })();
+        return { $: $r, testPosition, resultHint };
     }
 
-    replaceString(input: string, position: number, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        $eq.guard.throwIfNull(input, 'input');
-        if (position < 0 || position >= this._text.length) {
-            testPosition.v = position;
-            resultHint.v = 'positionOutOfRange';
-            return false;
-        }
-        if (input.length === 0) return this.removeAt(position, position, testPosition, resultHint);
-        return this.testSetString(input, position, testPosition, resultHint);
-    }
-
-    replaceStringRange(input: string, startPosition: number, endPosition: number, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        $eq.guard.throwIfNull(input, 'input');
-        if (endPosition >= this._text.length) {
-            testPosition.v = endPosition;
-            resultHint.v = 'positionOutOfRange';
-            return false;
-        }
-        if (startPosition < 0 || startPosition > endPosition) {
-            testPosition.v = startPosition;
-            resultHint.v = 'positionOutOfRange';
-            return false;
-        }
-        if (input.length === 0) return this.removeAt(startPosition, endPosition, testPosition, (resultHint.v = resultHint.v! as $MaskResultHintValue, resultHint));
-        if (!this.testString(input, startPosition, testPosition, (resultHint.v = resultHint.v! as $MaskResultHintValue, resultHint))) return false;
-        if (this.assignedEditPositionCount > 0) {
-            if (testPosition.v < endPosition) {
-                let removedAt: any; let removeHint!: $MaskResultHintValue; 
-                if (!this.removeAtInt(testPosition.v + 1 | 0, endPosition, { get v() { return removedAt; }, set v($v) { removedAt = $v; } }, { get v() { return removeHint; }, set v($v) { removeHint = $v; } })) {
-                    testPosition.v = removedAt;
-                    resultHint.v = removeHint;
-                    return false;
-                }
-                if (removeHint === 'success' && resultHint.v !== removeHint) resultHint.v = 'sideEffect';
-            } else if (testPosition.v > endPosition) {
-                let lastAssignedPos = this.lastAssignedPosition;
-                let dstPos = testPosition.v + 1 | 0;
-                let srcPos = endPosition + 1 | 0;
+    insertAtInt(input: string, position: number) {
+        let testPosition: any, resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            if (input.length === 0) {
+                testPosition = position;
+                resultHint = 'noEffect';
+                return true;
+            }
+            if (!($o => (testPosition = $o.testPosition, resultHint = $o.resultHint, $o.$))(this.testString(input, position))) return false;
+            let srcPos = this.findEditPositionFrom(position, true);
+            let shiftNeeded = this.findAssignedEditPositionInRange(srcPos, testPosition, true) !== MaskEngine.invalidIndex;
+            let lastAssignedPos = this.lastAssignedPosition;
+            if (shiftNeeded && testPosition === (this._text.length - 1 | 0)) {
+                resultHint = 'unavailableEditPosition';
+                testPosition = this._text.length;
+                return false;
+            }
+            let dstPos = this.findEditPositionFrom(testPosition + 1 | 0, true);
+            if (shiftNeeded) {
+                let tempHint: $MaskResultHintValue = 'unknown';
                 while (true) {
-                    srcPos = this.findEditPositionFrom(srcPos, true);
-                    dstPos = this.findEditPositionFrom(dstPos, true);
                     if (dstPos === MaskEngine.invalidIndex) {
-                        testPosition.v = this._text.length;
-                        resultHint.v = 'unavailableEditPosition';
+                        resultHint = 'unavailableEditPosition';
+                        testPosition = this._text.length;
                         return false;
                     }
-                    let shiftHint!: $MaskResultHintValue; 
-                    if (!this.testChar(this._text[srcPos], dstPos, { get v() { return shiftHint; }, set v($v) { shiftHint = $v; } })) {
-                        testPosition.v = dstPos;
-                        resultHint.v = shiftHint;
+                    if (this._descriptors[srcPos].isAssigned && !($o => (tempHint = $o.resultHint, $o.$))(this.testChar(this._text[srcPos], dstPos))) {
+                        resultHint = tempHint;
+                        testPosition = dstPos;
                         return false;
                     }
-                    if (shiftHint === 'success' && resultHint.v !== shiftHint) resultHint.v = 'success';
                     if (srcPos === lastAssignedPos) break;
-                    srcPos = srcPos + 1 | 0;
-                    dstPos = dstPos + 1 | 0;
+                    srcPos = this.findEditPositionFrom(srcPos + 1 | 0, true);
+                    dstPos = this.findEditPositionFrom(dstPos + 1 | 0, true);
                 }
-                while (dstPos > testPosition.v) {
-                    this.setChar(this._text[srcPos], dstPos);
-                    srcPos = this.findEditPositionFrom(srcPos - 1 | 0, false);
+                if ((({ 'unknown': 0, 'characterEscaped': 1, 'noEffect': 2, 'sideEffect': 3, 'success': 4, 'asciiCharacterExpected': -1, 'alphanumericCharacterExpected': -2, 'digitExpected': -3, 'letterExpected': -4, 'signedDigitExpected': -5, 'invalidInput': -51, 'promptCharNotAllowed': -52, 'unavailableEditPosition': -53, 'nonEditPosition': -54, 'positionOutOfRange': -55 } as Record<string, number>)[tempHint] ?? tempHint) > (({ 'unknown': 0, 'characterEscaped': 1, 'noEffect': 2, 'sideEffect': 3, 'success': 4, 'asciiCharacterExpected': -1, 'alphanumericCharacterExpected': -2, 'digitExpected': -3, 'letterExpected': -4, 'signedDigitExpected': -5, 'invalidInput': -51, 'promptCharNotAllowed': -52, 'unavailableEditPosition': -53, 'nonEditPosition': -54, 'positionOutOfRange': -55 } as Record<string, number>)[resultHint] ?? resultHint)) resultHint = tempHint;
+                while (srcPos >= position) {
+                    if (this._descriptors[srcPos].isAssigned) this.setChar(this._text[srcPos], dstPos); else this.resetChar(dstPos);
                     dstPos = this.findEditPositionFrom(dstPos - 1 | 0, false);
+                    srcPos = this.findEditPositionFrom(srcPos - 1 | 0, false);
                 }
             }
-        }
-        this.setString(input, startPosition);
-        return true;
-    }
-
-    remove(testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        let lastAssignedPos = this.lastAssignedPosition;
-        if (lastAssignedPos === MaskEngine.invalidIndex) {
-            testPosition.v = 0;
-            resultHint.v = 'noEffect';
+            this.setString(input, position);
             return true;
-        }
-        this.resetChar(lastAssignedPos);
-        testPosition.v = lastAssignedPos;
-        resultHint.v = 'success';
-        return true;
+        })();
+        return { $: $r, testPosition, resultHint };
     }
 
-    removeAt(startPosition: number, endPosition: number, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        if (endPosition >= this._text.length) {
-            testPosition.v = endPosition;
-            resultHint.v = 'positionOutOfRange';
-            return false;
-        }
-        if (startPosition < 0 || startPosition > endPosition) {
-            testPosition.v = startPosition;
-            resultHint.v = 'positionOutOfRange';
-            return false;
-        }
-        return this.removeAtInt(startPosition, endPosition, testPosition, resultHint);
-    }
-
-    removeAtInt(startPosition: number, endPosition: number, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        let lastAssignedPos = this.lastAssignedPosition;
-        let dstPos = this.findEditPositionInRange(startPosition, endPosition, true);
-        resultHint.v = 'noEffect';
-        testPosition.v = startPosition;
-        if (dstPos === MaskEngine.invalidIndex || dstPos > lastAssignedPos) return true;
-        let shiftNeeded = endPosition < lastAssignedPos;
-        if (this.findAssignedEditPositionInRange(startPosition, endPosition, true) !== MaskEngine.invalidIndex) resultHint.v = 'success';
-        if (shiftNeeded) {
-            let srcPos = this.findEditPositionFrom(endPosition + 1 | 0, true);
-            let shiftStart = srcPos;
-            startPosition = dstPos;
-            while (true) {
-                let srcCh = this._text[srcPos];
-                let testHint!: $MaskResultHintValue; 
-                if ((srcCh !== this.promptChar || this._descriptors[srcPos].isAssigned) && !this.testChar(srcCh, dstPos, { get v() { return testHint; }, set v($v) { testHint = $v; } })) {
-                    resultHint.v = testHint;
-                    testPosition.v = dstPos;
-                    return false;
-                }
-                if (srcPos === lastAssignedPos) break;
-                srcPos = this.findEditPositionFrom(srcPos + 1 | 0, true);
-                dstPos = this.findEditPositionFrom(dstPos + 1 | 0, true);
+    replace(input: string, position: number) {
+        let testPosition: any, resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            if (position < 0 || position >= this._text.length) {
+                testPosition = position;
+                resultHint = 'positionOutOfRange';
+                return false;
             }
-            if ((($0) => (({ 'unknown': 0, 'characterEscaped': 1, 'noEffect': 2, 'sideEffect': 3, 'success': 4, 'asciiCharacterExpected': -1, 'alphanumericCharacterExpected': -2, 'digitExpected': -3, 'letterExpected': -4, 'signedDigitExpected': -5, 'invalidInput': -51, 'promptCharNotAllowed': -52, 'unavailableEditPosition': -53, 'nonEditPosition': -54, 'positionOutOfRange': -55 } as Record<string, number>)[$0] ?? $0))('sideEffect') > (($0) => (({ 'unknown': 0, 'characterEscaped': 1, 'noEffect': 2, 'sideEffect': 3, 'success': 4, 'asciiCharacterExpected': -1, 'alphanumericCharacterExpected': -2, 'digitExpected': -3, 'letterExpected': -4, 'signedDigitExpected': -5, 'invalidInput': -51, 'promptCharNotAllowed': -52, 'unavailableEditPosition': -53, 'nonEditPosition': -54, 'positionOutOfRange': -55 } as Record<string, number>)[$0] ?? $0))(resultHint.v)) resultHint.v = 'sideEffect';
-            srcPos = shiftStart;
-            dstPos = startPosition;
-            while (true) {
-                let srcCh = this._text[srcPos];
-                if (srcCh === this.promptChar && !this._descriptors[srcPos].isAssigned) {
-                    this.resetChar(dstPos);
-                } else {
-                    this.setChar(srcCh, dstPos);
-                    this.resetChar(srcPos);
-                }
-                if (srcPos === lastAssignedPos) break;
-                srcPos = this.findEditPositionFrom(srcPos + 1 | 0, true);
-                dstPos = this.findEditPositionFrom(dstPos + 1 | 0, true);
+            testPosition = position;
+            if (!this.testEscapeChar(input, testPosition)) testPosition = this.findEditPositionFrom(testPosition, true);
+            if (testPosition === MaskEngine.invalidIndex) {
+                resultHint = 'unavailableEditPosition';
+                testPosition = position;
+                return false;
             }
-            startPosition = dstPos + 1 | 0;
-        }
-        if (startPosition <= endPosition) this.resetString(startPosition, endPosition);
-        return true;
+            return ($o => (resultHint = $o.resultHint, $o.$))(this.testSetChar(input, testPosition));
+        })();
+        return { $: $r, testPosition, resultHint };
     }
 
-    set(input: string, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        $eq.guard.throwIfNull(input, 'input');
-        testPosition.v = 0;
-        if (input.length === 0) {
-            this.clear(resultHint);
+    replaceRange(input: string, startPosition: number, endPosition: number) {
+        let testPosition: any, resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            if (endPosition >= this._text.length) {
+                testPosition = endPosition;
+                resultHint = 'positionOutOfRange';
+                return false;
+            }
+            if (startPosition < 0 || startPosition > endPosition) {
+                testPosition = startPosition;
+                resultHint = 'positionOutOfRange';
+                return false;
+            }
+            if (startPosition === endPosition) {
+                testPosition = startPosition;
+                return ($o => (resultHint = $o.resultHint, $o.$))(this.testSetChar(input, startPosition));
+            }
+            return ($o => (testPosition = $o.testPosition, resultHint = $o.resultHint, $o.$))(this.replaceStringRange(String(input), startPosition, endPosition));
+        })();
+        return { $: $r, testPosition, resultHint };
+    }
+
+    replaceString(input: string, position: number) {
+        let testPosition: any, resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            $eq.guard.throwIfNull(input, 'input');
+            if (position < 0 || position >= this._text.length) {
+                testPosition = position;
+                resultHint = 'positionOutOfRange';
+                return false;
+            }
+            if (input.length === 0) return ($o => (testPosition = $o.testPosition, resultHint = $o.resultHint, $o.$))(this.removeAt(position, position));
+            return ($o => (testPosition = $o.testPosition, resultHint = $o.resultHint, $o.$))(this.testSetString(input, position));
+        })();
+        return { $: $r, testPosition, resultHint };
+    }
+
+    replaceStringRange(input: string, startPosition: number, endPosition: number) {
+        let testPosition: any, resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            $eq.guard.throwIfNull(input, 'input');
+            if (endPosition >= this._text.length) {
+                testPosition = endPosition;
+                resultHint = 'positionOutOfRange';
+                return false;
+            }
+            if (startPosition < 0 || startPosition > endPosition) {
+                testPosition = startPosition;
+                resultHint = 'positionOutOfRange';
+                return false;
+            }
+            if (input.length === 0) return ($o => (testPosition = $o.testPosition, resultHint = $o.resultHint, $o.$))(this.removeAt(startPosition, endPosition));
+            if (!($o => (testPosition = $o.testPosition, resultHint = $o.resultHint, $o.$))(this.testString(input, startPosition))) return false;
+            if (this.assignedEditPositionCount > 0) {
+                if (testPosition < endPosition) {
+                    let removedAt: any; let removeHint!: $MaskResultHintValue; 
+                    if (!($o => (removedAt = $o.testPosition, removeHint = $o.resultHint, $o.$))(this.removeAtInt(testPosition + 1 | 0, endPosition))) {
+                        testPosition = removedAt;
+                        resultHint = removeHint;
+                        return false;
+                    }
+                    if (removeHint === 'success' && resultHint !== removeHint) resultHint = 'sideEffect';
+                } else if (testPosition > endPosition) {
+                    let lastAssignedPos = this.lastAssignedPosition;
+                    let dstPos = testPosition + 1 | 0;
+                    let srcPos = endPosition + 1 | 0;
+                    while (true) {
+                        srcPos = this.findEditPositionFrom(srcPos, true);
+                        dstPos = this.findEditPositionFrom(dstPos, true);
+                        if (dstPos === MaskEngine.invalidIndex) {
+                            testPosition = this._text.length;
+                            resultHint = 'unavailableEditPosition';
+                            return false;
+                        }
+                        let shiftHint!: $MaskResultHintValue; 
+                        if (!($o => (shiftHint = $o.resultHint, $o.$))(this.testChar(this._text[srcPos], dstPos))) {
+                            testPosition = dstPos;
+                            resultHint = shiftHint;
+                            return false;
+                        }
+                        if (shiftHint === 'success' && resultHint !== shiftHint) resultHint = 'success';
+                        if (srcPos === lastAssignedPos) break;
+                        srcPos = srcPos + 1 | 0;
+                        dstPos = dstPos + 1 | 0;
+                    }
+                    while (dstPos > testPosition) {
+                        this.setChar(this._text[srcPos], dstPos);
+                        srcPos = this.findEditPositionFrom(srcPos - 1 | 0, false);
+                        dstPos = this.findEditPositionFrom(dstPos - 1 | 0, false);
+                    }
+                }
+            }
+            this.setString(input, startPosition);
             return true;
-        }
-        if (!this.testSetString(input, testPosition.v, testPosition, resultHint)) return false;
-        let resetPos = this.findAssignedEditPositionFrom(testPosition.v + 1 | 0, true);
-        if (resetPos !== MaskEngine.invalidIndex) this.resetString(resetPos, this._text.length - 1 | 0);
-        return true;
+        })();
+        return { $: $r, testPosition, resultHint };
     }
 
-    clear(resultHint: { v: $MaskResultHintValue }) {
-        if (this.assignedEditPositionCount === 0) {
-            resultHint.v = 'noEffect';
-            return;
-        }
-        resultHint.v = 'success';
-        for (let position = 0; position < this._text.length; position = position + 1 | 0) this.resetChar(position);
+    remove() {
+        let testPosition: any, resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            let lastAssignedPos = this.lastAssignedPosition;
+            if (lastAssignedPos === MaskEngine.invalidIndex) {
+                testPosition = 0;
+                resultHint = 'noEffect';
+                return true;
+            }
+            this.resetChar(lastAssignedPos);
+            testPosition = lastAssignedPos;
+            resultHint = 'success';
+            return true;
+        })();
+        return { $: $r, testPosition, resultHint };
+    }
+
+    removeAt(startPosition: number, endPosition: number) {
+        let testPosition: any, resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            if (endPosition >= this._text.length) {
+                testPosition = endPosition;
+                resultHint = 'positionOutOfRange';
+                return false;
+            }
+            if (startPosition < 0 || startPosition > endPosition) {
+                testPosition = startPosition;
+                resultHint = 'positionOutOfRange';
+                return false;
+            }
+            return ($o => (testPosition = $o.testPosition, resultHint = $o.resultHint, $o.$))(this.removeAtInt(startPosition, endPosition));
+        })();
+        return { $: $r, testPosition, resultHint };
+    }
+
+    removeAtInt(startPosition: number, endPosition: number) {
+        let testPosition: any, resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            let lastAssignedPos = this.lastAssignedPosition;
+            let dstPos = this.findEditPositionInRange(startPosition, endPosition, true);
+            resultHint = 'noEffect';
+            testPosition = startPosition;
+            if (dstPos === MaskEngine.invalidIndex || dstPos > lastAssignedPos) return true;
+            let shiftNeeded = endPosition < lastAssignedPos;
+            if (this.findAssignedEditPositionInRange(startPosition, endPosition, true) !== MaskEngine.invalidIndex) resultHint = 'success';
+            if (shiftNeeded) {
+                let srcPos = this.findEditPositionFrom(endPosition + 1 | 0, true);
+                let shiftStart = srcPos;
+                startPosition = dstPos;
+                while (true) {
+                    let srcCh = this._text[srcPos];
+                    let testHint!: $MaskResultHintValue; 
+                    if ((srcCh !== this.promptChar || this._descriptors[srcPos].isAssigned) && !($o => (testHint = $o.resultHint, $o.$))(this.testChar(srcCh, dstPos))) {
+                        resultHint = testHint;
+                        testPosition = dstPos;
+                        return false;
+                    }
+                    if (srcPos === lastAssignedPos) break;
+                    srcPos = this.findEditPositionFrom(srcPos + 1 | 0, true);
+                    dstPos = this.findEditPositionFrom(dstPos + 1 | 0, true);
+                }
+                if ((($0) => (({ 'unknown': 0, 'characterEscaped': 1, 'noEffect': 2, 'sideEffect': 3, 'success': 4, 'asciiCharacterExpected': -1, 'alphanumericCharacterExpected': -2, 'digitExpected': -3, 'letterExpected': -4, 'signedDigitExpected': -5, 'invalidInput': -51, 'promptCharNotAllowed': -52, 'unavailableEditPosition': -53, 'nonEditPosition': -54, 'positionOutOfRange': -55 } as Record<string, number>)[$0] ?? $0))('sideEffect') > (({ 'unknown': 0, 'characterEscaped': 1, 'noEffect': 2, 'sideEffect': 3, 'success': 4, 'asciiCharacterExpected': -1, 'alphanumericCharacterExpected': -2, 'digitExpected': -3, 'letterExpected': -4, 'signedDigitExpected': -5, 'invalidInput': -51, 'promptCharNotAllowed': -52, 'unavailableEditPosition': -53, 'nonEditPosition': -54, 'positionOutOfRange': -55 } as Record<string, number>)[resultHint] ?? resultHint)) resultHint = 'sideEffect';
+                srcPos = shiftStart;
+                dstPos = startPosition;
+                while (true) {
+                    let srcCh = this._text[srcPos];
+                    if (srcCh === this.promptChar && !this._descriptors[srcPos].isAssigned) {
+                        this.resetChar(dstPos);
+                    } else {
+                        this.setChar(srcCh, dstPos);
+                        this.resetChar(srcPos);
+                    }
+                    if (srcPos === lastAssignedPos) break;
+                    srcPos = this.findEditPositionFrom(srcPos + 1 | 0, true);
+                    dstPos = this.findEditPositionFrom(dstPos + 1 | 0, true);
+                }
+                startPosition = dstPos + 1 | 0;
+            }
+            if (startPosition <= endPosition) this.resetString(startPosition, endPosition);
+            return true;
+        })();
+        return { $: $r, testPosition, resultHint };
+    }
+
+    set(input: string) {
+        let testPosition: any, resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            $eq.guard.throwIfNull(input, 'input');
+            testPosition = 0;
+            if (input.length === 0) {
+                ($o => (resultHint = $o.resultHint, $o.$))(this.clear());
+                return true;
+            }
+            if (!($o => (testPosition = $o.testPosition, resultHint = $o.resultHint, $o.$))(this.testSetString(input, testPosition))) return false;
+            let resetPos = this.findAssignedEditPositionFrom(testPosition + 1 | 0, true);
+            if (resetPos !== MaskEngine.invalidIndex) this.resetString(resetPos, this._text.length - 1 | 0);
+            return true;
+        })();
+        return { $: $r, testPosition, resultHint };
+    }
+
+    clear() {
+        let resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            if (this.assignedEditPositionCount === 0) {
+                resultHint = 'noEffect';
+                return;
+            }
+            resultHint = 'success';
+            for (let position = 0; position < this._text.length; position = position + 1 | 0) this.resetChar(position);
+        })();
+        return { $: $r, resultHint };
     }
 
     isEditPosition(position: number) {
@@ -513,149 +565,165 @@ export class MaskEngine {
         return this.resetOnPrompt && input === this.promptChar || this.resetOnSpace && input === MaskEngine.space;
     }
 
-    testChar(input: string, position: number, resultHint: { v: $MaskResultHintValue }) {
-        if (!MaskEngine.isPrintableChar(input)) {
-            resultHint.v = 'invalidInput';
-            return false;
-        }
-        let descriptor = this._descriptors[position];
-        if (descriptor.isLiteralPosition) {
-            if (this.skipLiterals && input === this._text[position]) {
-                resultHint.v = 'characterEscaped';
-                return true;
-            }
-            resultHint.v = 'nonEditPosition';
-            return false;
-        }
-        if (input === this.promptChar) {
-            if (this.resetOnPrompt) {
-                resultHint.v = descriptor.isAssigned ? 'sideEffect' : 'characterEscaped';
-                return true;
-            }
-            if (!this.allowPromptAsInput) {
-                resultHint.v = 'promptCharNotAllowed';
+    testChar(input: string, position: number) {
+        let resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            if (!MaskEngine.isPrintableChar(input)) {
+                resultHint = 'invalidInput';
                 return false;
             }
-        }
-        if (input === MaskEngine.space && this.resetOnSpace) {
-            resultHint.v = descriptor.isAssigned ? 'sideEffect' : 'characterEscaped';
+            let descriptor = this._descriptors[position];
+            if (descriptor.isLiteralPosition) {
+                if (this.skipLiterals && input === this._text[position]) {
+                    resultHint = 'characterEscaped';
+                    return true;
+                }
+                resultHint = 'nonEditPosition';
+                return false;
+            }
+            if (input === this.promptChar) {
+                if (this.resetOnPrompt) {
+                    resultHint = descriptor.isAssigned ? 'sideEffect' : 'characterEscaped';
+                    return true;
+                }
+                if (!this.allowPromptAsInput) {
+                    resultHint = 'promptCharNotAllowed';
+                    return false;
+                }
+            }
+            if (input === MaskEngine.space && this.resetOnSpace) {
+                resultHint = descriptor.isAssigned ? 'sideEffect' : 'characterEscaped';
+                return true;
+            }
+            switch (this.mask[descriptor.maskPosition]) {
+                case '#':
+                    if (!(/^\p{Nd}$/u.test(input)) && input !== '-' && input !== '+' && input !== MaskEngine.space) {
+                        resultHint = 'digitExpected';
+                        return false;
+                    }
+                    break;
+                case '0':
+                    if (!(/^\p{Nd}$/u.test(input))) {
+                        resultHint = 'digitExpected';
+                        return false;
+                    }
+                    break;
+                case '9':
+                    if (!(/^\p{Nd}$/u.test(input)) && input !== MaskEngine.space) {
+                        resultHint = 'digitExpected';
+                        return false;
+                    }
+                    break;
+                case 'L':
+                    if (!(/^\p{L}$/u.test(input))) {
+                        resultHint = 'letterExpected';
+                        return false;
+                    }
+                    if (!/^[A-Za-z]$/.test(input) && this.asciiOnly) {
+                        resultHint = 'asciiCharacterExpected';
+                        return false;
+                    }
+                    break;
+                case '?':
+                    if (!(/^\p{L}$/u.test(input)) && input !== MaskEngine.space) {
+                        resultHint = 'letterExpected';
+                        return false;
+                    }
+                    if (!/^[A-Za-z]$/.test(input) && this.asciiOnly) {
+                        resultHint = 'asciiCharacterExpected';
+                        return false;
+                    }
+                    break;
+                case '&':
+                    if (!MaskEngine.isAscii(input) && this.asciiOnly) {
+                        resultHint = 'asciiCharacterExpected';
+                        return false;
+                    }
+                    break;
+                case 'C':
+                    if (!MaskEngine.isAscii(input) && this.asciiOnly && input !== MaskEngine.space) {
+                        resultHint = 'asciiCharacterExpected';
+                        return false;
+                    }
+                    break;
+                case 'A':
+                    if (!(/^[\p{L}\p{Nd}]$/u.test(input))) {
+                        resultHint = 'alphanumericCharacterExpected';
+                        return false;
+                    }
+                    if (!/^[0-9A-Za-z]$/.test(input) && this.asciiOnly) {
+                        resultHint = 'asciiCharacterExpected';
+                        return false;
+                    }
+                    break;
+                case 'a':
+                    if (!(/^[\p{L}\p{Nd}]$/u.test(input)) && input !== MaskEngine.space) {
+                        resultHint = 'alphanumericCharacterExpected';
+                        return false;
+                    }
+                    if (!/^[0-9A-Za-z]$/.test(input) && this.asciiOnly) {
+                        resultHint = 'asciiCharacterExpected';
+                        return false;
+                    }
+                    break;
+            }
+            resultHint = input === this._text[position] && descriptor.isAssigned ? 'noEffect' : 'success';
             return true;
-        }
-        switch (this.mask[descriptor.maskPosition]) {
-            case '#':
-                if (!(/^\p{Nd}$/u.test(input)) && input !== '-' && input !== '+' && input !== MaskEngine.space) {
-                    resultHint.v = 'digitExpected';
-                    return false;
-                }
-                break;
-            case '0':
-                if (!(/^\p{Nd}$/u.test(input))) {
-                    resultHint.v = 'digitExpected';
-                    return false;
-                }
-                break;
-            case '9':
-                if (!(/^\p{Nd}$/u.test(input)) && input !== MaskEngine.space) {
-                    resultHint.v = 'digitExpected';
-                    return false;
-                }
-                break;
-            case 'L':
-                if (!(/^\p{L}$/u.test(input))) {
-                    resultHint.v = 'letterExpected';
-                    return false;
-                }
-                if (!/^[A-Za-z]$/.test(input) && this.asciiOnly) {
-                    resultHint.v = 'asciiCharacterExpected';
-                    return false;
-                }
-                break;
-            case '?':
-                if (!(/^\p{L}$/u.test(input)) && input !== MaskEngine.space) {
-                    resultHint.v = 'letterExpected';
-                    return false;
-                }
-                if (!/^[A-Za-z]$/.test(input) && this.asciiOnly) {
-                    resultHint.v = 'asciiCharacterExpected';
-                    return false;
-                }
-                break;
-            case '&':
-                if (!MaskEngine.isAscii(input) && this.asciiOnly) {
-                    resultHint.v = 'asciiCharacterExpected';
-                    return false;
-                }
-                break;
-            case 'C':
-                if (!MaskEngine.isAscii(input) && this.asciiOnly && input !== MaskEngine.space) {
-                    resultHint.v = 'asciiCharacterExpected';
-                    return false;
-                }
-                break;
-            case 'A':
-                if (!(/^[\p{L}\p{Nd}]$/u.test(input))) {
-                    resultHint.v = 'alphanumericCharacterExpected';
-                    return false;
-                }
-                if (!/^[0-9A-Za-z]$/.test(input) && this.asciiOnly) {
-                    resultHint.v = 'asciiCharacterExpected';
-                    return false;
-                }
-                break;
-            case 'a':
-                if (!(/^[\p{L}\p{Nd}]$/u.test(input)) && input !== MaskEngine.space) {
-                    resultHint.v = 'alphanumericCharacterExpected';
-                    return false;
-                }
-                if (!/^[0-9A-Za-z]$/.test(input) && this.asciiOnly) {
-                    resultHint.v = 'asciiCharacterExpected';
-                    return false;
-                }
-                break;
-        }
-        resultHint.v = input === this._text[position] && descriptor.isAssigned ? 'noEffect' : 'success';
-        return true;
+        })();
+        return { $: $r, resultHint };
     }
 
-    testSetChar(input: string, position: number, resultHint: { v: $MaskResultHintValue }) {
-        if (!this.testChar(input, position, (resultHint.v = resultHint.v! as $MaskResultHintValue, resultHint))) return false;
-        if (resultHint.v === 'success' || resultHint.v === 'sideEffect') this.setChar(input, position);
-        return true;
+    testSetChar(input: string, position: number) {
+        let resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            if (!($o => (resultHint = $o.resultHint, $o.$))(this.testChar(input, position))) return false;
+            if (resultHint === 'success' || resultHint === 'sideEffect') this.setChar(input, position);
+            return true;
+        })();
+        return { $: $r, resultHint };
     }
 
-    testSetString(input: string, position: number, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        if (!this.testString(input, position, testPosition, resultHint)) return false;
-        this.setString(input, position);
-        return true;
+    testSetString(input: string, position: number) {
+        let testPosition: any, resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            if (!($o => (testPosition = $o.testPosition, resultHint = $o.resultHint, $o.$))(this.testString(input, position))) return false;
+            this.setString(input, position);
+            return true;
+        })();
+        return { $: $r, testPosition, resultHint };
     }
 
-    testString(input: string, position: number, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        resultHint.v = 'unknown';
-        testPosition.v = position;
-        if (input.length === 0) return true;
-        for (const ch of input.split('')) {
-            if (testPosition.v >= this._text.length) {
-                resultHint.v = 'unavailableEditPosition';
-                return false;
-            }
-            if (!this.testEscapeChar(ch, testPosition.v)) {
-                testPosition.v = this.findEditPositionFrom(testPosition.v, true);
-                if (testPosition.v === MaskEngine.invalidIndex) {
-                    testPosition.v = this._text.length;
-                    resultHint.v = 'unavailableEditPosition';
+    testString(input: string, position: number) {
+        let testPosition: any, resultHint!: $MaskResultHintValue;
+        const $r = (() => {
+            resultHint = 'unknown';
+            testPosition = position;
+            if (input.length === 0) return true;
+            for (const ch of input.split('')) {
+                if (testPosition >= this._text.length) {
+                    resultHint = 'unavailableEditPosition';
                     return false;
                 }
+                if (!this.testEscapeChar(ch, testPosition)) {
+                    testPosition = this.findEditPositionFrom(testPosition, true);
+                    if (testPosition === MaskEngine.invalidIndex) {
+                        testPosition = this._text.length;
+                        resultHint = 'unavailableEditPosition';
+                        return false;
+                    }
+                }
+                let tempHint!: $MaskResultHintValue; 
+                if (!($o => (tempHint = $o.resultHint, $o.$))(this.testChar(ch, testPosition))) {
+                    resultHint = tempHint;
+                    return false;
+                }
+                if ((({ 'unknown': 0, 'characterEscaped': 1, 'noEffect': 2, 'sideEffect': 3, 'success': 4, 'asciiCharacterExpected': -1, 'alphanumericCharacterExpected': -2, 'digitExpected': -3, 'letterExpected': -4, 'signedDigitExpected': -5, 'invalidInput': -51, 'promptCharNotAllowed': -52, 'unavailableEditPosition': -53, 'nonEditPosition': -54, 'positionOutOfRange': -55 } as Record<string, number>)[tempHint] ?? tempHint) > (({ 'unknown': 0, 'characterEscaped': 1, 'noEffect': 2, 'sideEffect': 3, 'success': 4, 'asciiCharacterExpected': -1, 'alphanumericCharacterExpected': -2, 'digitExpected': -3, 'letterExpected': -4, 'signedDigitExpected': -5, 'invalidInput': -51, 'promptCharNotAllowed': -52, 'unavailableEditPosition': -53, 'nonEditPosition': -54, 'positionOutOfRange': -55 } as Record<string, number>)[resultHint] ?? resultHint)) resultHint = tempHint;
+                testPosition = testPosition + 1 | 0;
             }
-            let tempHint!: $MaskResultHintValue; 
-            if (!this.testChar(ch, testPosition.v, { get v() { return tempHint; }, set v($v) { tempHint = $v; } })) {
-                resultHint.v = tempHint;
-                return false;
-            }
-            if ((({ 'unknown': 0, 'characterEscaped': 1, 'noEffect': 2, 'sideEffect': 3, 'success': 4, 'asciiCharacterExpected': -1, 'alphanumericCharacterExpected': -2, 'digitExpected': -3, 'letterExpected': -4, 'signedDigitExpected': -5, 'invalidInput': -51, 'promptCharNotAllowed': -52, 'unavailableEditPosition': -53, 'nonEditPosition': -54, 'positionOutOfRange': -55 } as Record<string, number>)[tempHint] ?? tempHint) > (($0) => (({ 'unknown': 0, 'characterEscaped': 1, 'noEffect': 2, 'sideEffect': 3, 'success': 4, 'asciiCharacterExpected': -1, 'alphanumericCharacterExpected': -2, 'digitExpected': -3, 'letterExpected': -4, 'signedDigitExpected': -5, 'invalidInput': -51, 'promptCharNotAllowed': -52, 'unavailableEditPosition': -53, 'nonEditPosition': -54, 'positionOutOfRange': -55 } as Record<string, number>)[$0] ?? $0))(resultHint.v)) resultHint.v = tempHint;
-            testPosition.v = testPosition.v + 1 | 0;
-        }
-        testPosition.v = testPosition.v - 1 | 0;
-        return true;
+            testPosition = testPosition - 1 | 0;
+            return true;
+        })();
+        return { $: $r, testPosition, resultHint };
     }
 
     setString(input: string, testPosition: number) {
@@ -679,7 +747,7 @@ export class MaskEngine {
                 input = $eq.text.toUpper(input);
             }
         }
-        $eq.collections.arraySet(this._text, position, input);
+        this._text[position] = input;
         if (!descriptor.isAssigned) {
             descriptor.isAssigned = true;
             this.assignedEditPositionCount = this.assignedEditPositionCount + 1 | 0;
@@ -691,7 +759,7 @@ export class MaskEngine {
         let descriptor = this._descriptors[position];
         if (!descriptor.isEditPosition || !descriptor.isAssigned) return;
         descriptor.isAssigned = false;
-        $eq.collections.arraySet(this._text, position, this.promptChar);
+        this._text[position] = this.promptChar;
         this.assignedEditPositionCount = this.assignedEditPositionCount - 1 | 0;
         if (descriptor.charType === 2) this._requiredCharCount = this._requiredCharCount - 1 | 0;
     }

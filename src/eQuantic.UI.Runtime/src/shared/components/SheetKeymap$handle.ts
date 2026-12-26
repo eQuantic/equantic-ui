@@ -29,7 +29,7 @@ export function SheetKeymap$handle(sheet: SheetController, key: string, modifier
         }
     }
     let time: any; 
-    if (SheetKeymap$isDateOrTime(key, modifiers, convention, { get v() { return time; }, set v($v) { time = $v; } })) {
+    if (($o => (time = $o.time, $o.$))(SheetKeymap$isDateOrTime(key, modifiers, convention))) {
         sheet.typeNow(time);
         return true;
     }

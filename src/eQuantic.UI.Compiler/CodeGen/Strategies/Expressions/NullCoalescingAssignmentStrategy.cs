@@ -27,21 +27,17 @@ public class NullCoalescingAssignmentStrategy : IExpressionIrStrategy
         // coalesces, and writes only when that read is null, as C# calls the setter only then. A
         // dictionary's read throws for a key that is not there, as .NET's does: `m[k] ??= v` on a
         // missing key is a KeyNotFoundException, not an insert. The receiver and the keys are bound
-        // once each; the value is evaluated only when it is written. An element of an array is one too, whose
-        // position is checked by that read (#2886).
-        var place = Place.Written(assignment.Left, context);
-        var target = place is null ? context.Converter.ConvertIr(assignment.Left) : null;
-        var value = context.Converter.ConvertIr(assignment.Right);
+        // once each; the value is evaluated only when it is written.
+        if (Place.Of(assignment.Left, context) is { } place)
+            return place.Coalesce(context.Converter.ConvertIr(assignment.Right));
 
-        // A value that could change the storage a member of a value is in is evaluated before that value is given its copy,
-        // and all of it runs only where the target is null (StorageWrite).
-        if (context.Writing is { TakesItsCopies: true } write)
-            return write.Coalesced(place?.First() ?? target!, value,
-                written => place?.Back(written) ?? JsExpr.Binary(target!, "=", written), ValueCopies.Before(assignment, context));
+        var left = context.Converter.ConvertExpression(assignment.Left);
+        var right = context.Converter.ConvertExpression(assignment.Right);
 
-        if (place is not null) return place.Coalesce(value);
-
-        return ReadModifyWrite.Coalesce(target!, value);
+        // x ??= y converts to: x ?? (x = y) — the target is named twice but evaluated once, and
+        // assigned only when null/undefined. Built as a `??` NODE so the writer knows to fence it
+        // off from a surrounding && or ||, which JavaScript refuses to parse beside it.
+        return JsExpr.Binary(JsExpr.Opaque(left), "??", JsExpr.Opaque($"({left} = {right})"));
     }
 
     public int Priority => 15; // Higher than AssignmentExpressionStrategy (10)

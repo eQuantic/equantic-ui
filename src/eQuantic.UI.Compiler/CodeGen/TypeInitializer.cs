@@ -89,10 +89,8 @@ internal static class TypeInitializer
     /// <summary>One static that initializes in order: its name on the twin, its annotation, its zero,
     /// its initializer converted (none for a static that holds its zero until something sets it), the
     /// C# it came from, and whether that initializer is a lambda or an anonymous method, whose
-    /// parameters take their types from the static's. The annotation is asked for at each place that
-    /// writes it, the getter, the setter and a function's <c>satisfies</c>, since each one is a write of
-    /// the types it names (<see cref="WrittenTwins"/>).</summary>
-    public readonly record struct Ordered(string Name, Func<string> Type, string Zero, string? Value, SyntaxNode? Origin,
+    /// parameters take their types from the static's.</summary>
+    public readonly record struct Ordered(string Name, string Type, string Zero, string? Value, SyntaxNode? Origin,
         bool IsFunction);
 
     /// <summary>A static that holds a value of its own: its name on the twin, its declared type, its
@@ -148,7 +146,7 @@ internal static class TypeInitializer
     /// </summary>
     public static IReadOnlyList<Ordered> Collect(TypeDeclarationSyntax type, Func<SyntaxNode, SemanticModel?> modelFor,
         Func<TypeSyntax, string> annotation, Func<TypeSyntax, string> zero, Func<EqualsValueClauseSyntax, TypeSyntax, string> value) =>
-        Stores(type, modelFor).Select(store => new Ordered(store.Name, () => annotation(store.Type), zero(store.Type),
+        Stores(type, modelFor).Select(store => new Ordered(store.Name, annotation(store.Type), zero(store.Type),
             store.Initializer is { } initializer ? value(initializer, store.Type) : null, store.Declaration,
             store.Initializer?.Value is AnonymousFunctionExpressionSyntax)).ToList();
 
@@ -340,9 +338,9 @@ internal static class TypeInitializer
 
         foreach (var member in statics)
         {
-            members.Add(JsClassMember.Getter("static ", member.Name, annotate ? $": {member.Type()}" : "",
+            members.Add(JsClassMember.Getter("static ", member.Name, annotate ? $": {member.Type}" : "",
                 JsStatement.Block([JsStatement.Raw($"return {className}.{Init}().{member.Name};")])) with { Origin = new JsOrigin(member.Origin) });
-            members.Add(JsClassMember.Setter("static ", member.Name, annotate ? $"value: {member.Type()}" : "value",
+            members.Add(JsClassMember.Setter("static ", member.Name, annotate ? $"value: {member.Type}" : "value",
                 JsStatement.Block([JsStatement.Raw($"{className}.{Init}().{member.Name} = value;")])) with { Origin = new JsOrigin(member.Origin) });
         }
         return members;
@@ -357,8 +355,8 @@ internal static class TypeInitializer
     /// value as it is.
     /// </summary>
     private static JsExpr Value(Ordered member, bool annotate) =>
-        annotate && member.IsFunction && member.Type() is not "any" and var type
-            ? JsExpr.Opaque($"({member.Value}) satisfies {type}")
+        annotate && member.IsFunction && member.Type != "any"
+            ? JsExpr.Opaque($"({member.Value}) satisfies {member.Type}")
             : JsExpr.Opaque(member.Value!);
 
     /// <summary>The statements of the type's static constructor, converted by the emitter's own

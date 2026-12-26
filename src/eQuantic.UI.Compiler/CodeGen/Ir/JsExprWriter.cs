@@ -114,9 +114,7 @@ public static class JsExprWriter
     {
         var block = LaidOut.GetValue(arrow, laid => JsStatementWriter.Written(laid.Block, laid.Layout, laid.Depth));
         var text = new JsWrittenBuilder()
-            .Add(arrow.HasItsOwnThis
-                ? $"{(arrow.IsAsync ? "async " : "")}function ({arrow.Parameters}) "
-                : ArrowHead(arrow.IsAsync, arrow.Parameters, arrow.Returns))
+            .Add(arrow.HasItsOwnThis ? $"function ({arrow.Parameters}) " : ArrowHead(arrow.IsAsync, arrow.Parameters, arrow.Returns))
             .Add(block);
         return (block.Text.Contains('\n') ? text.Resume() : text).Done();
     }

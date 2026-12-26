@@ -12,8 +12,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// (<c>foreach (var (a, b) in ps)</c>). A tuple, and a dictionary's pair, are arrays here and
 /// destructure by position. Anything else deconstructs through the <c>Deconstruct</c> the bound
 /// tree says each level calls. A record's own, and a BCL type's, read the members its out
-/// parameters name (a record's positional properties). One the app wrote is CALLED, and what it
-/// assigned to its outs is read by their names (<see cref="Through"/>), so a
+/// parameters name (a record's positional properties). One the app wrote is CALLED, and its outs
+/// come back as the object every method with outs returns (<see cref="OutParameters"/>), so a
 /// <c>Deconstruct</c> that computes a part, or names it differently from a member, still answers as
 /// it does in .NET. A nested deconstruction nests the two kinds, each part by its own type; a nested
 /// level whose <c>Deconstruct</c> the app wrote is a <see cref="Step"/> of its own, since a pattern
@@ -94,43 +94,17 @@ internal static class DeconstructionPattern
     /// Whether an assignment's targets hold something C# evaluates before the value: an element's
     /// receiver and index, a member's receiver other than <c>this</c>. C# evaluates the targets, then
     /// the value, then writes, where destructuring evaluates the value first and each target as it
-    /// writes it: <c>(xs[i++], xs[i++]) = new Point(i, i)</c> stored [2, 2] in .NET and [0, 0] here. So is
-    /// <c>this</c>, written by a call (<see cref="ValueCopies.Assigned"/>).
+    /// writes it: <c>(xs[i++], xs[i++]) = new Point(i, i)</c> stored [2, 2] in .NET and [0, 0] here.
     /// </summary>
-    internal static bool Captures(SyntaxNode left, ConversionContext context) => Parts(left) is { } parts && parts.Any(part =>
-        (part as ExpressionSyntax)?.Bare() is ElementAccessExpressionSyntax
+    internal static bool Captures(SyntaxNode left) => Parts(left) is { } parts && parts.Any(part =>
+        part is ElementAccessExpressionSyntax
             or MemberAccessExpressionSyntax { Expression: not (ThisExpressionSyntax or BaseExpressionSyntax) }
-        || part is ExpressionSyntax target && ValueCopies.IsThis(target)
-        || Captures(part, context));
+        || Captures(part));
 
-    /// <summary>
-    /// What a deconstruction reads, through the <c>Deconstruct</c> the app wrote: an object that holds each part under the
-    /// name of its out. The call hands a variable for each (<see cref="VariableReference.Fresh"/>), which nothing else
-    /// reads: <c>(($d, $p0, $p1) => ($d.deconstruct($p0, $p1), { x: $p0.v, y: $p1.v }))(point, { v: undefined }, { v:
-    /// undefined })</c>.
-    /// </summary>
+    /// <summary>The value a deconstruction reads, through the <c>Deconstruct</c> the app wrote: an
+    /// instance method on the value, or an extension's static with the value first.</summary>
     internal static JsExpr Through(IMethodSymbol called, ITypeSymbol? receiver, SyntaxNode at, JsExpr value,
         ConversionContext context)
-    {
-        var outs = called.Parameters.Where(parameter => parameter.RefKind == RefKind.Out).ToList();
-        var names = outs.Select((_, part) => $"$p{part}").ToList();
-        var call = Called(called, receiver, at, JsExpr.Identifier("$d"), [.. names.Select(JsExpr.Identifier)], context);
-        var parts = string.Join(", ", outs.Select((part, index) =>
-            $"{part.Name.ToJsIdentifier()}: {JsExprWriter.Write(VariableReference.Variable(names[index]))}"));
-        // TypeScript refuses a literal that says more than the pattern around it takes, and one that discards a part takes less.
-        var said = context.TypeAnnotations && Parts(at) is { } targets && targets.Any(target => IsDiscard(target, context))
-            ? $" as {{ {string.Join("; ", outs.Select(part => $"{part.Name.ToJsIdentifier()}: {VariableReference.TypeOf(part.Type, context)}"))} }}"
-            : "";
-        return JsExpr.Call(
-            JsExpr.Arrow(string.Join(", ", names.Prepend("$d")), JsExpr.Opaque($"({JsExprWriter.Write(call)}, {{ {parts} }}{said})")),
-            [value, .. outs.Select(part =>
-                VariableReference.Fresh(ValueCopies.Unassigned(part.Type, context), VariableReference.TypeOf(part.Type, context), context))]);
-    }
-
-    /// <summary>The call of the <c>Deconstruct</c>: an instance method on the value, or an extension's static with the
-    /// value first.</summary>
-    private static JsExpr Called(IMethodSymbol called, ITypeSymbol? receiver, SyntaxNode at, JsExpr value,
-        IReadOnlyList<JsExpr> outs, ConversionContext context)
     {
         var name = called.Name.ToCamelCase();
         if ((called.ReducedFrom ?? called) is { IsExtensionMethod: true } extension)
@@ -138,27 +112,25 @@ internal static class DeconstructionPattern
             extension.ReportIfHostOnly(at, context);
             extension.ContainingType.ReportIfKeptOut(at, context);
             // A home that crosses as functions has no class: its function takes the value (#2196).
-            value = VariableReference.Given(extension.Parameters[0], value);
-            if (extension.HasFunction(context)) return JsExpr.Call(extension.Reach(context), [value, .. outs]);
+            if (extension.HasFunction(context)) return JsExpr.Call(extension.Reach(context), value);
             extension.ContainingType.RegisterIntroduced(context);
-            return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(extension.ContainingType.TwinReference()), name), [value, .. outs]);
+            return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(extension.ContainingType.TwinReference()), name), value);
         }
         if (called.ExtensionBlockHome() is { } home)
         {
             called.ReportIfHostOnly(at, context);
             home.ReportIfKeptOut(at, context);
             home.RegisterIntroduced(context);
-            value = VariableReference.Given(called.ExtensionBlockReceiver(), value);
-            return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(home.TwinReference()), name), [value, .. outs]);
+            return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(home.TwinReference()), name), value);
         }
         called.ReportIfHostOnly(at, context, receiver);
         // An instance one by the name it holds on its twin, which one that hides a member has of its own (#563).
-        return JsExpr.Call(JsExpr.Member(value, TwinMethodName.Of(called)), outs);
+        return JsExpr.Call(JsExpr.Member(value, TwinMethodName.Of(called)));
     }
 
     /// <summary>
     /// The declarators after the top one: one per step, each destructuring what its
-    /// <c>Deconstruct</c> hands back (<c>, { celsius: c } = …</c>, <see cref="Through"/>), and then one per
+    /// <c>Deconstruct</c> hands back (<c>, { celsius: c } = $d12_0.deconstruct()</c>), and then one per
     /// converted part, its name from its temporary in its own type (<c>, total = BigInt($d12_0)</c>),
     /// which a declaration appends to its own <c>let</c> or <c>const</c>.
     /// </summary>
@@ -175,22 +147,12 @@ internal static class DeconstructionPattern
     /// <summary>The parts a target splits into, or null for a target that is one part.</summary>
     private static IReadOnlyList<SyntaxNode>? Parts(SyntaxNode target) => target switch
     {
-        TupleExpressionSyntax tuple => tuple.Arguments.Select(argument => (SyntaxNode)Unparenthesized(argument.Expression)).ToList(),
+        TupleExpressionSyntax tuple => tuple.Arguments.Select(argument => (SyntaxNode)argument.Expression).ToList(),
         DeclarationExpressionSyntax { Designation: ParenthesizedVariableDesignationSyntax designation } =>
             designation.Variables.Cast<SyntaxNode>().ToList(),
         ParenthesizedVariableDesignationSyntax designation => designation.Variables.Cast<SyntaxNode>().ToList(),
         _ => null,
     };
-
-    /// <summary>Whether a target takes nothing: <c>_</c>, declared or named.</summary>
-    private static bool IsDiscard(SyntaxNode target, ConversionContext context) =>
-        target is DiscardDesignationSyntax or DeclarationExpressionSyntax { Designation: DiscardDesignationSyntax }
-        || target is IdentifierNameSyntax { Identifier.ValueText: "_" } underscore
-            && context.SemanticHelper.GetSymbol(underscore) is null or IDiscardSymbol;
-
-    /// <summary>A target without the parentheses around it, which C# allows and which name the same place.</summary>
-    private static ExpressionSyntax Unparenthesized(ExpressionSyntax target) =>
-        target is ParenthesizedExpressionSyntax parenthesized ? Unparenthesized(parenthesized.Expression) : target;
 
     /// <summary>
     /// The <c>Deconstruct</c> a level calls: the bound tree's, which is none for a tuple's level.
@@ -262,10 +224,6 @@ internal static class DeconstructionPattern
         public List<(string Name, string Value)> Captures { get; } = [];
         public List<(string Name, string Value)> Declared { get; } = [];
 
-        // The places a write of this deconstruction has given a copy of their own, that no write since can have replaced.
-        private readonly HashSet<string> _own = [];
-        private readonly List<ValueCopies.Holder> _copied = [];
-
         private string Fresh()
         {
             var name = prefix + Temporaries.Count;
@@ -285,20 +243,10 @@ internal static class DeconstructionPattern
         /// receiver indexed by its captured index, a member read off its captured receiver. Null for
         /// any other target, and for an element whose indexer is a call (a dictionary's, which
         /// <see cref="Part"/> writes through its class).
-        /// <para>
-        /// A member of a value is a piece of the VARIABLE that holds the value, so what it captures is what that variable
-        /// reads, never the value itself: in <c>(cell, cell.Value) = (put.At, 5)</c> the second write went to the value
-        /// <c>cell</c> held before the first, and was lost (#2653). The values it is a member of go into
-        /// <paramref name="holders"/>.
-        /// </para>
         /// </summary>
-        private string? Captured(ExpressionSyntax target, List<ValueCopies.Holder> holders)
+        private string? Captured(ExpressionSyntax target)
         {
             if (!temporaries) return null;
-            if (target is MemberAccessExpressionSyntax { Expression: not (ThisExpressionSyntax or BaseExpressionSyntax) } piece
-                && context.SemanticHelper.GetType(piece.Expression) is { IsValueType: true }
-                && context.SemanticHelper.GetSymbol(piece) is IFieldSymbol { IsStatic: false } or IPropertySymbol { IsStatic: false })
-                return OutArgument.Place(piece, context, part => Capture(JsExprWriter.Write(part)), holders);
             if (target is ElementAccessExpressionSyntax { ArgumentList.Arguments: [var argument] } element)
             {
                 var receiver = context.Converter.ConvertExpression(element.Expression);
@@ -314,32 +262,6 @@ internal static class DeconstructionPattern
                 return Capture(receiver) + written[receiver.Length..];
             }
             return null;
-        }
-
-        /// <summary>
-        /// The copies a write of <paramref name="target"/> takes, each followed by the comma the write stands after. They
-        /// are taken here, once every value is read and every target before this one is written, as C# copies a value it
-        /// assigns: taken ahead of both, <c>(a.X, b) = (5, a)</c> gave <c>b</c> the copy <c>a</c> then writes, and
-        /// <c>(a, b.X) = (b, 5)</c> gave it to <c>a</c>. A value two targets write is copied once, unless a write between
-        /// them can have replaced it, and then so is each value inside it.
-        /// </summary>
-        private string Copies(ExpressionSyntax target, ITypeSymbol? type, List<ValueCopies.Holder> holders)
-        {
-            var copies = holders.Count > 0 && ValueCopies.WritesACopy(target, context)
-                ? holders.SkipWhile(holder => _own.Contains(JsExprWriter.Write(holder.Place))).ToList()
-                : [];
-            foreach (var holder in copies)
-            {
-                _own.Add(JsExprWriter.Write(holder.Place));
-                _copied.Add(holder);
-            }
-            // What this target takes next replaces the value of every place that may be the same variable, and a setter is
-            // the app's code, which may replace any. A place inside `this` is its own target's: each target names the struct
-            // by a name of its own, so a copy one took is never counted as another's.
-            var anything = context.SemanticHelper.GetSymbol(target) is IPropertySymbol;
-            foreach (var replaced in _copied.Where(holder => anything || ValueCopies.Replaces(type, holder.Type)))
-                _own.Remove(JsExprWriter.Write(replaced.Place));
-            return string.Concat(copies.Select(holder => $"{JsExprWriter.Write(holder.Copied)}, "));
         }
 
         /// <summary>
@@ -398,7 +320,10 @@ internal static class DeconstructionPattern
             if (target is DeclarationExpressionSyntax declaration) target = declaration.Designation;
             if (Parts(target) is { } nested) return Level(nested, info, type, target);
 
-            if (IsDiscard(target, context))
+            var discard = target is DiscardDesignationSyntax
+                || target is IdentifierNameSyntax { Identifier.ValueText: "_" } underscore
+                    && context.SemanticHelper.GetSymbol(underscore) is null or IDiscardSymbol;
+            if (discard)
             {
                 if (!temporaries) return (null, "undefined");
                 var kept = Fresh();
@@ -437,24 +362,23 @@ internal static class DeconstructionPattern
                 return (held, held);
             }
 
-            if ((target as ExpressionSyntax)?.Bare() is not { } written) return (null, "undefined");
+            if (target is not ExpressionSyntax written) return (null, "undefined");
             // A place JavaScript cannot assign (a dictionary's entry, an entry of an indexer the twin
             // carries) is written by its call, over what its receiver and keys were captured as, before
             // the value, as C# evaluates them: written as a target it was `grid.item(0) = $t0`, which
             // does not parse.
-            if (temporaries && Place.Taken(written, part => JsExpr.Identifier(Capture(JsExprWriter.Write(part))), context) is { } entry)
+            if (temporaries && Place.Of(written, context) is { } entry)
             {
+                List<JsExpr> captured = [.. entry.Evaluated.Select(part => JsExpr.Identifier(Capture(JsExprWriter.Write(part))))];
                 var entered = Fresh();
-                _own.Clear();
-                Assignments.Add((entered, JsExprWriter.Write(entry.Write(JsExpr.Opaque(InPlace(entered))))));
+                Assignments.Add((entered, JsExprWriter.Write(entry.Over(captured).Write(JsExpr.Opaque(InPlace(entered))))));
                 return (entered, entered);
             }
-            var holders = new List<ValueCopies.Holder>();
-            var place = Captured(written, holders) ?? context.Converter.ConvertExpression(written);
+            var place = Captured(written) ?? context.Converter.ConvertExpression(written);
             if (temporaries)
             {
                 var placed = Fresh();
-                Assignments.Add((placed, $"{Copies(written, targetType, holders)}{ValueCopies.Assigned(written, place, InPlace(placed))}"));
+                Assignments.Add((placed, $"{place} = {InPlace(placed)}"));
                 return (placed, placed);
             }
             return (place, place);

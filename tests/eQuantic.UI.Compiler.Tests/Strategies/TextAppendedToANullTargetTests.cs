@@ -13,7 +13,7 @@ public class TextAppendedToANullTargetTests
     [InlineData("var s = \"x\"; s += \"a\";", "s += 'a'")]
     [InlineData("string? s = null; s += \"a\";", "s = (s ?? '') + 'a'")]
     [InlineData("string? s = null; s += 1;", "s = (s ?? '') + 1")]
-    [InlineData("var a = new string[2]; var i = 0; a[i] += \"a\";", "a[i] = (a[$eq.collections.arrayIndex(a, i)] ?? '') + 'a'")]
+    [InlineData("var a = new string[2]; var i = 0; a[i] += \"a\";", "a[i] = (a[i] ?? '') + 'a'")]
     [InlineData("var n = 1; n += 2;", "n = n + 2 | 0")]
     [InlineData("string? s = \"x\"; System.Action add = () => s += \"a\";", "s += 'a'")]
     [InlineData("var parts = new System.Collections.Generic.List<string>(); var s = \"\"; foreach (var part in parts) s += part;", "s += part")]

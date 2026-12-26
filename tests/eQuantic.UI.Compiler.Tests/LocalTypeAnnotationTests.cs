@@ -28,7 +28,7 @@ public class LocalTypeAnnotationTests
     {
         // A REAL semantic model: the widening rule compares the declared type against the
         // initializer's, and both have to resolve for the comparison to mean anything.
-        var classCode = "class Base { } class A : Base { } class B : Base { } struct Dot { public int X; }\n"
+        var classCode = "class Base { } class A : Base { } class B : Base { }\n"
             + $"class Wrapper {{ void Method(bool flag) {{ {bodyCode} }} }}";
         var tree = CSharpSyntaxTree.ParseText(classCode);
         var compilation = CSharpCompilation.Create("probe", [tree],
@@ -61,19 +61,6 @@ public class LocalTypeAnnotationTests
         var js = Convert("A same = new A();");
         Assert.Contains("let same = new A();", js);
     }
-
-    /// <summary>
-    /// A tuple declared with no value starts as its zero (#2652), whose elements TypeScript would type by it: `[0, null]`
-    /// refuses the text the second one is given next. A struct's zero is its class, and any other local is written as before.
-    /// </summary>
-    [Theory]
-    [InlineData("(int, string) pair; pair.Item1 = 1; pair.Item2 = \"a\";", "let pair: any = [0, null];")]
-    [InlineData("Dot dot; dot.X = 1;", "let dot = Dot.$zero();")]
-    [InlineData("int count; count = 1;", "let count = null;")]
-    [InlineData("Base held; held = new A();", "let held = null;")]
-    [InlineData("System.DateTime day; day = default;", "let day = null;")]
-    public void ALocalDeclaredWithNoValue_StartsAsItsZeroOnlyWhereItIsFilledAMemberAtATime(string body, string declared) =>
-        Assert.Contains(declared, Convert(body));
 
     /// <summary>
     /// A local that STARTS as null has nothing for TypeScript to infer from: <c>let path = null</c>

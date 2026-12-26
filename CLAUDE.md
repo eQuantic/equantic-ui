@@ -809,8 +809,8 @@ translation change must execute identically on both sides.
 - C# 13: `params` collections, `System.Threading.Lock` (inert object), `\e`, dictionary-key
   initializers as computed keys (`[^i] =` in initializers is fenced, EQ2008)
 - C# 14: null-conditional assignment (`a?.B = v`, guarded single-eval lowering), `field`-backed
-  properties, extension members (blocks lower to statics; call sites follow), lambdas with `ref` and `out`
-  parameters, `nameof(List<>)`; same-file partial declarations are fenced (EQ2009)
+  properties, extension members (blocks lower to statics; call sites follow), out-lambdas with the
+  callee contract, `nameof(List<>)`; same-file partial declarations are fenced (EQ2009)
 - C# 15 (preview; eqc parses with `LanguageVersion.Preview` — see `Services/ParseDefaults`):
   labeled `break`/`continue` (1:1 JS labels), collection-expression `with(...)` (capacity drops,
   comparers are EQ2007), `union` declarations (TS union alias module), `closed` hierarchies,

@@ -18,20 +18,24 @@ export class MaskEditor {
         return String($eq.receiver(this.engine));
     }
 
-    placeChar(target: MaskEngine, ch: string, startPosition: number, length: number, overwrite: boolean, hint: { v: $MaskResultHintValue }) {
-        this._caretTestPos = startPosition;
-        if (startPosition < this.engine.length) {
-            if (length > 0) return target.replaceRange(ch, startPosition, (startPosition + length | 0) - 1 | 0, (($r0) => ({ get v() { return $r0._caretTestPos; }, set v($v) { $r0._caretTestPos = $v; } }))(this), hint);
-            return overwrite ? target.replace(ch, startPosition, (($r0) => ({ get v() { return $r0._caretTestPos; }, set v($v) { $r0._caretTestPos = $v; } }))(this), hint) : target.insertAt(String(ch), startPosition, (($r0) => ({ get v() { return $r0._caretTestPos; }, set v($v) { $r0._caretTestPos = $v; } }))(this), hint);
-        }
-        hint.v = 'unavailableEditPosition';
-        return false;
+    placeChar(target: MaskEngine, ch: string, startPosition: number, length: number, overwrite: boolean) {
+        let hint!: $MaskResultHintValue;
+        const $r = (() => {
+            this._caretTestPos = startPosition;
+            if (startPosition < this.engine.length) {
+                if (length > 0) return ($o => (this._caretTestPos = $o.testPosition, hint = $o.resultHint, $o.$))(target.replaceRange(ch, startPosition, (startPosition + length | 0) - 1 | 0));
+                return overwrite ? ($o => (this._caretTestPos = $o.testPosition, hint = $o.resultHint, $o.$))(target.replace(ch, startPosition)) : ($o => (this._caretTestPos = $o.testPosition, hint = $o.resultHint, $o.$))(target.insertAt(String(ch), startPosition));
+            }
+            hint = 'unavailableEditPosition';
+            return false;
+        })();
+        return { $: $r, hint };
     }
 
     type(input: string, overwrite: boolean, rejected: ((maskResultHint: $MaskResultHintValue) => void) | null = null) {
         let selectionLength = this.selectionLength;
         let hint!: $MaskResultHintValue; 
-        if (this.placeChar(this.engine, input, this.selectionStart, selectionLength, overwrite, { get v() { return hint; }, set v($v) { hint = $v; } })) this.selectionStart = this._caretTestPos = this._caretTestPos + 1 | 0; else rejected?.(hint);
+        if (($o => (hint = $o.hint, $o.$))(this.placeChar(this.engine, input, this.selectionStart, selectionLength, overwrite))) this.selectionStart = this._caretTestPos = this._caretTestPos + 1 | 0; else rejected?.(hint);
         if (selectionLength > 0) this.selectionLength = 0;
     }
 
@@ -52,7 +56,7 @@ export class MaskEditor {
         let endPosition = selectionLength > 0 ? (startPosition + selectionLength | 0) - 1 | 0 : startPosition;
         let oldText = this.textOutput;
         let hint!: $MaskResultHintValue; 
-        if (this.engine.removeAt(startPosition, endPosition, { v: undefined! as any }, { get v() { return hint; }, set v($v) { hint = $v; } })) {
+        if (($o => (hint = $o.resultHint, $o.$))(this.engine.removeAt(startPosition, endPosition))) {
             if (this.textOutput !== oldText || selectionLength > 0) {
                 this._caretTestPos = startPosition;
             } else if (hint === 'noEffect') {
@@ -96,10 +100,10 @@ export class MaskEditor {
             }
             let length = endPosition >= startPosition ? 1 : 0;
             let hint!: $MaskResultHintValue; 
-            if (this.placeChar(clone, ch, startPosition, length, length > 0, { get v() { return hint; }, set v($v) { hint = $v; } })) startPosition = this._caretTestPos + 1 | 0; else rejected?.(hint);
+            if (($o => (hint = $o.hint, $o.$))(this.placeChar(clone, ch, startPosition, length, length > 0))) startPosition = this._caretTestPos + 1 | 0; else rejected?.(hint);
         }
         let removeHint!: $MaskResultHintValue; 
-        if (selectionLength > 0 && startPosition <= endPosition && !clone.removeAt(startPosition, endPosition, (($r0) => ({ get v() { return $r0._caretTestPos; }, set v($v) { $r0._caretTestPos = $v; } }))(this), { get v() { return removeHint; }, set v($v) { removeHint = $v; } })) rejected?.(removeHint);
+        if (selectionLength > 0 && startPosition <= endPosition && !($o => (this._caretTestPos = $o.testPosition, removeHint = $o.resultHint, $o.$))(clone.removeAt(startPosition, endPosition))) rejected?.(removeHint);
         let updateText = this.textOutput !== String($eq.receiver(clone));
         this.engine = clone;
         if (updateText) {
