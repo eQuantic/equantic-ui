@@ -52,7 +52,7 @@ public class PageTitleTests
     }
 
     /// <summary>A page the server never renders, whose route still says what it is.</summary>
-    [Page("/client-only", Title = "Client only", Description = "Drawn in the browser", DisableSsr = true)]
+    [Page("/client-only", Title = "Client only", Description = "Drawn in the browser", ServerRendering = false)]
     public sealed class ClientOnlyPage : StatelessComponent
     {
         public override VisualNode Build(ComponentContext context) => new Text("client", TypeRole.BodyM);
@@ -71,8 +71,12 @@ public class PageTitleTests
         builder.Services.AddUI(options =>
         {
             options.ScanAssembly(Assembly.GetExecutingAssembly());
-            options.ConfigureHtmlShell(shell => shell.SetTitle("The App").AddDescription("The app's words"));
-            options.UseThemeCookie("eq'theme");
+            options.ConfigureHtmlShell(shell =>
+            {
+                shell.Title = "The App";
+                shell.ConfigureMetadata(seo => seo.Description("The app's words"));
+            });
+            options.ConfigureThemeCookie(cookie => cookie.Name = "eq'theme");
         });
         var app = builder.Build();
         app.MapUI();

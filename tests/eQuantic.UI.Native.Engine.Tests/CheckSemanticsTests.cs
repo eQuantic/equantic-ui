@@ -48,7 +48,7 @@ public class CheckSemanticsTests
     [Fact]
     public void AnIndeterminateCheckboxIsMixed()
     {
-        var nodes = SemanticsOf(new Checkbox(false, () => { }, "Select all") { Indeterminate = true });
+        var nodes = SemanticsOf(new Checkbox(false, () => { }, "Select all", indeterminate: true));
 
         nodes.Single(node => node.Role == SemanticRole.Checkbox)
             .Checked.Should().Be(SemanticCheck.Mixed);

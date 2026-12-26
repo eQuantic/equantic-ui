@@ -117,7 +117,7 @@ public class TruncationContractTests
     [MemberData(nameof(Available))]
     public void ACutLine_ReportsTheCut(string name)
     {
-        var measured = Named(name).Measure(Paragraph, Style, 1f, maxWidth: 160, maxLines: 2);
+        var measured = Named(name).Measure(Paragraph, Style, TypeScale.None, maxWidth: 160, maxLines: 2);
 
         measured.Lines.Should().HaveCount(2, "the paragraph does not fit in two lines by accident");
         measured.Lines[^1].Ellipsized.Should().BeTrue();
@@ -129,7 +129,7 @@ public class TruncationContractTests
     [MemberData(nameof(Available))]
     public void AWholeLine_ReportsNothing(string name)
     {
-        var measured = Named(name).Measure("short", Style, 1f, maxWidth: 400, maxLines: 0);
+        var measured = Named(name).Measure("short", Style, TypeScale.None, maxWidth: 400, maxLines: 0);
 
         measured.Lines.Should().OnlyContain(line => !line.Ellipsized);
     }
@@ -160,11 +160,11 @@ public class TruncationContractTests
     {
         foreach (var (name, measurer, rasterizer) in Rasterizers())
         {
-            var cut = measurer.Measure(Paragraph, Style, 1f, maxWidth: 160, maxLines: 1);
+            var cut = measurer.Measure(Paragraph, Style, TypeScale.None, maxWidth: 160, maxLines: 1);
             cut.Lines[0].Ellipsized.Should().BeTrue($"{name}: the fixture has to truncate for this to mean anything");
-            var wrapped = measurer.Measure(Paragraph, Style, 1f, maxWidth: 160, maxLines: 0);
+            var wrapped = measurer.Measure(Paragraph, Style, TypeScale.None, maxWidth: 160, maxLines: 0);
 
-            var raster = rasterizer.Rasterize(Paragraph, Style, 1f, maxWidth: 160, maxLines: 1,
+            var raster = rasterizer.Rasterize(Paragraph, Style, TypeScale.None, maxWidth: 160, maxLines: 1,
                 scale: 1f, TextAlignment.Start);
 
             raster.Should().NotBeNull();
@@ -203,9 +203,9 @@ public class TruncationContractTests
         if (!OperatingSystem.IsWindows()) return;
         var service = new eQuantic.UI.Native.Shell.Windows.Graphics.DirectWriteTextService();
 
-        var cut = service.Measure(Paragraph, Style, 1f, maxWidth: 160, maxLines: 1);
-        var wrapped = service.Measure(Paragraph, Style, 1f, maxWidth: 160, maxLines: 0);
-        var mark = service.Measure("…", Style, 1f, maxWidth: 160, maxLines: 0);
+        var cut = service.Measure(Paragraph, Style, TypeScale.None, maxWidth: 160, maxLines: 1);
+        var wrapped = service.Measure(Paragraph, Style, TypeScale.None, maxWidth: 160, maxLines: 0);
+        var mark = service.Measure("…", Style, TypeScale.None, maxWidth: 160, maxLines: 0);
 
         (cut.Lines[0].Width - mark.Lines[0].Width).Should().BeGreaterThan(wrapped.Lines[0].Width + 1,
             "the text before the mark runs past the last word the wrap kept: the line was laid out again "
@@ -226,9 +226,9 @@ public class TruncationContractTests
         var service = new eQuantic.UI.Native.Shell.Windows.Graphics.DirectWriteTextService();
         const string Text = "short\nthe second paragraph";
 
-        var cut = service.Measure(Text, Style, 1f, maxWidth: 160, maxLines: 1);
-        var alone = service.Measure("short", Style, 1f, maxWidth: 160, maxLines: 0);
-        var stand = ApproximateTextMeasurer.Instance.Measure(Text, Style, 1f, maxWidth: 160, maxLines: 1);
+        var cut = service.Measure(Text, Style, TypeScale.None, maxWidth: 160, maxLines: 1);
+        var alone = service.Measure("short", Style, TypeScale.None, maxWidth: 160, maxLines: 0);
+        var stand = ApproximateTextMeasurer.Instance.Measure(Text, Style, TypeScale.None, maxWidth: 160, maxLines: 1);
 
         stand.Lines.Should().ContainSingle().Which.Ellipsized.Should().BeFalse("the stand-in stops at a hard break without a mark");
         cut.Lines.Should().ContainSingle();
@@ -236,8 +236,8 @@ public class TruncationContractTests
         cut.Lines[0].Width.Should().BeApproximately(alone.Lines[0].Width, 0.01f,
             "the line is its own paragraph, not that paragraph run into the next one");
 
-        var raster = service.Rasterize(Text, Style, 1f, maxWidth: 160, maxLines: 1, scale: 1f, TextAlignment.Start);
-        var drawnAlone = service.Rasterize("short", Style, 1f, maxWidth: 160, maxLines: 0, scale: 1f, TextAlignment.Start);
+        var raster = service.Rasterize(Text, Style, TypeScale.None, maxWidth: 160, maxLines: 1, scale: 1f, TextAlignment.Start);
+        var drawnAlone = service.Rasterize("short", Style, TypeScale.None, maxWidth: 160, maxLines: 0, scale: 1f, TextAlignment.Start);
         raster!.Alpha.Should().Equal(drawnAlone!.Alpha, "the raster draws the first paragraph and nothing after it");
     }
 
@@ -254,16 +254,16 @@ public class TruncationContractTests
         var service = new eQuantic.UI.Native.Shell.Apple.CoreTextService();
         const string Text = "short\nthe second paragraph";
 
-        var cut = service.Measure(Text, Style, 1f, maxWidth: 160, maxLines: 1);
-        var alone = service.Measure("short", Style, 1f, maxWidth: 160, maxLines: 0);
+        var cut = service.Measure(Text, Style, TypeScale.None, maxWidth: 160, maxLines: 1);
+        var alone = service.Measure("short", Style, TypeScale.None, maxWidth: 160, maxLines: 0);
 
         cut.Lines.Should().ContainSingle();
         cut.Lines[0].Ellipsized.Should().BeFalse("nothing of the first paragraph was cut, and no mark was drawn");
         cut.Lines[0].Width.Should().BeApproximately(alone.Lines[0].Width, 0.01f,
             "the line is its own paragraph, not that paragraph run into the next one");
 
-        var raster = service.Rasterize(Text, Style, 1f, maxWidth: 160, maxLines: 1, scale: 1f, TextAlignment.Start);
-        var drawnAlone = service.Rasterize("short", Style, 1f, maxWidth: 160, maxLines: 0, scale: 1f, TextAlignment.Start);
+        var raster = service.Rasterize(Text, Style, TypeScale.None, maxWidth: 160, maxLines: 1, scale: 1f, TextAlignment.Start);
+        var drawnAlone = service.Rasterize("short", Style, TypeScale.None, maxWidth: 160, maxLines: 0, scale: 1f, TextAlignment.Start);
         raster!.Width.Should().Be(drawnAlone!.Width, "the raster is as wide as the first paragraph alone");
         raster.Alpha.Should().Equal(drawnAlone.Alpha, "the raster draws the first paragraph and nothing after it");
     }
@@ -279,14 +279,14 @@ public class TruncationContractTests
         var service = new eQuantic.UI.Native.Shell.Apple.CoreTextService();
         var first = Paragraph + " " + Paragraph;
 
-        var cut = service.Measure(first + "\nX", Style, 1f, maxWidth: 160, maxLines: 1);
-        var alone = service.Measure(first, Style, 1f, maxWidth: 160, maxLines: 1);
+        var cut = service.Measure(first + "\nX", Style, TypeScale.None, maxWidth: 160, maxLines: 1);
+        var alone = service.Measure(first, Style, TypeScale.None, maxWidth: 160, maxLines: 1);
 
         cut.Lines.Should().ContainSingle().Which.Ellipsized.Should().BeTrue("the first paragraph runs past the line");
         cut.Lines[0].Width.Should().BeApproximately(alone.Lines[0].Width, 0.01f,
             "the line is cut out of its own paragraph, whatever follows the break");
-        var raster = service.Rasterize(first + "\nX", Style, 1f, maxWidth: 160, maxLines: 1, scale: 1f, TextAlignment.Start);
-        var drawnAlone = service.Rasterize(first, Style, 1f, maxWidth: 160, maxLines: 1, scale: 1f, TextAlignment.Start);
+        var raster = service.Rasterize(first + "\nX", Style, TypeScale.None, maxWidth: 160, maxLines: 1, scale: 1f, TextAlignment.Start);
+        var drawnAlone = service.Rasterize(first, Style, TypeScale.None, maxWidth: 160, maxLines: 1, scale: 1f, TextAlignment.Start);
         raster!.Alpha.Should().Equal(drawnAlone!.Alpha, "the cut line draws the same glyphs with or without a paragraph after it");
     }
 
@@ -324,8 +324,8 @@ public class TruncationContractTests
         var measurer = Named(name);
         const string Head = "the quick brown fox jumps over the lazy dog and keeps going";
 
-        var narrow = measurer.Measure(Head + " iiiiiiiiiiii", Style, 1f, maxWidth: 160, maxLines: 1);
-        var wide = measurer.Measure(Head + " WWWWWWWWWWWW", Style, 1f, maxWidth: 160, maxLines: 1);
+        var narrow = measurer.Measure(Head + " iiiiiiiiiiii", Style, TypeScale.None, maxWidth: 160, maxLines: 1);
+        var wide = measurer.Measure(Head + " WWWWWWWWWWWW", Style, TypeScale.None, maxWidth: 160, maxLines: 1);
 
         narrow.Lines[0].Ellipsized.Should().BeTrue("both fixtures have to truncate for this to mean anything");
         wide.Lines[0].Ellipsized.Should().BeTrue();
@@ -361,11 +361,11 @@ public class TruncationContractTests
     {
         var measurer = Named(name);
 
-        var cut = measurer.Measure(Paragraph, Style, 1f, maxWidth: 160, maxLines: 1);
+        var cut = measurer.Measure(Paragraph, Style, TypeScale.None, maxWidth: 160, maxLines: 1);
         cut.Lines.Should().ContainSingle();
         cut.Lines[0].Ellipsized.Should().BeTrue();
 
-        var wrapped = measurer.Measure(Paragraph, Style, 1f, maxWidth: 160, maxLines: 0);
+        var wrapped = measurer.Measure(Paragraph, Style, TypeScale.None, maxWidth: 160, maxLines: 0);
         wrapped.Lines.Count.Should().BeGreaterThan(1, "the paragraph has to overflow for this to mean anything");
         wrapped.Lines[0].Ellipsized.Should().BeFalse();
 

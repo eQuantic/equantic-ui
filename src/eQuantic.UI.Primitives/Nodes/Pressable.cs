@@ -9,17 +9,28 @@ public sealed class Pressable : SingleChildNode
 {
     public override string NodeKind => "pressable";
 
-    public Pressable(VisualNode child, Action? onPressed = null)
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2143).</summary>
+    public Pressable(VisualNode child, Action? onPressed = null, string? label = null, bool? selected = null,
+        bool disabled = false, bool? expanded = null, PressableRole role = PressableRole.Button,
+        bool canRequestFocus = true, bool mixed = false, TreePlace? treePlace = null)
         : base(child)
     {
         OnPressed = onPressed;
+        Label = label;
+        Selected = selected;
+        Disabled = disabled;
+        Expanded = expanded;
+        Role = role;
+        CanRequestFocus = canRequestFocus;
+        Mixed = mixed;
+        TreePlace = treePlace;
     }
 
-    public Action? OnPressed { get; init; }
-    public bool Disabled { get; init; }
+    public Action? OnPressed { get; }
+    public bool Disabled { get; }
 
     /// <summary>Accessible name (role: button). Required when the child carries no text.</summary>
-    public string? Label { get; init; }
+    public string? Label { get; }
 
     /// <summary>
     /// SELECTION state for a button that toggles or picks one of a set — a segmented control's
@@ -29,7 +40,7 @@ public sealed class Pressable : SingleChildNode
     /// it as the node's selected state. <c>null</c> = the button does not carry selection at all,
     /// which is NOT the same as <c>false</c> ("selectable, currently not selected").
     /// </summary>
-    public bool? Selected { get; init; }
+    public bool? Selected { get; }
 
     /// <summary>
     /// Whether a press may take the keyboard. True, the default, focuses the pressable as a press on
@@ -41,7 +52,7 @@ public sealed class Pressable : SingleChildNode
     /// speaks for this pressable alone: a control inside it keeps its place in the Tab order and takes the
     /// keyboard on a press of its own (#2646).
     /// </summary>
-    public bool CanRequestFocus { get; init; } = true;
+    public bool CanRequestFocus { get; }
 
     /// <summary>
     /// This pressable OPENS something, and whether it is open right now — an accordion header, a
@@ -50,7 +61,7 @@ public sealed class Pressable : SingleChildNode
     /// native semantics node. <c>null</c> = the button does not control a disclosure at all,
     /// which is NOT the same as <c>false</c> ("controls one, currently closed").
     /// </summary>
-    public bool? Expanded { get; init; }
+    public bool? Expanded { get; }
 
     /// <summary>
     /// PARTLY selected — the "select all" checkbox over a mixed set. Only a
@@ -59,7 +70,7 @@ public sealed class Pressable : SingleChildNode
     /// "partly" is a statement about the whole set. It is a separate flag rather than a third value
     /// of Selected so the forty callers that answer a yes/no question keep answering one.
     /// </summary>
-    public bool Mixed { get; init; }
+    public bool Mixed { get; }
 
     /// <summary>
     /// What this pressable IS when it stands inside a composite control. <see cref="PressableRole.Radio"/>
@@ -69,7 +80,7 @@ public sealed class Pressable : SingleChildNode
     /// is the one Tab stop and the arrows do the walking. Still pressable by pointer. Native fence:
     /// the semantics tree carries no checked bit yet; the role joins its expansion.
     /// </summary>
-    public PressableRole Role { get; init; }
+    public PressableRole Role { get; }
 
     /// <summary>
     /// Where a <see cref="PressableRole.TreeItem"/> stands in its tree: its level, its position among
@@ -77,7 +88,7 @@ public sealed class Pressable : SingleChildNode
     /// <c>aria-posinset</c> and <c>aria-setsize</c>, Photon to the item's semantics. Null states nothing,
     /// and every other role ignores it: ARIA admits a level on a tree item and not on a button.
     /// </summary>
-    public TreePlace? TreePlace { get; init; }
+    public TreePlace? TreePlace { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

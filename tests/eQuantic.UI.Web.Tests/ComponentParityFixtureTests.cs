@@ -342,40 +342,62 @@ public class ComponentParityFixtureTests
         ("tooltip-around-a-lent-pressable", new Tooltip(
             new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }), "Opens the help"), NoPresses),
         ("pressable-with-an-empty-label-around-a-button",
-            new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }) { Label = "" }, NoPresses),
+            new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }, label: ""), NoPresses),
         ("pressable-around-a-link", new Pressable(
-            new Link("/help", new Icon(Icons.Info)), () => { }) { Label = "Help" }, NoPresses),
+            new Link("/help", new Icon(Icons.Info)), () => { },
+            label: "Help"), NoPresses),
         ("pressable-around-a-pressable-around-a-link", new Pressable(
-            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }), () => { }) { Label = "Open" }, NoPresses),
+            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }), () => { },
+            label: "Open"), NoPresses),
         ("pressable-around-a-yielded-checkbox", new Pressable(
-            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Role = PressableRole.Checkbox },
-            () => { }) { Label = "Open" }, NoPresses),
+            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }, role: PressableRole.Checkbox),
+            () => { },
+            label: "Open"), NoPresses),
         // One that may not take the keyboard is its button all the same, whose place in the Tab order stands (#2646).
         ("pressable-that-takes-no-keyboard-around-a-button", new Pressable(
-            new IconButton(new Icon(Icons.Info), "Help"), () => { }) { Label = "Open", CanRequestFocus = false }, NoPresses),
+            new IconButton(new Icon(Icons.Info), "Help"), () => { },
+            label: "Open", canRequestFocus: false), NoPresses),
         ("pressable-around-a-disabled-yielded-pressable", new Pressable(
-            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Disabled = true },
-            () => { }) { Label = "Open" }, NoPresses),
+            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }, disabled: true),
+            () => { }, label: "Open"), NoPresses),
+        // A pressable around one control and nothing else says so by a class, which makes it as wide as the control (#2763):
+        // through what draws no box, and around another that says it. One that holds more, or a box, does not.
+        ("pressable-around-a-button-in-view", new Pressable(new InView(new Button("Save"), _ => { }), () => { }), NoPresses),
+        ("pressable-around-a-pressable-around-a-button", new Pressable(
+            new Pressable(new Button("Save"), () => { }), () => { }), NoPresses),
+        ("pressable-around-a-button-and-a-text", new Pressable(Stack(Space.S2,
+            new Button("Save"), new Text("now", TypeRole.BodyM, Theme.TextPrimary)), () => { }), NoPresses),
+        // Nor does one around a button as wide as its parent, which it would leave no width to ask for, in one arm of an
+        // adaptive node either. A disabled one hugs its button as an enabled one does.
+        ("pressable-around-a-full-width-button", new Pressable(
+            new InView(new Button("Save", expand: true), _ => { }), () => { }), NoPresses),
+        ("pressable-around-a-button-that-fills-in-one-arm", new Pressable(
+            new AdaptiveNode(new Button("Save", expand: true), medium: new Button("Save")), () => { }), NoPresses),
+        ("pressable-around-a-button-in-every-arm", new Pressable(
+            new AdaptiveNode(new Button("Save"), medium: new Button("Save now")), () => { }), NoPresses),
+        ("pressable-disabled-around-a-button", new Pressable(new Button("Save"), () => { }, disabled: true), NoPresses),
+        ("pressable-around-a-box-around-a-button", new Pressable(
+            new Box(new BoxStyle { Padding = EdgeInsets.All(8) }, new Button("Save")), () => { }), NoPresses),
         // Whether it is selected is a button's to say, in aria-pressed, and no other role's (#2803).
         ("selected-pressable-around-a-control", Stack(Space.S2,
-            new Pressable(new Pressable(new Text("Income"), () => { }), () => { }) { Selected = true },
-            new Pressable(new Pressable(new Text("Income"), () => { }) { Role = PressableRole.Checkbox }, () => { }) { Selected = true },
-            new Pressable(new Pressable(new Text("Income"), () => { }) { Role = PressableRole.Switch }, () => { }) { Selected = true },
-            new Pressable(new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }), () => { }) { Selected = true }), NoPresses),
+            new Pressable(new Pressable(new Text("Income"), () => { }), () => { }, selected: true),
+            new Pressable(new Pressable(new Text("Income"), () => { }, role: PressableRole.Checkbox), () => { }, selected: true),
+            new Pressable(new Pressable(new Text("Income"), () => { }, role: PressableRole.Switch), () => { }, selected: true),
+            new Pressable(new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }), () => { }, selected: true)), NoPresses),
         // A radio and an option have no expanded state in ARIA, of their own or lent, and every other control has.
         ("expanded-choices", Stack(Space.S2,
-            new Pressable(new Text("Daily"), () => { }) { Role = PressableRole.Radio, Expanded = true },
-            new Pressable(new Text("Lisbon"), () => { }) { Role = PressableRole.Option, Expanded = true },
-            new Pressable(new Pressable(new Text("Lisbon"), () => { }) { Role = PressableRole.Option }, () => { }) { Expanded = true },
-            new Pressable(new Pressable(new Text("Income"), () => { }) { Role = PressableRole.Checkbox }, () => { }) { Expanded = true }), NoPresses),
+            new Pressable(new Text("Daily"), () => { }, role: PressableRole.Radio, expanded: true),
+            new Pressable(new Text("Lisbon"), () => { }, role: PressableRole.Option, expanded: true),
+            new Pressable(new Pressable(new Text("Lisbon"), () => { }, role: PressableRole.Option), () => { }, expanded: true),
+            new Pressable(new Pressable(new Text("Income"), () => { }, role: PressableRole.Checkbox), () => { }, expanded: true)), NoPresses),
         // What says something of its own around a control is no box that only holds it: the pressable is a button of its own.
         ("pressable-around-a-host-around-a-control", Stack(Space.S2,
-            new Pressable(new Group(new Pressable(new Text("Go"), () => { })) { Label = "Trip" }, () => { }) { Label = "Open", Selected = true },
-            new Pressable(new Group(new Pressable(new Text("Go"), () => { })), () => { }) { Label = "Open" },
-            new Pressable(new LiveRegion(new Pressable(new Text("Go"), () => { })), () => { }) { Label = "Open" },
-            new Pressable(new Semantics(new Pressable(new Text("Go"), () => { })) { Label = "Trip" }, () => { }) { Label = "Open" },
-            new Pressable(new Adjustable(new Pressable(new Text("Go"), () => { }) { Role = PressableRole.Radio }, _ => { },
-                role: AdjustableRole.Radiogroup), () => { }) { Label = "Open" }), NoPresses),
+            new Pressable(new Group(new Pressable(new Text("Go"), () => { })) { Label = "Trip" }, () => { }, label: "Open", selected: true),
+            new Pressable(new Group(new Pressable(new Text("Go"), () => { })), () => { }, label: "Open"),
+            new Pressable(new LiveRegion(new Pressable(new Text("Go"), () => { })), () => { }, label: "Open"),
+            new Pressable(new Semantics(new Pressable(new Text("Go"), () => { })) { Label = "Trip" }, () => { }, label: "Open"),
+            new Pressable(new Adjustable(new Pressable(new Text("Go"), () => { }, role: PressableRole.Radio), _ => { },
+                role: AdjustableRole.Radiogroup), () => { }, label: "Open")), NoPresses),
         // A pressable around a field is no button of its own, which may hold none (#2819).
         ("pressable-around-a-field", Stack(Space.S2,
             new Pressable(new TextEntry("Lisbon", _ => { }), () => { }),
@@ -391,9 +413,9 @@ public class ComponentParityFixtureTests
         ("text-with-no-runs", new Text("Lisbon", spans: []), NoPresses),
         // Nor does a name with none say anything: a glyph or a drawing whose label is empty is decoration.
         ("names-with-no-words", Stack(Space.S2,
-            new Pressable(new Text("Income"), () => { }) { Label = "" },
-            new Pressable(new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Label = "" }, () => { }) { Label = "Open" },
-            new Link("/help", new Text("Help")) { Label = "" },
+            new Pressable(new Text("Income"), () => { }, label: ""),
+            new Pressable(new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }, label: ""), () => { }, label: "Open"),
+            new Link("/help", new Text("Help"), label: ""),
             new Icon(Icons.Info, label: ""),
             new Drawing(new VectorDrawing(0, 0, 10, 10,
                 [new VectorShape("M0 0 L10 0 L0 10 Z", VectorPaint.Solid(new Color(17, 24, 39, 255)))]), 10, label: ""),
@@ -617,11 +639,9 @@ public class ComponentParityFixtureTests
             new LabelPart(new Text("Shipping", TypeRole.Title, Theme.TextPrimary)),
             new Text("Two days", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         ("checkbox-named-by-the-part-beside-it", Line(false,
-            new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { })
-            {
-                Role = PressableRole.Checkbox,
-                Selected = true,
-            },
+            new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { },
+                role: PressableRole.Checkbox,
+                selected: true),
             new LabelPart(new Text("I accept", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         // A part named by its author (#1935): a host with role="img" and its label over a glyph and a dot, written alike
         // by both producers; with no label, a host with no role; inside a merge, one part the stop is named by, its
@@ -965,10 +985,8 @@ public class ComponentParityFixtureTests
         Pressed = new StyleDiff { Background = Theme.SurfaceSubtle },
     }, ControlStates()), () => { });
 
-    private static Pressable DisabledControlStates() => new(ControlStates().Child, () => { })
-    {
-        Disabled = true,
-    };
+    private static Pressable DisabledControlStates() =>
+        new(ControlStates().Child, () => { }, disabled: true);
 
     private static eQuantic.UI.Spreadsheets.Spreadsheet Sheet()
     {
@@ -1155,7 +1173,7 @@ public class ComponentParityFixtureTests
     /// A FRAME OF A LIVE TREE lowers the tree the server draws. <see cref="MarkupHost"/> lowers each
     /// component from what its position built rather than building it again, which is what a host that
     /// draws more than once needs: a component test, and the server's owner of a request, whose prefetch
-    /// rounds are frames. Its first frame must be the markup <see cref="WebRealizer.Lower(VisualNode, IAppTheme, float, StyleSink?, Density, ComponentBoundary?)"/> writes,
+    /// rounds are frames. Its first frame must be the markup <see cref="WebRealizer.Lower(VisualNode, IAppTheme, TypeScale?, StyleSink?, Density, ComponentBoundary?)"/> writes,
     /// byte for byte, at every size class: an arm the element does not hold lowers as it always did.
     /// The markup is compared whole, not canonically, so attribute order counts.
     /// <para>
@@ -1180,7 +1198,7 @@ public class ComponentParityFixtureTests
             foreach (var ((name, drawnOnce, _), (_, framed, _)) in Cases().Zip(Cases()))
             {
                 // Both atomized, as the server lowers either: the one drawn once with no frame at all.
-                var once = HtmlRenderer.RenderNode(WebRealizer.Lower(drawnOnce, Theme, 1f, new StyleSink()).Render());
+                var once = HtmlRenderer.RenderNode(WebRealizer.Lower(drawnOnce, Theme, TypeScale.None, new StyleSink()).Render());
 
                 var host = new MarkupHost(Theme);
                 host.Build(framed);
@@ -1211,9 +1229,9 @@ public class ComponentParityFixtureTests
     {
         HtmlElement Lower()
         {
-            if (linkPolicy is null) return WebRealizer.Lower(node, Theme, 1f, new StyleSink());
+            if (linkPolicy is null) return WebRealizer.Lower(node, Theme, TypeScale.None, new StyleSink());
             var channels = new RenderChannels(Theme, linkPolicy: linkPolicy);
-            var lowered = MarkupHost.DrawOnce(node, Theme, 1f, channels);
+            var lowered = MarkupHost.DrawOnce(node, Theme, TypeScale.None, channels);
             // A render declares its paint servers beside the page, where the twin writes them inline:
             // a case in a language compares its links, so it paints with none.
             channels.Gradients.IsEmpty.Should().BeTrue("a case lowered in a language paints with no gradient");

@@ -81,7 +81,7 @@ public sealed class EmptyState : StatelessComponent
             {
                 Role = TypeRole.Title,
                 Type = new TypeStyle(slot?.EmptyTitleSize ?? 20, slot?.EmptyTitleLineHeight ?? 26,
-                    slot?.EmptyTitleWeight ?? FontWeight.SemiBold, 0, 1.3f),
+                    slot?.EmptyTitleWeight ?? FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f)),
                 MaxLines = 2,
             },
         }, Title));

@@ -644,17 +644,13 @@ describe('§10 through a page’s own render and write', () => {
     build(): never {
       const page = new Stack();
       page.add(
-        new Pressable(new Text('Delete one', 'bodyM'), () => this.setState(() => (this.asking = true)), {
-          label: 'Delete one',
-        }) as never,
+        new Pressable(new Text('Delete one', 'bodyM'), () => this.setState(() => (this.asking = true)), 'Delete one') as never,
       );
       if (this.asking) {
         const actions = new Column(4);
         actions.add(
           new Focus(
-            new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), {
-              label: 'Cancel',
-            }) as never,
+            new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), 'Cancel') as never,
             null,
             true,
           ) as never,
@@ -673,17 +669,13 @@ describe('§10 through a page’s own render and write', () => {
     build(): never {
       const page = new Column(0);
       page.add(
-        new Pressable(new Text('Delete one', 'bodyM'), () => this.setState(() => (this.asking = true)), {
-          label: 'Delete one',
-        }) as never,
+        new Pressable(new Text('Delete one', 'bodyM'), () => this.setState(() => (this.asking = true)), 'Delete one') as never,
       );
       if (this.asking) {
         const actions = new Column(4);
         actions.add(
           new Focus(
-            new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), {
-              label: 'Cancel',
-            }) as never,
+            new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), 'Cancel') as never,
             null,
             true,
           ) as never,
@@ -706,14 +698,14 @@ describe('§10 through a page’s own render and write', () => {
 
     build(): never {
       const list = new Column(0);
-      for (const row of this.rows) list.add(new Pressable(new Text(row, 'bodyM'), () => {}, { label: row }) as never);
+      for (const row of this.rows) list.add(new Pressable(new Text(row, 'bodyM'), () => {}, row) as never);
       const title = new Text('', null, null, 0, null, false, false, null, 0, false, false, [
         withPatch(new TextRun('Message'), { destination: '/m/1' }),
       ]);
       const page = new Stack();
       page.add(list as never);
       page.add(new MergeSemantics(title as never, this.rows.length > 0 ? 2 : 1) as never);
-      if (this.asking) page.add(new Overlay(new Pressable(new Text('Close', 'bodyM'), () => {}, { label: 'Close' }) as never, true, 'Find') as never);
+      if (this.asking) page.add(new Overlay(new Pressable(new Text('Close', 'bodyM'), () => {}, 'Close') as never, true, 'Find') as never);
       return page as never;
     }
   }
@@ -804,7 +796,7 @@ describe('§10 through a page’s own render and write', () => {
  * the manager's, held case by case in `focus-traversal.fixture.json`; Photon's twin is `ModalFocusStartTests`. */
 describe('§10 what an app says about the focus of a layer', () => {
   const pressable = (label: string, pressed: () => void = () => {}, disabled = false) =>
-    new Pressable(new Text(label, 'bodyM'), disabled ? null : pressed, { label, disabled }) as never;
+    new Pressable(new Text(label, 'bodyM'), disabled ? null : pressed, label, null, disabled) as never;
   const controls = (...children: unknown[]) => {
     const column = new Column(4);
     for (const child of children) if (child !== null) column.add(child as never);
