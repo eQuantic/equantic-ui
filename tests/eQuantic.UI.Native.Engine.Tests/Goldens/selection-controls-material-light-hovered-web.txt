@@ -1,0 +1,342 @@
+### web
+<div class="eq-box eq-11yg588 eq-13t9w9x eq-1wkm9k4 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<button role="checkbox" aria-checked="false" aria-label="Unchecked" class="eq-pressable eq-press">
+<div class="eq-box eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88">
+<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-15y68qx eq-1rgfdq0 eq-bo3n4y eq-hdvosx eq-r2od8e eq-123b8yr eq-z7qrq1">
+</div>
+</div>
+<div class="eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
+<div class="eq-box eq-17a2pwz eq-17ysrqj eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg eq-1o3t2sl eq-axobad">
+</div>
+</div>
+</div>
+</div>
+</button>
+</div>
+<div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<button role="checkbox" aria-checked="true" aria-label="Checked" class="eq-pressable eq-press">
+<div class="eq-box eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88">
+<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-15y68qx eq-1cmwns6 eq-1rgfdq0 eq-bo3n4y eq-r2od8e">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<svg class="eq-15y68qx eq-16x7aca eq-1v36sgz eq-r2od8e" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z">
+</path>
+</svg>
+</div>
+</div>
+</div>
+<div class="eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
+<div class="eq-box eq-12mqujd eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg eq-fg2mov eq-p8fpvj">
+</div>
+</div>
+</div>
+</div>
+</button>
+</div>
+<div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<button role="checkbox" aria-checked="mixed" aria-label="Mixed" class="eq-pressable eq-press">
+<div class="eq-box eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88">
+<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-15y68qx eq-1cmwns6 eq-1rgfdq0 eq-bo3n4y eq-r2od8e">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<svg class="eq-15y68qx eq-16x7aca eq-1v36sgz eq-r2od8e" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<path d="M19 13H5v-2h14z">
+</path>
+</svg>
+</div>
+</div>
+</div>
+<div class="eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
+<div class="eq-box eq-12mqujd eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg eq-fg2mov eq-p8fpvj">
+</div>
+</div>
+</div>
+</div>
+</button>
+</div>
+<div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<button role="checkbox" aria-checked="false" aria-label="Unchecked in error" class="eq-pressable eq-press">
+<div class="eq-box eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88">
+<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-15y68qx eq-1rgfdq0 eq-bo3n4y eq-r2od8e eq-rgiy1v eq-1ap5nqz eq-892c1">
+</div>
+</div>
+<div class="eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
+<div class="eq-box eq-17a2pwz eq-1mg74mr eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg eq-gtltqr eq-jq3vut">
+</div>
+</div>
+</div>
+</div>
+</button>
+</div>
+<div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<button role="checkbox" aria-checked="true" aria-label="Checked in error" class="eq-pressable eq-press">
+<div class="eq-box eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88">
+<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-13f5sak eq-15y68qx eq-1rgfdq0 eq-bo3n4y eq-r2od8e">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<svg class="eq-13uvucv eq-15y68qx eq-16x7aca eq-r2od8e" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z">
+</path>
+</svg>
+</div>
+</div>
+</div>
+<div class="eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
+<div class="eq-box eq-17a2pwz eq-1mg74mr eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg eq-gtltqr eq-jq3vut">
+</div>
+</div>
+</div>
+</div>
+</button>
+</div>
+<div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m7pi4h eq-m92pvu eq-mc2xdp">
+<div class="eq-akjizx eq-g7fowl" role="radiogroup" tabindex="0">
+<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m7pi4h eq-m92pvu eq-mc2xdp">
+<button tabindex="-1" role="radio" aria-checked="true" aria-label="Card" class="eq-pressable eq-press eq-akjizx">
+<div class="eq-box eq-15qobfw eq-1iu691c eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88">
+<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-14hjeoz eq-17a2pwz eq-96qelu eq-bo3n4y eq-i95eb9 eq-1tvrj8r eq-oomfr9">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-17a2pwz eq-1cmwns6 eq-1jmiv2e eq-1yewskx eq-bo3n4y">
+</div>
+</div>
+</div>
+</div>
+<div class="eq-1p2uoqo eq-97s1lw eq-mfc69x eq-vrk6f5">
+<div class="eq-box eq-12mqujd eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg eq-fg2mov eq-p8fpvj">
+</div>
+</div>
+</div>
+<span class="eq-type-bodym eq-1566de eq-16x7aca eq-epaxs4 eq-hvjsff eq-mbtjfn">Card</span>
+</div>
+</button>
+<button tabindex="-1" role="radio" aria-checked="false" aria-label="Cash" class="eq-pressable eq-press eq-akjizx">
+<div class="eq-box eq-15qobfw eq-1iu691c eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88">
+<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-17a2pwz eq-96qelu eq-bo3n4y eq-hdvosx eq-i95eb9 eq-123b8yr eq-z7qrq1">
+</div>
+</div>
+<div class="eq-1p2uoqo eq-97s1lw eq-mfc69x eq-vrk6f5">
+<div class="eq-box eq-17a2pwz eq-17ysrqj eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg eq-1o3t2sl eq-axobad">
+</div>
+</div>
+</div>
+<span class="eq-type-bodym eq-1566de eq-16x7aca eq-epaxs4 eq-hvjsff eq-mbtjfn">Cash</span>
+</div>
+</button>
+</div>
+</div>
+</div>
+</div>
+<div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<button role="switch" aria-checked="false" aria-label="Off" class="eq-pressable eq-press">
+<div class="eq-1avhl7d eq-1eviv88">
+<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-17a2pwz eq-1l1v3rk eq-1su9m49 eq-bo3n4y eq-e3wn64 eq-qzr9ka">
+</div>
+</div>
+<div class="eq-1a0uhp3 eq-1p2uoqo eq-1qr4uwm eq-mfc69x">
+<div class="eq-1avhl7d eq-1eviv88 eq-1nyfhqw eq-g7fowl" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="20" data-eq-drag-rest="0">
+<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-slot eq-19vml7g eq-1or4gpz eq-bo3n4y">
+<div class="eq-box eq-17a2pwz eq-1jjc6f6 eq-1uf1tm3 eq-akjizx eq-bo3n4y eq-1a94i5t eq-1mroq5x eq-g06iab eq-n001s0">
+</div>
+</div>
+</div>
+<div class="eq-14tpbhn eq-1p2uoqo eq-1yhztq2 eq-mfc69x">
+<div class="eq-box eq-17a2pwz eq-17ysrqj eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg eq-1o3t2sl eq-p8fpvj">
+</div>
+</div>
+</div>
+</div>
+</div>
+</button>
+</div>
+<div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<button role="switch" aria-checked="true" aria-label="On" class="eq-pressable eq-press">
+<div class="eq-1avhl7d eq-1eviv88">
+<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-17a2pwz eq-1cmwns6 eq-1su9m49 eq-bo3n4y eq-e3wn64">
+</div>
+</div>
+<div class="eq-1p2uoqo eq-fhcw56 eq-mfc69x eq-n131oi">
+<div class="eq-1avhl7d eq-1eviv88 eq-1nyfhqw eq-g7fowl" data-eq-drag="x" data-eq-drag-min="-20" data-eq-drag-max="0" data-eq-drag-rest="0">
+<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-slot eq-10z2v8p eq-bo3n4y eq-rwnvja">
+<div class="eq-box eq-17a2pwz eq-187gzfu eq-1jjc6f6 eq-akjizx eq-bo3n4y eq-1hvpw4y eq-8lxqgy eq-pocowh eq-yc494w">
+</div>
+</div>
+</div>
+<div class="eq-1p2uoqo eq-ey7yt4 eq-mfc69x eq-rmru7">
+<div class="eq-box eq-12mqujd eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg eq-axobad eq-fg2mov">
+</div>
+</div>
+</div>
+</div>
+</div>
+</button>
+</div>
+<div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-control eq-1y88iiz">
+<div class="eq-akjizx eq-g7fowl" role="slider" tabindex="0" aria-label="Volume" aria-valuenow="0.4" aria-valuemin="0" aria-valuemax="1">
+<div class="eq-box eq-15qobfw eq-akjizx eq-bo3n4y eq-naz5e1">
+<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-g7fowl eq-m92pvu eq-mc2xdp eq-v9un6z" data-eq-drag="x" data-eq-drag-min="0" data-eq-drag-max="1" data-eq-drag-rest="0.4" data-eq-drag-normalized="1" data-eq-drag-follows="0" data-eq-drag-moves="1">
+<div class="eq-4nzibi eq-5ew4ww">
+<button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-1cmwns6 eq-1or4gpz eq-1ut5hqe eq-5ew4ww eq-8lug9q eq-akjizx eq-bo3n4y">
+</div>
+</div>
+</div>
+</button>
+</div>
+<div class="eq-slot eq-bo3n4y eq-ve11ox eq-vwp2xk">
+<div class="eq-box eq-17a2pwz eq-1cmwns6 eq-1jjc6f6 eq-8lug9q eq-akjizx eq-bo3n4y eq-1j0w8zv eq-c1842t">
+</div>
+</div>
+<div class="eq-5ew4ww eq-y4z8w0">
+<button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6 eq-akjizx">
+<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
+<div class="eq-box eq-11yg588 eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-aexooi eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-1f3xzu4 eq-1or4gpz eq-1p0bb5o eq-1pwwc3q eq-1wlqddi eq-5ew4ww eq-8lug9q eq-akjizx eq-bo3n4y">
+<div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-17a2pwz eq-1cutupo eq-bo3n4y eq-pq9ze0 eq-ve11ox">
+</div>
+</div>
+</div>
+</div>
+</div>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+### css
+.eq-10z2v8p{width:24px}
+.eq-11yg588{align-items:stretch}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-123b8yr:not(:where(.eq-pressable:not(:active) .eq-123b8yr)){border:2px solid var(--eq-color-text-primary, light-dark(#1d1b20, #e6e0e9))}
+.eq-12mqujd{background-color:light-dark(#6750a414, #d0bcff14)}
+.eq-13f5sak{background-color:var(--eq-color-destructive-base, light-dark(#b3261e, #f2b8b5))}
+.eq-13t9w9x{gap:20px}
+.eq-13uvucv{color:var(--eq-color-destructive-on, light-dark(#ffffff, #601410))}
+.eq-13wfwnz{top:-11px}
+.eq-14hjeoz{border:2px solid var(--eq-color-focus, light-dark(#6750a4, #d0bcff))}
+.eq-14tpbhn{inset-inline-start:-12px}
+.eq-1566de{white-space:pre}
+.eq-15qobfw{height:48px}
+.eq-15y68qx{height:18px}
+.eq-16x7aca{display:block}
+.eq-17a2pwz{border-radius:999px}
+.eq-17ysrqj{background-color:light-dark(#1d1b2014, #e6e0e914)}
+.eq-187gzfu{background-color:var(--eq-color-primary-subtle, light-dark(#eaddff, #4f378b))}
+.eq-18mx06j{justify-content:safe center}
+.eq-19vml7g{width:16px}
+.eq-19zfii6{grid-area:1 / 1}
+.eq-1a0uhp3{inset-inline-start:8px}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-1a94i5t:not(:where(.eq-pressable:not(:active) .eq-1a94i5t)){background-color:var(--eq-color-text-secondary, light-dark(#49454f, #cac4d0))}
+.eq-pressable:focus-visible .eq-1ap5nqz:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-1ap5nqz)){border:2px solid var(--eq-color-destructive-base, light-dark(#b3261e, #f2b8b5))}
+.eq-1avhl7d{display:grid}
+.eq-1cmwns6{background-color:var(--eq-color-focus, light-dark(#6750a4, #d0bcff))}
+.eq-1cutupo{height:4px}
+.eq-1duowdl{justify-content:safe flex-end}
+.eq-1eviv88{position:relative}
+.eq-1f3xzu4{background-color:var(--eq-color-secondary-subtle, light-dark(#e8def8, #4a4458))}
+.eq-1gudvpj{min-height:0}
+.eq-pressable:focus-visible .eq-1hvpw4y:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-1hvpw4y)){background-color:var(--eq-color-primary-subtle, light-dark(#eaddff, #4f378b))}
+.eq-1iu691c{gap:12px}
+:where(.eq-control:active:not(:has(:is(.eq-control, .eq-control-disabled):active))) .eq-1j0w8zv.eq-1j0w8zv.eq-1j0w8zv.eq-1j0w8zv:not(:where(.eq-control:active:not(:has(:is(.eq-control, .eq-control-disabled):active)) .eq-control .eq-1j0w8zv)){width:calc(100% - 2px)}
+.eq-1jjc6f6{height:100%}
+.eq-1jmiv2e{width:10px}
+.eq-1l1v3rk{background-color:light-dark(#e6e0e9, #36343b)}
+.eq-1mg74mr{background-color:light-dark(#b3261e14, #f2b8b514)}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-1mroq5x:not(:where(.eq-pressable:not(:active) .eq-1mroq5x)){width:calc(100% + 12px)}
+.eq-1nyfhqw{transition:translate calc(200ms * var(--eq-motion, 1))}
+.eq-pressable:focus-visible .eq-1o3t2sl:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-1o3t2sl)){background-color:light-dark(#1d1b201a, #e6e0e91a)}
+.eq-1or4gpz{height:16px}
+.eq-1p0bb5o{padding-block:0}
+.eq-1p2uoqo{z-index:2}
+.eq-1pwthtl{z-index:1}
+.eq-1pwwc3q{border-radius:2px 8px 8px 2px}
+.eq-1qr4uwm{top:8px}
+.eq-1rgfdq0{border-radius:2px}
+.eq-1su9m49{height:32px}
+.eq-pressable:focus-visible .eq-1tvrj8r:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-1tvrj8r)){border:2px solid var(--eq-color-focus, light-dark(#6750a4, #d0bcff))}
+.eq-1uf1tm3{background-color:var(--eq-color-text-secondary, light-dark(#49454f, #cac4d0))}
+.eq-1uhnwvg{flex-direction:row}
+.eq-1ut5hqe{border-radius:8px 2px 2px 8px}
+.eq-1v36sgz{color:var(--eq-color-primary-on, light-dark(#ffffff, #381e72))}
+.eq-1w1wt6p{align-items:flex-start}
+.eq-1wkm9k4{padding:20px 20px 20px 20px}
+.eq-1wlqddi{padding-inline:0 4px}
+.eq-1xrfuoj{width:40px}
+.eq-1y88iiz{display:contents}
+.eq-1yewskx{height:10px}
+.eq-1yhztq2{top:-12px}
+.eq-4nzibi{flex:400 1 0%}
+.eq-5ew4ww{min-width:0}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-892c1:not(:where(.eq-pressable:not(:active) .eq-892c1)){border:2px solid var(--eq-color-destructive-base, light-dark(#b3261e, #f2b8b5))}
+.eq-8lug9q{transition:background-color calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), background-image calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), border-color calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), color calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), fill calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), stroke calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-8lxqgy:not(:where(.eq-pressable:not(:active) .eq-8lxqgy)){width:calc(100% + 4px)}
+.eq-96qelu{height:20px}
+.eq-97s1lw{top:-10px}
+.eq-aexooi{flex-direction:column}
+.eq-akjizx{width:100%}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-axobad:not(:where(.eq-pressable:not(:active) .eq-axobad)){background-color:light-dark(#6750a41a, #d0bcff1a)}
+.eq-bo3n4y{flex-shrink:0}
+:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-c1842t.eq-c1842t.eq-c1842t:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-c1842t)){width:calc(100% - 2px)}
+.eq-cl6mtg{height:40px}
+.eq-e3wn64{width:52px}
+.eq-epaxs4{text-overflow:ellipsis}
+.eq-ewlixa{align-items:center}
+.eq-ey7yt4{inset-inline-start:-8px}
+.eq-pressable:focus-visible .eq-fg2mov:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-fg2mov)){background-color:light-dark(#6750a41a, #d0bcff1a)}
+.eq-fhcw56{top:4px}
+.eq-pressable:focus-visible .eq-g06iab:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-g06iab)){background-color:var(--eq-color-text-secondary, light-dark(#49454f, #cac4d0))}
+.eq-g7fowl{pointer-events:auto}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-gtltqr:not(:where(.eq-pressable:not(:active) .eq-gtltqr)){background-color:light-dark(#b3261e1a, #f2b8b51a)}
+.eq-h94km{inset-inline-start:-11px}
+.eq-hdvosx{border:2px solid var(--eq-color-text-primary, light-dark(#1d1b20, #e6e0e9))}
+.eq-hvjsff{color:var(--eq-color-text-primary, light-dark(#1d1b20, #e6e0e9))}
+.eq-i95eb9{width:20px}
+.eq-pressable:focus-visible .eq-jq3vut:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-jq3vut)){background-color:light-dark(#b3261e1a, #f2b8b51a)}
+.eq-kngwsg{pointer-events:none}
+.eq-m7pi4h{gap:4px}
+.eq-m92pvu{display:flex}
+.eq-mbtjfn{overflow:hidden}
+.eq-mc2xdp{justify-content:flex-start}
+.eq-mfc69x{position:absolute}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-n001s0:not(:where(.eq-pressable:not(:active) .eq-n001s0)){height:calc(100% + 12px)}
+.eq-n131oi{inset-inline-end:4px}
+.eq-naz5e1{min-width:120px}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-oomfr9:not(:where(.eq-pressable:not(:active) .eq-oomfr9)){border:2px solid var(--eq-color-focus, light-dark(#6750a4, #d0bcff))}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-p8fpvj:not(:where(.eq-pressable:not(:active) .eq-p8fpvj)){background-color:light-dark(#1d1b201a, #e6e0e91a)}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-pocowh:not(:where(.eq-pressable:not(:active) .eq-pocowh)){height:calc(100% + 4px)}
+.eq-pq9ze0{background-color:var(--eq-color-secondary-on-subtle, light-dark(#4a4458, #e8def8))}
+.eq-qzr9ka{border:2px solid var(--eq-color-border-strong, light-dark(#79747e, #938f99))}
+.eq-r2od8e{width:18px}
+.eq-rgiy1v{border:2px solid var(--eq-color-destructive-base, light-dark(#b3261e, #f2b8b5))}
+.eq-rmru7{top:-8px}
+.eq-rwnvja{height:24px}
+.eq-v9un6z{gap:6px}
+.eq-ve11ox{width:4px}
+.eq-vrk6f5{inset-inline-start:-10px}
+.eq-vwp2xk{height:44px}
+.eq-y4z8w0{flex:600 1 0%}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-yc494w:not(:where(.eq-pressable:not(:active) .eq-yc494w)){background-color:var(--eq-color-primary-subtle, light-dark(#eaddff, #4f378b))}
+.eq-pressable:focus-visible .eq-z7qrq1:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-z7qrq1)){border:2px solid var(--eq-color-text-primary, light-dark(#1d1b20, #e6e0e9))}
