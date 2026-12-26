@@ -11,9 +11,6 @@ export class Switch extends StatelessComponent {
 
     constructor(on?: any, onChanged: any = null, style: any = null, props?: any) {
         super();
-        if (on !== undefined) this.on = on;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (style !== undefined) this.style = style;
         if (this.on === undefined) this.on = false;
         if (this.disabled === undefined) this.disabled = false;
         this.on = on;

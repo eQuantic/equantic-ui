@@ -11,12 +11,6 @@ export class Popover extends StatelessComponent {
 
     constructor(trigger?: any, content?: any, open?: any, onDismiss: any = null, style: any = null, placement: any = 'bottomStart', props?: any) {
         super();
-        if (trigger !== undefined) this.trigger = trigger;
-        if (content !== undefined) this.content = content;
-        if (open !== undefined) this.open = open;
-        if (onDismiss !== undefined) this.onDismiss = onDismiss;
-        if (style !== undefined) this.style = style;
-        if (placement !== undefined) this.placement = placement;
         if (this.open === undefined) this.open = false;
         if (this.placement === undefined) this.placement = 'bottomStart';
         this.placement = placement;

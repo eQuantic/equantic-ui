@@ -416,6 +416,17 @@ public static class Eq
     /// of statics per closed type, and the twin, one class for every type argument, shared them (#1855).</summary>
     public const string Statics = "$eq.statics";
 
+    /// <summary>Hands a derived type's first values to the constructor of the base that can read them (<see cref="HandedStarts"/>,
+    /// #2772): the twin's class and a function that writes them on <c>this</c>. Answers what <see cref="StartsBack"/> takes.</summary>
+    public const string StartsHand = "$eq.starts.hand";
+
+    /// <summary>Takes back what <see cref="StartsHand"/> handed over, once the base's constructor returned or threw.</summary>
+    public const string StartsBack = "$eq.starts.back";
+
+    /// <summary>Writes what the derived types handed over on the instance: the instance, the class being built
+    /// (<c>new.target</c>) and the class whose constructor asks.</summary>
+    public const string StartsTake = "$eq.starts.take";
+
     /// <summary>A copy of a generic record or struct, marked as the value it copies was: a struct's
     /// <c>$clone</c> and a record's <c>with</c> build it without the constructor, and an unmarked copy
     /// of a boxed <c>Pair&lt;double&gt;</c> equalled a <c>Pair&lt;int&gt;</c> (#751).</summary>

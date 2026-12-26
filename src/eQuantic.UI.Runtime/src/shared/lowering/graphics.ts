@@ -3,6 +3,7 @@
  */
 
 import type { EventHandler, HtmlNode } from '../../core/types';
+import { installPressKeys } from '../../dom/press-keys';
 import { num, tokenValue } from '../css-values';
 import { GradientRegistry, drawingShapes, gradientElement } from '../tile-artwork';
 import { artworkAspect } from '../value-types';
@@ -357,13 +358,8 @@ function makeShapeInput(path: HtmlNode, shape: VectorShapeValue): void {
   if (shape.selected != null) path.attributes['aria-pressed'] = shape.selected ? 'true' : 'false';
   const pressed = shape.onPressed!;
   path.events['click'] = (() => pressed()) as unknown as EventHandler;
-  // A path is not a button, so the browser presses it on no key of its own: Enter and Space do here,
-  // and Space scrolls the page no more than it does on a button.
-  path.events['keydown'] = ((event: KeyboardEvent) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    pressed();
-  }) as unknown as EventHandler;
+  // A path is not a button, so the browser presses it on no key of its own.
+  installPressKeys();
   if (shape.hover) {
     const classes = atomizePseudo(':hover', shapeHoverEntries(shape.hover));
     if (classes) path.attributes['class'] = `${path.attributes['class']} ${classes}`;
@@ -386,7 +382,7 @@ function shapeHoverEntries(hover: StyleDiffValue): Record<string, string | undef
 export const iconStrategy: LoweringStrategy<'icon'> = { lower: (node, context) => lowerIcon(node, context) };
 
 /**
- * C# twin: a vector IS an icon free of the §07 size whitelist, and free of the square box.
+ * C# twin: a vector IS an icon free of the square box.
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerVector`.
  */
 export const vectorStrategy: LoweringStrategy<'vector'> = {

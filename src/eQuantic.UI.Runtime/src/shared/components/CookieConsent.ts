@@ -15,13 +15,6 @@ export class CookieConsent extends StatefulComponent {
 
     constructor(policyHref: any = null, title: any = null, content: any = null, accept: any = null, reject: any = null, policy: any = null, style: any = null, props?: any) {
         super();
-        if (policyHref !== undefined) this.policyHref = policyHref;
-        if (title !== undefined) this.title = title;
-        if (content !== undefined) this.content = content;
-        if (accept !== undefined) this.accept = accept;
-        if (reject !== undefined) this.reject = reject;
-        if (policy !== undefined) this.policy = policy;
-        if (style !== undefined) this.style = style;
         this.policyHref = policyHref;
         this.title = title;
         this.content = content;

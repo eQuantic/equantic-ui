@@ -266,14 +266,12 @@ eqc SHALL refuse with EQ1007, naming both members, a second member of one type t
 its twin another member already holds: the same lowered name and the same static-ness, whatever kind
 each member is, a field, a constant, a property, an event, a method, an operator, a conversion, an
 extension block's property, indexer or method, and a primary constructor's parameter the twin holds,
-which on a component is every one, read or not. A member's key SHALL be the name the emitter writes it
+which on every type but a record is one a member reads. A member's key SHALL be the name the emitter writes it
 under: a field's slot, a hiding method's own name, an operator's and a conversion's static. What the twin
 holds as one member SHALL NOT be refused: the two accessors of a property, the two halves of a partial
 property, indexer or event, a plain class's field that moved to a slot of its own, a static field of any
-type that moved to one, a positional parameter its record redeclares, a component's parameter that is
-read nowhere but as the whole initializer of the auto-property or the field of its name, in either case
-and with nothing to convert between the two, and a static beside an instance
-member of its name. A static class nested in a type SHALL be checked once, as the module it is, and a
+type that moved to one, a positional parameter its record redeclares, and a static beside an instance
+member of its name. A parameter only initializers read SHALL take no key, on a component as on a class. A static class nested in a type SHALL be checked once, as the module it is, and a
 `[ServerOnly]` one, which is no module, SHALL NOT be checked. Along a class chain, eqc SHALL refuse with
 EQ1007, naming both members and the base's file and line, a member on the key a member of a base the
 source declares holds, statics included, where one of the two is not a method, and an instance property
@@ -332,25 +330,25 @@ each reached through its own class, and a field that moved to a slot of its own.
 - **WHEN** a class declares `private int level;` and `public int Level { get => level; set => level = value * 2; }`
 - **THEN** the build succeeds, the field written in a slot of its own
 
+#### Scenario: A component's parameter a method of its name reads
+
+- **WHEN** a component declares `class Tile(string caption) : StatelessComponent` and `public string Caption() => caption;`
+- **THEN** the build fails with EQ1007 at the parameter, naming `Tile(caption)` and `Caption()`
+
 #### Scenario: A component's unread parameter beside a method of its name
 
-- **WHEN** a component declares `class Tile(string caption) : StatelessComponent` and `public string Caption()`, and no member reads `caption`
-- **THEN** the build fails with EQ1007 at `Caption`, naming `Tile.Caption()` and `Tile(caption)`
+- **WHEN** a component declares `class Tile(string caption) : StatelessComponent` and `public string Caption() => "x";`, and no member reads `caption`
+- **THEN** the build succeeds, and `new Tile("a").Caption()` is `x`, as in .NET
 
 #### Scenario: A component's parameter that initializes its property through a conversion
 
 - **WHEN** `class Meter(int count) : StatelessComponent` declares `public long Count { get; init; } = count;`
-- **THEN** the build fails with EQ1007 at `Count`, naming `Meter.Count` and `Meter(count)`
+- **THEN** the build succeeds, and `new Meter(3).Count` is a `long` 3, as in .NET
 
 #### Scenario: A component's parameter on an indexer's name
 
-- **WHEN** `class Grid(string item) : StatelessComponent` declares `public int this[int i] => i * 2;`, and no member reads `item`
+- **WHEN** `class Grid(string item) : StatelessComponent` declares `public int this[int i] => i * item.Length;`
 - **THEN** the build fails with EQ1007, naming the indexer and `Grid(item)`
-
-#### Scenario: A component's parameter that initializes its property
-
-- **WHEN** `class Consent(string? policyHref = null) : StatefulComponent` declares `public string? PolicyHref { get; init; } = policyHref;`
-- **THEN** the build succeeds, the parameter written into the property's one slot
 
 #### Scenario: A server-only class nested in a component
 
@@ -495,6 +493,24 @@ place only SHALL be imported from there.
 
 - **WHEN** one file declares `Shop.A.Card` and `Shop.B.Card`
 - **THEN** both are refused with EQ1005, naming `'Shop.A.Card' and 'Shop.B.Card'`
+
+### Requirement: A parameter keeps a value apart from the members its bases declare
+
+A primary constructor's parameter a member reads SHALL be held in a slot of its own, named after its type too
+(`title$Home`), where the type inherits a member of its name, on a component as on a plain class. A record's parameter
+is its property, whose name it keeps. The document SHALL name the slot so, and a page SHALL be hydrated through it. An
+indexer counts as the members its twin carries for it.
+
+#### Scenario: A parameter named like an inherited property
+
+- **WHEN** `class Heading(string title)` declares `public string Title { get; set; } = title.ToUpperInvariant();` and
+  `class Page(string title) : Heading(title)` declares `public string Raw() => title;`
+- **THEN** `new Page("d").Title` answers `D` and `Raw()` answers `d`, as in .NET
+
+#### Scenario: A page that crosses with one
+
+- **WHEN** that page is drawn on the server and hydrated
+- **THEN** the browser reads the property and the parameter as the server wrote each
 
 ### Requirement: A type parameter is no type to import
 

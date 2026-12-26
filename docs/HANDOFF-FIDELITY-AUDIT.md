@@ -1434,7 +1434,7 @@ the pill's 40 down.
 
   ```
   ListItem.cs  // No Label: the row is named by the words of its title and its subtitle, as both targets name a
-  WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? pressable.Label : null,
+  WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? Name(pressable.Label) : null,
   ```
 
 ### B2 List · ListItem · semantics · **CONFIRMED**
@@ -1714,7 +1714,7 @@ the pill's 40 down.
   ```
   BottomNavigation.cs  var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : (VisualNode)icon;
   BottomNavigation.cs  Label = item.Label,
-  WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? pressable.Label : null,
+  WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? Name(pressable.Label) : null,
   ```
 
 ### B8 Chip · semantics · **CONFIRMED**

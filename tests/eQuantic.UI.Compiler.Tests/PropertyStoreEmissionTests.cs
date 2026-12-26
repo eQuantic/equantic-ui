@@ -34,13 +34,13 @@ public class PropertyStoreEmissionTests
     }
 
     [Fact]
-    public void AnOverrideSharingItsBasesStore_DeclaresItForTypeScriptOnly()
+    public void AnOverride_KeepsAStoreOfItsOwn_DeclaredForTypeScriptOnly()
     {
         var square = Module("Square");
 
-        square.Should().Contain("declare $kind: string;", "the base's twin defines the store on the instance")
-            .And.NotContain("$kind!:");
-        square.Should().Contain("this.$kind = ").And.Contain("get kind(): string {");
+        square.Should().Contain("declare $kind$Square: string;", "a class field is defined over what the base's constructor wrote")
+            .And.NotContain("$kind$Square!:").And.NotContain("this.$kind;");
+        square.Should().Contain("if (this.$kind$Square === undefined) this.$kind$Square = ").And.Contain("get kind(): string {");
     }
 
     [Fact]
