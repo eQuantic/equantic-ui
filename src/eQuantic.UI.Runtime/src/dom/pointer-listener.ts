@@ -16,7 +16,8 @@
  *   for every listener that followed the press, which hears nothing more of it.
  *
  * It only listens: the document's handlers are passive and capture-phase, prevent nothing and stop nothing, so a
- * button inside a listener still presses and a scroll view still scrolls.
+ * button inside a listener still presses and a scroll view still scrolls. One thing it does hold off, the browser's own
+ * drag of a picture or a link, which would cancel the pointer in the middle of a press an opaque listener follows.
  *
  * A `RawGestureDetector` carries the listener's mark too (#1563): it is hit by the same rule, so an opaque detector
  * hides the listeners behind it as an opaque listener does, but it is told nothing here. Its recognizers hear the
@@ -26,6 +27,7 @@ import { modifiersOf } from '../shared/css-values';
 import type { HitTestBehaviorValue, PointerKindValue, PointerPhaseValue } from '../shared/enums.generated';
 import { Touch } from '../shared/design-system.generated';
 import { Point, PointerEvent as HeardPointer } from '../shared/value-types';
+import { holdNativeDrag } from './pointer-gesture';
 import { holdPointer, readPointer, releasePointer, resetHeldPointer, type PointerRead } from './held-pointer';
 import { listenerHits, type UnderEntry } from './listener-hits';
 
@@ -80,6 +82,7 @@ export function installPointerListener(): void {
   document.addEventListener('pointerup', onUp, passive);
   document.addEventListener('pointercancel', onCancel, passive);
   document.addEventListener('wheel', onWheel, passive);
+  document.addEventListener('dragstart', onNativeDrag, true);
 }
 
 /** Test seam: removes the controller's listeners and forgets every followed pointer. */
@@ -95,6 +98,7 @@ export function resetPointerListener(): void {
   document.removeEventListener('pointerup', onUp, capture);
   document.removeEventListener('pointercancel', onCancel, capture);
   document.removeEventListener('wheel', onWheel, capture);
+  document.removeEventListener('dragstart', onNativeDrag, capture);
 }
 
 function onDown(event: PointerEvent): void {
@@ -147,6 +151,16 @@ function onCancel(event: PointerEvent): void {
   followed.delete(event.pointerId);
   tell(pressed.listeners, 'cancel', event, at, ORIGIN, pressed.kind, 0, ORIGIN);
   releasePointer(event.pointerId);
+}
+
+/**
+ * An opaque listener, and one that holds the pointer, take a press as theirs and hear it to its up, on a picture or a
+ * link they hold too. One that defers or lets the pointer through only overhears: an app may stand one around its whole
+ * page, whose links and pictures stay the browser's to drag.
+ */
+function onNativeDrag(event: Event): void {
+  for (const { listeners } of followed.values())
+    if (listeners.some((element) => element.hasAttribute(HOLDS) || behaviorOf(element) === 'opaque')) return holdNativeDrag(event);
 }
 
 /** Whether a press went past the slop from where it went down: a drag, which a holding listener holds. */

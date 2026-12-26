@@ -106,6 +106,27 @@ public class WebRealizerTests
         gives.Should().BeGreaterThan(ink, "the two weigh the same, so the one that gives it up comes last");
     }
 
+    /// <summary>A shape of a drawing that takes a press takes it under what is drawn after it (#674), so the shapes that
+    /// only decorate such a drawing are no target (#2871). Both stand in the drawing itself, where the rule finds them.</summary>
+    [Fact]
+    public void AShapeThatOnlyDecoratesADrawingWithInputs_IsNoTarget()
+    {
+        var land = VectorPaint.Solid(Color.FromRgb(200, 120, 107));
+        var map = Render(new Drawing(new VectorDrawing(0, 0, 10, 10,
+            [new VectorShape("M0 0H10V10H0Z", land) { OnPressed = () => { }, Label = "West" }, new VectorShape("M0 5H10V6H0Z", land)]), 40));
+
+        map.Attributes["class"].Should().Contain("eq-ink");
+        map.Children.Where(child => child.Tag == "path").Select(child => (child.Attributes.GetValueOrDefault("class") ?? "").Split(' ').Contains("eq-shape"))
+            .Should().Equal(true, false);
+        ThemeStylesheet.Generate(Theme).Should().Contain("\n.eq-ink:has(> .eq-shape) > :not(.eq-shape) { pointer-events: none; }");
+    }
+
+    /// <summary>What a hint is about is one thing under the pointer, the room between its parts included, as under
+    /// Flutter's Tooltip: in a layer that gives the pointer up where it draws nothing, the hint stays open across it.</summary>
+    [Fact]
+    public void WhatAHintIsAbout_IsUnderThePointerOverTheWholeOfIt() =>
+        ThemeStylesheet.Generate(Theme).Should().Contain("\n.eq-hoverreveal { pointer-events: auto; }");
+
     private static IEnumerable<HtmlNode> Walk(HtmlNode node) => node.Children.SelectMany(Walk).Prepend(node);
 
     /// <summary>

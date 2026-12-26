@@ -190,6 +190,9 @@ public static class ThemeStylesheet
         css.AppendLine($":is([class*=eq-type-], .{WebLoweringVisitor.Ink}):where(.eq-pressable :is([disabled], "
             + $"[aria-disabled=\"true\"]) *, .eq-overlay-passthrough :not(.{WebLoweringVisitor.PressableReset} *)) "
             + "{ pointer-events: inherit; }");
+        // The shapes of a drawing that are inputs take a press wherever their path is, whatever is drawn after them (#674):
+        // a shape that only decorates the drawing is no target, and a river's press is the region's under it.
+        css.AppendLine($".{WebLoweringVisitor.Ink}:has(> .eq-shape) > :not(.eq-shape) {{ pointer-events: none; }}");
         // A stack's layer is no target beside what it holds (#2865), but while something in it is pressed: a selection
         // that began in its words follows the mouse past their end, and over what lies behind it would jump there. No
         // selection begins on a link or an image, which the browser drags instead, and Firefox leaves what it dragged
@@ -391,6 +394,9 @@ public static class ThemeStylesheet
         // visibility:hidden, which takes it out of the accessibility tree as opacity alone does not
         // (#1329); these rules outrank that class, and visibility rides the fade so it flips at its
         // start on the way in and at its end on the way out.
+        // The host is under the pointer over the whole of its box, as Flutter's Tooltip is: a row it is about paints
+        // nothing between its parts, and in a layer the hint closed while the pointer crossed from one to the next.
+        css.AppendLine(".eq-hoverreveal { pointer-events: auto; }");
         css.AppendLine($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out; }}");
         // The runtime places the panel as it shows, and an animation that moves nothing is how it hears of it, whatever
         // reveals the panel: the fade says nothing under Reduce Motion, where it takes no time (#2681).
