@@ -31,8 +31,6 @@ public class MaterialSelectionControlsInTheBrowserTests
             + "return {X:r.x,Y:r.y,Width:r.width,Height:r.height,Fill:getComputedStyle(e).backgroundColor,"
             + "Outline:parseFloat(getComputedStyle(e).borderTopWidth)>0?getComputedStyle(e).borderTopColor:''}}))+'END';</script>";
         var reported = HeadlessChrome.Reported(chrome, html);
-        if (Environment.GetEnvironmentVariable("EQ_DUMP_2998") is { } dump)
-            File.AppendAllText(dump, reported + "\n" + lowered + "\n");
         return JsonSerializer.Deserialize<Drawn[]>(reported)!;
     }
 
