@@ -689,8 +689,8 @@ public class TypeScriptEmitter
                             carried.Select(value => value.Key).ToHashSet(StringComparer.Ordinal), classModel.Compilation));
                 }
 
-                // Computed/get-set/static properties, the statics that initialize in order and the
-                // indexers are members of the twin on EVERY path (#1513): written only for a concrete
+                // Computed/get-set/static properties, the statics that initialize in order, the operators and
+                // the indexers are members of the twin on EVERY path (#1513): written only for a concrete
                 // component, an abstract base's indexer and statics and a primitive's indexer and bodied
                 // properties reached no twin. Auto-props flow through the base Object.assign(props).
                 EmitComponentProperties(component, c, slots);
@@ -706,6 +706,7 @@ public class TypeScriptEmitter
                     _converter.SetCurrentClass(component.Name);
                     foreach (var indexer in indexed.TwinMembers().OfType<IndexerDeclarationSyntax>())
                         EmitIndexer(indexer, c);
+                    EmitOperators(indexed, c);
                 }
 
                 EmitPageConstruction(component, c);
@@ -2135,46 +2136,7 @@ public class TypeScriptEmitter
             if (!asStatic && ModelFor(cls)?.GetDeclaredSymbol(cls) is INamedTypeSymbol sequence
                 && IterableTwin.IteratorOf(sequence, _converter.UsedHelpers) is { } iterator)
                 c.Member(iterator, cls);
-            // USER-DEFINED OPERATORS — the same family a record's twin already carries, and for the
-            // same reason: JavaScript cannot overload an operator, so the call site lowers `a + b`
-            // on two in-source objects to `T.opAdd(a, b)` whatever kind of type T is. It did that
-            // for a plain class too while nothing here wrote the method, so the page compiled, the
-            // server rendered it, and the browser said "T.opAdd is not a function".
-            //
-            // The NAMES come from RecordTypeEmitter, which is also where the call-site lowering gets
-            // them. Three places, one spelling — computing it here instead is how the two sides of a
-            // conversion came to disagree once already.
-            foreach (var op in cls.TwinMembers().OfType<OperatorDeclarationSyntax>())
-            {
-                // A [ServerOnly] operator never crosses, as a [ServerOnly] method does not (#816).
-                if (Parser.ComponentParser.StaysOnTheServer(op, inAComponent: false, ModelFor(op))) continue;
-                var opName = op.ParameterList.Parameters.Count == 1
-                    ? RecordTypeEmitter.UnaryOperatorMethodName(op.OperatorToken.Text)
-                    : RecordTypeEmitter.OperatorMethodName(op.OperatorToken.Text);
-                // No name means the call site cannot lower it either, so writing a method nobody
-                // calls would only add a second way to be wrong.
-                if (opName is null) continue;
-                if (OperatorBody(op) is not { } opBody) continue;
-                var opPars = string.Join(", ", op.ParameterList.Parameters
-                    .Select(pp => pp.Identifier.ValueText.ToJsIdentifier()));
-                c.Member(JsClassMember.Method("static ", opName, "", opPars, "", opBody), op);
-            }
-
-            foreach (var conversion in cls.TwinMembers().OfType<ConversionOperatorDeclarationSyntax>())
-            {
-                if (Parser.ComponentParser.StaysOnTheServer(conversion, inAComponent: false, ModelFor(conversion))) continue;
-                if (OperatorBody(conversion) is not { } convBody) continue;
-                var declared = _semanticModel?.GetDeclaredSymbol(conversion) as IMethodSymbol;
-                var convName = declared is not null
-                    ? RecordTypeEmitter.ConversionNameFor(declared)
-                    : RecordTypeEmitter.ConversionMethodName(
-                        conversion.Type.ValueText() == cls.Identifier.ValueText
-                            ? conversion.ParameterList.Parameters[0].Type!.ValueText()
-                            : conversion.Type.ValueText(),
-                        from: conversion.Type.ValueText() == cls.Identifier.ValueText);
-                var convPar = conversion.ParameterList.Parameters[0].Identifier.ValueText.ToJsIdentifier();
-                c.Member(JsClassMember.Method("static ", convName, "", convPar, "", convBody), conversion);
-            }
+            EmitOperators(cls, c);
 
             // A twin that keeps a store (PropertyStore, #591) writes it in JSON under its property's
             // name, read through the property, as System.Text.Json writes the property: JSON.stringify
@@ -2332,6 +2294,44 @@ public class TypeScriptEmitter
     {
         if (CanDeclareTypeOnly && method.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.AbstractKeyword))
             c.Member(AbstractMethod(method), method);
+    }
+
+    /// <summary>
+    /// A type's own operators and conversions, each a static of its twin. JavaScript cannot overload an operator, so a
+    /// call site writes <c>a + b</c> as <c>T.opAdd(a, b)</c> whatever kind of type T is, and each kind's twin has to hold
+    /// it: a plain class's had none once, and a component's until #2898, so the page compiled, the server rendered it
+    /// and the browser said "T.opAdd is not a function". A record's are written by <see cref="RecordTypeEmitter"/>,
+    /// which gives both their names, as it gives them to the call sites.
+    /// </summary>
+    private void EmitOperators(TypeDeclarationSyntax type, TypeScriptCodeBuilder.ClassBuilder c)
+    {
+        foreach (var op in type.TwinMembers().OfType<OperatorDeclarationSyntax>())
+        {
+            // A [ServerOnly] operator never crosses, as a [ServerOnly] method does not (#816).
+            if (Parser.ComponentParser.StaysOnTheServer(op, inAComponent: false, ModelFor(op))) continue;
+            var opName = op.ParameterList.Parameters.Count == 1
+                ? RecordTypeEmitter.UnaryOperatorMethodName(op.OperatorToken.Text)
+                : RecordTypeEmitter.OperatorMethodName(op.OperatorToken.Text);
+            // One with no name is refused where it is applied, so a method for it is one nobody calls.
+            if (opName is null) continue;
+            if (OperatorBody(op) is not { } body) continue;
+            var parameters = string.Join(", ", op.ParameterList.Parameters
+                .Select(parameter => parameter.Identifier.ValueText.ToJsIdentifier()));
+            c.Member(JsClassMember.Method("static ", opName, "", parameters, "", body), op);
+        }
+
+        foreach (var conversion in type.TwinMembers().OfType<ConversionOperatorDeclarationSyntax>())
+        {
+            if (Parser.ComponentParser.StaysOnTheServer(conversion, inAComponent: false, ModelFor(conversion))) continue;
+            if (OperatorBody(conversion) is not { } body) continue;
+            var from = conversion.Type.ValueText() == type.Identifier.ValueText;
+            var name = ModelFor(conversion)?.GetDeclaredSymbol(conversion) is IMethodSymbol declared
+                ? RecordTypeEmitter.ConversionNameFor(declared)
+                : RecordTypeEmitter.ConversionMethodName(
+                    from ? conversion.ParameterList.Parameters[0].Type!.ValueText() : conversion.Type.ValueText(), from);
+            var parameter = conversion.ParameterList.Parameters[0].Identifier.ValueText.ToJsIdentifier();
+            c.Member(JsClassMember.Method("static ", name, "", parameter, "", body), conversion);
+        }
     }
 
     /// <summary>

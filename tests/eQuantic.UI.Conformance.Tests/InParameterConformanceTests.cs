@@ -52,6 +52,7 @@ public class InParameterConformanceTests
             public static int Answered(ref readonly Reads f, in Cell cell) => f(in cell);
             public static bool Any(int[] items, in Func<int, bool> stop, int at = 0) => at < items.Length && (stop(items[at]) || Any(items, stop, at + 1));
             public static T Same<T>(in T value) => value;
+            public static int Raised<T>(in T value) where T : IStep { var kept = value; kept.Up(); return kept.Up(); }
             public static int Inside(in Box box) => box.In.Up() * 10 + box.In.Value;
             public static int InsideATuple(in (Cell One, int Two) pair) => pair.One.Up() * 10 + pair.One.Value;
             public static int InsideAnObject(in Holder holder) => holder.Own.Up() * 10 + holder.Own.Value;
@@ -144,6 +145,7 @@ public class InParameterConformanceTests
         ("generic, a number", "var n = 1; return Refs.Kept(in n, () => n = 5) * 10 + Refs.After(in n, () => n = 7);"),
         ("answered whole", "var c = new Cell { Value = 1 }; var other = Refs.Copied(in c); other.Value = 8; return other.Value * 10 + c.Value;"),
         ("generic, what no variable holds", "var all = new List<Cell> { new Cell { Value = 1 } }; var h = new Holder { Made = new Cell { Value = 1 } }; var a = Refs.Same(all[0]); var b = Refs.Same(h.Made); var c = Refs.Same(all.First()); a.Up(); b.Up(); c.Up(); return $\"{a.Value}{b.Value}{c.Value}|{all[0].Value}{h.Made.Value}\";"),
+        ("generic, a body that writes what it kept", "var all = new List<Cell> { new Cell { Value = 1 } }; var h = new Holder { Made = new Cell { Value = 1 } }; var a = new Cell { Value = 1 }; Cell? d = a; var n = Refs.Raised(all[0]) + Refs.Raised(h.Made) + Refs.Raised(all.First()) + Refs.Raised(all.Count == 1 ? a : default) + Refs.Raised(d.Value) + Refs.Raised(a); return $\"{n}|{all[0].Value}{h.Made.Value}{a.Value}{d.Value.Value}\";"),
         ("generic, what a choice answers", "var a = new Cell { Value = 1 }; var b = a; var c = Refs.Same(a.Value == 1 ? a : b); c.Up(); Cell? d = a; var e = Refs.Same(d.Value); e.Up(); var pairs = new List<(int A, int B)> { (1, 2) }; var g = Refs.Same(pairs[0]); g.A = 9; return $\"{c.Value}{e.Value}{g.A}|{a.Value}{b.Value}{d.Value.Value}{pairs[0].A}\";"),
         ("a method that writes a value inside it, on a copy", "var b = new Box(); b.In.Value = 1; var p = (One: new Cell { Value = 1 }, Two: 2); return Refs.Inside(in b) * 1000 + b.In.Value * 100 + Refs.InsideATuple(in p) + p.One.Value;"),
         ("a method that writes a value an object holds", "var h = new Holder(); h.Own.Value = 1; return Refs.InsideAnObject(in h) * 10 + h.Own.Value;"),

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
@@ -91,14 +92,6 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
             && Deconstruction(assignment, context) is { } deconstruction)
             return deconstruction;
 
-        // `flag |= Next()` on a bool: the logical operator, both sides evaluated, the bool written
-        // back — never JavaScript's `|=`, which stores a NUMBER. FIRST, ahead of the dictionary path
-        // below, which returns for every compound entry write and would store the number anyway.
-        // See BoolLogic.
-        if (assignment.OperatorToken.Text is "|=" or "&=" or "^="
-            && BoolLogic.LowerCompound(assignment, context) is { } logical)
-            return logical;
-
         // A PLACE JavaScript cannot assign (a dictionary's entry, an entry of an indexer the twin
         // carries, #427) is written through its call, which answers the value as the assignment does,
         // and a compound reads it first: a dictionary's through the guard that throws for a key that is
@@ -152,8 +145,8 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
 
     /// <summary>
     /// The value a compound assignment writes, over the one its target holds and the operand, or null where JavaScript's own
-    /// <c>op=</c> writes C#'s. The one decision for a name, a member, a <see cref="Place"/> and a place behind <c>?.</c>
-    /// (<see cref="NullConditionalAssignment"/>).
+    /// <c>op=</c> writes C#'s. The one decision for every target, a name, a member, a <see cref="Place"/> and one behind
+    /// <c>?.</c> (<see cref="NullConditionalAssignment"/>), which wrote JavaScript's operator for all of them but a decimal's.
     /// </summary>
     internal static Func<JsExpr, JsExpr, JsExpr>? Next(AssignmentExpressionSyntax assignment, ConversionContext context)
     {
@@ -165,9 +158,23 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         if (context.SemanticHelper.GetOperation(assignment) is Microsoft.CodeAnalysis.Operations.ICompoundAssignmentOperation
             { OperatorMethod: { } compoundMethod } compound
             && UserDefinedOperators.BinaryCall(compoundMethod, op[..^1], compound.IsLifted, context) is { } compoundCall)
-            return compoundCall;
+            return Converted(compound, compoundMethod, compoundCall, context);
+
+        // `flag |= Next()` on a bool: the logical operator, both sides evaluated, the bool written
+        // back — never JavaScript's `|=`, which stores a NUMBER. See BoolLogic.
+        if (op is "|=" or "&=" or "^=" && BoolLogic.OnBools(assignment, context))
+            return (current, operand) => BoolLogic.Combined(op[..^1], current, operand, context);
 
         var leftType = context.SemanticHelper.GetType(assignment.Left);
+
+        // A DELEGATE's `+=` and `-=` compose its list, which JavaScript's own glued into a text. An event is
+        // EventSubscriptionStrategy's, whose accessors are called.
+        if (op is "+=" or "-=" && leftType is { TypeKind: TypeKind.Delegate })
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            var composed = JsExpr.Identifier(op == "+=" ? Eq.CombineDelegate : Eq.RemoveDelegate);
+            return (current, operand) => JsExpr.Call(composed, current, operand);
+        }
 
         // A COMPOUND over a date, an offset or a time span: their operators are methods of the
         // runtime's twins, which JavaScript's `op=` cannot call, so `d -= span` subtracted two objects
@@ -207,6 +214,9 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
                 return leftType.IsNullableValue()
                     ? (current, operand) => NullableLift.Binary(current, operand, enumRule, context)
                     : enumRule;
+            // Over a `bool?`, `|=`, `&=` and `^=` are C#'s three-valued logic (BoolLogic.Lifted, #2907).
+            if (binaryOp is "|" or "&" or "^" && BoolLogic.OnNullableBools(assignment, context))
+                return (current, operand) => BoolLogic.Lifted(binaryOp, current, operand, context);
             // A NULLABLE number follows its type's rule inside the lift, as C#'s lifted operator
             // does (#372): a null target or a null value answers null, and a value is computed
             // exactly as the underlying type computes it. JavaScript's own `op=` read a null target
@@ -223,6 +233,30 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
 
         // A text added to a target that may hold none starts from the empty one, as C#'s does (#2665).
         return StringConversion.Appending(assignment, context);
+    }
+
+    /// <summary>
+    /// The operator's call between the two conversions C# makes around it: the value the target holds on its way to the
+    /// operator's first parameter, and the operator's answer on its way back to the target. <c>c &lt;&lt;= 2</c> over an
+    /// operator that answers an int stored the int where the target is a type an int converts to. The bound tree holds the two
+    /// beside the assignment, and no node of the tree shows them (<see cref="ValueFlow"/>).
+    /// </summary>
+    private static Func<JsExpr, JsExpr, JsExpr> Converted(Microsoft.CodeAnalysis.Operations.ICompoundAssignmentOperation compound,
+        IMethodSymbol method, Func<JsExpr, JsExpr, JsExpr> call, ConversionContext context)
+    {
+        var target = compound.Target.Type;
+        var (taken, answered) = (Lifted(method.Parameters[0].Type), Lifted(method.ReturnType));
+        return (current, operand) => Apply(compound.GetOutConversion(), answered, target,
+            call(Apply(compound.GetInConversion(), target, taken, current), operand));
+
+        JsExpr Apply(Conversion conversion, ITypeSymbol? from, ITypeSymbol? to, JsExpr value) => conversion.IsIdentity
+            ? value
+            : ValueFlow.Apply(conversion, from, to, null, null, value, context, compound.IsChecked);
+
+        ITypeSymbol Lifted(ITypeSymbol type) =>
+            compound.IsLifted && type.IsValueType && !type.IsNullableValue() && context.SemanticModel is { } model
+                ? model.Compilation.GetSpecialType(SpecialType.System_Nullable_T).Construct(type)
+                : type;
     }
 
     /// <summary>
@@ -465,23 +499,13 @@ internal static class NullConditionalAssignment
         return inner is null ? null : Guard(parameter, t, inner, receiver);
     }
 
-    /// <summary>The assignment itself: a text added to a target that may hold none (#2665) starts from the empty one, and a
-    /// guarded <c>total += amount</c> on a decimal member computes as the plain path's does, never as string glue.</summary>
+    /// <summary>The assignment itself: a compound writes what the plain target's does (<see cref="AssignmentExpressionStrategy.Next"/>),
+    /// the receiver behind the guard read once.</summary>
     private static JsExpr Written(AssignmentExpressionSyntax assignment, JsExpr target, ConversionContext context)
     {
-        var right = context.Converter.ConvertIr(assignment.Right);
-        if (StringConversion.Appending(assignment, context) is { } appended)
-            return ReadModifyWrite.Assign(target, [right], (current, operands) => appended(current, operands[0]), answerOld: false, context);
-
-        var op = assignment.OperatorToken.Text;
-        if (op.Length == 2 && op[1] == '=' && "+-*/".Contains(op[0]) && context.SemanticHelper.GetType(assignment.Left).IsDecimal())
-        {
-            context.UsedHelpers.Add(Eq.Import);
-            var method = op[0] switch { '+' => "add", '-' => "sub", '*' => "mul", _ => "div" };
-            return ReadModifyWrite.Assign(target, [right], (current, operands) => JsExpr.Callish(
-                $"{Eq.Dec}({JsExprWriter.Write(current)}).{method}({Eq.Dec}({JsExprWriter.Write(operands[0])}))"), answerOld: false, context);
-        }
-
-        return JsExpr.Binary(target, op, right);
+        var value = context.Converter.ConvertIr(assignment.Right);
+        return AssignmentExpressionStrategy.Next(assignment, context) is { } next
+            ? ReadModifyWrite.Assign(target, [value], (current, operands) => next(current, operands[0]), answerOld: false, context)
+            : JsExpr.Binary(target, assignment.OperatorToken.Text, value);
     }
 }

@@ -550,9 +550,9 @@ public class ThemeSlotsTests
     }
 
     /// <summary>
-    /// An icon is drawn only at a size of the §07 ladder, and refuses any other: a slot that names an icon
-    /// size off it puts every button with an icon behind its boundary's fallback, which a gallery of
-    /// buttons without icons never shows. Every shipped theme, every size, with an icon.
+    /// An icon refuses what is no size, and a slot that named one would put every button with an icon behind its
+    /// boundary's fallback, which a gallery of buttons without icons never shows. Every shipped theme, every size, with
+    /// an icon.
     /// </summary>
     [Fact]
     public void AButtonWithAnIcon_BuildsUnderEveryShippedTheme()
