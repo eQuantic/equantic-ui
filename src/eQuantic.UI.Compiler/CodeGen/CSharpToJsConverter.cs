@@ -628,6 +628,8 @@ public class CSharpToJsConverter
     public JsExpr ConvertIr(ExpressionSyntax expression, string? expectedType = null)
     {
         _context.ExpectedType = expectedType;
+        // A node a lowering built to stand for a value is that value, whatever is held around it.
+        if (_context.Placeholders.ValueOf(expression) is { } value) return value;
         // What the write around it evaluated already is read from its temporary, and what a `?.` tail names is read off the
         // receiver its guard took (HeldNodes).
         if (_context.Held.Of(expression) is { } held) return held;
