@@ -88,6 +88,13 @@ public class DeveloperSurfaceContractTests
             .Order(StringComparer.Ordinal)
             .ToList();
 
+    /// <summary>The files of the SDK's own folder that a document imports: a setting read in one of them is as much the
+    /// developer's as one read in Sdk.targets, and moving it there must not take it off the record.</summary>
+    private static IEnumerable<string> ImportedBeside(XDocument document, string directory) =>
+        document.Descendants().Where(element => element.Name.LocalName == "Import" && element.Attribute("Sdk") is null)
+            .Select(element => Path.Combine(directory, element.Attribute("Project")?.Value ?? ""))
+            .Where(File.Exists);
+
     private static IEnumerable<string> Surface()
     {
         var root = RepoRoot();
@@ -96,6 +103,8 @@ public class DeveloperSurfaceContractTests
             var directory = Path.Combine(root, "src", sdk, "Sdk");
             var documents = new[] { "Sdk.props", "Sdk.targets" }.Select(f => Path.Combine(directory, f)).Where(File.Exists)
                 .Select(file => XDocument.Load(file)).ToList();
+            documents.AddRange(documents.SelectMany(document => ImportedBeside(document, directory)).Distinct().ToList()
+                .Select(file => XDocument.Load(file)));
             foreach (var name in PropertiesOf(documents)) yield return $"msbuild {sdk} {name}";
             foreach (var read in MetadataOf(documents)) yield return $"metadata {sdk} {read}";
         }

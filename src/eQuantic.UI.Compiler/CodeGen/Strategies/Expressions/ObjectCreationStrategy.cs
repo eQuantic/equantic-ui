@@ -380,17 +380,8 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             return JsExpr.Call(JsExpr.Member(parts[0], "repeat"), parts[1]);
         }
 
-        // HtmlNode -> Plain Object
-        if (typeName == "HtmlNode")
-        {
-            return arguments.Count == 0 ? JsExpr.Object([]) : Spliced(arguments);
-        }
-        
-        // RenderContext -> Mock or Plain Object (since it's a TS interface)
-        if (typeName == "RenderContext")
-        {
-            return JsExpr.Opaque("{ getService: () => null }");
-        }
+        // A node or a render's context: a plain object, by its name where no model holds its type.
+        if (typeName is NodeShape or ContextShape) return Shape(typeName, arguments);
 
         // An exception the model cannot see: ExceptionCreationStrategy builds every one it can, from
         // its symbol, so here the name is all there is to go on, and it is rooted at System.Exception.
@@ -456,7 +447,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         PlatformMemberRead.RecordRefused(at, context);
         context.Report(at, ConversionSeverity.Error, "EQ2004", type.IsPackages()
             ? $"'{type.ToDisplayString()}' has no JavaScript translation: {type.PackageReason()}, so `new {type.Name}(…)` "
-                + $"would construct a class nothing defines. {TwinlessTypeExtensions.PackageRemedy}"
+                + $"would construct a class nothing defines. {type.PackageRemedy()}"
             : $"'{type.ToDisplayString()}' has no JavaScript translation: the runtime has no twin of it, so "
                 + $"`new {type.Name}(…)` would construct a class nothing defines. Construct it in a [ServerAction] and "
                 + "hand the browser what it needs of it.");
@@ -708,9 +699,6 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     private static IReadOnlyList<JsExpr> OrderedArguments(BaseObjectCreationExpressionSyntax creation, ConversionContext context)
     {
         var args = creation.ArgumentList!.Arguments;
-        // A collection handed whole to a params parameter is spread into the twin's rest parameter:
-        // `new FontFamily("Brand", [regular, italic])` held one file, an array, where C# holds two.
-        var converted = args.Select(a => BoundArguments.Convert(a, context)).ToList();
         var symbol = context.SemanticHelper.GetSymbol(creation) as IMethodSymbol;
 
         // A COMPONENT's constructor loses its dependencies on the way out — the emitted one resolves
@@ -722,6 +710,17 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // It runs through the SLOT path rather than beside it, so the drop is by PARAMETER and the
         // form a developer chose — positional, named, mixed, or omitted — cannot change the answer.
         var dropping = symbol is not null && DeclaresDependency(symbol);
+        // One the twin does not take is not converted either: the factory the SDK writes hands
+        // `CapabilityScope.Require<IClock>("Card")` to it, a call only a host makes, and the page that composed the
+        // card was refused for an argument nothing wrote (the second review of #2890).
+        var leftOut = dropping
+            ? BoundArguments.InPlaces(args, symbol!).Where((_, i) => LeavesOut(symbol!.Parameters[i], dropping))
+                .SelectMany(place => place ?? []).ToHashSet()
+            : [];
+        // A collection handed whole to a params parameter is spread into the twin's rest parameter:
+        // `new FontFamily("Brand", [regular, italic])` held one file, an array, where C# holds two.
+        var converted = args.Select((a, i) => leftOut.Contains(i) ? JsExpr.Identifier("undefined") : BoundArguments.Convert(a, context))
+            .ToList();
         // The elements a call lists for a params parameter that is an array go to it packed (#1192).
         if (!dropping && !args.Any(a => a.NameColon != null)) return BoundArguments.Packed(creation, converted, symbol, context);
 
@@ -879,7 +878,9 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                     $"'{type.ToDisplayString()}' is built where its type argument '{argument.ToDisplayString()}' is a type " +
                     "parameter, which JavaScript erases, so what it receives could not be revived as that type. Build it " +
                     "where the type argument is a concrete type, as in a static member of the type that declares the topic.");
-            specs.Add(JsExpr.Opaque(HydrationSpec.Of(argument, context.UsedAppTypes, context.UsedRuntimeTypes, context.WrittenTwins.Wrote) ?? "null"));
+            var spec = HydrationSpec.Of(argument, context.UsedAppTypes, context.UsedRuntimeTypes, context.WrittenTwins.Wrote) ?? "null";
+            if (HydrationSpec.NamesItself(spec)) context.UsedHelpers.Add(Eq.Import);
+            specs.Add(JsExpr.Opaque(spec));
         }
         return specs;
     }
@@ -997,6 +998,15 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             BoundArguments.PackedPlace(creation, ctor, context), context);
     }
 
+    /// <summary>The two types the runtime has the shape of alone (<see cref="TypeSymbolExtensions.IsAShape"/>).</summary>
+    private const string NodeShape = "HtmlNode", ContextShape = "RenderContext";
+
+    /// <summary>A value of a type the runtime has the shape of alone: a node is the object of the members
+    /// <paramref name="members"/> names, and a context answers no service.</summary>
+    private static JsExpr Shape(string name, IReadOnlyList<JsExpr> members) =>
+        name == ContextShape ? JsExpr.Opaque("{ getService: () => null }")
+        : members.Count == 0 ? JsExpr.Object([]) : Spliced(members);
+
     private JsExpr ConvertImplicit(ImplicitObjectCreationExpressionSyntax creation, ConversionContext context)
     {
         var ms = context.SemanticHelper.GetSymbol(creation) as IMethodSymbol;
@@ -1018,6 +1028,10 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // of #958).
         if (ms?.ContainingType is { } twinless && ReportIfTwinless(twinless, creation, context))
             return Undefined;
+
+        // `HtmlNode Item() => new() { … }`, as the explicit form: the name is no value to construct.
+        if (ms?.ContainingType is { } shape && shape.IsAShape())
+            return Shape(shape.Name, creation.Initializer is { } initializer ? [context.Converter.ConvertIr(initializer)] : []);
 
         // `Color c = new(1, 2, 3, 4)` builds the data as the explicit form does.
         if (ms?.ContainingType is { } dataTarget && dataTarget.TwinIsData())

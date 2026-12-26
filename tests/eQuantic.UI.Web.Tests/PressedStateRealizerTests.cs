@@ -21,7 +21,7 @@ public class PressedStateRealizerTests
     private static (HtmlElement Element, string Css) Lower(VisualNode node)
     {
         var sink = new StyleSink();
-        var element = WebRealizer.Lower(node, Theme, 1f, sink);
+        var element = WebRealizer.Lower(node, Theme, TypeScale.None, sink);
         return (element, sink.Css);
     }
 

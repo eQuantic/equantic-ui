@@ -467,10 +467,11 @@ public sealed class PaymentsPage : StatefulComponent
     // ---- Table -----------------------------------------------------------------------------
 
     // The columns a person may reorder and, but for the customer's, which takes what the others leave,
-    // resize (#1538): the page keeps the order and the widths the table reports, as Space's list does.
+    // resize (#1538): the page keeps the order and the widths the table reports, as Space's list does. On a
+    // narrow window the customer's keeps the room of a whole name, and the table scrolls sideways (#2722).
     private readonly DataColumn[] _columns =
     [
-        new("Customer", GridTrack.Flex(), Sortable: true),
+        new("Customer", GridTrack.Flex(), Sortable: true, MinWidth: 200),
         new("Method", GridTrack.Fixed(120)),
         new("Date", GridTrack.Fixed(120), Sortable: true),
         new("Status", GridTrack.Fixed(120), Sortable: true),

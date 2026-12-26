@@ -46,7 +46,7 @@ public class ShellNonceTests
         public override VisualNode Build(ComponentContext context) => new Text("nonce", TypeRole.BodyM);
     }
 
-    [Page("/nonce-client-only", DisableSsr = true)]
+    [Page("/nonce-client-only", ServerRendering = false)]
     public sealed class ClientOnlyNoncePage : StatelessComponent
     {
         public override VisualNode Build(ComponentContext context) => new Text("client", TypeRole.BodyM);
@@ -93,8 +93,8 @@ public class ShellNonceTests
             options.UseGtm("GTM-ABC1234");
             options.ConfigureHtmlShell(shell => shell
                 .AddStyles("body { margin: 0; }")
-                .AddScript(new Uri("https://cdn.example/app.js"))
-                .AddStylesheet(new Uri("https://cdn.example/app.css"))
+                .AddScript("https://cdn.example/app.js")
+                .AddStylesheet("https://cdn.example/app.css")
                 .AddHeadTag(HtmlTag.InlineScript("window.__appHead = true;", defer: false)));
         });
 
@@ -122,7 +122,7 @@ public class ShellNonceTests
             options.UseGtm("GTM-ABC1234");
             options.ConfigureHtmlShell(shell => shell
                 .AddStyles("body { margin: 0; }")
-                .AddScript(new Uri("https://cdn.example/app.js"))
+                .AddScript("https://cdn.example/app.js")
                 .AddHeadTag(HtmlTag.InlineScript("window.__appHead = true;", defer: false)));
         }, policy: false);
 

@@ -10,10 +10,12 @@ import { ComponentContext } from './photon-context';
 import { BuildOwner } from './components/BuildOwner';
 import { photonTheme } from './design-system.generated';
 import { RouteValues } from './route-values';
-import { ambientLoweringContext, themedLoweringContext } from './photon-context';
+import { TypeScale } from './value-types';
+import { ambientLoweringContext } from './photon-context';
 import { lowerVisualNode } from './lowering';
 import { setCurrentRoute } from '../router/current-route';
 import { Column, InFlow, InheritedComponent, Text, Theme } from './vocabulary';
+import { VisualNodeComponent } from './visual-node-component';
 import type { VisualNodeValue } from './nodes';
 import type { VisualNode } from './vocabulary';
 
@@ -142,7 +144,7 @@ describe('the route in the browser', () => {
   }
 
   const frame = (slug: string) =>
-    new ComponentContext(photonTheme, 1, 'comfortable', undefined, new RouteValues({ slug }, null));
+    new ComponentContext(photonTheme, TypeScale.none, 'comfortable', undefined, new RouteValues({ slug }, null));
 
   it('builds what read the route when the frame hands another, and nothing else (#1395)', () => {
     const owner = new BuildOwner((component, context) => component.build(context) as unknown as VisualNode);
@@ -165,7 +167,7 @@ describe('the route in the browser', () => {
     // A page lowers with a new context every render, carrying the router's route, which is the same
     // instance until a navigation.
     const route = new RouteValues({ slug: 'same' }, null);
-    const sameRoute = () => new ComponentContext(photonTheme, 1, 'comfortable', undefined, route);
+    const sameRoute = () => new ComponentContext(photonTheme, TypeScale.none, 'comfortable', undefined, route);
     const owner = new BuildOwner((component, context) => component.build(context) as unknown as VisualNode);
     const column = new Column(0);
     column.add(new RouteReader() as never);
@@ -190,7 +192,7 @@ describe('the route in the browser', () => {
       };
       expect(JSON.stringify(lowerVisualNode(page(), ambientLoweringContext()))).toContain('slug intro');
       expect(
-        JSON.stringify(lowerVisualNode(page(), themedLoweringContext(photonTheme))),
+        JSON.stringify(new VisualNodeComponent(page(), photonTheme).render()),
         "a bridge with a theme of its own reads the page's route too",
       ).toContain('slug intro');
     } finally {
@@ -221,7 +223,7 @@ describe('the request for less motion in the browser', () => {
   }
 
   const frame = (reducedMotion: boolean) =>
-    new ComponentContext(photonTheme, 1, 'comfortable', undefined, null, false, reducedMotion);
+    new ComponentContext(photonTheme, TypeScale.none, 'comfortable', undefined, null, false, reducedMotion);
 
   it('builds what read it when the frame hands the other answer, and nothing else (#499)', () => {
     const owner = new BuildOwner((component, context) => component.build(context) as unknown as VisualNode);

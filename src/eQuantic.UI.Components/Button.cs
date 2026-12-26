@@ -101,10 +101,13 @@ public sealed class Button : StatelessComponent
         var labelType = look.Type;
         if (labelType is null && look.Role is { } role) labelType = theme.Type(role);
         if (labelType is { } typed)
-            look = look with
-            {
-                Type = typed with { Size = labelSize, LineHeight = MathF.Round(labelSize * 1.25f * 2f) / 2f, Fluid = null },
-            };
+        {
+            // One that grows by a table keeps the table's own line boxes, which the size moves with it (#343).
+            var sized = typed.WithSize(labelSize);
+            if (typed.Scaling.Kind != TypeScalingKind.Stops)
+                sized = sized with { LineHeight = MathF.Round(labelSize * 1.25f * 2f) / 2f };
+            look = look with { Type = sized };
+        }
 
         var content = new Row(gap: gap)
         {

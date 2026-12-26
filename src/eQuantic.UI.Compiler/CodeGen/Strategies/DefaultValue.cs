@@ -35,8 +35,9 @@ public static class DefaultValue
         // value, silently. EQ2010 where the code asks for one (found by Copilot's third review of #654).
         // A reference type's zero is null, which names nothing, so a `FirstOrDefault()` over a list of
         // the app's [ServerOnly] class is no reference to it (#823).
+        // So is a struct of an assembly that only a host has, `default(VectorSegment)` (#2552).
         if (type is INamedTypeSymbol { IsValueType: true } keptOut && context.Converting is { } asked
-            && keptOut.ReportIfKeptOut(asked, context))
+            && (keptOut.ReportIfKeptOut(asked, context) || !BoundaryShape.IsPlatform(keptOut) && keptOut.ReportIfHostOnlyType(asked, context)))
             return "undefined";
         var value = Of(type, named =>
         {

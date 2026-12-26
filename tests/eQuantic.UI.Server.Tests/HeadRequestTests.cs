@@ -63,7 +63,7 @@ public class HeadRequestTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddUI(options =>
         {
-            options.EnableSsr = true;
+            options.ServerRendering = true;
             options.ScanAssembly(typeof(HeadRequestTests).Assembly);
             options.UseCultureRoutes("en", "pt-BR");
         });

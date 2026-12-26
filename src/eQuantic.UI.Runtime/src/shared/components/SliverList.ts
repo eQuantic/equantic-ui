@@ -65,7 +65,7 @@ export class SliverList extends Sliver {
     starts() {
         if (!(this._starts == null)) return this._starts;
         let starts = new Array(this.count + 1 | 0).fill(0);
-        for (let i = 0; i < this.count; i = i + 1 | 0) starts[i + 1 | 0] = Math.fround(starts[i] + Math.max(0, (this.itemExtentBuilder!)(i)));
+        for (let i = 0; i < this.count; i = i + 1 | 0) $eq.collections.arraySet(starts, i + 1 | 0, Math.fround(starts[i] + Math.max(0, (this.itemExtentBuilder!)(i))));
         this._starts = starts;
         return starts;
     }

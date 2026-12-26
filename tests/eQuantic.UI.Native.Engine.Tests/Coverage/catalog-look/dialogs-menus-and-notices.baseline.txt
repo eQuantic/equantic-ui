@@ -2,7 +2,7 @@
 Avatar  Box.Background  Colors(Success).Base  #2575
 Avatar  Box.Background  Colors(Success).Subtle  #2575
 Avatar  Box.Content.Role  Caption  #2575
-Avatar  Box.Content.Type.MaxScale  1.3  #2575
+Avatar  Box.Content.Type.Scaling  Linear(1,1.3)  #2575
 Avatar  Box.CornerRadius.BottomLeft  999  #2575
 Avatar  Box.CornerRadius.BottomRight  999  #2575
 Avatar  Box.CornerRadius.TopLeft  999  #2575
@@ -31,7 +31,7 @@ Badge  Text.Color  Colors(Warning).OnBase  #2575
 Badge  Text.Color  FocusRing  #2575
 Badge  Text.Color  TextPrimary  #2575
 Badge  Text.Role  Caption  #2575
-Badge  Text.StyleOverride.MaxScale  1.3  #2575
+Badge  Text.StyleOverride.Scaling  Linear(1,1.3)  #2575
 BadgeTheme.ActionSpacing  moves nothing  #2575: read by EmptyState.cs, in no cell the census draws
 BadgeTheme.ActionsGap  moves nothing  #2575: read by EmptyState.cs, in no cell the census draws
 BadgeTheme.AvatarFill  moves nothing  #2575: read by Avatar.cs, in no cell the census draws
@@ -51,7 +51,7 @@ Banner  Box.Background  Colors(Tertiary).Subtle  #2575
 Banner  Box.Background  Colors(Warning).Subtle  #2575
 Banner  Box.Background  Transparent  #2575
 Banner  Box.Content.Role  Caption  #2575
-Banner  Box.Content.Type.MaxScale  1.3  #2575
+Banner  Box.Content.Type.Scaling  Linear(1,1.3)  #2575
 Banner  Box.Foreground  Colors(Destructive).OnSubtle  #2575
 Banner  Box.Foreground  Colors(Info).OnSubtle  #2575
 Banner  Box.Foreground  Colors(Primary).OnSubtle  #2575
@@ -96,7 +96,7 @@ Drawer  Box.Background  Scrim  #2575
 Drawer  Box.Background  Surface  #2575
 Drawer  Box.Width  320  #2575
 EmptyState  Box.Content.Role  Title  #2575
-EmptyState  Box.Content.Type.MaxScale  1.3  #2575
+EmptyState  Box.Content.Type.Scaling  Linear(1,1.3)  #2575
 EmptyState  Box.CornerRadius.BottomLeft  999  #2575
 EmptyState  Box.CornerRadius.BottomRight  999  #2575
 EmptyState  Box.CornerRadius.TopLeft  999  #2575

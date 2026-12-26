@@ -360,6 +360,24 @@ public class ComponentParityFixtureTests
         ("pressable-around-a-disabled-yielded-pressable", new Pressable(
             new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }, disabled: true),
             () => { }, label: "Open"), NoPresses),
+        // A pressable around one control and nothing else says so by a class, which makes it as wide as the control (#2763):
+        // through what draws no box, and around another that says it. One that holds more, or a box, does not.
+        ("pressable-around-a-button-in-view", new Pressable(new InView(new Button("Save"), _ => { }), () => { }), NoPresses),
+        ("pressable-around-a-pressable-around-a-button", new Pressable(
+            new Pressable(new Button("Save"), () => { }), () => { }), NoPresses),
+        ("pressable-around-a-button-and-a-text", new Pressable(Stack(Space.S2,
+            new Button("Save"), new Text("now", TypeRole.BodyM, Theme.TextPrimary)), () => { }), NoPresses),
+        // Nor does one around a button as wide as its parent, which it would leave no width to ask for, in one arm of an
+        // adaptive node either. A disabled one hugs its button as an enabled one does.
+        ("pressable-around-a-full-width-button", new Pressable(
+            new InView(new Button("Save", expand: true), _ => { }), () => { }), NoPresses),
+        ("pressable-around-a-button-that-fills-in-one-arm", new Pressable(
+            new AdaptiveNode(new Button("Save", expand: true), medium: new Button("Save")), () => { }), NoPresses),
+        ("pressable-around-a-button-in-every-arm", new Pressable(
+            new AdaptiveNode(new Button("Save"), medium: new Button("Save now")), () => { }), NoPresses),
+        ("pressable-disabled-around-a-button", new Pressable(new Button("Save"), () => { }, disabled: true), NoPresses),
+        ("pressable-around-a-box-around-a-button", new Pressable(
+            new Box(new BoxStyle { Padding = EdgeInsets.All(8) }, new Button("Save")), () => { }), NoPresses),
         // Whether it is selected is a button's to say, in aria-pressed, and no other role's (#2803).
         ("selected-pressable-around-a-control", Stack(Space.S2,
             new Pressable(new Pressable(new Text("Income"), () => { }), () => { }, selected: true),
@@ -1155,7 +1173,7 @@ public class ComponentParityFixtureTests
     /// A FRAME OF A LIVE TREE lowers the tree the server draws. <see cref="MarkupHost"/> lowers each
     /// component from what its position built rather than building it again, which is what a host that
     /// draws more than once needs: a component test, and the server's owner of a request, whose prefetch
-    /// rounds are frames. Its first frame must be the markup <see cref="WebRealizer.Lower(VisualNode, IAppTheme, float, StyleSink?, Density, ComponentBoundary?)"/> writes,
+    /// rounds are frames. Its first frame must be the markup <see cref="WebRealizer.Lower(VisualNode, IAppTheme, TypeScale?, StyleSink?, Density, ComponentBoundary?)"/> writes,
     /// byte for byte, at every size class: an arm the element does not hold lowers as it always did.
     /// The markup is compared whole, not canonically, so attribute order counts.
     /// <para>
@@ -1180,7 +1198,7 @@ public class ComponentParityFixtureTests
             foreach (var ((name, drawnOnce, _), (_, framed, _)) in Cases().Zip(Cases()))
             {
                 // Both atomized, as the server lowers either: the one drawn once with no frame at all.
-                var once = HtmlRenderer.RenderNode(WebRealizer.Lower(drawnOnce, Theme, 1f, new StyleSink()).Render());
+                var once = HtmlRenderer.RenderNode(WebRealizer.Lower(drawnOnce, Theme, TypeScale.None, new StyleSink()).Render());
 
                 var host = new MarkupHost(Theme);
                 host.Build(framed);
@@ -1211,9 +1229,9 @@ public class ComponentParityFixtureTests
     {
         HtmlElement Lower()
         {
-            if (linkPolicy is null) return WebRealizer.Lower(node, Theme, 1f, new StyleSink());
+            if (linkPolicy is null) return WebRealizer.Lower(node, Theme, TypeScale.None, new StyleSink());
             var channels = new RenderChannels(Theme, linkPolicy: linkPolicy);
-            var lowered = MarkupHost.DrawOnce(node, Theme, 1f, channels);
+            var lowered = MarkupHost.DrawOnce(node, Theme, TypeScale.None, channels);
             // A render declares its paint servers beside the page, where the twin writes them inline:
             // a case in a language compares its links, so it paints with none.
             channels.Gradients.IsEmpty.Should().BeTrue("a case lowered in a language paints with no gradient");

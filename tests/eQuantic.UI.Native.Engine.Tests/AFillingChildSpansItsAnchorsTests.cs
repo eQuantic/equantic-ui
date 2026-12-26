@@ -300,7 +300,7 @@ public class AFillingChildSpansItsAnchorsTests
 
         public int Asked { get; private set; }
 
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             Asked++;
             return _inner.Measure(content, style, typeScale, maxWidth, maxLines);

@@ -35,11 +35,13 @@ public class LocalDeclarationStrategy : IStatementStrategy
             if (decl.UsingKeyword.IsKind(SyntaxKind.UsingKeyword))
             {
                 UsingLowering.Fence(variable, decl.Declaration.Type, decl.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword), context);
-                // A `using var` is a const; the BLOCK it sits in wraps what follows in the
+                // A `using var` is a const, unless a method of its own writes it; the BLOCK it sits in wraps what follows in the
                 // try/finally that disposes it (CSharpToJsConverter.ConvertBlockIr).
                 // Since this strategy only sees the statement, we'll emit a declaration
                 // and a comment. The true 100% implementation requires block-aware conversion.
-                statements.Add($"{declared}const {name} = {JsExprWriter.Write(init)};");
+                var keyword = ValueCopies.DeclaredAs([context.SemanticHelper.GetDeclaredSymbol(variable)],
+                    context.SemanticHelper.Original(decl).Parent, context);
+                statements.Add($"{declared}{keyword} {name} = {JsExprWriter.Write(init)};");
                 continue;
             }
 

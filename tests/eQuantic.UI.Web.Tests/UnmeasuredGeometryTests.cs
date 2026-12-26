@@ -24,7 +24,7 @@ public class UnmeasuredGeometryTests
 
     /// <summary>The SSR path, with a sink, as <c>ServerRenderingService</c> runs it.</summary>
     private static HtmlNode Lower(VisualNode node) =>
-        WebRealizer.Lower(node, Theme, 1f, new StyleSink()).Render();
+        WebRealizer.Lower(node, Theme, TypeScale.None, new StyleSink()).Render();
 
     private static IEnumerable<HtmlNode> Walk(HtmlNode node) =>
         new[] { node }.Concat(node.Children.SelectMany(Walk));

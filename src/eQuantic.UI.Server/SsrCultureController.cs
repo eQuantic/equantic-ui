@@ -20,7 +20,7 @@ namespace eQuantic.UI.Server;
 /// request's language into every other request served by the same process.
 /// </para>
 /// </summary>
-public sealed class SsrCultureController : ICultureController
+internal sealed class SsrCultureController : ICultureController
 {
     public string UICulture => CultureInfo.CurrentUICulture.Name;
 

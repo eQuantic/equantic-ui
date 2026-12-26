@@ -108,7 +108,7 @@ public sealed class BottomNavigation : StatelessComponent
             };
             column.Add(pill);
             var type = new TypeStyle(slot?.BarLabelSize ?? 11, slot?.BarLabelLineHeight ?? 14,
-                slot?.BarLabelWeight ?? FontWeight.Bold, slot?.BarLabelTracking ?? 0.1f, 1.3f);
+                slot?.BarLabelWeight ?? FontWeight.Bold, slot?.BarLabelTracking ?? 0.1f, TypeScaling.Linear(1, 1.3f));
             // The developer's content, when they drew it, in the colour and the type the label takes;
             // the item's text otherwise.
             if (DestinationBuilder is { } builder)

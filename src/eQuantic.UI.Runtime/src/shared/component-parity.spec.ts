@@ -87,7 +87,7 @@ import { Listener } from './listener-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
 import { Sortable, SortableItem } from './sortable-nodes';
 import { TableViewCell } from './table-nodes';
-import { Color, ColorToken, EdgeInsets, FontFamily, Point, SizeValue, SortAnnouncements, SpaceScale, StyleChannels, TableRange, Transform2D, type AppTheme } from './value-types';
+import { Color, ColorToken, EdgeInsets, FontFamily, Point, SizeValue, SortAnnouncements, SpaceScale, StyleChannels, TableRange, Transform2D, type AppTheme, TypeScale } from './value-types';
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
 import { ContextMenu } from './components/ContextMenu';
@@ -172,7 +172,7 @@ const lower = (node: unknown): HtmlNode =>
     textPrimary: photonTheme.textPrimary,
     // The runtime's own measurer, as every page's context carries it: a spreadsheet sizes its row
     // numbers with it (happy-dom has no canvas, so it answers 0 and the column keeps its floor).
-    componentContext: { theme: photonTheme, typeScale: 1, measureText: measurePhotonText },
+    componentContext: { theme: photonTheme, typeScale: TypeScale.none, measureText: measurePhotonText },
   });
 
 /**
@@ -740,6 +740,45 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     ),
     'pressable-around-a-pressable-around-a-link': still(
       new Pressable(new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}), () => {}, 'Open'),
+    ),
+    'pressable-around-a-button-in-view': still(
+      new Pressable(new InView(new Button(VisualNode.fromString('Save')), () => {}), () => {}),
+    ),
+    'pressable-around-a-pressable-around-a-button': still(
+      new Pressable(new Pressable(new Button(VisualNode.fromString('Save')), () => {}), () => {}),
+    ),
+    'pressable-around-a-button-and-a-text': still(
+      new Pressable(
+        column(8, new Button(VisualNode.fromString('Save')), new Text('now', 'bodyM', photonTheme.textPrimary)),
+        () => {},
+      ),
+    ),
+    'pressable-around-a-full-width-button': still(
+      new Pressable(
+        new InView(new Button(VisualNode.fromString('Save'), 'primary', 'medium', null, null, null, false, true), () => {}),
+        () => {},
+      ),
+    ),
+    'pressable-around-a-button-that-fills-in-one-arm': still(
+      new Pressable(
+        new AdaptiveNode(
+          new Button(VisualNode.fromString('Save'), 'primary', 'medium', null, null, null, false, true),
+          new Button(VisualNode.fromString('Save')),
+        ),
+        () => {},
+      ),
+    ),
+    'pressable-around-a-button-in-every-arm': still(
+      new Pressable(
+        new AdaptiveNode(new Button(VisualNode.fromString('Save')), new Button(VisualNode.fromString('Save now'))),
+        () => {},
+      ),
+    ),
+    'pressable-disabled-around-a-button': still(
+      new Pressable(new Button(VisualNode.fromString('Save')), () => {}, null, null, true),
+    ),
+    'pressable-around-a-box-around-a-button': still(
+      new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), new Button(VisualNode.fromString('Save'))), () => {}),
     ),
     'pressable-around-a-yielded-checkbox': still(
       new Pressable(

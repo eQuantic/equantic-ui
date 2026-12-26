@@ -17,7 +17,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 [SupportedOSPlatform("windows")]
 public class FontWeightWindowsTests
 {
-    private static readonly TypeStyle Body = new(17, 22, FontWeight.Regular, 0, 1.4f);
+    private static readonly TypeStyle Body = new(17, 22, FontWeight.Regular, 0, TypeScaling.Linear(1, 1.4f));
 
     public FontWeightWindowsTests() => FaceResolution.Clear();
 
@@ -27,7 +27,7 @@ public class FontWeightWindowsTests
     {
         using var text = new DirectWriteTextService();
 
-        var measured = text.Measure("Handgloves", Body with { Family = FontWeightPhotonTests.WeightFace, Weight = weight }, 1f,
+        var measured = text.Measure("Handgloves", Body with { Family = FontWeightPhotonTests.WeightFace, Weight = weight }, TypeScale.None,
             float.PositiveInfinity, 1);
 
         measured.Width.Should().BeApproximately(10 * 17 * em, 0.5f);
@@ -43,7 +43,7 @@ public class FontWeightWindowsTests
     {
         using var text = new DirectWriteTextService();
 
-        var measured = text.Measure("Handgloves", Body with { Family = FontWeightPhotonTests.ThinFace, Weight = weight }, 1f,
+        var measured = text.Measure("Handgloves", Body with { Family = FontWeightPhotonTests.ThinFace, Weight = weight }, TypeScale.None,
             float.PositiveInfinity, 1);
 
         measured.Width.Should().BeApproximately(10 * 17 * em, 0.5f);
@@ -62,7 +62,7 @@ public class FontWeightWindowsTests
     {
         using var text = new DirectWriteTextService();
 
-        var measured = text.Measure("Handgloves", Body with { Family = FontWeightPhotonTests.VariableFace, Weight = weight }, 1f,
+        var measured = text.Measure("Handgloves", Body with { Family = FontWeightPhotonTests.VariableFace, Weight = weight }, TypeScale.None,
             float.PositiveInfinity, 1);
 
         measured.Width.Should().BeApproximately(10 * 17 * em, 0.5f);
@@ -100,5 +100,5 @@ public class FontWeightWindowsTests
         new FontFile(FontWeightPhotonTests.Assembly, "eQuantic.UI.Fonts/weights/WeightFace-400.ttf", weight, weight));
 
     private static byte[] Coverage(DirectWriteTextService text, FontFamily family, FontWeight weight) => text.Rasterize("Handgloves",
-        Body with { Family = family, Weight = weight }, 1f, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!.Alpha;
+        Body with { Family = family, Weight = weight }, TypeScale.None, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!.Alpha;
 }

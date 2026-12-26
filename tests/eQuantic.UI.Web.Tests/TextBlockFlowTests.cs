@@ -16,7 +16,7 @@ public class TextBlockFlowTests
 {
     private static readonly PhotonTheme Theme = PhotonTheme.Instance;
 
-    private static readonly TypeStyle Small = new(10, 15, FontWeight.Medium, 0, 1.3f);
+    private static readonly TypeStyle Small = new(10, 15, FontWeight.Medium, 0, TypeScaling.Linear(1, 1.3f));
 
     private static Text Label(int maxLines = 0) =>
         new("RFC 9728", TypeRole.Caption, Theme.TextPrimary, maxLines: maxLines, styleOverride: Small);

@@ -116,7 +116,7 @@ internal static class PlatformMemberRead
         context.Report(read, ConversionSeverity.Error, "EQ2004", symbol!.ContainingType.IsPackages()
             ? $"'{symbol.ContainingType.ToDisplayString()}.{symbol.Name}' has no JavaScript translation: "
                 + $"{symbol.ContainingType.PackageReason()}, so the read would name a class nothing defines. "
-                + TwinlessTypeExtensions.PackageRemedy
+                + symbol.ContainingType.PackageRemedy()
             : $"'{symbol.ContainingType.ToDisplayString()}.{symbol.Name}' has no JavaScript translation: no value the "
             + "browser holds carries it, so the read would name a member nothing defines. Read it in a "
             + "[ServerAction] and hand the browser its answer, or — if the class this read sits in only "
@@ -132,7 +132,7 @@ internal static class PlatformMemberRead
     /// <c>string.Empty</c>, the member access's <c>Guid.Empty</c>) wrote a package's static reached through an
     /// alias named like the platform type as that type's member (#964). The model alone is asked. A constant and
     /// an enum's member are their values, which the strategies write, an icon pack's glyph is its data (#2594),
-    /// and an extension is the call fence's.
+    /// the class builder's functions are the runtime's (#2552), and an extension is the call fence's.
     /// A refusal is recorded where it is told, a call's here and a read's by <see cref="ReportIfUntranslated"/>,
     /// so a chain rooted in it is told once, at its root: <c>Status.Make().GetType()</c> told
     /// <c>object.GetType</c> again (Copilot's third review of #964).
@@ -145,12 +145,12 @@ internal static class PlatformMemberRead
                 {
                     IsStatic: true, MethodKind: MethodKind.Ordinary, IsExtensionMethod: false, ContainingType: { } owner,
                 } method
-                || !owner.IsPackages())
+                || !owner.IsPackages() || UI.RuntimeUtilityStrategy.Writes(method))
                 return false;
             RecordRefused(call, context);
             context.Report(call, ConversionSeverity.Error, "EQ2004",
                 $"'{owner.ToDisplayString()}.{method.Name}' has no JavaScript translation: {owner.PackageReason()}. "
-                + TwinlessTypeExtensions.PackageRemedy);
+                + owner.PackageRemedy());
             return true;
         }
         if (node is not (MemberAccessExpressionSyntax or IdentifierNameSyntax)) return false;

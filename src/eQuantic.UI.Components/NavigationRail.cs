@@ -142,7 +142,7 @@ public sealed class NavigationRail : StatelessComponent
             // Selection is also a WEIGHT here (C16: label 700 when selected), not only a tint.
             TypeStyle? type = isActive
                 ? new TypeStyle(slot?.RailSelectedLabelSize ?? 12, slot?.RailSelectedLabelLineHeight ?? 16,
-                    slot?.RailSelectedLabelWeight ?? FontWeight.Bold, 0, 1.3f)
+                    slot?.RailSelectedLabelWeight ?? FontWeight.Bold, 0, TypeScaling.Linear(1, 1.3f))
                 : null;
             // The developer's content, when they drew it, in the colour and the type the label takes;
             // the item's text otherwise.

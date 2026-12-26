@@ -55,7 +55,9 @@ public class ConstructorInjectionTests
 
         var compiler = new ComponentCompiler();
         compiler.SetProjectCompilation(compilation);
-        return compiler.CompileSource(source, "DependentPage.cs").Single().TypeScript;
+        var page = compiler.CompileSource(source, "DependentPage.cs").Single();
+        page.Errors.Should().BeEmpty();
+        return page.TypeScript;
     }
 
     /// <summary>
@@ -79,8 +81,88 @@ public class ConstructorInjectionTests
 
         var compiler = new ComponentCompiler();
         compiler.SetProjectCompilation(compilation);
-        return string.Join("\n", compiler.CompileSource(source, "DependentPage.cs")
-            .Select(result => result.TypeScript));
+        var modules = compiler.CompileSource(source, "DependentPage.cs").ToList();
+        modules.SelectMany(module => module.Errors).Should().BeEmpty();
+        return string.Join("\n", modules.Select(result => result.TypeScript));
+    }
+
+    /// <summary>
+    /// A screen composes a component by the factory the SDK writes for it, and the factory hands the capability over by
+    /// <c>CapabilityScope.Require</c> or <c>Resolve</c>, which the twin's own constructor asks for itself. Nothing of the
+    /// call crosses, so nothing of it is asked for a translation: a screen that composed such a component was refused in a
+    /// file the app never wrote (the second review of #2890).
+    /// </summary>
+    [Theory]
+    [InlineData("IClock clock")]
+    [InlineData("IClock? clock")]
+    public void AComponentComposedByItsFactory_BuildsWithNoneOfTheScope(string capability)
+    {
+        var source = $$"""
+            using eQuantic.UI.Components;
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            public sealed class Ticker({{capability}}, string text) : StatelessComponent
+            {
+                public bool Has => clock is not null;
+                public override VisualNode Build(ComponentContext context) => new Text(text, TypeRole.BodyM);
+            }
+
+            public sealed class Screen : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => AppUI.Ticker("r");
+            }
+            """;
+        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator)
+            .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            .Select(path => (MetadataReference)TestReferences.Of(path));
+        var written = CSharpCompilation.Create("App", [CSharpSyntaxTree.ParseText(source, path: "Screen.cs"), SdkImplicitUsings.Tree()],
+            references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        CSharpGeneratorDriver.Create(new Generators.AppFactorySurfaceGenerator())
+            .RunGeneratorsAndUpdateCompilation(written, out var compilation, out _);
+        var factories = compilation.SyntaxTrees.Single(tree => tree.FilePath.EndsWith("AppUI.g.cs", StringComparison.Ordinal));
+
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(compilation);
+        var modules = compiler.CompileSource(source, "Screen.cs")
+            .Concat(compiler.CompileSource(factories.ToString(), factories.FilePath)).ToList();
+
+        factories.ToString().Should().Contain("CapabilityScope.", "the factory asks the scope, on the server");
+        modules.SelectMany(module => module.Errors).Select(error => error.Message).Should().BeEmpty();
+        string.Join("\n", modules.Select(module => module.TypeScript)).Should().NotContain("CapabilityScope")
+            .And.Contain("$eq.services.resolve('IClock')").And.MatchRegex(@"new Ticker\(text\b");
+    }
+
+    /// <summary>What arms the scope is the host's, and a page that names it is told so.</summary>
+    [Theory]
+    [InlineData("CapabilityScope.Require<IClock>(\"Page\").ToString()", "Require")]
+    [InlineData("CapabilityScope.With<IClock>(null!).ToString()", "With")]
+    [InlineData("CapabilityScope.Current?.ToString()", "Current")]
+    public void WhatArmsTheScope_IsRefusedInAPage(string expression, string member)
+    {
+        var tree = CSharpSyntaxTree.ParseText($$"""
+            using eQuantic.UI.Components;
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            public sealed class Page : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text({{expression}} ?? "", TypeRole.BodyM);
+            }
+            """, path: "Page.cs");
+        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator)
+            .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            .Select(path => (MetadataReference)TestReferences.Of(path));
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(CSharpCompilation.Create("App", [tree, SdkImplicitUsings.Tree()], references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)));
+
+        compiler.CompileSource(tree.ToString(), "Page.cs").SelectMany(module => module.Errors).Should().ContainSingle()
+            .Which.Should().Match<CompilationError>(error => error.Code == "EQ2010" && error.Message.Contains($"CapabilityScope.{member}'"));
     }
 
     /// <summary>
