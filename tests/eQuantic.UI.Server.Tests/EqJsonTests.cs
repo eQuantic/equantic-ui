@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Server.Json;
 using eQuantic.UI.Tests;
@@ -24,6 +26,13 @@ public class EqJsonTests
         public decimal Price { get; set; }
     }
 
+    private sealed class ConditionalPayload
+    {
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Text { get; set; } = "none";
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Count { get; set; } = 1;
+        [JsonIgnore] public string Hidden { get; set; } = "a";
+    }
+
     private sealed class TemporalPayload
     {
         public DateTime When { get; set; }
@@ -39,6 +48,17 @@ public class EqJsonTests
         json.Should().Contain("\"uBig\":\"18446744073709551615\"");
         // 32-bit stays a bare number — only 64-bit needs the string protocol.
         json.Should().Contain("\"small\":42");
+    }
+
+    /// <summary>
+    /// A member an attribute leaves out by its value is written: the browser gives what arrived to an object its own
+    /// constructor made, which kept the text the constructor gave where the server's held a null (#2922).
+    /// </summary>
+    [Fact]
+    public void AMemberLeftOutByItsValue_IsWritten()
+    {
+        JsonSerializer.Serialize(new ConditionalPayload { Text = null, Count = 0 }, EqJson.Options).Should().Be("""{"text":null,"count":0}""");
+        JsonSerializer.Serialize(new ConditionalPayload(), EqJson.Options).Should().Be("""{"text":"none","count":1}""");
     }
 
     [Fact]
@@ -245,5 +265,37 @@ public class EqJsonTests
         token.MediumDark.Should().Be(c);
         token.MoreLight.Should().Be(a, "More answers the Medium pair, whose light leg is the Standard one");
         token.MoreDark.Should().Be(c);
+    }
+
+    /// <summary>
+    /// What a value of the SDK's works out from its own members is not on the wire: its twin works it out (#2891). A
+    /// member it was built with stays, and so does the one that says which of a closed hierarchy's kinds it is.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(ValuesThatWorkSomethingOut))]
+    public void WhatAValueOfTheVocabularyWorksOut_IsNotWritten(object value, string[] written)
+    {
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(value, value.GetType(), EqJson.Options));
+
+        json.RootElement.EnumerateObject().Select(member => member.Name).Should().BeEquivalentTo(written);
+    }
+
+    public static TheoryData<object, string[]> ValuesThatWorkSomethingOut => new()
+    {
+        { VectorPaint.Solid(Color.Black), ["kind", "color", "gradient"] },
+        { new VectorDrawing(0, 0, 8, 4, []), ["minX", "minY", "width", "height", "shapes"] },
+        { new EdgeInsets(1, 2, 3, 4), ["start", "top", "end", "bottom"] },
+        { new Rect(1, 2, 3, 4), ["x", "y", "width", "height"] },
+        { new CornerRadii(1, 2, 3, 4), ["topLeft", "topRight", "bottomRight", "bottomLeft"] },
+    };
+
+    /// <summary>A type of the app's writes what System.Text.Json writes: a page may read a member eqc wrote as data.</summary>
+    [Fact]
+    public void WhatATypeOfTheAppsWorksOut_IsWritten() =>
+        JsonSerializer.Serialize(new Line(2, 3), EqJson.Options).Should().Contain("\"total\":6");
+
+    private sealed record Line(int Count, int Price)
+    {
+        public int Total => Count * Price;
     }
 }
