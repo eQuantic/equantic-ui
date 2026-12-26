@@ -301,7 +301,11 @@ public class InvocationStrategy : IExpressionIrStrategy
             var delegateTarget = context.SemanticHelper.GetSymbol(delegateIdentifier);
             // …but a PRIMARY-CONSTRUCTOR parameter is neither: Roslyn models it as a parameter and
             // it behaves like an instance field, so emitting it bare compiles and then throws a
-            // ReferenceError the moment the callback runs — long after the page looked fine.
+            // ReferenceError the moment the callback runs — long after the page looked fine. Where the
+            // constructor runs, it may be the parameter itself, as any read of it is (IdentifierStrategy):
+            // `_commit = () => onSave("saved")` called a `this.onSave` nothing held (#2772).
+            if (delegateTarget.IsPrimaryConstructorParameter())
+                return JsExpr.Call(context.Converter.ConvertIr(delegateIdentifier), argIrs);
             // The binding's name is the one its declaration took, the JS-identifier rename
             // included: the source text called `Func<int> package` as `package()`, which a module
             // refuses as a reserved word, beside the `package$` it had declared.
