@@ -394,13 +394,20 @@ with a record writer that writes `{}` for each of Material's records.
 | its `controls` member | 567 bytes | none |
 | its `button` member | 9 bytes (`null`, the SDK's default) | 5,324 bytes |
 
-After groups 2 to 7, `theme-bridge.photon.json` is 12,222 bytes, 506 more: the size looks of `controls` (their types
-per size and density, icons and shape steps), the extra small's rungs, and the extra small on `IconButton`'s and
-`Badge`'s ladders. `MaterialTheme`'s was not measured again.
+Measured again the same way after groups 2 to 7, on the same Mac:
 
-Not measured: the frame after a press and Material's JSON after; the served runtime's delta. Not
-compared: a Compose screenshot of the five sizes, which this repository's CI cannot take; the goldens assert the
-tokens' values.
+| | `PhotonTheme` | `MaterialTheme` |
+|---|---|---|
+| the frame after a press | 30,952 bytes | 33,280 bytes |
+| the theme's JSON | 12,234 bytes | 14,942 bytes |
+| its `controls` member | 1,038 bytes | none |
+| its `button` member | 9 bytes | 5,977 bytes |
+
+The frame is within the ceiling; a first build of the button allocated 31,752, eight bytes over, by starting each look
+from an empty `PartStyle`. The JSON's growth is the size looks of `controls` (their types per size and density, icons
+and shape steps), the extra small's rungs, and the extra small on `IconButton`'s and `Badge`'s ladders; Material's is
+its per-size button table. Not compared: a Compose screenshot of the five sizes, which this repository's CI cannot
+take; the goldens assert the tokens' values.
 
 ## Open
 
