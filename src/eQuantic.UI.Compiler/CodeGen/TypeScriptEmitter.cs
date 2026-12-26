@@ -201,7 +201,8 @@ public class TypeScriptEmitter
     /// Which members the parent hands a component the server carries values to:
     /// <c>static get $handed() { return ['symbol']; }</c>. The runtime knows the component by them once
     /// its tree changes, and a member it does not name is always the server's (<see cref="HandedMembers"/>).
-    /// <c>$loads</c> names the ones among them the server's own code writes, or may.
+    /// <c>$loads</c> names the ones among them the server's own code writes, or may. Each is named by the slot
+    /// the twin keeps it in, and a slot a type and its base each keep a member in is named once.
     /// </summary>
     private static void EmitHandedMembers(TypeScriptCodeBuilder.ClassBuilder c, IReadOnlyList<HandedMember> handed)
     {
@@ -210,10 +211,17 @@ public class TypeScriptEmitter
 
         void Names(string getter, IEnumerable<HandedMember> members)
         {
-            var names = string.Join(", ", members.Select(member => $"'{member.Name}'"));
+            var names = string.Join(", ", members.Select(member => $"'{SlotOf(member.Member)}'").Distinct());
             if (names.Length > 0)
                 c.Member(JsClassMember.Getter("static ", getter, "", JsStatement.Raw($"return [{names}];")));
         }
+
+        static string SlotOf(ISymbol member) => member switch
+        {
+            IParameterSymbol parameter => parameter.HeldSlot(),
+            IPropertySymbol property => PropertyStore.SlotOf(property) ?? TwinName.Of(property.Name),
+            _ => TwinName.Of(member.Name),
+        };
     }
 
     /// <summary>
@@ -769,8 +777,12 @@ public class TypeScriptEmitter
                     held.RefuseWhatIsLeftOut();
                     EmitHydrationMap(c, component, carried, held);
                     if (carried.Count > 0)
-                        EmitHandedMembers(c, HandedMembers.Of(componentSymbol,
-                            carried.Select(value => value.Key).ToHashSet(StringComparer.Ordinal), classModel.Compilation));
+                    {
+                        var heldIn = carried.Select(value => value.Key).Concat(HydrationManifest.HandedTo(componentSymbol, classModel.Compilation))
+                            .ToHashSet(StringComparer.Ordinal);
+                        EmitHandedMembers(c, HandedMembers.Of(componentSymbol, parameter => heldIn.Contains(parameter.HeldSlot()),
+                            classModel.Compilation, static symbol => symbol.ReadDeclarations().AsEnumerable()));
+                    }
                 }
 
                 // Computed/get-set/static properties, the statics that initialize in order, the operators and

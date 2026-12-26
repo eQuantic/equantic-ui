@@ -2,9 +2,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
-using eQuantic.UI.Compiler.Services;
 
-namespace eQuantic.UI.Compiler.CodeGen;
+namespace eQuantic.UI;
 
 /// <summary>
 /// What the construction of a component puts in its members: which ones hold a value made from what its
@@ -84,7 +83,7 @@ internal sealed class ConstructionReads
     private bool Read(INamedTypeSymbol type)
     {
         var isFollowed = true;
-        foreach (var reference in type.ReadDeclarations())
+        foreach (var reference in _chain.DeclarationsOf(type))
         {
             if (reference.GetSyntax() is not TypeDeclarationSyntax declaration) continue;
             if (!_compilation.ContainsSyntaxTree(declaration.SyntaxTree)) return false;
@@ -207,5 +206,5 @@ internal sealed class ConstructionReads
         && (value.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
             .Any(name => model.GetSymbolInfo(name).Symbol is ILocalSymbol
                 or IParameterSymbol { ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.PropertySet } })
-        || _chain.MembersIn(value, model).Any(member => IsFed(member) || member is IPropertySymbol property && HandedMembers.StoreOf(property) is null));
+        || _chain.MembersIn(value, model).Any(member => IsFed(member) || member is IPropertySymbol property && !ComponentChain.KeepsAStore(property)));
 }
