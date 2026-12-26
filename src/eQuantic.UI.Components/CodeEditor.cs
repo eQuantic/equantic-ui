@@ -895,7 +895,9 @@ public sealed class CodeEditor : StatefulComponent
         // the viewport, and a file longer than its pane was cut at its bottom with nothing to scroll.
         var row = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
         if (ShowLineNumbers) row.Add(block.Gutter(context));
-        row.Add(new Flexible(viewport));
+        // The editor's autofocus is the Focus around the code alone: the gutter before it holds stops of its own, the line
+        // numbers an app gives a press. There whether it asks or not, so the code keeps its place in the tree.
+        row.Add(new Flexible(new Focus(viewport, autofocus: Autofocus)));
         viewport = row;
 
         if (windowed)
@@ -1027,15 +1029,12 @@ public sealed class CodeEditor : StatefulComponent
             () => SetState(OpenFind), focusScoped: true);
         // Code reads left to right in every language, and the notes, the caret's door and the go-to
         // field stand where the engine measured them, from the left (#1568).
-        var directed = new Directionality(TextDirection.LeftToRight, new Box(new BoxStyle
+        return new Directionality(TextDirection.LeftToRight, new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
             Height = Height,
             MaxHeight = capped ? SizeValue.Fixed(MaxHeight) : SizeValue.Hug,
         }, findable));
-        // The editor's autofocus is the Focus around it, whose first stop is the code: nothing before it in the tree is
-        // one. Around it whether it asks or not, so nothing under it moves in the tree.
-        return new Focus(directed, autofocus: Autofocus);
     }
 
     /// <summary>One key of the go-to field, answered while the keyboard is in this editor and only while the

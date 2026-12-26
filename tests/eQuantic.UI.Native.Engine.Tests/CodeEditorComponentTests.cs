@@ -249,6 +249,16 @@ public class CodeEditorComponentTests
         host.CodeTarget.Should().NotBeNull("the web focuses it on mount, and so does a window");
     }
 
+    [Fact]
+    public void AnEditorWhoseLineNumbersTakeAPress_GetsTheKeyboardInItsCode()
+    {
+        var host = Host(new CodeEditor("x", "csharp") { Autofocus = true, OnGutterPressed = _ => { } });
+
+        Frame(host);
+
+        host.CodeTarget.Should().NotBeNull("a line number is a stop before the code, and a breakpoint is not where one types");
+    }
+
     /// <summary>
     /// An IDE puts the keyboard back in the code after a panel over it closes, or when a file opens.
     /// The request is the model's, so it is honoured by whichever host draws the surface, even when

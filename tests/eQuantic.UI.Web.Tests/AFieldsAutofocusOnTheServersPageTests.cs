@@ -1,4 +1,5 @@
 using eQuantic.UI.Code;
+using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Sheet;
 using FluentAssertions;
@@ -27,10 +28,14 @@ public class AFieldsAutofocusOnTheServersPageTests
     }
 
     /// <summary>The tags of what the page writes <c>autofocus</c> on, each with its type.</summary>
-    private static List<string> Asking(VisualNode child, FocusNode? node = null, bool? canRequestFocus = null)
+    private static List<string> Asking(VisualNode child, FocusNode? node = null, bool? canRequestFocus = null) =>
+        Asked(new Focus(child, node, autofocus: true, canRequestFocus: canRequestFocus));
+
+    /// <summary>As <see cref="Asking"/>, of a tree that asks by itself.</summary>
+    private static List<string> Asked(VisualNode tree)
     {
         var found = new List<string>();
-        Walk(WebRealizer.Lower(new Focus(child, node, autofocus: true, canRequestFocus: canRequestFocus), PhotonTheme.Instance).Render());
+        Walk(WebRealizer.Lower(tree, PhotonTheme.Instance).Render());
         return found;
 
         void Walk(HtmlNode at)
@@ -54,6 +59,15 @@ public class AFieldsAutofocusOnTheServersPageTests
     {
         Asking(new CodeSurface(Marker(), new CodeEditorController("one"))).Should().Equal("textarea");
         Asking(new SheetSurface(Marker(), new SheetController(rows: 2, cols: 2))).Should().Equal("textarea");
+    }
+
+    [Fact]
+    public void AnEditor_AsksForItsCode_WhateverItsLineNumbersDo()
+    {
+        Asked(new CodeEditor("x", "csharp") { Autofocus = true }).Should().Equal("textarea");
+        Asked(new CodeEditor("x", "csharp") { Autofocus = true, OnGutterPressed = _ => { } }).Should().Equal(
+            ["textarea"], "a line number that takes a press is a stop before the code");
+        Asked(new CodeEditor("x", "csharp")).Should().BeEmpty();
     }
 
     [Fact]

@@ -172,7 +172,7 @@ export class CodeEditor extends StatefulComponent {
         }, request: editor.horizontalScroll });
         let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'stretch' });
         if (this.showLineNumbers) row.add(block.gutter(context));
-        row.add(new Flexible(viewport));
+        row.add(new Flexible(new Focus(viewport, null, this.autofocus)));
         viewport = row;
         if (windowed) {
             viewport = new Box(new BoxStyle({ width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, maxHeight: !bounded && this.maxHeight > 0 ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), new ScrollView(viewport, 'vertical', { width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, fillViewport: true, onScrolled: (offset: number) => {
@@ -223,8 +223,7 @@ export class CodeEditor extends StatefulComponent {
         keyed = new Shortcut(keyed, new KeyChord('F4', 1), () => this.setState(() => goTo.previousPlace()), true, placesShown);
         let closable = new Shortcut(keyed, KeyChord.escape, () => this.closeFind(editor), true, this._findOpen);
         let findable = new Shortcut(closable, new KeyChord('f', 4), () => this.setState($eq.delegates.bound(this, this.openFind)), true);
-        let directed = new Directionality('leftToRight', new Box(new BoxStyle({ width: SizeValue.fill, height: this.height, maxHeight: capped ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), findable));
-        return new Focus(directed, null, this.autofocus);
+        return new Directionality('leftToRight', new Box(new BoxStyle({ width: SizeValue.fill, height: this.height, maxHeight: capped ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), findable));
     }
 
     create() {
