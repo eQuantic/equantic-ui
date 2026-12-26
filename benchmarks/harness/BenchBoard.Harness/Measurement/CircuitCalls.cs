@@ -8,17 +8,27 @@ namespace BenchBoard.Harness.Measurement;
 /// with everything it awaits. A change of route carries no id, and what answers it is the next render.
 /// </summary>
 /// <param name="address">The address of the WebSocket.</param>
-internal sealed class CircuitCalls(string address)
+/// <param name="since">When the page asked for it.</param>
+internal sealed class CircuitCalls(string address, DateTimeOffset since)
 {
     private readonly Dictionary<string, DateTimeOffset> _invocations = [];
     private DateTimeOffset? _route;
 
     public string Address { get; } = address;
 
+    /// <summary>When the page asked for the WebSocket.</summary>
+    public DateTimeOffset Since { get; } = since;
+
+    /// <summary>Whether the server has taken the handshake. Until then the page waits for the WebSocket itself.</summary>
+    public bool IsOpen { get; private set; }
+
     /// <summary>Whether any message was one this reads. A circuit that carries none speaks another protocol.</summary>
     public bool IsRead { get; private set; }
 
     public IEnumerable<DateTimeOffset> Waiting => _route is { } route ? _invocations.Values.Append(route) : _invocations.Values;
+
+    /// <summary>Takes the server's answer to the handshake.</summary>
+    public void Opened() => IsOpen = true;
 
     /// <summary>Takes a message the page sent.</summary>
     public void Sent(ReadOnlySpan<byte> message, DateTimeOffset now)
