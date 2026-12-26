@@ -73,9 +73,10 @@ internal sealed class ComponentFields
         var undescribed = fields.Where(field => !isDescribed || field.DeclaringType!.Assembly != component.Assembly).ToHashSet();
         var taken = ConstructorsOf(component).SelectMany(constructor => constructor.GetParameters())
             .Select(parameter => parameter.ParameterType).Distinct().ToList();
+        // A library's property a page keeps a server value in is named by the page's own manifest too, with what the page reads.
         return new(
-            [.. manifest.Crossing.Among(fields, component), .. undescribed.Where(field => !IsCapability(field.FieldType))],
-            [.. manifest.Handed.Among(fields, component), .. undescribed.Where(field => !IsCapability(field.FieldType) || IsSettable(field))],
+            [.. manifest.Crossing.Among(fields, component).Union(undescribed.Where(field => !IsCapability(field.FieldType)))],
+            [.. manifest.Handed.Among(fields, component).Union(undescribed.Where(field => !IsCapability(field.FieldType) || IsSettable(field)))],
             undescribed, taken);
     }
 

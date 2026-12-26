@@ -1047,4 +1047,8 @@ public class CompilationError
 
     /// <summary>Stable diagnostic id (e.g. <c>EQ2001</c>), or empty for legacy errors.</summary>
     public string Code { get; set; } = string.Empty;
+
+    /// <summary>What is wrong, where several components can meet it: one mistake in a base is each derived component's, and
+    /// the build says it once (#2958). Null for an error that is its own component's.</summary>
+    internal string? Mistake { get; init; }
 }

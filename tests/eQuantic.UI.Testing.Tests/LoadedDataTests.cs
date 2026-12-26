@@ -10,9 +10,10 @@ using HydrationSite.Sections;
 using Xunit;
 using static eQuantic.UI.Components.UI;
 
-// What the SDK's generator writes in an app for the two rows below, whose bases are of another project.
+// What the SDK's generator writes in an app for the three rows below, whose bases are of another project.
 [assembly: HydratedMember("eQuantic.UI.Testing.Tests.LoadedDataTests+Listing", "eQuantic.UI.Testing.Tests.LoadedDataTests+Listing", "_price", HydratedMemberKind.Field)]
 [assembly: HydratedMember("eQuantic.UI.Testing.Tests.LoadedDataTests+Shelf", "eQuantic.UI.Testing.Tests.LoadedDataTests+Shelf", "_shelf", HydratedMemberKind.Field)]
+[assembly: HydratedMember("eQuantic.UI.Testing.Tests.LoadedDataTests+Tagged", "HydrationSite.Sections.Listed", "Symbol", HydratedMemberKind.Property)]
 
 namespace eQuantic.UI.Testing.Tests;
 
@@ -788,6 +789,23 @@ public class LoadedDataTests
             : [new Shelf { Symbol = "bb" }, new Shelf { Symbol = "a" }]);
 
         shown.Should().Equal("a=10@3 bb=20@3", "bb=20@3 a=10@3");
+    }
+
+    /// <summary>A row the manifest names a property of its base for, which the base's project declares: what a page keeps a
+    /// server value in is named so, with what the page reads of it.</summary>
+    private sealed class Tagged : Weighed
+    {
+        public override VisualNode Build(ComponentContext context) => Text($"{Symbol}={Weight}");
+    }
+
+    [Fact]
+    public async Task AMemberOfAnotherProjectsBaseThatTheManifestNames_IsOneMemberOfTheRow()
+    {
+        var shown = await Shown(1, tap => tap == 0
+            ? [new Tagged { Symbol = "a" }, new Tagged { Symbol = "bb" }]
+            : [new Tagged { Symbol = "bb" }, new Tagged { Symbol = "a" }]);
+
+        shown.Should().Equal("a=10 bb=20", "bb=20 a=10");
     }
 
     /// <summary>A price in a format the server chose, an object with no text.</summary>

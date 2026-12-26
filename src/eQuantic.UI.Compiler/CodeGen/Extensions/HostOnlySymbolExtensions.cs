@@ -363,12 +363,17 @@ internal static class HostOnlySymbolExtensions
     /// parser writes a module for every one of those, as <c>[ServerOnly]</c>'s own doc says, so a
     /// page that places it names a twin that exists.
     /// </para>
+    /// <para>
+    /// A class over a package's is refused here too, with EQ2004: its module could not load
+    /// (<see cref="TwinBase.RefusalOf"/>, #2958).
+    /// </para>
     /// </summary>
     internal static bool ReportIfKeptOut(this INamedTypeSymbol type, SyntaxNode node, ConversionContext context)
     {
         if (!type.Locations.Any(location => location.IsInSource)) return false;
-        if (!type.IsKeptOut()) return false;
-        Refuse(WhereWritten(node, context), "EQ2010", KeptOutMessage(type.ToDisplayString()), context);
+        if (type.IsKeptOut()) Refuse(WhereWritten(node, context), "EQ2010", KeptOutMessage(type.ToDisplayString()), context);
+        else if (TwinBase.RefusalOf(type) is { } standsOnAPackages) Refuse(WhereWritten(node, context), "EQ2004", standsOnAPackages, context);
+        else return false;
         context.RefusedTwins.Add(type.TwinReference());
         return true;
     }

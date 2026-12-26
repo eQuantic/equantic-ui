@@ -2,9 +2,12 @@
 
 ### Requirement: A base with no source fails the build
 
-A class, a record or a component the browser's code reaches, whose base is a type of an assembly that ships no source and
-that the runtime does not provide, SHALL fail the build with EQ2004 at the class, naming the base and its assembly. Nothing
-writes that base, so its members and its methods are in no module. A base of .NET's own SHALL be read as it was.
+A component or a record whose base is a type of an assembly that ships no source and that the runtime does not provide SHALL
+fail the build with EQ2004 where it is declared, naming the base and its assembly. Any other class that derives from such a
+type, itself or through a base of its own, SHALL fail the build with EQ2004 where code that crosses names it or where the
+browser would build it for a page, and one that only the server's code uses SHALL build. Nothing writes that base, so its
+members and its methods are in no module. An exception's base SHALL be the runtime's own, and a base of .NET's own SHALL be
+read as it was.
 
 #### Scenario: A row over a package's component
 
@@ -15,3 +18,13 @@ writes that base, so its members and its methods are in no module. A base of .NE
 
 - **WHEN** a page reads a record of the app's that derives from a record of such a package
 - **THEN** the build fails with EQ2004 at the app's record
+
+#### Scenario: A class only the server uses
+
+- **WHEN** a service of the app's derives from a class of such a package and is read in a Server Action alone
+- **THEN** the build says nothing of it
+
+#### Scenario: A class the browser's code constructs
+
+- **WHEN** a component's `Build` constructs a class of the app's that derives from a class of such a package
+- **THEN** the build fails with EQ2004 at that construction, naming the class, the base and the package's assembly

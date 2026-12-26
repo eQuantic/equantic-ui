@@ -61,6 +61,8 @@ public class APackagesTypeTests
         public enum Level { Low, High }
 
         public class Box<T> { public static string Empty => "empty"; }
+
+        public class Refused(string message) : System.Exception(message);
         """;
 
     private static string Home(string expression, string usings = "using Vendor;", string members = "") =>
@@ -185,6 +187,119 @@ public class APackagesTypeTests
         built.Failed.Should().BeTrue();
         built.ErrorsIn("App").Should().ContainSingle()
             .Which.Should().Contain($"error EQ2004: '{name}' derives from {named}").And.Contain("'Vendor'");
+    }
+
+    /// <summary>Each way the code that crosses reaches the class: its construction, one of a class over it, its static, and a
+    /// type test, which names the class it asks for.</summary>
+    [Theory]
+    [InlineData("new Knob().ToString()")]
+    [InlineData("Dial.Made().ToString()")]
+    [InlineData("(Value is Dial).ToString()")]
+    public void AClassOverAPackages_IsRefusedWhereTheBrowsersCodeNamesIt(string expression)
+    {
+        const string classes = "\npublic class Dial : Gauge { public static int Made() => 1; }\n\npublic class Knob : Dial;\n";
+        using var solution = With(Home(expression, members: "    private static object Value => \"x\";") + classes);
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("App").Should().ContainSingle()
+            .Which.Should().Contain("Home.cs(8,").And.Contain("error EQ2004: 'Dial' derives from 'Vendor.Gauge'");
+    }
+
+    /// <summary>A record is refused where it is declared, since its class rebuilds every value of it that crosses, and so is a
+    /// component, which is there to be drawn: the code that makes one is not refused beside it.</summary>
+    [Theory]
+    [InlineData("private Price _price = new(\"x\");", "_price.Shown", "public record Price(string Shown) : Money(1m, \"EUR\");", "'Price' derives from 'Vendor.Money'")]
+    [InlineData("private readonly Lamp _lamp = new();", "_lamp.Key ?? \"\"", "public class Lamp : Lit;", "'Lamp' derives from 'Vendor.Lit'")]
+    public void ARecordOrAComponentOverAPackages_IsRefusedOnce_WhereItIsDeclared(string field, string shown, string declaration, string refused)
+    {
+        using var solution = new Solution()
+            .Package("Vendor", ("Vendor.cs", Vendor + "\n\npublic class Lit : eQuantic.UI.Primitives.StatelessComponent\n{\n"
+                + "    public override eQuantic.UI.Primitives.VisualNode Build(eQuantic.UI.Primitives.ComponentContext context) => null!;\n}\n"))
+            .App("App", references: ["Vendor"], globalUsings: SharedLibrary.Factories, files:
+                [("Screens/Home.cs", Home(shown, members: "    " + field)), ("Screens/Declared.cs", $"using Vendor;\n\nnamespace App.Screens;\n\n{declaration}\n")]);
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("App").Should().ContainSingle().Which.Should().Contain("Declared.cs(5,").And.Contain($"error EQ2004: {refused}");
+    }
+
+    /// <summary>A service the browser builds for a page is a construction of its class too, though no code of the page's
+    /// names it.</summary>
+    [Fact]
+    public void AServiceOverAPackages_IsRefusedWhereTheBrowserWouldBuildIt()
+    {
+        const string page =
+            """
+            using eQuantic.UI.Primitives;
+
+            namespace App.Screens;
+
+            public interface IDial { string Read(); }
+
+            public sealed class Dial : Vendor.Gauge, IDial { public string Read() => Name; }
+
+            [Page("/dial")]
+            public sealed class DialPage(IDial dial) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(dial.Read(), TypeRole.BodyM);
+            }
+            """;
+        const string program =
+            """
+            using Microsoft.Extensions.DependencyInjection;
+
+            new ServiceCollection().AddSingleton<App.Screens.IDial, App.Screens.Dial>();
+            """;
+        using var solution = new Solution().Package("Vendor", ("Vendor.cs", Vendor))
+            .App("App", references: ["Vendor"], globalUsings: SharedLibrary.Factories, files: [("Program.cs", program), ("Screens/DialPage.cs", page)]);
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("App").Should().ContainSingle()
+            .Which.Should().Contain("DialPage.cs(").And.Contain("error EQ2004: 'Dial' derives from 'Vendor.Gauge'");
+    }
+
+    /// <summary>A class of the server's over a package's, as a database context is, which the page keeps for its server
+    /// action, and one a server action answers: the browser's code annotates with them and loads neither, so the build has
+    /// nothing to refuse.</summary>
+    [Fact]
+    public void AClassOverAPackagesThatOnlyTheServerUses_Builds()
+    {
+        const string members =
+            """
+                private readonly Store _store;
+                public Home(Store store) { _store = store; }
+
+                [eQuantic.UI.Primitives.ServerAction]
+                public System.Threading.Tasks.Task<System.Collections.Generic.List<Row>> Load() => System.Threading.Tasks.Task.FromResult(_store.Rows());
+            """;
+        const string classes = "\npublic class Store : Gauge { public System.Collections.Generic.List<Row> Rows() => new(); }\n\npublic class Row : Gauge { public int Id { get; set; } }\n";
+        using var solution = With(Home("\"x\"", members: members) + classes);
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("Home").Should().NotContain("new Store").And.NotContain("new Row");
+    }
+
+    /// <summary>An exception of the app's over a package's stands on the runtime's own exception, which carries the .NET types
+    /// it is, the package's among them, so a typed <c>catch</c> asks for either.</summary>
+    [Fact]
+    public void AnExceptionOverAPackages_Builds()
+    {
+        const string members =
+            """
+                private static string Tried()
+                {
+                    try { throw new QuotaExceeded("over"); }
+                    catch (QuotaExceeded e) { return e.Message; }
+                }
+            """;
+        using var solution = With(Home("Tried()", members: members) + "\npublic sealed class QuotaExceeded(string message) : Refused(message);\n");
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("QuotaExceeded").Should().Contain("extends $eq.exceptions.Exception").And.Contain("'Vendor.Refused'");
     }
 
     /// <summary>A target-typed construction names the class as surely as one that spells it.</summary>

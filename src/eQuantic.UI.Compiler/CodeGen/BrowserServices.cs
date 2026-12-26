@@ -92,6 +92,7 @@ internal static class BrowserServices
                 + "the most parameters, and the container cannot choose between them. Keep one.");
             return null;
         }
+        if (implementation.ReportIfKeptOut(at, context)) return null;
         var constructor = ServiceRegistrations.ConstructorOf(implementation);
         if (constructor is null)
         {

@@ -115,10 +115,11 @@ internal sealed class ComponentDescription
     /// server values the browser never reads.</summary>
     private static List<ISymbol> Handed(INamedTypeSymbol component, IReadOnlyCollection<ISymbol> unread, ComponentSource source, CancellationToken token)
     {
+        var kept = new HashSet<ISymbol>(unread.Select(member => member.OriginalDefinition), SymbolEqualityComparer.Default);
         var captured = new HashSet<string>(StringComparer.Ordinal);
         for (var type = component; type is not null && source.Holds(type); type = type.BaseType)
             foreach (var parameter in CapturedParameters(type, source, token))
-                if (!StaysBehind(parameter.Type) && !unread.Contains(parameter, SymbolEqualityComparer.Default)) captured.Add(TwinName.Of(parameter.Name));
+                if (!StaysBehind(parameter.Type) && !kept.Contains(parameter.OriginalDefinition)) captured.Add(TwinName.Of(parameter.Name));
 
         return HandedMembers.Of(component, captured, source).SelectMany(handed => handed.Members).ToList();
     }

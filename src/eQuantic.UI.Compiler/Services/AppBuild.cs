@@ -691,9 +691,9 @@ public sealed class AppBuild
                 if (_referenced?.ProjectOf(declaration.File) is not null) reached.Enqueue(declaration);
             }
 
-            // Where a component's errors are in another file, a library's base: every component standing on that base meets
-            // them, and they are one thing to mend (#2958).
-            var saidElsewhere = new HashSet<(string Code, string File, int Line, int Column)>();
+            // The mistakes told already: every component that stands on a base meets the ones in it, and each is one thing to
+            // mend (#2958).
+            var toldMistakes = new HashSet<string>(StringComparer.Ordinal);
 
             // One module from one compiled type: its warnings, its name's claim, its file and map,
             // and whether the bundle starts from it. `claimedAs` is what makes two claims of a name
@@ -713,8 +713,7 @@ public sealed class AppBuild
                     hasErrors = true;
                     foreach (var error in result.Errors)
                     {
-                        if (error.SourcePath.Length > 0 && Path.GetFullPath(error.SourcePath) != Path.GetFullPath(file)
-                            && !saidElsewhere.Add((error.Code, error.SourcePath, error.Line, error.Column))) continue;
+                        if (error.Mistake is { } mistake && !toldMistakes.Add(mistake)) continue;
                         _errors.WriteLine(FormatDiagnostic(error, "error"));
                     }
                     return;

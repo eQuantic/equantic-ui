@@ -58,6 +58,7 @@ public class WhatALibrarysBaseCarriesTests
 
         [assembly: System.Reflection.AssemblyMetadata("eQuantic.HydrationManifest", "written")]
         [assembly: HydratedMember("App.RowPage", "App.RowPage", "_own", HydratedMemberKind.Field)]
+        [assembly: HydratedMember("App.SeenPage", "Common.Loading", "At", HydratedMemberKind.Property)]
 
         namespace App;
 
@@ -72,6 +73,12 @@ public class WhatALibrarysBaseCarriesTests
                 column.Add(new Common.Clock());
                 return column;
             }
+        }
+
+        [Page("/seen")]
+        public sealed class SeenPage : Common.Loading
+        {
+            public override VisualNode Build(ComponentContext context) => new Text("" + At, TypeRole.BodyM);
         }
         """;
 
@@ -149,6 +156,16 @@ public class WhatALibrarysBaseCarriesTests
         Members((await site.StateOf("/row")).GetProperty("App.RowPage#0")).Should().Equal("_data: LOADED", "_own: 7", "at: 9007199254740993");
 
         site.Warnings.Should().Contain(said => said.Contains("App.RowPage", StringComparison.Ordinal) && said.Contains("_gone", StringComparison.Ordinal));
+    }
+
+    /// <summary>A library's property that both the app's assembly and the file name, as one that holds a server value is: the file
+    /// says the whole of it, the store it crosses as included, so it crosses once, as the file says.</summary>
+    [Fact]
+    public async Task AMemberBothSay_CrossesOnce_AsTheFileSaysIt()
+    {
+        await using var site = await Site.Start("""{"components":{"App:App.SeenPage":{"Common.Loading":{"At":{"kind":"BackingField"}}}}}""");
+
+        Members((await site.StateOf("/seen")).GetProperty("App.SeenPage#0")).Should().Equal("$at: 9007199254740993");
     }
 
     /// <summary>What the bundle says of a type is read once for each reading of the file, and a type its own assembly says whole

@@ -382,8 +382,8 @@ internal sealed class Solution : IDisposable
     private void Compile(Project project)
     {
         var directory = DirectoryOf(project.Name);
-        // Where the C# compiler writes what a source generator adds, as a property of the SDK asks it to.
-        var generated = Path.Combine(directory, "obj", "Debug", "net10.0", "generated");
+        // Where the C# compiler writes what the SDK's source generator adds, in a folder named after its assembly.
+        var generated = Path.Combine(directory, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Generators");
         if (Directory.Exists(generated)) Directory.Delete(generated, recursive: true);
         var options = ParseDefaults.Options.WithPreprocessorSymbols(
             project.Symbols.Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));

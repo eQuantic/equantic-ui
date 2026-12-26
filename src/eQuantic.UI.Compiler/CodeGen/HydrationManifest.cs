@@ -49,7 +49,7 @@ internal sealed class HydrationManifest
     /// <param name="isPage">Whether the container builds it (<see cref="ServiceRegistrations.IsPage"/>).</param>
     public static HydrationManifest Of(INamedTypeSymbol component, Compilation compilation, bool isPage)
     {
-        var carried = Written(component, compilation).ToList();
+        var written = Written(component, compilation).ToList();
         var handed = Entries(HandedMember, component, compilation)
             .Select(attribute => attribute.ConstructorArguments is [_, _, { Value: string member }] ? member.ToCamelCase() : null)
             .OfType<string>().ToHashSet(StringComparer.Ordinal);
@@ -57,27 +57,39 @@ internal sealed class HydrationManifest
         var isMarked = ManifestMark.Marks(compilation.Assembly);
         if (isMarked && !StandsOnAnotherProject(component)
             || ComponentDescription.Of(component, isPage, new BuildSource(compilation), CancellationToken.None) is not { } description)
-            return new HydrationManifest { Carried = carried, Handed = handed };
+            return new HydrationManifest { Carried = [.. written.Select(member => member.Carried)], Handed = handed };
 
-        // What the generator said, it said of its own compilation, so each member is one side's to describe.
+        // The generator said what its own compilation declares, and the rest is said here. A server value kept in a
+        // library's property is both's: the generator saw the page read it, and the library's own code reads it too, so
+        // what is said here is the whole of it and stands in the other's place.
         bool IsOurs(ISymbol member) => !isMarked
             || !SymbolEqualityComparer.Default.Equals(member.ContainingAssembly, component.ContainingAssembly);
+        bool IsWrittenOurs(BoundaryStop stop) => !isMarked
+            || stop.Location.SourceTree is { } tree && !compilation.ContainsSyntaxTree(tree);
         var described = description.Carried(isPage).Where(member => IsOurs(member.Member))
             .OrderBy(member => member.DeclaringType, StringComparer.Ordinal).ThenBy(member => member.Name, StringComparer.Ordinal)
             .ToList();
-        handed.UnionWith(description.Handed(isPage).Where(IsOurs).Select(member => member.Name.ToCamelCase()));
+        // All of them: the generator names what a component is handed only beside something of it that crosses, which may be
+        // the library's alone.
+        handed.UnionWith(description.Handed(isPage).Select(member => member.Name.ToCamelCase()));
         return new HydrationManifest
         {
-            Carried = [.. carried, .. described.Select(member => (member.Key, member.Type, member.Projection))],
+            Carried =
+            [
+                .. written.Where(entry => !described.Any(member => member.DeclaringType == entry.Declaring && member.Name == entry.Member))
+                    .Select(entry => entry.Carried),
+                .. described.Select(member => (member.Key, member.Type, member.Projection)),
+            ],
             Handed = handed,
-            Described = new DescribedComponent(compilation.Assembly.Name, component.MetadataFullName(),
+            // One that stands on another project is listed with nothing too, so the server knows it was read.
+            Described = described.Count == 0 && !StandsOnAnotherProject(component) ? null : new DescribedComponent(
+                compilation.Assembly.Name, component.MetadataFullName(),
                 described.Select(member => new DescribedMember(member.DeclaringType, member.Name, member.Kind, member.Projection)).ToList()),
             Broken =
             [
-                .. description.Filled(isPage)
-                    .Where(filled => IsOurs(filled.Hand) || filled.Stop.Location.SourceTree is { } tree && !compilation.ContainsSyntaxTree(tree))
+                .. description.Filled(isPage).Where(filled => IsOurs(filled.Hand) || IsWrittenOurs(filled.Stop))
                     .Select(filled => ErrorOf(BoundaryRule.HostHandFilledIn, filled.Stop)),
-                .. isMarked ? [] : description.Escapes(isPage).Select(stop => ErrorOf(BoundaryRule.ServerValueEscapes, stop)),
+                .. description.Escapes(isPage).Where(IsWrittenOurs).Select(stop => ErrorOf(BoundaryRule.ServerValueEscapes, stop)),
             ],
         };
     }
@@ -103,11 +115,13 @@ internal sealed class HydrationManifest
             Column = at.StartLinePosition.Character + 1,
             Message = string.Format(System.Globalization.CultureInfo.InvariantCulture, rule.Message,
                 stop.Page, stop.Value, stop.Expression, stop.Reason),
+            Mistake = $"{rule.Code} {at.Path}:{stop.Location.SourceSpan}: {stop.Reason}",
         };
     }
 
     /// <summary>What the generator wrote of the component.</summary>
-    private static IEnumerable<(string Key, ITypeSymbol? Type, string? Projection)> Written(INamedTypeSymbol component, Compilation compilation)
+    private static IEnumerable<(string Declaring, string Member, (string Key, ITypeSymbol? Type, string? Projection) Carried)> Written(
+        INamedTypeSymbol component, Compilation compilation)
     {
         foreach (var attribute in Entries(Hydrated, component, compilation))
         {
@@ -121,7 +135,8 @@ internal sealed class HydrationManifest
                 .FirstOrDefault();
             // HydratedMemberKind.BackingField crosses into the slot the twin keeps the property's store in.
             var key = kind == 3 ? TwinName.BackingSlot(member) : member.ToCamelCase();
-            yield return (key, TypeOf(OnChain(component, compilation.GetTypeByMetadataName(declaringName)), member, kind), projection);
+            yield return (declaringName, member,
+                (key, TypeOf(OnChain(component, compilation.GetTypeByMetadataName(declaringName)), member, kind), projection));
         }
     }
 

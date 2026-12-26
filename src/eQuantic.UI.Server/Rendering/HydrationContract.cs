@@ -96,6 +96,10 @@ internal sealed class HydrationContract
         var manifest = Manifests.GetOrAdd(component.Assembly, assembly =>
             assembly.GetCustomAttributes<HydratedMemberAttribute>().ToLookup(entry => entry.Component, StringComparer.Ordinal));
         var described = bundle?.MembersOf(Definition(component));
+        // Both can name one member: a library's property that holds a server value, of which the assembly knows what the page
+        // reads and the bundle what the library's own code reads too. The bundle's is the whole of it.
+        var said = manifest[key ?? ""].Where(entry => described?.Any(member =>
+            member.DeclaringType == entry.DeclaringType && member.Member == entry.Member) != true);
         var undescribed = bundle is not null && described is null
             ? BasesElsewhere(component).FirstOrDefault(type => !Says(type.Assembly, SurfaceMark) && type.GetFields(Declared).Length > 0)
             : null;
@@ -103,7 +107,7 @@ internal sealed class HydrationContract
 
         var values = new List<HydratedValue>();
         var unresolved = new List<string>();
-        foreach (var entry in manifest[key].Concat(described ?? []))
+        foreach (var entry in said.Concat(described ?? []))
         {
             if (Reader(component, entry) is var (read, declared) && read is not null)
                 values.Add(new HydratedValue(NameOf(entry), read, entry.Projection, declared!));

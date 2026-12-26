@@ -99,6 +99,29 @@ public class WhatALibrarysBaseLoadsTests
         Said(built, "App:App.Row").Should().Equal(OfLoading, "the app's own assembly says what the app's own type holds, and this the rest");
     }
 
+    /// <summary>A component whose library's base holds nothing that crosses is in the file with nothing, which is how the server
+    /// knows the base was read: one in neither is one it cannot answer for.</summary>
+    [Fact]
+    public void ABaseThatHoldsNothing_IsListedWithNothing()
+    {
+        var idle = Loading.Replace("private string _private = \"default\";", "", StringComparison.Ordinal)
+            .Replace("protected decimal Kept;", "", StringComparison.Ordinal)
+            .Replace("public DateTimeOffset At { get; private set; }", "", StringComparison.Ordinal)
+            .Replace("(_private, Kept, At) = (\"LOADED\", 1.5m, DateTimeOffset.UtcNow);", "", StringComparison.Ordinal)
+            .Replace("protected string Loaded => _private;", "", StringComparison.Ordinal)
+            .Replace("() => Kept = 0", "() => { }", StringComparison.Ordinal);
+        using var solution = new Solution().Library("Common", files: ("Loading.cs", idle))
+            .App("App", ["Common"], files: ("Screens/Row.cs", Row.Replace("Loaded + Kept + At + _own", "\"\" + _own", StringComparison.Ordinal)))
+            .WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        Adopted(built, "Row").Should().Equal("_own: 'declared'");
+        Hydration(built).Should().Contain("\"App:App.Row\"");
+        Said(built, "App:App.Row").Should().BeEmpty();
+    }
+
     /// <summary>What a base of the app's own project loads, its assembly says, so the file says nothing and is not written.</summary>
     [Fact]
     public void TheAppsOwnBase_IsSaidByItsAssemblyAlone()
@@ -377,6 +400,170 @@ public class WhatALibrarysBaseLoadsTests
 
         built.Failed.Should().BeTrue();
         built.ErrorsIn("App").Should().ContainSingle().Which.Should().Contain("Row.cs(11,").And.Contain("error EQ2117");
+    }
+
+    /// <summary>A page of the app over a library's base that keeps the server value the container hands the page, and what the
+    /// library's own code reads of it (<paramref name="read"/>).</summary>
+    private static Solution Holding(string read, string session = "{ get; set; } = null!;") =>
+        new Solution().Library("Common", files: ("SessionPage.cs",
+            $$"""
+            using eQuantic.UI.Primitives;
+
+            namespace Common;
+
+            public sealed class Session
+            {
+                public string Name { get; set; } = "";
+                public string Mail { get; set; } = "";
+                public string Describe() => Name + "!";
+            }
+
+            public abstract class SessionPage : StatelessComponent
+            {
+                protected Session Session {{session}}
+                protected string Held() => {{read}};
+            }
+            """)).App("App", ["Common"], files: ("Screens/Shop.cs",
+            """
+            using Common;
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            [Page("/shop")]
+            public sealed class Shop : SessionPage
+            {
+                public Shop(Session session) { Session = session; }
+
+                public override VisualNode Build(ComponentContext context) => new Text(Session.Name + Held(), TypeRole.BodyM);
+            }
+            """)).WithTheSdk("App");
+
+    /// <summary>The library's own code uses the server value in a way the browser cannot follow. The app's generator reads what
+    /// the page does with it and marks the assembly as said, and what the library does is still eqc's to refuse.</summary>
+    [Fact]
+    public void AServerValueTheLibrarysBaseLosesHoldOf_IsRefusedInTheLibrarysFile()
+    {
+        using var solution = Holding("Session.Describe()");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("Common").Should().ContainSingle().Which.Should().Contain("SessionPage.cs(15,").And.Contain("error EQ2114");
+    }
+
+    /// <summary>The page reads one member of the server value and the library's base another: the generator names the property
+    /// with the first, eqc with both, and it crosses once, with both. One that keeps its store through <c>field</c> crosses as
+    /// that store alone, though the generator, which sees no body of the library's, takes it for a property.</summary>
+    [Theory]
+    [InlineData("{ get; set; } = null!;", "session", "Property")]
+    [InlineData("{ get => field; set => field = value; } = null!;", "$session", "BackingField")]
+    public void AServerValueInALibrarysProperty_CrossesOnce_WithWhatBothRead(string session, string name, string kind)
+    {
+        using var solution = Holding("Session.Mail", session);
+
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        Adopted(built, "Shop").Should().ContainSingle().Which.Should().StartWith($"{name}: ");
+        Said(built, "App:App.Shop").Should().ContainSingle().Which.Should().StartWith($"Common.SessionPage.Session {kind} of ")
+            .And.Contain("Name").And.Contain("Mail");
+    }
+
+    /// <summary>A row whose own members never cross, over a base that loads: what its parent hands it still says which row it
+    /// is, so what was loaded follows it as the rows are drawn in another order.</summary>
+    [Fact]
+    public void AMemberThatNeverCrosses_IsNamedAsHanded_WhereTheLibrarysBaseAloneLoads()
+    {
+        const string row =
+            """
+            using Common;
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            public sealed class Row(FocusNode focus) : Loading
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(Loaded + focus.HasFocus, TypeRole.BodyM);
+            }
+            """;
+        using var solution = new Solution().Library("Common", files: ("Loading.cs", Loading))
+            .App("App", ["Common"], files: ("Screens/Row.cs", row)).WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        Said(built, "App:App.Row").Should().Equal(OfLoading);
+        built.Module("Row").Should().MatchRegex(@"static get \$handed\(\) \{\s*return \[[^\]]*'focus'");
+    }
+
+    /// <summary>One mistake in a base, met by the two components that stand on it in its own file.</summary>
+    [Fact]
+    public void AMistakeInABase_IsSaidOnce_WhereItsComponentsShareItsFile()
+    {
+        const string filling =
+            """
+            using System.Threading;
+            using eQuantic.UI.Primitives;
+
+            namespace Common;
+
+            public abstract class Filling : StatelessComponent, IServerPrefetch
+            {
+                protected FormController Form { get; } = new();
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    Form.Validate();
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text(Form.GetHashCode() > 0 ? "a" : "b", TypeRole.BodyM);
+            }
+
+            public sealed class One : Filling;
+
+            public sealed class Two : Filling;
+            """;
+        using var solution = new Solution().Library("Common", files: ("Filling.cs", filling))
+            .App("App", ["Common"], files: [("Screens/Home.cs", Placing("Common.One")), ("Screens/Other.cs", Placing("Common.Two").Replace("Home", "Other"))])
+            .WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("Common").Should().ContainSingle().Which.Should().Contain("Filling.cs(13,").And.Contain("error EQ2117");
+    }
+
+    /// <summary>An app with no library, whose page takes a service only its server action uses: nothing of it crosses and no
+    /// base is another project's, so the build has nothing to say to the server.</summary>
+    [Fact]
+    public void AnAppWhosePagesCarryNothing_WritesNoFile()
+    {
+        const string me =
+            """
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            public sealed class Db { public int Count() => 1; }
+
+            [Page("/me")]
+            public sealed class Me(Db db) : StatelessComponent
+            {
+                [ServerAction]
+                public Task<int> Load() => Task.FromResult(db.Count());
+
+                public override VisualNode Build(ComponentContext context) => new Text("me", TypeRole.BodyM);
+            }
+            """;
+        using var solution = new Solution().App("App", [], files: ("Screens/Me.cs", me)).WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        Hydration(built).Should().BeNull();
     }
 
     /// <summary>A base in a package with no source has no twin to stand on: the build names it, where it wrote a class over a
