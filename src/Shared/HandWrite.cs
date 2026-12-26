@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace eQuantic.UI.Generators;
+namespace eQuantic.UI;
 
 /// <summary>How C# writes to a place: a member, an element, a local.</summary>
 internal static class HandWrite

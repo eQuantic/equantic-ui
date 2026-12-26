@@ -4,7 +4,7 @@ using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace eQuantic.UI.Generators;
+namespace eQuantic.UI;
 
 /// <summary>
 /// Where a component's server-only code fills in a hand of the host the component holds (<see cref="HostHandRule"/>).
@@ -31,11 +31,11 @@ internal static class HostHandUse
     /// <summary>The stops of <paramref name="component"/>, whose members <paramref name="hands"/> each hold one, and the
     /// member each concerns.</summary>
     public static IReadOnlyList<(ISymbol Hand, BoundaryStop Stop)> StopsOf(INamedTypeSymbol component, ISet<ISymbol> hands,
-        Compilation compilation, CancellationToken token)
+        ComponentSource source, CancellationToken token)
     {
         var stops = new List<(ISymbol, BoundaryStop)>();
         if (hands.Count == 0) return stops;
-        foreach (var body in new ServerOnlyCode(component, compilation, token).Bodies())
+        foreach (var body in new ServerOnlyCode(component, source, token).Bodies())
         {
             var names = NamesOf(hands, body);
             foreach (var operation in body)

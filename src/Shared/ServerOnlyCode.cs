@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace eQuantic.UI.Generators;
+namespace eQuantic.UI;
 
 /// <summary>
 /// The code of a component that runs on the server alone: its <c>PrefetchAsync</c>, what it marks <c>[ServerOnly]</c>,
@@ -18,7 +18,7 @@ internal sealed class ServerOnlyCode
     private const string PrefetchInterface = "eQuantic.UI.Primitives.IServerPrefetch";
 
     private readonly INamedTypeSymbol _component;
-    private readonly Compilation _compilation;
+    private readonly ComponentSource _source;
     private readonly CancellationToken _token;
     private readonly List<IMethodSymbol> _methods = new();
 
@@ -26,10 +26,10 @@ internal sealed class ServerOnlyCode
     private readonly Dictionary<ISymbol, List<IMethodSymbol>> _answering = new(SymbolEqualityComparer.Default);
     private readonly Dictionary<ISymbol, IReadOnlyList<IReadOnlyList<IOperation>>> _bodies = new(SymbolEqualityComparer.Default);
 
-    public ServerOnlyCode(INamedTypeSymbol component, Compilation compilation, CancellationToken token)
+    public ServerOnlyCode(INamedTypeSymbol component, ComponentSource source, CancellationToken token)
     {
-        (_component, _compilation, _token) = (component, compilation, token);
-        for (var type = component; type is not null && type.IsDeclaredIn(compilation); type = type.BaseType)
+        (_component, _source, _token) = (component, source, token);
+        for (var type = component; type is not null && source.Holds(type); type = type.BaseType)
             _methods.AddRange(type.GetMembers().OfType<IMethodSymbol>().Where(method => !method.IsImplicitlyDeclared));
         foreach (var method in _methods)
             for (var at = method; at is not null; at = at.OverriddenMethod)
@@ -70,11 +70,11 @@ internal sealed class ServerOnlyCode
     private IEnumerable<IOperation> CodeOfNoMethod()
     {
         var methods = new HashSet<SyntaxNode>(_methods.SelectMany(SourcesOf).Select(source => source.GetSyntax(_token)));
-        for (var type = _component; type is not null && type.IsDeclaredIn(_compilation); type = type.BaseType)
-            foreach (var declaration in type.SourceIn(_compilation))
+        for (var type = _component; type is not null && _source.Holds(type); type = type.BaseType)
+            foreach (var declaration in _source.DeclarationsOf(type))
             {
                 var syntax = declaration.GetSyntax(_token);
-                var model = _compilation.GetSemanticModel(syntax.SyntaxTree);
+                if (_source.ModelOf(syntax.SyntaxTree) is not { } model) continue;
                 // A type declared with what its base is given (`Row(Editor page) : Base("Row")`) has that call for an operation
                 // of its own, with its members still to read.
                 foreach (var node in syntax.DescendantNodes(node =>
@@ -93,7 +93,7 @@ internal sealed class ServerOnlyCode
 
     /// <summary>Where <paramref name="method"/> is written, the body of a partial one included.</summary>
     private IEnumerable<SyntaxReference> SourcesOf(IMethodSymbol method) =>
-        method.SourceIn(_compilation).Concat(method.PartialImplementationPart?.SourceIn(_compilation) ?? []);
+        _source.DeclarationsOf(method).Concat(method.PartialImplementationPart is { } body ? _source.DeclarationsOf(body) : []);
 
     /// <summary>The members <paramref name="roots"/> run, themselves included.</summary>
     private HashSet<ISymbol> Reached(IEnumerable<IMethodSymbol> roots)
@@ -124,7 +124,7 @@ internal sealed class ServerOnlyCode
         foreach (var declaration in SourcesOf(method))
         {
             var syntax = declaration.GetSyntax(_token);
-            if (_compilation.GetSemanticModel(syntax.SyntaxTree).GetOperation(syntax, _token) is { } body)
+            if (_source.ModelOf(syntax.SyntaxTree)?.GetOperation(syntax, _token) is { } body)
                 bodies.Add(body.DescendantsAndSelf().ToList());
         }
         return _bodies[method] = bodies;
