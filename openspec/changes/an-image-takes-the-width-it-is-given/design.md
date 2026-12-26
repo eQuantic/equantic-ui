@@ -300,7 +300,8 @@ and this SDK's own `Vectors` chose.
   members are read-only fields. A member is an address and two numbers, some 60 bytes before compression.
   Photon reads the same field when the code is shared.
 - **A referenced project's, a package's.** The size travels in the value, so nothing is read at the app's
-  build for either. A library built with `eQuantic.UI.Sdk` has its own catalog; a plain class library, as
+  build for either. A library built with `eQuantic.UI.Sdk` has its own catalog, which the question its app
+  asks of its sources names (`EqProjectSources`); a plain class library, as
   `samples/SharedLibrary`'s, declares `new ImageSource(location, width, height)` where it names the picture,
   as it writes its own tokens; a package that ships pictures compiles its catalog in.
 - **A source known only when the code runs** (a row's photo, an upload, a remote address) states its size

@@ -15,7 +15,8 @@ there, in any case). Of two files that would take one name the second SHALL get 
 whose name would be the class's own or a member every class inherits; the build SHALL warn with EQ4016,
 naming the file and what holds the name. A file whose path the catalog cannot write (a control character,
 U+2028, U+2029, or a backslash that is not the system's separator) SHALL get no member, with the same
-warning, its name written safely. No link under the web root SHALL be followed. No image library SHALL be
+warning, its name written safely. A file the project took out of its content SHALL get no member, and no
+warning, since the published app does not have it. No link under the web root SHALL be followed. No image library SHALL be
 referenced to read a header.
 
 #### Scenario: A photograph under the web root
@@ -44,6 +45,16 @@ referenced to read a header.
 
 - **WHEN** the web root holds `_equantic/icons/icon-192.png`
 - **THEN** the catalog has no member for it
+
+#### Scenario: A picture the project does not publish
+
+- **WHEN** a project removes `wwwroot/drafts/**` from its `Content`, and the folder holds `next.gif`
+- **THEN** the catalog has no member for it
+
+#### Scenario: A project another one references
+
+- **WHEN** an app references a project built with `eQuantic.UI.Sdk` whose component draws `Images.Hero`
+- **THEN** that project's catalog is among the sources eqc reads, and the component's module names the picture
 
 #### Scenario: The last picture gone takes the catalog with it
 
@@ -104,8 +115,8 @@ it: a web root may hold a file no screen draws.
 
 ### Requirement: The catalog is written again only when its pictures change
 
-The target that writes the catalog SHALL run when a picture under the web root is added, changed or
-removed, when the namespace or the SDK's version changes, and when the tool does, and SHALL be skipped
+The target that writes the catalog SHALL run when a picture under the web root is added, changed, removed or
+replaced, by an older file too, when the namespace or the SDK's version changes, and when the tool does, and SHALL be skipped
 otherwise, a design-time build included. What it writes SHALL be removed by `dotnet clean`.
 
 #### Scenario: A build with nothing new

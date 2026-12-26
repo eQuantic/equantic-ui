@@ -147,6 +147,8 @@ public sealed class ImageCatalogTests : IDisposable
         Put("equals.png", "png-31x17.png");
         Put("to-string.gif", "gif-33x19.gif");
         Put("get_type.png", "png-31x17.png");
+        Put("prototype.png", "png-31x17.png");
+        Put("constructor.png", "png-31x17.png");
 
         var (count, catalog) = Write();
 
@@ -162,6 +164,8 @@ public sealed class ImageCatalogTests : IDisposable
             $"{Path.Combine(_root, "equals.png")}: warning EQ4016: no member of Images for 'equals.png', since 'Equals' is a name the class keeps.",
             $"{Path.Combine(_root, "to-string.gif")}: warning EQ4016: no member of Images for 'to-string.gif', since 'ToString' is a name the class keeps.",
             $"{Path.Combine(_root, "get_type.png")}: warning EQ4016: no member of Images for 'get_type.png', since 'GetType' is a name the class keeps.",
+            $"{Path.Combine(_root, "prototype.png")}: warning EQ4016: no member of Images for 'prototype.png', since 'Prototype' is a name the class keeps.",
+            $"{Path.Combine(_root, "constructor.png")}: warning EQ4016: no member of Images for 'constructor.png', since 'Constructor' is a name the class keeps.",
         ]);
     }
 
@@ -268,6 +272,16 @@ public sealed class ImageCatalogTests : IDisposable
 
         broken.Refusal.Should().Be("it is not XML (line 2, position 18)");
         (read.Refusal ?? "").Should().NotContain("secret");
+    }
+
+    /// <summary>A drawing exported with entities of its own is XML, and the build reads no DTD: the warning says which.</summary>
+    [Fact]
+    public void AnSvgWithEntitiesOfItsOwn_IsSaidAsOne()
+    {
+        var read = new SvgHeader().Read(
+            "<!DOCTYPE svg [ <!ENTITY ns_svg \"http://www.w3.org/2000/svg\"> ]>\n<svg xmlns=\"&ns_svg;\" width=\"8\" height=\"8\"/>"u8.ToArray());
+
+        read.Refusal.Should().Be("it states entities of its own, which the build does not read");
     }
 
     /// <summary>The web SDK decides what eqicon starts for, and eqicon what it reads: one list, written twice.</summary>

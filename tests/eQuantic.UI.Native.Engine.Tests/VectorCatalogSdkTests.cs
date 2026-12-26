@@ -129,6 +129,25 @@ public sealed class VectorCatalogSdkTests : IDisposable
             .Should().Contain(Path.GetFullPath(catalog), "the skipped target's Compile still holds the catalog");
     }
 
+    /// <summary>A drawing replaced by one older than the catalog, as a copy that keeps the file's time is, is read again:
+    /// the record the catalog is made from holds each file's time.</summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk")]
+    [InlineData("eQuantic.UI.Sdk.Native")]
+    public void ADrawingReplacedByAnOlderOne_WritesTheCatalogAgain(string sdk)
+    {
+        Svg("Brand/mark.svg", Mark);
+        var catalog = Path.Combine(_dir, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Vectors", "Vectors.g.cs");
+        VectorStep(sdk);
+        var before = File.ReadAllText(catalog);
+
+        Svg("Brand/mark.svg", Mark.Replace("r=\"8\"", "r=\"9\""));
+        File.SetLastWriteTimeUtc(Path.Combine(_dir, "Assets", "Brand", "mark.svg"), DateTime.UtcNow.AddDays(-30));
+        VectorStep(sdk);
+
+        File.ReadAllText(catalog).Should().NotBe(before, "the drawing is another one");
+    }
+
     /// <summary>
     /// The catalog is written again when the app takes another version of the SDK (#2762). A package's eqicon.dll has the
     /// time it was packed at, so a catalog the app built after that day, with the SDK it had, was newer than every input,

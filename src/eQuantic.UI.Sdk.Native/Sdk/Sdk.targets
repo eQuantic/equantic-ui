@@ -1139,7 +1139,7 @@
             <_EqVectorInputsFile>$(IntermediateOutputPath)equantic.vectors.inputs</_EqVectorInputsFile>
         </PropertyGroup>
         <WriteLinesToFile File="$(_EqVectorInputsFile)"
-            Lines="@(_EqVectorSource->'%(FullPath)');namespace=$(EqVectorsNamespace);sdk=$(_EqSdkVersion)"
+            Lines="@(_EqVectorSource->'%(FullPath) %(ModifiedTime)');namespace=$(EqVectorsNamespace);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
@@ -1263,7 +1263,7 @@
             Lines="@(_EqFontSource->'%(FullPath)%0A%(LogicalName)')"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
         <WriteLinesToFile File="$(_EqFontInputsFile)" Condition="'@(_EqFontSource)' != ''"
-            Lines="assembly=$(AssemblyName);namespace=$(EqFontsNamespace);sdk=$(_EqSdkVersion)"
+            Lines="@(_EqFontSource->'%(ModifiedTime)');assembly=$(AssemblyName);namespace=$(EqFontsNamespace);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 

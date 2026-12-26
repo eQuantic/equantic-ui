@@ -72,6 +72,12 @@ public sealed class ImageCatalogSdkTests : IDisposable
         ImageStep();
         File.ReadAllText(CatalogFile).Should().Contain("new(\"/hero.png\", 17f, 31f);");
 
+        // Replaced by one older than the catalog, as a copy keeps the file's own time.
+        Put("hero.png", "png-31x17.png");
+        File.SetLastWriteTimeUtc(Path.Combine(_dir, "wwwroot", "hero.png"), DateTime.UtcNow.AddDays(-30));
+        ImageStep();
+        File.ReadAllText(CatalogFile).Should().Contain("new(\"/hero.png\", 31f, 17f);");
+
         // Added with an old time: only the record of the set sees it.
         Put("old.gif", "gif-33x19.gif");
         File.SetLastWriteTimeUtc(Path.Combine(_dir, "wwwroot", "old.gif"), DateTime.UtcNow.AddDays(-30));
@@ -83,6 +89,35 @@ public sealed class ImageCatalogSdkTests : IDisposable
         var last = ImageStep("-getItem:Compile");
         File.Exists(CatalogFile).Should().BeFalse("the catalog of pictures the app no longer has is gone");
         Items(last, "Compile").Should().NotContain(Path.GetFullPath(CatalogFile));
+    }
+
+    /// <summary>A project another one references is asked what it compiled (<c>EqProjectSources</c>), and that question runs
+    /// no other target of it: the catalogs its own build left are among its sources, since a component of it that names a
+    /// member needs the class in the app's bundle.</summary>
+    [Fact]
+    public void AProjectAskedForItsSources_NamesItsCatalogs()
+    {
+        Put("hero.png", "png-31x17.png");
+        ImageStep();
+
+        var output = Step("EqProjectSources", "Acme.Probe", "-getItem:_EqProjectSourcesLine",
+            $"-p:CustomAfterMicrosoftCommonTargets={Path.Combine(RepoRoot(), "src", "eQuantic.UI.Sdk", "Sdk", "EqProjectSources.targets")}");
+
+        using var json = JsonDocument.Parse(output[Regex.Match(output, @"^\{", RegexOptions.Multiline).Index..]);
+        json.RootElement.GetProperty("Items").GetProperty("_EqProjectSourcesLine").EnumerateArray()
+            .Select(line => line.GetProperty("Value").GetString())
+            .Should().Contain(Path.GetFullPath(CatalogFile), "a line with no kind before the path is the project's own source");
+    }
+
+    /// <summary>A picture the project took out of its content is not published, so a page has no name for it.</summary>
+    [Fact]
+    public void APictureTakenOutOfTheContent_HasNoMember()
+    {
+        Put("hero.png", "png-31x17.png");
+        Put("drafts/next.gif", "gif-33x19.gif");
+        ImageStepWith("<Content Remove=\"wwwroot/drafts/**\" />");
+
+        File.ReadAllText(CatalogFile).Should().Contain("Hero = new(\"/hero.png\"").And.NotContain("next.gif");
     }
 
     [Fact]
@@ -140,7 +175,13 @@ public sealed class ImageCatalogSdkTests : IDisposable
 
     private string ImageStep(params string[] more) => ImageStepOf("Acme.Probe", more);
 
-    private string ImageStepOf(string name, params string[] more)
+    private string ImageStepOf(string name, params string[] more) => Step("EqImages", name, more);
+
+    private string ImageStepWith(string items) => Step("EqImages", "Acme.Probe", [], items);
+
+    private string Step(string target, string name, params string[] more) => Step(target, name, more, items: "");
+
+    private string Step(string target, string name, string[] more, string items)
     {
         var sdkDir = Path.Combine(RepoRoot(), "src", "eQuantic.UI.Sdk", "Sdk");
         var project = Path.Combine(_dir, $"{name}.csproj");
@@ -151,13 +192,14 @@ public sealed class ImageCatalogSdkTests : IDisposable
                     <TargetFramework>net10.0</TargetFramework>
                     <Configuration>Debug</Configuration>
                 </PropertyGroup>
+                <ItemGroup>{items}</ItemGroup>
                 <Import Project="{Path.Combine(sdkDir, "Sdk.targets")}" />
             </Project>
             """);
         var tools = AppContext.BaseDirectory;
         var (exit, output, error) = ChildProcess.Dotnet(
         [
-            "msbuild", project, "-nologo", "-t:EqImages",
+            "msbuild", project, "-nologo", $"-t:{target}",
             $"-p:_EqIconToolDir={tools}", $"-p:_EqTasksAssembly={Path.Combine(tools, "eQuantic.UI.Sdk.Tasks.dll")}",
             .. more,
         ], Deadline, RepoRoot());

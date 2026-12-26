@@ -994,7 +994,7 @@
             <_EqVectorInputsFile>$(IntermediateOutputPath)equantic.vectors.inputs</_EqVectorInputsFile>
         </PropertyGroup>
         <WriteLinesToFile File="$(_EqVectorInputsFile)"
-            Lines="@(_EqVectorSource->'%(FullPath)');namespace=$(EqVectorsNamespace);sdk=$(_EqSdkVersion)"
+            Lines="@(_EqVectorSource->'%(FullPath) %(ModifiedTime)');namespace=$(EqVectorsNamespace);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
@@ -1043,21 +1043,28 @@
     </PropertyGroup>
 
     <!--
-        What the catalog is made from, as `_EqVectorInputs` records it: the SET of files, which notices a
-        picture removed or added with an old time, the namespace, the path the web root is served under, and the
+        What the catalog is made from, as `_EqVectorInputs` records it: the SET of files, each with its time,
+        which notices a picture removed, added or replaced by one older than the catalog (a copy keeps the
+        file's own time), the namespace, the path the web root is served under, and the
         SDK's version. The extension is read whatever its case: a glob is case-sensitive on Linux.
     -->
     <Target Name="_EqImageInputs" Condition="Exists('$(MSBuildProjectDirectory)/wwwroot')">
+        <!-- What the project took out of its content is not published, so it has no member: a page would name a picture the
+             published app does not have. -->
         <ItemGroup>
-            <_EqWebRootFile Include="$(MSBuildProjectDirectory)/wwwroot/**/*" Exclude="$(MSBuildProjectDirectory)/wwwroot/_equantic/**" />
+            <_EqWebRootEntry Include="$(MSBuildProjectDirectory)/wwwroot/**/*" Exclude="$(MSBuildProjectDirectory)/wwwroot/_equantic/**" />
+            <_EqUnpublishedFile Include="@(_EqWebRootEntry->'%(FullPath)')" Exclude="@(Content->'%(FullPath)')" />
+            <_EqWebRootFile Include="@(_EqWebRootEntry->'%(FullPath)')" Exclude="@(_EqUnpublishedFile)" />
             <_EqImageSource Include="@(_EqWebRootFile)"
                 Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Extension)', '(?i)^\.(png|jpe?g|gif|webp|avif|svg)$'))" />
         </ItemGroup>
         <PropertyGroup>
             <_EqImageInputsFile>$(IntermediateOutputPath)equantic.images.inputs</_EqImageInputsFile>
+            <_EqImageUnpublishedFile>$(IntermediateOutputPath)equantic.images.unpublished.txt</_EqImageUnpublishedFile>
         </PropertyGroup>
+        <WriteLinesToFile File="$(_EqImageUnpublishedFile)" Lines="@(_EqUnpublishedFile)" Overwrite="true" WriteOnlyWhenDifferent="true" />
         <WriteLinesToFile File="$(_EqImageInputsFile)"
-            Lines="@(_EqImageSource->'%(FullPath)');namespace=$(EqImagesNamespace);base=$(StaticWebAssetBasePath);sdk=$(_EqSdkVersion)"
+            Lines="@(_EqImageSource->'%(FullPath) %(ModifiedTime)');namespace=$(EqImagesNamespace);base=$(StaticWebAssetBasePath);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
@@ -1075,6 +1082,7 @@
             <_EqImagesArgument Include="command" Value="images" />
             <_EqImagesArgument Include="root" Option="--web-root" Value="$(MSBuildProjectDirectory)/wwwroot" />
             <_EqImagesArgument Include="base" Option="--base" Value="/$(StaticWebAssetBasePath)" />
+            <_EqImagesArgument Include="unpublished" Option="--unpublished" Value="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(_EqImageUnpublishedFile)'))" />
             <_EqImagesArgument Include="catalog" Option="--out" Value="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(_EqImagesFile)'))" />
             <_EqImagesArgument Include="namespace" Option="--namespace" Value="$(EqImagesNamespace)" />
         </ItemGroup>
@@ -1189,7 +1197,7 @@
             Lines="@(_EqFontSource->'%(FullPath)%0A%(LogicalName)')"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
         <WriteLinesToFile File="$(_EqFontInputsFile)" Condition="'@(_EqFontSource)' != ''"
-            Lines="assembly=$(AssemblyName);namespace=$(EqFontsNamespace);sdk=$(_EqSdkVersion)"
+            Lines="@(_EqFontSource->'%(ModifiedTime)');assembly=$(AssemblyName);namespace=$(EqFontsNamespace);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 

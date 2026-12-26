@@ -262,11 +262,14 @@ if (args.Length > 0 && args[0] == "images")
     var basePath = Arg("--base");
     if (webRoot is null || output is null || ns is null || basePath is null)
     {
-        Console.Error.WriteLine("Usage: eqicon images --web-root <dir> --base <path it is served under> --out <file.g.cs> --namespace <ns>");
+        Console.Error.WriteLine("Usage: eqicon images --web-root <dir> --base <path it is served under> --out <file.g.cs> --namespace <ns> "
+            + "[--unpublished <a file with a path a line>]");
         return 1;
     }
 
-    var count = ImageCatalog.Write(webRoot, output, ns, basePath, Console.Out);
+    // The files the project took out of its content. An empty list is no file: MSBuild writes none.
+    var unpublished = Arg("--unpublished") is { } left && File.Exists(left) ? File.ReadAllLines(left) : [];
+    var count = ImageCatalog.Write(webRoot, output, ns, basePath, Console.Out, unpublished);
     if (count > 0) Console.WriteLine($"eqicon: {count} picture(s) → {output}");
     return 0;
 }

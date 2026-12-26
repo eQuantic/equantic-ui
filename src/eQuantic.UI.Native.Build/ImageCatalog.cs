@@ -24,13 +24,17 @@ public static class ImageCatalog
     /// <param name="basePath">The path the web root is served under, the project's <c>StaticWebAssetBasePath</c>: <c>/</c> for
     /// an app, <c>_content/…</c> where a project says so.</param>
     /// <param name="log">Where the build reads what the catalog left out.</param>
-    public static int Write(string webRoot, string outputPath, string @namespace, string basePath, TextWriter log)
+    /// <param name="unpublished">The files the project took out of its content, by their full path: the published app has
+    /// none of them, so neither has the catalog.</param>
+    public static int Write(string webRoot, string outputPath, string @namespace, string basePath, TextWriter log,
+        IReadOnlyCollection<string>? unpublished = null)
     {
+        var left = new HashSet<string>(unpublished ?? [], StringComparer.Ordinal);
         var prefix = basePath.Replace('\\', '/').Trim('/');
         var pictures = new List<(string Member, WrittenPath Source, ImageRead Size)>();
         // Which file holds a member's name.
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (file, relative) in Pictures(webRoot))
+        foreach (var (file, relative) in Pictures(webRoot).Where(picture => !left.Contains(Path.GetFullPath(picture.File))))
         {
             void Unlisted(string why) => log.WriteLine($"{WrittenPath.OnALine(file)}: warning EQ4016: "
                 + $"no member of Images for '{WrittenPath.OnALine(relative)}', since {why}.");

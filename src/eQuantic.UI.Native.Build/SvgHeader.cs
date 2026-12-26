@@ -37,6 +37,7 @@ public sealed class SvgHeader : PictureHeader
         catch (XmlException broken)
         {
             // Where the reading stopped, never the parser's text, which quotes what the file holds.
+            if (head.IndexOf("<!ENTITY"u8) >= 0) return ImageRead.Refused("it states entities of its own, which the build does not read");
             return ImageRead.Refused($"it is not XML (line {broken.LineNumber}, position {broken.LinePosition})");
         }
     }

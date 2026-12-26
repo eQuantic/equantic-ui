@@ -57,7 +57,8 @@ Image("/images/hero.jpg", 640, 360, label: "The team")          // as written to
 - **A dark artwork is drawn in the light one's box.** Where the box's aspect is read from the files and
   the two disagree, the image is refused where it is built, naming both.
 
-No break in what an app writes: a number and a string still convert, and every existing call compiles.
+A number and a string still convert, and every existing call of the constructor compiles. An app that has a type or a
+namespace named `Images` in its root namespace, and pictures under `wwwroot`, moves the catalog with `EqImagesNamespace`.
 What moves in the public surface is the type of three members, declared below. What changes on a page
 that changes no code: an image in a box no longer leaves a text line's descent under it, and a fixed-size
 image in an overflowing row is no longer squeezed. Both become what Photon already draws.

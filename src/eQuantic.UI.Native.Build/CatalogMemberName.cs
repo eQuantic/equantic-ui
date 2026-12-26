@@ -18,9 +18,15 @@ public static class CatalogMemberName
             .Select(member => member.Name),
     ];
 
+    /// <summary>The two names the browser's class of a catalog keeps, whose members start in lower case there: no class
+    /// has a static field of either.</summary>
+    private static readonly HashSet<string> KeptInTheBrowser = ["Constructor", "Prototype"];
+
     /// <summary>Whether <paramref name="member"/> is a name the class <paramref name="catalog"/> keeps: its own, which
-    /// would not compile as a member, or one it inherits, which a member would hide.</summary>
-    public static bool IsKept(string member, string catalog) => member == catalog || Inherited.Contains(member);
+    /// would not compile as a member, one it inherits, which a member would hide, or one its twin in the browser cannot
+    /// have.</summary>
+    public static bool IsKept(string member, string catalog) =>
+        member == catalog || Inherited.Contains(member) || KeptInTheBrowser.Contains(member);
 
     /// <summary>The member for <paramref name="relativePath"/> in the class <paramref name="catalog"/>, or
     /// <paramref name="unnamed"/> for a file whose name has nothing a member can carry.</summary>
