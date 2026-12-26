@@ -1,5 +1,7 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.Services;
 
@@ -61,13 +63,56 @@ internal static class HeldValues
     /// that has no <c>this</c>, and a variable of its own.
     /// </summary>
     public static ITypeSymbol? Around(IOperation variable) =>
-        variable.SemanticModel?.GetEnclosingSymbol(variable.Syntax.SpanStart) is IMethodSymbol { IsStatic: false, ContainingType: var self }
-        && ValueCopies.IsMutableValue(self)
-        && Path(variable).Any(at => ValueCopies.IsMutableValue(at.Type) && ValueCopies.Replaces(at.Type, self)
-            && at is IFieldReferenceOperation { Instance: null or { Type.IsValueType: false } } or IArrayElementReferenceOperation
-                or IParameterReferenceOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out })
-            ? self
+        MemberAround(variable) is { ContainingType: var self } && ValueCopies.IsMutableValue(self)
+            ? Path(variable).FirstOrDefault(at => IsOneOf(at, self)
+                || at is IParameterReferenceOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out } && ValueCopies.Replaces(at.Type, self))?.Type
             : null;
+
+    /// <summary>
+    /// Whether <paramref name="variable"/>, which a struct's own member names, may be the one that member runs on:
+    /// <c>Shared.Cell</c> in a method called on it (#2962). What the member writes there is written to its <c>this</c>, and
+    /// what it reads there and keeps is a copy. A member that writes nothing leaves the two as they are, and a lambda may run
+    /// once the member is done, so it does not ask.
+    /// </summary>
+    public static bool MayBeThis(IOperation variable, ConversionContext context) =>
+        NamesThis(variable) && ValueCopies.Mutates(MemberAround(variable)!, context);
+
+    /// <summary><see cref="MayBeThis(IOperation, ConversionContext)"/>, of the variable <paramref name="target"/> names.</summary>
+    public static bool MayBeThis(ExpressionSyntax target, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(target.Bare()) is { } variable && MayBeThis(variable, context);
+
+    /// <summary>Whether <paramref name="variable"/> is one the member around it may run on, whatever that member
+    /// writes. A constructor's <c>this</c> is a value of its own.</summary>
+    public static bool NamesThis(IOperation variable) =>
+        variable is not IFieldReferenceOperation { Field.IsReadOnly: true }
+        && MemberAround(variable) is { MethodKind: not (MethodKind.AnonymousFunction or MethodKind.LocalFunction or MethodKind.Constructor), ContainingType: var self }
+        && IsOneOf(variable, self);
+
+    /// <summary>Whether <paramref name="variable"/> holds a <paramref name="self"/> where a member of it can be called on it
+    /// and name it too: a static, a field of an object, an element of an array, or a value one of them holds.</summary>
+    private static bool IsOneOf(IOperation variable, INamedTypeSymbol self)
+    {
+        if (!ValueCopies.IsMutableValue(variable.Type) || !Same(variable.Type!.OriginalDefinition, self.OriginalDefinition)) return false;
+        while (variable is IFieldReferenceOperation { Instance: { Type.IsValueType: true } holder }) variable = holder;
+        return variable is IFieldReferenceOperation or IArrayElementReferenceOperation;
+    }
+
+    /// <summary>The member with a <c>this</c> that <paramref name="variable"/> stands in, or null. A local function of the
+    /// member's is part of it, unless the member hands the function on, and then it is one of its own as a lambda is.</summary>
+    private static IMethodSymbol? MemberAround(IOperation variable)
+    {
+        var around = variable.SemanticModel?.GetEnclosingSymbol(variable.Syntax.SpanStart) as IMethodSymbol;
+        while (around is { MethodKind: MethodKind.LocalFunction } function && IsOnlyCalled(function, variable.Syntax))
+            around = function.ContainingSymbol as IMethodSymbol;
+        return around is { IsStatic: false } ? around : null;
+    }
+
+    /// <summary>Whether a local function runs only while the member around it does: every mention of its name there calls it,
+    /// and its body runs at the call.</summary>
+    private static bool IsOnlyCalled(IMethodSymbol function, SyntaxNode at) => !function.IsAsync && !function.IsIterator
+        && at.FirstAncestorOrSelf<MemberDeclarationSyntax>() is { } member
+        && member.DescendantNodes().OfType<IdentifierNameSyntax>().Where(name => name.Identifier.ValueText == function.Name)
+            .All(name => name.Parent is InvocationExpressionSyntax);
 
     private static IEnumerable<IOperation> ReachedBy(IOperation variable, IOperation call, ConversionContext context) =>
         Held(call, context).Where(held => Path(variable).Any(at =>

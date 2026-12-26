@@ -416,7 +416,7 @@ public class ComponentParser
         foreach (var method in methods)
         {
             // A partial method is one action, stubbed from the half with the body.
-            if (SymbolOf(method, model) is { } symbol ? symbol.PartialImplementationPart is not null : DefinesAPartBesideIt(method))
+            if (SymbolOf(method, model) is { } symbol ? symbol.PartialImplementationPart is not null : method.IsLeftToItsImplementation())
                 continue;
 
             var serverActionAttr = ServerActionMark(method, model);
@@ -734,11 +734,6 @@ public class ComponentParser
                 && part.ParameterList.Parameters.Count == method.ParameterList.Parameters.Count)
             : [method];
 
-    /// <summary>Whether <paramref name="method"/> is a partial method's definition whose other half, the one
-    /// with the body, is written beside it: the action is that half's, as the model says it is.</summary>
-    private static bool DefinesAPartBesideIt(MethodDeclarationSyntax method) =>
-        method is { Body: null, ExpressionBody: null } && PartsOf(method).Any(part => part.Body is not null || part.ExpressionBody is not null);
-
     private void ParseMethods(ClassDeclarationSyntax classDecl, ComponentDefinition definition)
     {
         // Extract properties: a partial one from its implementing half (#1172).
@@ -767,8 +762,9 @@ public class ComponentParser
             });
         }
         
-        // Extract methods (excluding Render/Build which are handled separately)
-        var methods = classDecl.Members
+        // Extract methods (excluding Render/Build which are handled separately): a partial one from its implementing
+        // half. The defining half came first, and the other was taken for a second overload of it (#2969).
+        var methods = classDecl.TwinMembers()
             .OfType<MethodDeclarationSyntax>();
         var model = TryGetSemanticModel(classDecl.SyntaxTree);
         
@@ -841,7 +837,7 @@ public class ComponentParser
     /// <summary>The constructors that build an instance: every one the class declares but a static
     /// one, which is the type initializer's.</summary>
     private static IEnumerable<ConstructorDeclarationSyntax> InstanceConstructors(ClassDeclarationSyntax classDecl) =>
-        classDecl.Members.OfType<ConstructorDeclarationSyntax>()
+        classDecl.TwinMembers().OfType<ConstructorDeclarationSyntax>()
             .Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword));
 
     private void ParseConstructors(ClassDeclarationSyntax classDecl, ComponentDefinition definition)

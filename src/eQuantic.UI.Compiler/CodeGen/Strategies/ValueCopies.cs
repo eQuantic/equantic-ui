@@ -49,9 +49,11 @@ internal static class ValueCopies
     /// the app's own, <c>int n = this;</c> copied the number.
     /// </summary>
     public static JsExpr Kept(ExpressionSyntax node, JsExpr translated, ConversionContext context) =>
-        node is ThisExpressionSyntax or IdentifierNameSyntax && context.SemanticHelper.GetOperation(node) is { } value
-        && value is IInstanceReferenceOperation or IParameterReferenceOperation { Parameter.RefKind: not RefKind.None }
-        && IsMutableValue(value.Type) && FlowsAway(value)
+        node is ThisExpressionSyntax or IdentifierNameSyntax or MemberAccessExpressionSyntax or ElementAccessExpressionSyntax
+        && context.SemanticHelper.GetOperation(node) is { } value && IsMutableValue(value.Type)
+        && (value is IInstanceReferenceOperation or IParameterReferenceOperation { Parameter.RefKind: not RefKind.None }
+            || HeldValues.MayBeThis(value, context))
+        && FlowsAway(value)
             ? Copy(value.Type!, translated)
             : translated;
 
@@ -64,7 +66,20 @@ internal static class ValueCopies
 
         // `var kept = this = next;` keeps a value of its own: an assignment to `this` answers `this`, which JavaScript
         // writes in place and nothing can replace.
-        if (AssignsThis(operation) && IsMutableValue(operation.Type) && FlowsAway(operation)) return Copy(operation.Type!, translated);
+        if (AssignsThis(operation, context) && IsMutableValue(operation.Type) && FlowsAway(operation)) return Copy(operation.Type!, translated);
+
+        // A pattern may run a member that writes the value it asks: on the variable itself, which is given its copy first, or
+        // on a copy of anything else (#2963).
+        if (operation.Parent is { } around && IsTestedBy(around, operation) && IsWrittenByAPattern(operation.Type, around, context))
+            return MatchedInPlace(around) is null ? Copy(operation.Type!, translated) : Owned(operation.Type!, translated);
+
+        // A body generic over the type of what it is handed by value cannot tell a value from an object, so what it runs of the
+        // type's interface would write the caller's variable: it is handed a copy, as C# hands every one.
+        if (IsMutableValue(operation.Type)
+            && operation is ILocalReferenceOperation or IParameterReferenceOperation or IFieldReferenceOperation or IArrayElementReferenceOperation
+            && operation.Parent is IArgumentOperation { Parameter: { RefKind: RefKind.None, OriginalDefinition: { Type: ITypeParameterSymbol { ConstraintTypes.IsEmpty: false } } taken } }
+            && taken.Locations.Any(location => location.IsInSource))
+            return Copy(operation.Type!, translated);
 
         // A boxing makes a box of its own: `object a = p; object b = p;` are two boxes in C#, which
         // ReferenceEquals tells apart, where the twin handed both the one object (found by Copilot's
@@ -148,7 +163,7 @@ internal static class ValueCopies
         if (translated is not (JsMember or JsCall { Target: JsMember })
             || context.SemanticHelper.GetOperation(node) is not { } own
             || RunBy(own) is not { On: IInstanceReferenceOperation { IsImplicit: true, Type: { } type } self }
-            || !WritesItsValue(own, context) || RunsOnItself(self, context.SemanticHelper.Original(node), context))
+            || !WritesItsValue(own, context) || RunsInPlace(own, self, context.SemanticHelper.Original(node), context))
             return translated;
         JsMember Copied(JsMember member) => member with { Target = Copy(type, member.Target) };
         return translated is JsCall { Target: JsMember callee } call ? call with { Target = Copied(callee) } : Copied((JsMember)translated);
@@ -157,11 +172,60 @@ internal static class ValueCopies
     /// <summary>Whether C# runs a method that writes <paramref name="value"/> on a copy of it.</summary>
     private static bool IsWrittenAsAValue(IOperation value, SyntaxNode at, ConversionContext context) => value.Parent switch
     {
-        { } around when RunBy(around) is { On: { } on } && ReferenceEquals(on, value) => WritesItsValue(around, context) && !RunsOnItself(value, at, context),
+        { } around when RunBy(around) is { On: { } on } && ReferenceEquals(on, value) => WritesItsValue(around, context) && !RunsInPlace(around, value, at, context),
         // A record struct's `==` calls its Equals on the left one, a nullable one's value included.
         _ when EqualityAsking(value) is { Parameters: [{ Type: var compared }, ..] } => Overrides(compared, "Equals", compared, context),
         _ => ValueFlow.FlowsIntoText(value) && Overrides(value.Type!.UnwrapNullable() ?? value.Type!, nameof(ToString), null, context),
     };
+
+    /// <summary>
+    /// Whether the pattern-matching operation that <paramref name="part"/> is, or is a part of, runs a member that writes the
+    /// value of <paramref name="type"/> it asks: a getter one of its patterns reads, and the <c>Deconstruct</c> the positions
+    /// of one take. Every value of the type the operation reaches is then a copy, the ones no such member asks among them.
+    /// </summary>
+    internal static bool IsWrittenByAPattern(ITypeSymbol? type, IOperation part, ConversionContext context)
+    {
+        if (!IsMutableValue(type)) return false;
+        var operation = part;
+        while (operation is not (null or IIsPatternOperation or ISwitchExpressionOperation or ISwitchOperation)) operation = operation.Parent;
+        IEnumerable<IOperation> patterns = operation switch
+        {
+            IIsPatternOperation match => [match.Pattern],
+            ISwitchExpressionOperation choice => choice.Arms.Select(arm => arm.Pattern),
+            ISwitchOperation choice => choice.Cases.SelectMany(section => section.Clauses).OfType<IPatternCaseClauseOperation>().Select(clause => clause.Pattern),
+            _ => [],
+        };
+        return patterns.SelectMany(pattern => pattern.DescendantsAndSelf())
+            .Select(asked => asked is IRecursivePatternOperation { DeconstructSymbol: IMethodSymbol taken } ? taken : RunBy(asked)?.Member)
+            .Any(member => member is not null && SymbolEqualityComparer.Default.Equals(member.ContainingType, type) && Mutates(member, context));
+    }
+
+    /// <summary>Whether <paramref name="value"/> is what the pattern-matching operation <paramref name="around"/> tests.</summary>
+    private static bool IsTestedBy(IOperation around, IOperation value) => around switch
+    {
+        IIsPatternOperation match => ReferenceEquals(match.Value, value),
+        ISwitchExpressionOperation choice => ReferenceEquals(choice.Value, value),
+        ISwitchOperation choice => ReferenceEquals(choice.Value, value),
+        _ => false,
+    };
+
+    /// <summary>
+    /// The variable the pattern-matching operation <paramref name="around"/> runs its members on: a local, or a parameter by
+    /// value, that it tests by name and that no guard could change. C#'s compiler tests it where it is, so
+    /// <c>cell is (3, 4)</c>, over a <c>Deconstruct</c> that writes its value, writes <c>cell</c>. Null where it tests a copy: of anything
+    /// else, and in a switch statement, whose variable a Debug build copies and a Release one does not.
+    /// </summary>
+    private static IOperation? MatchedInPlace(IOperation around)
+    {
+        var tested = around switch
+        {
+            IIsPatternOperation match => match.Value,
+            ISwitchExpressionOperation choice when choice.Arms.All(arm => arm.Guard is null or { ConstantValue.HasValue: true }) => choice.Value,
+            _ => null,
+        };
+        return tested is ILocalReferenceOperation { Local.RefKind: RefKind.None }
+            || tested is IParameterReferenceOperation { Parameter.RefKind: RefKind.None } && !IsAParameterOfTheType(tested) ? tested : null;
+    }
 
     /// <summary>The equality C# writes for a record, where <paramref name="value"/> is its first operand, made a nullable one for
     /// it or as it is.</summary>
@@ -219,7 +283,13 @@ internal static class ValueCopies
     /// <summary>The storage a call, or a property's read, writes: what it runs on, where the member writes its value and C# runs
     /// it on that value itself; null otherwise.</summary>
     internal static IOperation? StorageItWrites(IOperation operation, SyntaxNode at, ConversionContext context) =>
-        RunBy(operation) is { On: { } on } && WritesItsValue(operation, context) && RunsOnItself(on, at, context) ? on : null;
+        RunBy(operation) is { On: { } on } && WritesItsValue(operation, context) && RunsInPlace(operation, on, at, context) ? on : null;
+
+    /// <summary>Whether C# runs the member of <paramref name="operation"/> on <paramref name="on"/> itself. A <c>readonly</c>
+    /// member may be called on <c>this</c> by another: it writes the value by the variable's own name, never by
+    /// <c>this</c> (<see cref="HeldValues.NamesThis"/>).</summary>
+    private static bool RunsInPlace(IOperation operation, IOperation on, SyntaxNode at, ConversionContext context) =>
+        on is IInstanceReferenceOperation && RunBy(operation) is { Member.IsReadOnly: true } || RunsOnItself(on, at, context);
 
     /// <summary>
     /// Whether C# runs a method that writes its value on <paramref name="receiver"/> itself, which is storage: a variable,
@@ -230,6 +300,8 @@ internal static class ValueCopies
     /// </summary>
     internal static bool RunsOnItself(IOperation receiver, SyntaxNode at, ConversionContext context) => receiver switch
     {
+        // What a pattern reads a member of is the value it is asked of, never the `this` of the member around it.
+        IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.PatternInput } => true,
         IInstanceReferenceOperation => !IsInAReadOnlyMember(at, context),
         ILocalReferenceOperation { Local.RefKind: var kind } => kind is RefKind.None or RefKind.Ref,
         IParameterReferenceOperation { Parameter.RefKind: var kind } => kind is not (RefKind.In or RefKind.RefReadOnlyParameter),
@@ -251,7 +323,8 @@ internal static class ValueCopies
         var values = variables.OfType<ILocalSymbol>().Where(variable => IsMutableValue(variable.Type)).ToHashSet<ISymbol>(SymbolEqualityComparer.Default);
         return values.Count > 0 && scope is not null && context.SemanticHelper.GetOperation(scope) is { } body
             && body.DescendantsAndSelf().Any(operation =>
-                StorageItWrites(operation, operation.Syntax, context) is ILocalReferenceOperation { Local: var written } && values.Contains(written))
+                (StorageItWrites(operation, operation.Syntax, context) ?? MatchedInPlace(operation)) is ILocalReferenceOperation { Local: var written } tested
+                && values.Contains(written) && (!IsTestedBy(operation, tested) || IsWrittenByAPattern(written.Type, operation, context)))
             ? "let"
             : "const";
     }
@@ -271,8 +344,10 @@ internal static class ValueCopies
         };
 
     /// <summary>What holds a value one of whose members is written: the value's type, the place that is given a copy
-    /// of it, and what writes that place where JavaScript assigns no such one.</summary>
-    internal readonly record struct Holder(ITypeSymbol Type, JsExpr Place, Place? Writer = null)
+    /// of it, what writes that place where JavaScript assigns no such one, and whether the place may be the one the member
+    /// around it runs on, whose <c>this</c> goes on naming the object it holds (<see cref="HeldValues"/>): it is asked when
+    /// it runs, and left as it is where it is.</summary>
+    internal readonly record struct Holder(ITypeSymbol Type, JsExpr Place, Place? Writer = null, bool MayBeThis = false)
     {
         /// <summary>The place given a copy of the value it holds.</summary>
         public JsExpr Copied
@@ -280,9 +355,10 @@ internal static class ValueCopies
             get
             {
                 var type = Type;
-                return Writer is { } writer
+                var copied = Writer is { } writer
                     ? writer.Modify([], (current, _) => Copy(type, current), answerOld: false)
                     : JsExpr.Binary(Place, "=", Copy(type, Place));
+                return MayBeThis ? JsExpr.Binary(JsExpr.Binary(Place, "===", JsExpr.This), "||", JsExpr.Group(copied)) : copied;
             }
         }
     }
@@ -418,12 +494,13 @@ internal static class ValueCopies
     /// <summary>The method of a struct's twin that answers a copy of it.</summary>
     private const string Clone = "$clone";
 
-    /// <summary>Whether <paramref name="operation"/> assigns <c>this</c> and answers what it assigned: an assignment, a
-    /// compound one, and a step written in front.</summary>
-    private static bool AssignsThis(IOperation operation) => operation switch
+    /// <summary>Whether <paramref name="operation"/> assigns <c>this</c>, by whichever name, and answers what it assigned: an
+    /// assignment, a compound one, and a step written in front.</summary>
+    private static bool AssignsThis(IOperation operation, ConversionContext context) => operation switch
     {
-        ISimpleAssignmentOperation { Target: IInstanceReferenceOperation } or ICompoundAssignmentOperation { Target: IInstanceReferenceOperation }
-            or IIncrementOrDecrementOperation { Target: IInstanceReferenceOperation, IsPostfix: false } => true,
+        ISimpleAssignmentOperation { Target: var target } => target is IInstanceReferenceOperation || HeldValues.MayBeThis(target, context),
+        ICompoundAssignmentOperation { Target: var target } => target is IInstanceReferenceOperation || HeldValues.MayBeThis(target, context),
+        IIncrementOrDecrementOperation { Target: var target, IsPostfix: false } => target is IInstanceReferenceOperation || HeldValues.MayBeThis(target, context),
         _ => false,
     };
 
@@ -478,7 +555,7 @@ internal static class ValueCopies
         if (holders is null) return true;
         // An element is written through the array that holds it, which refuses one it has not (#2651, #2886).
         holders.Add(new Holder(storage.Type!, context.Converter.ConvertIr(syntax),
-            storage is IArrayElementReferenceOperation ? Strategies.Place.Written(syntax, context) : null));
+            storage is IArrayElementReferenceOperation ? Strategies.Place.Storage(syntax, context) : null, HeldValues.MayBeThis(storage, context)));
         return true;
     }
 
@@ -487,8 +564,15 @@ internal static class ValueCopies
     internal static bool IsThis(ExpressionSyntax target) => target.Bare() is ThisExpressionSyntax;
 
     /// <summary><paramref name="place"/> given <paramref name="value"/>: assigned, and <c>this</c> given its state.</summary>
-    internal static string Assigned(ExpressionSyntax target, string place, string value) =>
-        IsThis(target) ? $"Object.assign({place}, {value})" : $"{place} = {value}";
+    internal static string Assigned(ExpressionSyntax target, string place, string value, ConversionContext context) =>
+        IsThis(target) ? $"Object.assign({place}, {value})"
+        : HeldValues.MayBeThis(target, context) ? WholeOf(place, value, $"({place} = {value})")
+        : $"{place} = {value}";
+
+    /// <summary>The text that gives <paramref name="place"/>, which may be the <c>this</c> of the member around it,
+    /// <paramref name="value"/> whole: the state of the object both name, where they do, and <paramref name="write"/>
+    /// anywhere else.</summary>
+    internal static string WholeOf(string place, string value, string write) => $"({place} === this ? Object.assign(this, {value}) : {write})";
 
     /// <summary>
     /// Whether C# lets the code at <paramref name="at"/> write a field, so a method that writes its value runs on the field
@@ -551,6 +635,7 @@ internal static class ValueCopies
             IConditionalOperation choice => !ReferenceEquals(choice.Condition, value) && FlowsAway(choice),
             ICoalesceOperation choice => ReferenceEquals(choice.WhenNull, value) && FlowsAway(choice),
             ICoalesceAssignmentOperation assignment => ReferenceEquals(assignment.Value, value),
+            IConditionalAccessOperation access => ReferenceEquals(access.WhenNotNull, value) && FlowsAway(access),
             ISwitchExpressionArmOperation { Parent: { } chosen } arm => ReferenceEquals(arm.Value, value) && FlowsAway(chosen),
             // A pattern names what it matches: `this is var held`.
             IIsPatternOperation match => Names(match.Pattern),
@@ -582,11 +667,12 @@ internal static class ValueCopies
 
     /// <summary>
     /// Whether a method writes the state of the value it is called on: an instance method of a mutable
-    /// value that is not readonly and whose body assigns a member of <c>this</c> (or of a value
-    /// <c>this</c> holds), assigns <c>this</c>, or calls one that does. A method the compilation does not
+    /// value whose body assigns a member of <c>this</c> (or of a value <c>this</c> holds), assigns <c>this</c>, or calls one
+    /// that does. One that writes a variable <c>this</c> may be (<see cref="HeldValues.NamesThis"/>) does too, a
+    /// <c>readonly</c> one among them. A method the compilation does not
     /// declare writes nothing the twin can see, and one that starts from a copy (<see cref="StartsOnACopy"/>) writes that.
     /// </summary>
-    private static bool Mutates(IMethodSymbol method, ConversionContext context) =>
+    internal static bool Mutates(IMethodSymbol method, ConversionContext context) =>
         !RunsLater(method) && WritesThis(method, context.SemanticModel?.Compilation);
 
     /// <summary>
@@ -604,7 +690,7 @@ internal static class ValueCopies
 
     private static bool WritesThis(IMethodSymbol method, Compilation? compilation)
     {
-        if (method.IsStatic || method.IsReadOnly || !IsMutableValue(method.ContainingType)) return false;
+        if (method.IsStatic || !IsMutableValue(method.ContainingType)) return false;
         if (compilation is null) return false;
         var known = Mutating.GetValue(compilation, _ => new ConcurrentDictionary<IMethodSymbol, (bool, string[])>(SymbolEqualityComparer.Default));
         if (!known.TryGetValue(method, out var answer))
@@ -624,7 +710,8 @@ internal static class ValueCopies
         {
             var syntax = reference.GetSyntax();
             if (compilation.ModelOf(syntax.SyntaxTree)?.GetOperation(syntax) is { } body
-                && Writes(body, storage => storage is IInstanceReferenceOperation || IsAParameterOfTheType(storage), compilation, seen))
+                && Writes(body, storage => !method.IsReadOnly && (storage is IInstanceReferenceOperation || IsAParameterOfTheType(storage))
+                    || HeldValues.NamesThis(storage), compilation, seen))
                 return true;
         }
         return false;
@@ -644,7 +731,7 @@ internal static class ValueCopies
     {
         return body.Descendants().Any(operation =>
             Targets(operation).Any(target => isStorage(target) || Within(Owner(target)))
-            || RunBy(operation) is { On: { } receiver, Member: { IsStatic: false, IsReadOnly: false } called } && Within(receiver)
+            || RunBy(operation) is { On: { } receiver, Member: { IsStatic: false } called } && (Within(receiver) || called.IsReadOnly && receiver is IInstanceReferenceOperation)
                 && !RunsLater(called) && IsMutableValue(called.ContainingType) && Writes(called, compilation, seen));
 
         // The storage, or a value it holds in a field.
