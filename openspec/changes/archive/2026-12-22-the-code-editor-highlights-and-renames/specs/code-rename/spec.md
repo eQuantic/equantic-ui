@@ -85,7 +85,8 @@ fall outside the document SHALL write nothing and be reported through `Failed`.
 
 The text changing or the caret leaving the name SHALL end a rename, while it is asked for and while its field shows,
 and an answer that comes after SHALL be dropped. The code taking the keyboard back from the field, by a press on the name
-itself too, SHALL close it. The keyboard going anywhere else SHALL leave it open.
+itself too, SHALL close it, whoever had the keyboard when the rename was asked for. The keyboard going anywhere else SHALL
+leave it open, and a rename that ends there SHALL take the keyboard from nobody: the code gets it back only from the field.
 
 #### Scenario: An edit while the provider works
 
@@ -96,3 +97,8 @@ itself too, SHALL close it. The keyboard going anywhere else SHALL leave it open
 
 - **WHEN** the person goes to another window with the field open and comes back
 - **THEN** the field is still there with what was typed
+
+#### Scenario: The find bar beside it
+
+- **WHEN** the person goes from the field to the find bar, and its Enter takes the caret to a match elsewhere
+- **THEN** the field closes and the keyboard stays in the find bar

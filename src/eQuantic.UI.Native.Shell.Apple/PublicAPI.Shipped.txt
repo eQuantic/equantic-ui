@@ -82,8 +82,8 @@
 [EQX0001]eQuantic.UI.Native.Shell.Apple.CoreGraphicsImageLoader.Load(string! source) -> eQuantic.UI.Native.Framework.RgbaImage?
 [EQX0001]eQuantic.UI.Native.Shell.Apple.CoreTextService
 [EQX0001]eQuantic.UI.Native.Shell.Apple.CoreTextService.CoreTextService() -> void
-[EQX0001]eQuantic.UI.Native.Shell.Apple.CoreTextService.Measure(string! content, eQuantic.UI.Primitives.TypeStyle style, float typeScale, float maxWidth, int maxLines) -> eQuantic.UI.Native.Framework.TextMeasurement!
-[EQX0001]eQuantic.UI.Native.Shell.Apple.CoreTextService.Rasterize(string! content, eQuantic.UI.Primitives.TypeStyle style, float typeScale, float maxWidth, int maxLines, float scale, eQuantic.UI.Primitives.TextAlignment align) -> eQuantic.UI.Native.Framework.TextRaster?
+[EQX0001]eQuantic.UI.Native.Shell.Apple.CoreTextService.Measure(string! content, eQuantic.UI.Primitives.TypeStyle style, eQuantic.UI.Primitives.TypeScale! typeScale, float maxWidth, int maxLines) -> eQuantic.UI.Native.Framework.TextMeasurement!
+[EQX0001]eQuantic.UI.Native.Shell.Apple.CoreTextService.Rasterize(string! content, eQuantic.UI.Primitives.TypeStyle style, eQuantic.UI.Primitives.TypeScale! typeScale, float maxWidth, int maxLines, float scale, eQuantic.UI.Primitives.TextAlignment align) -> eQuantic.UI.Native.Framework.TextRaster?
 [EQX0001]eQuantic.UI.Native.Shell.Apple.NSRange
 [EQX0001]eQuantic.UI.Native.Shell.Apple.NSRange.Length -> nuint
 [EQX0001]eQuantic.UI.Native.Shell.Apple.NSRange.Location -> nuint

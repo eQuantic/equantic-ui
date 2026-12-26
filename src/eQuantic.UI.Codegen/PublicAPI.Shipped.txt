@@ -30,6 +30,7 @@ eQuantic.UI.Codegen.JsonWriter.String(string! name, string! value) -> eQuantic.U
 eQuantic.UI.Codegen.JsonWriter.Strings(string! name, System.Collections.Generic.IEnumerable<string?>! values) -> eQuantic.UI.Codegen.JsonWriter!
 eQuantic.UI.Codegen.PropertyListWriter
 eQuantic.UI.Codegen.PropertyListWriter.Bool(string! key, bool value) -> eQuantic.UI.Codegen.PropertyListWriter!
+eQuantic.UI.Codegen.PropertyListWriter.Copy(string! key, System.Xml.Linq.XElement! value) -> eQuantic.UI.Codegen.PropertyListWriter!
 eQuantic.UI.Codegen.PropertyListWriter.Dictionary(string! key, System.Action<eQuantic.UI.Codegen.PropertyListWriter!>! body) -> eQuantic.UI.Codegen.PropertyListWriter!
 eQuantic.UI.Codegen.PropertyListWriter.DictionaryArray(string! key, params System.Action<eQuantic.UI.Codegen.PropertyListWriter!>![]! entries) -> eQuantic.UI.Codegen.PropertyListWriter!
 eQuantic.UI.Codegen.PropertyListWriter.EmptyDictionary(string! key) -> eQuantic.UI.Codegen.PropertyListWriter!
