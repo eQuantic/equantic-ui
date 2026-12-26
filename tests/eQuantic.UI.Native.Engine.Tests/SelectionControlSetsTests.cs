@@ -1,6 +1,7 @@
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 using Xunit;
@@ -118,6 +119,19 @@ public class SelectionControlSetsTests
 
         Drawn(true).Should().Contain(Light(Variant.Success));
         Drawn(false).Should().NotContain(Light(Variant.Success));
+    }
+
+    [Fact]
+    public void ARadiosOptionContent_IsHandedTheLabelsIconSize()
+    {
+        var theme = Photon.With(selectionControls: new SelectionControlsTheme { Radio = new() { Rest = new() { Label = new() { IconSize = 28 } } } });
+        var host = new PhotonHost(new RadioGroup(["Card"], -1, _ => { }) { OptionBuilder = _ => new Icon(Icons.Check) },
+            theme, TestSettings.Light, 300, 200);
+
+        static float? Side(LayoutNode node) =>
+            node.Source is Icon ? node.Bounds.Width : node.Children.Select(Side).FirstOrDefault(side => side is not null);
+
+        Side(host.RenderFrame(new DisplayListBuilder()).Root).Should().Be(28);
     }
 
     [Fact]

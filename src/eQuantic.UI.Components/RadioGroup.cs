@@ -89,16 +89,15 @@ public sealed class RadioGroup : StatelessComponent
             };
             row.Add(circle);
             var label = (parts?.Label ?? new PartStyle()).ApplyTo(new BoxStyle(), theme, Variant.Primary, Disabled);
-            var boxed = SelectionParts.NeedsABox(label);
             // The builder draws the content and the group keeps the chrome: the ring, the row's target
-            // and its name. The content takes the option's colour from the box around it.
+            // and its name. The content takes the option's colour, type and icon size from the box around it.
             if (OptionBuilder is { } build)
-                row.Add(new Box(boxed ? label : new BoxStyle { Foreground = label.Foreground }, build(index)));
+                row.Add(new Box(label, build(index)));
             else
             {
                 var text = new Text(Options[i], label.Content?.Role ?? TypeRole.BodyM, label.Foreground, maxLines: 1,
                     styleOverride: label.Content?.Type);
-                row.Add(boxed ? new Box(label, text) : text);
+                row.Add(SelectionParts.NeedsABox(label) ? new Box(label, text) : text);
             }
 
             // The selected row presses to nothing, exactly as a native radio does — and each row
