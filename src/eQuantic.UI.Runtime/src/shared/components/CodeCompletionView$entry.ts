@@ -17,7 +17,8 @@ export function CodeCompletionView$entry(theme: any, metrics: CodeBlock$CodeMetr
         row.add(new Flexible(new Spacer()));
         row.add(new Text(detail, 'labelSmall', theme.textMuted, 1, null, false, false, null, 0, false, false, null, null, null, { mono: true, styleOverride: metrics.style }));
     }
+    let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
     let whole: any; 
-    return new Pressable(new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, padding: EdgeInsets.symmetric(8, 0), background: selected ? theme.colors('primary').subtle : null, hover: selected || disabled ? null : new StyleDiff({ background: theme.surfaceSubtle }), opacity: disabled ? theme.disabledOpacity : null }), row), disabled ? null : pressed, { role: 'option', selected: selected, disabled: disabled, canRequestFocus: false, label: ((about != null && about.length > 0) && (whole = about, true)) ? named + ', ' + whole : named });
+    return new Pressable(($n0 = new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, padding: EdgeInsets.symmetric(8, 0), background: selected ? theme.colors('primary').subtle : null, hover: selected || disabled ? null : new StyleDiff({ background: theme.surfaceSubtle }), opacity: disabled ? theme.disabledOpacity : null }), row), $n1 = disabled ? null : pressed, $n2 = selected, $n3 = disabled, $n4 = ((about != null && about.length > 0) && (whole = about, true)) ? named + ', ' + whole : named, $n0), $n1, $n4, $n2, $n3, null, 'option', false);
 }
 
