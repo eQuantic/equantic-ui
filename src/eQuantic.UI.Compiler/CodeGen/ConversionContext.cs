@@ -170,6 +170,9 @@ public class ConversionContext
 
     private HeldNodes? _held;
 
+    /// <summary>The nodes a lowering built to stand for a value it has translated already.</summary>
+    internal Placeholders Placeholders { get; } = new();
+
     /// <summary>What the write the dispatcher is converting evaluates before it copies the value it writes into, or null
     /// where it writes into none, or evaluates nothing first.</summary>
     internal Strategies.StorageWrite? Writing { get; set; }
@@ -337,6 +340,7 @@ public class ConversionContext
         _cache.Clear();
         Temporaries.Reset();
         _held?.Reset();
+        Placeholders.Reset();
         Writing = null;
         ExpectedType = null;
         IteratorBuffer = null;

@@ -22,12 +22,23 @@ namespace eQuantic.UI.Server.Json;
 /// integer-like keys (<see cref="DictionaryPairsConverter"/>), and a rectangular array as its lengths and its
 /// elements (<see cref="RectangularArrayConverter"/>). What a value of the SDK's works out from its own members is not
 /// written (<see cref="DerivedMembers"/>), and a member left out by its value is (<see cref="ConditionalMembers"/>).
+/// A member is called what its twin calls it (<see cref="MemberNames"/>), in <see cref="Options"/>, the wire's own.
 /// Reads stay lenient (string <i>or</i> number). This keeps Server Action payloads and SSR state precise.
 /// </summary>
 public static class EqJson
 {
-    /// <summary>Shared options instance (camelCase, Int64/UInt64 as string).</summary>
-    public static JsonSerializerOptions Options { get; } = Create(JsonNamingPolicy.CamelCase);
+    /// <summary>What the wire is written and read with: every member under its twin's name, letter for letter, since a twin
+    /// may hold two that are only a case apart (Int64/UInt64 as string). JSON of the app's own keeps the names
+    /// <c>[JsonPropertyName]</c> gives, in whatever options it is written with.</summary>
+    public static JsonSerializerOptions Options { get; } = Wire();
+
+    private static JsonSerializerOptions Wire()
+    {
+        var options = Create(MemberNames.Policy);
+        options.PropertyNameCaseInsensitive = false;
+        options.TypeInfoResolver = options.TypeInfoResolver!.WithAddedModifier(MemberNames.Give);
+        return options;
+    }
 
     public static JsonSerializerOptions Create(JsonNamingPolicy? namingPolicy = null)
     {
@@ -53,7 +64,7 @@ public static class EqJson
         options.Converters.Add(new RectangularArrayConverter());
         options.Converters.Add(new ColorTokenConverter());
         options.TypeInfoResolver = (options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
-            .WithAddedModifier(DerivedMembers.LeaveOut).WithAddedModifier(ConditionalMembers.Write);
+            .WithAddedModifier(DerivedMembers.LeaveOut).WithAddedModifier(ConditionalMembers.Write).WithAddedModifier(ExtensionData.Write);
     }
 
     /// <summary>
@@ -377,11 +388,7 @@ public static class EqJson
         public override TEnum ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
             Parse(reader.GetString());
 
-        private static string Name(TEnum value)
-        {
-            var name = value.ToString();
-            return name.Length == 0 ? name : char.ToLowerInvariant(name[0]) + name[1..];
-        }
+        private static string Name(TEnum value) => TwinName.Of(value.ToString());
 
         private static TEnum Parse(string? name) => ParseOrRefuse<TEnum>(name);
     }

@@ -126,13 +126,6 @@ internal sealed class StorageWrite : IDisposable
                 if (!Names(coalesce.Target)) return false;
                 _steps.Add(new(StepKind.Value, coalesce.Value));
                 return true;
-            case IDeconstructionAssignmentOperation deconstruction:
-                var writes = false;
-                foreach (var target in ValueCopies.Targets(deconstruction))
-                    if (target is IArrayElementReferenceOperation { Type: { } type } element && !Place.IsAddressed(type)) NamedBy(element);
-                    else writes |= Names(target);
-                _steps.Add(new(StepKind.Value, deconstruction.Value));
-                return writes;
             case IEventAssignmentOperation subscription:
                 if (!Names(subscription.EventReference)) return false;
                 _steps.Add(new(StepKind.Value, subscription.HandlerValue));
@@ -140,10 +133,10 @@ internal sealed class StorageWrite : IDisposable
             case IIncrementOrDecrementOperation step:
                 return Names(step.Target);
             case IInvocationOperation call:
-                return Runs(call, call.Instance, call.Arguments, OutParameters.HandsBack(call.TargetMethod));
+                return Runs(call, call.Instance, call.Arguments, VariableReference.TakenBy(call.TargetMethod));
             // A getter that writes its value is a call as well.
             case IPropertyReferenceOperation read when ValueCopies.StorageItWrites(read, _node, _context) is not null:
-                return Runs(read, read.Instance, read.Arguments, handsBack: false);
+                return Runs(read, read.Instance, read.Arguments, takesReferences: false);
             case IImplicitIndexerReferenceOperation counted when ValueCopies.StorageItWrites(counted, _node, _context) is { } storage:
                 var written = Into(storage);
                 Keys(counted);
@@ -155,19 +148,19 @@ internal sealed class StorageWrite : IDisposable
 
     /// <summary>
     /// A call: of a method that writes the value it is called on, whose arguments C# evaluates once it has found the value,
-    /// or of the platform's with a member of a value by reference (<c>int.TryParse(text, out d.Dots[i].X)</c>). A method the
-    /// compiler unwraps writes its places back itself (<see cref="Expressions.TakenArguments"/>), and what names them is still
-    /// evaluated in its turn here, between the arguments beside it.
+    /// or of the platform's with a member of a value by reference (<c>int.TryParse(text, out d.Dots[i].X)</c>). What a call hands
+    /// as a reference is copied by the reference where it is written (<see cref="VariableReference"/>), and what names it is
+    /// still evaluated in its turn here, between the arguments beside it: never its value, which the body reads when it does.
     /// </summary>
-    private bool Runs(IOperation call, IOperation? receiver, IEnumerable<IArgumentOperation> arguments, bool handsBack)
+    private bool Runs(IOperation call, IOperation? receiver, IEnumerable<IArgumentOperation> arguments, bool takesReferences)
     {
         var writes = false;
         if (ValueCopies.StorageItWrites(call, _node, _context) is { } storage) writes = Into(storage);
         else if (receiver is not null) _steps.Add(new(StepKind.Value, receiver));
         foreach (var argument in arguments)
         {
-            if (argument.Parameter?.RefKind is not (RefKind.Out or RefKind.Ref)) Handed(argument, StepKind.Value);
-            else if (handsBack) Reach(argument.Value);
+            if (takesReferences && VariableReference.IsToAVariable(argument)) Reach(argument.Value);
+            else if (argument.Parameter?.RefKind is not (RefKind.Out or RefKind.Ref)) Handed(argument, StepKind.Value);
             else writes |= Names(argument.Value);
         }
         return writes;

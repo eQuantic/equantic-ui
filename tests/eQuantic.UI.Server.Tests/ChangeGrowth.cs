@@ -28,7 +28,7 @@ internal static partial class ChangeGrowth
     public static string? Base(string root)
     {
         if (Environment.GetEnvironmentVariable("EQ_RUNTIME_BASE") is { Length: > 0 } given) return Commit(root, given);
-        if (RuntimeBudget.ChangeName(root) is not null && Git(root, "merge-base", "HEAD", "origin/main") is { } forked)
+        if (ChangeDelta.ChangeName(root) is not null && Git(root, "merge-base", "HEAD", "origin/main") is { } forked)
             return forked;
         return Commit(root, "HEAD^1");
     }

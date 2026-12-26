@@ -97,15 +97,17 @@ public class PositionConformanceTests
     private const string Holder = "public record Holder(int[] Items);";
 
     /// <summary>
-    /// An <c>out</c> target counted from the end is taken after what is written before it, which may replace the array
-    /// or be changed by the target's own code (#2672); the build refused each of these.
+    /// An <c>out</c> target counted from the end is an argument like any other, taken in its place among them: an
+    /// argument ahead of it that replaces the array, or that reads what the target's own code changes, is evaluated
+    /// first. The target was taken before the call, so the build refused every one of these (#2653).
     /// </summary>
     [SkippableTheory]
-    [InlineData("int[] a = { 1 }; int[] b = { 2 }; int Swap() { a = b; return 0; } void Put(int x, out int v) { v = 9; } Put(Swap(), out a[^1]); return a[0].ToString();")]
-    [InlineData("int[] a = { 1 }; string Say() => \"x\"; void Put(string x, out int v) { v = 9; } Put(Say(), out a[^1]); return a[0].ToString();")]
-    [InlineData("int x = 1; int[] a = { 0 }; int[] Get() { x = 2; return a; } void Put(int v, out int r) { r = v; } Put(x, out Get()[^1]); return a[0].ToString();")]
-    [InlineData("var h = new Holder(new[] { 1 }); int[] a = { 0 }; void Put(int[] v, out int r) { r = 1; } Put(h.Items, out a[^1]); return a[0].ToString();")]
-    public void AnOutTargetFromTheEndAfterCode_IsTakenInItsTurn(string statements)
+    [InlineData("int[] a = { 1 }; int[] b = { 2 }; int Swap() { a = b; return 0; } void Put(int x, out int v) { v = 9; } Put(Swap(), out a[^1]); return a[0] + \"|\" + b[0];")] // 9|9
+    [InlineData("int[] a = { 1 }; string Say() => \"x\"; void Put(string x, out int v) { v = 9; } Put(Say(), out a[^1]); return a[0].ToString();")] // 9
+    // A target that runs code could change what an argument ahead of it read, and a property runs code.
+    [InlineData("int x = 1; int[] a = { 0 }; int[] Get() { x = 2; return a; } void Put(int v, out int r) { r = v; } Put(x, out Get()[^1]); return a[0].ToString();")] // 1
+    [InlineData("var h = new Holder(new[] { 1 }); int[] a = { 0 }; void Put(int[] v, out int r) { r = 1; } Put(h.Items, out a[^1]); return a[0].ToString();")] // 1
+    public void AnOutTargetFromTheEndAfterCode_IsTakenInItsPlace(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, Holder);
