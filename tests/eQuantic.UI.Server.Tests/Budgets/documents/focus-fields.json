@@ -1,7 +1,9 @@
 {
   "route": "/focus/fields",
-  "bytes": 86735,
+  "bytes": 87665,
   "holds": [
-    "feat-a-field-takes-its-focus-from-a-node"
+    "feat-a-described-field-takes-several-lines",
+    "feat-a-field-takes-its-focus-from-a-node",
+    "fix-a-ring-with-no-room-is-drawn-inside"
   ]
 }
