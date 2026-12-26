@@ -197,7 +197,10 @@ public class IdentifierStrategy : IExpressionIrStrategy
                         }
                     }
 
-                    return member;
+                    // A getter that writes its value runs on a copy in a member that may not write it, as a method does (#2857).
+                    return symbol is IPropertySymbol && ValueCopies.IsMutableValue(symbol.ContainingType)
+                        ? ValueCopies.OnACopyOfThis(identifier, member, context)
+                        : member;
                 }
             }
 

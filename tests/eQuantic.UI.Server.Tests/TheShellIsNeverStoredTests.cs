@@ -31,7 +31,7 @@ public class TheShellIsNeverStoredTests
         builder.Services.AddUI(options =>
         {
             options.ScanAssembly(Assembly.GetExecutingAssembly());
-            options.EnableSsr = ssr;
+            options.ServerRendering = ssr;
         });
         await using var app = builder.Build();
         app.MapUI();

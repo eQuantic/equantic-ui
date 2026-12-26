@@ -161,15 +161,25 @@ public class ConversionContext
     /// the statement or the concise body that holds it (#539).</summary>
     internal Temporaries Temporaries { get; } = new();
 
+    /// <summary>What the write or the <c>?.</c> tail being converted evaluated already.</summary>
+    internal HeldNodes Held => _held ??= new HeldNodes(this);
+
+    private HeldNodes? _held;
+
+    /// <summary>What the write the dispatcher is converting evaluates before it copies the value it writes into, or null
+    /// where it writes into none, or evaluates nothing first.</summary>
+    internal Strategies.StorageWrite? Writing { get; set; }
+
     /// <summary>What each pattern-matching operation holds the parts of a <c>Deconstruct</c> the app
     /// wrote in, once per value, declared by the operation itself.</summary>
     internal MatchParts MatchParts { get; } = new();
 
     /// <summary>
-    /// Set while converting an ITERATOR method's body. A C# iterator yields a sequence, and every
-    /// sequence in the emitted world is an ARRAY — so the method fills this buffer and returns it,
+    /// Set while converting an ITERATOR's body, whatever declares it. A C# iterator yields a sequence, and every
+    /// sequence in the emitted world is an ARRAY — so the function fills this buffer and returns it,
     /// instead of becoming a JS generator whose result `.length` reads as undefined the moment any
-    /// LINQ operator touches it. Laziness is the trade, and it only matters for infinite sequences.
+    /// LINQ operator touches it. Laziness is the trade: the body runs when it is called, to its end, so one
+    /// that never ends is refused (EQ2005).
     /// </summary>
     public string? IteratorBuffer { get; set; }
 
@@ -322,6 +332,8 @@ public class ConversionContext
         UsedRuntimeTypes.Clear();
         _cache.Clear();
         Temporaries.Reset();
+        _held?.Reset();
+        Writing = null;
         ExpectedType = null;
         IteratorBuffer = null;
         Depth = 0;

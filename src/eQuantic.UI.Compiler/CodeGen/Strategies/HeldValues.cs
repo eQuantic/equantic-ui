@@ -136,7 +136,8 @@ internal static class HeldValues
     /// names too.</summary>
     private static bool IsShared(IOperation place, IOperation other) => place switch
     {
-        ILocalReferenceOperation local => IsOfAnInnerFunction(other, local.Local.ContainingSymbol),
+        // C# hands no reference to the variable of a loop or of a using.
+        ILocalReferenceOperation local => local.Local is { IsForEach: false, IsUsing: false } && IsOfAnInnerFunction(other, local.Local.ContainingSymbol),
         IParameterReferenceOperation parameter when !ByReference(parameter) => IsOfAnInnerFunction(other, parameter.Parameter.ContainingSymbol),
         _ => true,
     };

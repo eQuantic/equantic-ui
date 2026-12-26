@@ -34,7 +34,7 @@ public class InvocationStrategy : IExpressionIrStrategy
         // conditional access rebuilds.
         if (symbol is not null && DeconstructionPattern.IsTheCompilers(symbol) && !invocation.IsNullConditional())
             return Deconstructed(invocation, symbol, context);
-        return Closed(ValueCopies.OnACopy(invocation, ConvertCall(invocation, symbol, context), context), symbol, context);
+        return Closed(ValueCopies.OnACopyOfThis(invocation, ConvertCall(invocation, symbol, context), context), symbol, context);
     }
 
     /// <summary>A generic method builds its record where the type arguments are only known at run time, and the value comes

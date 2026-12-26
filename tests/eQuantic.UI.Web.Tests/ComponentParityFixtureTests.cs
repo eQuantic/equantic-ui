@@ -356,6 +356,24 @@ public class ComponentParityFixtureTests
         ("pressable-around-a-disabled-yielded-pressable", new Pressable(
             new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Disabled = true },
             () => { }) { Label = "Open" }, NoPresses),
+        // A pressable around one control and nothing else says so by a class, which makes it as wide as the control (#2763):
+        // through what draws no box, and around another that says it. One that holds more, or a box, does not.
+        ("pressable-around-a-button-in-view", new Pressable(new InView(new Button("Save"), _ => { }), () => { }), NoPresses),
+        ("pressable-around-a-pressable-around-a-button", new Pressable(
+            new Pressable(new Button("Save"), () => { }), () => { }), NoPresses),
+        ("pressable-around-a-button-and-a-text", new Pressable(Stack(Space.S2,
+            new Button("Save"), new Text("now", TypeRole.BodyM, Theme.TextPrimary)), () => { }), NoPresses),
+        // Nor does one around a button as wide as its parent, which it would leave no width to ask for, in one arm of an
+        // adaptive node either. A disabled one hugs its button as an enabled one does.
+        ("pressable-around-a-full-width-button", new Pressable(
+            new InView(new Button("Save") { Expand = true }, _ => { }), () => { }), NoPresses),
+        ("pressable-around-a-button-that-fills-in-one-arm", new Pressable(
+            new AdaptiveNode(new Button("Save") { Expand = true }, medium: new Button("Save")), () => { }), NoPresses),
+        ("pressable-around-a-button-in-every-arm", new Pressable(
+            new AdaptiveNode(new Button("Save"), medium: new Button("Save now")), () => { }), NoPresses),
+        ("pressable-disabled-around-a-button", new Pressable(new Button("Save"), () => { }) { Disabled = true }, NoPresses),
+        ("pressable-around-a-box-around-a-button", new Pressable(
+            new Box(new BoxStyle { Padding = EdgeInsets.All(8) }, new Button("Save")), () => { }), NoPresses),
         // Whether it is selected is a button's to say, in aria-pressed, and no other role's (#2803).
         ("selected-pressable-around-a-control", Stack(Space.S2,
             new Pressable(new Pressable(new Text("Income"), () => { }), () => { }) { Selected = true },

@@ -92,8 +92,8 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
             && Deconstruction(assignment, context) is { } deconstruction)
             return deconstruction;
 
-        // A PLACE JavaScript cannot assign (a dictionary's entry, an entry of an indexer the twin
-        // carries, #427) is written through its call, which answers the value as the assignment does,
+        // A PLACE JavaScript cannot assign as .NET does (a dictionary's entry, an entry of an indexer the twin
+        // carries, #427, an element of an array, #2886) is written through its call, which answers the value as the assignment does,
         // and a compound reads it first: a dictionary's through the guard that throws for a key that is
         // not there, as .NET's read does, where `map[k] op= v` answered undefined into the arithmetic.
         // Its receiver and its keys are evaluated once each, before the value, as C# does. That is only
@@ -101,7 +101,7 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         // compound target's does. A template of its own had returned ahead of them, so a float entry's
         // `+=` added doubles, a decimal's glued two texts together and a byte's never wrapped. A plain
         // write to a dictionary's entry is the dictionary strategy's.
-        var place = Place.Of(assignment.Left, context);
+        var place = Place.Written(assignment.Left, context);
         if (place is not null && assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression))
             return place.Write(context.Converter.ConvertIr(assignment.Right));
 
@@ -123,7 +123,11 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         // Every compound this strategy spells out as `target = next(target, value)` evaluates the
         // target once, as JavaScript's own `op=` and C# both do (ReadModifyWrite): the text names it
         // twice, so `values[i++] += x` would otherwise step `i` twice.
-        JsExpr Compound(Func<JsExpr, JsExpr, JsExpr> next) => place is not null
+        // Where the operand could change the value the target is a member of, that value is given its copy after the
+        // operand ran, and the target was read before (StorageWrite).
+        JsExpr Compound(Func<JsExpr, JsExpr, JsExpr> next) => context.Writing?.Current is { } before
+            ? place?.Write(next(before, rightIr)) ?? JsExpr.Binary(leftIr!, "=", next(before, rightIr))
+            : place is not null
             ? place.Modify([rightIr], (current, operands) => next(current, operands[0]), answerOld: false)
             : ReadModifyWrite.Assign(
                 leftIr!, [rightIr], (current, operands) => next(current, operands[0]), answerOld: false, context);
@@ -131,8 +135,8 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         if (Next(assignment, context) is { } computed) return Compound(computed);
 
         // A place has no operator of its own to fall back on: a dictionary entry's read is the guard,
-        // and an indexer's read and write are methods.
-        if (place is not null)
+        // and an indexer's read and write are methods. Nor has a value read before its operand.
+        if (place is not null || !assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression) && context.Writing?.Current is not null)
             return Compound((current, operand) => JsExpr.Binary(current, op[..^1], operand));
 
         if (op == "=" && VariableReference.LeavesANull(assignment, context))
@@ -337,175 +341,4 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
     }
 
     public int Priority => 10;
-}
-
-/// <summary>
-/// C# 14 null-conditional assignment: <c>a?.B = v</c>, <c>a?.B += v</c>, <c>a?[i] = v</c>. The
-/// PARSE shape is a conditional access whose WhenNotNull is the assignment (the target binding on
-/// the left), so <see cref="ConditionalAccessStrategy"/> owns the entry point. JavaScript rejects
-/// <c>?.</c> on an assignment target outright (SyntaxError — the whole emitted module dies), so
-/// the guard lowers to an arrow that evaluates the receiver exactly once and assigns only when it
-/// is non-null. The right side is evaluated ONLY behind the guard, which is the C# rule:
-/// <c>customer?.Order = GetCurrent()</c> must not call GetCurrent() for a null customer.
-/// </summary>
-internal static class NullConditionalAssignment
-{
-    /// <summary>The guarded lowering, or null when the target shape is one this does not model —
-    /// the caller reports EQ1004 instead of emitting broken JS.</summary>
-    public static string? Convert(ExpressionSyntax receiver, AssignmentExpressionSyntax assignment,
-        ConversionContext context, int depth = 0)
-    {
-        return Guarded(context.Converter.ConvertExpression(receiver), assignment, context, depth);
-    }
-
-    private static string? Guarded(string receiver, AssignmentExpressionSyntax assignment,
-        ConversionContext context, int depth)
-    {
-        var t = depth == 0 ? "$t" : $"$t{depth}";
-        var parameter = context.TypeAnnotations ? $"({t}: any)" : t;
-
-        // An entry written by its key, a Place over the guarded value: a dictionary's through its
-        // class's `set`, by $eq.mapSet, never by index, and one an indexer the twin carries holds
-        // through its `setItem` (#427), as an element of a rectangular array is (#2651). Its keys and its value are
-        // evaluated behind the guard, as C# evaluates them only for a value that is there, and a compound reads the
-        // entry first, the keys once.
-        if (assignment.Left is ElementBindingExpressionSyntax entry
-            && Place.Of(entry, JsExpr.Identifier(t), context) is { } place)
-        {
-            var value = context.Converter.ConvertIr(assignment.Right);
-            return Guard(parameter, t, JsExprWriter.Write(assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression)
-                ? place.Write(value)
-                : place.Modify([value], (current, operands) => Entered(assignment, current, operands[0], context), answerOld: false)), receiver);
-        }
-
-        // `s?.Fired += h`: the subscription a plain `+=` on the event is, read off the guarded value (#1445).
-        if (assignment.Left is MemberBindingExpressionSyntax subscribed
-            && !assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression)
-            && context.SemanticHelper.GetSymbol(subscribed) is IEventSymbol handled)
-        {
-            var subscription = EventSubscriptionStrategy.Subscription(handled, assignment,
-                $"{t}.{subscribed.Name.MemberSlot(context)}", () => t, context);
-            return Guard(parameter, t, $"({subscription})", receiver);
-        }
-
-        var once = ValueCopies.ReadOnce(assignment, context);
-        if (Bound(assignment.Left, t, once, context) is not { } target) return null;
-        var write = ValueCopies.BehindAGuard(assignment, Written(assignment, target, context), part => Held(part, t, once, context), context);
-        if (once is null) return Guard(parameter, t, $"({JsExprWriter.Write(write)})", receiver);
-        var read = JsExpr.Binary(JsExpr.Identifier(Once), "=", Bound(once, t, null, context) ?? Position(once, t, context));
-        return Guard(context.TypeAnnotations ? $"({t}: any, {Once}?: any)" : $"({t}, {Once})", t,
-            $"({JsExprWriter.Write(JsExpr.Binary(read, ",", write))})", receiver);
-    }
-
-    /// <summary>What a compound writes to an entry behind the guard, over the value read: the plain place's own, a bool's
-    /// logical operator among them.</summary>
-    private static JsExpr Entered(AssignmentExpressionSyntax assignment, JsExpr current, JsExpr operand, ConversionContext context)
-    {
-        var op = assignment.OperatorToken.Text[..^1];
-        return BoolLogic.OnBools(assignment, context)
-            ? BoolLogic.Lower(assignment, op, current, operand, context)!
-            : AssignmentExpressionStrategy.Next(assignment, context)?.Invoke(current, operand) ?? JsExpr.Binary(current, op, operand);
-    }
-
-    /// <summary>A part of the path that holds a value, and what writes it where JavaScript assigns no such one: an element of a
-    /// rectangular array, through the class that holds it.</summary>
-    private static (JsExpr Read, Place? Writer)? Held(ExpressionSyntax part, string t, ExpressionSyntax? once, ConversionContext context) =>
-        Bound(part, t, once, context) is { } read
-            ? (read, part is ElementBindingExpressionSyntax { ArgumentList.Arguments.Count: > 1 } cell ? Place.Of(cell, JsExpr.Identifier(t), context) : null)
-            : null;
-
-    /// <summary>What a write of a value reads once (<see cref="ValueCopies.ReadOnce"/>), a parameter of the guard's own that
-    /// nothing is passed for, so the write needs no function of its own around it.</summary>
-    private const string Once = "$o";
-
-    /// <summary>The position an index names, one counted from the end over the guarded value.</summary>
-    private static JsExpr Position(ExpressionSyntax index, string t, ConversionContext context) =>
-        index is PrefixUnaryExpressionSyntax { RawKind: (int)Microsoft.CodeAnalysis.CSharp.SyntaxKind.IndexExpression, Operand: var back }
-            ? JsExpr.Binary(JsExpr.Member(JsExpr.Identifier(t), "length"), "-", context.Converter.ConvertIr(back))
-            : context.Converter.ConvertIr(index);
-
-    /// <summary>
-    /// What an assignment behind the guard writes, over the guarded value: the member at the end of a path, or an element.
-    /// Null where the path roots anywhere else (a call, say, which is no assignable target). It is a node at each step, so
-    /// a compound that reads its target before it writes it runs the path once: written as text, <c>b?.Current.Field += "a"</c>
-    /// read <c>Current</c> twice, one object's text written to another's. <paramref name="once"/> is what was read already.
-    /// </summary>
-    private static JsExpr? Bound(ExpressionSyntax target, string t, ExpressionSyntax? once, ConversionContext context) => target switch
-    {
-        _ when target == once => JsExpr.Identifier(Once),
-        ElementBindingExpressionSyntax { ArgumentList.Arguments: [{ Expression: var index }] } when index == once =>
-            JsExpr.Index(JsExpr.Identifier(t), JsExpr.Identifier(Once)),
-        MemberBindingExpressionSyntax binding => JsExpr.Member(JsExpr.Identifier(t), binding.Name.MemberSlot(context)),
-        MemberAccessExpressionSyntax { Expression: var owner } access when Bound(owner, t, once, context) is { } held =>
-            Types.TupleMemberAccessStrategy.Element(access, context) is { } element
-                ? JsExpr.Index(held, element)
-                : JsExpr.Member(held, access.Name.MemberSlot(context)),
-        // An entry a dictionary or an indexer of the app's holds is read through it, on the way to what is written.
-        ElementBindingExpressionSyntax entry when Place.Of(entry, JsExpr.Identifier(t), context) is { } place => place.Read(),
-        ElementBindingExpressionSyntax { ArgumentList.Arguments: [var index] } =>
-            JsExpr.Index(JsExpr.Identifier(t), context.Converter.ConvertIr(index.Expression)),
-        // One key of its own, which a compound reads and writes by and evaluates once.
-        ElementBindingExpressionSyntax element => JsExpr.Index(JsExpr.Identifier(t), JsExpr.Callish(
-            $"({string.Join(", ", element.ArgumentList.Arguments.Select(a => context.Converter.ConvertExpression(a.Expression)))})")),
-        _ => null,
-    };
-
-    /// <summary>The write behind the guard, over the receiver read once. A value that awaits runs behind
-    /// the guard too, as C# skips it for a null receiver, so the arrow is async and the assignment awaits
-    /// it, in the method around it, at every level of a chain.</summary>
-    private static string Guard(string parameter, string t, string write, string receiver)
-    {
-        var suspends = JsExprWriter.Suspends(JsExpr.Callish(write));
-        var arrow = $"{parameter} => {(suspends ? "[" : "")}{t} == null ? null : {write}{(suspends ? "]" : "")}";
-        return suspends ? JsExprWriter.Awaited(arrow, receiver) : $"({arrow})({receiver})";
-    }
-
-    /// <summary>
-    /// The nested form <c>a?.b?.c = v</c>: the conditional TAIL is another conditional access
-    /// carrying the assignment. Guards the outer receiver, then recurses with <c>$t.b</c>.
-    /// </summary>
-    public static string? ConvertNested(ExpressionSyntax receiver,
-        ConditionalAccessExpressionSyntax tail, ConversionContext context, int depth = 0)
-    {
-        if (tail.Expression is not MemberBindingExpressionSyntax binding) return null;
-
-        var t = depth == 0 ? "$t" : $"$t{depth}";
-        var parameter = context.TypeAnnotations ? $"({t}: any)" : t;
-        var innerReceiver = $"{t}.{binding.Name.MemberSlot(context)}";
-        var inner = tail.WhenNotNull switch
-        {
-            AssignmentExpressionSyntax assignment => Guarded(innerReceiver, assignment, context, depth + 1),
-            ConditionalAccessExpressionSyntax deeper => NestedFrom(innerReceiver, deeper, context, depth + 1),
-            _ => null,
-        };
-        if (inner is null) return null;
-
-        return Guard(parameter, t, inner, context.Converter.ConvertExpression(receiver));
-    }
-
-    private static string? NestedFrom(string receiver, ConditionalAccessExpressionSyntax tail,
-        ConversionContext context, int depth)
-    {
-        if (tail.Expression is not MemberBindingExpressionSyntax binding) return null;
-        var t = $"$t{depth}";
-        var parameter = context.TypeAnnotations ? $"({t}: any)" : t;
-        var innerReceiver = $"{t}.{binding.Name.MemberSlot(context)}";
-        var inner = tail.WhenNotNull switch
-        {
-            AssignmentExpressionSyntax assignment => Guarded(innerReceiver, assignment, context, depth + 1),
-            ConditionalAccessExpressionSyntax deeper => NestedFrom(innerReceiver, deeper, context, depth + 1),
-            _ => null,
-        };
-        return inner is null ? null : Guard(parameter, t, inner, receiver);
-    }
-
-    /// <summary>The assignment itself: a compound writes what the plain target's does (<see cref="AssignmentExpressionStrategy.Next"/>),
-    /// the receiver behind the guard read once.</summary>
-    private static JsExpr Written(AssignmentExpressionSyntax assignment, JsExpr target, ConversionContext context)
-    {
-        var value = context.Converter.ConvertIr(assignment.Right);
-        return AssignmentExpressionStrategy.Next(assignment, context) is { } next
-            ? ReadModifyWrite.Assign(target, [value], (current, operands) => next(current, operands[0]), answerOld: false, context)
-            : JsExpr.Binary(target, assignment.OperatorToken.Text, value);
-    }
 }

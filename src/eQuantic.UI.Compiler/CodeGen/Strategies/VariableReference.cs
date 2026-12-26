@@ -146,14 +146,21 @@ internal static class VariableReference
     private static JsExpr Read(ExpressionSyntax argument, IParameterSymbol parameter, ConversionContext context)
     {
         var value = context.SemanticHelper.GetOperation(argument.Bare()) is { ConstantValue.HasValue: false, Parent: not IConversionOperation } handed ? handed : null;
-        if (value is ILocalReferenceOperation or IParameterReferenceOperation or IFieldReferenceOperation or IArrayElementReferenceOperation
-            or IInstanceReferenceOperation { Type.IsValueType: true })
-            return Of(argument, parameter, zero: null, context);
+        if (IsAVariable(value)) return Of(argument, parameter, zero: null, context);
         var given = context.Converter.ConvertIr(argument);
         return Given(parameter, parameter.OriginalDefinition.Type is ITypeParameterSymbol && ValueCopies.IsMutableValue(value?.Type)
             && value is not (IObjectCreationOperation or IDefaultValueOperation or ITupleOperation or IWithOperation)
                 ? ValueCopies.Copy(value!.Type!, given) : given);
     }
+
+    /// <summary>Whether <paramref name="value"/> is a variable a parameter that is only read refers to.</summary>
+    private static bool IsAVariable(IOperation? value) =>
+        value is ILocalReferenceOperation or IParameterReferenceOperation or IFieldReferenceOperation or IArrayElementReferenceOperation
+            or IInstanceReferenceOperation { Type.IsValueType: true } && !value.ConstantValue.HasValue;
+
+    /// <summary>Whether a call that takes references hands <paramref name="argument"/> as one to a variable of the caller's.</summary>
+    public static bool IsToAVariable(IArgumentOperation argument) => argument.Parameter is { } parameter && Is(parameter)
+        && (!IsOnlyRead(parameter) || argument.ArgumentKind == ArgumentKind.Explicit && IsAVariable(argument.Value));
 
     /// <summary>A reference to a variable of its own, which nothing else reads: a discard, and a part a deconstruction
     /// takes (<see cref="DeconstructionPattern"/>). It starts as <paramref name="zero"/> where the body may fill it a member

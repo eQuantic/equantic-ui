@@ -7,4 +7,4 @@ const eQuantic.UI.Compiler.CodeGen.Eq.StartsHand = "$eq.starts.hand" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.StartsTake = "$eq.starts.take" -> string!
 eQuantic.UI.Compiler.CodeGen.Ir.JsArrowBlock.HasItsOwnThis.get -> bool
 eQuantic.UI.Compiler.CodeGen.Ir.JsArrowBlock.HasItsOwnThis.init -> void
-static eQuantic.UI.Compiler.CodeGen.Ir.JsExpr.FunctionBlock(string! parameters, eQuantic.UI.Compiler.CodeGen.Ir.JsStatement! block, eQuantic.UI.Compiler.CodeGen.Ir.JsLayout layout, int depth) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
+static eQuantic.UI.Compiler.CodeGen.Ir.JsExpr.FunctionBlock(string! parameters, eQuantic.UI.Compiler.CodeGen.Ir.JsStatement! block, eQuantic.UI.Compiler.CodeGen.Ir.JsLayout layout, int depth, bool isAsync = false) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!

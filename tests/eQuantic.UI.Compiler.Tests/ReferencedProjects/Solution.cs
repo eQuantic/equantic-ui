@@ -370,6 +370,9 @@ internal sealed class Solution : IDisposable
     private void Compile(Project project)
     {
         var directory = DirectoryOf(project.Name);
+        // What a component carries from its server render, which the C# compiler's generator writes before eqc reads the app.
+        var manifest = Path.Combine(directory, "obj", "Debug", "net10.0", "HydrationManifest.g.cs");
+        File.Delete(manifest);
         var options = ParseDefaults.Options.WithPreprocessorSymbols(
             project.Symbols.Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         var trees = Compiled(project)
@@ -383,6 +386,12 @@ internal sealed class Solution : IDisposable
             .Concat(Reached(project).Select(reference => reference.Compilation!.ToMetadataReference()));
         var compilation = CSharpCompilation.Create(project.AssemblyName, trees, references,
             new CSharpCompilationOptions(kind, nullableContextOptions: NullableContextOptions.Enable));
+        if (project.IsApp && GeneratedProject.Generated(compilation).SyntaxTrees.Skip(trees.Count).FirstOrDefault() is { } generated)
+        {
+            File.WriteAllText(manifest, generated.ToString());
+            compilation = compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(File.ReadAllText(manifest), options, path: manifest));
+        }
+
         compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .Select(diagnostic => diagnostic.ToString())
             .Should().BeEmpty($"{project.Name} is C# that compiles");

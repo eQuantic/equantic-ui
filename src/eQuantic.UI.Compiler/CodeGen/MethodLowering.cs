@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
+using eQuantic.UI.Compiler.CodeGen.Strategies;
 
 namespace eQuantic.UI.Compiler.CodeGen;
 
@@ -21,9 +22,6 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// </summary>
 internal sealed class MethodLowering
 {
-    /// <summary>The array an iterator method fills — one name, so every emitter agrees.</summary>
-    private const string IteratorBufferName = "_seq";
-
     private readonly CSharpToJsConverter _converter;
     private readonly Func<bool> _typeAnnotations;
     private readonly Func<SyntaxNode, SemanticModel?> _modelFor;
@@ -92,10 +90,8 @@ internal sealed class MethodLowering
 
         if (withReceiver is not null) parameters = withReceiver(parameters);
         var isAsync = IsAsync(method);
-        var isIterator = method.Body.IsIteratorBody();
-        if (isIterator) ReportIfEndless(method.Body);
         var generics = TypeParameters(method);
-        var body = Body(method.Body, method.ExpressionBody?.Expression, isIterator);
+        var body = Body(method.Body, method.ExpressionBody?.Expression);
         if (function is not null)
             return JsClassMember.Function(isAsync, function, generics, parameters, Returns(method, declaredType, returns), body);
         var modifiers = (method.Modifiers.Any(SyntaxKind.StaticKeyword) || asStatic ? "static " : "")
@@ -212,8 +208,8 @@ internal sealed class MethodLowering
             Param(parameter.Identifier.ValueText.ToJsIdentifier(), declaredType(parameter.Type))));
         var annotation = TypeAnnotations ? $": {declaredType(indexer.Type)}" : "";
         var get = indexer.AccessorList?.Accessors.FirstOrDefault(accessor => accessor.IsKind(SyntaxKind.GetAccessorDeclaration));
-        var getter = indexer.ExpressionBody is { } arrow ? Body(null, arrow.Expression, isIterator: false)
-            : get?.ExpressionBody is { } getArrow ? Body(null, getArrow.Expression, isIterator: false)
+        var getter = indexer.ExpressionBody is { } arrow ? Body(null, arrow.Expression)
+            : get?.ExpressionBody is { } getArrow ? Body(null, getArrow.Expression)
             : get?.Body is { } getBlock ? AccessorBody(getBlock)
             : null;
         if (getter is not null)
@@ -323,12 +319,7 @@ internal sealed class MethodLowering
     /// buffer and returns it, where it wrote <c>yield</c> outside a generator and the module did
     /// not parse (#432).
     /// </summary>
-    public JsStatement AccessorBody(BlockSyntax block)
-    {
-        var isIterator = block.IsIteratorBody();
-        if (isIterator) ReportIfEndless(block);
-        return Body(block, null, isIterator);
-    }
+    public JsStatement AccessorBody(BlockSyntax block) => Body(block, null);
 
     /// <summary>
     /// A member's body as IR, so each statement reaches the class writer carrying the C# it came
@@ -340,33 +331,31 @@ internal sealed class MethodLowering
     /// The iterator's buffer a lowering wraps around the body is IR as well: it wrapped the body's TEXT, which then
     /// mapped no line (#487).
     /// </para>
+    /// <para>
+    /// An iterator's and an async method's of a struct that write <c>this</c> run on a copy of it, which C# makes when it is
+    /// called (<see cref="ValueCopies.StartsOnACopy"/>, #2857).
+    /// </para>
     /// </summary>
-    public JsStatement Body(BlockSyntax? block, ExpressionSyntax? expressionBody, bool isIterator)
+    public JsStatement Body(BlockSyntax? block, ExpressionSyntax? expressionBody)
     {
-        if (block is null)
-            return expressionBody is null ? JsStatement.Block([]) : ExpressionBody(expressionBody, returns: true);
-        if (!isIterator) return _converter.ConvertBlockIr(block);
-
-        // An iterator's yields lower to pushes onto a buffer the body fills and returns, so the
-        // buffer is named while the body converts.
-        JsStatement converted;
-        _converter.SetIteratorBuffer(IteratorBufferName);
-        try
-        {
-            converted = _converter.ConvertBlockIr(block);
-        }
-        finally
-        {
-            _converter.SetIteratorBuffer(null);
-        }
-        // The buffer's two lines are the declaration's: the body's
-        // statements carry their own origins, and without one here those two inherited none.
+        var owner = block?.Parent ?? expressionBody?.Parent?.Parent;
+        if (owner is null || _modelFor(owner)?.GetDeclaredSymbol(owner) is not IMethodSymbol method
+            || !ValueCopies.StartsOnACopy(method, _converter.Compilation))
+            return Lowered(block, expressionBody);
+        // The function stands one level into the body, and its block converts at the depth it is laid out at.
+        var depth = _converter.Depth + 1;
+        var body = _converter.InBlock(() => Lowered(block, expressionBody));
         return JsStatement.Block([
-            JsStatement.Const(IteratorBufferName, JsExpr.Array([])),
-            .. converted is JsBlock filled ? filled.Statements : [converted],
-            JsStatement.Return(JsExpr.Identifier(IteratorBufferName)),
-        ]) with { Origin = block.Parent ?? block };
+            JsStatement.Return(JsExpr.Call(
+                JsExpr.Member(JsExpr.FunctionBlock(TypeAnnotations ? "this: any" : "", body with { Origin = owner }, _converter.Layout,
+                    depth, method.IsAsync), "call"),
+                ValueCopies.CopyOfThis(method.ContainingType))),
+        ]) with { Origin = owner };
     }
+
+    private JsStatement Lowered(BlockSyntax? block, ExpressionSyntax? expressionBody) =>
+        block is not null ? FunctionBody.Of(block, _converter)
+        : expressionBody is null ? JsStatement.Block([]) : ExpressionBody(expressionBody, returns: true);
 
     /// <summary>
     /// An expression body as the block of its member: a return, or the bare statement where a
@@ -393,18 +382,4 @@ internal sealed class MethodLowering
         : convertedDefault is null ? Param(name, type)
         : convertedDefault == "undefined" && TypeAnnotations ? $"{name}?: {type}"
         : $"{Param(name, type)} = {convertedDefault}";
-
-    /// <summary>
-    /// An iterator that never ends is ordinary C# — the caller stops taking. Materialised into an
-    /// array it is a hang, and a hung tab says nothing about why. Named here instead.
-    /// </summary>
-    public void ReportIfEndless(BlockSyntax? body)
-    {
-        if (body.FindEndlessYieldLoop() is not { } loop) return;
-        _converter.Report(loop, ConversionSeverity.Error, "EQ2005",
-            "This iterator never finishes, and iterators are MATERIALISED into an array — the loop "
-            + "would run forever instead of yielding lazily. Give the loop an end (a bound, a "
-            + "`yield break`), or take what you need inside it and return a finished sequence.");
-    }
-
 }

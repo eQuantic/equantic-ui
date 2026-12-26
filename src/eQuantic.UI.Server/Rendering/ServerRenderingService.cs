@@ -18,7 +18,7 @@ namespace eQuantic.UI.Server.Rendering;
 /// Default implementation of <see cref="IServerRenderingService"/>.
 /// Provides server-side rendering for eQuantic.UI components.
 /// </summary>
-public class ServerRenderingService : IServerRenderingService
+internal class ServerRenderingService : IServerRenderingService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly UIOptions _options;
@@ -114,7 +114,7 @@ public class ServerRenderingService : IServerRenderingService
         {
             // Check if SSR is disabled for this page
             var pageAttr = pageType.GetCustomAttributes<PageAttribute>().FirstOrDefault();
-            if (pageAttr?.DisableSsr == true)
+            if (pageAttr is { ServerRendering: false })
             {
                 _logger.LogDebug("SSR disabled for page: {PageType}", pageTypeName);
                 return ServerRenderResult.NotAvailable();
@@ -718,7 +718,7 @@ public class ServerRenderingService : IServerRenderingService
             return false;
 
         var pageAttr = pageType.GetCustomAttributes<PageAttribute>().FirstOrDefault();
-        return pageAttr?.DisableSsr != true;
+        return pageAttr is not { ServerRendering: false };
     }
 
     /// <summary>
@@ -840,6 +840,10 @@ public class ServerRenderingService : IServerRenderingService
 
     /// <summary>Members left out because they held a service, so a page served a thousand times says it once.</summary>
     private readonly System.Collections.Concurrent.ConcurrentDictionary<(Type, string), byte> _reportedServices = new();
+
+    /// <summary>Members left out because the page could not write them. Apart from <see cref="_reportedServices"/>: a member
+    /// can be left out for one reason in a request and for the other in the next.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(Type, string), byte> _reportedUnwritten = new();
 
     /// <summary>What the container registered, which a value it hands out is never written whole for.</summary>
     private readonly IServiceProviderIsService? _isService;
@@ -1012,9 +1016,10 @@ public class ServerRenderingService : IServerRenderingService
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogDebug(ex,
-                        "[SSR Hydration] Dropping {FieldName}: it cannot be written to the payload. "
-                        + "The rest of the page's state is unaffected.", key);
+                    if (_reportedUnwritten.TryAdd((type, key), 0))
+                        _logger.LogWarning(ex,
+                            "[SSR Hydration] {Component}.{Member} cannot be written to the page, so the browser keeps what "
+                            + "its own code gives it. The rest of the page's state is unaffected.", type.FullName, key);
                     stateDict.Remove(key);
                 }
             }
