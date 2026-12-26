@@ -112,16 +112,11 @@ public sealed class TwinWireTests : IDisposable
 
 #pragma warning disable CA2255 // The options take a resolver until their first use, as an app's Program.cs gives it.
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void KeepTheNotes() => EqJson.Options.TypeInfoResolver = new DefaultJsonTypeInfoResolver
-    {
-        Modifiers =
+    internal static void KeepTheNotes() => EqJson.Options.TypeInfoResolver =
+        (EqJson.Options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver()).WithAddedModifier(type =>
         {
-            type =>
-            {
-                if (type.Type == typeof(Customer)) type.Properties.Remove(type.Properties.Single(property => property.Name == "notes"));
-            },
-        },
-    };
+            if (type.Type == typeof(Customer)) type.Properties.Remove(type.Properties.Single(property => property.Name == "notes"));
+        });
 #pragma warning restore CA2255
 
     private static readonly Dictionary<Type, string[]> Twins = new()
