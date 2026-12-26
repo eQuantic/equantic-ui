@@ -366,7 +366,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     {
         var style = EffectiveStyle(node, s);
         style = style with { CornerRadius = DrawnCorners(style, node, s) };
+        var cut = CutOf(node, style, style.CornerRadius, s);
+        var before = s.Builder.CommandCount;
         var over = EmitStyledChrome(style, node, s);
+        if (cut is { } under) s.Builder.CutBorders(before, under);
         // The foreground descends to the text and icons inside that name none, in the box's state
         // (#614); a box that states none hands down the one it was given. Its look descends beside
         // it, laid over the look around it (#1577), and is not a state's: a diff changes no look.
@@ -376,7 +379,12 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         if (node.Style.Clip) EmitClippedBox(style.CornerRadius, inner); else Descend(inner);
         // A border over the box, or centred on its edge or outside it, is drawn after its content and past its clip, as CSS
         // paints an outline (#712).
-        if (over is { } border) PaintBorder(s, s.Node.Bounds, style.CornerRadius, border);
+        if (over is { } border)
+        {
+            var top = s.Builder.CommandCount;
+            PaintBorder(s, s.Node.Bounds, style.CornerRadius, border);
+            if (cut is { } above) s.Builder.CutBorders(top, above);
+        }
         return Nothing.Value;
     }
 

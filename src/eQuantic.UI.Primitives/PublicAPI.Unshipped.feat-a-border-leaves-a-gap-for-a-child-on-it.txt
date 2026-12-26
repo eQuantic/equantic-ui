@@ -7,3 +7,4 @@ eQuantic.UI.Primitives.BorderCutout.Padding.get -> float
 eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.BorderCutout! node, TState state) -> TResult
 override eQuantic.UI.Primitives.BorderCutout.NodeKind.get -> string!
 override sealed eQuantic.UI.Primitives.BorderCutout.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
+eQuantic.UI.Primitives.BoxStyle.StatesCutout.get -> bool

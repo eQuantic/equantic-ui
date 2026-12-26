@@ -216,9 +216,19 @@ public readonly record struct DrawCommand
         ? new BorderStroke(
             new EdgeInsets(Paint.GradientStart.X, Paint.GradientStart.Y, Paint.GradientEnd.X, Paint.GradientEnd.Y),
             (BorderSides)((int)StrokeWidth & 15),
-            (BorderLine)((int)StrokeWidth >> 4),
+            (BorderLine)(((int)StrokeWidth >> 4) & 3),
             new EdgeInsets(Paint.EndColor.R / 255f, Paint.EndColor.G / 255f, Paint.EndColor.B / 255f, Paint.EndColor.A / 255f))
+        {
+            Cut = CutSides == BorderSides.None ? null : new BorderCut(CutSides, (TextureId & 0xFFFF) / CutUnits, (TextureId >>> 16) / CutUnits),
+        }
         : null;
+
+    /// <summary>A border command's cut ends are 16-bit fixed numbers of 1/16 dp.</summary>
+    internal const float CutUnits = 16;
+
+    /// <summary>The sides a border command leaves a gap in, in the bits of <see cref="StrokeWidth"/> past its sides and line.</summary>
+    private BorderSides CutSides => (((int)StrokeWidth & 64) != 0 ? BorderSides.Top : BorderSides.None)
+        | (((int)StrokeWidth & 128) != 0 ? BorderSides.Bottom : BorderSides.None);
 
     /// <summary>The mask of a <see cref="DrawCommandKind.BeginLayer"/> that carries one (#1938), read from the slots
     /// it reuses; null for every other command, and for a plain group layer, whose paint stays solid.</summary>
@@ -923,6 +933,25 @@ public sealed class DisplayListBuilder
 
     /// <summary>Commands recorded so far — marks a subtree's start for presence-exit snapshots.</summary>
     public int CommandCount => _commands.Count;
+
+    /// <summary>
+    /// Leaves <paramref name="cut"/> undrawn in every <see cref="DrawCommandKind.Border"/> command recorded since
+    /// <paramref name="since"/> (#3011): the gap a border makes for the child on it. The command does not grow: the sides
+    /// cut ride beside its painted sides in <see cref="DrawCommand.StrokeWidth"/>, and the interval in
+    /// <see cref="DrawCommand.TextureId"/>, which a border draws no texture by.
+    /// </summary>
+    public void CutBorders(int since, in BorderCut cut)
+    {
+        var sides = ((cut.Sides & BorderSides.Top) != 0 ? 64 : 0) | ((cut.Sides & BorderSides.Bottom) != 0 ? 128 : 0);
+        static int Fixed(float at) => (int)Math.Clamp(MathF.Round(at * DrawCommand.CutUnits), 0, ushort.MaxValue);
+        var interval = Fixed(cut.From) | Fixed(cut.To) << 16;
+        for (var i = since; i < _commands.Count; i++)
+        {
+            var command = _commands[i];
+            if (command.Kind != DrawCommandKind.Border) continue;
+            _commands[i] = command with { StrokeWidth = (int)command.StrokeWidth | sides, TextureId = interval };
+        }
+    }
 
     /// <summary>Copies the commands recorded since <paramref name="start"/> — the presence-exit
     /// snapshot (a departed subtree replays these while its exit motion runs).</summary>
