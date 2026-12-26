@@ -16,8 +16,9 @@ namespace eQuantic.UI.Web.Tests;
 /// <c>autofocus</c>.
 /// <para>
 /// READ FROM THE LIBRARY'S SOURCES, so a field added tomorrow is asked too: a component that writes a
-/// <see cref="TextEntry"/>, or writes a component that does, is a field. One whose entry is not the component's own
-/// value (a tree's rename, a code editor's find bar) is named below with what gives it the keyboard.
+/// <see cref="TextEntry"/>, or writes a component that does, is a field, and what a method of a static class writes is
+/// written by the component that calls it. One whose entry is not the component's own value (a tree's rename, a code
+/// editor's find bar) is named below with what gives it the keyboard.
 /// </para>
 /// </summary>
 public class EveryFieldTakesItsFocusNodeTests
@@ -51,29 +52,48 @@ public class EveryFieldTakesItsFocusNodeTests
     public void WhatIsNamedAsNoField_StillDrawsAnEntry() =>
         Fields().Should().Contain(NoFieldOfItsOwn.Keys, "a name that draws no entry any more leaves the list");
 
-    /// <summary>The components that write an entry, or write a component that does, to any depth.</summary>
+    /// <summary>The components that write an entry, or write a component that does, to any depth, by a static class's
+    /// method or in their own source.</summary>
     private static IReadOnlyCollection<string> Fields()
     {
-        var writes = Sources().SelectMany(Components).GroupBy(component => component.Name)
-            .ToDictionary(group => group.Key, group => group.SelectMany(component => component.Writes).ToHashSet());
+        var writes = Sources().SelectMany(Writers).GroupBy(writer => writer.Name)
+            .ToDictionary(group => group.Key, group => group.SelectMany(writer => writer.Writes).ToHashSet());
         var fields = new HashSet<string> { nameof(TextEntry) };
-        while (writes.Any(component => !fields.Contains(component.Key) && component.Value.Overlaps(Reaching(fields))
-            && fields.Add(component.Key)))
+        while (writes.Any(writer => !fields.Contains(writer.Key) && writer.Value.Overlaps(Reaching(fields))
+            && fields.Add(writer.Key)))
         {
         }
-        fields.Remove(nameof(TextEntry));
-        return fields;
+        return fields.Where(IsComponent).ToHashSet();
     }
 
     // What reaches an entry through one that is no field of its own is no field either: a diff draws a code editor's
     // surface, and its find bar with it.
     private static IEnumerable<string> Reaching(HashSet<string> fields) => fields.Where(name => !NoFieldOfItsOwn.ContainsKey(name));
 
-    private static IEnumerable<(string Name, IEnumerable<string> Writes)> Components(string path) =>
-        CSharpSyntaxTree.ParseText(File.ReadAllText(path)).GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>()
-            .Where(type => typeof(UiComponent).IsAssignableFrom(TypeOf(type.Identifier.Text)))
-            .Select(type => (type.Identifier.Text, type.DescendantNodes().OfType<ObjectCreationExpressionSyntax>()
-                .Select(creation => creation.Type).OfType<SimpleNameSyntax>().Select(name => name.Identifier.Text)));
+    // A component by its name, and each method of a static class by its class's and its own.
+    private static IEnumerable<(string Name, IEnumerable<string> Writes)> Writers(string path)
+    {
+        foreach (var type in CSharpSyntaxTree.ParseText(File.ReadAllText(path)).GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>())
+        {
+            var name = type.Identifier.Text;
+            if (IsComponent(name)) yield return (name, Written(type, name));
+            if (!type.Modifiers.Any(SyntaxKind.StaticKeyword)) continue;
+            foreach (var method in type.Members.OfType<MethodDeclarationSyntax>())
+                yield return ($"{name}.{method.Identifier.Text}", Written(method, name));
+        }
+    }
+
+    // What the code of a class creates, and the methods it calls, one of its own by the class's name.
+    private static IEnumerable<string> Written(SyntaxNode code, string type) => code.DescendantNodes().Select(node => node switch
+    {
+        ObjectCreationExpressionSyntax { Type: SimpleNameSyntax created } => created.Identifier.Text,
+        InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax owner } called } =>
+            $"{owner.Identifier.Text}.{called.Name.Identifier.Text}",
+        InvocationExpressionSyntax { Expression: IdentifierNameSyntax own } => $"{type}.{own.Identifier.Text}",
+        _ => null,
+    }).OfType<string>();
+
+    private static bool IsComponent(string name) => typeof(UiComponent).IsAssignableFrom(TypeOf(name));
 
     private static bool Takes(string component, string parameter, Type type) =>
         TypeOf(component)!.GetConstructors().Any(constructor => constructor.GetParameters()
