@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace eQuantic.UI.Primitives;
 
 /// <summary>
@@ -37,13 +35,12 @@ public static class IconSize
     /// <summary>
     /// Refuses what is no size (#2571): zero, a negative number, <see cref="float.NaN"/> and infinity, whose raster has
     /// no end. The one rule of an <see cref="Icon"/>, a <see cref="Spinner"/> and a box's <see cref="ContentStyle.IconSize"/>,
-    /// which the runtime's twins refuse in the same words (<c>requireIconSize</c>).
+    /// which the runtime's twins refuse with the same exception (<c>requireIconSize</c>).
     /// </summary>
     internal static void Require(float size, string parameter)
     {
         if (!float.IsFinite(size) || size <= 0)
-            throw new ArgumentOutOfRangeException(parameter,
-                $"An icon's size is a finite number of dp above zero; got {size.ToString(CultureInfo.InvariantCulture)}.");
+            throw new ArgumentOutOfRangeException(parameter, size, "An icon's size is a finite number of dp above zero.");
     }
 }
 
@@ -223,6 +220,7 @@ public static class Touch
     /// notch — the rule lives here, where it can be stated and tested, rather than inside a shell's
     /// event interop where nobody can see it.
     /// </summary>
+    [ServerOnly]
     public static float WheelTravel(float delta, bool precise) =>
         precise ? delta : delta * WheelLine;
 }

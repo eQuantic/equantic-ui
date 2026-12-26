@@ -2,6 +2,7 @@ import type { TextAlignmentValue, TypeRoleValue } from './enums.generated';
 import { hashesByValue } from '../utils/hash';
 import { requireIconSize } from './icon-size';
 import type { ContentStyleValue, TypeStyleValue } from './nodes';
+import { initialize, type Settled } from '../utils/initializer';
 
 /**
  * Mirror of the C# `ContentStyle` record (#1577): the look a box hands the text and icons inside it
@@ -11,7 +12,7 @@ import type { ContentStyleValue, TypeStyleValue } from './nodes';
  * Built from the transpiled initializer's config object (`new ContentStyle({ role: 'label' })`);
  * `merge` also takes the plain object a hydration payload carries.
  */
-export class ContentStyle implements ContentStyleValue {
+export class ContentStyle implements ContentStyleValue, Settled {
   /** The role a text that names none is set in. */
   role?: TypeRoleValue | null;
   /** The type style over the role's, which reaches only a text that took this look's role. */
@@ -24,9 +25,12 @@ export class ContentStyle implements ContentStyleValue {
   iconSize?: number | null;
 
   constructor(config?: ContentStyleValue) {
-    if (!config) return;
-    Object.assign(this, config);
-    if (this.iconSize != null) requireIconSize(this.iconSize);
+    if (config) initialize(this, config);
+  }
+
+  /** The C# `IconSize` init accessor's refusal. */
+  $settle(): void {
+    if (this.iconSize != null) requireIconSize(this.iconSize, 'IconSize');
   }
 
   /**

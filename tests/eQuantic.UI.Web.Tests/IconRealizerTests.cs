@@ -58,17 +58,16 @@ public class IconRealizerTests
 
     /// <summary>
     /// What is no size is refused when the node is built, in the same words for the icon, the spinner and the box's look,
-    /// which the runtime's twins say too (<c>icon-size.spec.ts</c>). Infinity is above zero and is no size either: a
+    /// which the runtime's twins say too (<c>VocabularyRefusalConformanceTests</c>). Infinity is above zero and is no size either: a
     /// raster of it has no end.
     /// </summary>
     [Theory]
-    [InlineData(0f, "0")]
-    [InlineData(-1f, "-1")]
-    [InlineData(float.NaN, "NaN")]
-    [InlineData(float.PositiveInfinity, "Infinity")]
-    public void WhatIsNoSize_IsRefused_InTheSameWords(float size, string written)
+    [InlineData(0f)]
+    [InlineData(-1f)]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    public void WhatIsNoSize_IsRefused_InTheSameWords(float size)
     {
-        var words = $"An icon's size is a finite number of dp above zero; got {written}.";
         Action[] builds =
         [
             () => _ = new Icon(Icons.Close, size),
@@ -77,7 +76,11 @@ public class IconRealizerTests
         ];
 
         foreach (var build in builds)
-            build.Should().Throw<ArgumentOutOfRangeException>().Which.Message.Should().StartWith(words);
+        {
+            var refusal = build.Should().Throw<ArgumentOutOfRangeException>().Which;
+            refusal.Message.Should().StartWith("An icon's size is a finite number of dp above zero.");
+            refusal.ActualValue.Should().Be(size);
+        }
     }
 
     [Fact]

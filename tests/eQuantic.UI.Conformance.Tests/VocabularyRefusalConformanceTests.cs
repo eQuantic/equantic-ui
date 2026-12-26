@@ -1,0 +1,165 @@
+using eQuantic.UI.Conformance.Tests.Infrastructure;
+using Xunit;
+
+namespace eQuantic.UI.Conformance.Tests;
+
+/// <summary>
+/// A vocabulary type that refuses an argument refuses it in the browser with the exception .NET throws: its type, which
+/// a page's <c>catch (ArgumentException)</c> reads, its <c>ParamName</c>, its actual value and its words (#2359).
+/// The hand-written twins threw JavaScript's <c>RangeError</c> and <c>TypeError</c>, which no <c>catch</c> of an argument
+/// exception takes, so the refusal went on to the next handler or to the component's boundary.
+/// </summary>
+public class VocabularyRefusalConformanceTests
+{
+    /// <summary>What a construction did, as a page's own catch clauses tell it apart, with what they can read of it: the
+    /// message states the actual value in words, and <c>ActualValue</c> is asked only whether it is there, because the
+    /// text of a point is not the browser's yet (#2838). A carriage return is taken out, so a Windows host's newline reads
+    /// as the browser's.</summary>
+    private const string Refusal = """
+        string Refusal(Action build)
+        {
+            try { build(); return "built"; }
+            catch (ArgumentOutOfRangeException e) { return "range|" + e.ParamName + "|" + (e.ActualValue is null) + "|" + e.Message.Replace("\r", ""); }
+            catch (ArgumentNullException e) { return "null|" + e.ParamName + "|" + e.Message.Replace("\r", ""); }
+            catch (ArgumentException e) { return "argument|" + e.ParamName + "|" + e.Message.Replace("\r", ""); }
+            catch (Exception e) { return "another: " + e.Message; }
+        }
+
+        """;
+
+    [SkippableTheory]
+    // ---- sizes and tracks ----
+    [InlineData("SizeValue.WindowMinus(-10.5f)")]
+    [InlineData("SizeValue.WindowMinus(float.NaN)")]
+    [InlineData("SizeValue.WindowMinus(0)")]
+    [InlineData("GridTrack.AutoFill(0.5f)")]
+    [InlineData("GridTrack.AutoFill(100, 0.5f)")]
+    [InlineData("GridTrack.AutoFill(float.PositiveInfinity)")]
+    [InlineData("new Grid([GridTrack.AutoFill(100), GridTrack.Flex()])")]
+    [InlineData("new Grid([GridTrack.AutoFill(100)])")]
+    [InlineData("new Grid(null)")]
+    // ---- headings ----
+    [InlineData("new Text(\"a\", headingLevel: 7)")]
+    [InlineData("new Text(\"a\") { HeadingLevel = -1 }")]
+    [InlineData("new MergeSemantics(new Text(\"a\"), 0)")]
+    [InlineData("new MergeSemantics(new Text(\"a\"), 6)")]
+    // ---- the size of an icon ----
+    [InlineData("new Icon(Icons.Search, 18.5f)")]
+    [InlineData("new Icon(Icons.Search, 0)")]
+    [InlineData("new Icon(Icons.Search, -0.5f)")]
+    [InlineData("new Icon(Icons.Search, float.NaN)")]
+    [InlineData("new Icon(Icons.Search)")]
+    [InlineData("new Spinner(18)")]
+    [InlineData("new Spinner(-1)")]
+    [InlineData("new Spinner(float.PositiveInfinity)")]
+    [InlineData("new ContentStyle { IconSize = 18 }")]
+    [InlineData("new ContentStyle { IconSize = 0 }")]
+    [InlineData("new Vector(Icons.Search, 0)")]
+    [InlineData("new Vector(Icons.Search, 13, height: -1)")]
+    [InlineData("new Vector(Icons.Search, 13)")]
+    // ---- the shares of a line ----
+    [InlineData("new Flexible(new Text(\"a\"), -1)")]
+    [InlineData("new Flexible(new Text(\"a\"), 1, -20.5f)")]
+    [InlineData("new Flexible(new Text(\"a\"), 1, float.NaN)")]
+    [InlineData("new Flexible(new Text(\"a\")) { Shrink = -2 }")]
+    [InlineData("new Spacer(0)")]
+    [InlineData("new Spacer { Flex = -3 }")]
+    // ---- drawings ----
+    [InlineData("new Drawing(VectorDrawing.Empty, 0)")]
+    [InlineData("new Drawing(VectorDrawing.Empty, SizeValue.Hug)")]
+    [InlineData("new Drawing(VectorDrawing.Empty, 10, -1)")]
+    [InlineData("new VectorShape(\"M0 0\", VectorPaint.Inherit) { Hover = new StyleDiff { Elevation = 1 } }")]
+    // ---- an animated value ----
+    [InlineData("new AnimatedBuilder(1, null)")]
+    [InlineData("new AnimatedBuilder(1, v => new Text(\"a\"), repeat: AnimationRepeat.Reverse)")]
+    [InlineData("new LoopMotion(new Text(\"a\"), LoopEffect.Fade, 0, 1, 200, repeat: AnimationRepeat.None)")]
+    [InlineData("new LoopMotion(new Text(\"a\"), LoopEffect.Fade, 0, 1, 200, phase: 1.5f)")]
+    // ---- type and faces ----
+    [InlineData("new TypeStyle(16, 24, FontWeight.Regular, 0, 2).WithFluidSize(0, 4, 20)")]
+    [InlineData("new TypeStyle(16, 24, FontWeight.Regular, 0, 2).WithFluidSize(12, 0, 20)")]
+    [InlineData("new TypeStyle(16, 24, FontWeight.Regular, 0, 2).WithFluidSize(12, 4, 11)")]
+    [InlineData("new FontFile(\"\", \"a.ttf\", 400, 400)")]
+    [InlineData("new FontFile(\"App\", \"a.woff2\", 400, 400)")]
+    [InlineData("new FontFile(\"App\", \"a.ttf\", 0, 400)")]
+    [InlineData("new FontFile(\"App\", \"a.ttf\", 700, 400)")]
+    // ---- a stream with nobody to tell ----
+    [InlineData("new AppLifecycleRelay().Subscribe(null)")]
+    // ---- the palette of a chart ----
+    [InlineData("DataPalette.Default.SeriesColor(8)")]
+    [InlineData("DataPalette.Default.SeriesColor(-1)")]
+    // ---- a box's look ----
+    [InlineData("new BoxStyle { Collapsed = new StyleDiff { BorderWidth = 1 } }")]
+    [InlineData("new Pinned(new Text(\"a\")) { CollapseExtent = -0.5f }")]
+    [InlineData("new Image(\"a.png\", 10, 10, focalPoint: new Point(1.5f, 0.25f))")]
+    [InlineData("new Image(\"a.png\", 10, 10, zoom: 0.5f)")]
+    // ---- patterns and masks ----
+    [InlineData("new GridPattern(0, default)")]
+    [InlineData("new GridPattern(10, default, float.NaN)")]
+    [InlineData("TileLength.Fraction(1.5f)")]
+    [InlineData("new ImagePattern(\"\", 10)")]
+    [InlineData("new ImagePattern(\"a.png\", 10) { DarkSource = \"\" }")]
+    [InlineData("new ImagePattern(\"a.png\", 10) { Fit = ImageFit.Cover }")]
+    [InlineData("new ImagePattern(\"a.png\", 10) { Anchor = new Point(-0.5f, 2) }")]
+    [InlineData("new ImagePattern(\"a.png\", 10) { Offset = new Point(float.NaN, 0) }")]
+    [InlineData("new DrawingPattern(null, 10)")]
+    [InlineData("new DrawingPattern(VectorDrawing.Empty, 10) { Opacity = 1.5f }")]
+    [InlineData("RadialExtent.Dp(10, 0)")]
+    [InlineData("new LinearOpacityGradient(0, null)")]
+    [InlineData("new LinearOpacityGradient(0, [new OpacityStop(0, 2)])")]
+    [InlineData("new LinearOpacityGradient(float.PositiveInfinity, [new OpacityStop(0, 1)])")]
+    [InlineData("new RadialOpacityGradient(new Point(float.NaN, 0.5f), RadialExtent.FarthestCorner, [new OpacityStop(0, 1)])")]
+    [InlineData("new OpacityMask(null, new Text(\"a\"))")]
+    // ---- layouts and values that need what they are given ----
+    [InlineData("new LayoutBuilder(null)")]
+    [InlineData("new LayoutId(null, new Text(\"a\"))")]
+    [InlineData("new LayoutId(\"a\", null)")]
+    [InlineData("new Theme(null, new Text(\"a\"))")]
+    [InlineData("new Theme(PhotonTheme.Instance, null)")]
+    [InlineData("new CustomMultiChildLayout(null)")]
+    [InlineData("new CustomSingleChildLayout(null, new Text(\"a\"))")]
+    [InlineData("new UploadPolicy(\" \", [], 1)")]
+    [InlineData("new UploadPolicy(\"a\", null, 1)")]
+    [InlineData("new UploadPolicy(\"a\", [], 0)")]
+    [InlineData("new RouteValues(null, null, null)")]
+    [InlineData("new RouteValues(null, null, \"/\")")]
+    // ---- the records of a theme ----
+    [InlineData("ThemeValues.Of((object)null)")]
+    [InlineData("ThemeValues.Of(1)")]
+    [InlineData("ThemeValues.Of(1.5f)")]
+    [InlineData("ThemeValues.Of(true)")]
+    [InlineData("ThemeValues.Of(ImageFit.Cover)")]
+    [InlineData("ThemeValues.Of(\"a record of reference type\")")]
+    // ---- a value refused where a copy changes it (#2359) ----
+    [InlineData("new GridPattern(10, default) with { Cell = 0 }")]
+    [InlineData("new GridPattern(10, default) with { Cell = 5 }")]
+    [InlineData("new ImagePattern(\"a.png\", 10) with { DarkSource = \"\" }")]
+    [InlineData("new ImagePattern(\"a.png\", 10) with { Anchor = new Point(2, 0) }")]
+    [InlineData("new VectorShape(\"M0 0\", VectorPaint.Inherit) with { Hover = new StyleDiff { Elevation = 1 } }")]
+    // ---- an argument refused before the initializer replaces it ----
+    [InlineData("new Flexible(new Text(\"a\"), -1) { Flex = 2 }")]
+    [InlineData("new Spacer(0) { Flex = 2 }")]
+    [InlineData("new GridPattern(0, default) { Cell = 5 }")]
+    [InlineData("new Text(\"a\", headingLevel: 9) { HeadingLevel = 2 }")]
+    [InlineData("new ContentStyle { IconSize = 20 } with { IconSize = -18 }")]
+    public void ARefusal_IsTheExceptionDotNetThrows(string built)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(
+            Refusal + "return Refusal(() => { var built = " + built + "; });");
+    }
+
+    /// <summary>Two of the refusals name the value they refuse, a record and a list, whose text is not the browser's yet
+    /// (#2838): the first line of the message, the argument and whether the value is there are.</summary>
+    [SkippableTheory]
+    [InlineData("new BoxStyle { Patterns = [new ImagePattern(\"a.png\", 10) { Fit = ImageFit.Cover }] }")]
+    [InlineData("new BoxStyle { Patterns = [new ImagePattern(\"a.png\", 10)] }")]
+    [InlineData("new BoxStyle { Patterns = [null] }")]
+    [InlineData("new BoxStyle { Patterns = null }")]
+    [InlineData("new LinearOpacityGradient(0, [])")]
+    public void ARefusalThatNamesARecord_IsTheExceptionDotNetThrows(string built)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(
+            Refusal + "return Refusal(() => { var built = " + built + "; }).Split('\\n')[0];");
+    }
+}

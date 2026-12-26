@@ -29,13 +29,13 @@ that draws them SHALL draw them at that size.
 ### Requirement: What is no size is refused, in the same words everywhere
 
 An icon's size that is zero, negative, `NaN` or infinite SHALL be refused when the `Icon`, the `Spinner` or the
-`ContentStyle` is built, in C# and in the browser, with the message
-`An icon's size is a finite number of dp above zero; got <size>.`
+`ContentStyle` is built, in C# and in the browser alike, with an `ArgumentOutOfRangeException` that names the argument
+and holds the size, and says `An icon's size is a finite number of dp above zero.`
 
 #### Scenario: Zero
 
 - **WHEN** code builds `new Icon(Icons.Search, 0)`, `new Spinner(0)` or `new ContentStyle { IconSize = 0 }`
-- **THEN** each throws, saying "An icon's size is a finite number of dp above zero; got 0."
+- **THEN** each throws, saying "An icon's size is a finite number of dp above zero." and that the actual value was 0
 
 #### Scenario: The browser's spinner
 
