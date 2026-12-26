@@ -101,7 +101,8 @@ public class VariantSwitchTests
              TestReferences.Of(typeof(System.Runtime.GCSettings).Assembly.Location)]);
         var model = compilation.GetSemanticModel(tree);
         return tree.GetRoot().DescendantNodes().OfType<MemberAccessExpressionSyntax>()
-            .Where(access => model.GetSymbolInfo(access).Symbol is { ContainingType.Name: nameof(IAppTheme) } member
+            .Where(access => (model.GetSymbolInfo(access).Symbol ?? model.GetSymbolInfo(access).CandidateSymbols.FirstOrDefault())
+                                 is { ContainingType.Name: nameof(IAppTheme) } member
                              && member is IPropertySymbol { Type.Name: nameof(ColorToken) } or IMethodSymbol { Name: nameof(IAppTheme.Colors) })
             .Select(access => access.ToString())
             .ToList();

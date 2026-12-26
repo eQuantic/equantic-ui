@@ -42,7 +42,7 @@ public static class MaterialIconButtons
     };
 
     /// <summary>The theme's slot, in the scheme's own tokens where the vocabulary names no role for Material's
-    /// (<c>SurfaceContainer</c>, <c>InverseSurface</c>, <c>InverseOnSurface</c>).</summary>
+    /// (<c>SurfaceContainer</c>, <c>InverseSurface</c>).</summary>
     internal static IconButtonTheme Slot(MaterialColorRoles roles)
     {
         var secondary = ThemeColor.Of(ColorRole.Base, Variant.Secondary);
@@ -94,7 +94,7 @@ public static class MaterialIconButtons
             {
                 Standard = Plain(primary),
                 Tonal = Contained(secondary, onSecondary),
-                Outline = Contained(roles.InverseSurface, roles.InverseOnSurface) with
+                Outline = Contained(roles.InverseSurface, ColorRole.TextInverse) with
                 {
                     Border = new ThemeBorder(0, ThemeColor.None),
                     Disabled = new PartDiff

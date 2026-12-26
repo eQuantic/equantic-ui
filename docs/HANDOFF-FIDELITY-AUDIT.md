@@ -386,10 +386,10 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  ? new Pressable(box, OnPressed)
+  Chip.cs  ? new Pressable(box, Disabled ? null : OnPressed)
   Chip.cs    {
   Chip.cs                // No Label: the chip is named by the words of its child, as both targets name a control that
-  Chip.cs  Pressed = pressedFill is null ? null : new StyleDiff { Background = pressedFill },   // the pressed fill is the box's own Pressed diff since #616
+  Chip.cs  if (!pressable) drawn = drawn with { Hover = null, Focus = null, Pressed = null };ew StyleDiff { Background = pressedFill },   // the pressed fill is the box's own Pressed diff since #616
   WebLoweringVisitor.Interaction.cs  AriaPressed = lent is null && pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
   ```
 
@@ -401,7 +401,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, theme.TextMuted), OnRemove)
+  Chip.cs  return new Pressable(glyph, Disabled ? null : OnRemove).Close, IconSize.Dense, theme.TextMuted), OnRemove)
   Chip.cs  return Kind == ChipKind.Filter && OnPressed != null
   WebLoweringVisitor.Interaction.cs  var element = new RealizedElement(treeItem ? "div" : wrapping ? "span" : "button")
   ```
