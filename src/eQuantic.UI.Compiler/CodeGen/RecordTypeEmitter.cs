@@ -1042,13 +1042,20 @@ public class RecordTypeEmitter
         ">" => "opGreaterThan",
         "<=" => "opLessOrEqual",
         ">=" => "opGreaterOrEqual",
+        "&" => "opAnd",
+        "|" => "opOr",
+        "^" => "opXor",
+        "<<" => "opLeftShift",
+        ">>" => "opRightShift",
+        ">>>" => "opUnsignedRightShift",
         _ => null,
     };
 
     /// <summary>A UNARY operator's method, named by what it does so it cannot collide with the
     /// binary operator spelled with the same token (`-m` is opNegate, `a - b` is opSubtract). A step's
     /// (`++`, `--`) is a unary operator too, which every step of its type calls, a local's and an
-    /// indexer's alike: it was written into no twin, and `c++` stepped an object into NaN.</summary>
+    /// indexer's alike: it was written into no twin, and `c++` stepped an object into NaN. `true` and `false`, which
+    /// a condition and `&amp;&amp;` and `||` over the type call, are too (#2898).</summary>
     internal static string? UnaryOperatorMethodName(string token) => token switch
     {
         "-" => "opNegate",
@@ -1057,6 +1064,8 @@ public class RecordTypeEmitter
         "~" => "opComplement",
         "++" => "opIncrement",
         "--" => "opDecrement",
+        "true" => "opTrue",
+        "false" => "opFalse",
         _ => null,
     };
 
