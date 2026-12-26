@@ -205,6 +205,38 @@ public class HydrationMapManifestTests
     }
 
     [Fact]
+    public void AMemberOfAGenericComponentsOwnParameter_NamesNoTwin()
+    {
+        // One class answers for every closing, so its map cannot say what a T is, and the browser reads the value as the
+        // JSON it arrived as. The server writes such a member whole for that reason (HydratedValue.IsErased, #2357).
+        var twin = GeneratedTwin("""
+            using System;
+            using System.Collections.Generic;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            public record Row(int Qty, int Price) { public int Total => Qty * Price; }
+
+            public sealed class Feed<T> : StatelessComponent, IServerPrefetch where T : Row
+            {
+                private T? _best;
+                private List<T> _rows = new();
+                private Row? _own;
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;
+
+                public override VisualNode Build(ComponentContext context) => new Text($"{_best?.Total} {_rows.Count} {_own?.Total}", TypeRole.BodyM);
+            }
+            """, "Feed");
+
+        Assert.Contains("return { _best: 'declared', _own: Row, _rows: 'declared' };", twin);
+    }
+
+    [Fact]
     public void APropertyThatKeepsItsStoreThroughField_IsAdoptedIntoTheSlotTheTwinKeepsIt()
     {
         var twin = GeneratedTwin("""
