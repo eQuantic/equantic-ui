@@ -51,11 +51,6 @@ public class ServerActionDescriptor
     public System.Reflection.MethodInfo Method { get; set; } = null!;
     
     /// <summary>
-    /// Parameter types for the action.
-    /// </summary>
-    public Type[] ParameterTypes { get; set; } = Array.Empty<Type>();
-    
-    /// <summary>
     /// Whether the action is async.
     /// </summary>
     public bool IsAsync { get; set; }

@@ -27,7 +27,8 @@ export class FormSubmit extends StatelessComponent {
     }
 
     build(_context: BuildContext) {
-        return new Button(this.child, this.variant, this.size, null, this.style, null, { loading: this.form.submitting, expand: this.wide, onPressed: () => this.form.submitAsync(this.onSubmit) });
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; let $n5: any; 
+        return new Button(($n0 = this.child, $n1 = this.variant, $n2 = this.size, $n3 = this.style, $n4 = this.form.submitting, $n5 = this.wide, $n0), $n1, $n2, null, $n3, null, false, $n5, $n4, { onPressed: () => this.form.submitAsync(this.onSubmit) });
     }
 }
 

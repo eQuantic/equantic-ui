@@ -114,11 +114,9 @@ public sealed class Dialog : StatelessComponent
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Background = theme.Scrim,
-        }), Dismissible ? OnDismiss : null)
-        {
-            Disabled = !Dismissible,
-            Label = SdkStrings.Dismiss,
-        };
+        }), Dismissible ? OnDismiss : null,
+            disabled: !Dismissible,
+            label: SdkStrings.Dismiss);
 
         // The card: one Box carries ALL the chrome (fill, radius, E5 shadow — the shadow follows
         // the same rrect) around the layout-only column. Gutters keep it at min(480, screen − 48).

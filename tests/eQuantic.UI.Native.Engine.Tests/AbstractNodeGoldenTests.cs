@@ -92,7 +92,8 @@ public class AbstractNodeGoldenTests
                 CornerRadius = new CornerRadii(Radius.Md),
                 Padding = EdgeInsets.Symmetric(Space.S3, 10),
             }, new Text("Transferir", TypeRole.Label, primary.OnBase, maxLines: 1)),
-            onPressed: null) { Label = "Transferir" });
+            onPressed: null,
+            label: "Transferir"));
         actions.Add(new Box(new BoxStyle
         {
             Width = 96, Height = 36,
@@ -138,8 +139,8 @@ public class AbstractNodeGoldenTests
         sizes.Add(new eQuantic.UI.Components.Button("XL", size: SizeVariant.XLarge));
 
         var states = new Row(gap: Space.S2);
-        states.Add(new eQuantic.UI.Components.Button("Disabled") { Disabled = true });
-        states.Add(new eQuantic.UI.Components.Button("CTA expand") { Expand = true });
+        states.Add(new eQuantic.UI.Components.Button("Disabled", disabled: true));
+        states.Add(new eQuantic.UI.Components.Button("CTA expand", expand: true));
 
         var root = new Column(gap: Space.S3) { Padding = EdgeInsets.All(Space.S4), Width = SizeValue.Fill };
         root.Add(variants);
