@@ -13,11 +13,11 @@ type Layer =
   | 'a button' | 'a disabled button in a card' | 'a canvas in a button' | 'a layer the page is used through'
   | 'a painted box' | 'a field' | 'a canvas that listens' | 'an opaque listener' | 'a scroll view' | 'an empty box';
 
-/** A button of 400 by 400 that a file can be dropped on, or a listener of that size, and the layer over it. */
-async function mount(page: Page, layer: Layer, listening = false): Promise<void> {
+/** A button of 400 by 400 that a file can be dropped on, or a listener or a list of that size, and the layer over it. */
+async function mount(page: Page, layer: Layer, listening = false, turning = false): Promise<void> {
   await page.goto('/');
   await hydration(page);
-  await page.evaluate(async ([on, heard]) => {
+  await page.evaluate(async ([on, heard, turns]) => {
     const parts = ['@equantic/runtime', ...['canvas-node', 'listener-node', 'overlay-nodes'].map((name) => `@equantic/runtime/${name}.js`)];
     const v = Object.assign({}, ...(await Promise.all(parts.map((part) => import(part))))) as Record<string, any>;
     const pressed: string[] = ((window as any).pressed = []);
@@ -51,7 +51,7 @@ async function mount(page: Page, layer: Layer, listening = false): Promise<void>
     class Page extends v.StatefulComponent {
       build() {
         const all = new v.Stack('topStart', { width: 400, height: 400 });
-        all.add(heard
+        all.add(turns ? new v.ScrollView(filled(400, 2000), 'vertical', { height: 400 }) : heard
           ? new v.Listener(filled(400, 400), { onPointerDown: () => void pressed.push('behind') })
           : new v.DropTarget(press(filled(400, 400), 'behind'), (files: { name: string }[]) => void pressed.push(`${files[0].name} dropped`)));
         all.add(layers[on as string]());
@@ -63,7 +63,7 @@ async function mount(page: Page, layer: Layer, listening = false): Promise<void>
     host.style.cssText = 'position: fixed; left: 300px; top: 80px; width: 400px; height: 400px; z-index: 1200; background: white;';
     document.body.appendChild(host);
     new Page().mount(host);
-  }, [layer, listening] as const);
+  }, [layer, listening, turning] as const);
 }
 
 /** What a click at a point of the probe pressed. */
@@ -97,6 +97,14 @@ for (const [layer, heard] of [['a painted box', []], ['a field', []], ['a canvas
     expect(await click(page, 12, 12)).toEqual(heard);
     expect(await click(page, 200, 300), 'and the press beside it goes through').toEqual(['behind']);
   });
+
+test('a list under the empty part of a column turns with the wheel', async ({ page }) => {
+  await mount(page, 'a column on four edges', false, true);
+
+  await page.mouse.move(500, 300);
+  await page.mouse.wheel(0, 120);
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#probe *')].some((element) => element.scrollTop > 0))).toBe(true);
+});
 
 test('a scroll view in a layer turns with the wheel, and keeps the press', async ({ page }) => {
   await mount(page, 'a scroll view');

@@ -450,8 +450,8 @@ be cut, on both targets.
 
 - **WHEN** a `Stack` holds content and, above it, an `OpacityMask` around a box that fills the stack and paints
   nothing
-- **THEN** a press on the content reaches it: on the web the layer's cell writes `pointer-events: none`, as it does
-  for the bare box, and on Photon the box registers no target
+- **THEN** a press on the content reaches it: on the web neither the layer's element nor the box is a target, and on
+  Photon the box registers none
 
 #### Scenario: A child that overflows
 
