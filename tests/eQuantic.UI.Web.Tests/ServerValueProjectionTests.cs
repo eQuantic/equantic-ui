@@ -888,6 +888,26 @@ public class ServerValueProjectionTests
         generated.Manifest.Should().BeEmpty();
     }
 
+    /// <summary>The route extension as the Server declares it, which this compilation does not reference, called the way an
+    /// app's Program does.</summary>
+    private static string Routing(string page) => $$"""
+        using Shop;
+
+        namespace eQuantic.UI.Server;
+
+        public sealed class Endpoints { }
+
+        public static class UIExtensions
+        {
+            public static Endpoints MapPage<TPage>(this Endpoints endpoints, string route) => endpoints;
+        }
+
+        public static class Routes
+        {
+            public static void Map(Endpoints endpoints) => endpoints.MapPage<{{page}}>("/account");
+        }
+        """;
+
     [Fact]
     public void APageRoutedWithMapPage_IsAPageToo()
     {
@@ -898,29 +918,38 @@ public class ServerValueProjectionTests
                     new Text(identity is null ? "sign in" : "account", TypeRole.BodyM);
             }
 
-            """,
-            // The route extension as the Server declares it, which this compilation does not reference,
-            // called the way an app's Program does.
-            """
-            using Shop;
-
-            namespace eQuantic.UI.Server;
-
-            public sealed class Endpoints { }
-
-            public static class UIExtensions
-            {
-                public static Endpoints MapPage<TPage>(this Endpoints endpoints, string route) => endpoints;
-            }
-
-            public static class Routes
-            {
-                public static void Map(Endpoints endpoints) => endpoints.MapPage<AccountView>("/account");
-            }
-            """);
+            """, Routing("AccountView"));
 
         generated.Errors.Should().BeEmpty();
         generated.Manifest.Should().Contain(Projected("AccountView", "identity", "CapturedParameter", ""));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AServiceTheBrowserNeverReads_IsNoArgumentOfAPageRoutedWithMapPage(bool isRouted)
+    {
+        // A component's parent hands it the same options, and its twin holds them.
+        var generated = Run("""
+            public sealed class AccountView(SiteOptions options) : StatelessComponent, IServerPrefetch
+            {
+                private string _title = "";
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    _title = options.Title;
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text(_title, TypeRole.BodyM);
+            }
+
+            """, Routing(isRouted ? "AccountView" : "SiteOptions"));
+
+        generated.Errors.Should().BeEmpty();
+        generated.Manifest.Contains("HandedMember(\"Shop.AccountView\", \"Shop.AccountView\", \"options\")")
+            .Should().Be(!isRouted);
     }
 
     /// <summary>
@@ -958,6 +987,15 @@ public class ServerValueProjectionTests
             public override VisualNode Build(ComponentContext context) => new Text(Shell.Labels.Of(options), TypeRole.BodyM);
         }
         """, "whose source the build does not have")]
+    [InlineData("a loading row on another project's base, which declares one of its arguments", """
+        public sealed class PriceRow(string market) : Shell.Listed, IServerPrefetch
+        {
+            private int _price;
+            public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+            { _price = (market + Symbol).Length; return System.Threading.Tasks.Task.CompletedTask; }
+            public override VisualNode Build(ComponentContext context) => new Text(market + Symbol + _price, TypeRole.BodyM);
+        }
+        """, "HandedMember(\"Shop.PriceRow\", \"Shop.PriceRow\", \"market\")")]
     public void AWorkspace_ReadsTheAppTheBuildReads(string name, string page, string built)
     {
         // Under dotnet watch every edit ran the generator in a workspace, where the referenced project's
@@ -976,6 +1014,11 @@ public class ServerValueProjectionTests
             public static class Labels
             {
                 public static string Of(object value) => value.ToString() ?? "";
+            }
+
+            public abstract class Listed : StatelessComponent
+            {
+                public string Symbol { get; init; } = "";
             }
             """);
 

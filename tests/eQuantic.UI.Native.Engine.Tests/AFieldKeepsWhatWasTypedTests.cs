@@ -29,13 +29,13 @@ public class AFieldKeepsWhatWasTypedTests
         public List<string> Measured { get; } = [];
         public List<string> Drawn { get; } = [];
 
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             Measured.Add(content);
             return ApproximateTextMeasurer.Instance.Measure(content, style, typeScale, maxWidth, maxLines);
         }
 
-        public TextRaster? Rasterize(string content, TypeStyle style, float typeScale,
+        public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale,
             float maxWidth, int maxLines, float scale, TextAlignment align)
         {
             Drawn.Add(content);

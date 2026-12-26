@@ -19,4 +19,7 @@
   [#408](https://github.com/eQuantic/equantic-ui/issues/408): the other three had been mended one by one. An `in`
   parameter came last, written as the value it was handed, so a method that wrote its variable by a `ref` of the same
   call read the old one: it is a reference that only reads
-  ([#2960](https://github.com/eQuantic/equantic-ui/issues/2960)).
+  ([#2960](https://github.com/eQuantic/equantic-ui/issues/2960)). A write to a member through a `ref` changes the caller's
+  variable alone, where every name that shared the value saw it, and what a right side stores is no longer the copy
+  written next ([#2686](https://github.com/eQuantic/equantic-ui/issues/2686), the order by
+  [#3017](https://github.com/eQuantic/equantic-ui/pull/3017)).

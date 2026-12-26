@@ -52,6 +52,7 @@ public class HeldValueConformanceTests
             public static void Hold(ref Cell c) { Held = c; c.Value++; }
             public static void HoldAny<T>(ref T c) { Any = c; }
             public static void Add(ref Cell c) { c.Value += 10; }
+            public static int Keep(Cell c) { Held = c; return 5; }
             public static int RefIn(ref Cell a, in Cell b) { a.Value = 9; a.Other = b.Value; return a.Other; }
             public static int RefInPlus(ref Cell a, in Cell b, int by) { a.Value = 9; a.Other = b.Value + by; return a.Other; }
             public static int RefReadonly(ref Cell a, ref readonly Cell b) { a.Value = 9; a.Other = b.Value; return a.Other; }
@@ -112,6 +113,19 @@ public class HeldValueConformanceTests
     [InlineData("Refs.At = new Cell(1); Refs.At.OfAStatic(); return Refs.At.Value;")] // 13: the static the member runs on, by its own name
     [InlineData("Refs.At = new Cell(1); var c = new Cell(5); c.OfAStatic(); return c.Value * 100 + Refs.At.Value;")] // 711: and another
     public void ThisByReference_IsTheStructAtOnce(string statements) => Same(statements);
+
+    /// <summary>A write changes the variable it names and no other name that holds the value: through a reference, or beside
+    /// a right side that keeps what it is written over (#2686).</summary>
+    [SkippableTheory]
+    [InlineData("var a = new Cell(1); var b = a; void Step(ref Cell c) { c.Value++; } Step(ref a); return b.Value * 10 + a.Value;")] // 12
+    [InlineData("var put = new Holder { Mine = new Cell(1) }; var x = new Cell(0); void Set(ref Cell c) { c = put.Mine; c.Value = 5; } Set(ref x); return put.Mine.Value * 10 + x.Value;")] // 15
+    [InlineData("var a = new Cell(1); var b = new Cell(0); a.Value = (b = a).Value + 4; return b.Value * 10 + a.Value;")] // 15
+    [InlineData("var cell = new Cell(1); cell.Value = Refs.Keep(cell); return Refs.Held.Value * 10 + cell.Value;")] // 15
+    [InlineData("var cell = new Cell(1); cell.Value += Refs.Keep(cell); return Refs.Held.Value * 10 + cell.Value;")] // 16
+    [InlineData("var put = new Holder { Mine = new Cell(1) }; put.Mine.Value += Refs.Keep(put.Mine); return Refs.Held.Value * 10 + put.Mine.Value;")] // 16
+    [InlineData("var a = new Cell(1); var b = a; var log = 0; System.Action read = () => log = log * 10 + a.Value; void Step(ref Cell c) { c.Value++; read(); c = new Cell(9); read(); } Step(ref a); return log * 100 + b.Value * 10 + a.Value;")] // 2919: a lambda reads the variable while the method runs
+    [InlineData("var all = new[] { new Cell(1) }; var b = all[0]; void Step(ref Cell c) { c.Value++; } Step(ref all[0]); return b.Value * 10 + all[0].Value;")] // 12
+    public void AWrite_ChangesTheVariableItNamesAlone(string statements) => Same(statements);
 
     /// <summary>A value inside the variable handed, which a write through the reference would replace, and one a body
     /// generic over its type may change through an interface, are refused: each has a local to hand instead.</summary>

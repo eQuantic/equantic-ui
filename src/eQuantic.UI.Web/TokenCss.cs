@@ -81,6 +81,11 @@ public static class TokenCss
     /// </summary>
     public const string MonoStack = "var(--eq-font-mono, " + MonoFallback + ")";
 
+    /// <summary>The length 16dp of type becomes at the person's text size: every size a <see cref="TypeStyle"/> sets
+    /// is a function of it, the theme's stylesheet declares it as <c>1rem</c>, and a host that lowers at a stated text
+    /// size writes it on its root.</summary>
+    internal const string RemVariable = "--eq-rem";
+
     /// <summary>The theme's text face variable, which <see cref="SansStack"/> reads.</summary>
     internal const string FontFamilyVariable = "--eq-font-family";
 
@@ -210,32 +215,24 @@ public static class TokenCss
         $"{(fraction * 100).ToString("0.##", CultureInfo.InvariantCulture)}%";
 
     /// <summary>
-    /// A style's font size: px, or <c>clamp(min, Nvw, max)</c> when it follows the window. The TS
-    /// <c>fontSize()</c> twin writes the same string.
+    /// A style's font size as a function of <c>var(--eq-rem)</c> where it grows with the person's text size, and
+    /// <c>px</c> where it does not (<see cref="TypeScaling.Fixed"/>), <c>clamp()</c>ed between its two grown ends
+    /// when it follows the window. <see cref="TypeCss"/> is the one description; the runtime's <c>fontSize()</c>
+    /// twin writes the same string.
     /// </summary>
-    public static string FontSize(TypeStyle style) => style.Fluid is { } fluid
-        ? $"clamp({Px(fluid.Min)}, {Number(fluid.PercentOfWindow)}vw, {Px(fluid.Max)})"
-        : Px(style.Size);
+    public static string FontSize(TypeStyle style) => new TypeCss(style).FontSize();
 
     /// <summary>
-    /// A style's line height: px, or the style's own ratio unitless when the size follows the window,
-    /// since a line box in px stays put while the glyphs grow. The TS <c>lineHeight()</c> twin.
+    /// A style's line height: its ratio to the size, unitless, where the size grows or follows the window, the
+    /// stops' own line boxes for a table, and <c>px</c> otherwise. The runtime's <c>lineHeight()</c> twin.
     /// </summary>
-    public static string LineHeight(TypeStyle style) => style.Fluid is not null && style.Size > 0
-        ? Ratio(style.LineHeight, style.Size)
-        : Px(style.LineHeight);
+    public static string LineHeight(TypeStyle style) => new TypeCss(style).LineHeight();
 
     /// <summary>
-    /// A style's letter spacing: px, or <c>em</c> at the style's own ratio when the size follows the
-    /// window, so the tracking tightens with the glyphs. The TS <c>letterSpacing()</c> twin.
+    /// A style's letter spacing: <c>px</c> for a linear growth, whose tracking does not change, and <c>em</c> at the
+    /// style's own ratio otherwise, so the tracking tightens with the glyphs. The runtime's <c>letterSpacing()</c> twin.
     /// </summary>
-    public static string LetterSpacing(TypeStyle style) => style.Fluid is not null && style.Size > 0
-        ? $"{Ratio(style.Tracking, style.Size)}em"
-        : Px(style.Tracking);
-
-    /// <summary>A ratio divided in DOUBLE, as the TS twin divides, so both print the same digits.</summary>
-    private static string Ratio(float part, float whole) =>
-        ((double)part / whole).ToString("0.####", CultureInfo.InvariantCulture);
+    public static string LetterSpacing(TypeStyle style) => new TypeCss(style).LetterSpacing();
 
     /// <summary>
     /// One edge of a positioned box: a point offset, a fraction of the containing box, or both

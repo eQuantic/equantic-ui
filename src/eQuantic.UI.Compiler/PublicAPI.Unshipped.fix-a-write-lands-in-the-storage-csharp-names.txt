@@ -1,0 +1,4 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.ArrayIndex = "$eq.collections.arrayIndex" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.ArraySet = "$eq.collections.arraySet" -> string!
+static eQuantic.UI.Compiler.CodeGen.Strategies.ReadModifyWrite.Coalesce(eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! target, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! value) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!

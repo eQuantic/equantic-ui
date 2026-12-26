@@ -98,7 +98,7 @@ internal static class DeconstructionPattern
     /// <c>this</c>, written by a call (<see cref="ValueCopies.Assigned"/>).
     /// </summary>
     internal static bool Captures(SyntaxNode left, ConversionContext context) => Parts(left) is { } parts && parts.Any(part =>
-        part is ElementAccessExpressionSyntax
+        (part as ExpressionSyntax)?.Bare() is ElementAccessExpressionSyntax
             or MemberAccessExpressionSyntax { Expression: not (ThisExpressionSyntax or BaseExpressionSyntax) }
         || part is ExpressionSyntax target && ValueCopies.IsThis(target)
         || Captures(part, context));
@@ -437,17 +437,16 @@ internal static class DeconstructionPattern
                 return (held, held);
             }
 
-            if (target is not ExpressionSyntax written) return (null, "undefined");
+            if ((target as ExpressionSyntax)?.Bare() is not { } written) return (null, "undefined");
             // A place JavaScript cannot assign (a dictionary's entry, an entry of an indexer the twin
             // carries) is written by its call, over what its receiver and keys were captured as, before
             // the value, as C# evaluates them: written as a target it was `grid.item(0) = $t0`, which
             // does not parse.
-            if (temporaries && Place.Of(written, context) is { } entry)
+            if (temporaries && Place.Taken(written, part => JsExpr.Identifier(Capture(JsExprWriter.Write(part))), context) is { } entry)
             {
-                List<JsExpr> captured = [.. entry.Evaluated.Select(part => JsExpr.Identifier(Capture(JsExprWriter.Write(part))))];
                 var entered = Fresh();
                 _own.Clear();
-                Assignments.Add((entered, JsExprWriter.Write(entry.Over(captured).Write(JsExpr.Opaque(InPlace(entered))))));
+                Assignments.Add((entered, JsExprWriter.Write(entry.Write(JsExpr.Opaque(InPlace(entered))))));
                 return (entered, entered);
             }
             var holders = new List<ValueCopies.Holder>();

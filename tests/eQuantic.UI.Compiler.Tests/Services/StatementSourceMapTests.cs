@@ -588,8 +588,8 @@ public class StatementSourceMapTests
     /// <summary>The lines a wrapper adds map to the declaration whose body it wraps: the buffer an iterator
     /// fills (#566).</summary>
     [Theory]
-    [InlineData("const _seq = [];", "public IEnumerable<int> Evens(int limit)", "Sequences.cs")]
-    [InlineData("return _seq;", "public IEnumerable<int> Evens(int limit)", "Sequences.cs")]
+    [InlineData("const $seq$ = [];", "public IEnumerable<int> Evens(int limit)", "Sequences.cs")]
+    [InlineData("return $seq$;", "public IEnumerable<int> Evens(int limit)", "Sequences.cs")]
     [InlineData("let doubled = Math.imul(i, 2);", "var doubled = i * 2;", "Sequences.cs")]
     public void ALineAWrapperAdds_MapsToTheDeclarationWhoseBodyItWraps(string emitted, string written, string file)
     {

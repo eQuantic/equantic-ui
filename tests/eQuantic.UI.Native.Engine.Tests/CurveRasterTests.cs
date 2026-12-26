@@ -184,7 +184,7 @@ public class CurveRasterTests
     {
         public int Above { get; init; }
 
-        public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines, float scale, TextAlignment align)
+        public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines, float scale, TextAlignment align)
         {
             var (width, height) = ((int)MathF.Ceiling(MathF.Min(content.Length * 8, maxWidth) * scale), (int)MathF.Ceiling((Above + style.LineHeight) * scale));
             return new TextRaster(width, height, new byte[width * height], (int)(Above * scale));

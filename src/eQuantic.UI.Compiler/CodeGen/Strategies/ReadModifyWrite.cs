@@ -37,32 +37,13 @@ public static class ReadModifyWrite
     public static JsExpr Assign(JsExpr target, IReadOnlyList<JsExpr> operands,
         Func<JsExpr, IReadOnlyList<JsExpr>, JsExpr> next, bool answerOld, ConversionContext context)
     {
-        // `(a[i++]) += "x"` writes the element, whatever stands around it.
-        while (target is JsGroup group) target = group.Inner;
+        var (place, parts) = Named(target);
         // `this` of a struct takes the state of the value (`this += by`), as `this = value` does: JavaScript gives it no other.
-        if (target is JsIdentifier { Name: "this" })
+        if (place == "this")
         {
             var (state, values) = Spelled([], value => $"Object.assign(this, {value})", answerOld ? "this.$clone()" : "this",
                 operands, next, answerOld, context);
             return JsExpr.Template(state, values);
-        }
-
-        var parts = new List<JsExpr>();
-        string place;
-        switch (target)
-        {
-            case JsIndex index:
-                parts.Add(index.Target);
-                parts.Add(index.IndexExpression);
-                place = "{0}[{1}]";
-                break;
-            case JsMember member:
-                parts.Add(member.Target);
-                place = "{0}." + member.Name;
-                break;
-            default:
-                place = JsExprWriter.Write(target);
-                break;
         }
 
         if (!answerOld && parts.All(IsPlainRead))
@@ -71,6 +52,26 @@ public static class ReadModifyWrite
         var (text, all) = Spelled(parts, value => $"{place} = {value}", place, operands, next, answerOld, context);
         return JsExpr.Template(text, all);
     }
+
+    /// <summary>
+    /// A <c>??=</c>: <paramref name="value"/> written only where the target reads null. A target of plain names is
+    /// <c>x ?? (x = y)</c>, a <c>??</c> the writer fences off from a <c>&amp;&amp;</c> or a <c>||</c> beside it, which
+    /// JavaScript refuses to parse. Any other is JavaScript's own <c>??=</c>, which evaluates what the target is reached
+    /// through once, as C# does (#2846).
+    /// </summary>
+    public static JsExpr Coalesce(JsExpr target, JsExpr value) => Named(target).Parts.All(IsPlainRead)
+        ? JsExpr.Binary(target, "??", JsExpr.Group(JsExpr.Binary(target, "=", value)))
+        : JsExpr.Binary(target, "??=", value);
+
+    /// <summary>A target as the text that names it over what it is reached through, each a part of a template.</summary>
+    private static (string Text, List<JsExpr> Parts) Named(JsExpr target) => target switch
+    {
+        // `(a[i++]) += "x"` writes the element, whatever stands around it.
+        JsGroup group => Named(group.Inner),
+        JsIndex index => ("{0}[{1}]", [index.Target, index.IndexExpression]),
+        JsMember member => ("{0}." + member.Name, [member.Target]),
+        _ => (JsExprWriter.Write(target), []),
+    };
 
     /// <summary>
     /// The write spelled out as a template's text over <paramref name="parts"/>, the operands appended

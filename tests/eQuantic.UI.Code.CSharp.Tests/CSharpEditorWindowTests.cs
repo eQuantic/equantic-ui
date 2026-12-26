@@ -33,7 +33,7 @@ public sealed class CSharpEditorWindowTests : IDisposable
         };
         var host = new PhotonHost(editor, PhotonTheme.Instance, new SystemSettings
         {
-            Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = 1,
+            Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = TypeScale.None,
         }, 700, 400);
         // What a screen reader hears of the list: the entry selected, with its signature once the service gave it.
         string? Selected()

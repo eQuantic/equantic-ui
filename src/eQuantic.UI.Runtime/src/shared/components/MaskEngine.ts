@@ -679,7 +679,7 @@ export class MaskEngine {
                 input = $eq.text.toUpper(input);
             }
         }
-        this._text[position] = input;
+        $eq.collections.arraySet(this._text, position, input);
         if (!descriptor.isAssigned) {
             descriptor.isAssigned = true;
             this.assignedEditPositionCount = this.assignedEditPositionCount + 1 | 0;
@@ -691,7 +691,7 @@ export class MaskEngine {
         let descriptor = this._descriptors[position];
         if (!descriptor.isEditPosition || !descriptor.isAssigned) return;
         descriptor.isAssigned = false;
-        this._text[position] = this.promptChar;
+        $eq.collections.arraySet(this._text, position, this.promptChar);
         this.assignedEditPositionCount = this.assignedEditPositionCount - 1 | 0;
         if (descriptor.charType === 2) this._requiredCharCount = this._requiredCharCount - 1 | 0;
     }

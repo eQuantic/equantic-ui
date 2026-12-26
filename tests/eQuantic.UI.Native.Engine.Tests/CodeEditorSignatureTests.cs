@@ -290,7 +290,7 @@ public class CodeEditorSignatureTests : IDisposable
         var row = Descendants(frame.Root).Last(node => node.Source is Row
             && Descendants(node).Any(inner => ReferenceEquals(inner.Source, label)));
         var measured = ApproximateTextMeasurer.Instance
-            .Measure(label.Content, label.StyleOverride!.Value, 1f, float.PositiveInfinity, 0).Width;
+            .Measure(label.Content, label.StyleOverride!.Value, TypeScale.None, float.PositiveInfinity, 0).Width;
         measured.Should().NotBe(MathF.Ceiling(measured), "the measure is fractional, or a whole pixel proves nothing");
         row.Bounds.Width.Should().BeGreaterThanOrEqualTo(MathF.Ceiling(measured));
     }

@@ -188,7 +188,9 @@ public class OutParameterTests
             }
             """);
 
-        js.Should().Contain("this.bump((($r0, $r1) => ({ get v() { return $r0[$r1]; }, set v($v) { $r0[$r1] = $v; } }))(this._all, ");
+        // An element's position is one its array has, which .NET asks before the call (#2857).
+        js.Should().Contain("this.bump((($r0) => ({ get v() { return $r0[0][$r0[1]]; }, set v($v) { $r0[0][$r0[1]] = $v; } }))(");
+        js.Should().Contain("$eq.collections.arrayIndex(");
         js.Should().Contain("this.bump((($r0) => ({ get v() { return $r0._at; }, set v($v) { $r0._at = $v; } }))(this))");
     }
 

@@ -69,7 +69,7 @@ public class MaterialButtonsTests
         {
             var look = slot.Container!.Of(variant);
             look.Role.Should().Be(TypeRole.Label);
-            look.Type.Should().Be(TypeStyle.OfSize(14, FontWeight.Medium, 0.1f), "Label large: 14, weight 500, tracking 0.1");
+            look.Type.Should().Be(TypeStyle.OfSize(14, FontWeight.Medium, 0.1f, TypeScaling.Platform), "Label large: 14, weight 500, tracking 0.1, in sp");
         }
     }
 

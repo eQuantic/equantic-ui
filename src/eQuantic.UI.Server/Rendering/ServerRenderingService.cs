@@ -668,8 +668,8 @@ internal class ServerRenderingService : IServerRenderingService
     private Web.MarkupHost PageHost(Density density, ThemeMode appMode, Primitives.RouteValues route,
         Primitives.ComponentBoundary? boundary = null) =>
         _options.Layout is null
-            ? Web.MarkupHost.ForPage(Theme, 1f, density, route, boundary, appMode)
-            : Web.MarkupHost.Structural(Theme, 1f, density, route, boundary, appMode);
+            ? Web.MarkupHost.ForPage(Theme, TypeScale.None, density, route, boundary, appMode)
+            : Web.MarkupHost.Structural(Theme, TypeScale.None, density, route, boundary, appMode);
 
     /// <summary>
     /// What a write-once page is drawn as: the page, or the app's layout around it,
@@ -891,6 +891,7 @@ internal class ServerRenderingService : IServerRenderingService
         try
         {
             var stateDict = new Dictionary<string, object?>();
+            var twins = Json.TwinWire.Of(_serviceProvider.GetService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>()?.WebRootFileProvider);
 
             var type = state.GetType();
             var contract = Rendering.HydrationContract.For(type);
@@ -993,7 +994,8 @@ internal class ServerRenderingService : IServerRenderingService
                 }
                 else
                 {
-                    stateDict[hydrated.Name] = value;
+                    // Without what the browser's twin of it computes, where the browser rebuilds it (#2357).
+                    stateDict[hydrated.Name] = hydrated.IsErased ? value : twins.Held(hydrated.Declared, value);
                 }
             }
 

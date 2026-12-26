@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CancellationToken, CancellationTokenSource } from '../utils/cancellation';
 import { installCulture } from '../utils/culture';
 import { ServerActionsClient } from './server-actions';
 
@@ -116,6 +117,144 @@ describe('a server action waits as long as it states', () => {
 
     await vi.advanceTimersByTimeAsync(30_000);
     await failed;
+  });
+});
+
+/**
+ * A token the caller handed the action ends its request (#3013): the stub names it in the options, and never among the
+ * arguments. The page sees .NET's OperationCanceledException, which carries the token, and a token that outlives the
+ * call holds nothing of it.
+ */
+describe('a server action ends with the token its caller cancels', () => {
+  let signals: AbortSignal[];
+  let bodies: string[];
+  let answer: ((response: Response) => void) | null;
+
+  /** Holds a call to .NET's exception of a cancelled one, with the token that cancelled it. */
+  const canceled = (call: Promise<unknown>, token: CancellationToken) =>
+    call.then(
+      () => expect.fail('the call answered'),
+      (error: Error & { cancellationToken?: CancellationToken }) => {
+        expect(error.name).toBe('OperationCanceledException');
+        expect(error.cancellationToken).toBe(token);
+      },
+    );
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    signals = [];
+    bodies = [];
+    answer = null;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise<Response>((resolve, reject) => {
+            answer = resolve;
+            bodies.push(init.body as string);
+            const signal = init.signal as AbortSignal;
+            signals.push(signal);
+            signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+          }),
+      ),
+    );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const find = (...cancellationTokens: (CancellationToken | null)[]) =>
+    new ServerActionsClient().invoke('Search/Find', ['tea'], { cancellationTokens });
+
+  it('aborts the request and throws what an awaited call throws in .NET', async () => {
+    const source = new CancellationTokenSource();
+    const failed = canceled(find(source.token), source.token);
+
+    expect(JSON.parse(bodies[0])).toEqual({ actionId: 'Search/Find', arguments: ['tea'] });
+    expect(signals[0].aborted).toBe(false);
+    source.cancel();
+    await failed;
+    expect(signals[0].aborted).toBe(true);
+  });
+
+  it('asks nothing with a token cancelled before the call', async () => {
+    const source = new CancellationTokenSource();
+    source.cancel();
+
+    await canceled(find(source.token), source.token);
+    expect(signals).toHaveLength(0);
+  });
+
+  it('is ended by any of the tokens it was handed, a null one aside', async () => {
+    const first = new CancellationTokenSource();
+    const second = new CancellationTokenSource();
+    const failed = canceled(find(first.token, null, second.token), second.token);
+
+    second.cancel();
+    await failed;
+  });
+
+  it('ends while the answer is still arriving', async () => {
+    const source = new CancellationTokenSource();
+    const failed = canceled(find(source.token), source.token);
+    // The headers came, and the body fails to be read once the request is aborted.
+    answer!({
+      ok: true,
+      json: () => new Promise((_, reject) => signals[0].addEventListener('abort', () => reject(new Error('cut')))),
+    } as unknown as Response);
+    await vi.advanceTimersByTimeAsync(0);
+
+    source.cancel();
+    await failed;
+  });
+
+  it('answers as ever when nothing is cancelled, and leaves nothing on the token', async () => {
+    const source = new CancellationTokenSource();
+    const call = find(source.token, CancellationToken.none);
+    answer!(new Response(JSON.stringify({ success: true, result: 'found' })));
+
+    expect(await call).toBe('found');
+    source.cancel();
+    expect(signals[0].aborted).toBe(false);
+  });
+
+  it('still says it timed out when the wait runs out first', async () => {
+    const source = new CancellationTokenSource();
+    const call = new ServerActionsClient().invoke('Search/Find', ['tea'], {
+      timeoutMs: 1_000,
+      cancellationTokens: [source.token],
+    });
+    // Cancelled as the request ends, before the page reads why it did.
+    signals[0].addEventListener('abort', () => source.cancel());
+    const failed = expect(call).rejects.toThrow('Server action timed out after 1000ms: Search/Find');
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    await failed;
+  });
+
+  it('still says it was cancelled when the wait runs out before the page reads why', async () => {
+    const source = new CancellationTokenSource();
+    let fail: ((reason: unknown) => void) | undefined;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((_resolve, reject) => (fail = reject))));
+    const call = new ServerActionsClient().invoke('Search/Find', ['tea'], {
+      timeoutMs: 1_000,
+      cancellationTokens: [source.token],
+    });
+    const failed = canceled(call, source.token);
+
+    source.cancel();
+    await vi.advanceTimersByTimeAsync(1_000);
+    fail!(new DOMException('aborted', 'AbortError'));
+    await failed;
+  });
+
+  it('throws the failure the server answered, with a token that never cancelled', async () => {
+    const call = find(new CancellationTokenSource().token);
+    answer!(new Response(JSON.stringify({ success: false, error: 'no' }), { status: 500 }));
+
+    await expect(call).rejects.toThrow('Server action Search/Find failed with HTTP 500');
   });
 });
 

@@ -247,7 +247,7 @@ public class ATableWiderThanItsRoomScrollsTests
     {
         public List<string> Measured { get; } = [];
 
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             Measured.Add(content);
             return ApproximateTextMeasurer.Instance.Measure(content, style, typeScale, maxWidth, maxLines);
