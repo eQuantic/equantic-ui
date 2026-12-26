@@ -176,7 +176,7 @@ public sealed record InputTheme
 - **A condition is a set laid over** (#2568's C3, #2572's shape): `Error`, `ReadOnly`. "Error with focus" is the
   focus diff of the error set's part, which is how Material's file is written: `ErrorFocusLabelColor` is
   `Error.Label.Focus.Foreground`. A set that states a colour and no diff keeps the diff under it, so a language states
-  every combination its author does; Material's 72 colour tokens are 72 members.
+  every combination its author does: each of the filled field's 49 colour tokens is one member.
 - **Disabled is each part's `Disabled`**: 0.04 on the container's fill, 0.38 on the rest, 0.12 on the outline.
 - **A kind is a record laid over** (#2568's C4). `Search` and `Picker` are whole `InputTheme`s, so a search field
   states its own placement and shape. A kind a language has beyond those is a named style of its package:
