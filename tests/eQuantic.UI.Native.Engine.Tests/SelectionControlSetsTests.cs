@@ -135,6 +135,64 @@ public class SelectionControlSetsTests
     }
 
     [Fact]
+    public void ADisabledCheckboxsStateLayer_TakesItsDisabledLook()
+    {
+        var slot = new SelectionControlsTheme
+        {
+            Checkbox = new()
+            {
+                Rest = new() { StateLayer = new() { Width = 40, Height = 40, Disabled = new PartDiff { Background = Role(Variant.Success) } } },
+            },
+        };
+
+        Fills(Draw(new Checkbox(false, () => { }) { Disabled = true }, slot), 40).Single()
+            .Paint.Color.Should().Be(Light(Variant.Success));
+    }
+
+    [Fact]
+    public void ADisabledSlider_IsDimmedAsOneGroup_UnderTheDefaultTheme()
+    {
+        int Layers(bool disabled) => Draw(new Slider(0.5f, _ => { }) { Disabled = disabled }, new SelectionControlsTheme())
+            .Count(c => c.Kind == DrawCommandKind.BeginLayer);
+
+        Layers(false).Should().Be(0);
+        Layers(true).Should().Be(1, "the container states no disabled look, so the group is drawn faded as one");
+    }
+
+    [Fact]
+    public void ADisabledSlidersContainer_TakesItsDisabledLook()
+    {
+        var slot = new SelectionControlsTheme
+        {
+            Slider = new() { Container = new() { Disabled = new PartDiff { Background = Role(Variant.Success) } } },
+        };
+
+        Draw(new Slider(0.5f, _ => { }) { Disabled = true }, slot)
+            .Should().Contain(c => c.Kind == DrawCommandKind.FillRRect && c.Paint.Color == Light(Variant.Success));
+    }
+
+    [Fact]
+    public void ASlidersHandle_UnderARealPress_TakesItsPressedLook()
+    {
+        var slot = new SelectionControlsTheme
+        {
+            Slider = new() { Handle = new() { Pressed = new PartDiff { Width = 40, Height = 40 } } },
+        };
+        var host = new PhotonHost(new Slider(0.5f, _ => { }), Photon.With(selectionControls: slot), TestSettings.Light, 300, 200);
+        DrawCommand[] Frame()
+        {
+            var builder = new DisplayListBuilder();
+            host.RenderFrame(builder);
+            return builder.Build().Commands.ToArray();
+        }
+        var handle = Fills(Frame(), 24).Single().Shape.Rect;
+
+        host.PressDown(handle.X + handle.Width / 2, handle.Y + handle.Height / 2);
+
+        Fills(Frame(), 40).Should().ContainSingle("the handle stands in a control, which a press reaches");
+    }
+
+    [Fact]
     public void ARadiosNumbers_AreTheStylesOverTheThemes()
     {
         var theme = new SelectionControlsTheme { Radio = new() { RowHeight = 60, OptionGap = 8 } };
