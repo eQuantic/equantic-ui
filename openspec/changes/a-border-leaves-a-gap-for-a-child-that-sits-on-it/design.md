@@ -85,12 +85,16 @@ grow: the flags ride in `StrokeWidth`'s bits and the interval in `TextureId`, wh
 16-bit fixed numbers of 1/16 dp from the band's left edge (4095 dp at most). Photon lays out left to right until it
 mirrors its layout, so its gap grows from the left and a right-to-left page's gap is where its child is laid out.
 
-The frame, measured (task 1.7): see "Measured, and not".
+The frame, measured (task 1.2): 480 boxes of 60 x 24 with a border drawn over each, whole and then cut around a
+child, on the Reference backend at 2x (2400 x 1152), the best of 15 runs on a loaded Mac. Both draw 481 commands;
+the emit goes from 5.7 to 6.3 ms (the claim and the interval, about 1.4 µs a box) and the Reference draw from 1011 to
+1062 ms (5%). The GPU backends were not timed: the shader pays one test of the command's bits per border pixel, and the
+interval's coverage only where a side is cut.
 
 ## Measured, and not
 
-Measured: the three techniques above; the frame; the accessibility tree of the pieces (empty elements) and of a
-`fieldset`. Not measured: Safari itself (WebKit's build stands for it), a high contrast mode.
+Measured: the three techniques above; the Reference backend's frame; the accessibility tree of the pieces (empty
+elements) and of a `fieldset`. Not measured: Safari itself (WebKit's build stands for it), a high contrast mode, the GPU backends' frame.
 
 ## Open, the owner's
 
