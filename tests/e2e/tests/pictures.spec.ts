@@ -89,7 +89,13 @@ test('a pair of artworks shows one, the mode\'s own', async ({ page }) => {
   await force('dark');
   expect(await drawn(), 'dark forced on a light system').toEqual(['/brand/logo-dark.svg']);
 
+  // The runtime writes the attribute again when it hears the system change, which can be after the line that follows.
+  const heard = await page.evaluateHandle(() => ({
+    change: new Promise<void>((resolve) =>
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => resolve(), { once: true })),
+  }));
   await page.emulateMedia({ colorScheme: 'dark' });
+  await heard.evaluate((it) => it.change);
   await force(null);
   expect(await drawn(), 'a dark system').toEqual(['/brand/logo-dark.svg']);
   await force('light');
