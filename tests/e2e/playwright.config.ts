@@ -7,8 +7,8 @@ const port = process.env.E2E_PORT ?? '5200';
 
 const config = defineConfig({
   testDir: './tests',
-  // These read pages of the hydration site, not the dashboard: playwright.space.config.ts runs them (#2448, #2922).
-  testIgnore: /(space-scope|held-objects)\.spec\.ts/,
+  // These read pages of the hydration site, not the dashboard: playwright.space.config.ts runs them (#2448, #2922, #3013).
+  testIgnore: /(space-scope|held-objects|customer-search)\.spec\.ts/,
   fullyParallel: false, // Run tests sequentially for better control
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

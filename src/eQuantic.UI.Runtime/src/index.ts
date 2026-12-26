@@ -29,7 +29,7 @@ export {
   configureServerActions,
   resetServerActionsClient,
 } from './core/server-actions';
-export type { ServerActionResponse } from './core/server-actions';
+export type { ServerActionOptions, ServerActionResponse } from './core/server-actions';
 
 // Utils
 export { format, stringFormat } from './utils/format';

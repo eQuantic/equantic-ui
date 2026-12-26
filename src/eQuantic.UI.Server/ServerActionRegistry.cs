@@ -68,7 +68,6 @@ internal class ServerActionRegistry : IServerActionRegistry
                     ActionId = actionId,
                     ComponentType = type,
                     Method = method,
-                    ParameterTypes = method.GetParameters().Select(p => p.ParameterType).ToArray(),
                     IsAsync = method.ReturnType.IsAssignableTo(typeof(Task))
                 };
                 

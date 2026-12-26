@@ -87,7 +87,6 @@ public class ServerActionAuthorizationServiceTests
             ActionId = $"{typeof(T).Name}/{methodName}",
             ComponentType = typeof(T),
             Method = method,
-            ParameterTypes = method.GetParameters().Select(p => p.ParameterType).ToArray(),
             IsAsync = false
         };
     }

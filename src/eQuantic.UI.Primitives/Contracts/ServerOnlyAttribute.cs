@@ -22,6 +22,8 @@ namespace eQuantic.UI.Primitives;
 /// ignores it, because a component always ships. And a class the client's code instantiates or
 /// calls must not carry it, for the same reason as the method: no module is written for it, so the
 /// build refuses every reference client code makes to it (EQ2010), a class derived from it included.
+/// Its constants are the exception, as C# has it: one that client code or a Server Action's default
+/// names is written as its value, so a secret is never a <c>const</c>.
 /// </para>
 /// <para>
 /// On a STRUCT it says the same, and the compiler calls the whole rule the HOST-ONLY fence — which
