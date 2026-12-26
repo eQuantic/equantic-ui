@@ -69,5 +69,5 @@ for each axis, and a browser and Photon each bring the caret of a `CodeSurface` 
 
 - [An app's provider is asked more often than before] → The questions wait for the typing to pause, and one still out is
   cancelled when another is asked.
-- [A press in a `Positioned` stands off its place by the browser's line of text (#2763), so 2 dp of the code show over the
-  pinned lines on the web] → The defect is the realizer's and is fixed there. Nothing here works around it.
+- [A press in a `Positioned` stood off its place by the browser's line of text (#2763), so 2 dp of the code showed over the
+  pinned lines on the web] → The defect was the realizer's and was fixed there. Nothing here works around it.
