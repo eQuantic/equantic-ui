@@ -51,7 +51,7 @@ public class CultureRouteTests
         builder.WebHost.UseTestServer();
         builder.Services.AddUI(options =>
         {
-            options.EnableSsr = true;
+            options.ServerRendering = true;
             options.ScanAssembly(typeof(CultureRouteTests).Assembly);
             options.UseCultureRoutes("en", "pt-BR", "es");
         });

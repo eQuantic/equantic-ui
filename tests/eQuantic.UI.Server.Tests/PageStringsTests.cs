@@ -51,7 +51,7 @@ public class PageStringsTests
         builder.WebHost.UseTestServer();
         builder.Services.AddUI(options =>
         {
-            options.EnableSsr = false;
+            options.ServerRendering = false;
             options.ScanAssembly(Assembly.GetExecutingAssembly());
             if (withLayout) options.UseLayout<StringsLayout>();
         });

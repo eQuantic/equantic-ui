@@ -24,14 +24,10 @@ public class PageAttribute : Attribute
     public string? Description { get; set; }
 
     /// <summary>
-    /// Disables Server-Side Rendering for this page.
-    /// Set to true for pages that require client-side data or authentication.
+    /// Whether this page is rendered on the server, as an app's pages are unless it says otherwise. <c>false</c> is for a
+    /// page only the browser can draw: the server answers a loading placeholder, and the page is built in the browser.
     /// </summary>
-    /// <remarks>
-    /// When SSR is disabled, the page will render a loading placeholder
-    /// and hydrate entirely on the client side.
-    /// </remarks>
-    public bool DisableSsr { get; set; }
+    public bool ServerRendering { get; set; } = true;
 
     public PageAttribute(string route)
     {

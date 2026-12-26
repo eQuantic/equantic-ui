@@ -97,6 +97,8 @@ public static class Eq
     /// <summary>The typed boundary: a server value (SSR state, a Server Action result) coerced
     /// ONCE to its runtime type, by the spec the compiler computed from the C# type.</summary>
     public const string Hydrate = "$eq.hydrate";
+    /// <summary>The spec of a class that holds its own kind, which names itself.</summary>
+    public const string NestedSpec = "$eq.nestedSpec";
     public const string Round = "$eq.math.round";
     /// <summary>MathF.Round's arithmetic: the scaling and the dividing back in single precision.</summary>
     public const string RoundSingle = "$eq.math.roundSingle";
@@ -581,6 +583,10 @@ public static class Eq
     public const string ListClear = "$eq.collections.listClear";
     /// <summary><c>List&lt;T&gt;</c>'s indexer written: the index checked, the version moved.</summary>
     public const string ListSet = "$eq.collections.listSet";
+    /// <summary>An element of a <c>T[]</c> written, the position checked once the value ran (#2886).</summary>
+    public const string ArraySet = "$eq.collections.arraySet";
+    /// <summary>A position as a place a <c>T[]</c> has, checked before the value of the write that names it (#2886).</summary>
+    public const string ArrayIndex = "$eq.collections.arrayIndex";
     /// <summary><c>List&lt;T&gt;.ForEach</c>: refuses a change the action makes, as .NET's does.</summary>
     public const string ListForEach = "$eq.collections.listForEach";
     /// <summary><c>List&lt;T&gt;.Insert</c> and <c>IList&lt;T&gt;.Insert</c>: the index checked as .NET checks it (#1160).</summary>

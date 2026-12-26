@@ -15,9 +15,10 @@ import {
   removeDelegate,
   removeFromEvent,
 } from './utils/delegates';
+import { arrayIndex, arraySet } from './utils/array-element';
 import { listAdd, listClear, listForEach, listSet, listWalk, sequenceWalk } from './utils/list-version';
 import * as query from './utils/query';
-import { hydrate } from './utils/hydrate';
+import { hydrate, nestedSpec } from './utils/hydrate';
 import { twinJson } from './utils/twin-json';
 import { long } from './utils/long';
 import {
@@ -443,6 +444,7 @@ export const $eq = {
   origin,
   /** The typed boundary: a server value coerced ONCE to its runtime type — see utils/hydrate. */
   hydrate,
+  nestedSpec,
   /** Numeric compat: exact decimal and 64-bit integer, every numeric type read from text as .NET
    * reads it, and an integer read or written in a base. */
   num: {
@@ -680,6 +682,9 @@ export const $eq = {
     listAdd,
     listClear,
     listSet,
+    /** An element of a `T[]` written, and the place of one a write names first: outside the array both refuse (#2886). */
+    arraySet,
+    arrayIndex,
     listForEach,
     listInsert,
     listRemoveAt,

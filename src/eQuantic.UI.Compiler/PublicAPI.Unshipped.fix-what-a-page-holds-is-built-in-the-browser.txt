@@ -1,0 +1,2 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.NestedSpec = "$eq.nestedSpec" -> string!

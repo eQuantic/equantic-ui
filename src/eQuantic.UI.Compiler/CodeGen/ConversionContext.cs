@@ -161,6 +161,15 @@ public class ConversionContext
     /// the statement or the concise body that holds it (#539).</summary>
     internal Temporaries Temporaries { get; } = new();
 
+    /// <summary>What the write or the <c>?.</c> tail being converted evaluated already.</summary>
+    internal HeldNodes Held => _held ??= new HeldNodes(this);
+
+    private HeldNodes? _held;
+
+    /// <summary>What the write the dispatcher is converting evaluates before it copies the value it writes into, or null
+    /// where it writes into none, or evaluates nothing first.</summary>
+    internal Strategies.StorageWrite? Writing { get; set; }
+
     /// <summary>What each pattern-matching operation holds the parts of a <c>Deconstruct</c> the app
     /// wrote in, once per value, declared by the operation itself.</summary>
     internal MatchParts MatchParts { get; } = new();
@@ -322,6 +331,8 @@ public class ConversionContext
         UsedRuntimeTypes.Clear();
         _cache.Clear();
         Temporaries.Reset();
+        _held?.Reset();
+        Writing = null;
         ExpectedType = null;
         IteratorBuffer = null;
         Depth = 0;
