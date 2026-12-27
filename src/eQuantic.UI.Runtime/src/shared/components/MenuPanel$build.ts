@@ -1,7 +1,7 @@
-import { Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, MenuTheme, Pressable, Row, SizeValue, StyleDiff, Text, VisualNode } from "../runtime-exports";
+import { $eq$collections$count, $eq$collections$item } from "../../semantics/core";
+import { Box, BoxStyle, Brush, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, MenuTheme, Pressable, Row, SizeValue, StyleDiff, Text, VisualNode } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { MenuItem } from "./MenuItem";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 
 export function MenuPanel$build(context: BuildContext, items: MenuItem[], open: boolean, highlight: number, choose: (int: number) => void, style: MenuTheme | null, itemBuilder: ((value: number) => VisualNode) | null) {
     let theme = context.theme;
@@ -18,7 +18,7 @@ export function MenuPanel$build(context: BuildContext, items: MenuItem[], open: 
             if ((glyph = item.icon) != null) row.add(new Icon(IconGlyph.fromIcons(glyph), 20, item.destructive ? theme.colors('destructive').base : theme.textSecondary));
             row.add(new Text(item.label, 'bodyM', tone, 1));
         }
-        let surface = new Box(new BoxStyle({ height: ControlMetrics$height(context, 'medium'), padding: slot?.itemPadding ?? EdgeInsets.symmetric(12, 0), width: SizeValue.fill, opacity: item.disabled ? theme.disabledOpacity : null, background: open && index === highlight && !item.disabled ? theme.surfaceSubtle : null, foreground: itemBuilder == null ? null : tone, hover: item.disabled ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row);
+        let surface = new Box(new BoxStyle({ height: ControlMetrics$height(context, 'medium'), padding: slot?.itemPadding ?? EdgeInsets.symmetric(12, 0), width: SizeValue.fill, opacity: item.disabled ? theme.disabledOpacity : null, background: open && index === highlight && !item.disabled ? Brush.fromColorToken(theme.surfaceSubtle) : null, foreground: itemBuilder == null ? null : tone, hover: item.disabled ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row);
         let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
         list.add(new Pressable(($n0 = surface, $n1 = item.disabled ? null : () => choose(index), $n2 = item.disabled, $n3 = itemBuilder == null ? null : item.label, $n0), $n1, $n3, null, $n2, null, 'menuItem', false));
     }

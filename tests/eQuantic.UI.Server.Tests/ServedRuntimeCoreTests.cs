@@ -88,7 +88,10 @@ public class ServedRuntimeCoreTests
 
         capabilities.Should().Contain(capability => capability.Name == "ICamera");
         foreach (var capability in capabilities)
-            entries.GetProperty(capability.Value.GetString()!).GetString().Should().Be(capability.Value.GetString());
+        {
+            var realization = capability.Value.GetProperty("class").GetString();
+            entries.GetProperty(realization!).GetString().Should().Be(realization);
+        }
     }
 
     /// <summary>

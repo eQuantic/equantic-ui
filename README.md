@@ -290,8 +290,8 @@ heavyweights authored once:
   selection, in-cell editing, a fill handle with directional pour, ⌘D and ⌘R, a TSV clipboard that
   round-trips with Excel, drag resize, and sparse undo and redo.
 - **Code editor**, on an engine of its own (`eQuantic.UI.Code`): a line-based document, incremental
-  highlighting for C#, TypeScript/JavaScript, Python, JSON and XML (and any language an app
-  registers), find, bracket matching and virtualization.
+  highlighting for C#, TypeScript/JavaScript, Java, Kotlin, Go, Rust, C, C++, Swift, PHP, Python,
+  JSON and XML (and any language an app registers), find, bracket matching and virtualization.
 - **Forms** with one validation model on the server, the browser and native: DataAnnotations,
   bridged, and `[FormModel]` generating the plumbing.
 - **Charts**: a write-once `BarChart`, themed and accessible on both targets, plus Chart.js and

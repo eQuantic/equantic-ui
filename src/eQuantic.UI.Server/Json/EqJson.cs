@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Server.Json;
 
@@ -19,13 +20,14 @@ namespace eQuantic.UI.Server.Json;
 ///   double and lose digits beyond ~17 significant figures).</item>
 /// </list>
 /// A dictionary crosses as its <c>[key, value]</c> pairs, which keep the order a JSON object loses for
-/// integer-like keys (<see cref="DictionaryPairsConverter"/>), and a rectangular array as its lengths and its
-/// elements (<see cref="RectangularArrayConverter"/>). What a value of the SDK's works out from its own members is not
+/// integer-like keys (<see cref="DictionaryPairsConverter"/>), a rectangular array as its lengths and its
+/// elements (<see cref="RectangularArrayConverter"/>), and a value tuple or a pair as the array of its items
+/// (<see cref="PositionalConverter"/>). What a value of the SDK's works out from its own members is not
 /// written (<see cref="DerivedMembers"/>), and a member left out by its value is (<see cref="ConditionalMembers"/>).
 /// A member is called what its twin calls it (<see cref="MemberNames"/>), in <see cref="Options"/>, the wire's own.
 /// Reads stay lenient (string <i>or</i> number). This keeps Server Action payloads and SSR state precise.
 /// </summary>
-public static class EqJson
+public static partial class EqJson
 {
     /// <summary>What the wire is written and read with: every member under its twin's name, letter for letter, since a twin
     /// may hold two that are only a case apart (Int64/UInt64 as string). JSON of the app's own keeps the names
@@ -62,9 +64,108 @@ public static class EqJson
         options.Converters.Add(new FlagsEnumConverter());
         options.Converters.Add(new DictionaryPairsConverter());
         options.Converters.Add(new RectangularArrayConverter());
+        options.Converters.Add(new PositionalConverter());
         options.Converters.Add(new ColorTokenConverter());
+        options.Converters.Add(new SolidBrushConverter());
         options.TypeInfoResolver = (options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
-            .WithAddedModifier(DerivedMembers.LeaveOut).WithAddedModifier(ConditionalMembers.Write).WithAddedModifier(ExtensionData.Write);
+            .WithAddedModifier(WriteTheKindHeld)
+            .WithAddedModifier(LeaveTheDerivedOut)
+            .WithAddedModifier(DerivedMembers.LeaveOut)
+            .WithAddedModifier(ConditionalMembers.Write)
+            .WithAddedModifier(ExtensionData.Write);
+    }
+
+    /// <summary>
+    /// A closed hierarchy of the vocabulary (<see cref="Brush"/>, <c>OpacityGradient</c>) is written as the kind a
+    /// value holds: System.Text.Json writes a value as its DECLARED type, so a member typed with the base crossed as the
+    /// base's members alone, and a gradient arrived with no stop (#2528). No type is named on the wire: the kind every
+    /// one of them writes as data says which twin rebuilds it. An abstract type of the vocabulary that declares such a
+    /// kind, or stands under one that does, is such a hierarchy.
+    /// </summary>
+    private static void WriteTheKindHeld(JsonTypeInfo info)
+    {
+        var type = info.Type;
+        // A type a converter reads (a fill a Server Action is handed) has no members to say this about.
+        if (info.Kind != JsonTypeInfoKind.Object || !type.IsAbstract || type.Assembly != typeof(Brush).Assembly
+            || !NamesItsKind(type)) return;
+        var polymorphism = new JsonPolymorphismOptions();
+        foreach (var kind in type.Assembly.GetExportedTypes()
+                     .Where(candidate => !candidate.IsAbstract && candidate.IsSubclassOf(type)))
+            polymorphism.DerivedTypes.Add(new JsonDerivedType(kind));
+        if (polymorphism.DerivedTypes.Count > 0) info.PolymorphismOptions = polymorphism;
+    }
+
+    /// <summary>
+    /// What a fill derives is not data (#2528): its colours are read from its members and a gradient's resolved stops
+    /// from its stops, so neither crosses, and the browser's twins answer both themselves. <see cref="DerivedMembers"/>
+    /// leaves a type that keeps a store of its own alone, as a gradient and layers of fills do, so a fill says it here.
+    /// </summary>
+    private static void LeaveTheDerivedOut(JsonTypeInfo info)
+    {
+        if (info.Kind != JsonTypeInfoKind.Object || !typeof(Brush).IsAssignableFrom(info.Type)) return;
+        for (var i = info.Properties.Count - 1; i >= 0; i--)
+            if (info.Properties[i].AttributeProvider is System.Reflection.PropertyInfo { Name: nameof(Brush.Colors) or nameof(Gradient.Resolved) })
+                info.Properties.RemoveAt(i);
+    }
+
+    private static bool NamesItsKind(Type type)
+    {
+        for (var at = type; at is { IsAbstract: true }; at = at.BaseType)
+            if (at.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance
+                    | System.Reflection.BindingFlags.DeclaredOnly)
+                .Any(property => property.PropertyType.IsEnum && property.GetMethod?.IsAbstract == true))
+                return true;
+        return false;
+    }
+
+    /// <summary>
+    /// A solid brush laid where every solid is, crosses as the token it holds, so what a fill of one colour writes is
+    /// what it wrote when a fill was a colour (#2528). One laid or clipped elsewhere says so beside its colour, or the
+    /// area would be lost on the way. The browser reads a bare token as a solid (<c>Brush.$revive</c>).
+    /// </summary>
+    private sealed class SolidBrushConverter : JsonConverter<SolidBrush>
+    {
+        public override void Write(Utf8JsonWriter writer, SolidBrush value, JsonSerializerOptions options)
+        {
+            if (value is { Area: BoxArea.Border, ClipTo: BoxArea.Border })
+            {
+                JsonSerializer.Serialize(writer, value.Color, options);
+                return;
+            }
+            writer.WriteStartObject();
+            Member(writer, options, nameof(value.BrushKind), value.BrushKind);
+            Member(writer, options, nameof(value.Color), value.Color);
+            Member(writer, options, nameof(value.Area), value.Area);
+            Member(writer, options, nameof(value.ClipTo), value.ClipTo);
+            writer.WriteEndObject();
+        }
+
+        public override SolidBrush Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            using var document = JsonDocument.ParseValue(ref reader);
+            var root = document.RootElement;
+            if (Find(root, nameof(SolidBrush.Color)) is not { } color)
+                return new SolidBrush(root.Deserialize<ColorToken>(options));
+            var solid = new SolidBrush(color.Deserialize<ColorToken>(options));
+            if (Find(root, nameof(SolidBrush.Area)) is { } area) solid = solid with { Area = area.Deserialize<BoxArea>(options) };
+            if (Find(root, nameof(SolidBrush.ClipTo)) is { } clip) solid = solid with { ClipTo = clip.Deserialize<BoxArea>(options) };
+            return solid;
+        }
+
+        private static void Member<T>(Utf8JsonWriter writer, JsonSerializerOptions options, string member, T value)
+        {
+            writer.WritePropertyName(options.PropertyNamingPolicy?.ConvertName(member) ?? member);
+            JsonSerializer.Serialize(writer, value, options);
+        }
+    }
+
+    /// <summary>The member of an object named <paramref name="member"/>, in any casing, or null.</summary>
+    private static JsonElement? Find(JsonElement element, string member)
+    {
+        if (element.ValueKind != JsonValueKind.Object) return null;
+        foreach (var property in element.EnumerateObject())
+            if (string.Equals(property.Name, member, StringComparison.OrdinalIgnoreCase)) return property.Value;
+        return null;
     }
 
     /// <summary>

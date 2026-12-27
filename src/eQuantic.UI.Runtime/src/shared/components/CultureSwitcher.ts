@@ -18,13 +18,16 @@ export class CultureSwitcher extends StatelessComponent {
     declare icon: any;
     declare onChanged: ((string: string) => void) | null;
 
-    constructor(options?: any, style: any = null, icon: any = null, props?: any) {
+    constructor(options?: any, style: any = null, icon: any = null, size: any = 'small', shape: any = 'auto', onChanged: any = null, props?: any) {
         super();
         if (this.size === undefined) this.size = 'small';
         if (this.shape === undefined) this.shape = 'auto';
         this.options = options;
         this.style = style;
         this.icon = icon;
+        this.size = size;
+        this.shape = shape;
+        this.onChanged = onChanged;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 

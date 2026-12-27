@@ -53,12 +53,11 @@ public sealed class AComponentDerivingFromAnAbstractComponentTests
     }
 
     /// <summary>
-    /// A base that takes a dependency resolves it in its own body, and its twin's signature leaves it out, as a
-    /// construction site leaves its argument out: the subclass hands on only what the base's twin takes, each in its
-    /// place. Handed on whole, the clock went where the size goes.
+    /// A base that takes a dependency takes it in its C# place, so the subclass hands on the clock it was built with, and the
+    /// base asks the container for none (#2868).
     /// </summary>
     [Fact]
-    public void ABaseThatTakesADependency_IsHandedTheRestInTheirPlaces()
+    public void ABaseThatTakesADependency_IsHandedItInItsPlace()
     {
         var twins = new ComponentCompiler().CompileSource("""
             using eQuantic.UI.Primitives;
@@ -91,15 +90,13 @@ public sealed class AComponentDerivingFromAnAbstractComponentTests
             }
             """).ToDictionary(result => result.ComponentName, result => result.TypeScript);
 
-        twins["Dial"].Should().Contain("super($s1)",
-            $"the base's twin resolves the clock itself and takes the size alone:\n{twins["Dial"]}");
-        twins["Dial"].Should().NotContain("$s0",
-            $"the clock's argument is never read, since the subclass resolves its own after this call:\n{twins["Dial"]}");
+        twins["Dial"].Should().Contain("super(clock ?? null, size)", $"each goes where C# binds it:\n{twins["Dial"]}");
+        twins["Timed"].Should().Contain("constructor(clock?: any, size?: any", $"and the base takes both:\n{twins["Timed"]}");
     }
 
     /// <summary>
-    /// A base clause may read the subclass's own dependency, which the subclass resolves from the container. Resolved
-    /// after the base's constructor, as before, `: base(clock.Now)` read the clock before its `const` was reached.
+    /// A base clause may read the subclass's own dependency, which the subclass asks the container for where nobody passes
+    /// it. Asked after the base's constructor, `: base(clock.Now)` read a clock nobody had given yet.
     /// </summary>
     [Fact]
     public void ADependencyTheBaseClauseReads_IsResolvedBeforeTheBase()
@@ -129,13 +126,13 @@ public sealed class AComponentDerivingFromAnAbstractComponentTests
             }
             """).Single(result => result.ComponentName == "Dial").TypeScript;
 
-        dial.IndexOf("const clock", StringComparison.Ordinal).Should().BeInRange(0, dial.IndexOf("super(", StringComparison.Ordinal),
+        dial.IndexOf("clock = $eq$services", StringComparison.Ordinal).Should().BeInRange(0, dial.IndexOf("super(", StringComparison.Ordinal),
             $"the clock is resolved before the base's constructor reads it:\n{dial}");
     }
 
     /// <summary>
-    /// A primary constructor's base clause may read its dependency too. Resolved after the base, into <c>this</c>, the
-    /// clause read a name nothing declared, since a dependency is no parameter of the twin's signature.
+    /// A primary constructor's base clause may read its dependency too. Asked for after the base, into <c>this</c>, the
+    /// clause read a clock nobody had given yet.
     /// </summary>
     [Fact]
     public void APrimaryConstructorsDependency_IsResolvedBeforeTheBase_AndHeldOnTheComponent()
@@ -164,7 +161,7 @@ public sealed class AComponentDerivingFromAnAbstractComponentTests
             """).Single(result => result.ComponentName == "Dial").TypeScript;
 
         var super = dial.IndexOf("super(", StringComparison.Ordinal);
-        dial.IndexOf("const clock", StringComparison.Ordinal).Should().BeInRange(0, super,
+        dial.IndexOf("clock = $eq$services", StringComparison.Ordinal).Should().BeInRange(0, super,
             $"the clock is resolved before the base's constructor reads it:\n{dial}");
         dial.IndexOf("this.clock = clock", StringComparison.Ordinal).Should().BeGreaterThan(super,
             $"and held on the component once the base has run, where its members read it:\n{dial}");

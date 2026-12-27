@@ -63,6 +63,12 @@ internal static class BoundaryShape
         };
     }
 
+    /// <summary>A <c>KeyValuePair</c>, which the browser holds as the pair a dictionary yields: an array of its key and its
+    /// value that answers to both names (<c>$eq$collections$pair</c>).</summary>
+    public static bool IsPair(ITypeSymbol? type) =>
+        type is INamedTypeSymbol { OriginalDefinition: { MetadataName: "KeyValuePair`2" } definition }
+        && definition.ContainingNamespace?.ToDisplayString() == Generic;
+
     /// <summary>
     /// The name of a dictionary the browser holds as a runtime class (<c>Dictionary</c>, or
     /// <c>SortedMap</c> for the sorted two), or null. Matched on name, namespace and arity rather than

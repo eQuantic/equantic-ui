@@ -243,8 +243,8 @@ public class DocsIndexTests
     /// <list type="bullet">
     /// <item>Which of TWO members of the same name is meant. Sending <c>SlideUp</c> or
     /// <c>ThresholdDp</c> back to <c>VisualNode.cs</c> fails the test; sending
-    /// <c>BoxStyle.Gradient</c> back to <c>Text.cs</c> does not, because <c>Text</c> has a
-    /// <c>Gradient</c> of its own.</item>
+    /// <c>BoxStyle.Background</c> back to <c>FlexNode.cs</c> does not, because <c>FlexNode</c> has a
+    /// <c>Background</c> of its own.</item>
     /// <item>An evidence block that puts the PATH on its own line and the quoted code beneath it.
     /// Only the one-line <c>path␣␣code</c> form is read, so those blocks are unjudged — found by
     /// mutating one and watching the test stay green.</item>

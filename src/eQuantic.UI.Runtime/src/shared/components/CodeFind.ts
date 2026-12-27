@@ -111,7 +111,7 @@ export class CodeFind {
     close() {
         if (!this.isOpen) return false;
         this.isOpen = false;
-        this._editor.requestFocus();
+        this._editor.focusNode.requestFocus();
         this.changed?.();
         return true;
     }
@@ -127,7 +127,7 @@ export class CodeFind {
     selectAll() {
         if ($eq$collections$count(this.matches) === 0) return false;
         this._editor.selectEach(this.matches, Math.max(0, this.current));
-        this._editor.requestFocus();
+        this._editor.focusNode.requestFocus();
         this.changed?.();
         return true;
     }

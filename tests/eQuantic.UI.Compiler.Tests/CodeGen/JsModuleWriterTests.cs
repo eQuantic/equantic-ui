@@ -31,6 +31,25 @@ public class JsModuleWriterTests
         JsModuleWriter.Write(module).Should().Be("export class Plain {\n}\n");
     }
 
+    /// <summary>What a module runs as it loads comes before what it declares, and moves the lines the source map counts from.</summary>
+    [Fact]
+    public void AnOpening_RunsAfterTheImports_AndBeforeTheBody()
+    {
+        var module = new JsModule(new[] { new JsImport(new[] { "$eq" }, "@equantic/runtime") }, "export class Page {\n}\n")
+        {
+            Opening = ["$eq$services$provide('IConsent', () => new ShopConsent(), 'singleton');"],
+        };
+
+        var written = JsModuleWriter.Write(module);
+
+        written.Should().Be(
+            "import { $eq } from \"@equantic/runtime\";\n" +
+            "\n" +
+            "$eq$services$provide('IConsent', () => new ShopConsent(), 'singleton');\n" +
+            "\n" +
+            "export class Page {\n}\n");
+    }
+
     [Fact]
     public void AnImportWithNoNames_IsNotWritten()
     {

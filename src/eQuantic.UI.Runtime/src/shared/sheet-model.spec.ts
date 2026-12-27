@@ -6,6 +6,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { CellRef } from './components/CellRef';
+import { CodeLocation } from './components/CodeLocation';
+import { CodePosition } from './components/CodePosition';
+import { CodeRange } from './components/CodeRange';
 import { SheetRange } from './components/SheetRange';
 import { SheetController } from './components/SheetController';
 import { SheetGrid } from './components/SheetGrid';
@@ -300,5 +303,25 @@ describe('SheetController (transpiled twin)', () => {
     hold(sheet, scroll, 200, clock);
     expect(scroll.offset).toEqual(stopped);
     expect(sheet.follow()).toBe(false);
+  });
+
+  it('draws again when a definition an app answers later moves the caret in a cell', async () => {
+    const sheet = new SheetController(20, 5);
+    let answer: (places: CodeLocation[]) => void = () => {};
+    sheet.entry.definitions.providers.push({
+      definitionsAsync: () => new Promise<CodeLocation[]>((resolve) => (answer = resolve)),
+    });
+    sheet.beginEdit('=A1+A1', 'edit');
+    expect(sheet.entry.execute('goToDefinition')).toBe(true);
+    let drawn = 0;
+    sheet.refreshed = () => drawn++;
+
+    const named = (column: number) =>
+      new CodeLocation(new CodeRange(new CodePosition(0, column), new CodePosition(0, column + 2)));
+    answer([named(1), named(4)]);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(sheet.entry.selection.focus).toEqual(new CodePosition(0, 1));
+    expect(drawn).toBeGreaterThan(0);
   });
 });

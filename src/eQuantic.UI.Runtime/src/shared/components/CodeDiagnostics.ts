@@ -1,3 +1,11 @@
+import { CancellationToken } from "../../semantics/async";
+import { CancellationTokenSource } from "../../semantics/async";
+import { TimeSpan } from "../../semantics/time";
+import { $eq$cancellation$source, $eq$task$delay } from "../../semantics/async";
+import { $eq$collections$count, $eq$collections$listAdd, $eq$collections$listClear, $eq$collections$listRemoveAt, $eq$collections$listSet, $eq$collections$listWalk, $eq$equalsInstance, $eq$exceptions$filter, $eq$exceptions$is, $eq$withPatch } from "../../semantics/core";
+import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
+import { $eq$linq$toArray, $eq$query } from "../../semantics/linq";
+import { $eq$time$timeSpan } from "../../semantics/time";
 import { CodeChange } from "./CodeChange";
 import { CodeDiagnostic } from "./CodeDiagnostic";
 import { CodeDocument } from "./CodeDocument";
@@ -8,17 +16,6 @@ import { CodeRange } from "./CodeRange";
 import { CodeShift } from "./CodeShift";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
-import { cancellationSource as $eq$cancellation$source, delay as $eq$task$delay, CancellationToken, CancellationTokenSource } from "../../utils/cancellation";
-import { count as $eq$collections$count } from "../../utils/collections";
-import { timeSpan as $eq$time$timeSpan, TimeSpan } from "../../utils/datetime";
-import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
-import { equalsInstance as $eq$equalsInstance } from "../../utils/equals";
-import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
-import { toArray as $eq$linq$toArray } from "../../utils/linq";
-import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
-import * as $eq$query from "../../utils/query";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeDiagnostics {
     constructor(editor: CodeEditorController) {
@@ -69,7 +66,11 @@ export class CodeDiagnostics {
     }
 
     at(position: CodePosition) {
-        return $eq$linq$toArray($eq$query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((problem) => (($0) => (({ 'hint': 0, 'information': 1, 'warning': 2, 'error': 3 } as Record<string, number>)[$0] ?? $0))(problem.severity)); const $x = $k($a), $y = $k($b); if ($x < $y) return 1; if ($x > $y) return -1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), $eq$query.where(this._items, (problem) => CodePosition.opLessOrEqual(problem.range.start, position) && CodePosition.opLessOrEqual(position, problem.range.end))));
+        return this.over(new CodeRange(position));
+    }
+
+    over(range: CodeRange) {
+        return $eq$linq$toArray($eq$query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((problem) => (($0) => (({ 'hint': 0, 'information': 1, 'warning': 2, 'error': 3 } as Record<string, number>)[$0] ?? $0))(problem.severity)); const $x = $k($a), $y = $k($b); if ($x < $y) return 1; if ($x > $y) return -1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), $eq$query.where(this._items, (problem) => CodePosition.opLessOrEqual(problem.range.start, range.end) && CodePosition.opLessOrEqual(range.start, problem.range.end))));
     }
 
     next(backward: boolean = false) {

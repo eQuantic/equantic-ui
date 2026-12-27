@@ -59,7 +59,7 @@ public sealed class AComponentsInitializersTests
     {
         var twin = Twin("Clocked", $"public interface IClock {{ int Now {{ get; }} }} public sealed class Clocked(IClock clock) : StatelessComponent {{ private readonly int _at = clock.Now; {Build} }}");
 
-        twin.IndexOf("const clock", StringComparison.Ordinal).Should().BePositive()
+        twin.IndexOf("clock = $eq$services", StringComparison.Ordinal).Should().BePositive()
             .And.BeLessThan(twin.IndexOf("this._at = clock.now", StringComparison.Ordinal), twin);
         twin.Should().NotContain("this.clock");
     }

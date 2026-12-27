@@ -1,13 +1,10 @@
-import { $NavigableMoveValue, Box, BoxStyle, BuildContext, CalendarNames, CalendarTheme, Column, CornerRadii, CultureCalendar, Flexible, Icon, IconGlyph, Navigable, Pressable, Row, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNodeExtensions } from "../runtime-exports";
+import { DateOnly } from "../../semantics/time";
+import { $eq$collections$item, $eq$collections$listAdd, $eq$equals, $eq$nullable$value, $eq$text$plain } from "../../semantics/core";
+import { $eq$delegates$bound } from "../../semantics/language";
+import { $eq$time$dateOnly, $eq$time$dateTime } from "../../semantics/time";
+import { $NavigableMoveValue, Box, BoxStyle, Brush, BuildContext, CalendarNames, CalendarTheme, Column, CornerRadii, CultureCalendar, Flexible, Icon, IconGlyph, Navigable, Pressable, Row, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNodeExtensions } from "../runtime-exports";
 import { IconButton } from "./IconButton";
 import { SdkStrings } from "./SdkStrings";
-import { item as $eq$collections$item } from "../../utils/collections";
-import { dateOnly as $eq$time$dateOnly, dateTime as $eq$time$dateTime, DateOnly } from "../../utils/datetime";
-import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
-import { equals as $eq$equals } from "../../utils/equals";
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
-import { unwrap as $eq$nullable$value } from "../../utils/nullable";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
 
 export class Calendar extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Calendar';
@@ -104,7 +101,7 @@ export class Calendar extends StatefulComponent {
         let reachable = this.inRange(day);
         let primary = theme.colors('primary');
         let numeral = new Text($eq$text$plain(CultureCalendar.dayOf(day), 'int32'), slot?.dayRole ?? 'bodyM', selected ? primary.onBase : isToday ? primary.base : slot?.dayColor ?? theme.textPrimary, 1);
-        let cell = new Box(new BoxStyle({ width: size, height: size, cornerRadius: new CornerRadii(Math.fround(cellSize / 2)), background: selected ? primary.base : null, borderWidth: !selected && isToday ? slot?.todayRingWidth ?? 1.5 : 0, borderColor: primary.base, opacity: reachable ? null : theme.disabledOpacity, hover: reachable && !selected ? new StyleDiff({ background: slot?.dayHoverFill ?? theme.surfaceSubtle }) : null }), VisualNodeExtensions.centered(numeral));
+        let cell = new Box(new BoxStyle({ width: size, height: size, cornerRadius: new CornerRadii(Math.fround(cellSize / 2)), background: selected ? Brush.fromColorToken(primary.base) : null, borderWidth: !selected && isToday ? slot?.todayRingWidth ?? 1.5 : 0, borderColor: primary.base, opacity: reachable ? null : theme.disabledOpacity, hover: reachable && !selected ? new StyleDiff({ background: slot?.dayHoverFill ?? theme.surfaceSubtle }) : null }), VisualNodeExtensions.centered(numeral));
         if (!reachable) return cell;
         let $n0: any; let $n1: any; let $n2: any; 
         return new Pressable(($n0 = cell, $n1 = selected, $n2 = isToday ? `${Calendar.spoken(day)}, ${SdkStrings.today}` : Calendar.spoken(day), $n0), () => this.choose(day), $n2, $n1, false, null, 'gridCell');

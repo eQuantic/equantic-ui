@@ -1,15 +1,8 @@
+import { $eq$collections$count, $eq$collections$insertRange, $eq$collections$listAdd, $eq$collections$listGetRange, $eq$collections$listRemoveRange, $eq$collections$listSet, $eq$equals, $eq$exceptions$typeInitialization, $eq$text$isWhiteSpace, $eq$text$join, $eq$withPatch } from "../../semantics/core";
+import { $eq$num$clamp } from "../../semantics/math";
+import { $eq$text$stringBuilder } from "../../semantics/text";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
-import { clamp as $eq$num$clamp } from "../../utils/clamp";
-import { count as $eq$collections$count } from "../../utils/collections";
-import { equals as $eq$equals } from "../../utils/equals";
-import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
-import { listCapacity as $eq$collections$listCapacity } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
-import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
-import { join as $eq$text$join } from "../../utils/string-statics";
-import { isWhiteSpace as $eq$text$isWhiteSpace } from "../../utils/white-space";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeDocument {
     constructor(lines: string[]) {
@@ -140,22 +133,15 @@ export class CodeDocument {
     replace(range: CodeRange, text: string, caret: { v: CodePosition }) {
         let start = this.clamp(range.start);
         let end = this.clamp(range.end);
-        let inserted = CodeDocument.fromText(text);
-        let lines: string[] = ($eq$collections$listCapacity(this._lines.length + inserted.lineCount | 0), []);
-        for (let i = 0; i < start.line; i = i + 1 | 0) $eq$collections$listAdd(lines, this._lines[i]);
-        let head = this._lines[start.line].slice(0, start.column);
-        let tail = this._lines[end.line].slice(end.column);
-        if (inserted.lineCount === 1) {
-            $eq$collections$listAdd(lines, head + inserted.line(0) + tail);
-            caret.v = new CodePosition(start.line, start.column + inserted.line(0).length | 0);
-        } else {
-            $eq$collections$listAdd(lines, head + inserted.line(0));
-            for (let i = 1; i < (inserted.lineCount - 1 | 0); i = i + 1 | 0) $eq$collections$listAdd(lines, inserted.line(i));
-            let last = inserted.line(inserted.lineCount - 1 | 0);
-            $eq$collections$listAdd(lines, last + tail);
-            caret.v = new CodePosition((start.line + inserted.lineCount | 0) - 1 | 0, last.length);
-        }
-        for (let i = end.line + 1 | 0; i < this._lines.length; i = i + 1 | 0) $eq$collections$listAdd(lines, this._lines[i]);
+        let inserted = CodeDocument.fromText(text)._lines;
+        let last = inserted[inserted.length - 1 | 0];
+        caret.v = inserted.length === 1 ? new CodePosition(start.line, start.column + last.length | 0) : new CodePosition((start.line + inserted.length | 0) - 1 | 0, last.length);
+        $eq$collections$listSet(inserted, inserted.length - 1 | 0, last + this._lines[end.line].slice(end.column));
+        $eq$collections$listSet(inserted, 0, this._lines[start.line].slice(0, start.column) + inserted[0]);
+        let lines = $eq$collections$listGetRange(this._lines, 0, this._lines.length);
+        $eq$collections$listSet(lines, start.line, inserted[0]);
+        if (end.line > start.line) $eq$collections$listRemoveRange(lines, start.line + 1 | 0, end.line - start.line | 0);
+        if (inserted.length > 1) $eq$collections$insertRange(lines, start.line + 1 | 0, $eq$collections$listGetRange(inserted, 1, inserted.length - 1 | 0));
         return new CodeDocument(lines);
     }
 
@@ -191,6 +177,11 @@ export class CodeDocument {
         let end = index;
         while (end < line.length && CodeDocument.isWordChar(line[end])) end = end + 1 | 0;
         return new CodeRange($eq$withPatch(here, { column: start }), $eq$withPatch(here, { column: end }));
+    }
+
+    nameAt(position: CodePosition) {
+        let word = this.wordAt(position);
+        return !word.isEmpty && CodeDocument.isWordChar(this._lines[word.start.line][word.start.column]) ? word : null;
     }
 
     indentOf(line: number) {

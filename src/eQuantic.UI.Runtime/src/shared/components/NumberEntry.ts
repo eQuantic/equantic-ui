@@ -1,24 +1,32 @@
+import { $eq$nullable$value, $eq$text$trim } from "../../semantics/core";
+import { VisualNode } from "../runtime-exports";
+import { FocusNode } from "./FocusNode";
 import { SdkStrings } from "./SdkStrings";
-import { unwrap as $eq$nullable$value } from "../../utils/nullable";
-import { trim as $eq$text$trim } from "../../utils/white-space";
+import { Focus } from "../focus-nodes";
 
 export class NumberEntry {
-    constructor(read: (value: string) => bigint | null, write: (value: bigint) => string, expected: () => string, name: (value: bigint) => string) {
+    constructor(read: (value: string) => bigint | null, write: (value: bigint) => string, expected: () => string, name: (value: bigint) => string, focusNode: FocusNode | null, autofocus: boolean) {
         this._read = null!;
         this._write = null!;
         this._expected = null!;
         this._name = null!;
+        this.focusNode = null;
+        this.autofocus = false;
         this.typing = null;
         this._read = read;
         this._write = write;
         this._expected = expected;
         this._name = name;
+        this.focusNode = focusNode;
+        this.autofocus = autofocus;
     }
 
     _read!: (value: string) => bigint | null;
     _write!: (value: bigint) => string;
     _expected!: () => string;
     _name!: (value: bigint) => string;
+    focusNode!: FocusNode | null;
+    autofocus!: boolean;
     typing!: string | null;
 
     shown(number: bigint | null) {
@@ -57,7 +65,15 @@ export class NumberEntry {
         return (typed = this.typing) != null && this.complaintAbout(typed, min, max) == null;
     }
 
-    adopt(current: bigint | null, incoming: bigint | null) {
+    settling(input: VisualNode, min: bigint | null, max: bigint | null, settle: () => void) {
+        return new Focus(input, null, false, (focused: boolean) => {
+            if (!focused && this.settles(min, max)) settle();
+        });
+    }
+
+    adopt(current: bigint | null, incoming: bigint | null, fresh: NumberEntry) {
+        this.focusNode = fresh.focusNode;
+        this.autofocus = fresh.autofocus;
         let buffer: any; 
         if ((buffer = this.typing) != null && incoming !== current && !this.says(buffer, incoming)) this.typing = null;
     }

@@ -1,3 +1,10 @@
+import { CancellationToken } from "../../semantics/async";
+import { CancellationTokenSource } from "../../semantics/async";
+import { $eq$cancellation$source } from "../../semantics/async";
+import { $eq$collections$addRange, $eq$collections$count, $eq$collections$item, $eq$collections$listAdd, $eq$collections$listClear, $eq$collections$listSet, $eq$collections$listSort, $eq$collections$listSortBy, $eq$collections$listWalk, $eq$collections$order, $eq$collections$sequenceWalk, $eq$equals, $eq$exceptions$filter, $eq$exceptions$is, $eq$num$abs, $eq$num$intRem, $eq$num$saturate, $eq$text$isWhiteSpace, $eq$text$join, $eq$text$plain, $eq$text$replace, $eq$text$substring, $eq$text$trim, $eq$text$trimEnd, $eq$withPatch } from "../../semantics/core";
+import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
+import { $eq$num$clamp } from "../../semantics/math";
+import { $eq$text$split } from "../../semantics/text";
 import { $CodeDefinitionKindValue, $CodeGoToModeValue, Rect } from "../runtime-exports";
 import { CodeChange } from "./CodeChange";
 import { CodeDocument } from "./CodeDocument";
@@ -11,23 +18,9 @@ import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeShift } from "./CodeShift";
 import { CodeSymbol } from "./CodeSymbol";
+import { FocusNode } from "./FocusNode";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
-import { cancellationSource as $eq$cancellation$source, CancellationToken, CancellationTokenSource } from "../../utils/cancellation";
-import { clamp as $eq$num$clamp } from "../../utils/clamp";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
-import { equals as $eq$equals } from "../../utils/equals";
-import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
-import { addRange as $eq$collections$addRange, listSort as $eq$collections$listSort, listSortBy as $eq$collections$listSortBy, order as $eq$collections$order } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { abs as $eq$num$abs, intRem as $eq$num$intRem, saturate as $eq$num$saturate, substring as $eq$text$substring } from "../../utils/overflow";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
-import { replace as $eq$text$replace } from "../../utils/string-search";
-import { split as $eq$text$split } from "../../utils/string-split";
-import { join as $eq$text$join } from "../../utils/string-statics";
-import { isWhiteSpace as $eq$text$isWhiteSpace, trim as $eq$text$trim, trimEnd as $eq$text$trimEnd } from "../../utils/white-space";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeGoTo {
     constructor(editor: CodeEditorController) {
@@ -57,7 +50,9 @@ export class CodeGoTo {
         this._notFound = null;
         this._placesGeneration = 0;
         this._placesRequest = null;
+        this.hasField = false;
         this.pageSize = 10;
+        this.focusNode = new FocusNode();
         this.changed = null;
         this._editor = editor;
         editor.changed = $eq$delegates$combine(editor.changed, $eq$delegates$bound(this, this.carry));
@@ -90,7 +85,9 @@ export class CodeGoTo {
     _notFound!: CodeGoToNotFound | null;
     _placesGeneration!: number;
     _placesRequest!: CancellationTokenSource | null;
+    hasField!: boolean;
     pageSize!: number;
+    focusNode!: FocusNode;
     changed!: (() => void) | null;
 
     get isOpen(): boolean {
@@ -153,6 +150,7 @@ export class CodeGoTo {
     }
 
     begin() {
+        this.focusNode.requestFocus();
         if (this._open) return;
         this._open = true;
         this._view = this._editor.view;
@@ -199,7 +197,7 @@ export class CodeGoTo {
             this.end();
             this._placeAt = index;
             this.goToPlace(this._places[index], view);
-            this._editor.requestFocus();
+            this._editor.focusNode.requestFocus();
             this.changed?.();
             return true;
         }
@@ -209,7 +207,7 @@ export class CodeGoTo {
         this.end();
         this._editor.jumpList.jump(() => this._editor.selection = new CodeRange(to));
         this._editor.revealInCenter(to);
-        this._editor.requestFocus();
+        this._editor.focusNode.requestFocus();
         this.changed?.();
         return true;
     }
@@ -218,7 +216,7 @@ export class CodeGoTo {
         if (!this._open) return false;
         this.end();
         this._editor.scrollTo(this._view);
-        this._editor.requestFocus();
+        this._editor.focusNode.requestFocus();
         this.changed?.();
         return true;
     }
@@ -580,8 +578,8 @@ export class CodeGoTo {
 
     answered(mode: $CodeGoToModeValue, kind: $CodeDefinitionKindValue, at: CodePosition, muted: boolean, places: CodeLocation[]) {
         if ($eq$collections$count(places) === 0) {
-            if (muted) return;
-            let word = this._editor.definitions.wordUnder(at) ?? (at.column > 0 ? this._editor.definitions.wordUnder($eq$withPatch(at, { column: at.column - 1 | 0 })) : null);
+            if (muted || !this.hasField) return;
+            let word = this._editor.document.nameAt(at);
             let found: any; 
             this._notFound = new CodeGoToNotFound(mode, kind, at, (found = word) != null ? this._editor.document.textIn(found) : '');
             this.changed?.();
@@ -589,8 +587,7 @@ export class CodeGoTo {
         }
         if ($eq$collections$count(places) === 1) {
             let only = $eq$collections$item(places, 0);
-            let here = only.document == null && CodePosition.opLessOrEqual(only.range.start, at) && CodePosition.opLessOrEqual(at, only.range.end);
-            if (here && mode === 'definitions' && kind !== 'implementation' && $eq$collections$count(this._editor.references.providers) > 0) {
+            if (CodeGoTo.holds(only, at) && mode === 'definitions' && kind !== 'implementation' && $eq$collections$count(this._editor.references.providers) > 0) {
                 this.requestPlaces('references', kind, muted);
                 return;
             }
@@ -598,7 +595,24 @@ export class CodeGoTo {
             this.changed?.();
             return;
         }
-        this.openPlaces(mode, kind, places, at);
+        if (this.hasField) {
+            this.openPlaces(mode, kind, places, at);
+            return;
+        }
+        $eq$collections$listClear(this._places);
+        $eq$collections$addRange(this._places, places);
+        this._placeAt = this.firstElsewhere(at);
+        this.goToPlace(this._places[this._placeAt], null);
+        this.changed?.();
+    }
+
+    static holds(place: CodeLocation, at: CodePosition) {
+        return place.document == null && CodePosition.opLessOrEqual(place.range.start, at) && CodePosition.opLessOrEqual(at, place.range.end);
+    }
+
+    firstElsewhere(at: CodePosition) {
+        for (let i = 0; i < this._places.length; i = i + 1 | 0) if (!CodeGoTo.holds(this._places[i], at)) return i;
+        return 0;
     }
 
     openPlaces(mode: $CodeGoToModeValue, kind: $CodeDefinitionKindValue, places: CodeLocation[], at: CodePosition) {
@@ -660,8 +674,8 @@ export class CodeGoTo {
         let where = $eq$text$plain(start.line + 1 | 0, 'int32') + ':' + $eq$text$plain(start.column + 1 | 0, 'int32');
         let other: any; 
         if ((other = place.document) != null) {
-            let $n12: CodeGoToEntry; 
-            return ($n12 = new CodeGoToEntry(CodeGoTo.nameOf(other), null, place.range, start), $n12.container = where, $n12.document = other, $n12);
+            let $n13: CodeGoToEntry; 
+            return ($n13 = new CodeGoToEntry(CodeGoTo.nameOf(other), null, place.range, start), $n13.container = where, $n13.document = other, $n13);
         }
         let at = document.clamp(start);
         let text = document.line(at.line);
@@ -672,8 +686,8 @@ export class CodeGoTo {
         let to = (end.line === at.line ? end.column : text.length) - lead | 0;
         let marked: number[] = [];
         for (let column = Math.max(at.column, lead) - lead | 0; column < to && column < name.length; column = column + 1 | 0) $eq$collections$listAdd(marked, column);
-        let $n13: CodeGoToEntry; 
-        return ($n13 = new CodeGoToEntry(name, null, place.range, start), $n13.container = where, $n13.matches = marked, $n13);
+        let $n14: CodeGoToEntry; 
+        return ($n14 = new CodeGoToEntry(name, null, place.range, start), $n14.container = where, $n14.matches = marked, $n14);
     }
 
     static nameOf(document: string) {

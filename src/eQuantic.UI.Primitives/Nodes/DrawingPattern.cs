@@ -5,7 +5,7 @@ namespace eQuantic.UI.Primitives;
 /// sheets. The web writes it as an SVG layer of the box's background, Photon composites it once at
 /// the device's scale and repeats it in one draw.
 /// <code>
-/// Patterns = [new DrawingPattern(Vectors.PatternTile, 330) { Opacity = 0.09f }]
+/// Background = new DrawingPattern(Vectors.PatternTile, 330) { Opacity = 0.09f }
 /// </code>
 /// </summary>
 public sealed record DrawingPattern : ArtworkPattern
@@ -28,7 +28,7 @@ public sealed record DrawingPattern : ArtworkPattern
 
     /// <summary>The colour of the artwork's <c>currentColor</c> shapes; <c>null</c> = the theme's
     /// <c>TextPrimary</c>.</summary>
-    public ColorToken? Tint { get; }
+    public ColorToken? Tint { get; private init; }
 
     /// <summary>
     /// How much of the tile shows, 0..1: the artwork is painted as ONE picture at this opacity, so
@@ -48,8 +48,18 @@ public sealed record DrawingPattern : ArtworkPattern
     } = 1;
 
     /// <inheritdoc/>
-    public override PatternKind PatternKind => PatternKind.Drawing;
+    public override BrushKind BrushKind => BrushKind.Drawing;
 
-    private protected override TResult Dispatch<TState, TResult>(IPatternVisitor<TState, TResult> visitor, TState state) =>
+    /// <summary>The tint, when the pattern states one.</summary>
+    public override IReadOnlyList<ColorToken> Colors => Tint is { } tint ? [tint] : [];
+
+    /// <summary>The tile fades as a whole, its <see cref="Opacity"/> scaled: a tint faded too would fade it twice,
+    /// and the artwork's own colours would not fade at all.</summary>
+    public override Brush WithOpacity(float opacity) => this with { Opacity = Math.Clamp(Opacity * opacity, 0, 1) };
+
+    private protected override Brush Repaint(IReadOnlyList<ColorToken> colors) =>
+        Tint is null ? this : this with { Tint = colors[0] };
+
+    private protected override TResult Dispatch<TState, TResult>(IBrushVisitor<TState, TResult> visitor, TState state) =>
         visitor.Visit(this, state);
 }

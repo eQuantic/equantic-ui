@@ -41,7 +41,7 @@ internal sealed partial class EmitVisitor
 
     private void EmitCode(CodeSurface surface, EmitState s)
     {
-        EmitCodeSurface(s.Node, surface, s.Input);
+        EmitCodeSurface(s.Node, surface, UnderSurface(s, surface.Model.FocusNode, surface.OnChanged));
     }
 
     /// <summary>The code surface's carets, painted once its child has been — see
@@ -143,14 +143,11 @@ internal sealed partial class EmitVisitor
                     raster.Texture.Width / drawn, raster.Texture.Height / drawn);
                 if (text.Gradient is { } g)
                 {
-                    // Gradient text: the glyph coverage is tinted by a PAINT. The axis spans the
-                    // text's own box on the declared direction, matching what `background-clip:text`
-                    // does on web (the gradient box is the element): a CSS gradient's line, whose
-                    // corners run through the other two (#1955), with its stops premultiplied (#1956).
-                    var (start, end) = GradientLine.Across(rect with { Width = raster.TextWidth / drawn }, g.Direction);
-                    builder.Glyphs(rect,
-                        Paint.Linear(start, end, g.From.Resolve(mode, contrast), g.To.Resolve(mode, contrast),
-                            GradientInterpolation.Premultiplied),
+                    // Gradient text: the glyph coverage is tinted by the gradient's paint, laid over the text's own
+                    // box, as `background-clip: text` lays it on the web: the gradient box is the element. A line that
+                    // draws its own tracking has a bitmap wider than its text, and the box is the text's.
+                    var box = rect with { Width = raster.TextWidth / drawn };
+                    builder.Glyphs(rect, g.Accept(GradientPaint.Shared, new GradientPlacing(box, mode, contrast)),
                         raster.Texture);
                     return;
                 }
@@ -202,7 +199,8 @@ internal sealed partial class EmitVisitor
     {
         // Clickable even when empty and even without a rasterizer: the region is where the caret
         // comes from, and an empty field is exactly the one you most need to click into.
-        if (!entry.Disabled) input.Add(new TextRegion(node.Bounds, entry, PositionOf(node)));
+        if (entry.Disabled) input.AddDisabled();
+        else input.Add(new TextRegion(node.Bounds, entry, PositionOf(node)));
 
         var editing = press.TextAt is not null && ReferenceEquals(node.Element, press.TextAt);
         // What the field holds is what its position keeps: what was typed, until the page builds it

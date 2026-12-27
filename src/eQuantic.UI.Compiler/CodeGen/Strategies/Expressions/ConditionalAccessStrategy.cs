@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 
@@ -35,6 +36,7 @@ public class ConditionalAccessStrategy : IConversionStrategy
     public string Convert(SyntaxNode node, ConversionContext context)
     {
         var conditionalAccess = (ConditionalAccessExpressionSyntax)node;
+        if (conditionalAccess.IsOmitted(context)) return "undefined";
 
         // C# 14 null-conditional ASSIGNMENT parses as a conditional access whose WhenNotNull is
         // the assignment itself (`a?.B = v` → ?.(a, ASSIGN(.B, v))) — and JS rejects `?.` on an

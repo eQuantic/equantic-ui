@@ -14,6 +14,18 @@ public class ServerActionParametersTests
 {
     private static string Stub(string action, string mark = "[ServerAction]")
     {
+        var search = Compile(action, mark);
+        Assert.True(search.Success, string.Join("; ", search.Errors.Select(e => e.Message)));
+        var lines = search.TypeScript!.Split('\n').Select(line => line.Trim()).ToArray();
+        var at = System.Array.FindIndex(lines, line => line.StartsWith("async run("));
+        var stub = $"{lines[at]} {lines[at + 1]}";
+        // A default the SDK's helpers write is of no use to a module that never imports them.
+        if (stub.Contains("$eq$")) Assert.Contains(lines, line => line.StartsWith("import ") && line.Contains("$eq$"));
+        return stub;
+    }
+
+    private static CompilationResult Compile(string action, string mark = "[ServerAction]")
+    {
         var source = $$"""
             using System;
             using System.Threading;
@@ -40,14 +52,7 @@ public class ServerActionParametersTests
                 public override VisualNode Build(ComponentContext context) => new Text("r");
             }
             """;
-        var search = new ComponentCompiler().CompileSource(source, "Search.cs").Single(r => r.ComponentName == "Search");
-        Assert.True(search.Success, string.Join("; ", search.Errors.Select(e => e.Message)));
-        var lines = search.TypeScript!.Split('\n').Select(line => line.Trim()).ToArray();
-        var at = System.Array.FindIndex(lines, line => line.StartsWith("async run("));
-        var stub = $"{lines[at]} {lines[at + 1]}";
-        // A default the SDK's helpers write is of no use to a module that never imports them.
-        if (stub.Contains("$eq$")) Assert.Contains(lines, line => line.StartsWith("import ") && line.Contains("$eq$"));
-        return stub;
+        return new ComponentCompiler().CompileSource(source, "Search.cs").Single(r => r.ComponentName == "Search");
     }
 
     [Theory]
@@ -122,5 +127,121 @@ public class ServerActionParametersTests
 
         Assert.Contains(written, stub);
         Assert.Contains($"invoke('Search/Run', [{implemented.Split(' ')[1]}])", stub);
+    }
+
+    /// <summary>What an action leaves in a parameter has no way back to the page: an answer carries its result alone
+    /// (#3027). It built with no word, and the server refused every call of it.</summary>
+    [Theory]
+    [InlineData("Task<bool> Run(string word, out string label) { label = word; return Task.FromResult(true); }", "out string label")]
+    [InlineData("Task<bool> Run(ref int count) { count++; return Task.FromResult(true); }", "ref int count")]
+    [InlineData("bool Run(ref CancellationToken stop) { stop = default; return true; }", "ref CancellationToken stop")]
+    [InlineData("partial bool Run(out int count); public partial bool Run(out int count) { count = 1; return true; }", "out int count")]
+    public void AParameterThatGivesBack_IsRefusedWhereItIsWritten(string action, string parameter)
+    {
+        var search = Compile(action);
+
+        Assert.False(search.Success);
+        var error = Assert.Single(search.Errors);
+        Assert.Equal("EQ2022", error.Code);
+        Assert.Contains($"'Search.Run' is a [ServerAction] that takes '{parameter}'", error.Message);
+        Assert.Contains("a record or a tuple", error.Message);
+        Assert.Equal("Search.cs", error.SourcePath);
+        // The parameter itself, in the half of a partial method that has the body.
+        Assert.Equal(21, error.Line);
+        Assert.Equal("    public ".Length + action.LastIndexOf(parameter, System.StringComparison.Ordinal) + 1, error.Column);
+    }
+
+    /// <summary>A result is a value too: the place it is kept in crosses no wire.</summary>
+    [Theory]
+    [InlineData("ref int Run() => ref _count; private int _count;", "ref int")]
+    [InlineData("ref readonly int Run() => ref _count; private int _count;", "ref readonly int")]
+    public void AResultByReference_IsRefusedWhereItIsWritten(string action, string answers)
+    {
+        var search = Compile(action);
+
+        Assert.False(search.Success);
+        var error = Assert.Single(search.Errors);
+        Assert.Equal("EQ2022", error.Code);
+        Assert.Contains($"'Search.Run' is a [ServerAction] that answers '{answers}'", error.Message);
+        Assert.Equal((21, "    public ".Length + 1), (error.Line, error.Column));
+    }
+
+    /// <summary>The message names the parameter on one line, whatever is written around it.</summary>
+    [Fact]
+    public void AParameterWrittenOverLines_IsNamedOnOne()
+    {
+        var search = Compile("void Run([System.ComponentModel.Description(\"d\")] out\n // the count\n System.Collections.Generic.Dictionary<string,\n int> count) => count = [];");
+
+        Assert.Contains("takes 'out System.Collections.Generic.Dictionary<string, int> count'.", Assert.Single(search.Errors).Message);
+    }
+
+    /// <summary>A component declared inside another has its own actions: the outer one was charged with them, and with what
+    /// is wrong with them.</summary>
+    [Theory]
+    [InlineData("public Task<int> Theirs() => Task.FromResult(2);", true)]
+    [InlineData("public void Theirs(out string label) => label = \"\";", false)]
+    public void ANestedComponentsAction_IsItsOwn(string theirs, bool builds)
+    {
+        var results = new ComponentCompiler().CompileSource($$"""
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            [Page("/outer")]
+            public sealed class Outer : StatefulComponent
+            {
+                [ServerAction]
+                public Task<int> Mine() => Task.FromResult(1);
+
+                public override VisualNode Build(ComponentContext context) => new Text("o");
+
+                public sealed class Inner : StatefulComponent
+                {
+                    [ServerAction]
+                    {{theirs}}
+
+                    public override VisualNode Build(ComponentContext context) => new Text("i");
+                }
+            }
+            """, "Outer.cs").ToList();
+
+        var outer = results.Single(result => result.ComponentName == "Outer");
+        Assert.True(outer.Success);
+        Assert.DoesNotContain("/Theirs", outer.TypeScript);
+        Assert.Contains("Outer/Mine", outer.TypeScript);
+        var inner = results.Single(result => result.ComponentName == "Outer$Inner");
+        if (builds) Assert.Contains("/Theirs", inner.TypeScript);
+        else Assert.Contains("'Outer.Inner.Theirs' is a [ServerAction]", Assert.Single(inner.Errors).Message);
+    }
+
+    [Fact]
+    public void EachParameterThatGivesBack_IsNamed()
+    {
+        var search = Compile("void Run(out int first, string word, ref int second) { first = 1; }");
+
+        Assert.Equal(["out int first", "ref int second"], search.Errors.Where(error => error.Code == "EQ2022").Select(error => error.Message.Split('\'')[3]));
+    }
+
+    /// <summary>One that is only read gives nothing back, so its value is sent as any other.</summary>
+    [Theory]
+    [InlineData("Task Run(in int count) => Task.CompletedTask;", "async run(count: number) {", "invoke('Search/Run', [count])")]
+    [InlineData("Task Run(ref readonly int count) => Task.CompletedTask;", "async run(count: number) {", "invoke('Search/Run', [count])")]
+    [InlineData("Task Run(string word, ref readonly CancellationToken stop) => Task.CompletedTask;",
+        "async run(word: string, stop: CancellationToken) {", "invoke('Search/Run', [word], { cancellationTokens: [stop] })")]
+    public void AParameterThatIsOnlyRead_IsReadAsItsValue(string action, string signature, string invoke)
+    {
+        var stub = Stub(action);
+
+        Assert.Contains(signature, stub);
+        Assert.Contains(invoke, stub);
+    }
+
+    /// <summary>A method that never leaves the server is no call over the wire, and keeps every shape C# has.</summary>
+    [Fact]
+    public void AMethodThatStaysOnTheServer_KeepsItsReferences()
+    {
+        var search = Compile("bool Run(string word, out string label, ref int count) { label = word; return count++ > 0; }", "[ServerOnly]");
+
+        Assert.True(search.Success, string.Join("; ", search.Errors.Select(e => e.Message)));
+        Assert.DoesNotContain("run(", search.TypeScript);
     }
 }

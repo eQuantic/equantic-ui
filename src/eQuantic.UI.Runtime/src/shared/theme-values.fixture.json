@@ -119,7 +119,7 @@
     },
     "eQuantic.UI.Web.Tests.ThemeBridgeTests\u002BCuraType": {
       "name": "CuraType",
-      "hydration": "{ lead: { of: TypeStyle, members: { size: $eq$hydrate$single, lineHeight: $eq$hydrate$single, weight: $eq$hydrate$enum, tracking: $eq$hydrate$single, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, scaling: { of: TypeScaling, members: { kind: $eq$hydrate$enum, growth: $eq$hydrate$single, ceiling: $eq$hydrate$single, table: [{ of: TypeStop, members: { scale: $eq$hydrate$single, size: $eq$hydrate$single, lineHeight: $eq$hydrate$single } }] } }, fluid: { of: FluidSize, members: { min: $eq$hydrate$single, percentOfWindow: $eq$hydrate$single, max: $eq$hydrate$single } } } }, caption: { of: TypeStyle, members: { size: $eq$hydrate$single, lineHeight: $eq$hydrate$single, weight: $eq$hydrate$enum, tracking: $eq$hydrate$single, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, scaling: { of: TypeScaling, members: { kind: $eq$hydrate$enum, growth: $eq$hydrate$single, ceiling: $eq$hydrate$single, table: [{ of: TypeStop, members: { scale: $eq$hydrate$single, size: $eq$hydrate$single, lineHeight: $eq$hydrate$single } }] } }, fluid: { of: FluidSize, members: { min: $eq$hydrate$single, percentOfWindow: $eq$hydrate$single, max: $eq$hydrate$single } } } } }",
+      "hydration": "{ lead: { of: TypeStyle, members: { size: \u0027single\u0027, lineHeight: \u0027single\u0027, weight: \u0027enum\u0027, tracking: \u0027single\u0027, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, scaling: { of: TypeScaling, members: { kind: \u0027enum\u0027, growth: \u0027single\u0027, ceiling: \u0027single\u0027, table: [{ of: TypeStop, members: { scale: \u0027single\u0027, size: \u0027single\u0027, lineHeight: \u0027single\u0027 } }] } }, fluid: { of: FluidSize, members: { min: \u0027single\u0027, percentOfWindow: \u0027single\u0027, max: \u0027single\u0027 } } } }, caption: { of: TypeStyle, members: { size: \u0027single\u0027, lineHeight: \u0027single\u0027, weight: \u0027enum\u0027, tracking: \u0027single\u0027, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, scaling: { of: TypeScaling, members: { kind: \u0027enum\u0027, growth: \u0027single\u0027, ceiling: \u0027single\u0027, table: [{ of: TypeStop, members: { scale: \u0027single\u0027, size: \u0027single\u0027, lineHeight: \u0027single\u0027 } }] } }, fluid: { of: FluidSize, members: { min: \u0027single\u0027, percentOfWindow: \u0027single\u0027, max: \u0027single\u0027 } } } } }",
       "runtime": [
         "FluidSize",
         "FontFamily",
@@ -278,21 +278,28 @@
           "transition": null,
           "hover": {
             "background": {
-              "isNone": false,
-              "token": null,
-              "role": "onBase",
-              "roleVariant": null,
-              "layer": null,
-              "opacity": 0.08,
-              "under": {
-                "isNone": false,
-                "token": null,
-                "role": "base",
-                "roleVariant": null,
-                "layer": null,
-                "opacity": 1,
-                "under": null
-              }
+              "shape": null,
+              "colors": [
+                {
+                  "isNone": false,
+                  "token": null,
+                  "role": "onBase",
+                  "roleVariant": null,
+                  "layer": null,
+                  "opacity": 0.08,
+                  "under": {
+                    "isNone": false,
+                    "token": null,
+                    "role": "base",
+                    "roleVariant": null,
+                    "layer": null,
+                    "opacity": 1,
+                    "under": null
+                  }
+                }
+              ],
+              "opacity": 1,
+              "isNone": false
             },
             "foreground": null,
             "borderColor": null,
@@ -303,13 +310,20 @@
           "focus": null,
           "pressed": {
             "background": {
-              "isNone": false,
-              "token": null,
-              "role": "pressed",
-              "roleVariant": null,
-              "layer": null,
-              "opacity": 0.33333334,
-              "under": null
+              "shape": null,
+              "colors": [
+                {
+                  "isNone": false,
+                  "token": null,
+                  "role": "pressed",
+                  "roleVariant": null,
+                  "layer": null,
+                  "opacity": 0.33333334,
+                  "under": null
+                }
+              ],
+              "opacity": 1,
+              "isNone": false
             },
             "foreground": null,
             "borderColor": null,
@@ -323,8 +337,9 @@
     },
     "twin": {
       "name": "CuraLooks",
-      "hydration": "{ ink: { of: PartStyle, members: { padding: { of: EdgeInsets, members: { start: $eq$hydrate$single, top: $eq$hydrate$single, end: $eq$hydrate$single, bottom: $eq$hydrate$single } }, background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: $eq$hydrate$single, cornerRadius: { of: CornerRadii, members: { topLeft: $eq$hydrate$single, topRight: $eq$hydrate$single, bottomRight: $eq$hydrate$single, bottomLeft: $eq$hydrate$single } }, shape: $eq$hydrate$enum, opacity: $eq$hydrate$single, role: $eq$hydrate$enum, type: { of: TypeStyle, members: { size: $eq$hydrate$single, lineHeight: $eq$hydrate$single, weight: $eq$hydrate$enum, tracking: $eq$hydrate$single, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, scaling: { of: TypeScaling, members: { kind: $eq$hydrate$enum, growth: $eq$hydrate$single, ceiling: $eq$hydrate$single, table: [{ of: TypeStop, members: { scale: $eq$hydrate$single, size: $eq$hydrate$single, lineHeight: $eq$hydrate$single } }] } }, fluid: { of: FluidSize, members: { min: $eq$hydrate$single, percentOfWindow: $eq$hydrate$single, max: $eq$hydrate$single } } } }, iconSize: $eq$hydrate$single, transition: { of: TransitionSpec, members: { durationMs: $eq$hydrate$single, delayMs: $eq$hydrate$single, easing: { members: { x1: $eq$hydrate$single, y1: $eq$hydrate$single, x2: $eq$hydrate$single, y2: $eq$hydrate$single } } } }, hover: { of: PartDiff, members: { background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: $eq$hydrate$single, opacity: $eq$hydrate$single } }, focus: { of: PartDiff, members: { background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: $eq$hydrate$single, opacity: $eq$hydrate$single } }, pressed: { of: PartDiff, members: { background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: $eq$hydrate$single, opacity: $eq$hydrate$single } }, disabled: { of: PartDiff, members: { background: ThemeColor, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: $eq$hydrate$single, opacity: $eq$hydrate$single } } } } }",
+      "hydration": "{ ink: { of: PartStyle, members: { padding: { of: EdgeInsets, members: { start: \u0027single\u0027, top: \u0027single\u0027, end: \u0027single\u0027, bottom: \u0027single\u0027 } }, background: { of: ThemeBrush, members: { shape: Brush, colors: [ThemeColor], opacity: \u0027single\u0027 } }, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, cornerRadius: { of: CornerRadii, members: { topLeft: \u0027single\u0027, topRight: \u0027single\u0027, bottomRight: \u0027single\u0027, bottomLeft: \u0027single\u0027 } }, shape: \u0027enum\u0027, opacity: \u0027single\u0027, role: \u0027enum\u0027, type: { of: TypeStyle, members: { size: \u0027single\u0027, lineHeight: \u0027single\u0027, weight: \u0027enum\u0027, tracking: \u0027single\u0027, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, scaling: { of: TypeScaling, members: { kind: \u0027enum\u0027, growth: \u0027single\u0027, ceiling: \u0027single\u0027, table: [{ of: TypeStop, members: { scale: \u0027single\u0027, size: \u0027single\u0027, lineHeight: \u0027single\u0027 } }] } }, fluid: { of: FluidSize, members: { min: \u0027single\u0027, percentOfWindow: \u0027single\u0027, max: \u0027single\u0027 } } } }, iconSize: \u0027single\u0027, transition: { of: TransitionSpec, members: { durationMs: \u0027single\u0027, delayMs: \u0027single\u0027, easing: { members: { x1: \u0027single\u0027, y1: \u0027single\u0027, x2: \u0027single\u0027, y2: \u0027single\u0027 } } } }, hover: { of: PartDiff, members: { background: { of: ThemeBrush, members: { shape: Brush, colors: [ThemeColor], opacity: \u0027single\u0027 } }, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027 } }, focus: { of: PartDiff, members: { background: { of: ThemeBrush, members: { shape: Brush, colors: [ThemeColor], opacity: \u0027single\u0027 } }, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027 } }, pressed: { of: PartDiff, members: { background: { of: ThemeBrush, members: { shape: Brush, colors: [ThemeColor], opacity: \u0027single\u0027 } }, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027 } }, disabled: { of: PartDiff, members: { background: { of: ThemeBrush, members: { shape: Brush, colors: [ThemeColor], opacity: \u0027single\u0027 } }, foreground: ThemeColor, borderColor: ThemeColor, borderWidth: \u0027single\u0027, opacity: \u0027single\u0027 } } } } }",
       "runtime": [
+        "Brush",
         "CornerRadii",
         "EdgeInsets",
         "FluidSize",
@@ -332,6 +347,7 @@
         "FontFile",
         "PartDiff",
         "PartStyle",
+        "ThemeBrush",
         "ThemeColor",
         "TransitionSpec",
         "TypeScaling",

@@ -183,6 +183,6 @@ public class DrawingInputTests
             Hover = new StyleDiff { Elevation = 2 },
         };
 
-        refused.Should().Throw<ArgumentException>().WithMessage("*fill (Background)*");
+        refused.Should().Throw<ArgumentException>().WithMessage("*fill (Background, one colour)*");
     }
 }

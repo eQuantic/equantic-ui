@@ -235,13 +235,13 @@ public class RecordTypeEmitter
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
 
-        var imports = new StringBuilder();
-        foreach (var import in (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => _converter.ProjectCompilation, () => _converter.Capabilities)).Of(used,
-                     name => _converter.Report(type, ConversionSeverity.Error, "EQ0003", RuntimeSetRefusal(name))))
-            imports.Append($"import {{ {string.Join(", ", import.Names)} }} from \"{import.From}\";\n");
+        IReadOnlyList<JsImport> FromTheRuntime(IEnumerable<string> names) =>
+            (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => _converter.ProjectCompilation, () => _converter.Capabilities)).Of(names,
+                name => _converter.Report(type, ConversionSeverity.Error, "EQ0003", RuntimeSetRefusal(name)));
+        var imports = new List<JsImport>(FromTheRuntime(used));
         // A base record is emitted as its own module — import it so `extends` resolves.
         var (baseName, _) = BaseInfo(type);
-        if (baseName != null) imports.Append($"import {{ {baseName} }} from \"./{baseName}\";\n");
+        if (baseName != null) imports.Add(new JsImport([baseName], $"./{baseName}"));
         // Records the hydration map references by NAME (`price: Money`) are their own modules too;
         // the map is the only place the emitted JS names them (types erase), so import them here.
         if (declared is not null)
@@ -283,9 +283,14 @@ public class RecordTypeEmitter
             // singles, so `BarChartGeometry`'s map names it — and the runtime ships both.
             specReferences.ExceptWith(used);
             foreach (var reference in specReferences.OrderBy(n => n, StringComparer.Ordinal))
-                imports.Append($"import {{ {reference} }} from \"./{reference}\";\n");
+                imports.Add(new JsImport([reference], $"./{reference}"));
         }
-        return imports.Append("\nexport ").Append(body).Append('\n').ToString();
+        var module = _converter.AppCapabilities(RuntimeModules, FromTheRuntime)
+            .Answering(new JsModule(imports, $"\nexport {body}\n"), type.TwinTypeName(), type);
+        var text = new StringBuilder();
+        foreach (var import in module.Imports) text.Append($"import {{ {string.Join(", ", import.Names)} }} from \"{import.From}\";\n");
+        if (module.Opening.Count > 0) text.Append('\n').AppendJoin('\n', module.Opening).Append('\n');
+        return text.Append(module.Body).ToString();
     }
 
     /// <summary>A static's initializer: its VALUE where C# folds it to a constant
@@ -366,7 +371,7 @@ public class RecordTypeEmitter
         var staticType = classTypeParameters.Count > 0 ? $"{name}<{string.Join(", ", classTypeParameters.Select(_ => "any"))}>" : name;
         // The base is a write of the type it names (#830).
         if (baseName is not null && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol { BaseType: { } writtenBase })
-            _converter.WrittenTwins.Wrote(writtenBase, baseName);
+            _converter.WrittenTwins.WroteBase(writtenBase, baseName);
         sb.Append($"class {name}{headerGenerics}{(baseName != null ? $" extends {baseName}" : "")} {{ ");
 
         // TYPE-ONLY member declarations: they restore checking on `record.x` without emitting any runtime

@@ -1,9 +1,8 @@
+import { $eq$collections$listAdd, $eq$text$indexOf } from "../../semantics/core";
 import { $CodeTokenKindValue } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeToken } from "./CodeToken";
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
-import { indexOf as $eq$text$indexOf, startsWith as $eq$text$startsWith } from "../../utils/string-search";
 
 export class XmlLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
@@ -38,7 +37,7 @@ export class XmlLanguage {
                 continue;
             }
             if (c === '<') {
-                if ($eq$text$startsWith(line.slice(i), '<!--', 'ordinal')) {
+                if ((i + 3 | 0) < line.length && line[i + 1 | 0] === '!' && line[i + 2 | 0] === '-' && line[i + 3 | 0] === '-') {
                     let close = $eq$text$indexOf(line, '-->', i, 'ordinal');
                     if (close < 0) {
                         $eq$collections$listAdd(into, new CodeToken(i, line.length - i | 0, 'comment'));

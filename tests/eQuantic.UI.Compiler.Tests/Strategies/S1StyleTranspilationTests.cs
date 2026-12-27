@@ -128,7 +128,7 @@ public class S1StyleTranspilationTests
                     {
                         Easing = Curve.Decelerate,
                     },
-                    Gradient = new LinearGradient(default, default) { ViaPosition = 0.25f },
+                    Background = new GridPattern(24, default) { ClipTo = BoxArea.Padding },
                 });
             }
         }
@@ -159,6 +159,6 @@ public class S1StyleTranspilationTests
 
         result.Success.Should().BeTrue(string.Join("; ", result.Errors.Select(e => e.Message)));
         result.TypeScript.Should().Contain("$eq$withPatch(new TransitionSpec(2 | 4, 300), { easing: Curve.decelerate })");
-        result.TypeScript.Should().MatchRegex(@"\$eq\$withPatch\(new LinearGradient\([^{]*\), \{ viaPosition: 0\.25 \}\)");
+        result.TypeScript.Should().MatchRegex(@"\$eq\$withPatch\(new GridPattern\([^{]*\), \{ clipTo: 'padding' \}\)");
     }
 }

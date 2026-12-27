@@ -95,12 +95,12 @@ internal static class DeconstructionPattern
     /// receiver and index, a member's receiver other than <c>this</c>. C# evaluates the targets, then
     /// the value, then writes, where destructuring evaluates the value first and each target as it
     /// writes it: <c>(xs[i++], xs[i++]) = new Point(i, i)</c> stored [2, 2] in .NET and [0, 0] here. So is
-    /// <c>this</c>, written by a call (<see cref="ValueCopies.Assigned"/>).
+    /// <c>this</c>, by whichever name, written by a call (<see cref="ValueCopies.Assigned"/>).
     /// </summary>
     internal static bool Captures(SyntaxNode left, ConversionContext context) => Parts(left) is { } parts && parts.Any(part =>
         (part as ExpressionSyntax)?.Bare() is ElementAccessExpressionSyntax
             or MemberAccessExpressionSyntax { Expression: not (ThisExpressionSyntax or BaseExpressionSyntax) }
-        || part is ExpressionSyntax target && ValueCopies.IsThis(target)
+        || part is ExpressionSyntax target && (ValueCopies.IsThis(target) || HeldValues.MayBeThis(target, context))
         || Captures(part, context));
 
     /// <summary>
@@ -205,9 +205,7 @@ internal static class DeconstructionPattern
 
     /// <summary>A tuple, and a dictionary's pair, whose runtime value is iterable as its parts.</summary>
     private static bool Positional(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { IsTupleType: true }
-        || type is INamedTypeSymbol { MetadataName: "KeyValuePair`2" } pair
-            && pair.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic";
+        type is INamedTypeSymbol { IsTupleType: true } || BoundaryShape.IsPair(type);
 
     /// <summary>A <c>Deconstruct</c> the app wrote, which its twin carries as a method, or a host-only
     /// one that must be refused. A record's own is the compiler's and has none, nor has a BCL type's.</summary>
@@ -246,7 +244,7 @@ internal static class DeconstructionPattern
     {
         INamedTypeSymbol { IsTupleType: true } tuple when index < tuple.TupleElements.Length =>
             tuple.TupleElements[index].Type,
-        INamedTypeSymbol { MetadataName: "KeyValuePair`2" } pair when index < pair.TypeArguments.Length =>
+        INamedTypeSymbol pair when BoundaryShape.IsPair(pair) && index < pair.TypeArguments.Length =>
             pair.TypeArguments[index],
         _ => null,
     };
@@ -454,7 +452,7 @@ internal static class DeconstructionPattern
             if (temporaries)
             {
                 var placed = Fresh();
-                Assignments.Add((placed, $"{Copies(written, targetType, holders)}{ValueCopies.Assigned(written, place, InPlace(placed))}"));
+                Assignments.Add((placed, $"{Copies(written, targetType, holders)}{ValueCopies.Assigned(written, place, InPlace(placed), context)}"));
                 return (placed, placed);
             }
             return (place, place);

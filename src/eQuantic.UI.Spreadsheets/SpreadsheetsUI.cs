@@ -29,5 +29,6 @@ public static class SpreadsheetsUI
 
     public static Spreadsheets.NameBox NameBox(SheetController controller, string? key = null) => new(controller) { Key = key };
 
-    public static Spreadsheets.StatusBar StatusBar(SheetController controller, string? key = null) => new(controller) { Key = key };
+    public static Spreadsheets.StatusBar StatusBar(SheetController controller, SizeValue? width = null, string? key = null) =>
+        new(controller, width) { Key = key };
 }

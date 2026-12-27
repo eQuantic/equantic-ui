@@ -1,14 +1,12 @@
+import { TimeSpan } from "../../semantics/time";
+import { $eq$collections$listAdd, $eq$collections$listClear, $eq$exceptions$is, $eq$exceptions$typeInitialization, $eq$text$indexOf, $eq$text$toLower } from "../../semantics/core";
+import { $eq$text$stringBuilder } from "../../semantics/text";
+import { $eq$time$timeSpan } from "../../semantics/time";
 import { CodeDocument } from "./CodeDocument";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
-import { CodeRewrite } from "./CodeRewrite";
 import { CodeSearch } from "./CodeSearch";
-import { toLower as $eq$text$toLower } from "../../utils/casing";
-import { timeSpan as $eq$time$timeSpan, TimeSpan } from "../../utils/datetime";
-import { is as $eq$exceptions$is, typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
-import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear } from "../../utils/list-version";
-import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
-import { indexOf as $eq$text$indexOf } from "../../utils/string-search";
+import { CodeTextEdit } from "./CodeTextEdit";
 import { Regex } from "../../utils/regex";
 import { RegexMatch } from "../../utils/regex";
 
@@ -94,9 +92,9 @@ export class CodeSearchPattern {
     }
 
     rewrites(document: CodeDocument, replacement: string) {
-        let rewrites: CodeRewrite[] = [];
+        let rewrites: CodeTextEdit[] = [];
         let written = this._search.isRegex ? CodeSearchPattern.unescaped(replacement) : replacement;
-        this.walk(document, (range, match) => $eq$collections$listAdd(rewrites, new CodeRewrite(range, this._search.isRegex && !(match == null) ? match.result(written) : written)));
+        this.walk(document, (range, match) => $eq$collections$listAdd(rewrites, new CodeTextEdit(range, this._search.isRegex && !(match == null) ? match.result(written) : written)));
         if (!(this.error == null)) $eq$collections$listClear(rewrites);
         return rewrites;
     }

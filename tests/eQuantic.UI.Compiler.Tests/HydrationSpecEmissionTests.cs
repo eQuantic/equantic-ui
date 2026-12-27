@@ -201,6 +201,7 @@ public class HydrationSpecEmissionTests
             {
                 private ThemeColor? _ink;
                 private PartStyle _look = new();
+                private Brush? _fill;
 
                 [ServerOnly]
                 public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
@@ -216,8 +217,13 @@ public class HydrationSpecEmissionTests
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
 
         page.TypeScript.Should().Contain("_ink: ThemeColor", "the colour is its twin's own to revive, nested colours included");
-        page.TypeScript.Should().Contain("background: ThemeColor", "a part look's colours are revived on that twin");
+        page.TypeScript.Should().Contain("colors: [ThemeColor]", "a part look's colours are revived on that twin");
         page.TypeScript.Should().NotContain("of: ThemeColor", "described member by member the colour was cut where it nested");
+        // A brush's hierarchy holds itself too (a layered brush holds brushes, #2528), so its twin is named and each
+        // payload is rebuilt on the twin of the kind it says, as a field and as the shape of a look's fill.
+        page.TypeScript.Should().Contain("_fill: Brush");
+        page.TypeScript.Should().Contain("shape: Brush");
+        page.TypeScript.Should().NotContain("of: Brush", "described kind by kind the spec that reached Brush again was cut");
     }
 
     /// <summary>
@@ -238,6 +244,7 @@ public class HydrationSpecEmissionTests
                 private OpacityGradient? _mask;
                 private Pattern? _pattern;
                 private GridPattern? _grid;
+                private SolidBrush? _ink;
 
                 [ServerOnly]
                 public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
@@ -259,10 +266,13 @@ public class HydrationSpecEmissionTests
         Assert.Contains($"_mask: {{ of: OpacityGradient, members: {{}}, kinds: [{{ of: LinearOpacityGradient, members: "
             + $"{{ angle: $eq$hydrate$single, stops: {Stops} }} }}, {{ of: RadialOpacityGradient, members: {{ center: {PointSpec}, extent: {ExtentSpec}, "
             + $"stops: {Stops} }} }}] }}", page.TypeScript);
-        Assert.Contains("_pattern: { of: Pattern, members: { area: $eq$hydrate$enum, clipTo: $eq$hydrate$enum, attachment: $eq$hydrate$enum }, kinds: [", page.TypeScript);
+        // A kind's own members come before its bases': a pattern's attachment, then the areas every brush has (#2528).
+        Assert.Contains("_pattern: { of: Pattern, members: { attachment: $eq$hydrate$enum, area: $eq$hydrate$enum, clipTo: $eq$hydrate$enum }, kinds: [", page.TypeScript);
         foreach (var kind in new[] { "DrawingPattern", "GridPattern", "ImagePattern" })
             Assert.Contains($"{{ of: {kind}, members: {{", page.TypeScript);
         Assert.Contains("_grid: { of: GridPattern, members: {", page.TypeScript);
+        // A solid crosses as the token it holds, which its twin reads before its members (Brush.$revive, #2528).
+        Assert.Contains("_ink: { of: SolidBrush, members: {", page.TypeScript);
     }
 
     /// <summary>What a stop list of a mask hydrates as: each stop on its twin, its two floats rounded to singles.</summary>

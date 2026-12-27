@@ -1,10 +1,9 @@
-import { Box, BoxStyle, BuildContext, CornerRadii, Motion, NavigationTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TransitionSpec, VisualNode } from "../runtime-exports";
+import { $eq$collections$arraySet } from "../../semantics/collections";
+import { $eq$collections$listAdd, $eq$text$plain } from "../../semantics/core";
+import { $eq$num$clamp } from "../../semantics/math";
+import { Box, BoxStyle, Brush, BuildContext, CornerRadii, Motion, NavigationTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TransitionSpec, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { SdkStrings } from "./SdkStrings";
-import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
-import { clamp as $eq$num$clamp } from "../../utils/clamp";
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
 
 export class Pagination extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Pagination';
@@ -64,7 +63,7 @@ export class Pagination extends StatelessComponent {
         let cell = slot?.pageCellSize ?? 30;
         let centered = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center' });
         centered.add(new Text($eq$text$plain(page, 'int32'), 'caption', current ? theme.colors('primary').onBase : slot?.pageColor ?? theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
-        let box = new Box(new BoxStyle({ width: cell, height: cell, background: current ? theme.colors('primary').base : null, cornerRadius: new CornerRadii(slot?.pageRadius ?? theme.shape('small')), hover: current ? null : new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }), transition: TransitionSpec.of(1, Motion.press) }), centered);
+        let box = new Box(new BoxStyle({ width: cell, height: cell, background: current ? Brush.fromColorToken(theme.colors('primary').base) : null, cornerRadius: new CornerRadii(slot?.pageRadius ?? theme.shape('small')), hover: current ? null : new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }), transition: TransitionSpec.of(1, Motion.press) }), centered);
         return new Pressable(box, current ? null : () => this.onChanged?.(page), SdkStrings.pageNumbered(page), current);
     }
 

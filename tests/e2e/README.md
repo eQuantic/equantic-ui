@@ -28,6 +28,11 @@ npm run test:ui
 npm run report
 ```
 
+Outside CI a server that already answers on the port is used as it is. One started by hand needs the environment
+`playwright.config.ts` gives its own: `ASPNETCORE_ENVIRONMENT=Production`, and `Eq__FrameHost__AllowedOrigins__0` and
+`Eq__ContentSecurityPolicy__FrameAncestors__0` for the port it is on. Without the last two the browser refuses the frame of
+`/frames`, so `frame-messages.spec.ts` fails, and so does the walk of every screen in `focus.spec.ts`, in Chromium.
+
 ## Testes Implementados
 
 ### `ssr-hydration.spec.ts`
@@ -303,7 +308,8 @@ What the `/sheet` screen's copy puts on the browser's own clipboard, and what a 
 ```
 tests/e2e/
 ├── playwright.config.ts    # Configuração do Playwright
-├── playwright.space.config.ts # The cases served by tests/HydrationSite: the spacing scale's, the cancelled search and the kept objects'
+├── playwright.space.config.ts # The cases served by tests/HydrationSite: the spacing scale's, the cancelled search, the kept objects',
+│                              # a capability the site answers and a link to a part of its page, that one in Firefox too
 ├── support/
 │   └── pages.ts               # The sample's routes, and the bounded waits for a page to load and hydrate
 ├── tests/
@@ -317,6 +323,7 @@ tests/e2e/
 │   ├── loop-motion.spec.ts    # Loops, and Reduce Motion, in a real browser (#713)
 │   ├── focus.spec.ts          # The focus moved from code, and one Tab walk (#1897)
 │   ├── content-security.spec.ts # The strict policy in a real browser (#1270)
+│   ├── part-of-a-page.spec.ts # A link to a part of the page keeps the page (#3145; playwright.space.config.ts)
 │   ├── passkeys.spec.ts       # Passkeys through IPasskeys (#1017)
 │   ├── held-objects.spec.ts   # What a page keeps beside its server's data (#2922; playwright.space.config.ts)
 │   ├── sheet-clipboard.spec.ts # A sheet's copy and paste on the browser's clipboard (#2269)

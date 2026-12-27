@@ -1,3 +1,8 @@
+import { $eq$collections$add, $eq$collections$addRange, $eq$collections$arrayIndexOf, $eq$collections$clear, $eq$collections$count, $eq$collections$dictionary, $eq$collections$item, $eq$collections$listAdd, $eq$collections$listCapacity, $eq$collections$listClear, $eq$collections$listSet, $eq$collections$listWalk, $eq$collections$sequenceWalk, $eq$equals, $eq$mapGet, $eq$mapSet, $eq$nullable$value, $eq$num$abs, $eq$num$intRem, $eq$text$equals, $eq$text$plain, $eq$text$startsWith, $eq$text$substring, $eq$text$trim, $eq$withPatch } from "../../semantics/core";
+import { $eq$num$dec, $eq$num$decFromDouble } from "../../semantics/decimal";
+import { $eq$text$format } from "../../semantics/format";
+import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
+import { $eq$num$clamp } from "../../semantics/math";
 import { $CodeCommandValue, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, Point, Rect, Size } from "../runtime-exports";
 import { CellRef } from "./CellRef";
 import { CodeDocument } from "./CodeDocument";
@@ -6,6 +11,7 @@ import { CodeGrid } from "./CodeGrid";
 import { CodeKeymap } from "./CodeKeymap";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
+import { FocusNode } from "./FocusNode";
 import { SheetCopy } from "./SheetCopy";
 import { SheetDocument } from "./SheetDocument";
 import { SheetEdit } from "./SheetEdit";
@@ -27,22 +33,6 @@ import { SheetSummary } from "./SheetSummary";
 import { SheetValue } from "./SheetValue";
 import { SheetWrite } from "./SheetWrite";
 import { TsvCodec$parse } from "./TsvCodec$parse";
-import { clamp as $eq$num$clamp } from "../../utils/clamp";
-import { add as $eq$collections$add, clear as $eq$collections$clear, count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { dec as $eq$num$dec, decFromDouble as $eq$num$decFromDouble } from "../../utils/decimal";
-import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
-import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
-import { equals as $eq$equals } from "../../utils/equals";
-import { format as $eq$text$format } from "../../utils/format";
-import { addRange as $eq$collections$addRange, arrayIndexOf as $eq$collections$arrayIndexOf, listCapacity as $eq$collections$listCapacity } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { unwrap as $eq$nullable$value } from "../../utils/nullable";
-import { mapGet as $eq$mapGet, mapSet as $eq$mapSet, abs as $eq$num$abs, intRem as $eq$num$intRem, substring as $eq$text$substring } from "../../utils/overflow";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
-import { startsWith as $eq$text$startsWith } from "../../utils/string-search";
-import { equals as $eq$text$equals } from "../../utils/string-statics";
-import { trim as $eq$text$trim } from "../../utils/white-space";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class SheetController {
     constructor(rows: number = 1000, cols: number = 26, calculator: any = null) {
@@ -100,8 +90,7 @@ export class SheetController {
         this._widestOf = null;
         this._widestBy = null;
         this._widest = 0;
-        this._focusVersion = 0;
-        this.hasKeyboard = false;
+        this.focusNode = new FocusNode();
         this.tabReleased = false;
         this._entryKeysFor = null;
         this.document = new SheetDocument(rows, cols);
@@ -112,8 +101,10 @@ export class SheetController {
         $eq$collections$add(this.entry.signatureHelp.providers, new SheetEntrySignatures(this.document));
         this.entry.completion.changed = $eq$delegates$combine(this.entry.completion.changed, $eq$delegates$bound(this, this.refresh));
         this.entry.signatureHelp.changed = $eq$delegates$combine(this.entry.signatureHelp.changed, $eq$delegates$bound(this, this.refresh));
+        this.entry.goTo.changed = $eq$delegates$combine(this.entry.goTo.changed, $eq$delegates$bound(this, this.refresh));
         this.formulaBar = new SheetFormulaBar(this);
         this.nameBox = new SheetNameBox(this);
+        this.focusNode.changed = $eq$delegates$combine(this.focusNode.changed, $eq$delegates$bound(this, this.keyboardMoved));
     }
 
     _selection!: SheetRange;
@@ -170,8 +161,7 @@ export class SheetController {
     _widestOf!: CodeDocument | null;
     _widestBy!: ((value: string) => number) | null;
     _widest!: number;
-    _focusVersion!: number;
-    hasKeyboard!: boolean;
+    focusNode!: FocusNode;
     tabReleased!: boolean;
     _entryKeysFor!: $KeyboardConventionValue | null;
     static fillHandleGrab: number = 8;
@@ -372,10 +362,6 @@ export class SheetController {
     get inputBounds(): Rect {
         let carets: any; 
         return (($0) => (($0 != null && $eq$collections$count($0) > 0) && (carets = $0, true)))(this.carets) ? $eq$collections$item(carets, 0) : this.boundsOf(new SheetRange(this._active));
-    }
-
-    get focusVersion(): number {
-        return this._focusVersion;
     }
 
     refresh() {
@@ -723,7 +709,7 @@ export class SheetController {
         this._selection = range;
         this._active = range.topLeft;
         this.reveal();
-        this.requestFocus();
+        this.focusNode.requestFocus();
         return true;
     }
 
@@ -863,7 +849,7 @@ export class SheetController {
             this.writePointed();
         }
         this._pointing = true;
-        if (this.entryView === 'formulaBar') this.formulaBar.requestFocus();
+        if (this.entryView === 'formulaBar') this.formulaBar.focusNode.requestFocus();
         if (resume) this.entry.signatureHelp.invoke();
     }
 
@@ -1411,13 +1397,8 @@ export class SheetController {
         return (scroll = this.grid.scroll) != null && scroll.viewport.width > 0 && scroll.viewport.height > 0 ? Rect.fromLTRB(this.grid.headerWidth, this.grid.headerHeight, scroll.viewport.width, scroll.viewport.height) : this.editorBounds;
     }
 
-    requestFocus() {
-        return (($old) => (this._focusVersion = $old + 1 | 0, $old))(this._focusVersion);
-    }
-
-    focusChanged(focused: boolean) {
-        this.hasKeyboard = focused;
-        if (focused) this.tabReleased = false; else if (this.editing && this.entryView === 'cell') this.entry.focusChanged(false);
+    keyboardMoved() {
+        if (this.focusNode.hasFocus) this.tabReleased = false; else if (this.editing && this.entryView === 'cell') this.entry.keyboardLeft();
     }
 
     static notACellsCommand(command: $CodeCommandValue) {

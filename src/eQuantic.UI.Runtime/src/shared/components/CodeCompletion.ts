@@ -1,3 +1,10 @@
+import { CancellationToken } from "../../semantics/async";
+import { CancellationTokenSource } from "../../semantics/async";
+import { $eq$cancellation$source } from "../../semantics/async";
+import { $eq$collections$arraySet } from "../../semantics/collections";
+import { $eq$collections$count, $eq$collections$dictionary, $eq$collections$indexOf, $eq$collections$item, $eq$collections$listAdd, $eq$collections$listClear, $eq$collections$listInsert, $eq$collections$listRemoveAt, $eq$collections$listSet, $eq$collections$listSortBy, $eq$collections$listWalk, $eq$collections$sequenceWalk, $eq$equals, $eq$exceptions$filter, $eq$exceptions$is, $eq$mapSet, $eq$num$intRem, $eq$text$compare, $eq$text$plain, $eq$text$startsWith, $eq$text$substring, $eq$text$toLower, $eq$withPatch } from "../../semantics/core";
+import { $eq$delegates$bound, $eq$delegates$combine } from "../../semantics/language";
+import { $eq$query } from "../../semantics/linq";
 import { $CodeCompletionTriggerValue } from "../runtime-exports";
 import { CodeChange } from "./CodeChange";
 import { CodeChoiceProvider } from "./CodeChoiceProvider";
@@ -14,24 +21,9 @@ import { CodeEditorController } from "./CodeEditorController";
 import { CodeFuzzyMatch } from "./CodeFuzzyMatch";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
+import { ProviderRequest$answer } from "./ProviderRequest$answer";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
-import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
-import { cancellationSource as $eq$cancellation$source, CancellationToken, CancellationTokenSource } from "../../utils/cancellation";
-import { toLower as $eq$text$toLower } from "../../utils/casing";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
-import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
-import { equals as $eq$equals } from "../../utils/equals";
-import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
-import { indexOf as $eq$collections$indexOf, insert as $eq$collections$listInsert, removeAt as $eq$collections$listRemoveAt, listSortBy as $eq$collections$listSortBy } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { mapSet as $eq$mapSet, intRem as $eq$num$intRem, substring as $eq$text$substring } from "../../utils/overflow";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
-import * as $eq$query from "../../utils/query";
-import { startsWith as $eq$text$startsWith } from "../../utils/string-search";
-import { compare as $eq$text$compare } from "../../utils/string-statics";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeCompletion {
     constructor(editor: CodeEditorController) {
@@ -119,6 +111,7 @@ export class CodeCompletion {
 
     invoke() {
         if (this._editor.readOnly || $eq$collections$count(this.providers) === 0) return false;
+        this._editor.actions.leave();
         this.open(this.wordStart(this._editor.caret), 'invoked', null, this.providers.slice());
         return true;
     }
@@ -478,38 +471,30 @@ export class CodeCompletion {
         this.resolve(offer, this._list.token);
     }
 
-    async resolve(offer: CodeCompletionOffer, cancellation: CancellationToken) {
-        let resolved = null;
-        try {
-            resolved = await offer.answer.provider.resolveAsync(offer.item, cancellation);
-        } catch ($e: any) {
-            let error = $e;
-            if ($eq$exceptions$is($e, 'System.OperationCanceledException') && $eq$exceptions$filter(() => cancellation.isCancellationRequested)) {
-                return;
-            } else {
-                UiThread$run(() => {
-                if (CodeCompletion.isUnwritten(offer)) offer.resolving = false;
-                if ((this._accepted === offer)) this._accepted = null;
-                this.failed?.(error);
-            });
-                return;
-            }
+    resolve(offer: CodeCompletionOffer, cancellation: CancellationToken) {
+        return ProviderRequest$answer((token) => offer.answer.provider.resolveAsync(offer.item, token)!, cancellation, (error) => this.resolveFailed(offer, error), (resolved) => this.resolvedAs(offer, resolved));
+    }
+
+    resolveFailed(offer: CodeCompletionOffer, error: Error) {
+        if (CodeCompletion.isUnwritten(offer)) offer.resolving = false;
+        if ((this._accepted === offer)) this._accepted = null;
+        this.failed?.(error);
+    }
+
+    resolvedAs(offer: CodeCompletionOffer, resolved: CodeCompletionItem | null) {
+        if (resolved == null || !this._active) return;
+        offer.resolved = true;
+        let accepted = (this._accepted === offer);
+        if (!(resolved === offer.item)) {
+            offer.item = resolved;
+            let at = $eq$collections$indexOf(this._shown, offer, 'item');
+            if (at < 0) return;
+            $eq$collections$listSet(this._items, at, $eq$withPatch(this._items[at], { item: resolved }));
+            if (!accepted) this.changed?.();
         }
-        UiThread$run(() => {
-            if (!this._active) return;
-            offer.resolved = true;
-            let accepted = (this._accepted === offer);
-            if (!(resolved === offer.item)) {
-                offer.item = resolved;
-                let at = $eq$collections$indexOf(this._shown, offer, 'item');
-                if (at < 0) return;
-                $eq$collections$listSet(this._items, at, $eq$withPatch(this._items[at], { item: resolved }));
-                if (!accepted) this.changed?.();
-            }
-            if (!accepted) return;
-            this.accept();
-            this.acceptedLate?.();
-        });
+        if (!accepted) return;
+        this.accept();
+        this.acceptedLate?.();
     }
 
     word() {
@@ -546,7 +531,7 @@ export class CodeCompletion {
 
     inCommentOrString(caret: CodePosition) {
         if (caret.column === 0) return false;
-        for (const token of $eq$collections$sequenceWalk(this._editor.highlighter.tokensFor(this._editor.document, caret.line))) {
+        for (const token of $eq$collections$sequenceWalk(this._editor.highlighter.grammarFor(this._editor.document, caret.line))) {
             if (token.start <= (caret.column - 1 | 0) && (caret.column - 1 | 0) < token.end) return (($0) => ($0 === 'comment' || $0 === 'string'))(token.kind);
         }
         return false;
