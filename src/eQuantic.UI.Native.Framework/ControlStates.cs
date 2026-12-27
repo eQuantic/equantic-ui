@@ -190,7 +190,7 @@ public class ControlStates
         {
             if (held || child.Configuration is Control) return;
             held = child.Configuration is TextEntry entry
-                ? FieldText.Of(child, entry).Length > 0 || (_frame.MarkedText.Length > 0 && ReferenceEquals(child, _frame.TextAt))
+                ? FieldText.Of(child, entry).Length > 0 || (Frame.MarkedText.Length > 0 && ReferenceEquals(child, Frame.TextAt))
                 : HoldsText(child);
         });
         return held;
