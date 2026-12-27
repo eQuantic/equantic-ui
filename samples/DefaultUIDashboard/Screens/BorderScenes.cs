@@ -35,8 +35,7 @@ public static class BorderScenes
             Height = 30,
             Focus = new StyleDiff { Border = new Border(2, Black) },
             Pressed = new StyleDiff { Elevation = 2 },
-        }))
-        { Label = "Focus under a press", OnPressed = () => { } }));
+        }), onPressed: () => { }, label: "Focus under a press")));
 
     /// <summary>A box inside a box, each with a hover that draws a border over no room: the outer one's hover is its own,
     /// 140 × 80 dp on white.</summary>

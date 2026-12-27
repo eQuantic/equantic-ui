@@ -21,7 +21,7 @@ public class MaterialIconButtonAndChipTests
         IconButtonTheme? style = null)
     {
         var button = new IconButton(new Icon(Icons.Info), "Help", kind, size, style: style,
-            selectedIcon: toggle is null ? null : new Icon(Icons.Check)) { Selected = toggle == true, Disabled = disabled };
+            selectedIcon: toggle is null ? null : new Icon(Icons.Check), selected: toggle == true, disabled: disabled);
         var box = (Box)((Pressable)button.BuildContainedAlone(new ComponentContext(M))).Child;
         return new Drawn(box.Style, InnerBox(box).Style);
     }
