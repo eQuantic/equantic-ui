@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 72,
+  "bought": "A view that comes on screen away from where its lines were built draws the ones it shows (#2808): a scroll view says where it stands as it comes on screen, as Photon's does on every frame"
+}

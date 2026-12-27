@@ -133,3 +133,8 @@ its fixed `Height`, its `MaxHeight` or 4,320 dp could show, on each side, howeve
 
 - **WHEN** a diff of two files of 10,000 lines, no run of them folded, fills an 800 by 600 window
 - **THEN** its first frame builds as many rows as that of files of 1,000 lines
+
+#### Scenario: A diff kept under a tab
+
+- **WHEN** a person scrolls a diff the app keeps, the app shows another tab in its place, and then the diff again
+- **THEN** its new view stands at the top, and its first frame holds the rows there
