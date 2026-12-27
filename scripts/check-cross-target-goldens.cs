@@ -123,9 +123,10 @@ const int RimEdge = 36;
 // held by its share of pixels alone, which caught Photon picking the dash rule by the wrong pixels (2.17%).
 const int DashEdge = 255;
 // A corner that tapers into a side of no width ends in a point, which the two antialias each their own way: 55/255 on 90
-// of 168,960 pixels of the four different sides (Chrome, Apple silicon). The browser draws those corners as it draws a
-// plain box's of the same border (0/255), so a cut adds nothing to the difference.
-const int TaperEdge = 60;
+// of 168,960 pixels of the four different sides in Chrome on Apple silicon, and 61/255 on 3 pixels in Chrome on Linux
+// (481 beyond 4/255, all but 31 of them 5 to 9/255, along the inner edge of the box with no top side). On Apple silicon
+// the browser draws those corners as it draws a plain box's of the same border (0/255), so a cut adds nothing.
+const int TaperEdge = 64;
 // Each scene with the golden it is held to, its own but for the cut-out mirrored by a right-to-left direction (#3011):
 // Photon lays out left to right until it mirrors its layout, so its picture of that page is the child at the end.
 (string Id, string Golden, int Edge)[] BorderScenes = [("border-fluent-input", "border-fluent-input", RimEdge),
