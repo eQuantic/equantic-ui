@@ -2561,9 +2561,12 @@ public class TypeScriptEmitter
                 c.Member(JsClassMember.Getter("", name, "", body));
         }
 
-        protected override void Zero(string name, string zero) => c.Member(JsClassMember.Method("", name, "", "",
-            emitter.TypeAnnotations ? ": any" : "", JsStatement.Block([JsStatement.Return(JsExpr.Opaque(zero))])));
+        protected override void Zero(string name, string zero) => c.Member(emitter.ZeroMember("", name, zero));
     }
+
+    /// <summary>The method a twin answers a type argument's zero by (<see cref="TypeParameterZeros"/>, #2961).</summary>
+    private JsClassMember ZeroMember(string modifiers, string name, string zero) =>
+        JsClassMember.Method(modifiers, name, "", "", TypeAnnotations ? ": any" : "", JsStatement.Block([JsStatement.Return(JsExpr.Opaque(zero))]));
 
     /// <summary>
     /// An operator's body in either spelling, or null where it has neither — `extern`, or a
@@ -3518,6 +3521,9 @@ public class TypeScriptEmitter
                     c.Field("$interfaces", null, JsExprWriter.Write(interfaces), cls, isStatic: true);
                 EmitStaticMembers(cls, c, asStatic);
                 if (!asStatic) EmitInheritedDefaults(cls, c);
+                else if (semanticModel?.GetDeclaredSymbol(cls) is INamedTypeSymbol shared)
+                    foreach (var (zero, value) in TypeParameterZeros.Answered(shared, cls, _converter))
+                        c.Member(ZeroMember("static ", zero, value));
                 // A class that never says what its text is writes its full name, as Object.ToString
                 // does: the twin wrote JavaScript's `[object Object]` (#570).
                 if (!asStatic && semanticModel?.GetDeclaredSymbol(cls) is INamedTypeSymbol declared

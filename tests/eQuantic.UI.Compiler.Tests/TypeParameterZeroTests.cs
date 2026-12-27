@@ -24,16 +24,21 @@ public class TypeParameterZeroTests
     [Fact]
     public void AFunctionThatAsksForTheZeroTakesIt_AndOneThatDoesNotTakesNothing()
     {
+        // A local declared with no value is assigned before anything reads it, so it asks for nothing.
         const string source = """
             public sealed class Kit
             {
                 public T[] Row<T>(int n) => new T[n];
                 public T Same<T>(T one) => one;
                 public T Known<T>() where T : class => default!;
+                public T Later<T>(T one) { T kept; kept = one; return kept; }
+                public T InASwitch<T>(int n, T one) { switch (n) { case 1: T kept; kept = one; return kept; case 2: kept = one; return kept; default: return one; } }
                 public string All() => Row<int>(2).Length + Row<string>(1).Length + Same(1) + Known<string>();
             }
             """;
+        Errors(source).Should().BeEmpty();
         Module(source, "Kit").Should().Contain("row<T>($zeroOfT: () => any, n: number)").And.Contain("same<T>(one: T)").And.Contain("known<T>()")
+            .And.Contain("later<T>(one: T)").And.Contain("inASwitch<T>(n: number, one: T)")
             .And.Contain("this.row(() => 0, 2)").And.Contain("this.row(() => null, 1)").And.Contain("this.same(1)").And.Contain("this.known()");
     }
 
@@ -63,11 +68,12 @@ public class TypeParameterZeroTests
         Module(source, "Bag").Should().NotContain("$zeroOf");
     }
 
-    private const string Tally = "public class Tally<T> { public static T Last = default!; public static List<T> All = new(); }\n";
+    private const string Tally = "public class Tally<T> { public static T Last = default!; public static List<T> All = new(); } public class Ints : Tally<int> { }\n";
 
     [Theory]
     [InlineData("public string Read() => $\"{Tally<int>.Last}\";", true)]
     [InlineData("public void Write() => Tally<bool>.Last = true;", true)]
+    [InlineData("public string Read() => $\"{Ints.Last}\";", true)]
     [InlineData("public string Read() => $\"{Tally<string>.Last}\";", false)]
     [InlineData("public string Read() => $\"{Tally<int?>.Last}\";", false)]
     [InlineData("public int Read() => Tally<int>.All.Count;", false)]
@@ -175,12 +181,13 @@ public class TypeParameterZeroTests
         built.Module("Home").Should().Contain("closed: 'int', zeros: { $zeroOfSlotT: () => 0 }");
     }
 
-    /// <summary>The SDK's own twins are called by an app that has the SDK's assemblies and not its source, which hands them no zero.</summary>
+    /// <summary>The SDK's own twins are called by an app that has the SDK's assemblies and not its source, which hands them no zero. The
+    /// fixtures are the tests' own source.</summary>
     [Fact]
     public void NoTwinOfTheSdksOwnTakesTheZeroOfATypeParameter()
     {
         var shared = Path.Combine(Path.GetDirectoryName(Here())!, "..", "..", "src", "eQuantic.UI.Runtime", "src", "shared");
-        var twins = Directory.EnumerateFiles(shared, "*.ts", SearchOption.AllDirectories).Where(file => !file.EndsWith(".spec.ts", StringComparison.Ordinal)).ToList();
+        var twins = Directory.EnumerateFiles(shared, "*.ts", SearchOption.AllDirectories).Where(file => !file.EndsWith(".spec.ts", StringComparison.Ordinal) && !file.Contains("__fixtures__", StringComparison.Ordinal)).ToList();
 
         twins.Should().HaveCountGreaterThan(100);
         twins.Where(file => File.ReadAllText(file).Contains("$zeroOf", StringComparison.Ordinal)).Should().BeEmpty();

@@ -47,12 +47,12 @@ export class EmittedReferences {
         other.v = held!;
     }
 
-    static first<T>(items: T[], found: { v: T }) {
+    static first<T>($zeroOfT: () => any, items: T[], found: { v: T }) {
         if (items.length > 0) {
             found.v = items[0]!;
             return true;
         }
-        found.v = null!;
+        found.v = $zeroOfT()!;
         return false;
     }
 

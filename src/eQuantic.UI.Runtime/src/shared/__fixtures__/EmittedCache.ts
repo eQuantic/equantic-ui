@@ -16,7 +16,7 @@ export class EmittedCache {
             if (this.$failure !== null) throw this.$failure;
             let $slots: any = this.$slots = {};
             try {
-                $slots.last = null;
+                $slots.last = this.$zeroOfEmittedCacheT();
                 $slots.hits = 0;
                 $slots._all = null;
                 $slots._all = [];
@@ -70,6 +70,10 @@ export class EmittedCache {
             return v;
         };
         return local(value);
+    }
+
+    static $zeroOfEmittedCacheT(): any {
+        return null;
     }
 }
 

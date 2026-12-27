@@ -11,7 +11,7 @@ export abstract class EmittedStep {
     abstract paint(): number;
     abstract loadAsync(from: number, count?: number): Promise<number>;
     abstract saveAsync(...values: number[]): Promise<void>;
-    abstract pick<T>(first: T, second: T): T;
+    abstract pick<T>($zeroOfT: () => any, first: T, second: T): T;
 
     toString(): string {
         return 'eQuantic.UI.Web.Tests.Fixtures.EmittedStep';

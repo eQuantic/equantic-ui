@@ -83,7 +83,8 @@ internal static class TypeParameterZeros
         if (around.Member.IsStatic && around.Member is not INamedTypeSymbol && !type.KeepsPerClosure()) return null;
         if (!Foreseen(AskedBy(type.OriginalDefinition, context.Converter.Compilation), asked, at, context)) return null;
         // What a constructor hands its base, what a member starts from over one, and a parameter's default run before there is a `this`.
-        return $"{(around.BeforeThis || context.Constructing == ConstructorPhase.BeforeTheBase ? "new.target.prototype" : "this")}.{NameOn(asked)}()";
+        var before = context.Constructing switch { ConstructorPhase.BeforeTheBase => true, ConstructorPhase.OnTheInstance => false, _ => around.BeforeThis };
+        return $"{(before ? "new.target.prototype" : "this")}.{NameOn(asked)}()";
     }
 
     /// <summary>What a call of <paramref name="called"/>, or a read of an extension block's property, hands in front of its receiver
@@ -139,9 +140,9 @@ internal static class TypeParameterZeros
     }
 
     /// <summary>
-    /// The methods the twin of <paramref name="type"/> answers its zeros by: each it asks for of its own parameters, null until
-    /// its closed type's class says another, and each its base or an interface whose default it takes asks for, which the arguments
-    /// it hands them decide.
+    /// The methods the twin of <paramref name="type"/> answers its zeros by, static where its statics are what each closed type
+    /// has (<see cref="ClosedStatics"/>): each it asks for of its own parameters, null until its closed type says another, and
+    /// each its base or an interface whose default it takes asks for, which the arguments it hands them decide.
     /// </summary>
     public static IEnumerable<(string Name, string Zero)> Answered(INamedTypeSymbol type, SyntaxNode at, CSharpToJsConverter converter)
     {
@@ -563,6 +564,10 @@ internal static class TypeParameterZeros
                 }
                 Visit(declaration);
             }
+            // `with` copies a record that declares a copy constructor, or whose base does, through a step of its own, which starts
+            // every member at its zero whatever its initializer says.
+            if (asker is INamedTypeSymbol copied && RecordTypeEmitter.ChainDeclaresCopy(copied))
+                foreach (var held in copied.GetMembers().OfType<IFieldSymbol>().Where(held => !held.IsStatic)) Write(held.Type);
             // What a base or a default asks of its own arguments, the type that closes it answers.
             foreach (var inherited in asker is INamedTypeSymbol closing ? Inherited(closing) : [])
                 Pass(inherited.OriginalDefinition, inherited, ParametersOf(inherited.OriginalDefinition));

@@ -948,7 +948,7 @@ public class RecordTypeEmitter
     /// Whether <paramref name="type"/>, or a record of this compilation it derives from, declares a copy
     /// constructor: its one parameter of its own type, which `with` copies through in C# (#589).
     /// </summary>
-    private static bool ChainDeclaresCopy(INamedTypeSymbol type)
+    internal static bool ChainDeclaresCopy(INamedTypeSymbol type)
     {
         for (var at = type; at is { IsRecord: true, TypeKind: TypeKind.Class } && at.Locations.Any(location => location.IsInSource);
              at = at.BaseType)
@@ -986,7 +986,8 @@ public class RecordTypeEmitter
         JsStatement BaseStep(JsExpr passed) => JsStatement.Expression(JsExpr.Call(JsExpr.Member(JsExpr.Identifier("super"), "$copy"), [passed]));
 
         var statements = new List<JsStatement>();
-        var zeros = members.Select(member => Assign(member.Store, JsExpr.Literal(ZeroOf(member)))).ToList();
+        var zeros = _converter.InConstructor(ConstructorPhase.OnTheInstance,
+            () => members.Select(member => Assign(member.Store, JsExpr.Literal(ZeroOf(member)))).ToList());
         if (declared is null)
         {
             // Only a level whose base's chain declares a copy constructor carries a synthesized step, and

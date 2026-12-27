@@ -32,6 +32,18 @@ whose code asks for no zero, and one closed over classes alone, SHALL be built a
 - **WHEN** `Cache<int>.Get()` and `Cache<bool>.Get()` answer the `Last` nobody assigned of `static class Cache<T>`
 - **THEN** they are 0 and false
 
+#### Scenario: A closed type over a class
+
+- **WHEN** `Cache<string>.Get()` answers the `Last` nobody assigned of the same class, and a static of `interface IKeeps<T>`
+  is read as `IKeeps<string>.Last`
+- **THEN** both are null, and neither throws
+
+#### Scenario: A copy constructor that copies nothing
+
+- **WHEN** `(new Dropped<int>(4) with { }).Value` is read over `record Dropped<T>(T Value)`, whose copy constructor assigns
+  nothing
+- **THEN** it is 0, as in .NET
+
 #### Scenario: A value from the wire
 
 - **WHEN** a Server Action answers a `Box<int>`, whose method answers `default(T)`

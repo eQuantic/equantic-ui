@@ -3,7 +3,7 @@ import { IEmittedShaped } from "./IEmittedShaped";
 
 export class EmittedFaced<T extends IEmittedShaped> {
     constructor(shape: T) {
-        this._shape = null!;
+        this._shape = this.$zeroOfEmittedFacedT();
         this._shape = shape;
     }
 
@@ -19,6 +19,10 @@ export class EmittedFaced<T extends IEmittedShaped> {
 
     toJSON() {
         return $eq.json(this, []);
+    }
+
+    $zeroOfEmittedFacedT(): any {
+        return null;
     }
 }
 

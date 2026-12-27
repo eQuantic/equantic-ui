@@ -18,6 +18,8 @@ public class TypeParameterZeroConformanceTests
         public struct Cell { public int Value; public string Name; public void Up() => Value++; }
         public struct Pair<T> { public T First; public int Count; public T Blank() => default!; }
         public class Node { public int Id; }
+        public class Wrap<T> { public Lister<T> Held = new(); public void Deconstruct(out Lister<T> held, out int n) { held = Held; n = 7; } }
+        public class Crate<T> { public Pair<T> Held; public void Deconstruct(out Pair<T> held, out int n) { held = Held; n = 3; } }
         public class Lister<T> { public List<T> All = new(); }
         public static class Zeros
         {
@@ -71,6 +73,11 @@ public class TypeParameterZeroConformanceTests
             public static T HeldInASwitch<T>(int n, T one) { switch (n) { case 1: Pair<T> held; held.First = one; held.Count = 4; return held.Blank(); case 2: held.First = one; held.Count = 2; return held.Blank(); default: return one; } }
             public static string Parted<T>(Lister<T> from) { var (one, two) = from; return $"[{one}] [{two}]"; }
             public static string PartedEach<T>(List<Lister<T>> all) { var said = ""; foreach (var (one, two) in all) said += $"[{one}] [{two}]"; return said; }
+            public static string PartedDeep<T>(Wrap<T> from) { var ((one, two), n) = from; return $"[{one}] [{two}] {n}"; }
+            public static string Uncrated<T>(Crate<T> from) { var (held, n) = from; return $"{held.First} [{held.Blank()}] {n}"; }
+            public static string CrateMatched<T>(Crate<T> from) => from is ({ Count: 2 } held, var n) ? $"{held.First} [{held.Blank()}] {n}" : "none";
+            public static string HandedOut<T>(Pair<T> from) { Copy(from, out Pair<T> held); return $"{held.First} [{held.Blank()}]"; }
+            public static void Copy<T>(Pair<T> from, out Pair<T> held) => held = from;
             public static Pair<T> Made<T>() => new Pair<T>();
             public static int Tagged<T>() { var made = new Marked<T>(); return made.Up() + new Marked<T>().N; }
             public static string Matched<T>(Lister<T> from) => from is (var one, var two) ? $"[{one}] [{two}]" : "none";
@@ -81,6 +88,8 @@ public class TypeParameterZeroConformanceTests
         {
             public static partial T Of<T>(int n);
             public static partial T Of<T>(int n) => n > 0 ? default! : throw new ArgumentException("n");
+            public static partial string Or<T>(int n, T other = default!);
+            public static partial string Or<T>(int n, T other) => n > 0 ? $"[{other}]" : $"[{default(T)}]";
             public static T Through<T>() => Of<T>(1);
         }
         public static class Kit { public static void Bump(ref Cell one) { one.Up(); one.Value += 2; } }
@@ -150,7 +159,7 @@ public class TypeParameterZeroConformanceTests
             ("block, a parameter of its own", "return $\"[{new Lister<string>().Other<string, int>()}]\";"),
             ("block, static", "return $\"[{Lister<int>.Blank()}] [{Lister<bool>.Nil}]\";"),
             ("block indexer", "return $\"[{new Lister<int>()[2]}] [{new Lister<int> { All = { 3 } }[0]}]\";"),
-            ("a partial method", "return $\"[{Halves.Of<int>(1)}] [{Halves.Through<bool>()}]\";"),
+            ("a partial method", "return $\"[{Halves.Of<int>(1)}] [{Halves.Through<bool>()}] {Halves.Or<int>(1)} {Halves.Or<bool>(0)} {Halves.Or(1, 7)}\";"),
             ("a struct made in place", "return $\"[{Zeros.Made<int>().First}] [{Zeros.Made<bool>().First}] {Zeros.Tagged<int>()}\";"),
             ("block group", "Func<int> f = new Lister<int>().Head; return $\"[{f()}]\";"),
             ("deconstruct", "var (a, b) = new Lister<int>(); return $\"[{a}] [{b}]\";"),
@@ -164,6 +173,8 @@ public class TypeParameterZeroConformanceTests
             ("a local of a switch", "return $\"[{Zeros.Sectioned(1, 5)}] [{Zeros.Sectioned(2, 6)}]\";"),
             ("an out its function fills", "return $\"[{Zeros.Passed(5)}]\";"),
             ("a struct filled by its fields", "return $\"[{Zeros.Held(5)}] [{Zeros.HeldBlank(5)}] [{Zeros.HeldInASwitch(1, 5)}] [{Zeros.HeldInASwitch(2, 5)}] [{Zeros.HeldInASwitch(3, 5)}]\";"),
+            ("taken apart inside another", "return Zeros.PartedDeep(new Wrap<int>()) + Zeros.PartedDeep(new Wrap<bool> { Held = new Lister<bool> { All = { true } } });"),
+            ("a struct taken out", "var one = new Pair<int> { First = 6, Count = 2 }; return Zeros.Uncrated(new Crate<int> { Held = one }) + Zeros.CrateMatched(new Crate<int> { Held = one }) + Zeros.HandedOut(one);"),
             ("taken apart", "return Zeros.Parted(new Lister<int>()) + Zeros.PartedEach(new List<Lister<bool>> { new() }) + Zeros.Matched(new Lister<int> { All = { 3 } });"),
             ("grown", "return string.Join(\",\", Zeros.Grown(new[] { 1 }, 3));"),
             ("cleared", "return string.Join(\",\", Zeros.Cleared(new[] { 1, 2 }));"),

@@ -46,7 +46,7 @@ public class InheritedStaticConformanceTests
         public class Users : Store<Users> { }
         public class Orders : Store<Orders> { }
         public class Keep<T> { public static T? Last; }
-        public class Ints : Keep<int> { }
+        public class Objs : Keep<object> { }
         public class Strs : Keep<string> { }
         // Bases whose own module reaches the derived one.
         public abstract record Shape(int N) { public static int Made = 2; public static Shape Default => new Circle(4); public static Shape Of(int n) => new Circle(n); }
@@ -145,7 +145,7 @@ public class InheritedStaticConformanceTests
     // A base that is generic keeps a static for each closed type, whose derived ones must not share one.
     [InlineData("Users.Hits++; Users.Hits++; Orders.Hits++; return Users.Hits + \"|\" + Orders.Hits;")]
     [InlineData("Users.Instance ??= new Users(); Orders.Instance ??= new Orders(); return (Users.Instance is Users) + \"|\" + (Orders.Instance is Orders);")]
-    [InlineData("Ints.Last = 1; Strs.Last = \"a\"; return Ints.Last + \"|\" + Strs.Last;")]
+    [InlineData("Objs.Last = 1; Strs.Last = \"a\"; return Objs.Last + \"|\" + Strs.Last;")]
     // A generic class over a base that is not.
     [InlineData("Crate<int>.Count++; Crate<string>.Count += 2; return Bag.Count + \"|\" + Crate<int>.Count;")]
     // A base whose module reaches the derived class: a read, a write, a call and a property.

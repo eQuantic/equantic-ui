@@ -43,6 +43,10 @@ public class GenericTypeZeroConformanceTests
         public record struct Tag<T>(T One, int N);
         public static class Cache<T> { public static T Last; public static int Hits; public static T Zero => default!; public static T Get() { Hits++; return Last; } public static readonly T Start = default!; }
         public static class Lone<T> { public static T Last; }
+        public interface IKeeps<T> { static T Last; static int Count; static T Keep(T v) { var before = Last; Last = v; Count++; return before; } }
+        public record Copied<T>(T Value) { public T More { get; init; } = default!; public int N = 3; public string Seen = "none"; protected Copied(Copied<T> from) { Seen = $"[{Value}] [{More}] {N}"; Value = from.Value; } public T Zero() => default!; }
+        public record Dropped<T>(T Value) { public int N = 3; protected Dropped(Dropped<T> from) { N = from.N + 1; } }
+        public record Farther<T>(T Value, T Own) : Copied<T>(Value) { public string Said = "none"; }
         public class Stat<T> { public static T Zero() => default!; public static int Count; public static Slot<T> New() => new Slot<T>(); }
         public class Factory { public static Slot<T> New<T>() => new Slot<T>(); public static Box<T> Boxed<T>(T one) => new Box<T>(one); public static Pairing<A, B> Two<A, B>() => new Pairing<A, B>(); }
         public class Pairing<A, B> { public A First; public B Second; public Pairing<B, A> Flip() => new Pairing<B, A>(); }
@@ -57,6 +61,11 @@ public class GenericTypeZeroConformanceTests
     [InlineData(false)]
     public void AGenericType_HoldsTheZeroOfItsTypeArgument(bool typeAnnotations) =>
         ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("statics over a reference", "Cache<string>.Get(); Cache<int?>.Get(); return $\"[{Cache<string>.Last}] {Cache<string>.Hits} [{Cache<int?>.Last}] [{Cache<string>.Zero}] [{Lone<object>.Last}]\";"),
+            ("statics of an interface", "var a = IKeeps<int>.Keep(4); var b = IKeeps<string>.Keep(\"b\"); return $\"[{a}] [{b}] {IKeeps<int>.Last} {IKeeps<string>.Last} {IKeeps<int>.Count} [{IKeeps<bool>.Last}]\";"),
+            ("a copy constructor", "var c = new Copied<int>(4) { More = 5 } with { }; var d = new Copied<string>(\"d\") with { More = \"m\" }; return $\"[{c.Value}] [{c.More}] {c.N} {c.Seen} [{c.Zero()}] [{d.Value}] [{d.More}] {d.Seen}\";"),
+            ("a copy constructor that copies nothing", "var c = new Dropped<int>(4) with { }; var d = new Dropped<string>(\"d\") with { }; return $\"[{c.Value}] {c.N} [{d.Value}] {d.N}\";"),
+            ("a base's copy constructor", "var c = new Farther<bool>(true, true) { More = true } with { }; return $\"[{c.Value}] [{c.More}] [{c.Own}] {c.N} {c.Seen} {c.Said}\";"),
             ("slot", "var s = new Slot<int>(); return $\"[{s.Held}] [{s.Zero}] {s.Empty()} [{s.Next().Held}]\";"),
             ("slot of bool, enum, struct", "var c = new Slot<Cell>(); c.Held.Value++; return $\"[{new Slot<bool>().Held}] [{new Slot<Tone>().Held}] {c.Held.Value} {c.Empty()} {new Slot<Cell>().Held.Value}\";"),
             ("row of structs", "var h = new Below<Cell>(); h.Row[0].Value++; var l = new Lazy2<Cell>(); l.Row[0].Up(); return $\"{h.Row[0].Value} {h.Row[1].Value} {l.Row[0].Value} {l.Row[1].Value}\";"),
