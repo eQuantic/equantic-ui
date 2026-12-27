@@ -194,7 +194,7 @@ public static class ThemeStylesheet
         // as two atomic classes on each (#2283): its borders draw inside its bounds, as Photon's do, and it is a target.
         // FIRST of the classes, and at a class's specificity, so every rule below and every atomic class outranks it,
         // as a box that paints nothing does with its `pointer-events: none`.
-        css.AppendLine($".{WebLoweringVisitor.LayoutBox} {{ box-sizing: border-box; pointer-events: auto; }}");
+        css.Line($".{WebLoweringVisitor.LayoutBox} {{ box-sizing: border-box; pointer-events: auto; }}");
         CutoutRules(css);
         // What draws is under the pointer where it is drawn, as in Flutter: words, whose class names their role, and
         // everything else drawn. A row or a stack's layer that paints nothing gives the pointer up, and that inherits: the
@@ -670,44 +670,44 @@ public static class ThemeStylesheet
         const string from = "calc(anchor(--eq-cut start) - var(--eq-cut-pad))";
         const string to = $"calc(anchor(--eq-cut start) - var(--eq-cut-pad) + {length})";
 
-        css.AppendLine("@property --eq-cut-p { syntax: \"<number>\"; inherits: true; initial-value: 0; }");
-        css.AppendLine($"{box} {{ anchor-scope: --eq-cut, --eq-cut-box; }}");
+        css.Line("@property --eq-cut-p { syntax: \"<number>\"; inherits: true; initial-value: 0; }");
+        css.Line($"{box} {{ anchor-scope: --eq-cut, --eq-cut-box; }}");
         // A line under the content (--eq-cut-z) goes no further down than its box; a box with none holds none of its
         // content, so a raised child of it still stands over what follows the box.
-        css.AppendLine($".{WebLoweringVisitor.CutoutUnder} {{ isolation: isolate; }}");
-        css.AppendLine($".{WebLoweringVisitor.CutoutMark} {{ anchor-name: --eq-cut; }}");
-        css.AppendLine($"{pieces} {{ position: absolute; pointer-events: none; z-index: var(--eq-cut-z); "
+        css.Line($".{WebLoweringVisitor.CutoutUnder} {{ isolation: isolate; }}");
+        css.Line($".{WebLoweringVisitor.CutoutMark} {{ anchor-name: --eq-cut; }}");
+        css.Line($"{pieces} {{ position: absolute; pointer-events: none; z-index: var(--eq-cut-z); "
             + $"top: {outside}; bottom: {outside}; }}");
         // The pieces glide what the box's transition times, less what its collapse moves: a list the box restates, at no
         // specificity of its own, and each cut box states anew, so none is handed down to one inside it.
-        css.AppendLine($":where({box}) {{ --eq-cut-glide: {CssCutout.Glided}; }}");
-        css.AppendLine($"{pieces}, {pieces} > i {{ transition-property: var(--eq-cut-glide); "
+        css.Line($":where({box}) {{ --eq-cut-glide: {CssCutout.Glided}; }}");
+        css.Line($"{pieces}, {pieces} > i {{ transition-property: var(--eq-cut-glide); "
             + "transition-duration: inherit; transition-delay: inherit; transition-timing-function: inherit; }");
-        css.AppendLine($"{rest}, {start} > i, {end} > i {{ box-sizing: border-box; "
+        css.Line($"{rest}, {start} > i, {end} > i {{ box-sizing: border-box; "
             + "border-block-width: var(--eq-cut-t) var(--eq-cut-b); border-inline-width: var(--eq-cut-s) var(--eq-cut-e); "
             + "border-block-style: var(--eq-cut-yb); border-inline-style: var(--eq-cut-yi); "
             + "border-block-color: var(--eq-cut-cb); border-inline-color: var(--eq-cut-ci); border-radius: var(--eq-cut-r); }");
-        css.AppendLine($"{rest} {{ anchor-name: --eq-cut-box; inset-inline: {outside}; opacity: calc(1 - sign(var(--eq-cut-p))); }}");
-        css.AppendLine($"{windows} {{ overflow: hidden; opacity: sign(var(--eq-cut-p)); }}");
-        css.AppendLine($"{start} {{ inset-inline-start: {outside}; "
+        css.Line($"{rest} {{ anchor-name: --eq-cut-box; inset-inline: {outside}; opacity: calc(1 - sign(var(--eq-cut-p))); }}");
+        css.Line($"{windows} {{ overflow: hidden; opacity: sign(var(--eq-cut-p)); }}");
+        css.Line($"{start} {{ inset-inline-start: {outside}; "
             + $"inset-inline-end: max({last}, min(calc(anchor(--eq-cut start) + var(--eq-cut-pad)), calc(100% - {first}))); }}");
-        css.AppendLine($"{end} {{ inset-inline-end: {outside}; inset-inline-start: min(max({to}, {first}), calc(100% - {last})); }}");
+        css.Line($"{end} {{ inset-inline-end: {outside}; inset-inline-start: min(max({to}, {first}), calc(100% - {last})); }}");
         // Each window holds the whole line, long enough that only its own end of it shows.
-        css.AppendLine($"{start} > i, {end} > i {{ position: absolute; top: 0; height: 100%; width: 10000px; }}");
-        css.AppendLine($"{start} > i {{ inset-inline-start: 0; }}");
-        css.AppendLine($"{end} > i {{ inset-inline-end: 0; }}");
-        css.AppendLine($"{top}, {bottom} {{ inset-inline-start: min(max({from}, {first}), calc(100% - {last})); "
+        css.Line($"{start} > i, {end} > i {{ position: absolute; top: 0; height: 100%; width: 10000px; }}");
+        css.Line($"{start} > i {{ inset-inline-start: 0; }}");
+        css.Line($"{end} > i {{ inset-inline-end: 0; }}");
+        css.Line($"{top}, {bottom} {{ inset-inline-start: min(max({from}, {first}), calc(100% - {last})); "
             + $"inset-inline-end: max(min(calc(anchor(--eq-cut start) + var(--eq-cut-pad) - {length}), calc(100% - {first})), {last}); }}");
         // A side's line across the gap, rounded down to nothing where the child lies across that side.
-        css.AppendLine($"{top} {{ bottom: calc(100% - round(down, max(0px, 100% - anchor(--eq-cut top) + var(--eq-cut-o)), "
+        css.Line($"{top} {{ bottom: calc(100% - round(down, max(0px, 100% - anchor(--eq-cut top) + var(--eq-cut-o)), "
             + "var(--eq-cut-t)) + var(--eq-cut-o)); }");
-        css.AppendLine($"{bottom} {{ top: calc(100% - round(down, max(0px, 100% - anchor(--eq-cut bottom) + var(--eq-cut-o)), "
+        css.Line($"{bottom} {{ top: calc(100% - round(down, max(0px, 100% - anchor(--eq-cut bottom) + var(--eq-cut-o)), "
             + "var(--eq-cut-b)) + var(--eq-cut-o)); }");
-        css.AppendLine($"{top} > i, {bottom} > i {{ position: absolute; left: 0; right: 0; box-sizing: border-box; "
+        css.Line($"{top} > i, {bottom} > i {{ position: absolute; left: 0; right: 0; box-sizing: border-box; "
             + "border-block-style: var(--eq-cut-yb); border-block-color: var(--eq-cut-cb); }");
-        css.AppendLine($"{top} > i {{ top: 0; height: var(--eq-cut-t); border-block-width: var(--eq-cut-t) 0; }}");
-        css.AppendLine($"{bottom} > i {{ bottom: 0; height: var(--eq-cut-b); border-block-width: 0 var(--eq-cut-b); }}");
-        css.AppendLine($"@supports not (anchor-scope: --eq-cut) {{ {rest} {{ opacity: 1; }} {windows} {{ display: none; }} }}");
+        css.Line($"{top} > i {{ top: 0; height: var(--eq-cut-t); border-block-width: var(--eq-cut-t) 0; }}");
+        css.Line($"{bottom} > i {{ bottom: 0; height: var(--eq-cut-b); border-block-width: 0 var(--eq-cut-b); }}");
+        css.Line($"@supports not (anchor-scope: --eq-cut) {{ {rest} {{ opacity: 1; }} {windows} {{ display: none; }} }}");
     }
 
     /// <summary>
