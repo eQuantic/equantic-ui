@@ -36,7 +36,8 @@ class Items extends StatefulComponent {
   build(): Column {
     return UI$column(new Space(), 'start', 'stretch', false, null, null, undefined, undefined, null,
       this.order.map((id) =>
-        UI$pressable(UI$text(id), () => {}, `item ${id}`, null, false, null, 'button', true, this.keyed ? id : null)));
+        UI$pressable(UI$text(id), () => {}, `item ${id}`, null, false, null, 'button', true, false, null,
+          this.keyed ? id : null)));
   }
 }
 

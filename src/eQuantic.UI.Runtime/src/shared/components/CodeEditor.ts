@@ -1,9 +1,10 @@
-import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Directionality, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, Point, Positioned, Rect, Row, ScrollView, Shortcut, Size, SizeValue, Space, Stack, StatefulComponent, Text, TextEntry, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Directionality, Flexible, KeyChord, Point, Positioned, Rect, Row, ScrollView, Shortcut, Size, SizeValue, Stack, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
 import { CodeBlock } from "./CodeBlock";
 import { CodeCompletion } from "./CodeCompletion";
 import { CodeDecoration } from "./CodeDecoration";
 import { CodeDiagnostic } from "./CodeDiagnostic";
 import { CodeEditorController } from "./CodeEditorController";
+import { CodeFindBar } from "./CodeFindBar";
 import { CodeFold } from "./CodeFold";
 import { CodeGoToView$build } from "./CodeGoToView$build";
 import { CodeGoToView$lists } from "./CodeGoToView$lists";
@@ -17,39 +18,37 @@ import { CodeLocation } from "./CodeLocation";
 import { CodeOffers } from "./CodeOffers";
 import { CodeRange } from "./CodeRange";
 import { CodeWordCompletionProvider } from "./CodeWordCompletionProvider";
-import { IconButton } from "./IconButton";
+import { FocusNode } from "./FocusNode";
 import { SdkStrings } from "./SdkStrings";
 import { CodeSurface } from "../code-surface-node";
 
 export class CodeEditor extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeEditor';
     _editor: any = null;
-    _findOpen: boolean = false;
-    _findText: string = '';
+    _findField!: FocusNode;
     _offset: number = 0;
     _viewport: number = 0;
     _viewportWidth: number = 0;
     _scrollX: number = 0;
-    _offers: CodeOffers = new CodeOffers();
+    _offers!: CodeOffers;
     _goToTop: number = 0;
     _handed: any = null;
     _handedAny: boolean = false;
-    _put: any[] = [];
+    _put!: any[];
     _reported: any = null;
-    _diagnosers: any[] = [];
-    _explainers: any[] = [];
-    _signers: any[] = [];
-    _declarers: any[] = [];
-    _definers: any[] = [];
-    _referrers: any[] = [];
-    _folders: any[] = [];
-    _bindings: CodeKeyBinding[] = [];
+    _diagnosers!: any[];
+    _explainers!: any[];
+    _signers!: any[];
+    _declarers!: any[];
+    _definers!: any[];
+    _referrers!: any[];
+    _folders!: any[];
+    _bindings!: CodeKeyBinding[];
     _toldDocument: any = null;
     _toldSelection: CodeRange = CodeRange.$zero();
-    _matches: CodeRange[] = [];
+    _matches!: CodeRange[];
     _matchedIn: any = null;
     _matchedFor: any = null;
-    _matchedCase: boolean = false;
     declare initialCode: string;
     declare languageName: any;
     declare onChanged: ((string: string) => void) | null;
@@ -67,7 +66,6 @@ export class CodeEditor extends StatefulComponent {
     declare decorations: CodeDecoration[];
     declare matchBrackets: boolean;
     declare search: any;
-    declare searchMatchCase: boolean;
     declare onGutterPressed: ((int: number) => void) | null;
     declare completions: any;
     declare diagnostics: CodeDiagnostic[];
@@ -85,33 +83,40 @@ export class CodeEditor extends StatefulComponent {
         return this._editor ?? (this._editor = this.create());
     }
 
-    get needle() {
-        return this._findOpen && this._findText.length > 0 ? this._findText : this.search;
-    }
-
     constructor(code: any = '', language: any = null, props?: any) {
         super();
+        this._findField = new FocusNode();
+        this._offers = new CodeOffers();
+        this.height = SizeValue.hug;
+        this.gutterMarkers = [];
+        this.decorations = [];
+        this.diagnostics = [];
+        this.diagnosticProviders = [];
+        this.hoverProviders = [];
+        this.signatureProviders = [];
+        this.symbolProviders = [];
+        this.definitionProviders = [];
+        this.referenceProviders = [];
+        this.foldProviders = [];
+        this.keyBindings = [];
+        this._put = [];
+        this._diagnosers = [];
+        this._explainers = [];
+        this._signers = [];
+        this._declarers = [];
+        this._definers = [];
+        this._referrers = [];
+        this._folders = [];
+        this._bindings = [];
+        this._matches = [];
         if (this.showLineNumbers === undefined) this.showLineNumbers = true;
         if (this.firstLineNumber === undefined) this.firstLineNumber = 1;
-        if (this.height === undefined) this.height = SizeValue.hug;
         if (this.maxHeight === undefined) this.maxHeight = 0;
         if (this.size === undefined) this.size = 'small';
         if (this.inverse === undefined) this.inverse = false;
         if (this.readOnly === undefined) this.readOnly = false;
         if (this.autofocus === undefined) this.autofocus = false;
-        if (this.gutterMarkers === undefined) this.gutterMarkers = [];
-        if (this.decorations === undefined) this.decorations = [];
         if (this.matchBrackets === undefined) this.matchBrackets = true;
-        if (this.searchMatchCase === undefined) this.searchMatchCase = false;
-        if (this.diagnostics === undefined) this.diagnostics = [];
-        if (this.diagnosticProviders === undefined) this.diagnosticProviders = [];
-        if (this.hoverProviders === undefined) this.hoverProviders = [];
-        if (this.signatureProviders === undefined) this.signatureProviders = [];
-        if (this.symbolProviders === undefined) this.symbolProviders = [];
-        if (this.definitionProviders === undefined) this.definitionProviders = [];
-        if (this.referenceProviders === undefined) this.referenceProviders = [];
-        if (this.foldProviders === undefined) this.foldProviders = [];
-        if (this.keyBindings === undefined) this.keyBindings = [];
         this.initialCode = code;
         this.languageName = language;
         if (props && typeof props === 'object') Object.assign(this, props);
@@ -138,7 +143,7 @@ export class CodeEditor extends StatefulComponent {
         let rowCount = shown?.rowCount ?? editor.document.lineCount;
         let [firstRow, lastRow] = CodeBlock.windowOf(rowCount, metrics.lineHeight, this._offset, this._viewport);
         let [first, last] = shown?.linesIn(firstRow, lastRow) ?? [firstRow, lastRow];
-        let matches = this.matchesOf(editor, this.needle);
+        let matches = this.marked(editor);
         let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: folds, foldedLines: CodeEditor.foldedLines(editor, folds), onFoldPressed: (line: number) => editor.folding.toggle(line), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine });
         let codeHeight = Math.fround(Math.fround(2 * metrics.contentTop) + Math.fround(Math.fround(rowCount) * metrics.lineHeight));
         let surfaceHeight = bounded ? Math.max(codeHeight, this._viewport) : codeHeight;
@@ -175,10 +180,7 @@ export class CodeEditor extends StatefulComponent {
         layers.add(surface);
         let corner: any; 
         if ((corner = CodeBlock.corner(this.caption, null, this.inverse, context.theme)) != null) layers.add(corner);
-        if (this._findOpen) {
-            let found = this._findText.length > 0 ? matches : [];
-            layers.add(new Positioned(this.findBar(context, editor, found), 8, 8));
-        }
+        if (editor.find.isOpen) layers.add(new Positioned(CodeFindBar.build(context, editor, this._viewportWidth, this._findField, $eq.delegates.bound(this, this.act)), 8, 8));
         let goTo = editor.goTo;
         if (goTo.isOpen) {
             let width = this._viewportWidth > 0 ? Math.min(560, Math.max(Math.fround(16 * 12), Math.fround(this._viewportWidth - Math.fround(2 * 16)))) : 560;
@@ -188,15 +190,14 @@ export class CodeEditor extends StatefulComponent {
             }
             this._goToTop = Math.max(0, Math.min(this._goToTop, $eq.collections.count(goTo.entries) - 10 | 0));
             goTo.pageSize = 10;
-            let centred = new Row(undefined, 'center', 'center', false, null, null, { width: SizeValue.fill });
+            let centred = new Row(0, 'center', 'center', false, null, null, { width: SizeValue.fill });
             centred.add(CodeGoToView$build(context, editor, metrics, width, this._goToTop, (typed: string) => this.setState(() => goTo.query = typed), () => this.setState(() => {
                 if (goTo.accept()) this.notify(editor);
             }), () => this.setState(() => goTo.dismiss()), (index: number) => this.setState(() => {
                 goTo.select(index);
                 if (goTo.accept()) this.notify(editor);
             })));
-            let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
-            layers.add(new Positioned(($n0 = centred, $n1 = 8, $n2 = 0, $n3 = 0, $n0), $n1, $n3, null, $n2));
+            layers.add(new Positioned(centred, 8, 0, null, 0));
         } else this._goToTop = 0;
         let keyed: VisualNode = layers;
         keyed = this.goToKey(keyed, 'ArrowDown', goTo.isOpen, () => goTo.selectNext());
@@ -207,14 +208,14 @@ export class CodeEditor extends StatefulComponent {
         let placesShown = goTo.isOpen && CodeGoToView$lists(goTo.mode);
         keyed = this.goToKey(keyed, 'F4', placesShown, () => goTo.nextPlace());
         keyed = new Shortcut(keyed, new KeyChord('F4', 1), () => this.setState(() => goTo.previousPlace()), true, placesShown);
-        let closable = new Shortcut(keyed, KeyChord.escape, () => this.closeFind(editor), true, this._findOpen);
-        let findable = new Shortcut(closable, new KeyChord('f', 4), () => this.setState(() => this._findOpen = true), true);
+        let closable = new Shortcut(keyed, KeyChord.escape, () => this.act(() => editor.find.close()), true, editor.find.isOpen);
+        let findable = CodeFindBar.keyed(closable, editor, $eq.delegates.bound(CodeFindBar, CodeFindBar.opens), $eq.delegates.bound(this, this.act));
         return new Directionality('leftToRight', new Box(new BoxStyle({ width: SizeValue.fill, height: this.height, maxHeight: capped ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), findable));
     }
 
     create() {
-        let $n4: CodeEditorController; 
-        let editor = ($n4 = new CodeEditorController(this.initialCode, CodeLanguages.for(this.languageName)), $n4.readOnly = this.readOnly, $n4);
+        let $n0: CodeEditorController; 
+        let editor = ($n0 = new CodeEditorController(this.initialCode, CodeLanguages.for(this.languageName)), $n0.readOnly = this.readOnly, $n0);
         this._toldDocument = editor.document;
         this._toldSelection = editor.selection;
         editor.completion.changed = $eq.delegates.combine(editor.completion.changed, () => this.setState(() => {}));
@@ -226,7 +227,11 @@ export class CodeEditor extends StatefulComponent {
         editor.scrollRequested = $eq.delegates.combine(editor.scrollRequested, () => this.setState(() => {}));
         editor.definitions.changed = $eq.delegates.combine(editor.definitions.changed, () => this.setState(() => {}));
         editor.folding.changed = $eq.delegates.combine(editor.folding.changed, () => this.setState(() => {}));
+        editor.find.hasBar = true;
+        editor.find.changed = $eq.delegates.combine(editor.find.changed, () => this.setState(() => this.notify(editor)));
+        editor.find.opened = $eq.delegates.combine(editor.find.opened, () => this._findField.requestFocus());
         editor.pasted = $eq.delegates.combine(editor.pasted, () => this.setState(() => this.notify(editor)));
+        editor.completion.acceptedLate = $eq.delegates.combine(editor.completion.acceptedLate, () => this.setState(() => this.notify(editor)));
         editor.openRequested = $eq.delegates.combine(editor.openRequested, $eq.delegates.bound(this, this.opened));
         return editor;
     }
@@ -439,22 +444,22 @@ export class CodeEditor extends StatefulComponent {
         let marks: CodeDecoration[] = $eq.collections.listCopy(this.decorations);
         let previewed: any; 
         if ((previewed = editor.goTo.preview) != null && previewed.end.line >= first && previewed.start.line <= last) {
-            let $n8: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n8 = new CodeDecoration(previewed, 'line'), $n8.color = theme.colors('info').subtle, $n8));
+            let $n4: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n4 = new CodeDecoration(previewed, 'line'), $n4.color = theme.colors('info').subtle, $n4));
         }
         let link: any; 
         if ((link = editor.definitions.link) != null && link.end.line >= first && link.start.line <= last) {
-            let $n9: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n9 = new CodeDecoration(link, 'underline'), $n9.color = theme.colors('primary').base, $n9));
+            let $n5: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n5 = new CodeDecoration(link, 'underline'), $n5.color = theme.colors('primary').base, $n5));
         }
         for (const placeholder of $eq.collections.sequenceWalk(editor.snippet.placeholdersIn(first, last))) {
-            let $n10: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n10 = new CodeDecoration(placeholder, 'highlight'), $n10.color = theme.colors('info').subtle, $n10));
+            let $n6: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n6 = new CodeDecoration(placeholder, 'highlight'), $n6.color = theme.colors('info').subtle, $n6));
         }
         for (const problem of $eq.collections.sequenceWalk(problems)) {
             if (problem.range.end.line < first || problem.range.start.line > last) continue;
-            let $n11: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n11 = new CodeDecoration(problem.range, problem.severity === 'hint' ? 'dots' : 'squiggle'), $n11.color = CodeHoverCard$severityColor(theme, problem.severity), $n11));
+            let $n7: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n7 = new CodeDecoration(problem.range, problem.severity === 'hint' ? 'dots' : 'squiggle'), $n7.color = CodeHoverCard$severityColor(theme, problem.severity), $n7));
         }
         let composition: any; 
         if ((composition = editor.composition) != null) $eq.collections.listAdd(marks, new CodeDecoration(composition, 'underline'));
@@ -492,7 +497,6 @@ export class CodeEditor extends StatefulComponent {
         this.decorations = fresh.decorations;
         this.matchBrackets = fresh.matchBrackets;
         this.search = fresh.search;
-        this.searchMatchCase = fresh.searchMatchCase;
         this.onGutterPressed = fresh.onGutterPressed;
         this.completions = fresh.completions;
         this.diagnostics = fresh.diagnostics;
@@ -507,13 +511,14 @@ export class CodeEditor extends StatefulComponent {
         this.keyBindings = fresh.keyBindings;
     }
 
-    matchesOf(editor: CodeEditorController, needle: any) {
-        if (!((needle != null && needle.length > 0))) return [];
-        if (editor.document !== this._matchedIn || needle !== this._matchedFor || this.searchMatchCase !== this._matchedCase) {
-            this._matches = editor.findAll(needle, this.searchMatchCase);
+    marked(editor: CodeEditorController) {
+        if (editor.find.isOpen && editor.find.search.text.length > 0) return editor.find.matches;
+        let search: any; 
+        if (!((search = this.search) != null)) return [];
+        if (editor.document !== this._matchedIn || !$eq.equals(search, this._matchedFor)) {
+            this._matches = editor.findAll(search);
             this._matchedIn = editor.document;
-            this._matchedFor = needle;
-            this._matchedCase = this.searchMatchCase;
+            this._matchedFor = search;
         }
         return this._matches;
     }
@@ -536,41 +541,11 @@ export class CodeEditor extends StatefulComponent {
         return editor.view = new Rect(this._scrollX, windowed ? this._offset : 0, this._viewportWidth, windowed ? this._viewport : 0);
     }
 
-    closeFind(editor: CodeEditorController) {
+    act(change: () => void) {
         return this.setState(() => {
-            this._findOpen = false;
-            this._findText = '';
-            editor.requestFocus();
+            change();
+            this.notify(this.editor);
         });
-    }
-
-    findBar(context: BuildContext, editor: CodeEditorController, matches: CodeRange[]) {
-        const step = (forward: boolean) => {
-            if (this._findText.length === 0) return;
-            let found: any; 
-            if (!((found = editor.nextOf(this.matchesOf(editor, this._findText), !forward)) != null)) return;
-            this.setState(() => {
-                editor.selection = found;
-                this.notify(editor);
-            });
-        };
-        let theme = context.theme;
-        let index = 0;
-        let current = editor.selection.start;
-        let low = 0;
-        let high = $eq.collections.count(matches);
-        while (low < high) {
-            let middle = Math.trunc((low + high | 0) / 2);
-            if ($eq.collections.item(matches, middle).start.compareTo(current) < 0) low = middle + 1 | 0; else high = middle;
-        }
-        if (low < $eq.collections.count(matches) && $eq.equals($eq.collections.item(matches, low).start, current)) index = low + 1 | 0;
-        let row = new Row(8, 'start', 'center', false, null, null, { cross: 'center' });
-        row.add(new Box(new BoxStyle({ width: 168 }), new TextEntry(this._findText, (value: string) => this.setState(() => this._findText = value), SdkStrings.find, SdkStrings.find, false, false, null, false, () => step(true), null, 'text', null, 'bodyL', true)));
-        row.add(new Text($eq.collections.count(matches) === 0 ? this._findText.length === 0 ? '' : '0' : `${$eq.text.format(index, null, undefined, undefined, 'int32')}/${$eq.text.format($eq.collections.count(matches), null, undefined, undefined, 'int32')}`, 'labelSmall', theme.textMuted, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
-        row.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousMatch, 'standard', 'medium', null, null, null, { size: 'small', onPressed: () => step(false) }));
-        row.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextMatch, 'standard', 'medium', null, null, null, { size: 'small', onPressed: () => step(true) }));
-        row.add(new IconButton(new Icon(IconGlyph.fromIcons('close')), SdkStrings.closeFind, 'standard', 'medium', null, null, null, { size: 'small', onPressed: () => this.closeFind(editor) }));
-        return new Box(new BoxStyle({ background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(Space.fromFloat(8), Space.fromFloat(4)), shadow: theme.elevation(2) }), row);
     }
 }
 

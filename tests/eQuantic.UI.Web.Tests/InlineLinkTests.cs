@@ -66,6 +66,28 @@ public class InlineLinkTests
         html.Should().Contain("--eq-font-mono", "the linked API run was mono");
     }
 
+    /// <summary>A run that links takes the pointer on its own element, as every node that takes it does: its paragraph
+    /// inherits the <c>none</c> of a row or a column that paints nothing, and the browser clicked what was behind the
+    /// link (#2825). A run that links nowhere takes none, one whose scheme no href carries among them.</summary>
+    [Fact]
+    public void ALinkedRun_TakesThePointer_WhereverItsParagraphStands()
+    {
+        var html = Render(new Column
+        {
+            new Text("", TypeRole.BodyM, spans:
+            [
+                new TextRun("Read the "),
+                new TextRun("terms") { Destination = "/terms" },
+                new TextRun(", not "),
+                new TextRun("this") { Destination = "javascript:alert(1)" },
+            ]),
+        });
+
+        html.Should().Contain("pointer-events: none", "the column paints nothing");
+        System.Text.RegularExpressions.Regex.Matches(html, "<(a|span)[^>]*pointer-events: auto[^>]*>").Should()
+            .ContainSingle().Which.Value.Should().StartWith("<a ").And.Contain("/terms");
+    }
+
     /// <summary>Everything still flows in ONE paragraph — the anchors are inline, so the line breaks
     /// between words rather than at the links.</summary>
     [Fact]
@@ -86,11 +108,26 @@ public class InlineLinkTests
         var html = Render(new Text("", TypeRole.BodyM,
             spans: [
                 new TextRun("Call "),
-                new TextRun("Build()", Mono: true) { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular) },
+                new TextRun("Build()", Mono: true) { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular, 0f, TypeScaling.Platform) },
                 new TextRun(" first."),
             ]));
 
-        html.Should().Contain("font-size: 13.5px");
+        html.Should().Contain("font-size: clamp(6.75px, calc(0.84375 * var(--eq-rem)), 27px)");
+    }
+
+    /// <summary>A run in a paragraph whose size follows the window grows as the paragraph's own scaling grows a size of that
+    /// many dp (the preship review of #343): the web writes the paragraph's style at the run's size, and Photon's sibling is
+    /// <c>ARunInAFluidParagraph_GrowsAsTheParagraphsScalingGrowsIt</c>.</summary>
+    [Fact]
+    public void ARunInAFluidParagraph_IsWrittenAsTheParagraphsScalingGrowsIt()
+    {
+        var heading = TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54);
+        var html = Render(new Text("", TypeRole.BodyM, spans: [new TextRun("big") { StyleOverride = TypeStyle.OfSize(20, FontWeight.Bold, 0f, TypeScaling.Fixed) }])
+        {
+            StyleOverride = heading,
+        });
+
+        html.Should().Contain("font-size: calc(1.25 * var(--eq-rem))", "20dp as the paragraph's platform curve grows it, not as the run's own Fixed");
     }
 
     /// <summary>It keeps the paragraph's LINE BOX — a run that set its own line-height would open a
@@ -99,10 +136,10 @@ public class InlineLinkTests
     public void ASizedRun_DoesNotSetItsOwnLineHeight()
     {
         var html = Render(new Text("", TypeRole.BodyM,
-            spans: [new TextRun("x") { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular) }]));
+            spans: [new TextRun("x") { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular, 0f, TypeScaling.Platform) }]));
 
         // The run's own style is inline (that is where font-size landed); the paragraph's
         // line-height rides an atomic class, so its absence HERE is the run staying silent about it.
-        html.Should().Contain("font-size: 13.5px").And.NotContain("line-height");
+        html.Should().Contain("font-size: clamp(6.75px, calc(0.84375 * var(--eq-rem)), 27px)").And.NotContain("line-height");
     }
 }

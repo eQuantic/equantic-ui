@@ -1,0 +1,10 @@
+@* The document around the pages of the circuit, with Blazor's own script. *@
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+<!DOCTYPE html>
+<html>
+<head><base href="/" /></head>
+<body>
+    <CircuitRoutes @rendermode="InteractiveServer" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

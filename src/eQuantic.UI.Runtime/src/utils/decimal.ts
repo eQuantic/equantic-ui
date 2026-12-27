@@ -1,5 +1,8 @@
 import type { MidpointRounding } from './dotnet-math';
+import { numberOf, type EnumShape } from './enums';
 import { exception } from './exceptions';
+import { heldIn } from './marks';
+import { decimalText } from './number-text';
 import {
   NULL_TEXT,
   NumberStyles,
@@ -10,6 +13,7 @@ import {
   type NumberText,
 } from './number-grammar';
 import { hash } from './hash';
+import { RESTORE, SIGN, TEXT, TYPE } from './protocols';
 
 /** The largest mantissa a decimal holds: 96 bits. */
 const MAX_MANTISSA = (1n << 96n) - 1n;
@@ -351,6 +355,23 @@ export class Decimal {
   toJSON(): string {
     return this.toString();
   }
+
+  /** The decimal `EqJson` wrote, a string or a number; what is neither passes through, a decimal among it. */
+  [RESTORE](incoming: unknown): unknown {
+    return typeof incoming === 'string' || typeof incoming === 'number' ? Decimal.from(incoming) : incoming;
+  }
+
+  // What it answers a helper that takes any value (`protocols.ts`).
+  get [TYPE](): string {
+    return 'System.Decimal';
+  }
+  /** The mantissa's, which keeps no sign for zero, at any scale. */
+  get [SIGN](): number {
+    return this.mantissa < 0n ? -1 : this.mantissa === 0n ? 0 : 1;
+  }
+  [TEXT](format: string | null): string {
+    return decimalText(this, format);
+  }
 }
 
 const ZERO = new Decimal(0n, 0);
@@ -556,8 +577,9 @@ export function decFromSingle(value: number): Decimal {
  * `Convert.ToDecimal` of a value whose type the call site cannot settle, an `object` or a
  * nullable: null is 0, where `decimal.Parse` throws; a string parses as `decimal.Parse` reads it, in
  * the culture the call names; a Decimal is itself; a boolean is 1 or 0; a BigInt (a long) is exact;
- * and a number is the double, or the single, that the call site says it holds. Anything else has no
- * conversion to a decimal.
+ * and a number is the double, or the single, that the call site says it holds. A box (`utils/box.ts`,
+ * which reads this module) says which it holds: a float, or a member, whose number is converted. Anything
+ * else has no conversion to a decimal.
  */
 export function decConvert(
   value: unknown,
@@ -571,6 +593,11 @@ export function decConvert(
   if (typeof value === 'bigint') return new Decimal(value, 0);
   if (typeof value === 'number') {
     return numbers === 'single' ? Decimal.fromSingle(value) : Decimal.fromDouble(value);
+  }
+  const held = heldIn(value);
+  if (held !== value) {
+    const { shape } = value as { shape?: EnumShape };
+    return shape === undefined ? decConvert(held, 'single') : decConvert(numberOf(held, shape));
   }
   const name = (value as { constructor?: { name?: string } }).constructor?.name ?? 'Object';
   throw exception(

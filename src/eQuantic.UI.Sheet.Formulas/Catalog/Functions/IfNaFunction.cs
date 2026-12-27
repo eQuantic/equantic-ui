@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class IfNaFunction
 {
     public static FormulaFunction Create() =>
-        new("IFNA", [new FormulaParameter("value"), new FormulaParameter("value_if_na")], Evaluate, FormulaCategory.Logic);
+        new("IFNA", [new FormulaParameter("value"), new FormulaParameter("value_if_na")], Evaluate, FormulaCategory.Logic)
+        {
+            LocalName = () => FormulaNames.IFNA,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var value = args.Value(0);
         return value.Kind == SheetValueKind.Error && value.Error == SheetError.NotAvailable ? args.Value(1) : value;

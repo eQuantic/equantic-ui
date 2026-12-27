@@ -17,36 +17,43 @@ internal sealed class RuntimeImports
 {
     private readonly Func<RuntimeModules?> _modules;
     private readonly Func<Compilation?> _compilation;
+    private readonly Func<IReadOnlyDictionary<string, string>> _capabilities;
     private (Compilation Compilation, HashSet<string> Names)? _twins;
 
-    /// <summary>The router over the manifest and the compilation the names are asked of, each read when asked.</summary>
-    public RuntimeImports(Func<RuntimeModules?> modules, Func<Compilation?> compilation)
+    /// <summary>The router over the manifest, the compilation the names are asked of and what a browser can do, each read
+    /// when asked.</summary>
+    public RuntimeImports(Func<RuntimeModules?> modules, Func<Compilation?> compilation, Func<IReadOnlyDictionary<string, string>> capabilities)
     {
         _modules = modules;
         _compilation = compilation;
+        _capabilities = capabilities;
     }
 
     /// <summary>
     /// The imports of <paramref name="names"/> from the runtime, the core's first, in the order the names came, then
     /// each entry's in the order of the entries' names. <paramref name="refuse"/> is told each name no module of the
-    /// runtime's set holds.
+    /// runtime's set holds. A class that answers a capability is imported under the name the module knows it by
+    /// (<see cref="BrowserServices.BrowsersClass"/>).
     /// </summary>
     public IReadOnlyList<JsImport> Of(IEnumerable<string> names, Action<string> refuse)
     {
+        var browsers = _capabilities().Values.Distinct(StringComparer.Ordinal).ToDictionary(BrowserServices.BrowsersClass, realization => realization, StringComparer.Ordinal);
+        string Imported(string name) => browsers.TryGetValue(name, out var realization) ? $"{realization} as {name}" : name;
+
         var all = names.ToList();
-        if (_modules() is not { } modules) return [new JsImport(all, RuntimeModules.CoreSpecifier)];
+        if (_modules() is not { } modules) return [new JsImport(all.ConvertAll(Imported), RuntimeModules.CoreSpecifier)];
 
         var bySpecifier = new Dictionary<string, List<string>> { [RuntimeModules.CoreSpecifier] = [] };
         foreach (var name in all)
         {
-            var specifier = modules.SpecifierOf(name);
+            var specifier = modules.SpecifierOf(browsers.GetValueOrDefault(name, name));
             if (specifier is null)
             {
                 if (IsTwinOfTheRuntime(name)) refuse(name);
                 specifier = RuntimeModules.CoreSpecifier;
             }
             if (!bySpecifier.TryGetValue(specifier, out var group)) bySpecifier[specifier] = group = [];
-            group.Add(name);
+            group.Add(Imported(name));
         }
         return bySpecifier
             .Where(pair => pair.Value.Count > 0)

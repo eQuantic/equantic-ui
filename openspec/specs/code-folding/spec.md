@@ -104,3 +104,8 @@ The defaults SHALL bind `Fold` and `Unfold` to ⌥⌘[ and ⌥⌘] on Apple and 
 
 - **WHEN** the caret stands on line 0 of the document above and ⌥⌘[ is pressed
 - **THEN** the key is not claimed
+
+#### Scenario: The bracket's key with Option
+
+- **WHEN** ⌥⌘[ is pressed on a US keyboard, where the key types `“`, and on a German one, where it is ⌥⌘5
+- **THEN** the region at the caret folds on both

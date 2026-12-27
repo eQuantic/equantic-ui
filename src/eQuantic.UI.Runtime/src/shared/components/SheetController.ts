@@ -1,4 +1,4 @@
-import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, DateTime, Point, Rect, Size, SpaceScale } from "../runtime-exports";
+import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, Point, Rect, Size } from "../runtime-exports";
 import { CellRef } from "./CellRef";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
@@ -27,7 +27,6 @@ import { SheetSummary } from "./SheetSummary";
 import { SheetValue } from "./SheetValue";
 import { SheetWrite } from "./SheetWrite";
 import { TsvCodec$parse } from "./TsvCodec$parse";
-import { TsvCodec$serialize } from "./TsvCodec$serialize";
 
 export class SheetController {
     constructor(rows: number = 1000, cols: number = 26, calculator: any = null) {
@@ -69,7 +68,6 @@ export class SheetController {
         this._pointBand = null;
         this._pointing = false;
         this._hintAtPress = false;
-        this.now = () => $eq.time.dateTime.now();
         this._copy = null;
         this.fillSource = null;
         this.fillTarget = null;
@@ -140,7 +138,6 @@ export class SheetController {
     _pointBand!: $SheetAxisValue | null;
     _pointing!: boolean;
     _hintAtPress!: boolean;
-    now!: () => DateTime;
     _copy!: SheetCopy | null;
     fillSource!: SheetRange | null;
     fillTarget!: SheetRange | null;
@@ -295,7 +292,7 @@ export class SheetController {
     get editorRange(): SheetRange {
         let active = this._active;
         if (!this.editing) return new SheetRange(active);
-        let padding = this.grid.cellPadding.resolve(SpaceScale.default);
+        let padding = this.grid.cellPadding;
         let wide = Math.fround(Math.fround(Math.fround(this.widestEntryLine() + padding.start) + padding.end) + 2);
         let tall = Math.fround(Math.fround(Math.fround(Math.fround(this.entry.document.lineCount) * this.lineHeight) + padding.top) + padding.bottom);
         let last = this.lastInView();
@@ -320,7 +317,7 @@ export class SheetController {
 
     get cellEditorGrid(): CodeGrid {
         let bounds = this.editorBounds;
-        let padding = this.grid.cellPadding.resolve(SpaceScale.default);
+        let padding = this.grid.cellPadding;
         let shown = bounds.intersect(this.body());
         let left = Math.max(Math.fround(bounds.x + padding.start), shown.x);
         let right = Math.fround(Math.min(Math.fround(bounds.right - padding.end), shown.right) - 2);
@@ -704,7 +701,7 @@ export class SheetController {
 
     goTo(reference: string) {
         let range!: SheetRange; 
-        if (!($o => (range = $o.range, $o.$))(SheetReference$tryParse(reference, this.document.rows, this.document.cols))) return false;
+        if (!SheetReference$tryParse(reference, this.document.rows, this.document.cols, { get v() { return range; }, set v($v) { range = $v; } })) return false;
         if (!this.closeEntry()) return false;
         $eq.collections.listClear(this._others);
         this._selection = range;
@@ -721,7 +718,7 @@ export class SheetController {
     commitEdit() {
         if (!this.editing) return false;
         let input: any; 
-        if (!($o => (input = $o.input, $o.$))(this.accept(this.entry.document.text))) return false;
+        if (!this.accept(this.entry.document.text, { get v() { return input; }, set v($v) { input = $v; } })) return false;
         let changed = this.setCell(this.activeCell, input);
         this.endEdit();
         return changed;
@@ -732,23 +729,19 @@ export class SheetController {
         return !this.editing;
     }
 
-    accept(typed: string) {
-        let input: any;
-        const $r = (() => {
-            input = typed;
-            this._refusal = 'none';
-            let calculator: any; 
-            if (!((calculator = this.document.calculator) != null) || !calculator.claims(typed)) return true;
-            let reading = calculator.store(typed);
-            if (reading.problem === 'none') {
-                input = reading.input;
-                return true;
-            }
-            this._refused = typed;
-            this._refusal = reading.problem;
-            return false;
-        })();
-        return { $: $r, input };
+    accept(typed: string, input: { v: string }) {
+        input.v = typed;
+        this._refusal = 'none';
+        let calculator: any; 
+        if (!((calculator = this.document.calculator) != null) || !calculator.claims(typed)) return true;
+        let reading = calculator.store(typed);
+        if (reading.problem === 'none') {
+            input.v = reading.input;
+            return true;
+        }
+        this._refused = typed;
+        this._refusal = reading.problem;
+        return false;
     }
 
     cancelEdit() {
@@ -758,7 +751,7 @@ export class SheetController {
     fillSelectionWithEntry() {
         if (!this.editing) return false;
         let value: any; 
-        if (!($o => (value = $o.input, $o.$))(this.accept(this.entry.document.text))) return false;
+        if (!this.accept(this.entry.document.text, { get v() { return value; }, set v($v) { value = $v; } })) return false;
         this.endEdit();
         return this.fillSelection(value);
     }
@@ -877,7 +870,7 @@ export class SheetController {
     }
 
     typeNow(time: boolean) {
-        let text = $eq.text.format(this.now(), time ? 't' : 'd');
+        let text = $eq.text.format(this.document.now(), time ? 't' : 'd');
         if (!this.editing) this.beginEdit(text, 'enter'); else {
             this.leavePoint();
             this.entry.insert(text);
@@ -906,7 +899,7 @@ export class SheetController {
             }
         }
         let $n2: SheetEdit; 
-        let edit = ($n2 = new SheetEdit(), $n2.kind = 'setCells', $n2.before = [old], $n2.after = [this.document.snapshot(cell)], $n2.selectionBefore = selected, $n2.selectionAfter = selected, $n2);
+        let edit = ($n2 = new SheetEdit(), $n2.kind = 'setCells', $n2.before = [old], $n2.after = [this.document.snapshot(cell)], $n2.rowsBefore = this.document.rows, $n2.colsBefore = this.document.cols, $n2.selectionBefore = selected, $n2.selectionAfter = selected, $n2);
         this.commit(edit);
         return true;
     }
@@ -940,20 +933,23 @@ export class SheetController {
     }
 
     insert(axis: $SheetAxisValue, at: number, count: number = 1) {
-        if (count < 1) return;
+        if (count < 1 || at < 0 || !this.document.hasRoom(axis, at, count)) return false;
         this.restructure(axis, at, count);
+        return true;
     }
 
     delete(axis: $SheetAxisValue, at: number, count: number = 1) {
-        if (count < 1) return;
-        this.restructure(axis, at, -count | 0);
+        let deleted = Math.min(count, (axis === 'rows' ? this.document.rows : this.document.cols) - at | 0);
+        if (deleted < 1 || at < 0) return false;
+        this.restructure(axis, at, -deleted | 0);
+        return true;
     }
 
     restructure(axis: $SheetAxisValue, at: number, delta: number) {
         this.endCopy();
         let inserting = delta > 0;
         let $n3: SheetEdit; 
-        let edit = ($n3 = new SheetEdit(), $n3.kind = axis === 'rows' ? inserting ? 'insertRows' : 'deleteRows' : inserting ? 'insertCols' : 'deleteCols', $n3.at = at, $n3.count = $eq.num.abs(delta, 32), $n3.selectionBefore = this.selected(), $n3);
+        let edit = ($n3 = new SheetEdit(), $n3.kind = axis === 'rows' ? inserting ? 'insertRows' : 'deleteRows' : inserting ? 'insertCols' : 'deleteCols', $n3.at = at, $n3.count = $eq.num.abs(delta, 32), $n3.rowsBefore = this.document.rows, $n3.colsBefore = this.document.cols, $n3.selectionBefore = this.selected(), $n3);
         {
             const $disposable = this.document.beginStep();
             try {
@@ -979,21 +975,17 @@ export class SheetController {
         if (axis === 'rows') this.document.setRowHeight(index, size); else this.document.setColWidth(index, size);
         let selected = this.selected();
         let $n4: SheetEdit; 
-        this.commit(($n4 = new SheetEdit(), $n4.kind = axis === 'rows' ? 'resizeRow' : 'resizeCol', $n4.at = index, $n4.oldSize = old, $n4.newSize = axis === 'rows' ? this.document.rowHeight(index) : this.document.colWidth(index), $n4.selectionBefore = selected, $n4.selectionAfter = selected, $n4));
+        this.commit(($n4 = new SheetEdit(), $n4.kind = axis === 'rows' ? 'resizeRow' : 'resizeCol', $n4.at = index, $n4.oldSize = old, $n4.newSize = axis === 'rows' ? this.document.rowHeight(index) : this.document.colWidth(index), $n4.rowsBefore = this.document.rows, $n4.colsBefore = this.document.cols, $n4.selectionBefore = selected, $n4.selectionAfter = selected, $n4));
     }
 
     copyText() {
-        return this.editing ? this.entry.document.textIn(this.entry.selection) : this.copy(false);
+        return this.editing ? this.entry.document.textIn(this.entry.selection) : this.copy();
     }
 
-    copy(cut: boolean) {
-        let text = TsvCodec$serialize(this.document, this._selection);
-        this._copy = this.remembered(text, cut);
-        return text;
-    }
-
-    remembered(text: string, cut: boolean) {
-        return this.document.calculator == null ? null : new SheetCopy(this.document, this._selection, text, cut);
+    copy() {
+        let copy = new SheetCopy(this.document, this._selection, false);
+        if (copy.text.length > 0) this._copy = copy;
+        return copy.text;
     }
 
     endCopy() {
@@ -1006,11 +998,11 @@ export class SheetController {
             this.leavePoint();
             return this.entry.cut();
         }
-        let text = TsvCodec$serialize(this.document, this._selection);
-        let cut = this.remembered(text, true);
+        let cut = new SheetCopy(this.document, this._selection, true);
+        if (cut.text.length === 0) return '';
         this.clearSelection();
         this._copy = cut;
-        return text;
+        return cut.text;
     }
 
     async pasteFromAsync(clipboard: any) {
@@ -1027,24 +1019,27 @@ export class SheetController {
         }
         let copy = !(this._copy == null) && this._copy.matches(text) ? this._copy : null;
         if ((copy != null && copy.consumed === true)) return false;
-        let grid = copy == null ? TsvCodec$parse(text) : copy.inputs;
-        if (grid.length === 0) return false;
+        let grid = copy == null ? TsvCodec$parse(text) : [];
+        let rows = copy == null ? grid.length : copy.rows;
+        if (rows === 0) return false;
         copy?.consume();
         this._copy = copy;
         let origin = this._selection.topLeft;
-        let maxCols = 0;
-        for (const line of $eq.collections.listWalk(grid)) maxCols = Math.max(maxCols, line.length);
-        if ((origin.row + grid.length | 0) > this.document.rows) this.document.rows = origin.row + grid.length | 0;
-        if ((origin.col + maxCols | 0) > this.document.cols) this.document.cols = Math.min(origin.col + maxCols | 0, 16384);
+        let cols = copy == null ? 0 : copy.cols;
+        for (const line of $eq.collections.listWalk(grid)) cols = Math.max(cols, line.length);
         let write = new SheetWrite(this.document, this.selected());
+        if ((origin.row + rows | 0) > this.document.rows) this.document.rows = origin.row + rows | 0;
+        if ((origin.col + cols | 0) > this.document.cols) this.document.cols = origin.col + cols | 0;
+        let landed = new SheetRange(origin, this.document.clamp(new CellRef((origin.row + rows | 0) - 1 | 0, (origin.col + cols | 0) - 1 | 0)));
         {
             const $disposable = this.document.beginStep();
             try {
+                copy?.pasteInto(this.document, landed, write);
                 for (let r = 0; r < grid.length; r = r + 1 | 0) {
                     let line = grid[r];
                     for (let c = 0; c < line.length; c = c + 1 | 0) {
                         let cell = new CellRef(origin.row + r | 0, origin.col + c | 0);
-                        if (this.inBounds(cell)) write.put(cell, copy == null ? line[c] : copy.written(this.document, r, c, cell));
+                        if (this.inBounds(cell)) write.put(cell, line[c]);
                     }
                 }
             } finally {
@@ -1053,7 +1048,7 @@ export class SheetController {
                 }
             }
         }
-        return this.landed(write, new SheetRange(origin, this.document.clamp(new CellRef((origin.row + grid.length | 0) - 1 | 0, (origin.col + maxCols | 0) - 1 | 0))), origin);
+        return this.landed(write, landed, origin);
     }
 
     landed(write: SheetWrite, selection: SheetRange, active: CellRef) {
@@ -1302,7 +1297,7 @@ export class SheetController {
     }
 
     cellGrid(bounds: Rect, slide: number, rise: number) {
-        let padding = this.grid.cellPadding.resolve(SpaceScale.default);
+        let padding = this.grid.cellPadding;
         let origin = new Point(Math.fround(Math.fround(bounds.x + padding.start) - slide), Math.fround(Math.fround(bounds.y + padding.top) - rise));
         let measure: any; 
         return (measure = this.grid.measure) != null ? new CodeGrid(origin, new Size(Math.max(measure(' '), 4), this.lineHeight), undefined, measure) : new CodeGrid(origin, new Size(8, this.lineHeight));
@@ -1683,6 +1678,8 @@ export class SheetController {
             const $disposable = this.document.beginStep();
             try {
                 this.apply(edit, false);
+                this.document.rows = edit.rowsBefore ?? this.document.rows;
+                this.document.cols = edit.colsBefore ?? this.document.cols;
             } finally {
                 if ($disposable && typeof $disposable.dispose === 'function') {
                     $disposable.dispose();
@@ -1703,6 +1700,8 @@ export class SheetController {
             const $disposable = this.document.beginStep();
             try {
                 this.apply(edit, true);
+                this.document.rows = edit.rowsAfter ?? this.document.rows;
+                this.document.cols = edit.colsAfter ?? this.document.cols;
             } finally {
                 if ($disposable && typeof $disposable.dispose === 'function') {
                     $disposable.dispose();
@@ -1747,13 +1746,16 @@ export class SheetController {
         this.document.shift(axis, edit.at, grows ? edit.count : -edit.count | 0, null);
         if (forward) {
             for (const snapshot of $eq.collections.listWalk(edit.after)) this.document.restore(snapshot);
-        } else if (deleting) {
+        } else {
+            this.document.restoreSizes(axis, edit.removedSizes);
             for (const snapshot of $eq.collections.listWalk(edit.removed)) this.document.restore(snapshot);
         }
     }
 
     commit(edit: SheetEdit) {
         if (edit.kind !== 'resizeRow' && edit.kind !== 'resizeCol') this.endCopy();
+        edit.rowsAfter = this.document.rows;
+        edit.colsAfter = this.document.cols;
         this.history.push(edit);
         this.changed?.(edit);
     }

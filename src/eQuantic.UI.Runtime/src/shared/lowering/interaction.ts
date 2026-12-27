@@ -19,16 +19,19 @@ import { atomicDeclaration, mergeAtomicDeclaration, replaceAtomicDeclaration } f
 import type { AdjustableNode, ContextTargetNode, DragDismissNode, DraggableNode, DropTargetNode, GroupNode, HoverableNode, InFlowNode, InViewNode, LinkNode, LiveRegionNode, LoopMotionNode, NavigableMoveValue, NavigableNode, OpacityMaskNode, PresenceNode, PressableNode, ProgressNode, ShortcutNode, SimulatedNode, VisualNodeValue } from '../nodes';
 import type { TextDirectionValue } from '../enums.generated';
 import { readsRightToLeft } from '../../dom/reading-direction';
+import { installPressKeys } from '../../dom/press-keys';
 import { declareShortcut, shortcutMark } from '../../dom/shortcuts';
 import { Motion } from '../design-system.generated';
+import { motionTime } from '../css-values';
 import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
-import { reachedInto } from '../lowered-records';
+import { reachedInto, writeByRule } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
+import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
 import { asksForAll, capsAt, drawsNoBox, fills, fixedSize, takesTheWidthItIsGiven } from './containers';
+import { keepTheKeyboard } from './focusables';
 
 /** Spec §06 mirror: enter motion — NO wrapper; the mount-playing animation class rides the lowered
  * child's own root (identical DOM to the C# SSR realizer, so hydration adopts it untouched). */
@@ -141,7 +144,7 @@ export function lowerDraggable(
     // --eq-inline and mirrors under rtl; the controller negates the finger's travel by the same
     // direction. A vertical rest is physical, as it always was (C# twin: TokenCss.TowardEnd).
     if (rest !== 0) mergeAtomicDeclaration(child, 'translate', horizontal ? towardEnd(offset) : `0 ${offset}`);
-    const glide = `translate ${Motion.baseMs}ms`;
+    const glide = `translate ${motionTime(Motion.baseMs)}`;
     const own = atomicDeclaration(child, 'transition');
     replaceAtomicDeclaration(child, 'transition', own ? `${own}, ${glide}` : glide);
   }
@@ -319,6 +322,15 @@ function liftThroughBoxlessWrappers(child: HtmlNode): void {
   }
 }
 
+/** Whether an element is a control as wide as what it holds, through what draws no box: a button, or a press that already
+ * hugs one. A button that asks for the whole width is not one: a press that hugged it would leave it no width to ask for.
+ * Each arm of an adaptive node has to be (C# twin: `IsControl`). */
+function isControl(node: HtmlNode): boolean {
+  if (node.tag === 'button') return atomicDeclaration(node, 'width') !== '100%';
+  if ((node.attributes['class'] ?? '').split(' ').includes(PRESSABLE_AROUND)) return true;
+  return drawsNoBox(node) && node.children.length > 0 && node.children.every(isControl);
+}
+
 export function lowerPressable(
   pressable: PressableNode,
   context: LoweringContext,
@@ -362,11 +374,10 @@ export function lowerPressable(
   // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (C# twin,
   // #2319): the control keeps its role and its place in the Tab order and takes the pressable's name and state, and the
   // pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button holding a
-  // button is two controls nested, which axe calls nested-interactive and a reader meets as two stops for one thing.
+  // button is two controls nested, which axe calls nested-interactive and a reader meets as two stops for one thing. One
+  // that may not take the keyboard lends itself too: the control answers for the keyboard (#2646).
   const lent =
-    wrapping && child && (pressable.role ?? 'button') === 'button' && !disabled && pressable.canRequestFocus !== false
-      ? controlAtRoot(child)
-      : null;
+    wrapping && child && (pressable.role ?? 'button') === 'button' && !disabled ? controlAtRoot(child) : null;
   // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its keyboard
   // is the tree's (the C# twin decides the same).
   const treeItem = pressable.role === 'treeItem';
@@ -379,20 +390,24 @@ export function lowerPressable(
   // The user agent's button neutralized by the class every pressable carries, whose rule the theme's
   // stylesheet states once (C# ThemeStylesheet, #2283): padding, background, border, font, colour (#614),
   // alignment and pointer-events, the same on every control.
-  prependClass(node, PRESSABLE_RESET);
+  // A press around a control and nothing else hugs it, as a button hugs what it holds (#2763).
+  const around = wrapping && !treeItem && child != null && isControl(child);
+  prependClass(node, around ? `${PRESSABLE_RESET} ${PRESSABLE_AROUND}` : PRESSABLE_RESET);
 
   if (wrapping && !lent) {
     node.attributes['role'] = 'button';
     if (!disabled) node.attributes['tabindex'] = '0';
+    // The browser presses a `<button>` at Enter and Space, and no span.
+    installPressKeys();
   }
   // What a reader hears of the control: on the control the pressable lent itself to, or on the pressable.
   const said = lent ?? node;
   if (pressable.label) said.attributes['aria-label'] = pressable.label;
   // Disclosure stated, not merely painted — the C# realizer emits the same attribute.
-  if (pressable.expanded !== undefined && pressable.expanded !== null)
+  // A radio and an option have no such state in ARIA.
+  const role = lent ? lent.attributes['role'] : pressable.role;
+  if (pressable.expanded !== undefined && pressable.expanded !== null && role !== 'radio' && role !== 'option')
     said.attributes['aria-expanded'] = pressable.expanded ? 'true' : 'false';
-  // §10 initial focus — the marker the trap controller prefers (C# twin emits it identically).
-  if (pressable.initialFocus === true) said.attributes['data-eq-initial-focus'] = '';
   // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
   if (pressable.role === 'radio') {
     // One choice of an exclusive set: the wrapping Adjustable is the one Tab stop, so the item
@@ -459,7 +474,8 @@ export function lowerPressable(
     // list of links), and only the current one carries the attribute — every destination
     // announcing "not current" is worse than silence.
     if (pressable.selected === true) node.attributes['aria-current'] = 'page';
-  } else if (pressable.selected !== undefined && pressable.selected !== null) {
+  } else if (pressable.selected !== undefined && pressable.selected !== null && (said.attributes['role'] ?? 'button') === 'button') {
+    // A button's word and no other role's: a checkbox the pressable lent itself to says what it is in aria-checked (#2803).
     said.attributes['aria-pressed'] = pressable.selected ? 'true' : 'false';
   }
   if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
@@ -467,10 +483,12 @@ export function lowerPressable(
   if (!disabled && pressable.onPressed) node.events['click'] = pressable.onPressed as EventHandler;
   // A pressable that may not take the keyboard (Flutter's canRequestFocus): out of the Tab order, as
   // the C# realizer writes it, and its press cancelled before the browser moves the focus to it, so
-  // the code a person is typing into keeps the keyboard while they point. The click still comes.
+  // the code a person is typing into keeps the keyboard while they point. The click still comes. One that lent itself to
+  // its control has no place in that order to leave, and a press on that control is the control's (#2646). Any other, a
+  // menu's item, keeps every press inside it from moving the keyboard: its panel closes with what took it (#1812).
   if (pressable.canRequestFocus === false) {
-    node.attributes['tabindex'] = '-1';
-    node.events['mousedown'] = ((event: MouseEvent) => event.preventDefault()) as unknown as EventHandler;
+    if (!lent) node.attributes['tabindex'] = '-1';
+    node.events['mousedown'] = (lent ? keepTheKeyboard : (event: MouseEvent) => event.preventDefault()) as unknown as EventHandler;
   }
 
   // Interaction states (spec §01): mechanics live in the generated stylesheet — every enabled
@@ -480,8 +498,11 @@ export function lowerPressable(
   if (!disabled) {
     // eq-focused carries the ring :focus-visible draws (see the generated stylesheet), so a simulated
     // focus cannot drift from a real one. A simulated PRESS needs no marker: its boxes lay their
-    // Pressed diff inline.
-    prependClass(node, 'eq-pressable' + (pictured & SIMULATED_FOCUSED ? ' eq-focused' : ''));
+    // Pressed diff inline. A pressable that lent itself to its control is no stop of the keyboard's, so the
+    // picture rings the control, where a real focus lands (#2493, the C# twin).
+    const focused = (pictured & SIMULATED_FOCUSED) !== 0;
+    prependClass(node, 'eq-pressable' + (focused && !lent ? ' eq-focused' : ''));
+    if (focused && lent) prependClass(lent, 'eq-focused');
     if (child) liftThroughBoxlessWrappers(child);
   }
 
@@ -491,7 +512,7 @@ export function lowerPressable(
 
 /** Whether a lowered subtree already carries an interactive ELEMENT — see {@link lowerPressable}. */
 function wrapsAnInteractive(node: HtmlNode): boolean {
-  if (node.tag === 'button' || node.tag === 'a') return true;
+  if (FOCUSABLE_TAGS.has(node.tag)) return true;
   // A control that is not a button element and says it is one (C# twin): an input shape of a
   // drawing (#674), or a pressable that already yielded.
   if (node.attributes?.['role'] === 'button') return true;
@@ -534,7 +555,7 @@ export function lowerShortcut(
       child.attributes[FOCUS_SCOPE] = scope;
       live = () => focusWithin(scope) && (arms === undefined || arms());
     }
-    declareShortcut({ chord, handler: node.onPressed, live }, mark);
+    declareShortcut({ chord, handler: node.onPressed, live, convention: node.convention }, mark);
   }
   return child;
 }
@@ -984,8 +1005,25 @@ export function lowerDropTarget(node: DropTargetNode, context: LoweringContext, 
   return host;
 }
 
-/** The elements that take the keyboard's focus of their own. */
-export const FOCUSABLE_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
+/** The elements that take the keyboard's focus of their own, which are the ones HTML lets no `<button>` hold: a pressable
+ * around one yields its element to it, by `wrapsAnInteractive`. */
+const FOCUSABLE_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
+
+/** An item the keyboard picks up from its focus is a Tab stop, unless what it marks already takes the focus or says its own. */
+export function writeTabStopWhereUnsaid(child: HtmlNode): void {
+  writeByRule(child, (root) => {
+    if (!FOCUSABLE_TAGS.has(root.tag)) root.attributes['tabindex'] ??= '0';
+  });
+}
+
+/** A named list or zone is a labelled group to a reader, unless what it marks already says what it is (a tree's host). */
+export function writeGroupWhereUnsaid(child: HtmlNode, label: string): void {
+  writeByRule(child, (root) => {
+    if (root.attributes['role'] !== undefined) return;
+    root.attributes['role'] = 'group';
+    root.attributes['aria-label'] ??= label;
+  });
+}
 
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerPressable`.

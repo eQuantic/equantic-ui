@@ -185,12 +185,10 @@ public sealed class TableView : StatefulComponent
         // group has no rows to keep, and builds nothing for it.
         var child = config.CellBuilder(row, column);
         if (child is null && config.Role == TableRole.Group) return;
-        viewport.Add(new TableViewCell(row, column, child ?? new Box())
-        {
-            Role = config.CellRole?.Invoke(row, column) ?? TableCellRole.Cell,
-            Selected = config.Selected?.Invoke(row, column) ?? false,
-            Current = config.Current is { } current && current.Row == row && current.Column == column,
-        });
+        viewport.Add(new TableViewCell(row, column, child ?? new Box(),
+            role: config.CellRole?.Invoke(row, column) ?? TableCellRole.Cell,
+            selected: config.Selected?.Invoke(row, column) ?? false,
+            current: config.Current is { } current && current.Row == row && current.Column == column));
     }
 
     /// <summary>A mark, one piece per band it reaches: the viewport draws a cell in the band of its first
@@ -208,16 +206,14 @@ public sealed class TableView : StatefulComponent
         {
             foreach (var (columnFrom, columnTo) in Cut(mark.Column, lastColumn, pinnedColumns))
             {
-                viewport.Add(new TableViewCell(rowFrom, columnFrom, mark.Child, mark: true)
+                viewport.Add(new TableViewCell(rowFrom, columnFrom, mark.Child, mark: true,
+                    rows: rowTo - rowFrom, columns: columnTo - columnFrom, glide: mark.Glide)
                 {
-                    Rows = rowTo - rowFrom,
-                    Columns = columnTo - columnFrom,
                     // A keyed mark's piece is named by the band it is drawn in, so the piece that glides is the
                     // same band's from one build to the next however many bands the mark crosses.
                     Key = mark.Key is { } key
                         ? key + "/" + (rowFrom < pinnedRows ? "p" : "b") + (columnFrom < pinnedColumns ? "p" : "b")
                         : "mark:" + index + "/" + piece,
-                    Glide = mark.Glide,
                 });
                 piece++;
             }

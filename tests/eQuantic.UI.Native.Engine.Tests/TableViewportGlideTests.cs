@@ -27,10 +27,9 @@ public class TableViewportGlideTests
             Height = SizeValue.Fill,
             BorderColor = new ColorToken(Ink, Ink),
             BorderWidth = 2,
-        }), mark: true)
+        }), mark: true, glide: glide)
         {
             Key = "cursor",
-            Glide = glide,
         };
 
     private static (PhotonHost Host, List<TableViewCell> Marks, TableScroll Scroll) Open(bool reducedMotion,
@@ -73,11 +72,9 @@ public class TableViewportGlideTests
             Height = SizeValue.Fill,
             BorderColor = new ColorToken(Ink, Ink),
             BorderWidth = 2,
-        }, new Box(new BoxStyle { Width = 6, Height = 6, Background = new ColorToken(Handle, Handle) })), mark: true)
+        }, new Box(new BoxStyle { Width = 6, Height = 6, Background = new ColorToken(Handle, Handle) })), mark: true, columns: columns, glide: glide)
         {
             Key = "cursor",
-            Glide = glide,
-            Columns = columns,
         };
 
     /// <summary>The rectangle the one command painted in <paramref name="color"/> covers on the screen on the

@@ -85,7 +85,7 @@ public class SharedComponentTests
     public void Button_Disabled_AppliesOpacityGroupAndSwallowsPress()
     {
         var pressed = false;
-        var button = new Button("Del", Variant.Destructive, onPressed: () => pressed = true) { Disabled = true };
+        var button = new Button("Del", Variant.Destructive, onPressed: () => pressed = true, disabled: true);
         var pressable = (Pressable)button.Build(Ctx);
 
         pressable.Disabled.Should().BeTrue();
@@ -98,7 +98,7 @@ public class SharedComponentTests
     [Fact]
     public void Button_Expand_FillsTheRow()
     {
-        var box = (Box)((Pressable)new Button("CTA") { Expand = true }.Build(Ctx)).Child;
+        var box = (Box)((Pressable)new Button("CTA", expand: true).Build(Ctx)).Child;
         box.Style.Width.Kind.Should().Be(SizeKind.Fill);
     }
 

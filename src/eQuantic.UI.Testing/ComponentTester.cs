@@ -56,8 +56,12 @@ public sealed class ComponentTester : IDisposable
     /// <param name="reducedMotion">Whether the person asked for less motion, which a component reads from its
     /// context (<see cref="ComponentContext.ReducedMotion"/>); motion as written when not said, as the server builds
     /// a page.</param>
+    /// <param name="mode">The mode the app draws in, which a component that shows it reads from its context
+    /// (<see cref="ComponentContext.AppMode"/>); light when not said, as the server builds a page nobody chose a mode
+    /// for. It moves no color in the markup: each one is written for both modes, and the browser picks.</param>
     public ComponentTester(IAppTheme? theme = null, CultureInfo? culture = null, float width = 1280f,
-        Density density = Density.Comfortable, IServiceProvider? services = null, bool reducedMotion = false)
+        Density density = Density.Comfortable, IServiceProvider? services = null, bool reducedMotion = false,
+        ThemeMode mode = ThemeMode.Light)
     {
         if (!(width > 0)) throw new ArgumentOutOfRangeException(nameof(width), width, "A viewport is wider than nothing.");
 
@@ -67,9 +71,10 @@ public sealed class ComponentTester : IDisposable
         Density = density;
         Services = services ?? NoServices.Instance;
         ReducedMotion = reducedMotion;
+        Mode = mode;
         // No font to measure with, as on the server: a component that asks is answered 0, and the
         // markup is the markup the server writes for it.
-        _host = new MarkupHost(Theme, 1f, density, reducedMotion: reducedMotion);
+        _host = new MarkupHost(Theme, TypeScale.None, density, reducedMotion: reducedMotion, appMode: mode);
     }
 
     /// <summary>The theme every component builds with.</summary>
@@ -94,6 +99,9 @@ public sealed class ComponentTester : IDisposable
 
     /// <summary>Whether the person asked for less motion.</summary>
     public bool ReducedMotion { get; }
+
+    /// <summary>The mode the app draws in.</summary>
+    public ThemeMode Mode { get; }
 
     /// <summary>The markup of the current frame, as the web realizer lowered it, followed by the paint
     /// servers its drawings use, which the server declares once for the document beside the page.</summary>
@@ -120,7 +128,8 @@ public sealed class ComponentTester : IDisposable
     public bool HasScheduledFrame => _host.Owner.HasDirty;
 
     /// <summary>Mounts <paramref name="root"/> and draws its first frame. A second call replaces the
-    /// root: a position whose node is the same kind keeps its instance, as a rebuild does.</summary>
+    /// root: a position whose node is the same kind keeps its instance, as a rebuild does, and what a page
+    /// loaded stays with it. A root of another kind is another tree, which nothing was loaded for.</summary>
     public void Pump(VisualNode root)
     {
         ArgumentNullException.ThrowIfNull(root);
@@ -142,7 +151,10 @@ public sealed class ComponentTester : IDisposable
     /// Mounts <paramref name="page"/>, loads its server data, and draws its first frame. Every
     /// <see cref="IServerPrefetch"/> component the tree reaches is asked, one at a time and with
     /// <see cref="Services"/>; then the tree builds again, and any component it reaches for the first
-    /// time is asked too, until a round reaches none. The instance that loaded is the one drawn.
+    /// time is asked too, until a round reaches none. The instance that loaded is the one drawn, and the
+    /// frames after it keep what it loaded, by the rule the browser follows: the data stays with its
+    /// component while the page changes around it (<see cref="IServerPrefetch"/>). A second call takes the
+    /// tree before it down, as a browser that opens another page does.
     /// </summary>
     /// <exception cref="InvalidOperationException">The page still asks for data after the rounds the
     /// server allows; the server would have drawn the defaults.</exception>
@@ -150,6 +162,13 @@ public sealed class ComponentTester : IDisposable
     {
         ArgumentNullException.ThrowIfNull(page);
         ThrowIfDisposed();
+        if (_root is not null)
+        {
+            // A loader with state would keep its instance, and load the new page's data over the old one's.
+            using var culture = new CultureScope(Culture);
+            _host.Owner.UnmountAll();
+        }
+
         _root = page;
 
         // The rounds the server runs (ServerDataRounds): which components are asked after each frame,
@@ -252,7 +271,7 @@ public sealed class ComponentTester : IDisposable
         _host.Build(_root!, rebuildAll);
         // Inside a render of its own, as the server lowers: the style sink is what knows which of a
         // node's classes hide it, an adaptive arm's gate among them.
-        var channels = new RenderChannels(Theme, density: Density, reducedMotion: ReducedMotion);
+        var channels = new RenderChannels(Theme, density: Density, reducedMotion: ReducedMotion, appMode: Mode);
         _frame = _host.Lower(channels).Render();
         _styles = channels.Styles;
         _host.EndFrame();
@@ -271,7 +290,7 @@ public sealed class ComponentTester : IDisposable
         using var culture = new CultureScope(Culture);
         var scope = new ComponentExpansionScope();
         _host.Build(page);
-        _host.Lower(new RenderChannels(Theme, scope, Density, reducedMotion: ReducedMotion));
+        _host.Lower(new RenderChannels(Theme, scope, Density, reducedMotion: ReducedMotion, appMode: Mode));
         return scope;
     }
 

@@ -8,7 +8,9 @@
  * whether it takes the key first (see {@link TAKES_KEY_FIRST}).
  */
 
+import type { KeyboardConventionValue } from '../shared/enums.generated';
 import { openRecord } from '../shared/lowered-records';
+import { keyboardConvention, unmodifiedKey } from './keyboard';
 
 export interface ShortcutBinding {
   /** The wire chord (`command+shift+k`) — the C# WebRealizer.ChordId twin. */
@@ -21,6 +23,8 @@ export interface ShortcutBinding {
    * the keypress, because a resize flips it without a render.
    */
   live?: () => boolean;
+  /** The keyboard tradition the chord belongs to; absent or null is both. */
+  convention?: KeyboardConventionValue | null;
   /**
    * The component lowering that declared it (`lowered-records.ts`), set as it is declared: a render
    * that lowers some components alone replaces the bindings they declared and keeps the rest (#1455).
@@ -144,10 +148,10 @@ export function chordOf(event: KeyboardEvent): string {
   return parts.join('+');
 }
 
-/** Every chord spelling the event satisfies — `command` matches ⌘ and Ctrl, and a Ctrl press also
- * satisfies a literal `control` binding, so both authoring styles fire. */
-function candidates(event: KeyboardEvent): string[] {
-  const key = (event.key ?? '').toLowerCase();
+/** Every chord spelling the event satisfies with its key named `name` — `command` matches ⌘ and Ctrl, and a Ctrl press
+ * also satisfies a literal `control` binding, so both authoring styles fire. */
+function candidates(event: KeyboardEvent, name: string): string[] {
+  const key = name.toLowerCase();
   const tail = (event.altKey ? 'alt+' : '') + (event.shiftKey ? 'shift+' : '') + key;
   const out: string[] = [];
   if (event.metaKey || event.ctrlKey) out.push(`command+${tail}`);
@@ -175,6 +179,27 @@ export function holdShortcuts(): () => void {
   };
 }
 
+/**
+ * The binding a press reaches, by the character it types and then by the key Option changed it from (C# twin:
+ * PhotonHost.BindingFor). A LIFO walk: the last binding listed wins the chord, among the ones on screen: of two
+ * siblings the later one (the dialog on top), of two nested ones the inner one. A binding in a hidden arm sits the
+ * chord out, so it reaches the arm the width shows, and when no arm that binds it is shown the browser keeps the key.
+ * A chord of the other keyboard tradition is not this host's either, and the key goes on.
+ */
+function bindingFor(event: KeyboardEvent): ShortcutBinding | null {
+  for (const name of [event.key ?? '', unmodifiedKey(event)]) {
+    if (name === null) continue;
+    const spellings = candidates(event, name);
+    for (let i = active.length - 1; i >= 0; i--) {
+      const binding = active[i];
+      if (!spellings.includes(binding.chord)) continue;
+      if (binding.convention && binding.convention !== keyboardConvention()) continue;
+      if (!binding.live || binding.live()) return binding;
+    }
+  }
+  return null;
+}
+
 function install(): void {
   if (installed || typeof window === 'undefined') return;
   installed = true;
@@ -182,26 +207,12 @@ function install(): void {
     'keydown',
     (event: KeyboardEvent) => {
       if (active.length === 0 || holds > 0) return;
-      const spellings = candidates(event);
-      let handled = false;
-      // A LIFO walk: the last binding listed wins the chord, among the ones on screen: of two
-      // siblings the later one (the dialog on top), of two nested ones the inner one. A binding in
-      // a hidden arm sits the chord out, so it reaches the arm the width shows, and when no arm
-      // that binds it is shown the browser keeps the key.
-      for (let i = active.length - 1; i >= 0; i--) {
-        const binding = active[i];
-        if (!spellings.includes(binding.chord)) continue;
-        if (binding.live && !binding.live()) continue;
-        // A key the focus takes first is no binding's (a text door's Escape, #1181).
-        if (focusTakesFirst(event)) return;
-        handled = true;
-        binding.handler();
-        break;
-      }
-      if (handled) {
-        claimed.add(event);
-        event.preventDefault();
-      }
+      const binding = bindingFor(event);
+      // A key the focus takes first is no binding's (a text door's Escape, #1181).
+      if (!binding || focusTakesFirst(event)) return;
+      binding.handler();
+      claimed.add(event);
+      event.preventDefault();
     },
     true,
   );

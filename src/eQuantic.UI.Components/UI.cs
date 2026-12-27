@@ -171,38 +171,28 @@ public static class UI
     /// <paramref name="canRequestFocus"/> false is a control pressed while the keyboard stays
     /// where it is: a formatting toolbar's buttons beside the text they format, a list of
     /// suggestions under a field.
-    /// Modal machinery — <see cref="Primitives.Pressable.Mixed"/>,
-    /// <see cref="Primitives.Pressable.InitialFocus"/> — stays initializer-only: it belongs to the
-    /// components that own the pattern.</summary>
+    /// <paramref name="mixed"/> is a "select all" box over a partly selected set, and
+    /// <paramref name="treePlace"/> says where a tree item stands (#2143).</summary>
     public static Pressable Pressable(VisualNode child, Action? onPressed = null,
         string? label = null, bool? selected = null, bool disabled = false, bool? expanded = null,
-        PressableRole role = PressableRole.Button, bool canRequestFocus = true, string? key = null) =>
-        new Pressable(child, onPressed)
-        {
-            Label = label,
-            Selected = selected,
-            Disabled = disabled,
-            Expanded = expanded,
-            Role = role,
-            CanRequestFocus = canRequestFocus, Key = key,
-        };
+        PressableRole role = PressableRole.Button, bool canRequestFocus = true, bool mixed = false,
+        TreePlace? treePlace = null, string? key = null) =>
+        new Pressable(child, onPressed, label, selected, disabled, expanded, role, canRequestFocus, mixed,
+            treePlace) { Key = key };
 
     /// <summary>Navigation semantics: the child becomes a link to <paramref name="destination"/>.
     /// <paramref name="label"/> names an icon-only link; <paramref name="current"/> marks the link
     /// that points at the page the reader is ON (<c>aria-current="page"</c> — a sidebar's active
     /// row stated to assistive tech, not just painted); <paramref name="opensBeside"/> opens the
-    /// destination beside the page, keeping the reader where they are (#941).</summary>
+    /// destination beside the page, keeping the reader where they are (#941);
+    /// <paramref name="keepsPosition"/> starts the new page where the reader had scrolled to instead of at its
+    /// top (#2143).</summary>
     public static Link Link(string destination, VisualNode child, string? label = null,
-        bool current = false, bool opensBeside = false, string? key = null) =>
-        new Link(destination, child)
-        {
-            Label = label,
-            Current = current,
-            OpensBeside = opensBeside, Key = key,
-        };
+        bool current = false, bool opensBeside = false, bool keepsPosition = false, string? key = null) =>
+        new Link(destination, child, label, current, opensBeside, keepsPosition) { Key = key };
 
     /// <summary>
-    /// A glyph on the §07 size whitelist (16/20/24/32) — curated (<c>Icon(Icons.Close)</c>) or a
+    /// A glyph at any size — curated (<c>Icon(Icons.Close)</c>) or a
     /// pack's (<c>Icon(LucideIcons.Search)</c>), which is one factory because it is one constructor.
     /// <para>
     /// There was a second name, <c>Glyph</c>, and its own comment said why: <c>Icon</c> was the
@@ -212,15 +202,12 @@ public static class UI
     /// factory named after the type, which is the rule the extra name was working around.
     /// </para>
     /// </summary>
-    public static Icon Icon(IconGlyph glyph,
-        [System.ComponentModel.DataAnnotations.AllowedValues(null, IconSize.Sm, IconSize.Dense, IconSize.Md, IconSize.Lg,
-            ErrorMessage = "An icon of any other size throws when it is built, on the server and in the browser alike: the "
-                + "scale is for content, and a glyph in a box of another size is a Vector.")] float? size = null,
-        ColorToken? color = null, string? label = null, string? key = null) =>
+    public static Icon Icon(IconGlyph glyph, float? size = null, ColorToken? color = null, string? label = null,
+        string? key = null) =>
         new Icon(glyph, size, color, label) { Key = key };
 
-    /// <summary>A vector shape at any size — an icon freed of the size whitelist, and of the
-    /// square box when <paramref name="height"/> gives it an aspect of its own.</summary>
+    /// <summary>A vector shape — an icon freed of the square box, when <paramref name="height"/> gives it an
+    /// aspect of its own.</summary>
     public static Vector Vector(IconGlyph glyph, float size, ColorToken? color = null, string? label = null,
         float height = 0, string? key = null) =>
         new Vector(glyph, size, color, label, height) { Key = key };
@@ -320,14 +307,9 @@ public static class UI
     /// and in a grid whether it is <paramref name="selected"/> and the <paramref name="current"/> one.</summary>
     public static TableViewCell TableViewCell(int row, int column, VisualNode child, bool mark = false,
         int rows = 1, int columns = 1, TableCellRole role = TableCellRole.Cell, bool selected = false,
-        bool current = false, string? key = null) =>
-        new TableViewCell(row, column, child, mark)
+        bool current = false, MotionSpec? glide = null, string? key = null) =>
+        new TableViewCell(row, column, child, mark, rows, columns, role, selected, current, glide)
         {
-            Rows = rows,
-            Columns = columns,
-            Role = role,
-            Selected = selected,
-            Current = current,
             // A cell keys itself by its place unless it is a mark (TableViewCell's constructor), and a key handed in
             // replaces that one: omitted, the cell keeps the key `new` gives it (#2500).
             Key = key ?? (mark ? null : row + ":" + column),
@@ -485,19 +467,13 @@ public static class UI
     /// </summary>
     public static Navigable Navigable(Action<NavigableMove> onMove, IReadOnlyList<VisualNode> rows,
         string label = "", NavigableRole role = NavigableRole.Grid, bool hasHeaderRow = false,
-        (int Row, int Item)? activeCell = null, string? key = null) =>
-        new Navigable(onMove, rows)
-        {
-            Label = label,
-            Role = role,
-            HasHeaderRow = hasHeaderRow,
-            ActiveCell = activeCell, Key = key,
-        };
+        (int Row, int Item)? activeCell = null, Action<string>? onTextSearch = null, string? key = null) =>
+        new Navigable(onMove, rows, label, role, hasHeaderRow, activeCell, onTextSearch) { Key = key };
 
     /// <summary>A keyboard shortcut live while this subtree is mounted (spec S8).</summary>
     public static Shortcut Shortcut(VisualNode child, KeyChord chord, Action onPressed, bool focusScoped = false,
-        bool enabled = true, string? key = null) =>
-        new Shortcut(child, chord, onPressed, focusScoped, enabled) { Key = key };
+        bool enabled = true, KeyboardConvention? convention = null, string? key = null) =>
+        new Shortcut(child, chord, onPressed, focusScoped, enabled, convention) { Key = key };
 
     /// <summary>A subtree that adapts to the window size class (spec S6).</summary>
     public static AdaptiveNode AdaptiveNode(VisualNode compact, VisualNode? medium = null,
@@ -641,8 +617,12 @@ public static class UI
     /// <summary>The design-system Button (spec A12) without <c>new</c>.</summary>
     public static Button Button(VisualNode child, Variant variant = Variant.Primary,
         SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null,
-        VisualNode? leading = null, string? key = null) =>
-        new Button(child, variant, size, onPressed, style, leading) { Key = key };
+        VisualNode? leading = null, bool disabled = false, bool expand = false, bool loading = false,
+        string? key = null) =>
+        new Button(child, variant, size, onPressed, style, leading, disabled, expand, loading)
+        {
+            Key = key,
+        };
 
     /// <summary>The GDPR/LGPD consent card — drawn while the visitor's answer is unknown, gone after
     /// it; <paramref name="policyHref"/> adds the privacy-policy link the card should never lack.</summary>
@@ -657,8 +637,9 @@ public static class UI
 
     /// <summary>Compact tag/filter control.</summary>
     public static Chip Chip(VisualNode child, ChipKind kind = ChipKind.Filter, bool selected = false,
-        Action? onPressed = null, Action? onRemove = null, VisualNode? avatar = null, ChipTheme? style = null, string? key = null) =>
-        new Chip(child, kind, selected, onPressed, onRemove, avatar, style) { Key = key };
+        Action? onPressed = null, Action? onRemove = null, VisualNode? avatar = null, ChipTheme? style = null,
+        Variant variant = Variant.Secondary, string? key = null) =>
+        new Chip(child, kind, selected, onPressed, onRemove, avatar, style, variant) { Key = key };
 
     /// <summary>Count badge (spec A11).</summary>
     public static Badge Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive,
@@ -692,8 +673,9 @@ public static class UI
     /// a batch operation turns on across a whole list, and the label a reader hears where no words are drawn beside
     /// the box (#2432).</summary>
     public static Checkbox Checkbox(bool @checked, Action? onChanged = null, VisualNode? title = null,
-        SelectionControlsTheme? style = null, bool disabled = false, string? label = null, string? key = null) =>
-        new Checkbox(@checked, onChanged, title, style) { Disabled = disabled, Label = label, Key = key };
+        SelectionControlsTheme? style = null, bool disabled = false, string? label = null, bool error = false,
+        bool indeterminate = false, string? key = null) =>
+        new Checkbox(@checked, onChanged, title, style, disabled, label, error, indeterminate) { Key = key };
 
     /// <summary>One choice of several, every option a radio named by its entry in
     /// <paramref name="options"/>; <paramref name="optionBuilder"/> draws what an option shows, by its
@@ -806,10 +788,9 @@ public static class UI
         bool obscure = false, Action<bool>? onFocusChanged = null, ITextInputFormatter? formatter = null,
         bool titleHidden = false, string? key = null) =>
         new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel, disabled, autofocus, obscure, onFocusChanged)
+            style, semanticLabel, disabled, autofocus, obscure, onFocusChanged, formatter)
         {
-            TitleHidden = titleHidden,
-            Formatter = formatter, Key = key,
+            TitleHidden = titleHidden, Key = key,
         };
 
     /// <summary>The search entry. Null placeholder = the SDK's localized default.</summary>
@@ -858,8 +839,9 @@ public static class UI
     /// </summary>
     public static IconButton IconButton(VisualNode icon, string label,
         IconButtonKind kind = IconButtonKind.Standard, SizeVariant size = SizeVariant.Medium,
-        Action? onPressed = null, IconButtonTheme? style = null, VisualNode? selectedIcon = null, string? key = null) =>
-        new IconButton(icon, label, kind, size, onPressed, style, selectedIcon) { Key = key };
+        Action? onPressed = null, IconButtonTheme? style = null, VisualNode? selectedIcon = null,
+        bool disabled = false, bool selected = false, string? key = null) =>
+        new IconButton(icon, label, kind, size, onPressed, style, selectedIcon, disabled, selected) { Key = key };
 
     /// <summary>The nothing-here state (spec B12).</summary>
     public static EmptyState EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null,
@@ -872,8 +854,11 @@ public static class UI
     /// wants).</summary>
     public static SegmentedControl SegmentedControl(IReadOnlyList<string> segments, int selectedIndex,
         Action<int>? onChanged = null, SegmentedTheme? style = null, Func<int, VisualNode>? segmentBuilder = null,
-        bool stretch = true, string? key = null) =>
-        new SegmentedControl(segments, selectedIndex, onChanged, style, segmentBuilder) { Stretch = stretch, Key = key };
+        bool stretch = true, SizeVariant size = SizeVariant.Medium, bool disabled = false, string? key = null) =>
+        new SegmentedControl(segments, selectedIndex, onChanged, style, segmentBuilder, stretch, size, disabled)
+        {
+            Key = key,
+        };
 
     /// <summary>Horizontal tab strip.</summary>
     public static Tabs Tabs(IReadOnlyList<string> labels, int selected, Action<int>? onSelect = null,
@@ -898,10 +883,11 @@ public static class UI
         new Drawer(content, open, onDismiss, style, edge, width) { Key = key };
 
     /// <summary>The bar across the top of a screen (spec B3): its title, leading slot and actions are nodes, and the
-    /// title is the screen's one level-1 heading.</summary>
+    /// title is one heading, the screen's level 1 unless <paramref name="headingLevel"/> says another: a bar over a part
+    /// of the screen, beside the bar that names it, is a 2.</summary>
     public static AppBar AppBar(VisualNode title, VisualNode? leading = null, IReadOnlyList<VisualNode>? actions = null,
-        NavigationTheme? style = null, string? key = null) =>
-        new AppBar(title, leading, actions, style) { Key = key };
+        NavigationTheme? style = null, int headingLevel = 1, string? key = null) =>
+        new AppBar(title, leading, actions, style, headingLevel) { Key = key };
 
     /// <summary>WHERE you are in a hierarchy (spec B20), and the way back up: a link for each ancestor, the
     /// current page last.</summary>
@@ -921,15 +907,18 @@ public static class UI
         NavigationTheme? style = null, Variant variant = Variant.Primary, string? key = null) =>
         new PageIndicator(count, currentIndex, onSelected, style, variant) { Key = key };
 
-    /// <summary>One row of a list (spec B7) — the slots (Leading, Trailing) are init properties.</summary>
+    /// <summary>One row of a list (spec B7), with a slot before its words (<paramref name="leading"/>) and one after them
+    /// (<paramref name="trailing"/>).</summary>
     public static ListItem ListItem(VisualNode title, VisualNode? subtitle = null, Action? onPressed = null,
-        ListTheme? style = null, string? key = null) =>
-        new ListItem(title, subtitle, onPressed, style) { Key = key };
+        ListTheme? style = null, VisualNode? leading = null, VisualNode? trailing = null, float leadingWidth = 24,
+        int subtitleLines = 1, bool selected = false, bool disabled = false, string? key = null) =>
+        new ListItem(title, subtitle, onPressed, style, leading, trailing, leadingWidth, subtitleLines, selected,
+            disabled) { Key = key };
 
     /// <summary>A list built ON DEMAND from an index, for a collection too long to materialize.</summary>
     public static ListView ListView(int count, float itemExtent, Func<int, VisualNode> itemBuilder,
-        SizeValue width = default, SizeValue height = default, string? key = null) =>
-        new ListView(count, itemExtent, itemBuilder) { Width = width, Height = height, Key = key };
+        SizeValue width = default, SizeValue height = default, int overscan = 3, string? key = null) =>
+        new ListView(count, itemExtent, itemBuilder, width, height, overscan) { Key = key };
 
     /// <summary>A scroll view of slivers along one axis, each building only what is in view: lists one after another,
     /// and an app's own slivers (#2065). <paramref name="cacheExtent"/> is how far beyond each edge content stays
@@ -952,34 +941,25 @@ public static class UI
         Func<TreeNode, string, Task>? onRenamed = null, Func<TreeNode, string, Task>? onCreated = null,
         TreeEditRequest? edit = null, TreeReloadRequest? reload = null, IReadOnlyList<string>? busyKeys = null,
         Func<TreeNode, IReadOnlyList<MenuItem>>? menuBuilder = null, Action<TreeNode, int>? onMenuSelect = null,
-        Func<TreeMove, Task>? onMoved = null, Func<TreeMove, bool>? canMove = null, string? key = null) =>
-        new TreeView(roots, selectedKey, onPressed, style)
-        {
-            LoadChildren = loadChildren,
-            OnToggled = onToggled,
-            ExpandedKeys = expandedKeys,
-            RevealPath = revealPath,
-            Label = label,
-            Height = height,
-            RowBuilder = rowBuilder,
-            OnRenamed = onRenamed,
-            OnCreated = onCreated,
-            Edit = edit,
-            Reload = reload,
-            BusyKeys = busyKeys,
-            MenuBuilder = menuBuilder,
-            OnMenuSelect = onMenuSelect,
-            OnMoved = onMoved,
-            CanMove = canMove, Key = key,
-        };
+        Func<TreeMove, Task>? onMoved = null, Func<TreeMove, bool>? canMove = null, SizeValue? width = null,
+        string? key = null) =>
+        new TreeView(roots, selectedKey, onPressed, style, loadChildren, onToggled, expandedKeys, revealPath, label,
+            height, rowBuilder, onRenamed, onCreated, edit, reload, busyKeys, menuBuilder, onMenuSelect, onMoved,
+            canMove, width) { Key = key };
 
     /// <summary>A list beside a detail on a wide window, one pane at a time on a phone (spec B4).
-    /// The panes and their titles arrive as BUILDERS, one call per shape that shows them; the wide
-    /// placeholder and the threshold are init slots.</summary>
+    /// The panes and their titles arrive as BUILDERS, one call per shape that shows them.
+    /// <paramref name="placeholder"/> is what a wide window shows beside the list with nothing chosen, and
+    /// <paramref name="twoPaneFrom"/> is the width the two panes take over at. <paramref name="headingLevel"/> is the
+    /// level of the title that names it, the detail's one below the list's while both are on screen.</summary>
     public static ListDetail ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null,
         Action? onBack = null, Func<VisualNode?>? listTitle = null, Func<VisualNode?>? title = null,
-        ListTheme? style = null, string? key = null) =>
-        new ListDetail(list, detail, onBack, listTitle, title, style) { Key = key };
+        ListTheme? style = null, VisualNode? placeholder = null, float listWidth = 360,
+        float twoPaneFrom = WindowSizeClasses.ExpandedMinDp, int headingLevel = 1, string? key = null) =>
+        new ListDetail(list, detail, onBack, listTitle, title, style, placeholder, listWidth, twoPaneFrom, headingLevel)
+        {
+            Key = key,
+        };
 
     /// <summary>Modal dialog with its action row.</summary>
     public static Dialog Dialog(VisualNode title, VisualNode content, DialogAction[] actions,

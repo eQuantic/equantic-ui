@@ -370,7 +370,11 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         };
         // The window's error boundary (#1452), armed with the app's report.
         app.ArmBoundary(_host.Boundary);
-        _follower = new SystemSettingsFollower(_host, system, followsMode: app.Options.Mode is null);
+        _follower = new SystemSettingsFollower(_host, system, chosen: app.Options.Mode);
+        // The app's hand on the light and dark switch (#2614), attached before the first frame, so a mode the app
+        // applied while it started is what that frame draws in. The concrete controller only: an app that registered
+        // its own has taken over the switch.
+        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(_follower.Choose);
         ListenToSystem();
         cultureController?.Attach(_host.Invalidate);
 
@@ -381,6 +385,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
             () => _host?.Semantics() ?? [],
             id => _host?.Activate(id) ?? false,
             (id, direction) => _host?.Adjust(id, direction) ?? false,
+            () => _host?.FocusedId,
             id => _host?.LiveRegionText(id));
 
         // The keyboard follows the host's edit: the session says when it begins, moves and ends,
@@ -514,7 +519,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
 
         var forced = Application?.Options.MaxFrames > 0;
         if (_startedAt == 0) _startedAt = frameTimeNanos;
-        var nowMs = (frameTimeNanos - _startedAt) / 1_000_000f;
+        var nowMs = (frameTimeNanos - _startedAt) / 1_000_000d;
         // Dirty, forced, DUE (the caret's next blink transition), or posted work waiting (see PhotonHost.WantsFrame).
         if (!_host.WantsFrame(nowMs) && forced != true) return;
 
@@ -902,8 +907,9 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     /// </para>
     /// <para>
     /// The type scale is the configuration's font scale, the factor the person chose under Display,
-    /// Font size. Android 14 grows text by a curve rather than this factor, and says the field is for
-    /// information since; sizing each role by that curve is a later slice's (#343).
+    /// Font size, and the size <see cref="PlatformTypeSize"/> answers for a text of a given size: Android 14
+    /// grows text by a curve rather than this factor, and says the field is for information since, so a style
+    /// that grows by the platform's curve is set at what <c>TypedValue.applyDimension</c> answers (#343).
     /// </para>
     /// </summary>
     private SystemSettings ReadSettings()
@@ -915,8 +921,26 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
             Contrast = Contrast(),
             ReducedMotion = AnimatorsOff(),
             // A configuration that leaves the font scale undefined says 0; the platform's own size is 1.
-            TypeScale = configuration.FontScale > 0 ? configuration.FontScale : 1,
+            TypeScale = TypeScale.OfPlatform(configuration.FontScale > 0 ? configuration.FontScale : 1,
+                _platformTypeSize ??= PlatformTypeSize),
         };
+    }
+
+    /// <summary>The function the type scale carries, kept in a field: two reads at the same font scale hold the
+    /// same delegate, so their settings are equal and the host does not want a frame for a read that changed nothing.</summary>
+    private Func<float, float>? _platformTypeSize;
+
+    /// <summary>
+    /// The size, in dp, the platform sets a text of <paramref name="size"/> dp at the person's font size: what
+    /// <c>TypedValue.applyDimension</c> answers for that many scaled pixels, over the display's density. From
+    /// Android 14 it is the converter's non-linear curve, where 14 becomes 18.8 and 45 stays 45 at a font scale of
+    /// 1.3; below it, the size times the scale. The activity's metrics are read at each call, so the answer is the
+    /// device's own at the moment a text is sized, and not a table copied into the SDK.
+    /// </summary>
+    private float PlatformTypeSize(float size)
+    {
+        var metrics = Resources!.DisplayMetrics!;
+        return global::Android.Util.TypedValue.ApplyDimension(global::Android.Util.ComplexUnitType.Sp, size, metrics) / metrics.Density;
     }
 
     /// <summary>

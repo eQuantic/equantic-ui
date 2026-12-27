@@ -57,6 +57,17 @@ public sealed class MeasuredPage : IAsyncDisposable
         return measured;
     }
 
+    /// <summary>
+    /// Starts following what the page asks its server for. It reads every message of a WebSocket, so only a check that
+    /// measures nothing asks for it, before the page navigates.
+    /// </summary>
+    public PageCalls WatchCalls()
+    {
+        var calls = new PageCalls(TimeProvider.System);
+        calls.Attach(_session);
+        return calls;
+    }
+
     /// <summary>Starts the navigation and returns when the response has begun: the load is then watched, not awaited.</summary>
     public Task NavigateAsync(string url) =>
         Page.GotoAsync(url, new PageGotoOptions { WaitUntil = WaitUntilState.Commit, Timeout = 120_000 });

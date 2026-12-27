@@ -49,16 +49,17 @@ public sealed class RuntimeSetBuild
         var plan = Plan.Read(_options.ModulesFile);
         var served = Path.GetFullPath(_options.OutputDirectory);
         var scratch = Path.GetFullPath(_options.Scratch);
-        // Each folder is held by this build alone while it writes it (#2473), and the two are taken in one order, the
+        var compressed = _options.Compressed is { } folderOfCopies ? Path.GetFullPath(folderOfCopies) : null;
+        // Each folder is held by this build alone while it writes it (#2473), and they are taken in one order, the
         // lock files', so two builds never each hold one and wait for the other.
         var held = new List<RuntimeSetLock>();
         try
         {
             // By the lock file, never the path: one folder named two ways, through a link, is one lock, taken once.
-            foreach (var folder in new[] { served, scratch }.DistinctBy(RuntimeSetLock.FileFor, StringComparer.Ordinal)
+            foreach (var folder in new[] { served, scratch, compressed }.OfType<string>().DistinctBy(RuntimeSetLock.FileFor, StringComparer.Ordinal)
                          .OrderBy(RuntimeSetLock.FileFor, StringComparer.Ordinal))
                 held.Add(RuntimeSetLock.Take(folder, _log, Patience));
-            return Write(plan, served, scratch);
+            return Write(plan, served, scratch, compressed);
         }
         finally
         {
@@ -74,8 +75,9 @@ public sealed class RuntimeSetBuild
     /// </summary>
     private static readonly TimeSpan Patience = TimeSpan.FromMinutes(10);
 
-    /// <summary>Writes the set and its manifest, the two folders held.</summary>
-    private RuntimeModules Write(Plan plan, string served, string scratch)
+    /// <summary>Writes the set and its manifest, and its modules' compressed copies where they are asked for, every folder
+    /// held.</summary>
+    private RuntimeModules Write(Plan plan, string served, string scratch, string? compressed)
     {
         if (Directory.Exists(scratch)) Directory.Delete(scratch, recursive: true);
         Directory.CreateDirectory(scratch);
@@ -128,10 +130,18 @@ public sealed class RuntimeSetBuild
                 foreach (var file in graph.Files.Order(StringComparer.Ordinal))
                     importsJson.Strings(file, graph.ImportsOf(file));
             });
+            // What a browser answers of the SDK's capabilities, so eqc writes the class a page asks for (#2340).
+            json.Object("capabilities", capabilitiesJson =>
+            {
+                foreach (var (capability, realization) in plan.Capabilities.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+                    capabilitiesJson.String(capability, realization);
+            });
         }));
         var modules = Directory.GetFiles(output, "*.js", SearchOption.AllDirectories).Length;
         var (written, removed) = Mirror(output, served);
         _log.WriteLine($"eqc: the runtime's set {set}: {entries.Count} entries, {modules} modules, the core's closure {closure.Count} files, {written} files written, {removed} removed");
+        if (compressed is not null)
+            _log.WriteLine($"eqc: the set's modules compressed once: {CompressedRuntimeSet.Write(served, compressed)} copies written");
         return RuntimeModules.Read(Path.Combine(served, ManifestFile));
     }
 
@@ -241,7 +251,9 @@ public sealed class RuntimeSetBuild
             RedirectStandardError = true,
         };
         start.ArgumentList.Add("build");
-        foreach (var entry in entries) start.ArgumentList.Add(Path.Combine(Path.GetFullPath(_options.Scratch), entry + ".ts"));
+        // Each entry by its name in the scratch folder, where bun runs. Named by its whole path, the line grew with every entry
+        // times the folder's depth, and Windows starts no program whose line passes 32,767 characters.
+        foreach (var entry in entries) start.ArgumentList.Add($"./{entry}.ts");
         foreach (var argument in new[]
                  {
                      "--outdir", output, "--splitting", "--entry-naming", "[name].[ext]",
@@ -252,7 +264,7 @@ public sealed class RuntimeSetBuild
                      $"--metafile={metafile}",
                  })
             start.ArgumentList.Add(argument);
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("bun did not start.");
+        using var process = BusyProgram.StartedOnceLetGo(() => Process.Start(start)) ?? throw new InvalidOperationException("bun did not start.");
         var said = process.StandardOutput.ReadToEndAsync();
         var complained = process.StandardError.ReadToEndAsync();
         process.WaitForExit();
@@ -301,6 +313,7 @@ public sealed class RuntimeSetBuild
         public required IReadOnlySet<string> TypeOnly { get; init; }
         public required IReadOnlyList<Owner> Owners { get; init; }
         public required IReadOnlyList<Owner> Standalone { get; init; }
+        public required IReadOnlyDictionary<string, string> Capabilities { get; init; }
 
         public static Plan Read(string path)
         {
@@ -314,6 +327,8 @@ public sealed class RuntimeSetBuild
                     .ToHashSet(StringComparer.Ordinal),
                 Owners = Modules(root.GetProperty("owners")),
                 Standalone = Modules(root.GetProperty("standalone")),
+                Capabilities = root.GetProperty("capabilities").EnumerateObject()
+                    .ToDictionary(capability => capability.Name, capability => capability.Value.GetString()!, StringComparer.Ordinal),
             };
         }
 

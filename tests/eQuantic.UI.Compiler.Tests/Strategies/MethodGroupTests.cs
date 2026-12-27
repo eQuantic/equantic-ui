@@ -91,6 +91,34 @@ public class MethodGroupTests
         js.Should().NotContain("__target", "no group of these is the arrow over its call");
     }
 
+    /// <summary>The same group written bare inside its own type is its member, bound where it is an instance's: read as
+    /// a type's name it was <c>Pick</c>, which no module declares (#2563).</summary>
+    [Fact]
+    public void AGenericGroupWrittenBare_IsTheMemberItsPlainNameIs()
+    {
+        var (js, diagnostics) = Convert("public class Sample { public static T Pick<T>(T value) => value; public T Mine<T>(T value) => value; "
+            + "public object Run() { Func<int, int> pick = Pick<int>; Func<int, int> plain = Pick; Func<int, int> mine = Mine<int>; "
+            + "return pick(1) + plain(2) + mine(3); } }");
+        diagnostics.Should().BeEmpty();
+        js.Should().Contain("let pick = Sample.pick;")
+            .And.Contain("let plain = Sample.pick;")
+            .And.Contain("let mine = $eq.delegates.bound(this, this.mine);");
+    }
+
+    /// <summary>A record's own <c>Deconstruct</c> has no method on its twin (#2561): its group is a function over what its
+    /// call is, which reads the record's members into the caller's variables (#2653).</summary>
+    [Fact]
+    public void AGroupOfARecordsOwnDeconstruct_ReadsItsMembers_AsItsCallDoes()
+    {
+        const string parts = "public record Pair(int A, int B); public delegate void Parts(out int a, out int b); ";
+        var (group, none) = Convert(parts + "public class Sample { public object Run() { Parts take = new Pair(1, 2).Deconstruct; take(out var a, out _); return a; } }");
+        none.Should().BeEmpty();
+        group.Should().Contain("($p1.v = $o.a, $p2.v = $o.b))(__target, A, B))(new Pair(1, 2));").And.NotContain("deconstruct");
+        var (js, diagnostics) = Convert(parts + "public class Sample { public object Run() { new Pair(1, 2).Deconstruct(out var a, out _); return a; } }");
+        diagnostics.Should().BeEmpty();
+        js.Should().Contain("(($o) => (a = $o.a, $o.b))(new Pair(1, 2))").And.NotContain("deconstruct");
+    }
+
     /// <summary>A delegate built from another is .NET's new delegate over its Invoke: a new function, its
     /// source read once and a null one refused where it is made. It was the source itself, so
     /// <c>new Func&lt;int, int&gt;(f) == f</c> answered true where .NET answers false.</summary>

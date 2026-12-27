@@ -141,7 +141,7 @@ public class AlternateLinkTests
         builder.WebHost.UseTestServer();
         builder.Services.AddUI(options =>
         {
-            options.EnableSsr = ssr;
+            options.ServerRendering = ssr;
             options.ScanAssembly(typeof(AlternateLinkTests).Assembly);
             configure(options);
         });

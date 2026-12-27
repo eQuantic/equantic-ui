@@ -32,6 +32,17 @@ internal static class BundleDeclarations
         "eQuantic.UI", DiagnosticSeverity.Error, isEnabledByDefault: true);
 
     /// <summary>
+    /// A fact stated by NAME that an iPhone's manifest leaves out (<see cref="PhoneFactRule"/>). The methods that
+    /// write one carry .NET's own mark for it, and <c>CA1416</c> names their line: a key has no method to mark, and
+    /// a line of the build's log is not shown by the terminal a developer builds in.
+    /// </summary>
+    internal static readonly DiagnosticDescriptor NotInAPhonesManifest = new(
+        "EQ3009", "An iPhone's manifest leaves this fact out",
+        "{0} is left out of an iPhone's manifest: {1}. A line meant for a Mac alone goes under "
+        + "if (OperatingSystem.IsMacOS()).",
+        "eQuantic.UI", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+    /// <summary>
     /// One declared fact: Apple's key, the value as text, and how to write it. A null
     /// <paramref name="key"/> means the call was ours but its value could not be read at build
     /// time — reported at <paramref name="location"/> rather than silently dropped.
@@ -53,6 +64,16 @@ internal static class BundleDeclarations
 
         /// <summary>Where it was written.</summary>
         internal Location Location { get; } = location;
+
+        /// <summary>
+        /// Why an iPhone's manifest leaves this fact out, when the line stating it by name has to be told so: null for
+        /// a fact it takes, and for one a method states.
+        /// </summary>
+        internal string? LeftOutBecause { get; } =
+            key is null || method is not ("Key" or "Flag") ? null
+            : PhoneFactRule.OnlyAMacReads(key) ? "only a Mac reads it"
+            : PhoneFactRule.SettledByTheProject(key) is { } property ? $"it comes from the project's {property} there"
+            : null;
     }
 
     private static readonly string[] Methods =
@@ -63,7 +84,7 @@ internal static class BundleDeclarations
     internal static bool MightDeclare(SyntaxNode node) =>
         BuilderCall.MethodName(node) is { } name && System.Array.IndexOf(Methods, name) >= 0;
 
-    /// <summary>The fact, or null when this call is not one of ours.</summary>
+    /// <summary>The fact, or null when this call is not one of ours, or is for another system than the one being built.</summary>
     internal static Declaration? Read(GeneratorSyntaxContext context)
     {
         if (context.SemanticModel.GetOperation(context.Node) is not IInvocationOperation invocation)
@@ -71,6 +92,12 @@ internal static class BundleDeclarations
         if (invocation.TargetMethod.ContainingType?.ToDisplayString() != BuilderType) return null;
 
         var method = invocation.TargetMethod.Name;
+        // A line under .NET's guard for another system never runs where this build's facts are read, so it states
+        // nothing here: not its value, which would win over the one this system's own line states, and not a
+        // mistake in it.
+        if (PlatformGuard.KeepsOff(Readers(context.SemanticModel.Compilation, method), context.Node, context.SemanticModel))
+            return null;
+
         var location = context.Node.GetLocation();
         var arguments = invocation.Arguments;
 
@@ -125,6 +152,16 @@ internal static class BundleDeclarations
                 return null;
         }
     }
+
+    /// <summary>
+    /// The systems that read what <paramref name="method"/> states off the app being built. A desktop's build is one
+    /// for every desktop: the Mac's Info.plist is written from it, and Windows registers the URL schemes it finds.
+    /// </summary>
+    private static string[] Readers(Compilation compilation, string method) =>
+        PlatformGuard.IsAnIPhones(compilation) ? ["IOS"]
+        : PlatformGuard.IsAnAndroids(compilation) ? ["Android"]
+        : method == "UrlScheme" ? ["MacOS", "Windows"]
+        : ["MacOS"];
 
     private static string? Constant(System.Collections.Immutable.ImmutableArray<IArgumentOperation> arguments, int index) =>
         arguments.Length > index && arguments[index].Value.ConstantValue is { HasValue: true, Value: string value }

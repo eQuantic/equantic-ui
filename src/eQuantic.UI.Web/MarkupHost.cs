@@ -41,20 +41,22 @@ public sealed class MarkupHost
     /// when null.</param>
     /// <param name="reducedMotion">Whether the person asked for less motion, which the tree's components read
     /// from their context (#499).</param>
-    public MarkupHost(IAppTheme theme, float typeScale = 1f, Density density = Density.Comfortable, RouteValues? route = null,
-        ComponentBoundary? boundary = null, bool reducedMotion = false)
-        : this(theme, typeScale, density, route, boundary, reducedMotion, live: true)
+    /// <param name="appMode">The mode the app draws in, which the tree's components read from their context (#2613).</param>
+    public MarkupHost(IAppTheme theme, TypeScale? typeScale = null, Density density = Density.Comfortable, RouteValues? route = null,
+        ComponentBoundary? boundary = null, bool reducedMotion = false, ThemeMode appMode = ThemeMode.Light)
+        : this(theme, typeScale, density, route, boundary, reducedMotion, appMode, live: true)
     {
     }
 
-    private MarkupHost(IAppTheme theme, float typeScale, Density density, RouteValues? route, ComponentBoundary? boundary,
-        bool reducedMotion, bool live)
+    private MarkupHost(IAppTheme theme, TypeScale? typeScale, Density density, RouteValues? route, ComponentBoundary? boundary,
+        bool reducedMotion, ThemeMode appMode, bool live)
     {
         ArgumentNullException.ThrowIfNull(theme);
         Theme = theme;
         Boundary = boundary ?? new ComponentBoundary();
         _measurer = new FontlessMeasurer(Boundary);
-        _context = new ComponentContext(theme, typeScale, density, _measurer.Measure, route, reducedMotion: reducedMotion);
+        _context = new ComponentContext(theme, typeScale, density, _measurer.Measure, route, reducedMotion: reducedMotion,
+            appMode: appMode);
         // The web draws every arm of an adaptive node behind its own media rule, so each is a position.
         Owner = live
             ? new BuildOwner(BuildAt, holdsEveryArm: true)
@@ -69,11 +71,12 @@ public sealed class MarkupHost
     /// <param name="route">The route the tree is drawn for.</param>
     /// <param name="boundary">The tree's error boundary, which a host arms with its report; a silent one
     /// when null.</param>
+    /// <param name="appMode">The mode the page is painted in, or light where it follows the system.</param>
     /// <remarks>It builds with motion as written: the server cannot know the browser's answer for less motion
     /// before the browser asks for the page, and the page settles to it once it hydrates (#499).</remarks>
-    public static MarkupHost Structural(IAppTheme theme, float typeScale = 1f, Density density = Density.Comfortable,
-        RouteValues? route = null, ComponentBoundary? boundary = null) =>
-        new(theme, typeScale, density, route, boundary, reducedMotion: false, live: false);
+    public static MarkupHost Structural(IAppTheme theme, TypeScale? typeScale = null, Density density = Density.Comfortable,
+        RouteValues? route = null, ComponentBoundary? boundary = null, ThemeMode appMode = ThemeMode.Light) =>
+        new(theme, typeScale, density, route, boundary, reducedMotion: false, appMode, live: false);
 
     /// <summary>The tree's error boundary (#1452): what its components build through, and where a failure
     /// of one is reported, described and counted.</summary>
@@ -89,10 +92,11 @@ public sealed class MarkupHost
     /// <param name="density">The density the tree builds and lowers at.</param>
     /// <param name="route">The route the page is drawn for: the request's.</param>
     /// <param name="boundary">The request's error boundary, which the server arms with its report.</param>
+    /// <param name="appMode">The mode the page is painted in, or light where it follows the system.</param>
     /// <remarks>It builds with motion as written, as <see cref="Structural"/> does (#499).</remarks>
-    public static MarkupHost ForPage(IAppTheme theme, float typeScale = 1f, Density density = Density.Comfortable,
-        RouteValues? route = null, ComponentBoundary? boundary = null) =>
-        new(theme, typeScale, density, route, boundary, reducedMotion: false, live: false) { KeyDepth = 1 };
+    public static MarkupHost ForPage(IAppTheme theme, TypeScale? typeScale = null, Density density = Density.Comfortable,
+        RouteValues? route = null, ComponentBoundary? boundary = null, ThemeMode appMode = ThemeMode.Light) =>
+        new(theme, typeScale, density, route, boundary, reducedMotion: false, appMode, live: false) { KeyDepth = 1 };
 
     /// <summary>
     /// A tree drawn ONCE inside a render (#1404): an escape-hatch page's bridge, through a structural
@@ -103,11 +107,11 @@ public sealed class MarkupHost
     /// A bridge drawn in a theme of its own hands the theme whose faces are in effect where it stands as
     /// <c>standsIn</c> (<see cref="StandsIn"/>); null draws the tree in the faces around it.
     /// </summary>
-    internal static HtmlElement DrawOnce(VisualNode node, IAppTheme theme, float typeScale, RenderChannels channels,
+    internal static HtmlElement DrawOnce(VisualNode node, IAppTheme theme, TypeScale? typeScale, RenderChannels channels,
         IAppTheme? standsIn = null)
     {
         var host = new MarkupHost(theme, typeScale, channels.Density, channels.Route, channels.Boundary, channels.ReducedMotion,
-            live: false)
+            channels.AppMode, live: false)
         {
             Tree = channels.NextTree(),
             PutBackFrom = channels.Expansion,
@@ -139,12 +143,20 @@ public sealed class MarkupHost
     /// a tree drawn anew every round, an escape-hatch page's bridge.</summary>
     internal ComponentExpansionScope? PutBackFrom { get; init; }
 
-    /// <summary>A component's build, through the measurer, after what an earlier round loaded for its
-    /// position is back on it.</summary>
+    /// <summary>What the page of a live host loads, put on the fresh instances the frames after its rounds make
+    /// (<see cref="LoadedData"/>). Null for a tree that loaded nothing, and on the server.</summary>
+    internal LoadedData? Loaded { get; set; }
+
+    /// <summary>A component's build, through the measurer, after what was loaded for its position is back
+    /// on it.</summary>
     private VisualNode BuildAt(UiComponent component, ComponentContext context, int depth)
     {
-        if (PutBackFrom is { } scope && Owner.Building is { } position)
-            scope.PutBack(component, ElementFrame.KeyAt(position, Tree, KeyDepth));
+        if (Owner.Building is { } position)
+        {
+            PutBackFrom?.PutBack(component, ElementFrame.KeyAt(position, Tree, KeyDepth));
+            Loaded?.Building(component, position);
+        }
+
         return _measurer.Build(component, context, depth);
     }
 
@@ -169,7 +181,7 @@ public sealed class MarkupHost
 
     /// <summary>
     /// Lowers the frame <see cref="Build"/> just built. With a render's <paramref name="channels"/>, every
-    /// element's style becomes atomic classes collected into its style sink, as <see cref="WebRealizer.Lower(VisualNode, IAppTheme, float, StyleSink?, Density, ComponentBoundary?)"/>
+    /// element's style becomes atomic classes collected into its style sink, as <see cref="WebRealizer.Lower(VisualNode, IAppTheme, TypeScale?, StyleSink?, Density, ComponentBoundary?)"/>
     /// does, and the expansion scope, the gradients, the faces and the link policy are the render's (#1404).
     /// </summary>
     /// <exception cref="InvalidOperationException">Nothing was built yet.</exception>
@@ -179,6 +191,7 @@ public sealed class MarkupHost
         var visitor = new WebLoweringVisitor(_context, _measurer, new ElementFrame(root, Tree, KeyDepth), channels);
         var lowered = visitor.Lower(root.Configuration, horizontalAxis: null) ?? new RealizedElement("span");
         if (StandsIn is { } around) visitor.ScopeRoot(lowered, around);
+        visitor.ScopeTypeScale(lowered);
         if (channels is not null)
             StyleAtomizer.AtomizeTree(lowered, ThemeVarMap.For(Theme), channels.Styles);
         return lowered;

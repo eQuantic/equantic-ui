@@ -15,7 +15,9 @@ namespace eQuantic.UI.Conformance.Tests;
 /// (<see cref="Solution.SourcePackage"/>) and an app is written over it, one page whose build reaches the code the test
 /// wants run: eqc compiles through <see cref="AppBuild"/> what the page reaches, the modules it wrote are bundled with the
 /// runtime a module imports by its bare name, and a test runs a script of its own over them. The app's assembly, which
-/// Roslyn made of the same C# beside the package's, is what .NET answers from.
+/// Roslyn made of the same C# beside the package's, is what .NET answers from. A culture is both of a page's: the one its
+/// numbers are written in and the one its strings are in, .NET's from the package's satellites and the twin's from the
+/// catalogue the build wrote.
 /// </summary>
 internal sealed class FormulaTwin : IDisposable
 {
@@ -23,6 +25,7 @@ internal sealed class FormulaTwin : IDisposable
 
     private readonly string _bun;
     private readonly string _directory = Directory.CreateTempSubdirectory("eq-formula-twin-").FullName;
+    private readonly Built _built;
 
     /// <summary>The twin of the package, with the app's <paramref name="files"/> beside a page that evaluates
     /// <paramref name="reach"/>, a C# expression of the probes' names, which is how the build comes to reach them.</summary>
@@ -32,9 +35,9 @@ internal sealed class FormulaTwin : IDisposable
         Solution = new Solution()
             .SourcePackage(Package, files: PackageSources())
             .App("Probe", references: [Package], files: [.. files, ("Pages/Home.cs", Page(reach))]);
-        var built = Solution.Build(bun: _bun);
-        built.Failed.Should().BeFalse($"the app builds over the package:\n{built.Errors}");
-        Bundle(built);
+        _built = Solution.Build(bun: _bun);
+        _built.Failed.Should().BeFalse($"the app builds over the package:\n{_built.Errors}");
+        Bundle(_built);
     }
 
     /// <summary>The solution the twin was built from, whose assemblies .NET answers from.</summary>
@@ -53,13 +56,14 @@ internal sealed class FormulaTwin : IDisposable
         }
         """;
 
-    /// <summary>The package's own C# files, as its pack writes them under <c>tools/source</c>.</summary>
+    /// <summary>The package's own C# files and its strings, as its pack writes them under <c>tools/source</c>.</summary>
     private static (string Path, string Text)[] PackageSources()
     {
         var root = RepoRoot.Find() ?? throw new InvalidOperationException("the repository's root was not found");
         var directory = Path.Combine(root, "src", Package);
         var separator = Path.DirectorySeparatorChar;
-        return Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)
+        return Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
+            .Where(file => Path.GetExtension(file) is ".cs" or ".resx")
             .Where(file => !file.StartsWith(Path.Combine(directory, "obj") + separator, StringComparison.Ordinal)
                 && !file.StartsWith(Path.Combine(directory, "bin") + separator, StringComparison.Ordinal))
             .Order(StringComparer.Ordinal)
@@ -92,10 +96,19 @@ internal sealed class FormulaTwin : IDisposable
     public string Run(string name, string imports, string script, string? culture = null, int timeoutMs = 120_000)
     {
         var driver = Path.Combine(_directory, name + ".mjs");
-        File.WriteAllText(driver, imports + (culture is null ? "" : ConformanceRunner.CultureInstall(culture)) + script);
+        File.WriteAllText(driver, imports + (culture is null ? "" : ConformanceRunner.CultureInstall(culture, StringsIn(culture))) + script);
         var (code, stdout, stderr) = JsExecutor.RunProcess(_bun, ["run", driver], timeoutMs);
         code.Should().Be(0, $"the twin runs {name}:\n{stderr}\n{stdout}");
         return stdout.Trim();
+    }
+
+    /// <summary>The strings a page in <paramref name="culture"/> is handed: the catalogue of the culture, or of the nearest
+    /// parent the build wrote one for, or the neutral one, as the server picks it (<c>CultureBridge</c>).</summary>
+    private IReadOnlyDictionary<string, string> StringsIn(string culture)
+    {
+        for (var parent = CultureInfo.GetCultureInfo(culture); parent.Name.Length > 0; parent = parent.Parent)
+            if (_built.Catalog(parent.Name) is { Count: > 0 } strings) return strings;
+        return _built.Catalog("neutral");
     }
 
     /// <summary>
@@ -107,14 +120,14 @@ internal sealed class FormulaTwin : IDisposable
         var context = new AssemblyLoadContext(probe, isCollectible: true);
         var package = Solution.AssemblyOf(Package);
         context.Resolving += (_, name) => name.Name == Package ? context.LoadFromAssemblyPath(package) : null;
-        var before = CultureInfo.CurrentCulture;
+        var before = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
         try
         {
             var type = context.LoadFromAssemblyPath(Solution.AssemblyOf("Probe")).GetType("Probe." + probe)!;
             var answers = new Dictionary<string, string[]>();
             foreach (var culture in cultures)
             {
-                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+                CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
                 // A probe that asks what answers later (a completion, a hint) is async: its task is waited for here, as
                 // the driver awaits its promise.
                 var ran = type.GetMethod("Run")!.Invoke(null, null)!;
@@ -124,7 +137,7 @@ internal sealed class FormulaTwin : IDisposable
         }
         finally
         {
-            CultureInfo.CurrentCulture = before;
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = before;
             context.Unload();
         }
     }

@@ -27,11 +27,6 @@ export class Menu extends StatefulComponent {
 
     constructor(trigger?: any, items?: any, onSelect: any = null, style: any = null, itemBuilder: any = null, props?: any) {
         super();
-        if (trigger !== undefined) this.trigger = trigger;
-        if (items !== undefined) this.items = items;
-        if (onSelect !== undefined) this.onSelect = onSelect;
-        if (style !== undefined) this.style = style;
-        if (itemBuilder !== undefined) this.itemBuilder = itemBuilder;
         this.trigger = trigger;
         this.items = items;
         this.onSelect = onSelect;
@@ -42,7 +37,7 @@ export class Menu extends StatefulComponent {
 
     build(context: BuildContext) {
         let panel = MenuPanel$build(context, this.items, this._open, this._highlight, $eq.delegates.bound(this, this.choose), this.style, this.itemBuilder);
-        let menu: VisualNode = new Anchored(new Pressable(this.trigger, $eq.delegates.bound(this, this.toggle), { expanded: this._open }), panel, this.placement, null, null, this._open, () => this.setState(() => this._open = false), false, false, 'menu', this._open ? this._highlight : -1);
+        let menu: VisualNode = new Anchored(new Pressable(this.trigger, $eq.delegates.bound(this, this.toggle), null, null, false, this._open), panel, this.placement, null, 4, this._open, () => this.setState(() => this._open = false), false, false, 'menu', this._open ? this._highlight : -1);
         return MenuPanel$withKeys(menu, this._open && $eq.collections.count(this.items) > 0, () => this.setState(() => this._highlight = MenuPanel$step(this.items, this._highlight, +1)), () => this.setState(() => this._highlight = MenuPanel$step(this.items, this._highlight, -1)), () => this.choose(this._highlight));
     }
 

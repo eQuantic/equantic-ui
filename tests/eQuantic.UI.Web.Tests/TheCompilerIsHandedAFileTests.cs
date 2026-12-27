@@ -39,9 +39,7 @@ public class TheCompilerIsHandedAFileTests
             new XElement("EqEnableCompilation", "true"),
             new XElement("IntermediateOutputPath", intermediateOutputPath),
             new XElement("EqOutputPath", "wwwroot/_equantic/"),
-            // Written on two lines, as a project file may write a property: the roots are read as
-            // eqc reads them, with no line break carried into an argument.
-            new XElement("_EqcSourceDirs", "$(MSBuildProjectDirectory);\n            $(MSBuildProjectDirectory)/components"),
+            new XElement("_EqcLibraryStringsDir", "$(MSBuildProjectDirectory)/components/tools/strings"),
             new XElement("_EqcRefsFile", "$(MSBuildProjectDirectory)/obj/equantic.refs.txt"),
             new XElement("_EqcProjectsFile", "$(MSBuildProjectDirectory)/obj/equantic.projects.txt"),
             new XElement("_EqcRefSourcesFile", "$(MSBuildProjectDirectory)/obj/equantic.ref-sources.txt"),
@@ -73,7 +71,8 @@ public class TheCompilerIsHandedAFileTests
             var file = Path.Combine(directory, "obj", "equantic.eqc.rsp");
             var options = AppBuildOptions.FromArguments(AppBuildOptions.ReadArguments(["@" + file]));
             options.AssemblyName.Should().Be("Cash$Flow`Back`", "a shell read `$Flow` as a variable and the backticks as a command");
-            options.SourceDirectories.Should().Equal([directory, directory + "/components"]);
+            options.SourceDirectory.Should().Be(directory, "the app's folder is the one eqc compiles (#2758)");
+            options.LibraryStringsDirectory.Should().Be(directory + "/components/tools/strings");
             options.OutputDirectory.Should().Be(directory + "/wwwroot/_equantic/");
             options.ReferencesFile.Should().Be(directory + "/obj/equantic.refs.txt");
             options.ProjectsFile.Should().Be(directory + "/obj/equantic.projects.txt");

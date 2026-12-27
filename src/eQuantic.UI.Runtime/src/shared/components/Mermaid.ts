@@ -14,7 +14,6 @@ export class Mermaid extends StatelessComponent {
 
     constructor(source?: any, props?: any) {
         super();
-        if (source !== undefined) this.source = source;
         this.source = source;
         if (props && typeof props === 'object') Object.assign(this, props);
     }

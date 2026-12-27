@@ -6,12 +6,16 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class CountAFunction
 {
     public static FormulaFunction Create() =>
-        new("COUNTA", [new FormulaParameter("value1"), new FormulaParameter("value2", Optional: true, Repeating: true)], Evaluate, FormulaCategory.Statistics);
+        new("COUNTA", [new FormulaParameter("value1", Reading: FormulaReading.Values), new FormulaParameter("value2", Optional: true, Repeating: true, Reading: FormulaReading.Values)], Evaluate, FormulaCategory.Statistics)
+        {
+            LocalName = () => FormulaNames.COUNTA,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
-        var count = 0;
-        for (var i = 0; i < args.Count; i++) count += args.Values(i).Count;
+        var count = 0.0;
+        for (var i = 0; i < args.Count; i++)
+            args.Each(i, (_, times) => count += times);
         return SheetValue.FromNumber(count);
     }
 }

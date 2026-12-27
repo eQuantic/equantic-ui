@@ -3,15 +3,14 @@ import { SheetCellInput } from "./SheetCellInput";
 import { SheetDocument } from "./SheetDocument";
 import { SheetEntryReading } from "./SheetEntryReading";
 import { SheetRange } from "./SheetRange";
+import { SheetRecalculation } from "./SheetRecalculation";
 import { SheetShift } from "./SheetShift";
-import { SheetValue } from "./SheetValue";
 
 export interface ISheetCalculator {
     holder: SheetDocument | null;
     claims(input: string): boolean;
     bind(cell: CellRef, input: string): void;
-    evaluate(cell: CellRef, document: SheetDocument): SheetValue;
-    dependents(changed: CellRef[]): CellRef[];
+    recalculate(step: SheetRecalculation): void;
     readonly circular: CellRef[];
     shift(shift: SheetShift): SheetCellInput[];
     relocate(input: string, from: CellRef, to: CellRef): string;

@@ -34,4 +34,13 @@ public sealed class HydrationOptions
     /// report's <see cref="HydrationReport.Html"/> is the page after that. False unless said.
     /// </summary>
     public bool ReducedMotion { get; init; }
+
+    /// <summary>
+    /// The mode the browser reports for the person's system (#2613). A page nobody chose a mode for follows it: the
+    /// server, which cannot know it, builds the page light, the page hydrates so, then what shows the mode
+    /// (<see cref="eQuantic.UI.Primitives.ComponentContext.AppMode"/>) builds at the browser's answer, and the report's
+    /// <see cref="HydrationReport.Html"/> is the page after that. A mode the app chose or declared is not moved by it.
+    /// Light unless said.
+    /// </summary>
+    public eQuantic.UI.Primitives.ThemeMode SystemMode { get; init; }
 }

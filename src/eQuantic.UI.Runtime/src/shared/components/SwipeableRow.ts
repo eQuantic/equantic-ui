@@ -13,11 +13,6 @@ export class SwipeableRow extends StatelessComponent {
 
     constructor(child?: any, actionTitle?: any, actionIcon?: any, onAction: any = null, style: any = null, props?: any) {
         super();
-        if (child !== undefined) this.child = child;
-        if (actionTitle !== undefined) this.actionTitle = actionTitle;
-        if (actionIcon !== undefined) this.actionIcon = actionIcon;
-        if (onAction !== undefined) this.onAction = onAction;
-        if (style !== undefined) this.style = style;
         if (this.actionVariant === undefined) this.actionVariant = 'destructive';
         if (this.open === undefined) this.open = false;
         this.child = child;

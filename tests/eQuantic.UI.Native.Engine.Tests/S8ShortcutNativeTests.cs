@@ -47,6 +47,51 @@ public class S8ShortcutNativeTests
         fired.Should().Be(1);
     }
 
+    [Theory]
+    [InlineData(KeyboardConvention.Apple, "apple")]
+    [InlineData(KeyboardConvention.Standard, "standard")]
+    public void AChordOfOneKeyboardTradition_AnswersOnAHostOfThatTraditionAlone(KeyboardConvention convention,
+        string answers)
+    {
+        var fired = new List<string>();
+        VisualNode root = new Box(new BoxStyle { Width = 60, Height = 30 });
+        root = new Shortcut(root, new KeyChord("f", KeyModifiers.Command | KeyModifiers.Alt), () => fired.Add("apple"),
+            convention: KeyboardConvention.Apple);
+        root = new Shortcut(root, new KeyChord("h", KeyModifiers.Command), () => fired.Add("standard"),
+            convention: KeyboardConvention.Standard);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 400, 300)
+        {
+            KeyboardConvention = convention,
+        };
+        host.RenderFrame(new DisplayListBuilder());
+
+        host.KeyDown("f", KeyModifiers.Command | KeyModifiers.Alt).Should().Be(answers == "apple");
+        host.KeyDown("h", KeyModifiers.Command).Should().Be(answers == "standard");
+        fired.Should().Equal(answers);
+    }
+
+    /// <summary>
+    /// A chord names the KEY (#2629). ⌥ makes a Mac's C type "ç", so the shell says both, and the chord of C answers; a
+    /// German Mac reaches the bracket with ⌥5, so the character typed is asked first, whatever was declared last.
+    /// </summary>
+    [Fact]
+    public void AKeyAModifierChangedTheCharacterOf_AnswersToTheCharacter_AndThenToTheKey()
+    {
+        const KeyModifiers chord = KeyModifiers.Alt | KeyModifiers.Command;
+        var heard = new List<string>();
+        Shortcut On(string key, VisualNode child) => new(child, new KeyChord(key, chord), () => heard.Add(key));
+        var root = On("[", On("5", On("c", new Box(new BoxStyle { Width = 60, Height = 30 }))));
+        var host = Host(root);
+
+        host.KeyDown("ç", chord).Should().BeFalse("nothing is bound to the character alone");
+        host.KeyDown("ç", chord, "c").Should().BeTrue();
+        host.KeyDown("[", chord, "5").Should().BeTrue();
+        host.KeyDown("]", chord, "6").Should().BeFalse("neither the character nor the key is bound");
+        host.KeyDown("ç", KeyModifiers.Alt, "c").Should().BeFalse("the modifiers still have to be the chord's");
+
+        heard.Should().Equal("c", "[");
+    }
+
     /// <summary>A dialog whose Esc binding exists only while it is OPEN — the shape every real
     /// overlay has (state decides the subtree).</summary>
     private sealed class Dialog : StatefulComponent

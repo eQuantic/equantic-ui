@@ -4,8 +4,8 @@ namespace eQuantic.UI.Tests;
 
 /// <summary>
 /// A value for each type the style vocabulary holds, that differs from the value the stage gives it (#2527). The
-/// candidates come in order, and the stage takes the first its member accepts: a whitelisted size refuses most
-/// numbers, and a tile's fit refuses a tile with lengths. A realizer is asked with each candidate in turn until one
+/// candidates come in order, and the stage takes the first its member accepts: a size refuses
+/// a zero, and a tile's fit refuses a tile with lengths. A realizer is asked with each candidate in turn until one
 /// draws differently, so a sample that happens to change nothing (a minimum under the size the box already has) cannot
 /// report a member as undrawn.
 /// <para>
@@ -23,6 +23,10 @@ internal static class StyleSample
         new(Color.FromRgb(0x10, 0xA0, 0xF0), Color.FromRgb(0xF0, 0xA0, 0x10)),
     ];
 
+    /// <summary>The colours a sample takes, for a census that states a colour of its own through another type (a
+    /// <see cref="ThemeColor"/> that is a literal), so that one value of the suite names every colour it moves to.</summary>
+    public static IReadOnlyList<ColorToken> Tokens => Colors;
+
     private static readonly VectorDrawing Mark = new(0, 0, 24, 24,
         [new VectorShape("M2 12 L12 2 L22 12 L12 22 Z", new VectorPaint(VectorPaintKind.Solid, Color.FromRgb(0x30, 0x90, 0x30)))]);
 
@@ -30,7 +34,7 @@ internal static class StyleSample
     [
         typeof(bool), typeof(byte), typeof(int), typeof(long), typeof(float), typeof(double), typeof(string),
         typeof(ColorToken), typeof(Color), typeof(SizeValue), typeof(Space), typeof(TileLength), typeof(FontFamily), typeof(VectorDrawing),
-        typeof(IconGlyph),
+        typeof(IconGlyph), typeof(TypeScaling),
     ];
 
     /// <summary>True for a type a member is set to whole: an enum, or a type with a sample here.</summary>
@@ -66,6 +70,9 @@ internal static class StyleSample
         if (core == typeof(double)) return Numbers(stage is double d ? d : 0).Select(n => (object?)n);
         // A word, and an absolute address, for a string a target takes only as one (a link in an email).
         if (core == typeof(string)) return [stage is string { Length: > 0 } s ? s + "-sample" : "sample", "https://sample.example/"];
+        // How a style grows: a growth and a ceiling that no role of a theme states, then none at all. A table of stops
+        // is no candidate here, since its stop at a factor of 1 is the style's own size and a sample is handed the style's.
+        if (core == typeof(TypeScaling)) return [TypeScaling.Linear(0.5f, 1.5f), TypeScaling.Fixed, TypeScaling.Platform];
         if (core == typeof(ColorToken)) return Colors.Cast<object?>();
         if (core == typeof(Color)) return Colors.Select(token => (object?)token.Light);
         if (core == typeof(SizeValue))

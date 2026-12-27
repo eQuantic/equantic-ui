@@ -1,7 +1,10 @@
-import { $eq, $TypeRoleValue, $UploadStateValue, Box, BoxStyle, BuildContext, ColorToken, Column, ContentStyle, CornerRadii, DropTarget, EdgeInsets, Flexible, InputTheme, LiveRegion, PickedFile, Row, SizeValue, Space, StatefulComponent, Text, UiComponent, Upload, UploadedFile, UploadPolicy, VisualNode } from "../runtime-exports";
+import { $eq, $TypeRoleValue, $UploadStateValue, Box, BoxStyle, BuildContext, ColorToken, Column, ContentStyle, CornerRadii, DropTarget, EdgeInsets, Flexible, InputTheme, LiveRegion, PickedFile, Row, SizeValue, StatefulComponent, Text, UiComponent, UploadedFile, UploadPolicy, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { ProgressBar } from "./ProgressBar";
 import { SdkStrings } from "./SdkStrings";
+import { Upload } from "../upload";
+import { WebFilePicker as $WebFilePicker } from "../devices/file-picker";
+import { WebUploads as $WebUploads } from "../devices/uploads";
 
 export class FileUpload extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.FileUpload';
@@ -21,12 +24,6 @@ export class FileUpload extends StatefulComponent {
 
     constructor(policy?: any, onCompleted?: any, multiple: any = true, title: any = null, hint: any = null, style: any = null, props?: any) {
         super();
-        if (policy !== undefined) this.policy = policy;
-        if (onCompleted !== undefined) this.onCompleted = onCompleted;
-        if (multiple !== undefined) this.multiple = multiple;
-        if (title !== undefined) this.title = title;
-        if (hint !== undefined) this.hint = hint;
-        if (style !== undefined) this.style = style;
         if (this.multiple === undefined) this.multiple = false;
         this.policy = policy;
         this.onCompleted = onCompleted;
@@ -41,15 +38,15 @@ export class FileUpload extends StatefulComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let config = this._config;
-        let picker = context.getService('IFilePicker');
-        let uploads = context.getService('IUploads');
+        let picker = context.getService($eq.services.provide('IFilePicker', () => new $WebFilePicker(), 'singleton'));
+        let uploads = context.getService($eq.services.provide('IUploads', () => new $WebUploads(), 'singleton'));
         let slot = InputTheme.merge(theme.input, config.style);
         let enabled = this._live && (picker != null && picker.isAvailable === true) && (uploads != null && uploads.isAvailable === true);
         let invitation = new Column(8, 'start', 'center');
         invitation.add(FileUpload.part(config.title ?? new Text(config.multiple ? SdkStrings.uploadDropHere : SdkStrings.uploadDropOneHere), 'label', theme.textPrimary));
         invitation.add(FileUpload.part(config.hint ?? new Text(FileUpload.accepted(config.policy)), 'caption', theme.textSecondary));
-        invitation.add(new Button(VisualNode.fromString(config.multiple ? SdkStrings.uploadChooseFiles : SdkStrings.uploadChooseFile), 'secondary', 'small', () => this.choose(picker, uploads), null, null, { disabled: !enabled }));
-        let area = new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(Space.fromFloat(24)), background: this._over && enabled ? theme.colors('primary').subtle : slot?.fill ?? theme.surfaceSubtle, borderWidth: this._over && enabled ? 2 : slot?.borderWidth ?? 1, borderColor: this._over && enabled ? theme.colors('primary').base : slot?.borderColor ?? theme.borderStrong, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('large')), opacity: enabled ? null : Math.fround(0.6) }), invitation);
+        invitation.add(new Button(VisualNode.fromString(config.multiple ? SdkStrings.uploadChooseFiles : SdkStrings.uploadChooseFile), 'secondary', 'small', () => this.choose(picker, uploads), null, null, !enabled));
+        let area = new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(24), background: this._over && enabled ? theme.colors('primary').subtle : slot?.fill ?? theme.surfaceSubtle, borderWidth: this._over && enabled ? 2 : slot?.borderWidth ?? 1, borderColor: this._over && enabled ? theme.colors('primary').base : slot?.borderColor ?? theme.borderStrong, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('large')), opacity: enabled ? null : Math.fround(0.6) }), invitation);
         let column = new Column(12, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         column.add(new DropTarget(area, (files) => this.send(uploads, files), { onDragOverChanged: (over: boolean) => this.setState(() => this._over = over), enabled: enabled }));
         for (const upload of $eq.collections.listWalk(this._uploads)) column.add(this.rowOf(upload, theme));
@@ -92,17 +89,17 @@ export class FileUpload extends StatefulComponent {
         if (state === 'paused') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadResume), 'ghost', 'small', $eq.delegates.bound(upload, upload.resume)));
         if (state === 'waiting' || state === 'sending' || state === 'paused') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadCancel), 'ghost', 'small', $eq.delegates.bound(upload, upload.cancel)));
         row.add(actions);
-        return new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(Space.fromFloat(12)), background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')) }), row);
+        return new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(12), background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')) }), row);
     }
 
     async choose(picker: any, uploads: any) {
         if (picker == null) return;
         let filters = this._config.policy.filters;
         if (this._config.multiple) {
-            this.send(uploads, await picker.pickFilesAsync(filters));
+            this.send(uploads, await picker.pickFilesAsync(filters, $eq.cancellation.none));
             return;
         }
-        let file = await picker.pickFileAsync(filters);
+        let file = await picker.pickFileAsync(filters, $eq.cancellation.none);
         if (!(file == null)) this.send(uploads, [file]);
     }
 

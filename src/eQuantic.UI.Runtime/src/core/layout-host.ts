@@ -152,6 +152,12 @@ export class LayoutHost {
     this.roots.unmountAll();
   }
 
+  /** The app's mode changed (#2613): the components that read it build, the layout and the page among them, for
+   *  each has a position here. */
+  _appModeChanged(): void {
+    this.roots.appModeChanged();
+  }
+
   /**
    * Asks for a render. `onlyMarked` says the document's owner asked, because a position was marked:
    * that render builds the marked positions alone. Anything else (a theme, a culture, a density)

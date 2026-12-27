@@ -1,3 +1,4 @@
+using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Primitives;
@@ -89,6 +90,27 @@ public class SimulatedStateTests
         Paints(Draw(pressable), Theme.Colors(Variant.Primary).Base).Should().BeFalse();
         Paints(Draw(new Simulated(SimulatedState.Pressed, pressable)), Theme.Colors(Variant.Primary).Base)
             .Should().BeTrue();
+    }
+
+    /// <summary>A pressable around the one button it holds, a menu's trigger, is pictured focused as the button alone is:
+    /// the ring is the button's, on Photon as on the web (#2493).</summary>
+    [Fact]
+    public void AFocusedTrigger_IsRingedWhereItsButtonIs()
+    {
+        static IconButton Help() => new(new Icon(Icons.Info), "Help");
+        static List<RRect> Rings(VisualNode node)
+        {
+            var rings = new List<RRect>();
+            foreach (var command in Draw(new Simulated(SimulatedState.Focused, node)).Commands)
+                if (command.Kind == DrawCommandKind.StrokeRRect) rings.Add(command.Shape);
+            return rings;
+        }
+
+        var button = Rings(Help());
+
+        button.Should().NotBeEmpty("a pictured focus draws a ring");
+        Rings(new Pressable(Help(), () => { })).Should().Equal(button);
+        Rings(new Menu(Help(), [new MenuItem("One")])).Should().Equal(button);
     }
 
     /// <summary>The state does not LEAK past the node — a preview beside an ordinary control has to

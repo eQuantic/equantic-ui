@@ -45,6 +45,164 @@ public class PhonePartialManifestTests
         }
     }
 
+    /// <summary>
+    /// A fact stated on <c>builder.Bundle</c> reached the Mac and stopped there (#878): an iPhone's
+    /// manifest read the schemes and nothing else, so <c>builder.Bundle.Key(...)</c> built green and the
+    /// key was not in the app. A fact only a Mac reads stays out. This assembly states a copyright, a
+    /// display name and two of the Mac's facts (see <c>MacAppPackagingTests</c>).
+    /// </summary>
+    [Fact]
+    public void AFactAnIPhoneReads_ReachesTheManifest_AndOneOnlyAMacReadsStaysOut()
+    {
+        var directory = Scratch();
+        try
+        {
+            var plist = Path.Combine(directory, "Facts.plist");
+
+            PhoneFactManifest.Write(Declaring, plist).Should().BeTrue();
+
+            var written = File.ReadAllText(plist);
+            written.Should().Contain("<key>NSHumanReadableCopyright</key>").And.Contain("<key>CFBundleDisplayName</key>");
+            written.Should().NotContain("LSUIElement").And.NotContain("LSMinimumSystemVersion");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// A name the app states is written, though Apple's packaging has one of its own, and the three keys the
+    /// project's file settles before the manifest is merged are left out: the app is compiled, signed and launched
+    /// by those (found by the review of #878).
+    /// </summary>
+    [Fact]
+    public void AFactTheProjectSettles_IsLeftOut()
+    {
+        var directory = Scratch();
+        try
+        {
+            var assembly = Declares(directory, """
+                [assembly: PhotonBundleKey("CFBundleDisplayName", "Acme Pro", PhotonBundleValueKind.Text)]
+                [assembly: PhotonBundleKey("CFBundleIdentifier", "com.acme.other", PhotonBundleValueKind.Text)]
+                [assembly: PhotonBundleKey("MinimumOSVersion", "18.0", PhotonBundleValueKind.Text)]
+                [assembly: PhotonBundleKey("CFBundleExecutable", "Other", PhotonBundleValueKind.Text)]
+                """);
+            var plist = Path.Combine(directory, "Facts.plist");
+
+            PhoneFactManifest.Write(assembly, plist).Should().BeTrue();
+
+            Keys(plist).Should().Equal("CFBundleDisplayName");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// The lists and the facts are two files, because the facts are merged after an app's own Info.plist and win a key
+    /// both hold, whole: a list among them replaced every scheme a package or the app's file had put there, and its
+    /// sign-in's redirect no longer opened the app (found by the review of #878).
+    /// </summary>
+    [Fact]
+    public void TheSchemesAndTheFacts_AreTwoFiles_SoNoListIsMergedLast()
+    {
+        var directory = Scratch();
+        try
+        {
+            var lists = Path.Combine(directory, "Capabilities.plist");
+            var facts = Path.Combine(directory, "Facts.plist");
+
+            CapabilityManifest.Write(Declaring, lists).Should().BeTrue();
+            PhoneFactManifest.Write(Declaring, facts).Should().BeTrue();
+
+            Keys(lists).Should().BeEquivalentTo("CFBundleURLTypes", "CFBundleURLSchemes", "LSApplicationQueriesSchemes");
+            Keys(facts).Should().BeEquivalentTo("CFBundleDisplayName", "NSHighResolutionCapable", "NSHumanReadableCopyright");
+            File.ReadAllText(facts).Should().NotContain("<array>");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>With nothing stated the file is emptied, as the other one is: one left by an earlier build would go on
+    /// saying what the app no longer does.</summary>
+    [Fact]
+    public void WithNoFactStated_TheFactsOfAnEarlierBuildAreEmptied()
+    {
+        var directory = Scratch();
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var plist = Path.Combine(directory, "Facts.plist");
+            File.WriteAllText(plist, "<plist><dict><key>CFBundleName</key></dict></plist>");
+
+            PhoneFactManifest.Write(DeclaringNothing, plist).Should().BeFalse();
+
+            Keys(plist).Should().BeEmpty();
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>Every key a manifest holds, in the order it holds them.</summary>
+    private static string[] Keys(string plist) =>
+        System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(plist), "<key>([^<]+)</key>")
+            .Select(match => match.Groups[1].Value).ToArray();
+
+    /// <summary>An app's assembly holding <paramref name="declarations"/>, compiled into <paramref name="directory"/>.</summary>
+    private static string Declares(string directory, string declarations)
+    {
+        Directory.CreateDirectory(directory);
+        var assembly = Path.Combine(directory, "App.dll");
+        var compilation = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create("App",
+            [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText($"""
+                #pragma warning disable EQX0001
+                using eQuantic.UI.Native.Hosting;
+                {declarations}
+                """)],
+            ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+                .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                .Select(path => (Microsoft.CodeAnalysis.MetadataReference)TestReferences.Of(path))
+                .Append(TestReferences.Of(typeof(eQuantic.UI.Native.Hosting.PhotonBundleKeyAttribute).Assembly.Location)),
+            new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary));
+        using var output = File.Create(assembly);
+        compilation.Emit(output).Success.Should().BeTrue();
+        return assembly;
+    }
+
+    /// <summary>
+    /// A text stated under a key the app's schemes fill stays out: the facts are merged last, so it would replace the
+    /// list (found by the review of #878). The Mac's Info.plist keeps the same rule.
+    /// </summary>
+    [Fact]
+    public void AFactUnderAKeyTheSchemesFill_DoesNotReplaceTheList()
+    {
+        var directory = Scratch();
+        try
+        {
+            var assembly = Declares(directory, """
+                [assembly: PhotonBundleKey("", "acme", PhotonBundleValueKind.UrlScheme)]
+                [assembly: PhotonBundleKey("LSApplicationQueriesSchemes", "stated", PhotonBundleValueKind.Text)]
+                [assembly: PhotonBundleKey("CFBundleURLTypes", "stated", PhotonBundleValueKind.Text)]
+                [assembly: PhotonBundleKey("NSHumanReadableCopyright", "Acme", PhotonBundleValueKind.Text)]
+                """);
+            var plist = Path.Combine(directory, "Facts.plist");
+
+            PhoneFactManifest.Write(assembly, plist).Should().BeTrue();
+
+            Keys(plist).Should().Equal("NSHumanReadableCopyright");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public void WithNoIdentifier_TheUrlTypeIsWrittenWithoutAName()
     {
@@ -95,10 +253,13 @@ public class PhonePartialManifestTests
 
     /// <summary>
     /// The SDK merges the file whenever it exists. Left by an earlier build, it went on answering a
-    /// scheme (and asking for a permission) the app had stopped declaring.
+    /// scheme (and asking for a permission) the app had stopped declaring. And removed, it left the app built
+    /// before as it was: Apple's packaging writes the app's manifest again only when one of these files is newer
+    /// (found by the review of #878, see <c>IosManifestTargetsTests</c>). So it stays, saying nothing, and is
+    /// not touched again by the builds that follow.
     /// </summary>
     [Fact]
-    public void WithNothingDeclared_AManifestFromAnEarlierBuildIsRemoved()
+    public void WithNothingDeclared_AManifestFromAnEarlierBuildIsEmptied()
     {
         var directory = Scratch();
         Directory.CreateDirectory(directory);
@@ -106,10 +267,18 @@ public class PhonePartialManifestTests
         {
             var plist = Path.Combine(directory, "Capabilities.plist");
             File.WriteAllText(plist, "<plist><dict><key>CFBundleURLTypes</key></dict></plist>");
+            var longAgo = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            File.SetLastWriteTimeUtc(plist, longAgo);
 
             CapabilityManifest.Write(DeclaringNothing, plist, "com.acme.app").Should().BeFalse();
 
-            File.Exists(plist).Should().BeFalse("what it said is no longer what the app declares");
+            System.Xml.Linq.XDocument.Load(plist).Root!.Element("dict")!.HasElements.Should().BeFalse(
+                "what it said is no longer what the app declares");
+            File.GetLastWriteTimeUtc(plist).Should().BeAfter(longAgo, "the packaging looks for a newer file");
+
+            File.SetLastWriteTimeUtc(plist, longAgo);
+            CapabilityManifest.Write(DeclaringNothing, plist, "com.acme.app").Should().BeFalse();
+            File.GetLastWriteTimeUtc(plist).Should().Be(longAgo, "it says what it said");
         }
         finally
         {

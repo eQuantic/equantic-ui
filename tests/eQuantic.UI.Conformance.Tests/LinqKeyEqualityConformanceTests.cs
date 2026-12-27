@@ -15,6 +15,9 @@ public class LinqKeyEqualityConformanceTests
     public const string Prelude = """
         public record Point(int X, int Y);
         public record Holder(int[] Items);
+        public record Reading(double? Value);
+        public record Priced(decimal Amount);
+        public record Segment(Point From, Point To);
         public interface IShape { }
         public record Square(int Side) : IShape;
         """;
@@ -27,6 +30,14 @@ public class LinqKeyEqualityConformanceTests
         """var xs = new[] { 1 }; var p = new[] { new Holder(xs), new Holder(xs), new Holder(new[] { 1 }) }; return p.Distinct().Count() + "|" + p.Union(new[] { new Holder(xs) }).Count() + "|" + p.GroupBy(h => h).Count() + "|" + p.DistinctBy(h => h).Count();""", // 2|2|2|2
         // A decimal, by value whatever its scale.
         """var m = new[] { 1.0m, 1.00m, 2m }; return m.Distinct().Count() + "|" + m.Union(new[] { 2.0m }).Count() + "|" + m.Intersect(new[] { 1m }).Count() + "|" + m.Except(new[] { 1m }).Count() + "|" + m.GroupBy(x => x).Count() + "|" + m.Join(new[] { 1m }, x => x, y => y, (x, y) => 0).Count();""", // 2|2|1|1|2|2
+        // A record holding a double?: null, NaN and each infinity are four values, and two NaN are one.
+        """var r = new[] { new Reading(null), new Reading(double.NaN), new Reading(double.PositiveInfinity), new Reading(double.NegativeInfinity), new Reading(double.NaN) }; var n = new[] { new Reading(double.NaN) }; return r.Distinct().Count() + "|" + r.DistinctBy(x => x).Count() + "|" + r.Union(n).Count() + "|" + r.UnionBy(n, x => x).Count() + "|" + r.Intersect(n).Count() + "|" + r.IntersectBy(n, x => x).Count() + "|" + r.Except(n).Count() + "|" + r.ExceptBy(n, x => x).Count();""", // 4|4|4|4|1|1|3|3
+        // A record holding a decimal, by value whatever its scale, the first of equals kept.
+        """var p = new[] { new Priced(1.0m), new Priced(1.00m), new Priced(2m) }; var o = new[] { new Priced(1.000m) }; string Of(IEnumerable<Priced> all) => string.Join(",", all.Select(x => x.Amount)); return Of(p.Distinct()) + "|" + Of(p.DistinctBy(x => x)) + "|" + Of(p.UnionBy(o, x => x)) + "|" + Of(p.IntersectBy(o, x => x)) + "|" + Of(p.ExceptBy(o, x => x));""", // 1.0,2|1.0,2|1.0,2|1.0|2
+        // A record holding a record, by the members of both.
+        """var s = new[] { new Segment(new Point(1, 2), new Point(3, 4)), new Segment(new Point(1, 2), new Point(3, 4)), new Segment(new Point(1, 2), new Point(3, 5)), new Segment(new Point(0, 2), new Point(3, 4)) }; var o = new[] { new Segment(new Point(1, 2), new Point(3, 4)), new Segment(new Point(9, 9), new Point(3, 4)) }; return s.Distinct().Count() + "|" + s.DistinctBy(x => x).Count() + "|" + s.UnionBy(o, x => x).Count() + "|" + s.IntersectBy(o, x => x).Count() + "|" + s.ExceptBy(o, x => x).Count();""", // 3|3|4|1|2
+        // A tuple of records, by its elements' members.
+        """var t = new[] { (new Point(1, 2), new Reading(double.NaN)), (new Point(1, 2), new Reading(double.NaN)), (new Point(1, 2), new Reading(null)), (new Point(0, 2), new Reading(double.NaN)) }; var o = new[] { (new Point(1, 2), new Reading(double.NaN)), (new Point(9, 9), new Reading(double.NaN)) }; return t.Distinct().Count() + "|" + t.DistinctBy(x => x).Count() + "|" + t.UnionBy(o, x => x).Count() + "|" + t.IntersectBy(o, x => x).Count() + "|" + t.ExceptBy(o, x => x).Count();""", // 3|3|4|1|2
         // A date, by value.
         """var d = new[] { new DateTime(2020, 1, 1), new DateTime(2020, 1, 1), new DateTime(2021, 1, 1) }; return d.Distinct().Count() + "|" + d.Union(d).Count() + "|" + d.DistinctBy(x => x.Date).Count() + "|" + d.GroupBy(x => x).Count();""", // 2|2|2|2
         // A value behind an interface, by what it turns out to be: a record by its members.

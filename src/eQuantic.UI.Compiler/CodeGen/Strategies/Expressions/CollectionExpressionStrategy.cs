@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 using System.Linq;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
@@ -71,7 +72,7 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
 
         var array = JsExpr.Array(collection.Elements
             .Where(element => element is not WithElementSyntax)
-            .Select(e => ConvertElement(e, context))
+            .Select(e => ConvertElement(e, target.GetEnumerableElementType(), context))
             .ToList());
 
         if (definition.StartsWith("System.Collections.Generic.SortedSet"))
@@ -98,7 +99,7 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
         return array;
     }
 
-    private static JsExpr ConvertElement(CollectionElementSyntax element, ConversionContext context)
+    private static JsExpr ConvertElement(CollectionElementSyntax element, ITypeSymbol? held, ConversionContext context)
     {
         switch (element)
         {
@@ -109,10 +110,25 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
                 var spreadExpr = context.Converter.ConvertIr(spread.Expression);
                 if (context.Diagnostics.Count == before)
                     IterableTwin.FenceEnumeration(context.SemanticHelper.GetType(spread.Expression), spread.Expression, context);
-                return JsExpr.Spread(spreadExpr);
+                return JsExpr.Spread(Converted(spread, held, spreadExpr, context));
             default:
                 return JsExpr.Opaque(context.Unhandled(element, "collection expression"));
         }
+    }
+
+    /// <summary>
+    /// The sequence a spread copies, each element converted to the collection's as C# converts it, or the sequence itself
+    /// where that changes nothing the browser holds. The elements were copied as they were, so <c>[.. tones]</c> in a
+    /// <c>List&lt;IComparable&gt;</c> held no box for a type test to ask (#2499), and ints spread into longs stayed numbers.
+    /// </summary>
+    private static JsExpr Converted(SpreadElementSyntax spread, ITypeSymbol? held, JsExpr sequence, ConversionContext context)
+    {
+        if (context.SemanticHelper.GetOperation(spread) is not ISpreadOperation { ElementType: { } element } operation) return sequence;
+        var item = ElementFunction.Element;
+        var converted = ValueFlow.Apply(operation.GetElementConversion(), element, held, null, null, item, context);
+        return ReferenceEquals(converted, item)
+            ? sequence
+            : JsExpr.Call(JsExpr.Identifier("Array.from"), sequence, ElementFunction.Of(converted, context));
     }
 
     /// <summary>The capacity <c>with(…)</c> hands the constructor, converted: its one argument, where the

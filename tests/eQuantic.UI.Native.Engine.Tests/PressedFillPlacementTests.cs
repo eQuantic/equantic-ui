@@ -158,7 +158,7 @@ public class PressedFillPlacementTests
     public void APressedSelectedRow_KeepsItsSelection()
     {
         var (pressed, _) = Draw(new Simulated(SimulatedState.Pressed,
-            new ListItem("Wallet", onPressed: () => { }) { Selected = true }));
+            new ListItem("Wallet", onPressed: () => { }, selected: true)));
 
         Painted(pressed, Primary.Subtle).Should().NotBeEmpty("the selected row keeps its fill pressed");
         Painted(pressed, Theme.SurfaceSubtle).Should().BeEmpty("and is not washed to the press's");
