@@ -59,7 +59,7 @@ public class CodeStructureViewTests : IDisposable
             (node.Bounds.X % 1).Should().Be(0, "a line one dp wide stands on a whole one");
             var from = (int)MathF.Round((node.Bounds.Y - top) / grid.Cell.Height);
             var to = from + (int)MathF.Round(node.Bounds.Height / grid.Cell.Height) - 1;
-            return $"{(int)MathF.Round(column)}:{from}-{to}{(((Box)node.Source).Style.Background == strong ? "*" : "")}";
+            return $"{(int)MathF.Round(column)}:{from}-{to}{(((Box)node.Source).Style.Background == Brush.Solid(strong) ? "*" : "")}";
         })];
     }
 

@@ -8,8 +8,9 @@
 #
 # A delta's `deltaBytes` is what every route moved by, and its `routes` names the ones that moved by
 # something else. The fold prints each delta with what it bought, for the release notes. A route a delta
-# names and no record holds is a page that is gone, and is dropped. A file that is not a delta stops the
-# fold before it writes anything.
+# names and no record holds is a page that is gone, and is dropped. A page added since the last release was
+# recorded with some of the deltas in its size, and its record's `holds` names them: those are not added to
+# it, and the name goes with them. A file that is not a delta stops the fold before it writes anything.
 set -euo pipefail
 
 scripts="$(cd "$(dirname "$0")" && pwd)"
@@ -39,8 +40,9 @@ for name in sorted(name for name in os.listdir(records) if name.endswith(".json"
     path = os.path.join(records, name)
     with open(path, encoding="utf-8") as handle:
         record = json.load(handle)
-    moved = sum(delta.get("routes", {}).get(record["route"], delta["deltaBytes"]) for _, delta in deltas)
-    folded.append((path, {"route": record["route"], "bytes": record["bytes"] + moved}, moved))
+    holds = record.get("holds", [])
+    moved = sum(delta.get("routes", {}).get(record["route"], delta["deltaBytes"]) for change, delta in deltas if change not in holds)
+    folded.append((path, {"route": record["route"], "bytes": record["bytes"] + moved}, moved or holds))
 
 for path, record, moved in folded:
     if moved:

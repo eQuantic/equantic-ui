@@ -182,7 +182,7 @@ public class CodePinnedScopesViewTests : IDisposable
             line.Bounds.Width.Should().Be(700);
             var slab = All(line).First(node => node.Source is Box);
             slab.Bounds.Should().Be(line.Bounds);
-            ((Box)slab.Source).Style.Background.Should().Be(CodeBlock.SurfaceFor(false, Theme));
+            ((Box)slab.Source).Style.Background.Should().Be(Brush.Solid(CodeBlock.SurfaceFor(false, Theme)));
         }
     }
 
@@ -204,7 +204,7 @@ public class CodePinnedScopesViewTests : IDisposable
         var name = Run("Post0").Bounds.X;
         ((Text)Run("void").Source).Color.Should().Be(Theme.Code(CodeTokenKind.Type));
         All(PinnedIn(Drawn(wide)).Single(node => TextOf(node).Contains("Post0"))).Should().Contain(
-            node => node.Source is Box && ((Box)node.Source).Style.Background == Theme.Colors(Variant.Destructive).Base, "it has its mark");
+            node => node.Source is Box && ((Box)node.Source).Style.Background == Brush.Solid(Theme.Colors(Variant.Destructive).Base), "it has its mark");
         name.Should().BeApproximately(Under("Post1").Bounds.X, 0.01f, "the next method's line, drawn by the code, reads the same up to there");
 
         wide.ScrollBy(150, 200, 30, 0);

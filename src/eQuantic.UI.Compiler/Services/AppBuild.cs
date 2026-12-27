@@ -845,6 +845,8 @@ public sealed class AppBuild
                     // of one simple name in two namespaces of one file. One name for two types is
                     // the collision, never one type declared twice.
                     Write(result, type.File, isEntryCandidate: false, $"{project.AssemblyName}:{type.Identity}", Describe);
+                    foreach (var module in appModules.ReachedFrom(result))
+                        Write(module.Result, module.File, module.IsEntryCandidate, module.Identity, module.Describe);
                 }
             }
 

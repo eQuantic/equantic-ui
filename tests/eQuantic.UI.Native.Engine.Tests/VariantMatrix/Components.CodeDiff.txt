@@ -13,7 +13,7 @@
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -25,7 +25,7 @@
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -291,7 +291,7 @@ CodeDiff 0 0 480x82
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -303,7 +303,7 @@ CodeDiff 0 0 480x82
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -570,7 +570,7 @@ CodeDiff 0 0 480x75
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -582,7 +582,7 @@ CodeDiff 0 0 480x75
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -850,7 +850,7 @@ CodeDiff 0 0 480x86
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -862,7 +862,7 @@ CodeDiff 0 0 480x86
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -1131,7 +1131,7 @@ CodeDiff 0 0 480x76
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1143,7 +1143,7 @@ CodeDiff 0 0 480x76
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -1411,7 +1411,7 @@ CodeDiff 0 0 480x87
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1423,7 +1423,7 @@ CodeDiff 0 0 480x87
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -1692,7 +1692,7 @@ CodeDiff 0 0 480x79
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1704,7 +1704,7 @@ CodeDiff 0 0 480x79
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -1972,7 +1972,7 @@ CodeDiff 0 0 480x88
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1984,7 +1984,7 @@ CodeDiff 0 0 480x88
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>

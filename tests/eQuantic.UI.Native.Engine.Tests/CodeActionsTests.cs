@@ -9,6 +9,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// the answers are listed in, the keys of the list and what choosing an action writes. The bulb's and the list's drawing
 /// have tests of their own.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeActionsTests : IDisposable
 {
     private const string Text = "var total = 1;\n    total = totl + 2;\nreturn;";
@@ -397,6 +398,29 @@ public class CodeActionsTests : IDisposable
         Titles(editor).Should().Equal("Change to 'total'");
     }
 
+    /// <summary>What the list kept from being asked, and what was out as it opened, is asked once it closes: the bulb would
+    /// go on listing what was offered before the caret moved, or before the problems there changed.</summary>
+    [Fact]
+    public void AfterTheListCloses_TheBulbIsForWhereTheCaretIs()
+    {
+        var (provider, late) = Slow();
+        var editor = Editor(provider);
+        Caret(editor, 1, 14);
+        late[^1].SetResult([Spelling]);
+        Caret(editor, 1, 15);
+        editor.Actions.Open().Should().BeTrue();
+        editor.Diagnostics.Report([new CodeDiagnostic(On(1, 12, 16), "The name 'totl' does not exist.")]);
+        var asked = late.Count;
+        Press(editor, "Escape").Should().BeTrue();
+        late.Should().HaveCount(asked + 1);
+        provider.Asked[^1].Range.Start.Should().Be(new CodePosition(1, 15));
+        provider.Asked[^1].Problems.Should().ContainSingle();
+        late[^1].SetResult([Fix("Another")]);
+        editor.Actions.IsOpen.Should().BeFalse();
+        editor.Actions.Open().Should().BeTrue();
+        Titles(editor).Should().Equal("Another");
+    }
+
     /// <summary>A completion that waits to be asked for, and answers at once.</summary>
     private sealed class Words : ICodeCompletionProvider
     {
@@ -422,6 +446,36 @@ public class CodeActionsTests : IDisposable
         editor.Actions.IsOpen.Should().BeFalse();
         editor.Completion.IsOpen.Should().BeTrue();
         editor.Actions.IsOffering.Should().BeTrue("the editor asked again by itself, for the bulb");
+    }
+
+    /// <summary>An app opens the completion from a button of its own, with no key and no press in the code: the list of
+    /// actions would keep the arrows and Enter under it.</summary>
+    [Fact]
+    public void ACompletionTheAppOpens_ClosesTheList_AndDropsOneAskedFor()
+    {
+        var ran = 0;
+        var editor = Editor(new Provider(new CodeAction("Run") { Run = () => ran++ }));
+        editor.Completion.Providers.Add(new Words());
+        Caret(editor, 1, 14);
+        Ask(editor);
+        editor.Actions.IsOpen.Should().BeTrue();
+        editor.Completion.Invoke().Should().BeTrue();
+        editor.Completion.IsOpen.Should().BeTrue();
+        editor.Actions.IsOpen.Should().BeFalse();
+        editor.Actions.IsOffering.Should().BeTrue("the bulb stays, as it does when the list is closed");
+        Press(editor, "Enter").Should().BeTrue();
+        ran.Should().Be(0);
+        editor.Document.Text.Should().NotBe(Text, "Enter took the word that is listed");
+
+        var (provider, late) = Slow();
+        var waiting = Editor(provider);
+        waiting.Completion.Providers.Add(new Words());
+        Caret(waiting, 1, 14);
+        Ask(waiting);
+        waiting.Completion.Invoke();
+        foreach (var one in late) one.TrySetResult([Spelling]);
+        waiting.Actions.IsOpen.Should().BeFalse();
+        waiting.Completion.IsOpen.Should().BeTrue();
     }
 
     [Fact]
@@ -481,6 +535,55 @@ public class CodeActionsTests : IDisposable
         told.Should().Equal("Payment.cs after ''", "ran");
     }
 
+    /// <summary>The selection goes where it would with the edits written one after another, the last first
+    /// (<see cref="CodeEdit.Carry"/>): over seeded edits that add and take lines, touch each other and stand around, inside
+    /// and at the ends of what is selected.</summary>
+    [Fact]
+    public void TheSelectionGoes_WhereOneEditAfterAnotherTakesIt()
+    {
+        const string text = "abc\n\nde f\ng\nhij klm\n\nno";
+        for (var seed = 0; seed < 3_000; seed++)
+        {
+            var random = new Random(seed);
+            var document = CodeDocument.FromText(text);
+            CodePosition At(int offset)
+            {
+                var before = text[..offset];
+                return new CodePosition(before.Count(c => c == '\n'), offset - (before.LastIndexOf('\n') + 1));
+            }
+            var edits = new List<CodeTextEdit>();
+            var from = random.Next(4);
+            while (from <= text.Length && edits.Count < 6)
+            {
+                var to = Math.Min(text.Length, from + random.Next(5));
+                edits.Add(new CodeTextEdit(new CodeRange(At(from), At(to)), new[] { "", "x", "yz\n", "\n", "\nw\nv" }[random.Next(5)]));
+                from = Math.Max(from + 1, to) + (random.Next(2) == 0 ? 0 : random.Next(6));
+            }
+            var picked = new CodeRange(At(random.Next(text.Length + 1)), At(random.Next(text.Length + 1)));
+            if (random.Next(2) == 0) picked = new CodeRange(picked.Start);
+
+            var expected = picked;
+            var expectedText = document;
+            foreach (var edit in edits.AsEnumerable().Reverse())
+            {
+                var carried = new CodeEdit(edit.Range, "", edit.Text, expected, expected, false).Carry(expected);
+                expected = expected.IsEmpty ? new CodeRange(carried.End) : carried;
+                expectedText = expectedText.Replace(edit.Range, edit.Text, out _);
+            }
+
+            var editor = new CodeEditorController(text, CodeLanguages.PlainText);
+            editor.Actions.Providers.Add(new Provider(Fix("Rewrite", [.. edits])));
+            editor.Actions.Enabled = true;
+            editor.Selection = picked;
+            var asked = editor.Selection;
+            Ask(editor).Should().BeTrue();
+            Press(editor, "Enter").Should().BeTrue();
+            editor.Document.Text.Should().Be(expectedText.Text, $"seed {seed}");
+            var written = expectedText.Text != text;
+            editor.Selection.Should().Be(written ? expected : asked, $"seed {seed}, {picked} through {string.Join(", ", edits)}");
+        }
+    }
+
     [Fact]
     public void OneWithNothingToWriteYet_IsCompletedByItsOwnProvider()
     {
@@ -529,6 +632,52 @@ public class CodeActionsTests : IDisposable
         Press(editor, "Enter");
         editor.Document.Text.Should().Be(Text);
         told.Should().Equal(nameof(InvalidOperationException));
+    }
+
+    /// <summary>What an action does in the app, in another document, or not at all leaves the line as it was, with as much
+    /// to offer: the bulb that went as the action was chosen is there again, the caret where it was.</summary>
+    [Fact]
+    public void AnActionThatWritesNothingHere_LeavesTheBulbWhereItWas()
+    {
+        var elsewhere = new CodeDocumentEdit([new CodeTextEdit(On(0, 0, 0), "c")]) { Document = "Other.cs" };
+        var overlapping = new CodeDocumentEdit([new CodeTextEdit(On(0, 0, 5), "a"), new CodeTextEdit(On(0, 3, 8), "b")]);
+        foreach (var action in new[]
+                 {
+                     new CodeAction("Runs") { Run = () => { } },
+                     new CodeAction("Writes elsewhere") { Edits = [elsewhere] },
+                     new CodeAction("Is refused") { Edits = [overlapping] },
+                     new CodeAction("Is completed with nothing"),
+                 })
+        {
+            var provider = new Provider(action);
+            var editor = Editor(provider);
+            Caret(editor, 1, 14);
+            Ask(editor);
+            var asked = provider.Asked.Count;
+            Press(editor, "Enter").Should().BeTrue();
+            editor.Document.Text.Should().Be(Text);
+            provider.Asked.Should().HaveCount(asked + 1, action.Title);
+            provider.Asked[^1].Trigger.Should().Be(CodeActionTrigger.Automatic);
+            editor.Actions.IsOffering.Should().BeTrue(action.Title);
+            editor.Actions.IsOpen.Should().BeFalse();
+        }
+    }
+
+    /// <summary>An edit asks by itself, so an action that writes here is followed by what the edit alone is.</summary>
+    [Fact]
+    public void AnActionThatWritesHere_IsFollowedByNoQuestionOfItsOwn()
+    {
+        CodeEditorController editor = null!;
+        var provider = new Provider(new CodeAction("Writes by itself") { Run = () => editor.Insert("x") });
+        editor = Editor(provider);
+        var asked = provider.Asked.Count;
+        editor.Insert("y");
+        var byAnEdit = provider.Asked.Count - asked;
+        Ask(editor);
+        asked = provider.Asked.Count;
+        Press(editor, "Enter");
+        editor.Document.Line(0).Should().StartWith("yx");
+        provider.Asked.Should().HaveCount(asked + byAnEdit);
     }
 
     [Fact]

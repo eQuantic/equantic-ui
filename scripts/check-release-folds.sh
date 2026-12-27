@@ -292,17 +292,21 @@ documents_fixture() {
   mkdir -p "$documents/changes"
   printf '{\n  "route": "/",\n  "bytes": 1000\n}\n' > "$documents/root.json"
   printf '{\n  "route": "/sheet",\n  "bytes": 5000\n}\n' > "$documents/sheet.json"
+  printf '{\n  "route": "/new",\n  "bytes": 2743,\n  "holds": [\n    "feat-a-shell",\n    "feat-the-page"\n  ]\n}\n' > "$documents/new.json"
   printf '{ "deltaBytes": 743, "routes": { "/sheet": 800, "/gone": 9 }, "bought": "a shell that grew" }\n' > "$documents/changes/feat-a-shell.json"
   printf '{ "deltaBytes": 0, "routes": { "/sheet": -100 }, "bought": "a smaller sheet" }\n' > "$documents/changes/fix-a-sheet.json"
+  printf '{ "deltaBytes": 5, "bought": "a tag" }\n' > "$documents/changes/fix-a-tag.json"
 }
 
 documents_fixture folds-documents
 "$root/scripts/fold-document-budget.sh" "$repo" > "$repo/out" 2>&1 || fail "the documents' fold exited non-zero: $(tail -3 "$repo/out")"
-[ "$(cat "$documents/root.json")" = "$(printf '{\n  "route": "/",\n  "bytes": 1743\n}')" ] \
+[ "$(cat "$documents/root.json")" = "$(printf '{\n  "route": "/",\n  "bytes": 1748\n}')" ] \
   || fail "the record of / is $(cat "$documents/root.json"), not 1000 and what every route moved by"
-[ "$(cat "$documents/sheet.json")" = "$(printf '{\n  "route": "/sheet",\n  "bytes": 5700\n}')" ] \
+[ "$(cat "$documents/sheet.json")" = "$(printf '{\n  "route": "/sheet",\n  "bytes": 5705\n}')" ] \
   || fail "the record of /sheet is $(cat "$documents/sheet.json"), not 5000 and what each change says of it"
-[ "$(ls "$documents")" = "$(printf 'changes\nroot.json\nsheet.json')" ] || fail "the fold left $(ls "$documents" | tr '\n' ' ')"
+[ "$(cat "$documents/new.json")" = "$(printf '{\n  "route": "/new",\n  "bytes": 2748\n}')" ] \
+  || fail "the record of /new is $(cat "$documents/new.json"), not 2743 and the one delta it was not measured with"
+[ "$(ls "$documents")" = "$(printf 'changes\nnew.json\nroot.json\nsheet.json')" ] || fail "the fold left $(ls "$documents" | tr '\n' ' ')"
 ls "$documents"/changes/*.json >/dev/null 2>&1 && fail "a document's delta is still there after the fold"
 grep -q 'a shell that grew' "$repo/out" || fail "the documents' fold did not print what each delta bought"
 

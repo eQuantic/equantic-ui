@@ -8,6 +8,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// Which lines an editor pins over the top of its view (#1126): the ones that open the scopes the view starts inside, from
 /// what the document declares. On a grid of cells 10 by 20 and a view of 20 lines, so a scroll reads in lines.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodePinnedScopesTests : IDisposable
 {
     private readonly IUiDispatcher? _outer = UiDispatcher.Current;
