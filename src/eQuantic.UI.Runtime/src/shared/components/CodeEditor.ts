@@ -156,7 +156,6 @@ export class CodeEditor extends StatefulComponent {
         this.handKeyBindings(editor);
         let highlighter = editor.highlighter;
         let metrics = CodeBlock.metricsFor(context, this.size, this.showLineNumbers, (this.firstLineNumber + editor.document.lineCount | 0) - 1 | 0);
-        let folds = editor.folding.regions;
         if (this.showLineNumbers) metrics = metrics.with({ gutterWidth: Math.fround(metrics.gutterWidth + 20) });
         editor.grid = new CodeGrid(new Point(metrics.contentLeft, metrics.contentTop), new Size(metrics.columnWidth, metrics.lineHeight));
         let bounded = this.height.kind !== 'hug';
@@ -170,7 +169,7 @@ export class CodeEditor extends StatefulComponent {
         let [firstRow, lastRow] = CodeBlock.windowOf(rowCount, metrics.lineHeight, this._offset, viewportHeight);
         let [first, last] = shown?.linesIn(firstRow, lastRow) ?? [firstRow, lastRow];
         let matches = this.marked(editor);
-        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: folds, foldedLines: CodeEditor.foldedLines(editor, folds), onFoldPressed: (line: number) => editor.folding.toggle(line), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine });
+        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: [...editor.folding.regionsIn(first, last), ...editor.folding.foldedRegions], foldedLines: CodeEditor.headersOf(editor.folding.foldedRegions), onFoldPressed: (line: number) => editor.folding.toggle(line), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine });
         let codeHeight = Math.fround(Math.fround(2 * metrics.contentTop) + Math.fround(Math.fround(rowCount) * metrics.lineHeight));
         let surfaceHeight = bounded ? Math.max(codeHeight, this._viewport) : codeHeight;
         let viewTop = windowed ? this._offset : 0;
@@ -259,6 +258,8 @@ export class CodeEditor extends StatefulComponent {
         let editor = ($n0 = new CodeEditorController(this.initialCode, CodeLanguages.for(this.languageName)), $n0.readOnly = this.readOnly, $n0);
         this._toldDocument = editor.document;
         this._toldSelection = editor.selection;
+        editor.changed = $eq.delegates.combine(editor.changed, (_) => this.setState(() => {}));
+        editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.setState(() => {}));
         editor.completion.changed = $eq.delegates.combine(editor.completion.changed, () => this.setState(() => {}));
         editor.diagnostics.changed = $eq.delegates.combine(editor.diagnostics.changed, () => this.setState(() => {}));
         editor.hover.changed = $eq.delegates.combine(editor.hover.changed, () => this.setState(() => {}));
@@ -465,10 +466,10 @@ export class CodeEditor extends StatefulComponent {
         this.tellSelection(editor);
     }
 
-    static foldedLines(editor: CodeEditorController, folds: CodeFold[]) {
-        let folded: number[] = [];
-        for (const fold of $eq.collections.sequenceWalk(folds)) if (editor.folding.isFolded(fold.startLine)) $eq.collections.listAdd(folded, fold.startLine);
-        return folded;
+    static headersOf(folds: CodeFold[]) {
+        let headers: number[] = [];
+        for (const fold of $eq.collections.sequenceWalk(folds)) $eq.collections.listAdd(headers, fold.startLine);
+        return headers;
     }
 
     tellSelection(editor: CodeEditorController) {

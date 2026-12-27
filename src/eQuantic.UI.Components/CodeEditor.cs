@@ -246,6 +246,10 @@ public sealed class CodeEditor : StatefulComponent
         };
         _toldDocument = editor.Document;
         _toldSelection = editor.Selection;
+        // An app edits and moves the caret with no input the surface handles (an undo in its toolbar, a formatter),
+        // and what it wrote is drawn like a key's, whatever the sessions below have to say of it (#3115).
+        editor.Changed += _ => SetState(() => { });
+        editor.SelectionChanged += _ => SetState(() => { });
         // The list changes outside any input the surface handles (an answer arriving, an entry
         // resolved), and has to be drawn again when it does.
         editor.Completion.Changed += () => SetState(() => { });
@@ -583,13 +587,12 @@ public sealed class CodeEditor : StatefulComponent
         TellSelection(editor);
     }
 
-    /// <summary>The header lines of the folded regions among <paramref name="folds"/>.</summary>
-    private static List<int> FoldedLines(CodeEditorController editor, IReadOnlyList<CodeFold> folds)
+    /// <summary>The header line of each of <paramref name="folds"/>.</summary>
+    private static List<int> HeadersOf(IReadOnlyList<CodeFold> folds)
     {
-        var folded = new List<int>();
-        foreach (var fold in folds)
-            if (editor.Folding.IsFolded(fold.StartLine)) folded.Add(fold.StartLine);
-        return folded;
+        var headers = new List<int>();
+        foreach (var fold in folds) headers.Add(fold.StartLine);
+        return headers;
     }
 
     /// <summary>Tells the app where the caret is when it is not where it was last told.</summary>
@@ -825,7 +828,6 @@ public sealed class CodeEditor : StatefulComponent
         // The gutter takes the chevrons right of its numbers, as VS Code's folding column stands (#1119): always,
         // regions or none, or the code would move sideways each time the first one came or the last one went.
         // With no numbers there is no gutter, and a folded header still shows its marker.
-        var folds = editor.Folding.Regions;
         if (ShowLineNumbers) metrics = metrics with { GutterWidth = metrics.GutterWidth + CodeBlock.FoldSlot };
 
         // THE grid, handed to the engine — the only thing that turns a position into a point. The
@@ -881,10 +883,12 @@ public sealed class CodeEditor : StatefulComponent
             Inverse = Inverse,
             GutterMarkers = Gutter(editor, first, last),
             OnGutterPressed = OnGutterPressed,
-            // The rows a folded region hides, and the regions the gutter's chevrons fold (#1119).
+            // The rows a folded region hides, and the regions the gutter's chevrons fold (#1119): the ones of the
+            // lines this build draws, and every folded one, whose marker the code is made wide enough for. A key
+            // read every region of the file here (#3115).
             Rows = shown,
-            Folds = folds,
-            FoldedLines = FoldedLines(editor, folds),
+            Folds = [.. editor.Folding.RegionsIn(first, last), .. editor.Folding.FoldedRegions],
+            FoldedLines = HeadersOf(editor.Folding.FoldedRegions),
             // Folding.Changed asks for the build.
             OnFoldPressed = line => editor.Folding.Toggle(line),
             Highlighter = highlighter,

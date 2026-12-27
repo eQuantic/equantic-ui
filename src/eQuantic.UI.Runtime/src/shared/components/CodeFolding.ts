@@ -2,6 +2,7 @@ import { $eq, TimeSpan } from "../runtime-exports";
 import { CodeChange } from "./CodeChange";
 import { CodeCollapse } from "./CodeCollapse";
 import { CodeDocument } from "./CodeDocument";
+import { CodeEdit } from "./CodeEdit";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeFold } from "./CodeFold";
 import { CodePosition } from "./CodePosition";
@@ -19,6 +20,7 @@ export class CodeFolding {
         this._folded = [];
         this._rows = null;
         this._collapses = [];
+        this._foldedRegions = [];
         this._carried = null;
         this._carriedFolded = [];
         this._question = null!;
@@ -38,6 +40,7 @@ export class CodeFolding {
     _folded!: boolean[];
     _rows!: CodeRows | null;
     _collapses!: CodeCollapse[];
+    _foldedRegions!: CodeFold[];
     _carried!: CodeFold[] | null;
     _carriedFolded!: number[];
     _question!: ProviderQuestion;
@@ -73,8 +76,19 @@ export class CodeFolding {
         return this._collapses;
     }
 
+    get foldedRegions(): CodeFold[] {
+        return this._foldedRegions;
+    }
+
     get rows(): CodeRows | null {
         return this._rows;
+    }
+
+    regionsIn(first: number, last: number) {
+        let from = this.firstAtOrAfter(first);
+        let to = from;
+        while (to < this._regions.length && this._regions[to].startLine <= last) to = to + 1 | 0;
+        return $eq.collections.listGetRange(this._regions, from, to - from | 0);
     }
 
     isFolded(line: number) {
@@ -194,15 +208,18 @@ export class CodeFolding {
     }
 
     indexOf(line: number) {
+        let at = this.firstAtOrAfter(line);
+        return at < this._regions.length && this._regions[at].startLine === line ? at : -1;
+    }
+
+    firstAtOrAfter(line: number) {
         let low = 0;
-        let high = this._regions.length - 1 | 0;
-        while (low <= high) {
+        let high = this._regions.length;
+        while (low < high) {
             let middle = low + Math.trunc((high - low | 0) / 2) | 0;
-            let header = this._regions[middle].startLine;
-            if (header === line) return middle;
-            if (header < line) low = middle + 1 | 0; else high = middle - 1 | 0;
+            if (this._regions[middle].startLine < line) low = middle + 1 | 0; else high = middle;
         }
-        return -1;
+        return low;
     }
 
     folded() {
@@ -237,14 +254,17 @@ export class CodeFolding {
 
     rebuild() {
         let collapses: CodeCollapse[] = [];
+        let regions: CodeFold[] = [];
         let hiddenTo = -1;
         for (let i = 0; i < this._regions.length; i = i + 1 | 0) {
             let region = this._regions[i];
             if (!this._folded[i] || region.startLine < hiddenTo) continue;
             $eq.collections.listAdd(collapses, new CodeCollapse(region.startLine + 1 | 0, region.endLine, false));
+            $eq.collections.listAdd(regions, region);
             hiddenTo = region.endLine + 1 | 0;
         }
         this._collapses = collapses;
+        this._foldedRegions = regions;
         this._rows = collapses.length === 0 ? null : new CodeRows(this._editor.document.lineCount, [], collapses);
     }
 
@@ -263,34 +283,21 @@ export class CodeFolding {
             this.askAgain();
             return;
         }
-        let regions: CodeFold[] = [];
-        let folded: boolean[] = [];
         let shifts: CodeShift[] = [];
-        for (const edit of $eq.collections.sequenceWalk(change.edits)) $eq.collections.listAdd(shifts, new CodeShift(edit));
-        for (let i = 0; i < this._regions.length; i = i + 1 | 0) {
-            let region = this._regions[i];
-            let isFolded = this._folded[i];
-            let kept = true;
-            for (let at = 0; at < shifts.length; at = at + 1 | 0) {
-                let edit = $eq.collections.item(change.edits, at);
-                let from = edit.range.start.line;
-                let to = edit.range.end.line;
-                if (isFolded && from <= region.endLine && to > region.startLine) isFolded = false;
-                let carried = shifts[at].carry(new CodeRange(new CodePosition(region.startLine, 0), new CodePosition(region.endLine, CodeFolding.lineEnd)));
-                let header = new CodePosition(region.startLine, 0);
-                if (from < region.startLine && to >= region.startLine && (CodePosition.opGreaterThan(edit.range.end, header) || carried.start.column !== 0) || $eq.equals(edit.range.start, header) && to > region.startLine) {
-                    kept = false;
-                    break;
-                }
-                region = $eq.withPatch(region, { startLine: carried.start.line, endLine: carried.end.line });
-            }
-            if (!kept || region.endLine <= region.startLine) continue;
-            $eq.collections.listAdd(regions, region);
-            $eq.collections.listAdd(folded, isFolded);
+        let moved = false;
+        for (const edit of $eq.collections.sequenceWalk(change.edits)) {
+            let shift = new CodeShift(edit);
+            $eq.collections.listAdd(shifts, shift);
+            if (!CodeFolding.staysInItsLine(edit, shift)) moved = true;
         }
-        this._regions = regions;
-        this._folded = folded;
-        this.apply();
+        if (moved) {
+            this.carry(change.edits, shifts);
+            this.apply();
+        } else {
+            let shown = false;
+            for (const edit of $eq.collections.sequenceWalk(change.edits)) if (this.reveal(edit.range.start.line)) shown = true;
+            if (shown) this.apply();
+        }
         this.askAgain();
     }
 
@@ -298,8 +305,48 @@ export class CodeFolding {
         if (this._editor.hidesFolds) this.ask(this.delay); else this._question.drop();
     }
 
+    static staysInItsLine(edit: CodeEdit, shift: CodeShift) {
+        return edit.range.start.line === edit.range.end.line && shift.lines === 0;
+    }
+
+    carry(edits: CodeEdit[], shifts: CodeShift[]) {
+        let regions: CodeFold[] = [];
+        let folded: boolean[] = [];
+        for (let i = 0; i < this._regions.length; i = i + 1 | 0) {
+            let start = this._regions[i].startLine;
+            let end = this._regions[i].endLine;
+            let isFolded = this._folded[i];
+            let kept = true;
+            for (let at = 0; at < shifts.length; at = at + 1 | 0) {
+                let edit = $eq.collections.item(edits, at);
+                let from = edit.range.start.line;
+                let to = edit.range.end.line;
+                if (from > end) continue;
+                if (to < start) {
+                    start = start + shifts[at].lines | 0;
+                    end = end + shifts[at].lines | 0;
+                    continue;
+                }
+                if (isFolded && to > start) isFolded = false;
+                let carried = shifts[at].carry(new CodeRange(new CodePosition(start, 0), new CodePosition(end, CodeFolding.lineEnd)));
+                let header = new CodePosition(start, 0);
+                if (from < start && (CodePosition.opGreaterThan(edit.range.end, header) || carried.start.column !== 0) || $eq.equals(edit.range.start, header) && to > start) {
+                    kept = false;
+                    break;
+                }
+                start = carried.start.line;
+                end = carried.end.line;
+            }
+            if (!kept || end <= start) continue;
+            $eq.collections.listAdd(regions, start === this._regions[i].startLine && end === this._regions[i].endLine ? this._regions[i] : $eq.withPatch(this._regions[i], { startLine: start, endLine: end }));
+            $eq.collections.listAdd(folded, isFolded);
+        }
+        this._regions = regions;
+        this._folded = folded;
+    }
+
     keeping(rewrites: CodeTextEdit[], write: () => boolean) {
-        this.carry(rewrites);
+        this.carryThrough(rewrites);
         try {
             return write();
         } finally {
@@ -307,7 +354,7 @@ export class CodeFolding {
         }
     }
 
-    carry(rewrites: CodeTextEdit[]) {
+    carryThrough(rewrites: CodeTextEdit[]) {
         let added = [0];
         for (const rewrite of $eq.collections.sequenceWalk(rewrites)) $eq.collections.listAdd(added, ((added[added.length - 1 | 0] + CodeDocument.fromText(rewrite.text).lineCount | 0) - 1 | 0) - (rewrite.range.end.line - rewrite.range.start.line | 0) | 0);
         let carried: CodeFold[] = [];
@@ -346,6 +393,7 @@ export class CodeFolding {
     }
 
     reveal(line: number) {
+        if (this._collapses.length === 0) return false;
         let changed = false;
         for (let i = 0; i < this._regions.length; i = i + 1 | 0) {
             if (!this._folded[i] || line <= this._regions[i].startLine || line > this._regions[i].endLine) continue;
