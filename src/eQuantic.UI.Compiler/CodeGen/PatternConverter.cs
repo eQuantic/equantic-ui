@@ -663,6 +663,34 @@ public static class PatternConverter
     }
 
     /// <summary>
+    /// The test that <paramref name="access"/> is a <paramref name="type"/> no syntax names, the type an interface's typed
+    /// <c>Equals</c> is over, or null where nothing the browser holds says a value is one: an enum's member, a package's type,
+    /// one whose value is its data alone. It asks what <c>x is T</c> asks and refuses nothing, since the C# tested nothing.
+    /// <paramref name="byName"/> asks a class for the name its twin declares, with no import (<see cref="TypesAskedByName"/>).
+    /// </summary>
+    internal static string? TypeTest(ITypeSymbol type, string access, ConversionContext context, bool byName = false)
+    {
+        switch (type.UnwrapNullable())
+        {
+            case IArrayTypeSymbol { Rank: 1 }:
+                return $"(Array.isArray({access}) || {access} instanceof Uint8Array)";
+            case INamedTypeSymbol list when list.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>":
+                return $"Array.isArray({access})";
+            case INamedTypeSymbol { TypeKind: TypeKind.Interface } contract:
+                return InterfaceTests.TestOf(contract, access, context);
+            case INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named:
+                if (ScalarCheck(named, access, context) is { } scalar) return scalar;
+                if (ExceptionTypes.Is(named)) return ExceptionTypes.Test(access, named, context);
+                return IsAJsClass(named) && !named.IsPackages() && !named.IsKeptOut() && !named.IsHostOnly()
+                    && !named.IsAShape() && !named.TwinIsData() && TwinBase.RefusalOf(named) is null
+                    ? byName ? InterfaceTests.Declares(access, TypesAskedByName.NameOf(named), context) : $"{access} instanceof {named.IntroduceTwin(context)}"
+                    : null;
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>
     /// The test that a value IS a constant, as a constant pattern asks it, by the constant's bound
     /// value. A null is any absence, as <c>is null</c> is. A decimal is an object on this side and
     /// compares by value, and so does a NaN, which a pattern matches where <c>===</c> never does.
