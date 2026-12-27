@@ -58,8 +58,7 @@ public class OfTypeStrategy : IExpressionIrStrategy
                 $"OfType<{written.ValueText()}> over elements held as {element!.ToDisplayString()}, an array of which is one of the other's numbers to .NET"));
 
         var walked = LinqSource.Lazy(source, context);
-        if (Read(written, element, context) is not var (test, value))
-            return JsExpr.Opaque(context.Unhandled(node, $"OfType<{written.ValueText()}> over elements of any type"));
+        var (test, value) = Read(written, element, context);
         context.UsedHelpers.Add(Eq.Import);
         // The runtime walks it one element at a time, as .NET's iterator does (#685).
         var kept = JsExpr.Call(JsExpr.Identifier($"{Eq.Query}.where"), walked, ElementFunction.Of(test, context));
@@ -68,9 +67,9 @@ public class OfTypeStrategy : IExpressionIrStrategy
             : JsExpr.Call(JsExpr.Identifier($"{Eq.Query}.select"), kept, ElementFunction.Of(value, context));
     }
 
-    /// <summary>Whether an element is a <c>T</c>, and the element as one. Null where the shared test has nothing to ask
-    /// but whether the element is there, for a type only some elements are: every <c>object</c> was a <c>Guid</c>.</summary>
-    private static (JsExpr Test, JsExpr Value)? Read(ExpressionSyntax written, ITypeSymbol? element, ConversionContext context)
+    /// <summary>Whether an element is a <c>T</c>, and the element as one. The shared test refuses a type nothing the
+    /// browser holds says a value is (EQ2004), as <c>is</c> does: every <c>object</c> was a <c>Guid</c>.</summary>
+    private static (JsExpr Test, JsExpr Value) Read(ExpressionSyntax written, ITypeSymbol? element, ConversionContext context)
     {
         var item = ElementFunction.Element;
         if (element is not null && context.SemanticHelper.GetType(written) is { } type
@@ -88,8 +87,6 @@ public class OfTypeStrategy : IExpressionIrStrategy
                 return (JsExpr.Literal("false"), item);
         }
         var test = PatternConverter.TypeCheck(written, element, ElementFunction.Name, context);
-        if (test == $"{ElementFunction.Name} != null" && context.SemanticHelper.GetType(written) is { SpecialType: not SpecialType.System_Object, TypeKind: not TypeKind.Dynamic })
-            return null;
         return (JsExpr.Opaque(test), Boxing.TestsABox(written, element, context) ? JsExpr.Member(item, "value") : item);
     }
 

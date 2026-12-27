@@ -593,7 +593,23 @@ public static class PatternConverter
         if (type?.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>")
             return $"Array.isArray({access})";
 
-        return $"{access} != null";
+        // Every value is an object, and one held as the type already is one unless it is null. With no model nothing says
+        // what the type is, so the value is asked for alone.
+        if (type is null or { SpecialType: SpecialType.System_Object } or { TypeKind: TypeKind.Dynamic or TypeKind.Error }
+            || held || IsAlways(input, type, context))
+            return $"{access} != null";
+
+        // A class of .NET's whose values say which they are: a dictionary, a set, a queue, a StringBuilder (#3163).
+        if (type is INamedTypeSymbol platform && Strategies.TypesTheirValuesSay.Test(platform, access, context) is { } said)
+            return said;
+
+        // Nothing the browser holds says a value is one: a Guid is a string there, every delegate a function, and it has no
+        // Uri at all. The test was for null, so the first of these arms took every value.
+        context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
+            $"A type test of '{type.ToDisplayString()}' over a value held as '{input?.ToDisplayString() ?? "object"}' has no JavaScript "
+            + "translation: nothing the browser holds says a value is one. Test for the other types the value may be, or hold it in a "
+            + "member of its own type.");
+        return "false";
     }
 
     /// <summary>
@@ -613,7 +629,7 @@ public static class PatternConverter
             case INamedTypeSymbol { TypeKind: TypeKind.Interface } contract:
                 return InterfaceTests.TestOf(contract, access, context);
             case INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named:
-                if (ScalarCheck(named, access, context) is { } scalar) return scalar;
+                if (ScalarCheck(named, access, context) ?? Strategies.TypesTheirValuesSay.Test(named, access, context) is { } answered) return answered;
                 if (ExceptionTypes.Is(named)) return ExceptionTypes.Test(access, named, context);
                 return IsAJsClass(named) && !named.IsPackages() && !named.IsKeptOut() && !named.IsHostOnly()
                     && !named.IsAShape() && !named.TwinIsData() && TwinBase.RefusalOf(named) is null
