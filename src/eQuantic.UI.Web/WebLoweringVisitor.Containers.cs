@@ -1314,13 +1314,12 @@ internal sealed partial class WebLoweringVisitor
         element.Style?.Position is Position.Fixed or Position.Absolute
         || (element.ClassName ?? "").Split(' ').Contains("eq-overlay");
 
-    /// <summary>The height a capped box leaves what it holds, as a term of a CSS sum: its cap, less the padding and the border
-    /// it draws inside it. A share of the box around it is the row's own height. TS twin: <c>roomUnderItsCap</c>.</summary>
+    /// <summary>The height a capped box leaves what it holds, as a term of a CSS sum: its cap, less the padding and the room
+    /// its border keeps. A share of the box around it is the row's own height. TS twin: <c>roomUnderItsCap</c>.</summary>
     private string RoomUnderItsCap(BoxStyle style)
     {
-        var edges = style.Padding.Top + style.Padding.Bottom
-            + (style.BorderSides.HasFlag(BorderSides.Top) ? style.BorderWidth : 0)
-            + (style.BorderSides.HasFlag(BorderSides.Bottom) ? style.BorderWidth : 0);
+        var kept = style.Border.Room;
+        var edges = style.Padding.Top + style.Padding.Bottom + kept.Top + kept.Bottom;
         var cap = Size(style.MaxHeight, vertical: true)!;
         return edges > 0 && style.MaxHeight.Kind != SizeKind.Fill ? $"{cap} - {TokenCss.Px(edges)}" : cap;
     }
