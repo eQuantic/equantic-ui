@@ -507,7 +507,10 @@ public class RecordTypeEmitter
             // interface, a collection of the type and generic code ask, by the contract.
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol equatable
                 && ElementEquality.ContractMap(equatable) is { } contracts)
+            {
                 sb.Append($"static $equatable = {contracts}; ");
+                if (_converter.ContractTests(equatable) is { } tests) sb.Append($"static $equatableBy = {tests}; ");
+            }
             // The interfaces a type test can ask of its values, which JavaScript cannot (#1464).
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol implementing
                 && InterfaceTests.DeclaredBy(implementing) is { } interfaces)

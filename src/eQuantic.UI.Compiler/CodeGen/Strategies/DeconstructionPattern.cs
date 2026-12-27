@@ -95,12 +95,12 @@ internal static class DeconstructionPattern
     /// receiver and index, a member's receiver other than <c>this</c>. C# evaluates the targets, then
     /// the value, then writes, where destructuring evaluates the value first and each target as it
     /// writes it: <c>(xs[i++], xs[i++]) = new Point(i, i)</c> stored [2, 2] in .NET and [0, 0] here. So is
-    /// <c>this</c>, written by a call (<see cref="ValueCopies.Assigned"/>).
+    /// <c>this</c>, by whichever name, written by a call (<see cref="ValueCopies.Assigned"/>).
     /// </summary>
     internal static bool Captures(SyntaxNode left, ConversionContext context) => Parts(left) is { } parts && parts.Any(part =>
         (part as ExpressionSyntax)?.Bare() is ElementAccessExpressionSyntax
             or MemberAccessExpressionSyntax { Expression: not (ThisExpressionSyntax or BaseExpressionSyntax) }
-        || part is ExpressionSyntax target && ValueCopies.IsThis(target)
+        || part is ExpressionSyntax target && (ValueCopies.IsThis(target) || HeldValues.MayBeThis(target, context))
         || Captures(part, context));
 
     /// <summary>
@@ -456,7 +456,7 @@ internal static class DeconstructionPattern
             if (temporaries)
             {
                 var placed = Fresh();
-                Assignments.Add((placed, $"{Copies(written, targetType, holders)}{ValueCopies.Assigned(written, place, InPlace(placed))}"));
+                Assignments.Add((placed, $"{Copies(written, targetType, holders)}{ValueCopies.Assigned(written, place, InPlace(placed), context)}"));
                 return (placed, placed);
             }
             return (place, place);

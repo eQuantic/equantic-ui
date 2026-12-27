@@ -10,12 +10,6 @@ public sealed class CSharpLanguage : CurlyBraceLanguage
     protected override bool HasRawStrings => true;
     protected override bool HasBracketAttributes => true;
 
-    public override CodeLanguageRules Rules { get; } = new()
-    {
-        LineComment = "//",
-        BlockComment = ("/*", "*/"),
-    };
-
     protected override IReadOnlySet<string> ReservedWords { get; } = new HashSet<string>
     {
         "abstract", "as", "async", "await", "base", "break", "case", "catch", "checked", "class",

@@ -173,7 +173,7 @@ public class CSharpToJsConverter
     /// <summary>An argument of a constructor's <c>: this(…)</c> or <c>: base(…)</c>, or of a primary constructor's base
     /// clause: the reference it hands by <c>ref</c> or <c>out</c> (<see cref="VariableReference"/>), or its value.</summary>
     internal JsExpr ConvertConstructorArgument(ExpressionSyntax argument) =>
-        VariableReference.To(argument, _context) ?? JsExpr.Opaque(ConvertExpression(argument));
+        VariableReference.To(argument, _context) ?? ConvertIr(argument);
 
     /// <summary>Converts an iterator's body with the array it fills named
     /// (<see cref="ConversionContext.IteratorBuffer"/>), and puts back the one in force before: an iterator may hold
@@ -235,6 +235,10 @@ public class CSharpToJsConverter
         (type.IsDictionary() ? StringConversion.PairParts(type, _context)
             : type is INamedTypeSymbol named && !named.MentionsTypeParameter() ? TypeParameterZeros.Zeroes(named, _context)
             : null) is { } parts ? JsExprWriter.Write(parts) : null;
+
+    /// <summary>The tests of a type's contracts over several other types, as <c>ElementEquality.ContractTests</c> writes them,
+    /// for a writer outside the expression tree: a twin's <c>static $equatableBy</c>.</summary>
+    internal string? ContractTests(INamedTypeSymbol type) => ElementEquality.ContractTests(type, _context);
 
     /// <summary>The statement layout in force — what the emitter hands its builder.</summary>
     public JsLayout Layout => _context.Layout;

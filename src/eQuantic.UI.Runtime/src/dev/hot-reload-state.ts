@@ -171,7 +171,7 @@ function carry(value: unknown, placed: boolean, depth: number): Carried | typeof
   if (value instanceof RectangularArray) return rectangular(value, depth);
   if (isPlain(value)) return members(value, {}, depth);
   const twin = valueTwinOf(value);
-  if (twin !== undefined) return members(value, { twin: twin.name }, depth);
+  if (twin !== undefined) return valueTwinNamed(twin.name) === twin ? members(value, { twin: twin.name }, depth) : NOT_DATA;
   const prototype = Object.getPrototypeOf(value) as { constructor: { name: string } } | null;
   // One of a closed type's class (#2961) is told the zeros of its type arguments by the code that makes it, which the
   // carried value does not say.

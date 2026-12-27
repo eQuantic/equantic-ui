@@ -3,6 +3,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.Services;
 
 using eQuantic.UI.Compiler.CodeGen.Extensions;
@@ -290,12 +291,9 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         var arguments = new List<JsExpr>();
         var emittedSlots = 0;
 
-        if (creation.ArgumentList != null && creation.ArgumentList.Arguments.Count > 0)
-        {
-            var ordered = OrderedArguments(creation, context);
-            emittedSlots = ordered.Count;
-            arguments.AddRange(ordered);
-        }
+        var ordered = OrderedArguments(creation, context);
+        emittedSlots = ordered.Count;
+        arguments.AddRange(ordered);
 
         // A COLLECTION initializer (`new Column(gap) { a, b }`) is Add-per-element in C# — it must
         // go through the twin's add(), never ride the trailing CONFIG slot: an array Object.assigns
@@ -539,18 +537,13 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     /// reads it. `new Positioned(x, bottom: 0, start: 0) { … }` met it first, and `new TextRun(code,
     /// Mono: true) { … }` lost its initializer to it on the vocabulary's own path (#1756). The one rule for
     /// every construction that hands an initializer to the twin as its config.
-    /// <para>
-    /// Counted over the parameters the twin's constructor HAS, too: a component's dependencies leave its signature
-    /// (<see cref="LeavesOut"/>), and counted over the C# ones `new Quark(clock, mood: "x") { Size = 3 }` put one
-    /// default too many before the config, past the twin's last parameter, and `new Quark(clock) { … }` handed
-    /// `mood` the clock's default, <c>null</c> (#1827).
-    /// </para>
     /// </summary>
     private static void FillToArity(List<JsExpr> parts, IMethodSymbol ctor, ConversionContext context)
     {
-        var declares = DeclaresDependency(ctor);
-        var kept = ctor.Parameters.Where(parameter => !LeavesOut(parameter, declares)).ToList();
-        for (var i = parts.Count; i < kept.Count; i++) parts.Add(DefaultOf(kept[i], context));
+        if (ServicePlaces.Of(ctor) is { } services)
+            for (var place = parts.Count; place < services.Count; place++)
+                parts.Add(services.Missing(place, parameter => DefaultOf(parameter, context)));
+        for (var i = parts.Count; i < ctor.Parameters.Length; i++) parts.Add(DefaultOf(ctor.Parameters[i], context));
     }
 
     /// <summary>A parameter's C# default as the literal a skipped argument is filled with
@@ -686,68 +679,54 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         context.SemanticHelper.TryGetConstantValue(expression, out _)
         || expression is IdentifierNameSyntax && context.SemanticHelper.GetSymbol(expression) is ILocalSymbol or IParameterSymbol or IFieldSymbol;
 
+    /// <summary>
+    /// What the construction passes the twin's constructor, in its places: the arguments it writes, and what C# hands a
+    /// component for a service it leaves out (<see cref="ServicePlaces"/>), which a construction with no argument hands too.
+    /// </summary>
     private static IReadOnlyList<JsExpr> OrderedArguments(BaseObjectCreationExpressionSyntax creation, ConversionContext context)
     {
-        var args = creation.ArgumentList!.Arguments;
+        var args = creation.ArgumentList?.Arguments ?? default;
         var symbol = context.SemanticHelper.GetSymbol(creation) as IMethodSymbol;
+        if (symbol is not null && ServicePlaces.Of(symbol) is { } services) return WithServices(creation, args, symbol, services, context);
+        if (args.Count == 0) return [];
 
-        // A COMPONENT's constructor loses its dependencies on the way out — the emitted one resolves
-        // them from the container instead — so every argument standing in a dependency's place has
-        // to go with them, or the ones after it slide into the wrong parameters. That was
-        // `new Quark(clock, mood, size)` arriving as `(mood = clock, size = 'happy')`, which is not
-        // a type error in either language and shows up as `dp.toFixed is not a function`.
-        //
-        // It runs through the SLOT path rather than beside it, so the drop is by PARAMETER and the
-        // form a developer chose — positional, named, mixed, or omitted — cannot change the answer.
-        var dropping = symbol is not null && DeclaresDependency(symbol);
-        // One the twin does not take is not converted either: the factory the SDK writes hands
-        // `CapabilityScope.Require<IClock>("Card")` to it, a call only a host makes, and the page that composed the
-        // card was refused for an argument nothing wrote (the second review of #2890).
-        var leftOut = dropping
-            ? BoundArguments.InPlaces(args, symbol!).Where((_, i) => LeavesOut(symbol!.Parameters[i], dropping))
-                .SelectMany(place => place ?? []).ToHashSet()
-            : [];
         // A collection handed whole to a params parameter is spread into the twin's rest parameter:
         // `new FontFamily("Brand", [regular, italic])` held one file, an array, where C# holds two.
-        var converted = args.Select((a, i) => leftOut.Contains(i) ? JsExpr.Identifier("undefined") : BoundArguments.Convert(a, context))
-            .ToList();
+        var converted = args.Select(a => BoundArguments.Convert(a, context)).ToList();
         // The elements a call lists for a params parameter that is an array go to it packed (#1192).
-        if (!dropping && !args.Any(a => a.NameColon != null)) return BoundArguments.Packed(creation, converted, symbol, context);
+        if (!args.Any(a => a.NameColon != null)) return BoundArguments.Packed(creation, converted, symbol, context);
 
         if (symbol is not { } ctor) return converted;
 
         var places = BoundArguments.InPlaces(args, ctor);
-
-        // A dependency slot is not filled with a default — it is REMOVED, because the parameter
-        // it stood in front of is gone from the emitted signature too.
-        var keep = Enumerable.Range(0, places.Length)
-            .Where(i => !LeavesOut(ctor.Parameters[i], dropping))
-            .ToList();
-
-        var lastSet = keep.FindLastIndex(i => places[i] != null);
+        var lastSet = Array.FindLastIndex(places, place => place is not null);
         // Each argument is evaluated in the order it is written, as C# evaluates it (#1071).
-        return BoundArguments.PassedInPlaces(args, converted, places, keep.Take(lastSet + 1),
+        return BoundArguments.PassedInPlaces(args, converted, places, Enumerable.Range(0, lastSet + 1),
             ordinal => DefaultOf(ctor.Parameters[ordinal], context), BoundArguments.PackedPlace(creation, ctor, context), context);
     }
 
-    /// <summary>
-    /// Whether this constructor belongs to a COMPONENT and declares a dependency — the only case
-    /// where the emitted signature differs from the one the call site was written against. A component is what the
-    /// parser writes one's twin for, asked of the model (<see cref="TypeSymbolExtensions.IsUiComponent"/>): a walk of
-    /// the bases' names here answered beside it, and could not tell an app's own class named <c>UiComponent</c> from the
-    /// vocabulary's. One rule answers for the parser and the construction site now, so the two never disagree (#1839).
-    /// </summary>
-    private static bool DeclaresDependency(IMethodSymbol ctor) =>
-        ctor.ContainingType.IsUiComponent() && ctor.Parameters.Any(CapabilityRule.IsDependency);
-
-    /// <summary>
-    /// Whether the twin's constructor leaves this parameter out of its signature: a dependency, when its constructor
-    /// is a component's that declares one (<see cref="DeclaresDependency"/>, asked once per construction), which the
-    /// twin resolves in its body from the container. The one rule both the arguments a call passes and the defaults
-    /// before its config are counted by.
-    /// </summary>
-    private static bool LeavesOut(IParameterSymbol parameter, bool declaresDependency) =>
-        declaresDependency && CapabilityRule.IsDependency(parameter);
+    /// <summary>The arguments of a component's construction whose twin takes a service, each where the twin's constructor
+    /// takes it (<see cref="ServicePlaces"/>), whichever form the call is written in: positional, named, mixed or left out.</summary>
+    private static List<JsExpr> WithServices(BaseObjectCreationExpressionSyntax creation, SeparatedSyntaxList<ArgumentSyntax> args,
+        IMethodSymbol ctor, ServicePlaces services, ConversionContext context)
+    {
+        var places = BoundArguments.InPlaces(args, ctor);
+        var converted = new List<JsExpr>();
+        for (var i = 0; i < args.Count; i++)
+        {
+            var argument = args[i];
+            var ordinal = Array.FindIndex(places, place => place?.Contains(i) == true);
+            converted.Add(ordinal < 0 ? BoundArguments.Convert(argument, context)
+                : services.Handed((context.SemanticHelper.GetOperation(argument) as IArgumentOperation)?.Value, ctor.Parameters[ordinal],
+                    () => BoundArguments.Convert(argument, context)));
+        }
+        var laid = services.Laid(places);
+        var packed = BoundArguments.PackedPlace(creation, ctor, context);
+        // Each argument is evaluated in the order it is written, as C# evaluates it (#1071).
+        return BoundArguments.PassedInPlaces(args, converted, laid, Enumerable.Range(0, services.PassedCount(laid)),
+            place => services.Missing(place, parameter => DefaultOf(parameter, context)),
+            packed < 0 ? -1 : services.PlaceOf(ctor.Parameters[packed]), context);
+    }
 
     /// <summary>The TS literal for a parameter's C# default value: the constant it is in the parameter's
     /// type (<see cref="ConstantLiteral"/>), an enum's in the enum's representation. Shared with
@@ -1057,9 +1036,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                 && !typeDisplay.Contains("List<")
                 && !typeDisplay.Contains("IEnumerable<") && !typeDisplay.Contains("Collection<"))
             {
-                var ctorArgs = creation.ArgumentList is { Arguments.Count: > 0 }
-                    ? OrderedArguments(creation, context).ToList()
-                    : new List<JsExpr>();
+                var ctorArgs = OrderedArguments(creation, context).ToList();
                 // Target-typed `new(gap) { a, b }` on a node class: Add-per-element, exactly like
                 // the explicit form — the trailing config slot is for OBJECT initializers only.
                 if (creation.Initializer.Kind() == SyntaxKind.CollectionInitializerExpression)
@@ -1110,9 +1087,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
 
         // Target-typed `new(args)` on a named type: `Item _x = new(9, "z")` → `new Item(9, 'z')`, a
         // nested one (a component among them) by its twin's name, imported from there (#584).
-        var args = creation.ArgumentList is { Arguments.Count: > 0 }
-            ? OrderedArguments(creation, context)
-            : [];
+        var args = OrderedArguments(creation, context);
         var typeName = ms?.ContainingType is { } created ? TwinOf(created, context) : null;
         if (string.IsNullOrEmpty(typeName) || typeName == "Object")
         {

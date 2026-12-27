@@ -318,7 +318,8 @@ public class TypeScriptEmitter
         (primary ? parameter.Name.ToCamelCase() : parameter.Name).ToJsIdentifier();
 
     /// <summary>
-    /// A constructor parameter resolved from the browser's container, into a local.
+    /// A constructor parameter resolved from the browser's container, into a local of its own, or into the parameter where
+    /// the constructor takes it (<see cref="AskedWhereNotPassed"/>).
     /// </summary>
     /// <param name="service">The parameter.</param>
     /// <param name="component">The component whose constructor takes it.</param>
@@ -326,8 +327,9 @@ public class TypeScriptEmitter
     /// <param name="mayBePassed">Whether someone else could pass it (<see cref="BrowserServices.Key"/>).</param>
     /// <param name="leavesTheMissingToItsReads">Whether one the browser has not is handed over as missing, rather than
     /// refused here.</param>
+    /// <param name="intoTheParameter">Whether <paramref name="local"/> is bound already, as the constructor's parameter.</param>
     private IEnumerable<JsStatement> Resolution(ParameterDefinition service, ComponentDefinition component, string local, bool mayBePassed,
-        bool leavesTheMissingToItsReads = false)
+        bool leavesTheMissingToItsReads = false, bool intoTheParameter = false)
     {
         // Emitting any `$eq.*` REQUIRES the module to import `$eq` — the strategies signal that through
         // UsedHelpers, and this one did not: the resolve line shipped, the import did not, and the page
@@ -338,7 +340,7 @@ public class TypeScriptEmitter
         var key = _converter.ServiceKey(service.ServiceKey!, service.ServiceType,
             service.IsRequiredService ? component.Name : null,
             (SyntaxNode?)service.Node ?? component.ClassSyntax!, mayBePassed);
-        yield return JsStatement.Raw($"const {local} = {Eq.ResolveService}({key});");
+        yield return JsStatement.Raw($"{(intoTheParameter ? "" : "const ")}{local} = {Eq.ResolveService}({key});");
 
         // The twin of CapabilityScope.Require: a component that declared it cannot work without this one says
         // so HERE, where the capability is missing, rather than letting undefined travel into its own code and
@@ -352,15 +354,29 @@ public class TypeScriptEmitter
     }
 
     /// <summary>
+    /// What a component's constructor writes for a service it takes: <c>if (clock === undefined) { clock = …; }</c>, the
+    /// container's where nobody hands it one. A caller that hands one, or C#'s <c>null</c>, is what .NET's caller is, and the
+    /// component holds what it was handed (<see cref="ServicePlaces"/>, #2868, #3041).
+    /// </summary>
+    private JsStatement AskedWhereNotPassed(ParameterDefinition service, ComponentDefinition component, bool primary)
+    {
+        var parameter = ParameterName(service, primary);
+        return JsStatement.If(JsExpr.Binary(JsExpr.Identifier(parameter), "===", JsExpr.Identifier("undefined")),
+            JsStatement.Block(Resolution(service, component, parameter, mayBePassed: !IsPage(component), intoTheParameter: true).ToList()), null);
+    }
+
+    /// <summary>
     /// How the container builds a page whose twin takes an interface in its constructor:
     /// <c>static $fromServices() { const mark = …; return new this(undefined, mark); }</c>, which the browser's router
     /// calls where the server calls <c>ActivatorUtilities</c>. The constructor itself stays what the page's author wrote,
     /// so one drawn by another component is built with what that component passes (#2070). A page written as DOM keeps
-    /// every interface in its signature (#1837), so there each one its browser code reads is asked for here: one only a
-    /// prefetch reads is the server's, and the browser may have nothing to build it from.
+    /// every interface in its signature (#1837) and asks for none itself, so there each one its browser code reads is asked
+    /// for here: one only a prefetch reads is the server's, and the browser may have nothing to build it from. A component's
+    /// services are its constructor's to ask for (<see cref="AskedWhereNotPassed"/>), and go undefined.
     /// </summary>
     private void EmitPageConstruction(ComponentDefinition component, TypeScriptCodeBuilder.ClassBuilder c)
     {
+        EmitLayoutConstruction(component, c);
         var parameters = component.Constructors.OrderByDescending(ctor => ctor.Parameters.Count).FirstOrDefault()?.Parameters;
         if (component.IsAbstract || parameters is null || !IsPage(component)) return;
         // One nobody registers, on a page that can work without it, is the null its default already is.
@@ -373,11 +389,30 @@ public class TypeScriptEmitter
         var statements = asked.SelectMany(p => Resolution(p, component, p.Name.ToJsIdentifier(), mayBePassed: false,
             leavesTheMissingToItsReads: component.IsPrimitive && p.ServiceType is { } service
                 && !AppServices.IsTheAppsToRegister(service) && service.ContainingAssembly?.IsSdk() != true)).ToList();
-        var passed = parameters.Where(p => component.IsPrimitive || !p.IsService)
-            .Select(p => asked.Contains(p) ? p.Name.ToJsIdentifier() : "undefined").ToList();
+        var passed = parameters.Select(p => asked.Contains(p) ? p.Name.ToJsIdentifier() : "undefined").ToList();
         while (passed[^1] == "undefined") passed.RemoveAt(passed.Count - 1);
         statements.Add(JsStatement.Raw($"return new this({string.Join(", ", passed)});"));
         c.Member(JsClassMember.Method("static ", "$fromServices", "", "", "", JsStatement.Block(statements)));
+    }
+
+    /// <summary>
+    /// How the browser builds a layout that has a wider constructor, which takes a service:
+    /// <c>static $aroundPage(page) { return new this(null, page); }</c>. <c>UseLayout</c> asks for a constructor that takes
+    /// the page and nothing else, and the server calls that one. The twin has the widest alone, where the service may stand
+    /// first, so the page handed first was the service.
+    /// </summary>
+    private void EmitLayoutConstruction(ComponentDefinition component, TypeScriptCodeBuilder.ClassBuilder c)
+    {
+        if (component.IsAbstract || component.ClassSyntax is not { } declaration
+            || ModelFor(declaration)?.GetDeclaredSymbol(declaration) is not INamedTypeSymbol symbol
+            || symbol.InstanceConstructors.FirstOrDefault(constructor => constructor is
+                { DeclaredAccessibility: Accessibility.Public, Parameters: [{ Type.Name: "VisualNode" } page] } && page.Type.ContainingAssembly.IsSdk()) is not { } around
+            || ServicePlaces.Of(around) is not { } services) return;
+        var passed = services.Passed(services.Laid<IReadOnlyList<BoundArguments.Slot>>([[new BoundArguments.Slot(0, false)]]), _ => JsExpr.Identifier("page"));
+        // The page alone is what the browser hands a layout by itself.
+        if (passed.Count == 1) return;
+        c.Member(JsClassMember.Method("static ", "$aroundPage", "", Lowering.Param("page", "any"), "",
+            JsStatement.Block([JsStatement.Return(JsExpr.New(JsExpr.This, passed))])));
     }
 
     /// <summary>Whether code of <paramref name="component"/> that crosses reads what <paramref name="parameter"/> brings.</summary>
@@ -405,7 +440,7 @@ public class TypeScriptEmitter
     private IEnumerable<JsStatement> ParameterStores(ComponentDefinition component, MethodDefinition? constructor)
     {
         if (constructor is not { IsPrimaryConstructor: true }) yield break;
-        // A component's DEPENDENCY is resolved from the container, and held apart; an HtmlElement's is passed as written.
+        // A component's service is held apart, as it is once the constructor asked for it; an HtmlElement's as any value is.
         foreach (var param in constructor.Parameters.Where(parameter => component.IsPrimitive || !parameter.IsService))
         {
             // A reference to the caller's variable is no value a member holds: what the constructor runs reads it (VariableReference).
@@ -936,9 +971,11 @@ public class TypeScriptEmitter
                 // the constructor, so a child that supplies no value silently got `undefined`
                 // instead of the declared default. FIELDS are not in the list because they are not
                 // lost: they come from the branch above and survived even before this.
+                //
+                // And one with nothing of its own, over a base whose twin takes arguments: it hands that base what C# does.
                 else if (!component.IsAbstract || component.BuildMethodNode != null
                     || component.Methods.Count > 0 || component.Properties.Count > 0
-                    || component.Constructors.Count > 0 || started.Count > 0)
+                    || component.Constructors.Count > 0 || started.Count > 0 || HasToCallItsBase(component))
                 {
                     // Constructor: assign positional params, apply auto-property defaults (only when a prop
                     // wasn't supplied — the base ctor's Object.assign runs first), then run the C# ctor body.
@@ -975,17 +1012,16 @@ public class TypeScriptEmitter
                     // without, `new Dial()` ran the static constructor never.
                     var startsOnConstruction = orderedStatics && TypeInitializer.HasStaticConstructor(component.ClassSyntax!);
                     if (ctorParams.Count > 0 || autoDefaults.Count > 0 || guardedStores.Count > 0 || started.Count > 0
-                        || hasCtorBody || startsOnConstruction || takes || ctorDef?.IsPrimaryConstructor == true)
+                        || hasCtorBody || startsOnConstruction || takes || ctorDef?.IsPrimaryConstructor == true
+                        || HasToCallItsBase(component))
                     {
                         // C# optional parameters keep their defaults as JS default parameters
                         // (`variant: any = 'primary'`) — without them `new Button("x")` would run the
                         // body with `undefined` where C# guarantees `Variant.Primary`.
-                        // A DEPENDENCY is not something the caller passes: it comes from the
-                        // container, exactly as ActivatorUtilities gives it natively. So it leaves
-                        // the signature entirely and is resolved in the body.
+                        // A SERVICE stands in its C# place too, and is asked of the container where nobody
+                        // passes it (AskedWhereNotPassed), exactly as ActivatorUtilities fills it natively.
                         // One a constructor the widest chains to takes is what the chain hands it.
                         var services = ctorParams.Where(p => p.IsService).ToList();
-                        var passed = ctorParams.Where(p => !p.IsService).ToList();
 
                         // Each parameter is bound under the name the constructor BODY reads it by, the one
                         // IdentifierStrategy gives a parameter: as written, made a legal JS identifier.
@@ -996,7 +1032,10 @@ public class TypeScriptEmitter
                         // spelled here by hand, `tag?: any` and `size: any = 2` reached the `.js` and bun
                         // refused the module (#1574).
                         var primary = ctorDef?.IsPrimaryConstructor == true;
-                        var paramList = string.Join(", ", passed.Select(parameter => ConstructorParameter(parameter, primary)));
+                        // A service's default is not written: C#'s caller writes it, and undefined asks the container.
+                        var paramList = string.Join(", ", ctorParams.Select(parameter => parameter.IsService
+                            ? OptionalParam(ParameterName(parameter, primary), "any")
+                            : ConstructorParameter(parameter, primary)));
                         // The trailing config object is `props`, unless the C# constructor already binds
                         // that name: then `constructor(props, props)`, or a body's `let props` beside the
                         // parameter, did not parse. A `$` in front is a name no C# binding and no renamed
@@ -1007,7 +1046,6 @@ public class TypeScriptEmitter
                             ? $"{paramList}, {OptionalParam(config, "any")}"
                             : OptionalParam(config, "any");
                         var statements = new List<JsStatement>();
-                        var resolutions = new List<JsStatement>();
                         {
                             // The config object carries what a C# OBJECT INITIALIZER assigned, and in C#
                             // that runs AFTER the constructor. Handing it to super() first put it there
@@ -1016,20 +1054,12 @@ public class TypeScriptEmitter
                             // over the handler and the button did nothing at all.
 
                             // FIRST, so the C# constructor body below can use them — which is the
-                            // whole point of taking a dependency through a constructor.
-                            foreach (var service in services)
-                            {
-                                // Into a local, before the base's constructor (below). An explicit ctor's body
-                                // does its own wiring (`_clock = clock`), so the local is what it reads. A
-                                // PRIMARY constructor's is held once the base has run (Rooted).
-                                resolutions.AddRange(Resolution(service, component, ParameterName(service, primary),
-                                    mayBePassed: !IsPage(component)));
-                            }
-                            // Every dependency is resolved BEFORE the base's constructor, which resolving reads no `this`
-                            // for, since a base clause may read it (`: base(clock.Now)`, or a primary constructor's
-                            // `: Sized(clock.Now)`): resolved after the call, it was a read before its `const`, or of a
-                            // name nothing declared (#2246). A primary constructor's is held in `this` once the base has run.
-                            statements.AddRange(resolutions);
+                            // whole point of taking a dependency through a constructor. An explicit ctor's body
+                            // does its own wiring (`_clock = clock`), so the parameter is what it reads. BEFORE the
+                            // base's constructor, which asking reads no `this` for, since a base clause may read it
+                            // (`: base(clock.Now)`, or a primary constructor's `: Sized(clock.Now)`, #2246). A primary
+                            // constructor's is held in `this` once the base has run (Rooted).
+                            statements.AddRange(services.Select(service => AskedWhereNotPassed(service, component, primary)));
                             statements.AddRange(BeforeTheBody(component, ctorDef, twin, Rooted));
                             var bodyLine = statements.Count + 1;
                             statements.AddRange(ConstructorBody(ctorDef));
@@ -1048,7 +1078,7 @@ public class TypeScriptEmitter
                             if (overABase) rooted.AddRange(twin.EvaluatedBeforeTheBase(started));
                             var baseCall = ComponentSuper(root, component);
                             // A PRIMARY constructor's dependency is an implicit field, which members reference as
-                            // `this.clock`: left in the local it was resolved into, the field was undefined and the
+                            // `this.clock`: left in the parameter alone, the field was undefined and the
                             // dependency unreachable from Build.
                             var held = (root is { IsPrimaryConstructor: true } ? root.Parameters : [])
                                 .Where(service => service.IsService && IsHeld(component, service))
@@ -2687,7 +2717,9 @@ public class TypeScriptEmitter
     /// primary constructor's base clause, as the bound tree binds them, each where its parameter is and evaluated in the order
     /// it is written, with the constructor's parameters in scope and <c>this</c> not yet readable. With none where it writes
     /// none, as over the framework's own components, whose twins take none. A component over a base of its own wrote
-    /// <c>super()</c> whatever it handed, so the base's constructor never received its arguments.
+    /// <c>super()</c> whatever it handed, so the base's constructor never received its arguments. A base that takes a service
+    /// is handed what C# hands it, in its place, the <c>null</c> of one the call leaves out included
+    /// (<see cref="ServicePlaces"/>): the base asked the container for it whatever the derived class passed (#2868, #3041).
     /// </summary>
     private IReadOnlyList<JsStatement> ComponentSuper(MethodDefinition? constructor, ComponentDefinition component)
     {
@@ -2701,34 +2733,36 @@ public class TypeScriptEmitter
             _ => null,
         };
         var super = JsExpr.Identifier("super");
-        if (call is not { List.Arguments.Count: > 0 } found) return [JsStatement.Expression(JsExpr.Call(super))];
-        JsExpr Convert(ExpressionSyntax argument) =>
-            _converter.InConstructor(ConstructorPhase.BeforeTheBase, () => _converter.ConvertConstructorArgument(argument));
+        if (call is not { List.Arguments.Count: > 0 } found)
+            return [JsStatement.Expression(JsExpr.Call(super, HandedWithNoCall(component)))];
         var called = ModelFor(found.At)?.GetOperation(found.At);
+        var invoked = called as Microsoft.CodeAnalysis.Operations.IInvocationOperation;
+        var services = invoked is not null ? ServicePlaces.Of(invoked.TargetMethod) : null;
+        JsExpr Convert(ExpressionSyntax argument)
+        {
+            JsExpr Written() => _converter.InConstructor(ConstructorPhase.BeforeTheBase, () => _converter.ConvertConstructorArgument(argument));
+            // Found among what the call binds: the model answers nothing of `mark!` by itself.
+            return services is not null
+                && invoked!.Arguments.FirstOrDefault(bound => bound.ArgumentKind == Microsoft.CodeAnalysis.Operations.ArgumentKind.Explicit
+                    && bound.Value.Syntax == argument) is { Parameter: { } parameter } handed
+                    ? services.Handed(handed.Value, parameter, Written)
+                    : Written();
+        }
         var bound = BoundArguments.Of(called, Convert);
         if (bound is null)
             return [JsStatement.Expression(JsExpr.Call(super, found.List.Arguments.Select(argument => Convert(argument.Expression)).ToList()))];
-        // A base component that takes a DEPENDENCY resolves it in its own body from the container, and its twin's signature
-        // leaves it out, as a construction site leaves its argument out (ObjectCreationStrategy): handed on, `: base(clock,
-        // size)` put the clock where the size goes. Only the other arguments are evaluated, in the order they are written,
-        // and passed in their places. A dependency's is never read: the base resolves its own.
-        if (called is Microsoft.CodeAnalysis.Operations.IInvocationOperation { TargetMethod: { } baseConstructor }
-            && baseConstructor.ContainingType.IsUiComponent()
-            && baseConstructor.Parameters.Where(parameter => CapabilityRule.IsDependency(parameter)).Select(parameter => parameter.Ordinal)
-                .ToHashSet() is { Count: > 0 } dependencies)
+        if (services is not null)
         {
-            var kept = Enumerable.Range(0, bound.ByParameter.Count).Where(ordinal => !dependencies.Contains(ordinal)).ToList();
-            var read = kept.SelectMany(ordinal => bound.ByParameter[ordinal] ?? []).Select(slot => slot.Written).Order().ToList();
-            var held = read.Select(written => JsStatement.Const($"$s{written}", bound.Written[written])).ToList<JsStatement>();
-            var passed = kept.Select(ordinal => bound.ByParameter[ordinal] switch
-            {
-                null => JsExpr.Identifier("undefined"),
-                [var only] when !only.Spread => JsExpr.Identifier($"$s{only.Written}"),
-                var slots => JsExpr.Array(slots.Select(slot => JsExpr.Identifier($"$s{slot.Written}")).ToList<JsExpr>()),
-            }).ToList();
-            while (passed.Count > 0 && passed[^1] is JsIdentifier { Name: "undefined" }) passed.RemoveAt(passed.Count - 1);
-            held.Add(JsStatement.Expression(JsExpr.Call(super, passed)));
-            return held;
+            var laid = services.Laid(bound.ByParameter);
+            // Written in the order of the twin's places, each where it goes; in any other, each runs where it is written.
+            var order = laid.SelectMany(place => place ?? []).Select(slot => slot.Written).ToList();
+            if (order.SequenceEqual(Enumerable.Range(0, bound.Written.Count)))
+                return [JsStatement.Expression(JsExpr.Call(super, services.Passed(laid, written => bound.Written[written])))];
+            return
+            [
+                .. bound.Written.Select((value, i) => JsStatement.Const($"$s{i}", value)),
+                JsStatement.Expression(JsExpr.Call(super, services.Passed(laid, written => JsExpr.Identifier($"$s{written}")))),
+            ];
         }
         if (bound.InWrittenOrder) return [JsStatement.Expression(JsExpr.Call(super, bound.InParameterOrder()))];
         // Named out of the signature's order: each runs where it is written, into a temporary, and lands in its place.
@@ -2736,6 +2770,36 @@ public class TypeScriptEmitter
         statements.Add(JsStatement.Expression(JsExpr.Call(super, bound.InParameterOrder(i => JsExpr.Identifier($"$s{i}")))));
         return statements;
     }
+
+    /// <summary>What C# hands a component's base where no call is written: the <c>null</c> of each service, and no element for
+    /// a params parameter. Any other default is the twin's own.</summary>
+    private IReadOnlyList<JsExpr> HandedWithNoCall(ComponentDefinition component)
+    {
+        if (ImplicitBase(component) is not { } called) return [];
+        if (ServicePlaces.Of(called) is { } services)
+            return services.Passed(services.Laid(new IReadOnlyList<BoundArguments.Slot>?[called.Parameters.Length]), _ => JsExpr.Identifier("undefined"));
+        return called.Parameters is [.. var before, var last] && BoundArguments.TakesAnArray(last)
+            ? [.. before.Select(_ => JsExpr.Identifier("undefined")), JsExpr.Array([])]
+            : [];
+    }
+
+    /// <summary>The constructor of the base that a constructor with no base call calls, and that a component with no
+    /// constructor does: the one that takes nothing, or the one every parameter of which may be left out. Null over the
+    /// framework's own bases, whose constructors take nothing.</summary>
+    private IMethodSymbol? ImplicitBase(ComponentDefinition component)
+    {
+        if (component.ClassSyntax is not { } declaration
+            || (ModelFor(declaration)?.GetDeclaredSymbol(declaration) as INamedTypeSymbol)?.BaseType is not { } above) return null;
+        return above.InstanceConstructors.FirstOrDefault(constructor => constructor.Parameters.IsEmpty)
+            ?? above.InstanceConstructors.FirstOrDefault(constructor => constructor.Parameters.All(parameter => parameter.IsOptional || parameter.IsParams));
+    }
+
+    /// <summary>Whether a component with no constructor of its own has to write the call C# makes for it: over a base whose
+    /// twin takes arguments. A class with none forwards what it is given, and what a construction gives this one is its
+    /// config object alone, which landed in the base's first parameter: <c>new Leaf { Tone = "w" }</c>, and every
+    /// <c>Leaf()</c> of a generated factory, which hands the key so.</summary>
+    private bool HasToCallItsBase(ComponentDefinition component) =>
+        ImplicitBase(component) is { } constructor && ServicePlaces.TwinTakesArguments(constructor.ContainingType);
 
     /// <summary>
     /// A plain class's constructor: its C# constructors as the twin's one (<see cref="TwinConstructor"/>,
@@ -3514,7 +3578,10 @@ public class TypeScriptEmitter
                 // code ask, by the contract (utils/key-equality.ts).
                 if (!asStatic && semanticModel?.GetDeclaredSymbol(cls) is INamedTypeSymbol equatable
                     && Strategies.ElementEquality.ContractMap(equatable) is { } contracts)
+                {
                     c.Field("$equatable", null, contracts, cls, isStatic: true);
+                    if (_converter.ContractTests(equatable) is { } tests) c.Field("$equatableBy", null, tests, cls, isStatic: true);
+                }
                 // The interfaces a type test can ask of its values, which JavaScript cannot (#1464).
                 if (!asStatic && semanticModel?.GetDeclaredSymbol(cls) is INamedTypeSymbol implementing
                     && Strategies.InterfaceTests.DeclaredBy(implementing) is { } interfaces)
