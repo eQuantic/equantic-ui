@@ -10,6 +10,8 @@
 - [x] 2.2 `AFilesFirstFrame_HasNoBlankLine_HoweverTallTheWindow` fails over a guess of one ordinary window
 - [x] 2.3 `ALongFilesPage_HoldsTheLinesAViewCanShow`: the HTML a server writes
 - [x] 2.4 A long file opened in a browser, and scrolled
+- [x] 2.5 A file kept under a tab, on both targets, and a pane closed to no height, which each fail without `OnUnmount` and the
+  viewport's own word
 
 ## 3. Around the change
 

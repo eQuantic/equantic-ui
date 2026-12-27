@@ -28,6 +28,7 @@ export class CodeEditor extends StatefulComponent {
     _findField!: FocusNode;
     _offset: number = 0;
     _viewport: number = 0;
+    _viewportStands: boolean = false;
     _viewportWidth: number = 0;
     _scrollX: number = 0;
     _offers!: CodeOffers;
@@ -136,9 +137,8 @@ export class CodeEditor extends StatefulComponent {
         let bounded = this.height.kind !== 'hug';
         let windowed = bounded || this.maxHeight > 0;
         if (!windowed) {
-            this._offset = 0;
-            this._viewport = 0;
-        } else { let asked: any; if (this._viewport <= 0 && (asked = editor.verticalScroll) != null) this._offset = asked.offset; }
+            this.forgetViewport();
+        } else { let asked: any; if (!this._viewportStands && (asked = editor.verticalScroll) != null) this._offset = asked.offset; }
         let shown = editor.grid.rows;
         let rowCount = shown?.rowCount ?? editor.document.lineCount;
         let viewportHeight = windowed ? CodeBlock.viewportOf(this._viewport, this.height, this.maxHeight) : 0;
@@ -167,10 +167,12 @@ export class CodeEditor extends StatefulComponent {
         viewport = row;
         if (windowed) {
             viewport = new Box(new BoxStyle({ width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, maxHeight: !bounded && this.maxHeight > 0 ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), new ScrollView(viewport, 'vertical', { width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, fillViewport: true, onScrolled: (offset: number) => {
+                this._viewportStands = true;
                 if (Math.abs(Math.fround(offset - this._offset)) < 1) return;
                 this.setState(() => this._offset = offset);
                 this.reportView(editor, windowed);
             }, request: editor.verticalScroll, onViewportChanged: (viewport) => {
+                this._viewportStands = true;
                 if (Math.abs(Math.fround(viewport.height - this._viewport)) < 1) return;
                 this.setState(() => this._viewport = viewport.height);
             } }));
@@ -537,6 +539,18 @@ export class CodeEditor extends StatefulComponent {
 
     goToKey(child: VisualNode, key: string, open: boolean, act: () => boolean) {
         return new Shortcut(child, new KeyChord(key, 0), () => this.setState(() => act()), true, open);
+    }
+
+    onUnmount() {
+        this.forgetViewport();
+        this._viewportWidth = 0;
+        this._scrollX = 0;
+    }
+
+    forgetViewport() {
+        this._offset = 0;
+        this._viewport = 0;
+        this._viewportStands = false;
     }
 
     reportView(editor: CodeEditorController, windowed: boolean) {

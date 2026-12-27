@@ -178,6 +178,13 @@ export class CodeDiff extends StatefulComponent {
         return new CodeDiff('', '', language, { patch: file });
     }
 
+    onUnmount() {
+        this._offset = 0;
+        this._viewport = 0;
+        this._originalWidth = 0;
+        this._modifiedWidth = 0;
+    }
+
     adoptConfig(next: UiComponent) {
         let fresh: any; 
         if (!((next instanceof CodeDiff && (fresh = next, true)))) return;
