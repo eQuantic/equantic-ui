@@ -116,3 +116,28 @@ test('a code surface reloads under the same URLs, and hydrates', async ({ page }
   expect(after, 'every module of the runtime\'s set has the URL it had before the save').toEqual(before);
   expect(errors, 'no error was thrown, "already has a lowering" among them').toEqual([]);
 });
+
+/**
+ * A page downloads the semantics its modules name and no other (#3046), so a save can write the page's first call of one
+ * whose module the browser never asked for. The page here holds no decimal until the save, and what it then says is the
+ * decimal's answer: a double would say 0.30000000000000004.
+ */
+test('a save that writes the page\'s first decimal brings the decimal, and nothing it held moves', async ({ page }) => {
+  await restore();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${origin}/code`);
+  await expect(page.locator('#app')).toContainText(hint);
+  await page.waitForFunction(() => (window as unknown as { __EQ_HYDRATION__?: { hydrated: boolean } }).__EQ_HYDRATION__?.hydrated === true);
+  const before = await setModules(page);
+  const isDecimal = (path: string) => path.endsWith('/semantics.decimal.js');
+  expect(before.filter(isDecimal), 'the page has no decimal yet').toEqual([]);
+
+  writeFileSync(screen, original.replace(`"${hint}`, `(decimal.Parse("0.1") + decimal.Parse("0.2")) + " ${edited}`));
+  await expect(page.locator('#app')).toContainText(`0.3 ${edited}`, { timeout: 120_000 });
+  const after = await setModules(page);
+
+  expect(after.filter(isDecimal), 'the save brought the decimal').toHaveLength(1);
+  expect(after, 'what the page held keeps the URL it had').toEqual(expect.arrayContaining(before));
+  expect(errors, 'the page went on').toEqual([]);
+});

@@ -20,6 +20,7 @@ import { photonTheme } from './design-system.generated';
 import { lowerVisualNode } from './lowering';
 import { measurePhotonText, setPhotonTheme } from './photon-context';
 import * as runtime from './runtime-exports';
+import * as semantics from '../semantics/core';
 import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import type { HtmlNode } from '../core/types';
 import { ColorToken, TypeScale } from './value-types';
@@ -52,8 +53,8 @@ const pinned = fixture as unknown as {
   probes: Record<string, Probe>;
 };
 
-/** The runtime's exports by name, which the hydration specs eqc writes name their twins by. */
-const scope = Object.entries(runtime as Record<string, unknown>).filter(([name]) => /^[A-Za-z_$][\w$]*$/.test(name));
+/** What a hydration spec eqc writes names: the runtime's twins, and the restorer of each value (`$eq$hydrate$single`). */
+const scope = Object.entries({ ...runtime, ...semantics } as Record<string, unknown>).filter(([name]) => /^[A-Za-z_$][\w$]*$/.test(name));
 
 /** A spec literal eqc wrote, evaluated against the twins it names, as a transpiled module imports them. */
 const specOf = (() => {

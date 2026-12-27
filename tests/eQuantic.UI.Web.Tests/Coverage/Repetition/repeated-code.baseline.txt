@@ -129,7 +129,6 @@ src/eQuantic.UI.Runtime/src/utils/list.ts  src/eQuantic.UI.Runtime/src/utils/lis
 src/eQuantic.UI.Runtime/src/utils/number-grammar.ts  src/eQuantic.UI.Runtime/src/utils/number-grammar.ts  3  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/number-picture.ts  src/eQuantic.UI.Runtime/src/utils/number-picture.ts  2  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/query.ts  src/eQuantic.UI.Runtime/src/utils/query.ts  2  not looked at yet
-src/eQuantic.UI.Runtime/src/utils/query.ts  src/eQuantic.UI.Runtime/src/utils/sorted.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/sort.ts  src/eQuantic.UI.Runtime/src/utils/sort.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/string-search.ts  src/eQuantic.UI.Runtime/src/utils/string-search.ts  10  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/string-split.ts  src/eQuantic.UI.Runtime/src/utils/string-split.ts  1  not looked at yet

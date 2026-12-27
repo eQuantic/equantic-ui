@@ -45,6 +45,35 @@ public class ServedDevLoopTests
         sources.Should().Contain(source => source.EndsWith("/src/dev/hot-reload-state.ts", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// A production server hides what the dev loop alone reaches, and a page meets every other module: each entry of the set
+    /// and every chunk one imports is answered there. A chunk the loop shares with the components was hidden with it once the
+    /// core stopped importing it, and a page that wrote a button asked for a file its server denied having (#3046).
+    /// </summary>
+    [Fact]
+    public void EveryModuleAPageReaches_IsServedInProduction()
+    {
+        var served = new ServedRuntime();
+        using var manifest = served.Manifest();
+        var imports = manifest.RootElement.GetProperty("imports");
+        var reached = new HashSet<string>(StringComparer.Ordinal);
+        void Reach(string file)
+        {
+            if (!reached.Add(file) || !imports.TryGetProperty(file, out var imported)) return;
+            foreach (var next in imported.EnumerateArray()) Reach(next.GetString()!);
+        }
+        Reach("runtime.js");
+        // An entry with no module is an interface's: a page names it and no browser asks for it.
+        foreach (var entry in manifest.RootElement.GetProperty("entries").EnumerateObject().Select(name => name.Value.GetString()! + ".js"))
+            if (imports.TryGetProperty(entry, out _)) Reach(entry);
+        reached.Should().HaveCountGreaterThan(100).And.NotContain("runtime.dev.js");
+
+        var denied = reached.Where(file => !ServedRuntimeSet.Current.Serves(file, development: false, devLoop: false)).ToList();
+
+        denied.Should().BeEmpty("a page that imports one of these asks a production server for it");
+        ServedRuntimeSet.Current.Serves("runtime.dev.js", development: false, devLoop: false).Should().BeFalse("the loop itself stays hidden");
+    }
+
     [Theory]
     [InlineData("Production", null, "runtime.js")]
     [InlineData("Development", null, "runtime.dev.js")]

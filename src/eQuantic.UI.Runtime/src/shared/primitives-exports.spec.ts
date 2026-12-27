@@ -64,9 +64,10 @@ const NO_TWIN_OWED = new Set([
 
 /**
  * What the modules that are an entry of the set export, where the aggregator does not re-export them: the owner of a
- * lowering (#2196), a capability of the browser's (#2340) and the other hand-written modules of their own.
+ * lowering (#2196), a capability of the browser's (#2340), a domain of .NET's semantics (#3046) and the other hand-written
+ * modules of their own.
  */
-const entryLoaders = import.meta.glob(['./*.ts', './devices/*.ts', '../utils/*.ts', '!./**/*.spec.ts', '!../**/*.spec.ts']) as Record<
+const entryLoaders = import.meta.glob(['./*.ts', './devices/*.ts', '../semantics/*.ts', '../utils/*.ts', '!./**/*.spec.ts', '!../**/*.spec.ts']) as Record<
   string,
   () => Promise<Record<string, unknown>>
 >;

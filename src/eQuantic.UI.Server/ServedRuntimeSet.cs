@@ -34,14 +34,14 @@ internal sealed class ServedRuntimeSet
     private readonly IReadOnlyList<string> _devClosure;
 
     private ServedRuntimeSet(Assembly assembly, string hash, HashSet<string> files, IReadOnlyList<string> closure,
-        IReadOnlyList<string> devClosure)
+        IReadOnlyList<string> devClosure, HashSet<string> devOnly)
     {
         _assembly = assembly;
         Hash = hash;
         _files = files;
         _closure = closure;
         _devClosure = devClosure;
-        _devOnly = devClosure.Except(closure, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
+        _devOnly = devOnly;
     }
 
     /// <summary>The set this assembly embeds.</summary>
@@ -103,6 +103,24 @@ internal sealed class ServedRuntimeSet
         var devClosure = root.GetProperty("devClosure").EnumerateArray().Select(file => file.GetString()!).ToList();
         // The manifest and the bundler's own records are not served: eqc reads the manifest from the package.
         files.Remove("runtime.modules.json");
-        return new ServedRuntimeSet(assembly, root.GetProperty("set").GetString()!, files, closure, devClosure);
+        return new ServedRuntimeSet(assembly, root.GetProperty("set").GetString()!, files, closure, devClosure,
+            DevOnly(root.GetProperty("imports"), closure, devClosure));
+    }
+
+    /// <summary>
+    /// The files the dev loop alone reaches. A chunk it shares with an entry is a page's as well, whether or not the core
+    /// imports it: what <paramref name="devClosure"/> has beyond the core is hidden only where no module outside the loop
+    /// leads to it (#3046).
+    /// </summary>
+    private static HashSet<string> DevOnly(JsonElement imports, IReadOnlyList<string> closure, IReadOnlyList<string> devClosure)
+    {
+        var graph = imports.EnumerateObject().ToDictionary(module => module.Name,
+            module => module.Value.EnumerateArray().Select(file => file.GetString()!).ToList(), StringComparer.Ordinal);
+        var devOnly = devClosure.Except(closure, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
+        var open = new Queue<string>(graph.Keys.Where(module => !devOnly.Contains(module)));
+        while (open.TryDequeue(out var module))
+            foreach (var file in graph.GetValueOrDefault(module, []))
+                if (devOnly.Remove(file)) open.Enqueue(file);
+        return devOnly;
     }
 }
