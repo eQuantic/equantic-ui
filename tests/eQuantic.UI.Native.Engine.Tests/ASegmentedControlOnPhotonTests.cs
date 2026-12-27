@@ -2,6 +2,7 @@ using eQuantic.UI.Components;
 using eQuantic.UI.Material;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Native.Engine.Reference;
 using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
@@ -27,7 +28,12 @@ public class ASegmentedControlOnPhotonTests
 
     private static IAppTheme Wrapping => Styled(new SegmentedTheme { Overflow = SegmentedOverflow.Wrap });
 
-    private sealed record Drawn(LayoutNode Root, IReadOnlyList<SemanticNode> Semantics)
+    /// <summary>The five filters at the small size, whose labels of 13 take three lines of one and two of the other in
+    /// 390; at the default size three of them do not fit a line.</summary>
+    private static SegmentedControl SmallFilters(int selected, Action<int>? chosen = null) =>
+        new(Filters, selected, chosen ?? (_ => { })) { Size = SizeVariant.Small };
+
+    private sealed record Drawn(LayoutNode Root, IReadOnlyList<SemanticNode> Semantics, DisplayList Frame)
     {
         public IEnumerable<LayoutNode> All => Walk(Root);
 
@@ -48,8 +54,9 @@ public class ASegmentedControlOnPhotonTests
         var host = new PhotonHost(page, theme, TestSettings.Light, width, 400);
         try
         {
-            var frame = host.RenderFrame(new DisplayListBuilder());
-            return new Drawn(frame.Root, host.Semantics());
+            var builder = new DisplayListBuilder();
+            var frame = host.RenderFrame(builder);
+            return new Drawn(frame.Root, host.Semantics(), builder.Build());
         }
         finally
         {
@@ -62,7 +69,7 @@ public class ASegmentedControlOnPhotonTests
     [Fact]
     public void FiveFiltersOnAPhone_UnderWrap_AreWhole_OnTwoLines_InTheSameTrack()
     {
-        var drawn = Draw(new SegmentedControl(Filters, 0, _ => { }), Wrapping);
+        var drawn = Draw(SmallFilters(0), Wrapping);
 
         drawn.Labels.SelectMany(label => label.Text!.Lines).Should()
             .HaveCount(5, "each label is one line").And.OnlyContain(line => !line.Ellipsized);
@@ -140,6 +147,40 @@ public class ASegmentedControlOnPhotonTests
             "the check and the label are centred as one group");
     }
 
+    [Fact]
+    public void MaterialsOutlines_AreDrawnOnce_RoundOutside_AndAroundTheCheck()
+    {
+        // 391 wide, three segments that share their two outlines are 131 each, on whole pixels.
+        var drawn = Draw(new SegmentedControl(Ranges, 0, _ => { }), MaterialTheme.Instance, width: 391);
+        var segments = drawn.Segments;
+        using var backend = new ReferenceBackend();
+        using var surface = backend.CreateSurface(391, 40);
+        backend.Render(drawn.Frame, surface);
+        var pixels = new byte[391 * 40 * 4];
+        surface.ReadPixelsSrgb(pixels);
+        uint At(float x, int y) => BitConverter.ToUInt32(pixels, (y * 391 + (int)x) * 4);
+
+        var outline = At(segments[1].Bounds.X + 30, 0);
+        var nothing = At(0, 0);
+        foreach (var seam in new[] { segments[1].Bounds.X, segments[2].Bounds.X })
+        {
+            At(seam + 0.5f, 6).Should().Be(outline, "the two outlines share a line");
+            At(seam - 1.5f, 6).Should().NotBe(outline);
+            At(seam + 1.5f, 6).Should().NotBe(outline, "one line, not two side by side");
+        }
+        outline.Should().NotBe(nothing, "the outer corners are round, and leave the surface's corners empty");
+        At(390, 0).Should().Be(nothing);
+        At(0, 39).Should().Be(nothing);
+        At(390, 39).Should().Be(nothing);
+        At(segments[1].Bounds.X + 0.5f, 0).Should().NotBe(nothing, "an inner corner is square");
+
+        var check = drawn.All.Single(node => node.Source is Icon && node.Parent!.Bounds.Width > 0).Bounds;
+        var fill = At(segments[0].Bounds.X + 24, 6);
+        var drawnInTheMark = Enumerable.Range(0, 18 * 18)
+            .Count(i => At(check.X + i % 18, (int)check.Y + i / 18) != fill);
+        drawnInTheMark.Should().BeGreaterThan(10, "the check is drawn before the chosen label");
+    }
+
     /// <summary>A control whose choice a test moves, with a mark whose width glides linearly over 100 ms.</summary>
     private sealed class Choosing : StatelessComponent
     {
@@ -193,7 +234,7 @@ public class ASegmentedControlOnPhotonTests
     {
         var drawn = Draw(new SegmentedControl(Ranges, 1, _ => { }), MaterialTheme.Instance);
 
-        drawn.Semantics.Where(node => node.Role == SemanticRole.Radio).Select(node => (node.Label, node.Selected == true))
+        drawn.Semantics.Where(node => node.Role == SemanticRole.Radio).Select(node => (node.Label, node.Checked == SemanticCheck.On))
             .Should().Equal(("Day", false), ("Week", true), ("Month", false));
         drawn.Semantics.Should().NotContain(node => node.Role == SemanticRole.Image);
     }
@@ -257,7 +298,7 @@ public class ASegmentedControlOnPhotonTests
     {
         var chosen = new List<int>();
         var page = new Column(gap: 0) { Width = SizeValue.Fill };
-        page.Add(new SegmentedControl(Filters, selected, chosen.Add));
+        page.Add(SmallFilters(selected, chosen.Add));
         var host = new PhotonHost(page, Wrapping, TestSettings.Light, 390, 400);
         try
         {
@@ -276,7 +317,7 @@ public class ASegmentedControlOnPhotonTests
     [Fact]
     public void TheArrowsReachEverySegmentOfAWrappedControl_InTheOrderGiven()
     {
-        var lines = Draw(new SegmentedControl(Filters, 0, _ => { }), Wrapping).Segments
+        var lines = Draw(SmallFilters(0), Wrapping).Segments
             .GroupBy(segment => segment.Bounds.Y).Select(line => line.Count()).ToList();
         lines.Should().Equal([3, 2], "the case is a line of three and one of two");
 
@@ -288,9 +329,9 @@ public class ASegmentedControlOnPhotonTests
     [Fact]
     public void TheTreeIsTheSameUnderEitherOverflow()
     {
-        (SemanticRole, string, bool?)[] Read(IAppTheme theme) =>
+        (SemanticRole, string, SemanticCheck?)[] Read(IAppTheme theme) =>
             Draw(new SegmentedControl(Filters, 1, _ => { }), theme).Semantics
-                .Select(node => (node.Role, node.Label, node.Selected)).ToArray();
+                .Select(node => (node.Role, node.Label, node.Checked)).ToArray();
 
         var wrapped = Read(Wrapping);
         wrapped.Should().Equal(Read(Photon));

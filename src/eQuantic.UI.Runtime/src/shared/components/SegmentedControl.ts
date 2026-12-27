@@ -40,19 +40,19 @@ export class SegmentedControl extends StatelessComponent {
         let [slot, size, height, look] = ControlMetrics$segmented(context, this.size, this.style);
         let overflow: $SegmentedOverflowValue = slot.overflow ?? 'truncate';
         let trackLook = slot.track ?? new PartStyle();
-        let track = trackLook.applyTo(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, height: overflow === 'truncate' ? SizeValue.fromFloat(height) : SizeValue.hug, minHeight: overflow === 'truncate' ? 0 : height, cornerRadius: ControlMetrics$corners(context, look, size) }), theme, 'primary', this.disabled);
+        let track = trackLook.applyTo(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, maxWidth: this.stretch ? SizeValue.hug : SizeValue.fill, height: overflow === 'truncate' ? SizeValue.fromFloat(height) : SizeValue.hug, minHeight: overflow === 'truncate' ? 0 : height, cornerRadius: ControlMetrics$corners(context, look, size) }), theme, 'primary', this.disabled);
         let inner = Math.fround(height - track.padding.vertical);
         let row = new Row(slot.gap ?? 0, 'start', 'center', false, null, null, { width: this.stretch ? SizeValue.fill : SizeValue.hug, height: overflow === 'truncate' ? SizeValue.fill : SizeValue.hug, cross: overflow === 'breakLabel' ? 'center' : 'stretch', wrap: overflow === 'wrap', runGap: slot.runGap });
         for (let i = 0; i < $eq.collections.count(this.segments); i = i + 1 | 0) {
             let index = i;
             let selected = index === this.selectedIndex;
             let part = this.segmentLook(context, slot, size, index, selected);
-            let segment = part.applyTo(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, height: overflow === 'truncate' ? SizeValue.fill : overflow === 'wrap' ? SizeValue.fromFloat(inner) : SizeValue.hug, minHeight: overflow === 'breakLabel' ? inner : 0, padding: this.stretch && overflow === 'truncate' ? new EdgeInsets() : EdgeInsets.symmetric(ControlMetrics$paddingX(context, size, slot.controls), 0), cornerRadius: track.cornerRadius.deflate(track.padding.start) }), theme, 'primary', this.disabled);
+            let segment = part.applyTo(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, maxWidth: this.stretch ? SizeValue.hug : SizeValue.fill, height: overflow === 'truncate' ? SizeValue.fill : overflow === 'wrap' ? SizeValue.fromFloat(inner) : SizeValue.hug, minHeight: overflow === 'breakLabel' ? inner : 0, padding: this.stretch && overflow === 'truncate' ? new EdgeInsets() : EdgeInsets.symmetric(ControlMetrics$paddingX(context, size, slot.controls), 0), cornerRadius: track.cornerRadius.deflate(track.padding.start) }), theme, 'primary', this.disabled);
             let glyph: any; 
             let mark = (glyph = slot.selectedGlyph) != null ? SegmentedControl.mark(theme, slot.selectedMark, glyph, selected) : null;
             let content = this.content(context, segment, part, size, index, overflow, Math.fround(inner - segment.padding.vertical), mark);
             let press = new Pressable(new Box(segment, content), this.disabled || selected ? null : () => this.onChanged?.(index), { disabled: this.disabled, label: $eq.collections.item(this.segments, index), role: 'radio', selected: selected });
-            row.add(this.stretch ? new Flexible(press, 1, 0, 1, overflow === 'wrap') : press);
+            row.add(new Flexible(press, this.stretch ? 1 : 0, 0, 1, overflow === 'wrap'));
         }
         let drawn = new Box(track, row);
         if (this.disabled || this.onChanged == null || $eq.collections.count(this.segments) === 0) return drawn;
@@ -76,7 +76,8 @@ export class SegmentedControl extends StatelessComponent {
             label.add(builder(index));
             return label;
         }
-        label.add(new Text($eq.collections.item(this.segments, index), 'label', ControlMetrics$recolours(segment) ? null : segment.foreground, overflow === 'breakLabel' ? null : 1, overflow === 'breakLabel' ? 'start' : null, false, false, null, 0, false, false, null, null, segment.transition, { styleOverride: ControlMetrics$labelType(context, part, size) }));
+        let change: any; 
+        label.add(new Text($eq.collections.item(this.segments, index), 'label', ControlMetrics$recolours(segment) ? null : segment.foreground, overflow === 'breakLabel' ? null : 1, overflow === 'breakLabel' ? 'start' : null, false, false, null, 0, false, false, null, null, (change = segment.transition) != null ? $eq.withPatch(change, { channels: change.channels & 1 }) : null, { styleOverride: ControlMetrics$labelType(context, part, size) }));
         return label;
     }
 

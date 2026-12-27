@@ -63,6 +63,8 @@ public sealed class SegmentedControl : StatelessComponent
         var track = trackLook.ApplyTo(new BoxStyle
         {
             Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
+            // A hugging control is no wider than what holds it.
+            MaxWidth = Stretch ? SizeValue.Hug : SizeValue.Fill,
             // Lines and broken labels grow the track; one line of cut labels is the control's height.
             Height = overflow == SegmentedOverflow.Truncate ? height : SizeValue.Hug,
             MinHeight = overflow == SegmentedOverflow.Truncate ? 0 : height,
@@ -88,6 +90,7 @@ public sealed class SegmentedControl : StatelessComponent
             var segment = part.ApplyTo(new BoxStyle
             {
                 Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
+                MaxWidth = Stretch ? SizeValue.Hug : SizeValue.Fill,
                 Height = overflow == SegmentedOverflow.Truncate ? SizeValue.Fill
                     : overflow == SegmentedOverflow.Wrap ? inner : SizeValue.Hug,
                 MinHeight = overflow == SegmentedOverflow.BreakLabel ? inner : 0,
@@ -109,8 +112,9 @@ public sealed class SegmentedControl : StatelessComponent
                 Selected = selected,
             };
 
-            // Wrapped segments start from their labels and share what their line has left.
-            row.Add(Stretch ? new Flexible(press, 1, keepsContent: overflow == SegmentedOverflow.Wrap) : press);
+            // Wrapped segments start from their labels and share what their line has left. A hugging segment takes no
+            // share, and gives width back where its line has too little.
+            row.Add(new Flexible(press, Stretch ? 1 : 0, keepsContent: overflow == SegmentedOverflow.Wrap));
         }
 
         var drawn = new Box(track, row);
@@ -165,7 +169,8 @@ public sealed class SegmentedControl : StatelessComponent
         label.Add(new Text(Segments[index], TypeRole.Label, ControlMetrics.Recolours(segment) ? null : segment.Foreground,
             maxLines: overflow == SegmentedOverflow.BreakLabel ? null : 1,
             align: overflow == SegmentedOverflow.BreakLabel ? TextAlignment.Start : null,
-            transition: segment.Transition)
+            // The text changes its ink as the segment changes its colours; the segment's other channels are its box's.
+            transition: segment.Transition is { } change ? change with { Channels = change.Channels & StyleChannels.Colors } : null)
         {
             StyleOverride = ControlMetrics.LabelType(context, part, size),
         });
