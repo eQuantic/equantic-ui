@@ -23,13 +23,11 @@ public sealed class EditorPage : StatefulComponent, IServerPrefetch
     {
         var request = services.GetRequiredService<IHttpContextAccessor>().HttpContext!.Request;
         _text = new EditorDocuments().Of(request.Query["doc"].FirstOrDefault() ?? "1000");
-        // The server builds a page to learn what it loads, and builds this same page again once it has: the editor the
-        // first build opened holds no file.
-        _editor = null;
         return Task.CompletedTask;
     }
 
-    // Kept, so the buttons reach the editor that is on the page. It opens once the file has arrived.
+    // Kept, so the buttons reach the editor that is on the page. The server builds a page before what it loads arrives, and
+    // this same page again after, so the editor opens in the build that has the file (#3117).
     private CodeEditor Open() => _editor ??= new CodeEditor(_text, "python")
     {
         Height = SizeValue.Fill,
@@ -108,7 +106,7 @@ public sealed class EditorPage : StatefulComponent, IServerPrefetch
                 Gesture("read", Read),
             ]),
             new Text(_state, TypeRole.BodyM, context.Theme.TextSecondary, maxLines: 1) { Bookmark = "state" },
-            new Box(new BoxStyle { Width = 960, Height = 600 }, _closed ? Gap(0) : Open()) { Bookmark = "editor" },
+            new Box(new BoxStyle { Width = 960, Height = 600 }, _closed || _text.Length == 0 ? Gap(0) : Open()) { Bookmark = "editor" },
         ]);
 
     // The page draws again after each, since what a button does to the editor is the page's doing and not the person's.
