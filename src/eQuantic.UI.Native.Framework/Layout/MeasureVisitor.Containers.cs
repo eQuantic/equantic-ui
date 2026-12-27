@@ -768,7 +768,14 @@ internal sealed partial class MeasureVisitor
     /// dp; Auto tracks size to their widest starting single-span item; Flex tracks share the
     /// remaining width by weight, each its minimum at least (and no more than that in unbounded space).
     /// Children flow left→right, wrapping to a new row; a span clamps to the row's remainder. Rows size
-    /// to their tallest cell.
+    /// to their tallest cell. What a grid of a known size has left is shared by its Auto tracks where no
+    /// column is flexible, and by its rows, as CSS stretches the tracks it sizes from their content.
+    /// <para>
+    /// An item that states no size fills its cell on both axes (#2829), CSS's default for a grid item, and the
+    /// stretch is the one a flex line gives, so it reaches through a <see cref="Pressable"/> and a
+    /// <see cref="Link"/>. The width is known before the item is measured. The height is its row's, known once
+    /// every item of the row is, so an item that would come out otherwise is measured again at it, and no other is.
+    /// </para>
     /// </summary>
     private LayoutNode MeasureGrid(Grid grid, LayoutConstraints constraints, LayoutContext ctx, Element? at)
     {
@@ -776,6 +783,25 @@ internal sealed partial class MeasureVisitor
         var result = ctx.Node(grid);
         var rowGap = grid.RowGap ?? grid.Gap;
         var padH = grid.Padding.Horizontal;
+
+        // The grid's own size where it is known before its items are, which is where it can have room left to share.
+        // A hugging axis a FLEX line stretches is the line's, as a stack's is and as the web's grid is in its flex
+        // item (#1158). A box stretches the width alone: the web's grid is a block, as wide as the box around it, and
+        // as tall as its rows there.
+        float? knownW = grid.Width.Kind switch
+        {
+            SizeKind.Fixed => grid.Width.Value,
+            SizeKind.Fill when !float.IsPositiveInfinity(maxW) => maxW,
+            SizeKind.Hug when constraints.Width is { IsStretched: true, Indeterminate: false, IsUnbounded: false } => maxW,
+            _ => null,
+        };
+        float? knownH = grid.Height.Kind switch
+        {
+            SizeKind.Fixed => grid.Height.Value,
+            SizeKind.Fill when !constraints.Height.Indeterminate && !float.IsPositiveInfinity(maxH) => maxH,
+            SizeKind.Hug when FlexStretched(constraints.Height) => maxH,
+            _ => null,
+        };
 
         var avail = grid.Width.Kind == SizeKind.Fixed ? grid.Width.Value - padH
             : !float.IsPositiveInfinity(maxW) ? maxW - padH
@@ -825,22 +851,49 @@ internal sealed partial class MeasureVisitor
         }
         var leftover = float.IsPositiveInfinity(avail) ? 0 : MathF.Max(0, avail - used);
         ShareAmongFlexible(columns, widths, leftover);
+        if (grid.Width.Kind == SizeKind.Fixed || (knownW is not null && !constraints.Width.Indeterminate))
+            ShareAmongAuto(columns, widths, leftover);
 
-        // Measure each child at its cell width; rows size to the tallest cell.
+        // Measure each child at its cell width; rows size to the tallest cell. The width is the cell's whatever
+        // decides the grid's, and the height is not known yet, so nothing in the child fills it here.
         var rowCount = placements.Length > 0 ? placements[^1].Row + 1 : 0;
         var rowHeights = new float[rowCount];
+        var gapsH = rowGap * MathF.Max(0, rowCount - 1);
+        var roomH = knownH is { } ownH ? MathF.Max(0, ownH - grid.Padding.Vertical) : maxH;
         var laid = new LayoutNode[placements.Length];
         for (var i = 0; i < placements.Length; i++)
         {
-            var (node, c, span, r) = placements[i];
-            var cellW = grid.Gap * (span - 1);
-            for (var k = c; k < c + span; k++) cellW += widths[k];
-            var child = Measure(node, constraints.ForChild(cellW, maxH), ctx, children.At(i));
-            // A Fill-width child pins to the cell (the realizer paints the full extent).
-            if (DeclaredSizeKind(SizedBy(child).Source, horizontal: true) == SizeKind.Fill)
-                child.Bounds = child.Bounds with { Width = cellW };
+            var child = Measure(placements[i].Node,
+                constraints.ForChild(CellWidth(i), roomH)
+                    .DecidedByContent(false, true)
+                    .Stretched(StretchKind.Flex, StretchKind.None),
+                ctx, children.At(i));
             laid[i] = child;
-            rowHeights[r] = MathF.Max(rowHeights[r], child.Bounds.Height);
+            rowHeights[placements[i].Row] = MathF.Max(rowHeights[placements[i].Row], child.Bounds.Height);
+        }
+
+        if (knownH is not null && rowCount > 0)
+        {
+            var taken = gapsH;
+            foreach (var h in rowHeights) taken += h;
+            var share = MathF.Max(0, roomH - taken) / rowCount;
+            for (var r = 0; r < rowCount; r++) rowHeights[r] += share;
+        }
+
+        for (var i = 0; i < placements.Length; i++)
+        {
+            var rowH = rowHeights[placements[i].Row];
+            if (children.IsOutOfFlow(i) || !TakesItsRow(laid[i], rowH)) continue;
+            if (SizedBy(laid[i]).Source is not (Text or TextEntry))
+                laid[i] = Measure(placements[i].Node,
+                    constraints.ForChild(CellWidth(i), rowH)
+                        .DecidedByContent(false, false)
+                        .Stretched(StretchKind.Flex, StretchKind.Flex),
+                    ctx, children.At(i));
+            // A text is as tall as its lines whatever it is given, and the item is its cell's all the same. A box
+            // answered already, its cap and its aspect included.
+            if (SizedBy(laid[i]).Source is not Box)
+                laid[i].Bounds = laid[i].Bounds with { Height = MathF.Max(laid[i].Bounds.Height, rowH) };
         }
 
         // Arrange.
@@ -861,23 +914,50 @@ internal sealed partial class MeasureVisitor
 
         var contentW = gapTotal + grid.Padding.Horizontal;
         foreach (var w in widths) contentW += w;
-        // A hugging axis a FLEX line stretches is the line's, as a stack's is and as the web's grid is in
-        // its flex item (#1158); its tracks stay where they were laid.
-        var width = grid.Width.Kind switch
-        {
-            SizeKind.Fixed => grid.Width.Value,
-            SizeKind.Fill when !float.IsPositiveInfinity(maxW) => maxW,
-            SizeKind.Hug when FlexStretched(constraints.Width) => maxW,
-            _ => contentW,
-        };
-        var height = grid.Height.Kind switch
-        {
-            SizeKind.Fixed => grid.Height.Value,
-            SizeKind.Fill when !float.IsPositiveInfinity(maxH) => maxH,
-            SizeKind.Hug when FlexStretched(constraints.Height) => maxH,
-            _ => (rowCount > 0 ? y - rowGap : y) + grid.Padding.Bottom,
-        };
-        result.Bounds = new Rect(0, 0, width, height);
+        result.Bounds = new Rect(0, 0, knownW ?? contentW, knownH ?? (rowCount > 0 ? y - rowGap : y) + grid.Padding.Bottom);
         return result;
+
+        float CellWidth(int i)
+        {
+            var (_, c, span, _) = placements[i];
+            var cellW = grid.Gap * (span - 1);
+            for (var k = c; k < c + span; k++) cellW += widths[k];
+            return cellW;
+        }
+    }
+
+    /// <summary>What a grid of a known width has left, shared equally by its Auto columns where none of its columns is
+    /// flexible: a flexible one takes it all.</summary>
+    private static void ShareAmongAuto(IReadOnlyList<GridTrack> columns, float[] widths, float leftover)
+    {
+        var autos = 0;
+        foreach (var column in columns)
+        {
+            if (column.Kind == SizeKind.Fill) return;
+            if (column.Kind == SizeKind.Hug) autos++;
+        }
+        for (var c = 0; c < widths.Length; c++)
+            if (columns[c].Kind == SizeKind.Hug) widths[c] += leftover / autos;
+    }
+
+    /// <summary>
+    /// Whether a grid's item, measured before its row's height was known, comes out otherwise at that height: it states no
+    /// height of its own, and it is shorter than its row, or something in it fills a height it was not told.
+    /// </summary>
+    private static bool TakesItsRow(LayoutNode item, float rowHeight) =>
+        DeclaredSizeKind(SizedBy(item).Source, horizontal: false) is not (SizeKind.Fixed or SizeKind.WindowMinus)
+        && (item.Bounds.Height < rowHeight - 0.01f || LeavesAHeightUnfilled(item));
+
+    /// <summary>Whether something under <paramref name="node"/> fills the height of what holds it and ends before it does.
+    /// What a scroller holds is not asked: it is laid out with no end to its room.</summary>
+    private static bool LeavesAHeightUnfilled(LayoutNode node)
+    {
+        if (node.Source is ScrollView) return false;
+        var end = node.Bounds.Height - BottomInset(node.Source) - 0.01f;
+        foreach (var child in node)
+            if ((DeclaredSizeKind(child.Source, horizontal: false) == SizeKind.Fill && child.Bounds.Y + child.Bounds.Height < end)
+                || LeavesAHeightUnfilled(child))
+                return true;
+        return false;
     }
 }

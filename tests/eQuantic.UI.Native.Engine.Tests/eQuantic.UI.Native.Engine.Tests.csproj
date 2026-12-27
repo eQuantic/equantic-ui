@@ -114,6 +114,9 @@
          browser is held to. Compiled in rather than copied, as the two above are. -->
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\SheetGoldens.cs" Link="Samples\SheetGoldens.cs" />
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\SheetGoldenTheme.cs" Link="Samples\SheetGoldenTheme.cs" />
+    <!-- What a Grid gives its items (#2829): the cases the browser measures on the dashboard's /cells are the ones
+         AGridsItemFillsItsCellTests lays out, against one table. -->
+    <Compile Include="..\..\samples\DefaultUIDashboard\Screens\CellsScreen.cs" Link="Samples\CellsScreen.cs" />
   </ItemGroup>
 
   <ItemGroup>

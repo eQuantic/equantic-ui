@@ -492,7 +492,8 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     /// <c>display: contents</c>, so the caller's own row node becomes a direct child of the grid box
     /// and the grid stacks them. No gap, no padding and no cross alignment of its own — the rows are
     /// measured against the constraints the grid was given, so every layout and styling decision
-    /// stays the caller's, which is what <see cref="Navigable.Rows"/> promises in words.
+    /// stays the caller's, which is what <see cref="Navigable.Rows"/> promises in words. A height the grid
+    /// is given is the grid's and no row's: each row is as tall as it comes out, as a block's children are.
     /// <para>
     /// Before this the arm was <c>_ctx.Node(node)</c>: the node measured, none of its rows did, and a
     /// calendar was a grid with no days in it — nothing laid out, nothing painted, and the group
@@ -504,12 +505,13 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         var result = ctx.Node(node);
         var y = 0f;
         var widest = 0f;
+        var forRow = constraints with { Height = constraints.Height.Released().DecidedByContent(true) };
         for (var index = 0; index < node.Rows.Count; index++)
         {
             // KEYED, like every other multi-child arm: the build matched a row that says Key to the
             // element its key held, so a grid whose rows are rebuilt or reordered keeps each row's
             // element, where its state lives and by which focus and hover find it.
-            var row = Measure(node.Rows[index], constraints, ctx,
+            var row = Measure(node.Rows[index], forRow, ctx,
                 at?.ChildAt(index));
             row.Bounds = row.Bounds with { X = 0, Y = y };
             result.Adopt(row);
