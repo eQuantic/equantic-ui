@@ -288,6 +288,7 @@ SelectionControlsTheme.Checkbox.Selected.StateLayer.Disabled  moves nothing  kep
 SelectionControlsTheme.Checkbox.SelectedError  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
 SelectionControlsTheme.Radio.Compact.Dot.Disabled  moves nothing  kept: read by RadioGroup.cs, in no cell the census draws
 SelectionControlsTheme.Radio.Compact.Label.Disabled  moves nothing  kept: read by RadioGroup.cs, in no cell the census draws
+SelectionControlsTheme.Radio.Compact.Label.IconSize  moves nothing  kept: read by RadioGroup.cs for an option's own content, in no cell the census draws compact
 SelectionControlsTheme.Radio.Compact.Ring.Disabled  moves nothing  kept: read by RadioGroup.cs, in no cell the census draws
 SelectionControlsTheme.Radio.Compact.StateLayer.Disabled  moves nothing  kept: read by RadioGroup.cs, in no cell the census draws
 SelectionControlsTheme.Radio.Compact.Title.Disabled  moves nothing  kept: read by RadioGroup.cs, in no cell the census draws
