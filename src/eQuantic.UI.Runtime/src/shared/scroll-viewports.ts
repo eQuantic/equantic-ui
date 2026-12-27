@@ -8,6 +8,10 @@
  * reports the measured viewport's size whenever its width or its height changed. A windowed list is (offset, viewport) and
  * neither is knowable before layout — this is where layout has happened.
  *
+ * What a view holds is not always all there by then: a `LayoutBuilder` builds in the next pass, for the room the browser
+ * gave it, and a custom layout has its size once its delegate ran. Asked past what is there, the browser stops the view
+ * short, so where it was asked to stand is OWED, and asked for again until what it holds is all there (#2854).
+ *
  * What it remembers between passes (where the view stands, the request honoured, the viewport
  * reported, the observer) belongs to the position. It lived on the DOM element, which the reconciler
  * hands to whatever node is lowered at its place: a scroll view that took another's place inherited
@@ -30,9 +34,12 @@
  * its own. Photon measures every frame and needed neither.
  */
 
+import { afterWrite } from './after-write';
 import type { Element as Position } from './components/Element';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
+import { noteScrolled } from '../dom/kept-scroll';
 import { readsRightToLeft } from '../dom/reading-direction';
+import { surfacesOwe } from './surfaces';
 import { Size } from './value-types';
 
 export interface ScrollViewportDeclaration {
@@ -68,6 +75,9 @@ export class ScrollViewportState implements NodeState {
   /** Where the view stands, counted from the reading start: the offset it was opened with, and from there wherever
    * its element was scrolled, by whoever scrolled it (C# `ScrollState.Offset`). A later pass never changes it (#2641). */
   standing = 0;
+  /** Where the view was asked to stand while what it holds was not all there, or null once it stands there, at the end of
+   * all it holds, or where a reader took it. */
+  owed: number | null = null;
   /** The element this position adopted, or null before the first commit and after it let go. */
   view: AdoptedScrollElement | null = null;
   /** The version of the last request honoured: the same request built again moves nothing. */
@@ -86,8 +96,19 @@ export class ScrollViewportState implements NodeState {
    * One with no box, in an arm the window does not show, says 0 wherever it stood, and is not read. */
   private readonly follow = (): void => {
     const view = this.view;
-    if (view && (view.clientWidth || view.clientHeight)) this.standing = scrollOffsetOf(view, this.horizontal === true);
+    if (!view || !(view.clientWidth || view.clientHeight)) return;
+    const at = scrollOffsetOf(view, this.horizontal === true);
+    // Somewhere else than the runtime left it: a reader who scrolls what is there already is not taken away from it.
+    if (at !== this.standing) this.owe(null);
+    this.standing = at;
   };
+
+  /** Keeps where the view is still to be scrolled to, or that it is nowhere else than here. */
+  private owe(offset: number | null): void {
+    this.owed = offset;
+    if (offset === null) owing.delete(this);
+    else owing.add(this);
+  }
 
   /** Adopts `view` and scrolls it to where this position stands. An element another position held before, or this one on
    * the other axis, is scrolled on both, and to a start of 0 too, so it never shows where it was left. */
@@ -99,19 +120,23 @@ export class ScrollViewportState implements NodeState {
     view.__eqScroll = this;
     view.addEventListener('scroll', this.follow, { passive: true });
     if (before) scrollTo(view, this.horizontal !== true, 0);
-    if (before || this.standing) this.moveTo(this.standing);
+    const offset = this.owed ?? this.standing;
+    if (before || offset) this.moveTo(offset);
     // The server's own element, which a reader may have scrolled before the page's code arrived.
     else this.follow();
   }
 
   /** Scrolls the adopted element to `offset`, and stands where the browser put it: at the end of what it holds, for one
-   * past it. One with no box takes no scroll, and the next element is scrolled there instead. */
+   * past it, where it stays unless what it holds is still to come. One with no box takes no scroll, and the next element
+   * is scrolled there instead. */
   moveTo(offset: number): void {
     const view = this.view;
     if (!view) return;
     scrollTo(view, this.horizontal === true, offset);
+    noteScrolled(view);
     this.standing = offset;
     this.follow();
+    this.owe(this.standing < offset && surfacesOwe(view) ? offset : null);
   }
 
   /** Stops watching the element's size: it left the document, or nothing asks for its viewport. What was reported is
@@ -135,7 +160,16 @@ export class ScrollViewportState implements NodeState {
 
   dispose(): void {
     this.letGo();
+    this.owe(null);
     this.declaration = null;
+  }
+
+  /** Opens the view on another axis, or for the first time: nothing of where it stood on the one it leaves is kept. */
+  open(horizontal: boolean, offset: number): void {
+    this.letGo();
+    this.horizontal = horizontal;
+    this.standing = offset;
+    this.owe(null);
   }
 }
 
@@ -153,11 +187,7 @@ export function declareScrollViewport(
   declaration: ScrollViewportDeclaration,
 ): string {
   const state = nodeStateFor(position, ScrollViewportState);
-  if (state.horizontal !== declaration.horizontal) {
-    state.letGo();
-    state.horizontal = declaration.horizontal;
-    state.standing = declaration.offset ?? 0;
-  }
+  if (state.horizontal !== declaration.horizontal) state.open(declaration.horizontal, declaration.offset ?? 0);
   state.declaration = declaration;
   const id = String(position.id);
   declared.set(id, state);
@@ -200,6 +230,14 @@ function scrollTo(view: HTMLElement, horizontal: boolean, offset: number): void 
   else view.scrollLeft = readsRightToLeft(view) ? 0 - offset : offset;
 }
 
+/** The scroll views that could not stand where they were asked to, what they hold not being all there. */
+const owing = new Set<ScrollViewportState>();
+
+/** Asks again for where each view is owed to stand. One that left the page is not scrolled, and goes with its position. */
+function payOwed(): void {
+  for (const state of [...owing]) if (state.view?.isConnected && state.owed !== null) state.moveTo(state.owed);
+}
+
 /** Whether a commit is already waiting for the write. */
 let scheduled = false;
 
@@ -209,7 +247,7 @@ let scheduled = false;
  * `scheduleInViewCommit`, the same move for the same reason).
  */
 export function scheduleScrollViewportCommit(): void {
-  if (scheduled || (declared.size === 0 && watched.size === 0)) return;
+  if (scheduled || (declared.size === 0 && watched.size === 0 && owing.size === 0)) return;
   scheduled = true;
   // ONE commit for however many passes end before it runs: two roots mounted in one task scheduled
   // two, the first consumed every declaration, and the second read an empty tree and let go of
@@ -225,7 +263,7 @@ export function scheduleScrollViewportCommit(): void {
 }
 
 export function commitScrollViewports(): void {
-  if (declared.size === 0 && watched.size === 0) return;
+  if (declared.size === 0 && watched.size === 0 && owing.size === 0) return;
   if (typeof document === 'undefined') {
     declared.clear();
     return;
@@ -269,6 +307,9 @@ export function commitScrollViewports(): void {
     if (!view?.isConnected || view.getAttribute('data-eq-scroll') === null) state.stopWatching();
   }
   declared.clear();
+  // Once the surfaces of this pass settled, in the same task: a custom layout has its size by then. The pass may be one that
+  // lowered no scroll view, and built what one was waiting for.
+  if (owing.size > 0) afterWrite(payOwed);
 }
 
 /** Whether both extents are the same, `other` being none before anything was read. */

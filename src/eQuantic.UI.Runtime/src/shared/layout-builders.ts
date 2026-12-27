@@ -55,6 +55,11 @@ export class LayoutBuilderState implements NodeState {
   observer: ResizeObserver | undefined = undefined;
   private built: Built | null = null;
 
+  /** Whether the builder ran: until it does, its box holds nothing. */
+  get hasBuilt(): boolean {
+    return this.built !== null;
+  }
+
   /**
    * The child for `node` in the room last measured: the one built before when the node and the room are
    * the same, so a pass that lowers the builder again in the same room runs nothing (C# `BuiltFor`).
@@ -220,5 +225,12 @@ export function commitLayoutBuilders(): void {
   }
 }
 
+/** Whether a builder inside `within` has not run yet: its box is measured after the pass that wrote it, and the pass after
+ * that one builds what goes in. */
+const owesABuild = (within: Element): boolean =>
+  Array.from(within.querySelectorAll<MeasuredBox>('[data-eq-layout-builder]')).some(
+    (box) => !box.__eqLayoutBuilder?.hasBuilt,
+  );
+
 // A builder's box is measured once the pass is written, and a new room builds the component that holds the builder.
-registerSurface('layoutBuilder', { settle: scheduleLayoutBuilderCommit });
+registerSurface('layoutBuilder', { settle: scheduleLayoutBuilderCommit, owes: owesABuild });

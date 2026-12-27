@@ -14,6 +14,7 @@
 import { renderPending } from '../core/render-scheduler';
 import { commitAnchoredPanels } from '../dom/anchor-panels';
 import { scheduleCutBoxReturn } from '../dom/cut-boxes';
+import { followScrolls } from '../dom/kept-scroll';
 import { commitFocus } from '../dom/focus-commit';
 import { installFocusRing } from '../dom/focus-ring';
 import { installHoverRevealSuppression } from '../dom/hover-reveal';
@@ -48,6 +49,8 @@ export function settleAfterWrite(writer: 'render' | 'frame'): void {
   afterWrite(writer === 'render' ? commitFocus : commitFocusOfAFrame);
   installHoverRevealSuppression();
   scheduleCutBoxReturn();
+  // What a reorder moves is put back where it was scrolled to (#2853).
+  followScrolls();
   // An anchored panel goes where it has room once the pass is written and its box can be measured (#1933, #2696), as
   // Photon's realizer puts it once its layer is laid out.
   afterWrite(placeAnchoredPanels);

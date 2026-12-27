@@ -10,6 +10,7 @@ import { plainBag } from '../utils/dictionary';
 
 /** Whether a bag holds `key` itself, never through its prototype. */
 const hasOwn = (bag: object, key: string): boolean => Object.prototype.hasOwnProperty.call(bag, key);
+import { scrolledIn, standAgain } from './kept-scroll';
 import { keepSectionValues } from './section-values';
 import { claimedByShortcut } from './shortcuts';
 import { inTheNextFrame } from './next-frame';
@@ -771,6 +772,7 @@ export class Reconciler {
       if (moved) {
         const seq = this.getSequence(newIndexToOldIndexMap);
         let j = seq.length - 1;
+        const kept = scrolledIn(parentElement);
 
         let nextAnchor = after;
 
@@ -801,6 +803,7 @@ export class Reconciler {
             }
           }
         }
+        standAgain(kept);
       } else {
         // Not moved, just mount new ones (fallback for non-moved but inserted items)
         // Wait, if !moved, logic above doesn't run?
@@ -909,6 +912,8 @@ export class Reconciler {
     if (node instanceof HTMLElement && node.classList.contains('eq-overlay')) {
       const exits = node.querySelectorAll('[data-eq-exit]');
       if (exits.length > 0) {
+        // Read in its place too: a dialog scrolled to its foot faded out from its top.
+        const kept = scrolledIn(node);
         // Asked in its place, before it leaves it: the direction, the faces, the ink and the spacing of the section
         // the layer was opened in stand on elements above it, and under the body it would read the page's.
         keepSectionValues(node, node);
@@ -921,6 +926,7 @@ export class Reconciler {
         node.removeAttribute('data-eq-trap');
         node.querySelectorAll('[data-eq-trap]').forEach((trap) => trap.removeAttribute('data-eq-trap'));
         document.body.appendChild(node);
+        standAgain(kept);
 
         let pending = exits.length;
         const done = () => {
