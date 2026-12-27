@@ -90,7 +90,7 @@ public sealed class EditorPage : StatefulComponent, IServerPrefetch
         }
         var caret = editor.Caret;
         SetState(() => _state =
-            $"lines={lines.Count} length={length} hash={hash:x8} caret={caret.Line}:{caret.Column} carets={editor.Carets.Count}");
+            $"lines={lines.Count} length={length} hash={hash:x8} caret={caret.Line}:{caret.Column} carets={editor.Selections.Count}");
     }
 
     public override VisualNode Build(ComponentContext context) =>

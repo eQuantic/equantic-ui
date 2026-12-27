@@ -56,11 +56,13 @@ A second, labelled run leaves each editor as it ships (`--setup defaults`). It i
    the same first line, at the same line height, and that each shows as many whole lines as the others, give or take one.
 2. Same behaviour, or nothing is measured. After every gesture each page says how many lines its text has, its length, a
    hash of it, where the caret is and how many carets there are, read through that editor's own API. One difference ends
-   the run.
-3. Each rival is built as its own documentation builds the smallest page for this job. Monaco is imported the way its
-   `browser-esm-webpack-small` sample does, without the language services this page never uses. CodeMirror is `basicSetup`
-   and its Python package. Both are bundled and minified with esbuild and served by ASP.NET Core's `MapStaticAssets`,
-   which compresses at publish. Where a choice favours a side, it favours the rival.
+   the run. Where the caret stands after every match was replaced is each editor's own choice, so after that and after its
+   undo only the text is compared.
+3. Each rival is built as its own documentation builds the smallest page for this job. Monaco is its editor, the features
+   of the table above and Python's definition, each from the entry point its changelog documents since 0.56.0, without the
+   language services this page never uses. CodeMirror is `basicSetup`, its search and its Python package. Both are
+   bundled and minified with esbuild and served by ASP.NET Core's `MapStaticAssets`, which compresses at publish. Where a
+   choice favours a side, it favours the rival.
 4. Python, because there the three are alike: each has a grammar of its own for it and none brings a language service. In
    TypeScript, Monaco would load a compiler. In C#, CodeMirror has only its legacy mode.
 5. The file comes in the page the server answers, for the three. eQuantic.UI can then draw its first lines on the server,

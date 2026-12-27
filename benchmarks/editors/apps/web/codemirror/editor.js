@@ -1,7 +1,7 @@
 // CodeMirror's page: its own basicSetup and Python's package, as its documentation writes the first example.
 import { EditorView, basicSetup } from 'codemirror';
 import { EditorSelection } from '@codemirror/state';
-import { SearchQuery, replaceAll, setSearchQuery } from '@codemirror/search';
+import { SearchQuery, replaceAll, search, setSearchQuery } from '@codemirror/search';
 import { undo } from '@codemirror/commands';
 import { python } from '@codemirror/lang-python';
 import { text, type, wire } from '../page.js';
@@ -14,6 +14,8 @@ export function open(extensions) {
     extensions: [
       basicSetup,
       python(),
+      // The query of a replace is kept by this, which the search panel would add the first time it opened.
+      search(),
       EditorView.theme({
         '&': { height: '100%', fontSize: `${type.size}px` },
         '.cm-scroller': { fontFamily: type.family, lineHeight: `${type.line}px`, overflow: 'auto' },
