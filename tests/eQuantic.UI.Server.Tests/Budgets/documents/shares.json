@@ -1,9 +1,10 @@
 {
   "route": "/shares",
-  "bytes": 104125,
+  "bytes": 104234,
   "holds": [
     "feat-a-field-takes-its-focus-from-a-node",
     "feat-a-fill-is-a-brush",
+    "feat-an-image-takes-the-width-it-is-given",
     "feat-the-code-editor-colours-by-meaning",
     "feat-the-code-editor-highlights-and-renames",
     "feat-the-code-editor-offers-actions-and-formats",
