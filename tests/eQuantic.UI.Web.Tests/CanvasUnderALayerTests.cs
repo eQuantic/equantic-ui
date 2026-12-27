@@ -84,7 +84,7 @@ public class CanvasUnderALayerTests
         var rendered = Walk(WebRealizer.Lower(Screen(interactive: true, pressed: true), Theme, TypeScale.None, new StyleSink()).Render()).ToList();
         var svg = rendered.Single(n => n.Tag == "svg");
 
-        svg.Attributes.GetValueOrDefault("class").Should().Be("eq-16x7aca eq-182ppyb eq-1jjc6f6 eq-akjizx eq-g7fowl");
+        svg.Attributes.GetValueOrDefault("class").Should().Be("eq-fill-w eq-16x7aca eq-182ppyb eq-1jjc6f6 eq-akjizx eq-g7fowl");
         var inline = Walk(WebRealizer.Lower(Screen(interactive: true, pressed: true), Theme).Render()).Single(n => n.Tag == "svg");
         StyleOf(inline).Should().Contain("touch-action: none");
     }
@@ -100,7 +100,7 @@ public class CanvasUnderALayerTests
 
     /// <summary>
     /// SSR and the client must style one canvas ONE way. The strings below are cross-pinned with
-    /// <c>canvas-parity.spec.ts</c>, which asserts the same four classes for the same canvas built
+    /// <c>canvas-parity.spec.ts</c>, which asserts the same classes for the same canvas built
     /// by the twin: an element styled by classes on the server and by an inline style in the
     /// browser is the same element described twice, which is what the atomizer exists to prevent.
     /// </summary>
@@ -110,7 +110,7 @@ public class CanvasUnderALayerTests
         var rendered = Walk(WebRealizer.Lower(Screen(interactive: true), Theme, TypeScale.None, new StyleSink()).Render()).ToList();
         var svg = rendered.Single(n => n.Tag == "svg");
 
-        svg.Attributes.GetValueOrDefault("class").Should().Be("eq-16x7aca eq-1jjc6f6 eq-akjizx eq-g7fowl");
+        svg.Attributes.GetValueOrDefault("class").Should().Be("eq-fill-w eq-16x7aca eq-1jjc6f6 eq-akjizx eq-g7fowl");
         StyleOf(svg).Should().BeEmpty("every declaration became a shared class");
     }
 
@@ -122,7 +122,7 @@ public class CanvasUnderALayerTests
         var rendered = Walk(WebRealizer.Lower(Screen(interactive: false), Theme).Render()).ToList();
         var svg = rendered.Should().ContainSingle(n => n.Tag == "svg").Subject;
 
-        svg.Attributes.GetValueOrDefault("class").Should().Be("eq-ink");
+        svg.Attributes.GetValueOrDefault("class").Should().Be("eq-ink eq-fill-w");
         StyleOf(svg).Should().NotContain("pointer-events").And.NotContain("touch-action");
     }
 }
