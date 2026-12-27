@@ -18,7 +18,17 @@ namespace eQuantic.UI.Primitives;
 /// </summary>
 public sealed record StyleDiff
 {
-    public ColorToken? Background { get; init; }
+    /// <summary>The fill while active, REPLACING the base's <see cref="BoxStyle.Background"/> whole: a state that
+    /// keeps a layer of the base restates it. One colour that becomes another glides over the box's
+    /// <see cref="BoxStyle.Transition"/>; any other change of fill swaps at once. <c>null</c> = keep the base.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">A tile with neither a width, a height nor a fit.</exception>
+    public Brush? Background
+    {
+        get => _background;
+        init => _background = Brush.Sized(value);
+    }
+
+    private readonly Brush? _background;
 
     /// <summary>The <see cref="BoxStyle.Foreground"/> while active: what the text and icons inside
     /// that name no colour are drawn in, a label brightening under the pointer. <c>null</c> = keep
@@ -32,10 +42,6 @@ public sealed record StyleDiff
     public int? Elevation { get; init; }
     /// <summary><c>null</c> = keep the base opacity.</summary>
     public float? Opacity { get; init; }
-    /// <summary>Swaps the gradient fill while active (the design's gradient-button hover).
-    /// <c>null</c> = keep the base gradient.</summary>
-    public LinearGradient? Gradient { get; init; }
-
     /// <summary>Backdrop blur radius while active (the scrolled header's frosted veil).
     /// <c>null</c> = keep the base.</summary>
     public float? BackdropBlur { get; init; }
@@ -57,6 +63,6 @@ public sealed record StyleDiff
 
     public bool IsEmpty =>
         Background is null && Foreground is null && BorderColor is null && BorderWidth is null
-        && Elevation is null && Opacity is null && Gradient is null && BackdropBlur is null
+        && Elevation is null && Opacity is null && BackdropBlur is null
         && Transform is null && Shadows is null;
 }
