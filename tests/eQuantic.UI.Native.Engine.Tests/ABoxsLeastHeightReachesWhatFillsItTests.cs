@@ -122,6 +122,20 @@ public class ABoxsLeastHeightReachesWhatFillsItTests
             .BeEquivalentTo(new float[][] { [0, 10], [0, 30] }, options => options.WithStrictOrdering());
     }
 
+    /// <summary>A line of words beside words that wrap in their cell, in the middle of what they take (#3172).</summary>
+    [Fact]
+    public void ALineBesideWordsThatWrap_StandsInTheMiddleOfThem()
+    {
+        var table = new Table(["Note", "Size"], [["", ""]], cellBuilder: (_, column) => column == 0
+            ? new Text("A sentence that needs more than the one line its column has", maxLines: 3)
+            : new Text("1"));
+
+        var cells = Walk(Draw(table, 240)).Where(node => node.Source is Grid).ToList()[1].Children;
+
+        cells[0].Bounds.Height.Should().BeGreaterThan(cells[1].Bounds.Height, "the words wrap");
+        (cells[1].Bounds.Top + cells[1].Bounds.Bottom).Should().BeApproximately(cells[0].Bounds.Top + cells[0].Bounds.Bottom, 0.01f);
+    }
+
     /// <summary>Each row that states a least height: how tall it is, and whether as much is over what it draws as under.</summary>
     private static List<(float Height, bool Middle)> Rows(LayoutNode root) => Walk(root)
         .Where(node => node.Source is Box { Style.MinHeight: >= 40 })

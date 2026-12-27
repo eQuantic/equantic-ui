@@ -152,14 +152,18 @@ test("a table's cell shorter than its row stands in the row's middle (#3172)", a
   await open(page, '/');
   await hydration(page);
   await mounted(page, async () => {
-    const { StatefulComponent, SizeValue, Box, BoxStyle, Text } = (await import('@equantic/runtime')) as Record<string, any>;
+    const { StatefulComponent, SizeValue, Box, BoxStyle, Column, Text } = (await import('@equantic/runtime')) as Record<string, any>;
     const [{ Table }, { Button }] = await Promise.all(['Table', 'Button'].map((name) => import(`@equantic/runtime/${name}.js`)));
     const tall = (height: number) => new Box(new BoxStyle({ width: SizeValue.fixed(20), height: SizeValue.fixed(height) }));
     class Probe extends StatefulComponent {
       build() {
         const cells = [tall(80), new Text('Ana'), new Button(new Text('Pay'), 'primary', 'small', () => {})];
-        return new Table(['Photo', 'Name', 'Pay'], [['', '', '']],
-          (at: number) => (at === 0 ? tall(40) : new Text('Name')), (_row: number, at: number) => cells[at]);
+        const words = [new Text('A sentence that needs more than the one line its column has', null, null, 3), new Text('1'), new Text('2')];
+        const column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        column.add(new Table(['Photo', 'Name', 'Pay'], [['', '', '']],
+          (at: number) => (at === 0 ? tall(40) : new Text('Name')), (_row: number, at: number) => cells[at]));
+        column.add(new Table(['Note', 'Size', 'Kind'], [['', '', '']], null, (_row: number, at: number) => words[at]));
+        return column;
       }
     }
     const host = document.createElement('div');
@@ -183,5 +187,11 @@ test("a table's cell shorter than its row stands in the row's middle (#3172)", a
       return { height: Math.round(outer.height), middles };
     }));
 
-  expect(grids).toEqual([{ height: 40, middles: [true, true, true] }, { height: 80, middles: [true, true, true] }]);
+  const middles = [true, true, true];
+  const [wrapped] = grids.splice(3, 1);
+  expect(grids.map((grid) => grid.middles)).toEqual([middles, middles, middles]);
+  expect(grids.slice(0, 2).map((grid) => grid.height)).toEqual([40, 80]);
+  // A line beside words that take more than one of the headings' lines.
+  expect(wrapped.middles).toEqual(middles);
+  expect(wrapped.height).toBeGreaterThan(grids[2].height * 1.5);
 });
