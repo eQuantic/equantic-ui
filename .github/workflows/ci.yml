@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: proof-branch }
       - uses: actions/checkout@v4
-        with: { path: repo, ref: "c97c1ae50cef2c37030b07894262f03944e310b5", fetch-depth: 0 }
+        with: { path: repo, ref: "2f7103760f0525182608859e1d6195caaf5d06bc", fetch-depth: 0 }
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
       - name: Prove
