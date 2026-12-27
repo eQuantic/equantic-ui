@@ -79,6 +79,10 @@ public sealed class CodeEditor : StatefulComponent
     public SizeVariant Size { get; set; } = SizeVariant.Small;
     public bool Inverse { get; set; }
     public bool ReadOnly { get; set; }
+
+    /// <summary>Whether the code takes the keyboard when the editor first appears, unless somebody is typing in a field
+    /// of the same scope (<see cref="Focus.Autofocus"/>). To give it the keyboard later, ask its controller's
+    /// <see cref="CodeEditorController.FocusNode"/>.</summary>
     public bool Autofocus { get; set; }
     public string? Caption { get; set; }
 
@@ -945,7 +949,6 @@ public sealed class CodeEditor : StatefulComponent
 
         VisualNode surface = new CodeSurface(block, editor)
         {
-            Autofocus = Autofocus,
             Label = Caption ?? SdkStrings.CodeEditor,
             // The caret writes with the BLOCK's ink, not the page's — see CodeBlock.InkFor.
             CaretColor = CodeBlock.InkFor(Inverse, context.Theme),
@@ -1012,7 +1015,9 @@ public sealed class CodeEditor : StatefulComponent
         // the viewport, and a file longer than its pane was cut at its bottom with nothing to scroll.
         var row = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
         if (ShowLineNumbers) row.Add(block.Gutter(context));
-        row.Add(new Flexible(viewport));
+        // The editor's autofocus is the Focus around the code alone: the gutter before it holds stops of its own, the line
+        // numbers an app gives a press. There whether it asks or not, so the code keeps its place in the tree.
+        row.Add(new Flexible(new Focus(viewport, autofocus: Autofocus)));
         viewport = row;
 
         if (windowed)
