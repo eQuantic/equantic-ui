@@ -41,7 +41,11 @@ function forgetGone(): void {
 export function keepScrolls(): void {
   if (kept !== null || scrolled.size === 0) return;
   forgetGone();
-  kept = Array.from(scrolled, (scroller): Kept => [scroller, scroller.scrollLeft, scroller.scrollTop]);
+  // One at its start has nothing to lose, and so has one with no box, which says 0 wherever it stands and is given its offset
+  // back by the browser as it is shown.
+  kept = Array.from(scrolled, (scroller): Kept => [scroller, scroller.scrollLeft, scroller.scrollTop]).filter(
+    ([, left, top]) => left !== 0 || top !== 0,
+  );
   afterWrite(giveScrollsBack);
 }
 
@@ -50,15 +54,17 @@ export function noteMoved(): void {
   moved = true;
 }
 
-/** Once the page is written: puts each scroller back where it was, and at once, since one the app's own CSS scrolls smoothly
- * would glide there from its start. A page nothing moved in is asked nothing. */
+/** Once the page is written: puts each scroller the browser forgot back where it was, and at once, since one the app's own CSS
+ * scrolls smoothly would glide there from its start. A browser that forgets leaves a scroller at its start: one that stands
+ * anywhere else was cut to what it holds now, or was kept on the lines a reader looks at as others came above them, and is
+ * where it belongs. A page nothing moved in is asked nothing. */
 export function giveScrollsBack(): void {
   const before = moved ? kept : null;
   kept = null;
   moved = false;
   forgetGone();
   for (const [scroller, left, top] of before ?? [])
-    if (scroller.isConnected && (scroller.scrollLeft !== left || scroller.scrollTop !== top))
+    if (scroller.isConnected && scroller.scrollLeft === 0 && scroller.scrollTop === 0)
       scroller.scrollTo({ left, top, behavior: 'instant' });
 }
 

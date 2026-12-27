@@ -122,6 +122,32 @@ for (const [browser, moves] of [['insertBefore, as Safari has', false], ['a move
       expect(at('d-view').scrollTop).toBe(10);
     });
 
+    it('leaves a scroller the browser gives its own offset back to, as an arm of the page is shown', () => {
+      scroll('a-view', 0, 300);
+      // With no box, a scroller says 0 wherever it stands, and stands there again as it is given one.
+      let shownArm = false;
+      const read = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')!;
+      vi.spyOn(at('a-view'), 'scrollTop', 'get').mockImplementation(function (this: Element) {
+        return shownArm ? (read.get!.call(this) as number) : 0;
+      });
+      const to = vi.spyOn(at('a-view'), 'scrollTo');
+      const next = list('adbc');
+      reconciler.reconcile(document.body, shown, next);
+      shownArm = true;
+      giveScrollsBack();
+      expect(to).not.toHaveBeenCalled();
+      expect(at('a-view').scrollTop).toBe(300);
+    });
+
+    it('leaves a scroller the browser kept on the lines a reader looks at, as others came above them', () => {
+      scroll('a-view', 0, 200);
+      const next = list('adbc');
+      reconciler.reconcile(document.body, shown, next);
+      at('a-view').scrollTop = 250;
+      giveScrollsBack();
+      expect(at('a-view').scrollTop).toBe(250);
+    });
+
     it('reads no offset of a list that nothing in was scrolled', () => {
       const read = vi.spyOn(at('d-view'), 'scrollTop', 'get');
       show('dabc');

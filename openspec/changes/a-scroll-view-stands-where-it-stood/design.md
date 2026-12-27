@@ -34,8 +34,13 @@ from what the runtime knows, never from a size.
   the element is the same before and after, and so is its direction.
 - **Nothing is given back in a page nothing moved in.** Content that shrank under a scroller cut it, and that is where it
   stands.
-- **Both ways of moving are covered by the same code**, `moveBefore` included: Firefox has it and forgets. A write that finds
-  the offset already there is not made, so Chromium pays the reads alone, and only for a list something in was scrolled.
+- **Only what was forgotten is given back**: a scroller that stood somewhere before the write and is at its start after it.
+  One that stands anywhere else was put there by the browser for a reason of its own. A scroller in an arm that is not shown
+  has no box and says 0, and stands where it stood as soon as it has one, and a scroller of the app's own is kept on the lines
+  a reader looks at when others come above them. Any difference from the offset read before was taken for a loss at first,
+  and undid both when anything else in the page moved.
+- **Both ways of moving are covered by the same code**, `moveBefore` included: Firefox has it and forgets. In Chromium, which
+  does not, nothing is written, and a page pays the read of each scroller that was scrolled.
 
 It is asked in the three places that put an element of the page somewhere else in it: the keyed reorder, a heading written
 at another level, and the layer that leaves. The write is `scrollTo` with `behavior: 'instant'`, since an app's own CSS can

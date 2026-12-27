@@ -30,6 +30,16 @@ again. A layer that fades out as it leaves SHALL stand where it was scrolled to 
   view is scrolled to 300
 - **THEN** the page stands at 1500 and the view at 300
 
+#### Scenario: A scroller shown as the list is reordered
+
+- **WHEN** a scroller at 300 is in an element that is not shown, and one build shows it and reorders a list elsewhere
+- **THEN** the scroller stands at 300
+
+#### Scenario: Lines above what a reader looks at
+
+- **WHEN** a build adds a line above what is in view in a scroller of the app's own, and reorders a list elsewhere
+- **THEN** the scroller stands where the browser puts it when no list is reordered
+
 #### Scenario: A reader who did not wait for the code
 
 - **WHEN** a reader scrolls a view of the server's page before the runtime runs, and the list reorders after

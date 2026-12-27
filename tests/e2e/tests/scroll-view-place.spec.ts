@@ -191,3 +191,66 @@ test('a view asked to the end of a custom layout that grows in the same pass goe
   await change(page, 4400);
   expect((await views(page))[0].top).toBe(4200);
 });
+
+/** Two scrollers of the app's own beside a keyed list, drawn by the runtime's reconciler and sized as an app's CSS would. */
+type Drawn = { shown: boolean; lines: number[]; order: string };
+
+const draw = async (page: Page, next: Drawn) => {
+  await page.evaluate(async (next) => {
+    const { getReconciler } = (await import('@equantic/runtime')) as Record<string, any>;
+    const node = (tag: string, id: string, children: any[] = [], attributes: object = {}) =>
+      ({ tag, key: id, attributes: { id, ...attributes }, events: {}, children });
+    const text = (textContent: string) => ({ tag: '#text', attributes: {}, events: {}, children: [], textContent });
+    const lines = (of: string, which: number[]) => which.map((line) => node('p', `${of}-${line}`, [text(`${of} ${line}`)]));
+    const tree = node('main', 'own', [
+      node('section', 'arm', [node('div', 'pane', lines('pane', Array.from({ length: 40 }, (_, at) => at)))], next.shown ? {} : { hidden: '' }),
+      node('div', 'log', lines('log', next.lines)),
+      node('ul', 'list', [...next.order].map((id) => node('li', id, [text(id)]))),
+    ]);
+    const shown = (window as any).own ?? null;
+    getReconciler().reconcile(document.getElementById('scene') ?? document.body, shown, tree, 0);
+    (window as any).own = tree;
+    for (const id of ['pane', 'log']) document.getElementById(id)!.style.cssText = 'overflow: auto; width: 300px; height: 150px; font: 16px/50px monospace;';
+    for (const line of document.querySelectorAll<HTMLElement>('#own p')) line.style.margin = '0';
+  }, next);
+  await nextFrames(page);
+};
+
+const own = async (page: Page): Promise<Drawn> => {
+  await open(page, '/');
+  await hydration(page);
+  await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.id = 'scene';
+    host.style.cssText = 'position: absolute; left: 300px; top: 20px; width: 480px; height: 660px; background: white;';
+    document.body.appendChild(host);
+  });
+  const first = { shown: true, lines: Array.from({ length: 40 }, (_, at) => at), order: 'abc' };
+  await draw(page, first);
+  return first;
+};
+const stands = (page: Page, id: string) => page.evaluate((id) => document.getElementById(id)!.scrollTop, id);
+const scrollTo = async (page: Page, id: string, top: number) => {
+  await page.evaluate(([id, top]) => void (document.getElementById(id as string)!.scrollTop = top as number), [id, top] as const);
+  await nextFrames(page);
+};
+
+test('a scroller shown again as a list is reordered stands where it stood (#2853)', async ({ page }) => {
+  const first = await own(page);
+  await scrollTo(page, 'pane', 300);
+  await draw(page, { ...first, shown: false });
+  expect(await stands(page, 'pane'), 'with no box, it says it is at its start').toBe(0);
+  await draw(page, { ...first, order: 'cab' });
+  expect(await stands(page, 'pane')).toBe(300);
+});
+
+test('a reorder leaves a scroller where the browser keeps the lines a reader looks at (#2853)', async ({ page }) => {
+  const first = await own(page);
+  await scrollTo(page, 'log', 200);
+  // What each browser does with a line that comes above what is in view is its own: Safari anchors nothing.
+  await draw(page, { ...first, lines: [100, ...first.lines] });
+  const alone = await stands(page, 'log');
+  await scrollTo(page, 'log', 200);
+  await draw(page, { ...first, lines: [101, 100, ...first.lines], order: 'cab' });
+  expect(await stands(page, 'log')).toBe(alone);
+});
