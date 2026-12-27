@@ -31,7 +31,9 @@ one that is served, builds it for the first time, from its data.
 - What the layout leaves out is neither asked nor built, so its title, its description and its status say nothing it would have loaded.
 - Components load from the outside in, a level a round, and the bound goes from five rounds to ten.
 - What a navigation carries is read off the instances of its last round, by the rule a drawing already follows, instead of
-  being kept as each component loaded.
+  being kept as each component loaded. Past the bound it names what still waited, as a full load does.
+- What an `AnimatedBuilder` answers stays while a build hands its position the same node, as it does on Photon and in the browser.
+  The server asked the builder again in every round, and it answered a component that had not loaded until the bound.
 - **BREAKING** for a host of its own: `ServerDataRounds.Next`, `Loaded` and `ReachedNew`, `BuildOwner.KeepsInstance` and
   `ComponentExpansionScope.PutBack` are gone, since no position is handed a fresh instance while the rounds run. `RunAsync` is
   called as before.
@@ -41,5 +43,7 @@ one that is served, builds it for the first time, from its data.
 - Specs: `element-tree`, "The server draws a write-once page through an owner for the request", and `component-testing`, "A
   page's server data loads before its first frame", modified; `element-tree`, "While the server loads a page's data, only what loads
   keeps its instance", removed.
-- Code: `ServerDataRounds`, `MarkupHost`, `ComponentExpansionScope`, `BuildOwner`, `ServerRenderingService`, `ComponentTester`.
-- A component that loads costs one build on the server where it cost two. A page that loads nothing is drawn in one frame, as before.
+- Code: `ServerDataRounds`, `MarkupHost`, `ComponentExpansionScope`, `ElementFrame`, `BuildOwner`, `ServerRenderingService`, `ComponentTester`.
+- A component that loads costs one build on the server where it cost two. In an escape-hatch page, whose bridges are drawn anew each
+  round, one that holds another that loads is still built again with what it loaded. A page that loads nothing is drawn in one
+  frame, as before.

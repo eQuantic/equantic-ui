@@ -114,6 +114,20 @@ public class LoadedDataTests
         shown[1].Should().Be("new=0 acme=10 beta=20");
     }
 
+    /// <summary>A test may ask what a page looks like when a service fails: the load throws to it, and the next frame draws
+    /// each row, the one that loaded before the failure with its data and the others with their defaults.</summary>
+    [Fact]
+    public async Task ALoadThatThrows_LeavesThePageToTheNextFrame()
+    {
+        using var tester = new ComponentTester();
+        var page = new Board(_ => [new Quote("acme"), new Quote("sold nowhere"), new Quote("beta")]);
+
+        await FluentActions.Awaiting(() => tester.PumpPageAsync(page)).Should().ThrowAsync<ArgumentException>();
+        tester.Pump();
+
+        tester.Semantics.Select(stop => stop.Name).Should().Equal("Next", "acme=10", "sold nowhere=0", "beta=0");
+    }
+
     [Fact]
     public async Task ARowUnderAnotherKey_HasItsDefaults_ThoughItIsHandedTheSame()
     {

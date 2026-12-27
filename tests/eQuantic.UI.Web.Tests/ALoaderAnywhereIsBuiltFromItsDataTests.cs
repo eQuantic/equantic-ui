@@ -74,6 +74,44 @@ public class ALoaderAnywhereIsBuiltFromItsDataTests
         loader.Builds.Should().Be(1);
     }
 
+    /// <summary>A row with no state, which a builder makes anew each time it is asked.</summary>
+    private sealed class Row(Action asked) : StatelessComponent, IServerPrefetch
+    {
+        private string _value = "no data";
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            asked();
+            _value = "the data";
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => new Text(_value, TypeRole.BodyM);
+    }
+
+    /// <summary>The rounds hand an animated builder's position the same node, and the child it answered stays, so the row that
+    /// loaded is the one drawn. Asked again each round, it answered a row that had not loaded, until the bound.</summary>
+    [Fact]
+    public async Task WhatAnAnimatedBuilderAnswers_IsAskedOnce_AndDrawnFromItsData()
+    {
+        var asked = 0;
+        var page = new AnimatedBuilder(1, _ => new Row(() => asked++), from: 0);
+        var host = MarkupHost.Structural(PhotonTheme.Instance);
+        var drawn = "";
+
+        var settled = await new ServerDataRounds(host).RunAsync(() =>
+        {
+            var scope = new ComponentExpansionScope();
+            drawn = Draw(host, page, scope);
+            return scope;
+        }, component => component.PrefetchAsync(null!, default), maxRounds: 3);
+
+        settled.Should().BeTrue();
+        asked.Should().Be(1);
+        drawn.Should().Contain("the data");
+    }
+
     private static string Draw(MarkupHost host, VisualNode page, ComponentExpansionScope scope)
     {
         host.Build(page);

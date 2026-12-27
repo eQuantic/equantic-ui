@@ -54,7 +54,8 @@ public sealed class ComponentExpansionScope
     /// <summary>
     /// Whether a component that loads data is left unbuilt until what it loaded is put back (<see cref="Restore"/>): the
     /// round names it, and it draws nothing. What a build makes without its data it may keep, and what it kept would come
-    /// back with what it loaded (#3117). False in the round that is served, where one that was never asked draws its defaults.
+    /// back with what it loaded (#3117). False in the one drawing past the bound, where one that was never asked draws its
+    /// defaults.
     /// </summary>
     public bool LoadsFirst { get; init; }
 

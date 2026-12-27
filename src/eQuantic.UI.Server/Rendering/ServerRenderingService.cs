@@ -445,8 +445,7 @@ internal class ServerRenderingService : IServerRenderingService
                 }
                 else if (navigationPayload is not null)
                 {
-                    // A navigation draws nothing, so there is no rendered instance to read — the walk
-                    // kept the wire form of each component as it went.
+                    // A navigation draws nothing: its walk read the instances of its last round by the same rule.
                     foreach (var (key, loaded) in navigationPayload) payload[key] = loaded;
                 }
 
@@ -530,8 +529,8 @@ internal class ServerRenderingService : IServerRenderingService
         var bundle = BundleOf(context);
         var wire = new Dictionary<string, IReadOnlyDictionary<string, object?>>(StringComparer.Ordinal);
 
-        // The LAST round's tree, which is the one the client will build — the filter below reads it.
-        Web.ComponentExpansionScope? settled = null;
+        // The LAST round's tree, which is the one the client will build: what travels is read off it below.
+        var settled = new Web.ComponentExpansionScope();
 
         Web.ComponentExpansionScope Walk(bool loadsFirst)
         {
@@ -571,34 +570,16 @@ internal class ServerRenderingService : IServerRenderingService
                 await ((Primitives.IServerPrefetch)pair.Value).PrefetchAsync(
                     context.RequestServices, context.RequestAborted);
 
-                // TWO FORMS of the same instance, taken while it still holds what it just loaded:
-                // the CLR one to restore onto the next round's fresh instance, and the wire one for
-                // the response. A navigation draws nothing, so there is no rendered instance to read
-                // the payload from later.
                 loaded[pair.Key] = Web.ComponentExpansionScope.WhatLoaded(pair.Value, asBuilt);
-                wire[pair.Key] = Snapshot(pair.Value, bundle);
             }
         }
 
-        // THE TREE IT ENDED WITH, not every component a round passed through. A drawing reads its
-        // payload off the instances that drew, so a component discovered in one round and gone from
-        // the next is left out by construction; the walk here keeps what it loads as it goes, so it
-        // has to drop the same ones itself or the two paths answer differently for one page. The
-        // client cannot tell a stale key from a live one — it has no identity check of its own —
-        // so it would hand that state to whatever landed on the name.
-        if (settled is not null)
+        // THE TREE IT ENDED WITH, read as a drawing reads its payload: off the instances of the last round, built with what
+        // was put back on them. A component of an earlier round that the last one does not reach is left out, since the
+        // client has no identity check of its own and would hand its state to whatever landed on the name.
+        foreach (var (key, instance) in settled.Expanded)
         {
-            foreach (var stale in wire.Keys.Where(key => !settled.Expanded.ContainsKey(key)).ToList())
-            {
-                wire.Remove(stale);
-            }
-
-            // And a component holding a value from the container, which asked for nothing: what the
-            // browser reads of it travels with the navigation as it does with the page.
-            foreach (var (key, instance) in settled.Expanded)
-            {
-                if (!wire.ContainsKey(key) && CarriesProjection(instance, bundle)) wire[key] = Snapshot(instance, bundle);
-            }
+            if (instance is Primitives.IServerPrefetch || CarriesProjection(instance, bundle)) wire[key] = Snapshot(instance, bundle);
         }
 
         return wire;
