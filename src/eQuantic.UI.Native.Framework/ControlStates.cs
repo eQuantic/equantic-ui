@@ -196,6 +196,7 @@ public class ControlStates
         return held;
     }
 
-    private ControlScope Scope =>
+    /// <summary>What stands here, which a layer painted later is drawn in (<see cref="Leave"/>).</summary>
+    internal ControlScope Scope =>
         new(Simulated, InPressedControl, InFocusedControl, ControlHovered, InControl, InDisabledControl, InPopulatedControl);
 }

@@ -1,0 +1,25 @@
+#nullable enable
+eQuantic.UI.Code.CodeEditorController.SemanticTokens.get -> eQuantic.UI.Code.CodeSemanticTokens!
+eQuantic.UI.Code.CodeSemanticToken
+eQuantic.UI.Code.CodeSemanticToken.<Clone>$() -> eQuantic.UI.Code.CodeSemanticToken!
+eQuantic.UI.Code.CodeSemanticToken.CodeSemanticToken(eQuantic.UI.Code.CodeRange Range, eQuantic.UI.Primitives.CodeTokenKind Kind) -> void
+eQuantic.UI.Code.CodeSemanticToken.Deconstruct(out eQuantic.UI.Code.CodeRange Range, out eQuantic.UI.Primitives.CodeTokenKind Kind) -> void
+eQuantic.UI.Code.CodeSemanticToken.Equals(eQuantic.UI.Code.CodeSemanticToken? other) -> bool
+eQuantic.UI.Code.CodeSemanticToken.Kind.get -> eQuantic.UI.Primitives.CodeTokenKind
+eQuantic.UI.Code.CodeSemanticToken.Kind.init -> void
+eQuantic.UI.Code.CodeSemanticToken.Range.get -> eQuantic.UI.Code.CodeRange
+eQuantic.UI.Code.CodeSemanticToken.Range.init -> void
+eQuantic.UI.Code.CodeSemanticTokens
+eQuantic.UI.Code.CodeSemanticTokens.Changed -> System.Action?
+eQuantic.UI.Code.CodeSemanticTokens.Check() -> void
+eQuantic.UI.Code.CodeSemanticTokens.Delay.get -> System.TimeSpan
+eQuantic.UI.Code.CodeSemanticTokens.Delay.set -> void
+eQuantic.UI.Code.CodeSemanticTokens.Failed -> System.Action<System.Exception!>?
+eQuantic.UI.Code.CodeSemanticTokens.Providers.get -> System.Collections.Generic.IList<eQuantic.UI.Code.ICodeSemanticTokenProvider!>!
+eQuantic.UI.Code.ICodeSemanticTokenProvider
+eQuantic.UI.Code.ICodeSemanticTokenProvider.TokensAsync(eQuantic.UI.Code.CodeDocument! document, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeSemanticToken!>?>!
+override eQuantic.UI.Code.CodeSemanticToken.Equals(object? obj) -> bool
+override eQuantic.UI.Code.CodeSemanticToken.GetHashCode() -> int
+override eQuantic.UI.Code.CodeSemanticToken.ToString() -> string!
+static eQuantic.UI.Code.CodeSemanticToken.operator !=(eQuantic.UI.Code.CodeSemanticToken? left, eQuantic.UI.Code.CodeSemanticToken? right) -> bool
+static eQuantic.UI.Code.CodeSemanticToken.operator ==(eQuantic.UI.Code.CodeSemanticToken? left, eQuantic.UI.Code.CodeSemanticToken? right) -> bool

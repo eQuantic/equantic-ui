@@ -183,7 +183,7 @@ describe('WebFrame content', () => {
 
   // The factory hands every parameter over, the ones a page left out as undefined.
   it('keeps square corners when its factory was given none', () => {
-    const frame = new WebFrame(WebContent.url('/x'), 'X', { cornerRadius: undefined });
+    const frame = new WebFrame(WebContent.url('/x'), 'X', 1, undefined);
 
     expect(frame.cornerRadius.isZero).toBe(true);
   });

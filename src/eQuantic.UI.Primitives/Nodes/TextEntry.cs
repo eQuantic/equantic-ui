@@ -1,8 +1,8 @@
 namespace eQuantic.UI.Primitives;
 
 /// <summary>
-/// Single-line text ENTRY (the B9/B10 primitive): value + placeholder + change/submit/focus
-/// callbacks. The web realizer lowers it to a real chrome-less <c>&lt;input&gt;</c> (the browser
+/// Single-line text ENTRY (the B9/B10 primitive): value + placeholder + change/submit callbacks.
+/// Its focus is the node of the <see cref="Focus"/> around it, as any other control's is (#1900). The web realizer lowers it to a real chrome-less <c>&lt;input&gt;</c> (the browser
 /// owns caret/selection/IME); the CONTAINER chrome (border, states, label) belongs to the
 /// composing component. Native renders the layout-correct one-line frame through the W4 text
 /// placeholder pattern — caret/selection/IME land at M4, and the spec fixes the visual contract
@@ -18,9 +18,9 @@ public sealed class TextEntry : VisualNode
     /// </summary>
     public TextEntry(string value, Action<string>? onChanged = null, string? label = null, string? placeholder = null,
         bool disabled = false, bool obscure = false, string? description = null, bool invalid = false,
-        Action? onSubmit = null, Action<bool>? onFocusChanged = null, TextEntryKind kind = TextEntryKind.Text,
-        ITextInputFormatter? formatter = null, TypeRole? role = null, bool autofocus = false,
-        bool selectOnFocus = false, int lines = 1, bool drawsPlaceholder = true, bool readOnly = false)
+        Action? onSubmit = null, TextEntryKind kind = TextEntryKind.Text, ITextInputFormatter? formatter = null,
+        TypeRole? role = null, bool selectOnFocus = false, int lines = 1, bool drawsPlaceholder = true,
+        bool readOnly = false)
     {
         Value = value;
         OnChanged = onChanged;
@@ -31,11 +31,9 @@ public sealed class TextEntry : VisualNode
         Description = description;
         Invalid = invalid;
         OnSubmit = onSubmit;
-        OnFocusChanged = onFocusChanged;
         Kind = kind;
         Formatter = formatter;
         Role = role;
-        Autofocus = autofocus;
         SelectOnFocus = selectOnFocus;
         Lines = lines;
         DrawsPlaceholder = drawsPlaceholder;
@@ -68,9 +66,6 @@ public sealed class TextEntry : VisualNode
     /// <summary>Keyboard submit (Enter / the keyboard's return action).</summary>
     public Action? OnSubmit { get; }
 
-    /// <summary>Focus transitions — the composing component's state hook (focused border etc.).</summary>
-    public Action<bool>? OnFocusChanged { get; }
-
     public bool Disabled { get; }
 
     /// <summary>Password entry: glyphs render obscured (web <c>type=password</c>).</summary>
@@ -99,17 +94,9 @@ public sealed class TextEntry : VisualNode
     public TypeRole? Role { get; }
 
     /// <summary>
-    /// Takes focus when it MOUNTS (the command-palette contract: the field is ready to type into
-    /// the instant the dialog appears). Web sets the attribute AND focuses on mount — the attribute
-    /// alone only fires on the initial document parse, never on a client-rendered dialog. Use once
-    /// per surface; native fence: the host focus system.
-    /// </summary>
-    public bool Autofocus { get; }
-
-    /// <summary>
-    /// Selects all of the text whenever the entry takes the keyboard, by <see cref="Autofocus"/> or by Tab,
-    /// so what is typed first replaces it: a rename field's, an address bar's. A press inside the entry still
-    /// puts the caret where it pressed.
+    /// Selects all of the text whenever the entry takes the keyboard, by Tab or by the <see cref="FocusNode"/> it
+    /// stands under, so what is typed first replaces it: a rename field's, an address bar's. A press inside the entry
+    /// still puts the caret where it pressed.
     /// </summary>
     public bool SelectOnFocus { get; }
 

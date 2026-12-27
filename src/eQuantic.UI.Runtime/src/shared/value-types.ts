@@ -1846,6 +1846,8 @@ export function codeTokenColor(theme: AppTheme, kind: string): ColorToken {
       return theme.colors('info').onSubtle;
     case 'constant':
       return theme.colors('destructive').base;
+    case 'parameter':
+      return theme.colors('primary').onSubtle;
     case 'operator':
     case 'punctuation':
       return theme.textSecondary;

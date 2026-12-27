@@ -27,7 +27,7 @@ public sealed class NumberInput : StatefulComponent
     public NumberInput(int? value, Action<int?>? onChanged, VisualNode? title, string unit = "",
         int? min = null, int? max = null, string? placeholder = null, VisualNode? helper = null,
         VisualNode? error = null, SizeVariant? size = null, InputTheme? style = null,
-        string? semanticLabel = null, bool disabled = false)
+        string? semanticLabel = null, bool disabled = false, FocusNode? focusNode = null, bool autofocus = false)
     {
         Value = value;
         OnChanged = onChanged;
@@ -42,7 +42,7 @@ public sealed class NumberInput : StatefulComponent
         Error = error;
         Size = TextInput.FieldSize(size);
         Style = style;
-        _entry = new NumberEntry(Read, Write, Expected, WithUnit);
+        _entry = new NumberEntry(Read, Write, Expected, WithUnit, focusNode, autofocus);
     }
 
     public int? Value { get; private set; }
@@ -60,6 +60,13 @@ public sealed class NumberInput : StatefulComponent
     /// <see cref="SemanticLabel"/> gives it: <c>days</c>,
     /// <c>min</c>, <c>g</c>. The app's own word, in its own language.</summary>
     public string Unit { get; private set; }
+
+    /// <summary>The node that holds the field's focus, or null for one kept at the field's place:
+    /// <see cref="TextInput.FocusNode"/>.</summary>
+    public FocusNode? FocusNode => _entry.FocusNode;
+
+    /// <summary>Whether the field takes the keyboard when it first appears: <see cref="TextInput.Autofocus"/>.</summary>
+    public bool Autofocus => _entry.Autofocus;
 
     /// <summary>The least number the field hands on. Zero or more, the field takes no sign and a phone opens the
     /// digits; below zero or none, the field takes a negative number (<see cref="TextEntryKind.SignedNumber"/>),
@@ -90,7 +97,7 @@ public sealed class NumberInput : StatefulComponent
     {
         if (next is not NumberInput fresh) return;
 
-        _entry.Adopt(Value, fresh.Value);
+        _entry.Adopt(Value, fresh.Value, fresh._entry);
 
         Value = fresh.Value;
         OnChanged = fresh.OnChanged;
@@ -112,10 +119,10 @@ public sealed class NumberInput : StatefulComponent
         var shown = _entry.Shown(Value);
         // The app's error first: it knows what the field is for.
         var error = Error ?? (VisualNode?)_entry.Complaint(Min, Max);
-        return new TextInput(shown, OnChanged is null ? null : Type, Title, Placeholder, Helper, error,
+        var input = new TextInput(shown, OnChanged is null ? null : Type, Title, Placeholder, Helper, error,
             size: Size, kind: Min is >= 0 ? TextEntryKind.Number : TextEntryKind.SignedNumber, suffix: Unit.Length > 0 ? Unit : null, style: Style, semanticLabel: SemanticLabel,
-            disabled: Disabled,
-            onFocusChanged: Focus);
+            disabled: Disabled, autofocus: _entry.Autofocus, focusNode: _entry.FocusNode);
+        return _entry.Settling(input, Min, Max, () => SetState(() => _entry.Typing = null));
     }
 
     private void Type(string text)
@@ -123,12 +130,6 @@ public sealed class NumberInput : StatefulComponent
         if (text.Trim().Length == 0) OnChanged?.Invoke(null);
         else if (_entry.Takes(text, Min, Max) is { } number) OnChanged?.Invoke((int)number);
         SetState(() => _entry.Typing = text);
-    }
-
-    /// <summary>Leaving settles what was typed, unless it is not a number the field takes.</summary>
-    private void Focus(bool focused)
-    {
-        if (!focused && _entry.Settles(Min, Max)) SetState(() => _entry.Typing = null);
     }
 
     /// <summary>The number as the field writes it: the culture's, grouped.</summary>
