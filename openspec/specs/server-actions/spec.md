@@ -413,3 +413,58 @@ not run, where one of those has none.
 
 - **WHEN** `Delete(int id)` is posted `[]`
 - **THEN** the answer is 400 and the action does not run
+
+### Requirement: A Server Action gives nothing back by reference
+
+An answer carries the action's result alone, so a Server Action with a `ref` or an `out` parameter SHALL fail the build with EQ2022, at
+the parameter, naming the component, the action and the parameter, and saying to answer a value that holds both. One error SHALL be
+reported for each such parameter. An action that answers by reference (`ref` or `ref readonly`) SHALL fail the same way, at its return
+type. A component declared inside another SHALL be charged with its own actions, and the outer one with none of them. An `in` or a `ref readonly` parameter, which the action only reads, SHALL build and SHALL be sent as
+its value, a `CancellationToken` being the request's as it is by value. A `[ServerOnly]` method SHALL keep every shape C# has.
+
+#### Scenario: An out parameter
+
+- **WHEN** a component declares `[ServerAction] public Task<bool> TryFind(string word, out string label)`
+- **THEN** the build fails with EQ2022 at `out string label`
+
+#### Scenario: A token by reference
+
+- **WHEN** an action declares `ref CancellationToken stop`
+- **THEN** the build fails with EQ2022 at that parameter, where the stub kept the token in the browser and the server refused the call
+
+#### Scenario: A result by reference
+
+- **WHEN** an action declares `public ref int Count()`
+- **THEN** the build fails with EQ2022 at `ref int`
+
+#### Scenario: An action of a component inside another
+
+- **WHEN** a component declares a nested component whose action takes `out string label`
+- **THEN** the error names the nested component, and the outer one builds with its own actions
+
+#### Scenario: A parameter that is only read
+
+- **WHEN** an action declares `in int count`, or `ref readonly int count`
+- **THEN** it builds, and its stub sends the count
+
+#### Scenario: A method that stays on the server
+
+- **WHEN** a `[ServerOnly]` method of the component declares `out string label`
+- **THEN** it builds, and nothing of it crosses
+
+### Requirement: A Server Action takes and answers a tuple and a pair
+
+A Server Action SHALL take a value tuple or a `KeyValuePair` as a parameter, alone or in a collection, where it may take each type they hold,
+and SHALL answer one. An array that has not the tuple's items, or a value that is no array, SHALL be refused as one that cannot be read. A
+tuple that holds a type an action may not take SHALL be refused as that type is.
+
+#### Scenario: An action that takes and answers them
+
+- **WHEN** a page calls `Traded((string Word, long ID) asked, List<KeyValuePair<string, decimal>> offers)`, which answers a
+  `(long Total, KeyValuePair<string, decimal> Best)`
+- **THEN** the action reads each item as its type, and the page reads `Total` as a long and `Best.Value` as a decimal
+
+#### Scenario: An array of another length
+
+- **WHEN** a request sends `[1]` for an `(int, string)`
+- **THEN** it is refused as a payload that cannot be read

@@ -131,6 +131,13 @@ internal sealed class TwinWire
                 (Crossing.Alike, Crossing.Alike) => Crossing.Alike,
                 _ => Crossing.Rebuilt,
             };
+        // A tuple and a pair cross as the array of their items, each rebuilt by its own place's type.
+        if (EqJson.Positions(type) is { } places)
+        {
+            var crossings = places.Select(place => Decide(place.Type, depth + 1)).ToList();
+            return crossings.Contains(Crossing.Whole) ? Crossing.Whole
+                : crossings.Contains(Crossing.Rebuilt) ? Crossing.Rebuilt : Crossing.Alike;
+        }
         // A sequence before a twin, as eqc describes it: a record that enumerates crosses as the array of what it holds.
         if (IsSequence(type)) return Element(type) is { } element ? Decide(element, depth + 1) : Crossing.Whole;
         return IsRebuilt(type) ? Crossing.Rebuilt : Crossing.Whole;
@@ -186,9 +193,10 @@ internal sealed class TwinWire
     private static IEnumerable<Type> Inside(Type type, int depth)
     {
         if (depth > Deepest) return [];
-        if (Nullable.GetUnderlyingType(type) is { } underlying) return [underlying];
+        if (Nullable.GetUnderlyingType(type) is { } underlying) return Inside(underlying, depth);
         if (IsScalar(type)) return [];
         if (Entries(type) is var (key, value)) return Inside(key, depth + 1).Concat(Inside(value, depth + 1));
+        if (EqJson.Positions(type) is { } places) return places.SelectMany(place => Inside(place.Type, depth + 1));
         if (IsSequence(type)) return Element(type) is { } element ? Inside(element, depth + 1) : [];
         return [type];
     }
