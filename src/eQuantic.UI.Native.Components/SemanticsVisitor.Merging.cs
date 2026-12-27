@@ -22,6 +22,9 @@ internal sealed partial class SemanticsVisitor
     /// <inheritdoc cref="Visit(LabelPart, LayoutNode)"/>
     public bool Visit(DescriptionPart node, LayoutNode laidOut) => Wraps;
 
+    /// <summary>The child a border makes way for (#3011) is no stop and says nothing of its own.</summary>
+    public bool Visit(BorderCutout node, LayoutNode laidOut) => Wraps;
+
     /// <summary>
     /// A part named by its author (#1935): one stop, a picture named by its label at the part's bounds, and nothing it
     /// holds heard besides, as the web's <c>role="img"</c> host makes its children presentational

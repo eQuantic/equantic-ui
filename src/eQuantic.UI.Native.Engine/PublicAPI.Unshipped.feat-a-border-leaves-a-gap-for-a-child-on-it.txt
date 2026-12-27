@@ -1,0 +1,20 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Engine.BorderCut
+[EQX0001]eQuantic.UI.Native.Engine.BorderCut.BorderCut() -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderCut.BorderCut(eQuantic.UI.Primitives.BorderSides Sides, float From, float To) -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderCut.Deconstruct(out eQuantic.UI.Primitives.BorderSides Sides, out float From, out float To) -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderCut.Equals(eQuantic.UI.Native.Engine.BorderCut other) -> bool
+[EQX0001]eQuantic.UI.Native.Engine.BorderCut.From.get -> float
+[EQX0001]eQuantic.UI.Native.Engine.BorderCut.From.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderCut.Sides.get -> eQuantic.UI.Primitives.BorderSides
+[EQX0001]eQuantic.UI.Native.Engine.BorderCut.Sides.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderCut.To.get -> float
+[EQX0001]eQuantic.UI.Native.Engine.BorderCut.To.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.Cut.get -> eQuantic.UI.Native.Engine.BorderCut?
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.Cut.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.CutBorders(int since, in eQuantic.UI.Native.Engine.BorderCut cut) -> void
+[EQX0001]override eQuantic.UI.Native.Engine.BorderCut.GetHashCode() -> int
+~[EQX0001]override eQuantic.UI.Native.Engine.BorderCut.ToString() -> string
+~[EQX0001]override eQuantic.UI.Native.Engine.BorderCut.Equals(object obj) -> bool
+[EQX0001]static eQuantic.UI.Native.Engine.BorderCut.operator !=(eQuantic.UI.Native.Engine.BorderCut left, eQuantic.UI.Native.Engine.BorderCut right) -> bool
+[EQX0001]static eQuantic.UI.Native.Engine.BorderCut.operator ==(eQuantic.UI.Native.Engine.BorderCut left, eQuantic.UI.Native.Engine.BorderCut right) -> bool

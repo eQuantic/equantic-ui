@@ -236,8 +236,12 @@ internal sealed class StyleStage
     {
         var paragraph = new Text("A paragraph that wraps onto lines");
         if (medium == StageMedium.Message) return paragraph;
+        // A child on the top edge, which a border that states a cutout makes way for (#3011).
+        var straddling = new Stack { Height = SizeValue.Fixed(0) };
+        straddling.Add(new Positioned(new BorderCutout(new Box(new BoxStyle { Width = 40, Height = 16 })), top: -16, start: 8));
         return new Column(gap: 2)
         {
+            straddling,
             new Row(gap: 4) { new Icon(Square), new Text("A line") },
             new Box(new BoxStyle { Width = 220, Height = 6, Background = StripeB }),
             paragraph,

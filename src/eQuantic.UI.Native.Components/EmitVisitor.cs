@@ -370,7 +370,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     {
         var style = EffectiveStyle(node, s);
         style = style with { CornerRadius = DrawnCorners(style, node, s) };
+        var cut = CutOf(node, style, style.CornerRadius, s);
+        var before = s.Builder.CommandCount;
         var over = EmitStyledChrome(style, node, s);
+        if (cut is { } under) s.Builder.CutBorders(before, under);
         // The foreground descends to the text and icons inside that name none, in the box's state
         // (#614); a box that states none hands down the one it was given. Its look descends beside
         // it, laid over the look around it (#1577), and is not a state's: a diff changes no look.
@@ -381,7 +384,12 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         if (node.Style.Clip || s.Node.ScrollRange > 0) EmitClippedBox(node, style.CornerRadius, inner); else Descend(inner);
         // A border over the box, or centred on its edge or outside it, is drawn after its content and past its clip, as CSS
         // paints an outline (#712).
-        if (over is { } border) PaintBorder(s, s.Node.Bounds, style.CornerRadius, border);
+        if (over is { } border)
+        {
+            var top = s.Builder.CommandCount;
+            PaintBorder(s, s.Node.Bounds, style.CornerRadius, border);
+            if (cut is { } above) s.Builder.CutBorders(top, above);
+        }
         return Nothing.Value;
     }
 
@@ -528,6 +536,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // The parts that name and describe a nameable paint nothing and take no focus: the semantics walk reads them.
     public Nothing Visit(LabelPart node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(DescriptionPart node, EmitState s) { Descend(s); return Nothing.Value; }
+    // The child a border makes way for paints what it holds; the box that claims it reads where it was laid out (#3011).
+    public Nothing Visit(BorderCutout node, EmitState s) { Descend(s); return Nothing.Value; }
     // A part named by its author paints what it holds and takes no focus: its name is the semantics walk's (#1935).
     public Nothing Visit(Semantics node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(ScrollView node, EmitState s) { EmitScrollView(node, s); return Nothing.Value; }

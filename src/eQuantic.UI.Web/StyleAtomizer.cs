@@ -64,6 +64,8 @@ public static class StyleAtomizer
         // The slot a state's inset border is drawn in (#712): declared blank at rest and written by a state's rule,
         // which an inline declaration would outrank.
         TokenCss.BorderInsetVariable,
+        // A cut-out box's border (#3011), which its state rules write too.
+        .. TokenCss.CutoutVariables,
     ];
 
     /// <summary>The custom properties of <paramref name="custom"/> that stay inline: all of them but the

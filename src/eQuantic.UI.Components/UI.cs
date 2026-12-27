@@ -442,6 +442,15 @@ public static class UI
     public static DescriptionPart DescriptionPart(VisualNode child, string? key = null) => new DescriptionPart(child) { Key = key };
 
     /// <summary>
+    /// The child a border makes way for, on every target (<see cref="Primitives.BorderCutout"/>): the box around it
+    /// whose border states <see cref="Border.Cutout"/>, at rest or in a state, leaves its top or bottom side undrawn
+    /// where <paramref name="child"/> lies across it, <paramref name="padding"/> past each end, as an outlined field's
+    /// label sits on its outline. It lays out as its child and draws nothing of its own.
+    /// </summary>
+    public static BorderCutout BorderCutout(VisualNode child, float padding = 0, string? key = null) =>
+        new BorderCutout(child, padding) { Key = key };
+
+    /// <summary>
     /// A part named by its author, on every target: <paramref name="child"/> is heard as one stop, a picture named
     /// <paramref name="label"/>, and nothing it draws is heard besides. For a composite with no words of its own, a
     /// glyph and a decoration a builder draws; inside a control named by what it holds, a <see cref="LabelPart"/> or a

@@ -48,6 +48,7 @@ export {
   MergeSemantics,
   ExcludeSemantics,
   Semantics,
+  BorderCutout,
   LabelPart,
   DescriptionPart,
   RangeValue,

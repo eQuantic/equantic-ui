@@ -227,7 +227,8 @@ public sealed record PartStyle
             Padding = Padding ?? box.Padding,
             Background = background is { } fill ? fill.Resolve(theme, variant) : box.Background,
             Foreground = foreground is { } ink ? ink.Resolve(theme, variant) : box.Foreground,
-            Border = border is { } outline ? outline.Resolve(theme, variant) : box.Border,
+            // The gap for a child that sits on the border is the box's anatomy (#3011), and a look only draws the line.
+            Border = border is { } outline ? outline.Resolve(theme, variant) with { Cutout = box.Border.Cutout } : box.Border,
             CornerRadius = corners,
             Width = width ?? box.Width,
             Height = height ?? box.Height,
@@ -236,11 +237,11 @@ public sealed record PartStyle
             Shadows = ThemeShadow.Resolve(shadows, theme, variant) ?? box.Shadows,
             Content = content,
             Transition = Transition ?? box.Transition,
-            Hover = disabled ? box.Hover : Applied(Hover, box.Hover, theme, variant),
-            Focus = disabled ? box.Focus : Applied(Focus, box.Focus, theme, variant),
-            Pressed = disabled ? box.Pressed : Applied(Pressed, box.Pressed, theme, variant),
+            Hover = disabled ? box.Hover : Applied(Hover, box.Hover, box.Border, theme, variant),
+            Focus = disabled ? box.Focus : Applied(Focus, box.Focus, box.Border, theme, variant),
+            Pressed = disabled ? box.Pressed : Applied(Pressed, box.Pressed, box.Border, theme, variant),
             // A condition of the field's text and not an interaction, so a disabled control shows it too.
-            Populated = Applied(disabled ? Dimmed(Populated, theme) : Populated, box.Populated, theme, variant),
+            Populated = Applied(disabled ? Dimmed(Populated, theme) : Populated, box.Populated, box.Border, theme, variant),
         };
     }
 
@@ -271,10 +272,14 @@ public sealed record PartStyle
         };
     }
 
-    /// <summary>The state's diff resolved, or the box's own where the look states none or states nothing.</summary>
-    private static StyleDiff? Applied(PartDiff? diff, StyleDiff? own, IAppTheme theme, Variant variant)
+    /// <summary>The state's diff resolved, or the box's own where the look states none or states nothing. A border it draws
+    /// keeps the gap the box states in that state, or else the one it states at rest (#3011).</summary>
+    private static StyleDiff? Applied(PartDiff? diff, StyleDiff? own, Border atRest, IAppTheme theme, Variant variant)
     {
         var resolved = diff?.Resolve(theme, variant);
-        return resolved is null || resolved.IsEmpty ? own : resolved;
+        if (resolved is null || resolved.IsEmpty) return own;
+        return resolved.Border is { } line && (own?.Border ?? atRest).Cutout
+            ? resolved with { Border = line with { Cutout = true } }
+            : resolved;
     }
 }

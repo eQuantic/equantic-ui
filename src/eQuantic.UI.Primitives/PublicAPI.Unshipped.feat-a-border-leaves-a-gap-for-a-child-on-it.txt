@@ -1,0 +1,10 @@
+#nullable enable
+eQuantic.UI.Primitives.Border.Cutout.get -> bool
+eQuantic.UI.Primitives.Border.Cutout.init -> void
+eQuantic.UI.Primitives.BorderCutout
+eQuantic.UI.Primitives.BorderCutout.BorderCutout(eQuantic.UI.Primitives.VisualNode! child, float padding = 0) -> void
+eQuantic.UI.Primitives.BorderCutout.Padding.get -> float
+eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.BorderCutout! node, TState state) -> TResult
+override eQuantic.UI.Primitives.BorderCutout.NodeKind.get -> string!
+override sealed eQuantic.UI.Primitives.BorderCutout.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
+eQuantic.UI.Primitives.BoxStyle.StatesCutout.get -> bool
