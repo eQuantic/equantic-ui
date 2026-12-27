@@ -17,8 +17,9 @@ public class MacCodeKeyPressTests
 {
     private const string Text = "total=1;|next;";
 
-    /// <summary>The code after the press, whether the text input was left it, and all the program said.</summary>
-    private static (string Text, bool Left, string Said) Press(ushort keyCode, KeyModifiers modifiers)
+    /// <summary>The code after the press, whether the code took the key before the text input, and all the program
+    /// said.</summary>
+    private static (string Text, bool Taken, string Said) Press(ushort keyCode, KeyModifiers modifiers)
     {
         var (exitCode, output, error) = ChildProcess.Run("dotnet",
             [typeof(MacCodeKeyPressHost).Assembly.Location, MacCodeKeyPressHost.Flag,
@@ -29,7 +30,8 @@ public class MacCodeKeyPressTests
         exitCode.Should().Be(0, said);
         var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         lines.Should().Contain("focus: True", said);
-        return (lines.Single(line => line.StartsWith("text: "))["text: ".Length..], lines.Any(line => line.StartsWith("left: ")), said);
+        lines.Should().Contain(line => line.StartsWith("taken: "), said);
+        return (lines.Single(line => line.StartsWith("text: "))["text: ".Length..], lines.Contains("taken: True"), said);
     }
 
     [MacTheory]
@@ -39,9 +41,9 @@ public class MacCodeKeyPressTests
     [InlineData((ushort)124, KeyModifiers.Alt, Text)]
     public void AKeyTheKeymapNames_IsTheCodes(ushort keyCode, KeyModifiers modifiers, string expected)
     {
-        var (text, left, said) = Press(keyCode, modifiers);
+        var (text, taken, said) = Press(keyCode, modifiers);
         text.Should().Be(expected, said);
-        left.Should().BeFalse(said);
+        taken.Should().BeTrue(said);
     }
 
     [MacTheory]
@@ -49,8 +51,8 @@ public class MacCodeKeyPressTests
     [InlineData((ushort)3, KeyModifiers.None)]
     public void AKeyItDoesNotName_IsLeftToTheTextInput(ushort keyCode, KeyModifiers modifiers)
     {
-        var (text, left, said) = Press(keyCode, modifiers);
+        var (text, taken, said) = Press(keyCode, modifiers);
         text.Should().Be(Text, said);
-        left.Should().BeTrue(said);
+        taken.Should().BeFalse(said);
     }
 }

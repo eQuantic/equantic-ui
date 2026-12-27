@@ -12,7 +12,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// The program <see cref="MacCodeKeyPressTests"/> starts: it delivers one key press to the shell's own view while a code
 /// editor has the caret, on this process's main thread (<see cref="MacKeyPressHost"/> says why), and writes the text the
-/// editor holds after it, its lines apart by a bar, and what the platform's text input was left.
+/// editor holds after it, its lines apart by a bar, and whether the code took the key before the platform's text input.
 /// </summary>
 [SupportedOSPlatform("macos")]
 internal static class MacCodeKeyPressHost
@@ -47,13 +47,14 @@ internal static class MacCodeKeyPressHost
         System.Console.WriteLine($"focus: {host.HasTextFocus}");
 
         PhotonContentView.HasTextFocus = () => host.HasTextFocus;
-        PhotonContentView.OnKeyBeforeText = host.KeyBeforeText;
-        PhotonContentView.OnInsertText = text => System.Console.WriteLine($"left: {text}");
-        PhotonContentView.OnKey = (name, _, _, _) =>
+        // The text input answers nothing in a process with no window, so what the code said of the key is what is written.
+        PhotonContentView.OnKeyBeforeText = (name, modifiers, unmodified) =>
         {
-            System.Console.WriteLine($"left: {name}");
-            return true;
+            var taken = host.KeyBeforeText(name, modifiers, unmodified);
+            System.Console.WriteLine($"taken: {taken}");
+            return taken;
         };
+        PhotonContentView.OnKey = (_, _, _, _) => true;
         var view = Send(Send(PhotonContentView.Register(), Sel("alloc")), Sel("init"));
         SendVoid(view, Sel("keyDown:"),
             MacKeyPressHost.Typed(ushort.Parse(code, CultureInfo.InvariantCulture), Enum.Parse<KeyModifiers>(held)));
