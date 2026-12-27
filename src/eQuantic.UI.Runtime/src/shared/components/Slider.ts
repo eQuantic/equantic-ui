@@ -72,7 +72,7 @@ export class Slider extends StatelessComponent {
         let centered = new Column(0, 'start', 'stretch', false, null, null, { height: SizeValue.fill, main: 'center' });
         centered.add(new Box(drawn, mark));
         let target = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }), centered);
-        return this.disabled ? target : new Pressable(target, onPressed, { label: filled ? 'Decrease' : 'Increase' });
+        return this.disabled ? target : new Pressable(target, onPressed, filled ? 'Decrease' : 'Increase');
     }
 }
 

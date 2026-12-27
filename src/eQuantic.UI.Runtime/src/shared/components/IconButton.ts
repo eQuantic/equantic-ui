@@ -61,7 +61,8 @@ export class IconButton extends StatelessComponent {
         let shown = this.selected && (selectedIcon = this.selectedIcon) != null ? selectedIcon : this.icon;
         let content = VisualNodeExtensions.centered(new Box(new BoxStyle({ foreground: built.foreground, content: built.content, hover: IconButton.ink(built.hover), focus: IconButton.ink(built.focus), pressed: IconButton.ink(built.pressed) }), shown));
         let box = new Box(new BoxStyle({ ...built, foreground: null, content: null }), content);
-        return new Pressable(box, this.disabled ? null : this.onPressed, { disabled: this.disabled, label: this.label, selected: this.selectedIcon == null && !this.selected ? null : this.selected });
+        let $n7: any; let $n8: any; let $n9: any; let $n10: any; let $n11: any; 
+        return new Pressable(($n7 = box, $n8 = this.disabled ? null : this.onPressed, $n9 = this.disabled, $n10 = this.label, $n11 = this.selectedIcon == null && !this.selected ? null : this.selected, $n7), $n8, $n10, $n11, $n9);
     }
 
     toggled(size: $SizeVariantValue, ladder: any, layer: any, under: any) {
