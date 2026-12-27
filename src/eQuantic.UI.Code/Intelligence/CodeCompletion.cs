@@ -126,6 +126,9 @@ public sealed class CodeCompletion
     public bool Invoke()
     {
         if (_editor.ReadOnly || Providers.Count == 0) return false;
+        // An app asks from a button of its own too, which no key told the list of actions of (#1122): it would keep the
+        // arrows and Enter under this one.
+        _editor.Actions.Leave();
         Open(WordStart(_editor.Caret), CodeCompletionTrigger.Invoked, null, Providers.ToList());
         return true;
     }
@@ -715,52 +718,38 @@ public sealed class CodeCompletion
         var offer = _shown[_selected];
         if (offer.Resolving) return;
         offer.Resolving = true;
-        _ = Resolve(offer, _list.Token);
+        Resolve(offer, _list.Token);
     }
 
-    private async Task Resolve(CodeCompletionOffer offer, CancellationToken cancellation)
-    {
-        CodeCompletionItem resolved;
-        try
-        {
-            resolved = await offer.Answer.Provider.ResolveAsync(offer.Item, cancellation);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            // The list it was resolving for closed. Thrown with the list still open, it is the
-            // provider's failure, and goes on to the clause below.
-            return;
-        }
-        catch (Exception error)
-        {
-            UiThread.Run(() =>
-            {
-                // What it writes is still to be said, so accepting it again asks again.
-                if (IsUnwritten(offer)) offer.Resolving = false;
-                if (ReferenceEquals(_accepted, offer)) _accepted = null;
-                Failed?.Invoke(error);
-            });
-            return;
-        }
+    private void Resolve(CodeCompletionOffer offer, CancellationToken cancellation) =>
+        _ = ProviderRequest.Answer<CodeCompletionItem>(token => offer.Answer.Provider.ResolveAsync(offer.Item, token)!,
+            cancellation, error => ResolveFailed(offer, error), resolved => ResolvedAs(offer, resolved));
 
-        UiThread.Run(() =>
+    private void ResolveFailed(CodeCompletionOffer offer, Exception error)
+    {
+        // What it writes is still to be said, so accepting it again asks again.
+        if (IsUnwritten(offer)) offer.Resolving = false;
+        if (ReferenceEquals(_accepted, offer)) _accepted = null;
+        Failed?.Invoke(error);
+    }
+
+    private void ResolvedAs(CodeCompletionOffer offer, CodeCompletionItem? resolved)
+    {
+        // The provider may have failed, which was said, and the list it was resolved for may be gone.
+        if (resolved is null || !_active) return;
+        offer.Resolved = true;
+        var accepted = ReferenceEquals(_accepted, offer);
+        if (!ReferenceEquals(resolved, offer.Item))
         {
-            // The list it was resolved for may be gone, and the provider may have had nothing to add.
-            if (!_active) return;
-            offer.Resolved = true;
-            var accepted = ReferenceEquals(_accepted, offer);
-            if (!ReferenceEquals(resolved, offer.Item))
-            {
-                offer.Item = resolved;
-                var at = _shown.IndexOf(offer);
-                if (at < 0) return;
-                _items[at] = _items[at] with { Item = resolved };
-                if (!accepted) Changed?.Invoke();
-            }
-            if (!accepted) return;
-            Accept();
-            AcceptedLate?.Invoke();
-        });
+            offer.Item = resolved;
+            var at = _shown.IndexOf(offer);
+            if (at < 0) return;
+            _items[at] = _items[at] with { Item = resolved };
+            if (!accepted) Changed?.Invoke();
+        }
+        if (!accepted) return;
+        Accept();
+        AcceptedLate?.Invoke();
     }
 
     // ---- what the word is -------------------------------------------------------------------------
@@ -827,7 +816,7 @@ public sealed class CodeCompletion
     private bool InCommentOrString(CodePosition caret)
     {
         if (caret.Column == 0) return false;
-        foreach (var token in _editor.Highlighter.TokensFor(_editor.Document, caret.Line))
+        foreach (var token in _editor.Highlighter.GrammarFor(_editor.Document, caret.Line))
         {
             if (token.Start <= caret.Column - 1 && caret.Column - 1 < token.End)
                 return token.Kind is CodeTokenKind.Comment or CodeTokenKind.String;

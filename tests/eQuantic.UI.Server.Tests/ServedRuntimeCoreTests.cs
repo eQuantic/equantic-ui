@@ -87,7 +87,10 @@ public class ServedRuntimeCoreTests
 
         capabilities.Should().Contain(capability => capability.Name == "ICamera");
         foreach (var capability in capabilities)
-            entries.GetProperty(capability.Value.GetString()!).GetString().Should().Be(capability.Value.GetString());
+        {
+            var realization = capability.Value.GetProperty("class").GetString();
+            entries.GetProperty(realization!).GetString().Should().Be(realization);
+        }
     }
 
     /// <summary>
@@ -111,6 +114,22 @@ public class ServedRuntimeCoreTests
         inputs.Should().Contain(input => input.EndsWith("/shared/surfaces.ts", StringComparison.Ordinal), "the core asks the ones a page loaded");
         surfaces.Where(module => inputs.Any(input => input.EndsWith("/src/" + module, StringComparison.Ordinal)))
             .Should().BeEmpty("a page that draws no such node downloads nothing of its surface");
+    }
+
+    /// <summary>
+    /// A helper that takes any value names no type (#3044): it asks the value, which answers under a symbol of
+    /// <c>utils/protocols.ts</c>. The formatter tested what it was handed against the decimal, the four dates and the
+    /// duration, so a page that wrote an <c>int</c> could not be served without them.
+    /// </summary>
+    [Fact]
+    public void AHelperThatTakesAnyValueReachesNoType()
+    {
+        string[] helpers = ["utils/format", "utils/collections", "utils/guards", "utils/hydrate-value", "utils/box", "utils/number-convert"];
+        string[] types = ["utils/decimal", "utils/datetime", "utils/sorted"];
+        var served = Served();
+
+        helpers.SelectMany(helper => types.Select(type => served.Way(helper, type))).OfType<string>()
+            .Should().BeEmpty("a value brings the module its type is in, and a helper that names one brings it to every page that calls the helper");
     }
 
     /// <summary>
@@ -169,6 +188,27 @@ public class ServedRuntimeCoreTests
 
         RuntimeMetafile.Parse(Metafile(barrel: false, twice: true)).InputsInTwoOutputs()
             .Should().ContainSingle().Which.Should().Contain("Card.ts in ./runtime.js, ./Card.js");
+    }
+
+    [Fact]
+    public void TheWayGuard_NamesTheModulesOnIt_AndRefusesAModuleTheSetLacks()
+    {
+        const string root = "../../../../../eQuantic.UI.Runtime/src";
+        var metafile = RuntimeMetafile.Parse($$"""
+            { "inputs": {
+                "{{root}}/utils/format.ts": { "imports": [ { "path": "{{root}}/utils/culture.ts", "kind": "import-statement" },
+                    { "path": "{{root}}/utils/box.ts", "kind": "import-statement" } ] },
+                "{{root}}/utils/box.ts": { "imports": [ { "path": "{{root}}/utils/decimal.ts", "kind": "import-statement" },
+                    { "path": "{{root}}/utils/format.ts", "kind": "import-statement" } ] },
+                "{{root}}/utils/culture.ts": { "imports": [ { "path": "{{root}}/utils/decimal.ts", "kind": "dynamic-import" } ] },
+                "{{root}}/utils/decimal.ts": { "imports": [] } },
+              "outputs": {} }
+            """);
+
+        metafile.Way("utils/format", "utils/decimal").Should().Be("format > box > decimal");
+        metafile.Way("utils/culture", "utils/decimal").Should().BeNull("a dynamic import is no part of what a page downloads first");
+        metafile.Invoking(read => read.Way("utils/format", "utils/money")).Should()
+            .Throw<InvalidOperationException>("a module that moved is not one that nothing reaches");
     }
 
     [Fact]

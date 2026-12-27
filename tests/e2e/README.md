@@ -1,34 +1,93 @@
-# eQuantic.UI E2E Tests
+# eQuantic.UI in a real browser
 
-Testes end-to-end usando Playwright para validar SSR, hidratação e comportamento do framework.
+Playwright cases over two sites of this repository, served as they ship: the dashboard sample and the hydration site
+(`tests/HydrationSite`). They hold what only a browser says: whether a page adopts the server's markup, where it stops, what is
+under a pointer, what has the focus and what a cascade computes.
 
-## Instalação
-
-```bash
-npm install
-npx playwright install
-```
-
-## Executar Testes
+## Installing
 
 ```bash
-# Executar todos os testes
-npm test
-
-# Executar com UI
-npm run test:headed
-
-# Modo debug
-npm run test:debug
-
-# Interface interativa
-npm run test:ui
-
-# Ver relatório
-npm run report
+npm ci
+npx playwright install chromium firefox
 ```
 
-## Testes Implementados
+`capabilities.spec.ts` reads a file the sample's build writes, so build it once before the first run:
+`dotnet build samples/DefaultUIDashboard` from the root.
+
+## Running
+
+```bash
+npm test                 # the dashboard's cases, in Chromium and in Firefox where a spec says so
+npm run test:space       # the hydration site's, in the same engines
+npm run test:hot         # the hot reload's, which edits the sample's sources: nothing else may run beside it
+npm run test:all         # the three, one after the other
+
+npx playwright test focus            # the specs whose name holds a word
+npm run test:headed                  # with the browser on screen; test:debug and test:ui are Playwright's own
+npm run report                       # the last run's report
+```
+
+`E2E_PORT`, `E2E_SPACE_PORT` and `E2E_HOT_PORT` move each server, beside another checkout's.
+
+Outside CI a server that already answers on the port is used as it is. One started by hand needs the environment
+`playwright.config.ts` gives its own: `ASPNETCORE_ENVIRONMENT=Production`, and `Eq__FrameHost__AllowedOrigins__0` and
+`Eq__ContentSecurityPolicy__FrameAncestors__0` for the port it is on. Without the last two the browser refuses the frame of
+`/frames`, so `frame-messages.spec.ts` fails, and so does the walk of every screen in `focus.spec.ts`, in Chromium.
+
+### Where a spec runs
+
+The dashboard, in Chromium, unless the spec says otherwise on a line of its own, with the reason after it
+(`support/specs.ts` reads them, and the configurations ask it):
+
+```ts
+// Firefox too: each engine starts its own drag of a picture or a link at its own distance from the press (#2757).
+// On the hydration site: /chapters, a pinned bar and three chapters taller than the window, each a bookmark.
+// On a server of its own: it runs the sample in Development and edits its sources.
+```
+
+### Writing one
+
+`support/pages.ts` has what every spec that opens a page needs: `open`, `hydration` and `settled` for a page that is up, `nextFrames`
+for a render that landed, and `mounted` for work inside the page that waits for a module. A case passes the first time on a runner
+with three others beside it, or it is not done: run it as `npx playwright test <word> --repeat-each=10 --workers=4 --retries=0`.
+
+### In CI
+
+The merge queue runs every one of them in one Linux job, `browser` (#286), four files at once on the dashboard. A pull request's
+own run skips it. One that changes what a page draws runs the specs it reaches here, or asks for the whole pipeline on its branch:
+
+```bash
+gh workflow run ci.yml --ref <branch>
+```
+
+A case that fails leaves its trace in the run's `browser-failures` artifact, which `npx playwright show-trace <trace.zip>` opens. One
+that passed only when run again is named on the run's page.
+
+## The specs
+
+### `bookmark-landing.spec.ts`
+
+A link to the middle of a page stops with its target under the chrome that stays, never behind it (#100, #115, #237), on the
+hydration site's `/chapters`. The case waits until the page has not scrolled for forty frames, and compares the top of the chapter
+with the bottom of the bar:
+
+1. **A page opened at a chapter**, where the browser jumps before the room above a bookmark is measured.
+2. **A link pressed on the page.**
+
+Each runs twice, on a page that scrolls at once and on one whose root scrolls smoothly, where the jump takes most of a second.
+
+### `canvas-pointer.spec.ts`
+
+A canvas that listens hears the pointer wherever it stands (#97), on the hydration site's `/dial`, a canvas in a row, under a
+column that draws one word:
+
+1. **As the server drew it**, with scripts off, the canvas is what `elementFromPoint` finds.
+2. **A press reaches it once the page has hydrated**, in the canvas's own points.
+
+### `production-page.spec.ts`
+
+A page in Production asks for no rebuild and downloads no dev loop (#240). `hot-reload-code.spec.ts` holds that the same path is
+asked for in Development.
 
 ### `ssr-hydration.spec.ts`
 
@@ -88,8 +147,8 @@ drew (scripts off) and once after the runtime has adopted the page:
 2. **The scopes are the sections' own elements**: two elements carry the `eq-space-scope` marker, the text outside
    neither.
 
-CI does not run Playwright (no job serves a site to it); `HydrationAssertTests` in `eQuantic.UI.Testing.Tests` serves
-the same page in-process and holds its hydration and its two scopes.
+`HydrationAssertTests` in `eQuantic.UI.Testing.Tests` serves the same page in-process and holds its hydration and its two
+scopes, on a pull request's own run.
 
 ### `held-objects.spec.ts`
 
@@ -104,7 +163,7 @@ each case asks first that the runtime adopted the page and that it left no error
 4. **An object of the app goes on from what the server loaded** (`/basket`): each press counts in what its class keeps to itself.
 5. **A form refuses what its rule refuses, and takes the rest** (`/sign-in`).
 
-`HydrationAssertTests` serves the same four pages in CI, with no real focus and no layout.
+`HydrationAssertTests` serves four of these pages on a pull request's own run, with no real focus and no layout.
 
 ### `customer-search.spec.ts`
 
@@ -249,8 +308,8 @@ style is read:
 
 Every route of the dashboard sample, read by axe (`@axe-core/playwright`) as the first document of a fresh context
 (#2319). Each route is held to exactly the rules `known` names for it, each with its reason and the issue whose fix
-removes it: a new violation fails, and so does one that is gone, whose line the fix removes. No CI job runs it: like the
-rest of this suite it runs by hand, so a change to what the SDK lowers runs it before its pull request opens.
+removes it: a new violation fails, and so does one that is gone, whose line the fix removes. A pull request's own run does not
+hold it, so a change to what the SDK lowers runs it before it opens.
 
 A route has 15 seconds to load and 15 to hydrate. One that does not, or whose page says it did not load, is a route axe did
 not read: the pass goes on to the routes after it, and fails at its end naming the route and what went wrong (#2495). A second
@@ -315,31 +374,17 @@ What the `/sheet` screen's copy puts on the browser's own clipboard, and what a 
 2. **An empty cell pasted over a full one clears it**, through an empty line on the clipboard, and an undo gives it back.
 3. **A cell copied from the sheet lands where it is pasted.**
 
-## Estrutura
+## The folder
 
 ```
 tests/e2e/
-├── playwright.config.ts    # Configuração do Playwright
-├── playwright.space.config.ts # The cases served by tests/HydrationSite: the spacing scale's, the cancelled search and the kept objects'
+├── playwright.config.ts        # The dashboard's cases, in Chromium and Firefox
+├── playwright.space.config.ts  # The hydration site's
+├── playwright.hot.config.ts    # The ones that start a server of their own
+├── fixtures/                   # Tables of numbers the native tests read too
 ├── support/
-│   └── pages.ts               # The sample's routes, and the bounded waits for a page to load and hydrate
-├── tests/
-│   ├── accessibility.spec.ts  # Every route read by axe (#2319)
-│   ├── app-layout.spec.ts     # The app's layout stays mounted (#1129)
-│   ├── customer-search.spec.ts # A page cancels a Server Action (#3013; playwright.space.config.ts)
-│   ├── contrast.spec.ts       # Contrast levels in a real browser (#340)
-│   ├── sliver-grid.spec.ts    # A grid is a sliver of a scroll view (#2066)
-│   ├── sliver-to-box-adapter.spec.ts # A box is a sliver measured where it stands (#2067)
-│   ├── frame-messages.spec.ts # A page and the page it frames talk (#2078)
-│   ├── listener.spec.ts       # A listener in a real browser (#1562)
-│   ├── loop-motion.spec.ts    # Loops, and Reduce Motion, in a real browser (#713)
-│   ├── focus.spec.ts          # The focus moved from code, and one Tab walk (#1897)
-│   ├── content-security.spec.ts # The strict policy in a real browser (#1270)
-│   ├── passkeys.spec.ts       # Passkeys through IPasskeys (#1017)
-│   ├── held-objects.spec.ts   # What a page keeps beside its server's data (#2922; playwright.space.config.ts)
-│   ├── sheet-clipboard.spec.ts # A sheet's copy and paste on the browser's clipboard (#2269)
-│   ├── space-scope.spec.ts    # A theme's spacing scale, nearest wins (#2448; playwright.space.config.ts)
-│   ├── uploads.spec.ts        # Uploads through FileUpload (#1215)
-│   └── ssr-hydration.spec.ts  # Testes de SSR/hidratação
-└── package.json
+│   ├── specs.ts                # Where a spec runs, read from the spec
+│   ├── pages.ts                # The sample's routes, and the bounded waits for a page to load and hydrate
+│   ├── markup.ts, png.ts
+└── tests/                      # One spec per file, each saying what it holds in the comment it opens with
 ```

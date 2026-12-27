@@ -91,6 +91,11 @@ public class CSharpToJsConverter
         set => _context.AppServices = value;
     }
 
+    /// <summary>What says the app's own classes for the SDK's capabilities to the library, in the module being written — see
+    /// <see cref="AppCapabilities"/>.</summary>
+    internal AppCapabilities AppCapabilities(Services.RuntimeModules? modules, Func<IEnumerable<string>, IReadOnlyList<JsImport>> runtimeImports) =>
+        new(modules, _context, runtimeImports);
+
     /// <summary>The key a resolution in the browser names — see <see cref="BrowserServices.Key"/>.</summary>
     internal string ServiceKey(string key, ITypeSymbol? service, string? requiredBy, SyntaxNode at, bool mayBePassed) =>
         BrowserServices.Key(key, service, requiredBy, at, _context, mayBePassed);
@@ -168,7 +173,7 @@ public class CSharpToJsConverter
     /// <summary>An argument of a constructor's <c>: this(…)</c> or <c>: base(…)</c>, or of a primary constructor's base
     /// clause: the reference it hands by <c>ref</c> or <c>out</c> (<see cref="VariableReference"/>), or its value.</summary>
     internal JsExpr ConvertConstructorArgument(ExpressionSyntax argument) =>
-        VariableReference.To(argument, _context) ?? JsExpr.Opaque(ConvertExpression(argument));
+        VariableReference.To(argument, _context) ?? ConvertIr(argument);
 
     /// <summary>Converts an iterator's body with the array it fills named
     /// (<see cref="ConversionContext.IteratorBuffer"/>), and puts back the one in force before: an iterator may hold
@@ -227,6 +232,10 @@ public class CSharpToJsConverter
     /// writer outside the expression tree: the spec a value hydrates by.</summary>
     internal string? PairParts(ITypeSymbol dictionary) =>
         StringConversion.PairParts(dictionary, _context) is { } parts ? JsExprWriter.Write(parts) : null;
+
+    /// <summary>The tests of a type's contracts over several other types, as <c>ElementEquality.ContractTests</c> writes them,
+    /// for a writer outside the expression tree: a twin's <c>static $equatableBy</c>.</summary>
+    internal string? ContractTests(INamedTypeSymbol type) => ElementEquality.ContractTests(type, _context);
 
     /// <summary>The statement layout in force — what the emitter hands its builder.</summary>
     public JsLayout Layout => _context.Layout;

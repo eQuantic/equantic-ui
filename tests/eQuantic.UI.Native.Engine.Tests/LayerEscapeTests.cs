@@ -18,6 +18,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// layer's binding first, so Escape on an open completion list closed the dialog, and what was typed in it
 /// went with it. The web twins are in <c>code-editor.spec.ts</c> and <c>sheet-surface.spec.ts</c>.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class LayerEscapeTests
 {
     private static readonly CellRef B2 = new(1, 1);
@@ -178,6 +179,7 @@ public class LayerEscapeTests
         AnswersAsItsEscape(carets, convention, true, "a second caret");
 
         var goTo = new CodeEditorController("one\ntwo");
+        goTo.GoTo.HasField = true;
         goTo.Execute(CodeCommand.GoToLine);
         AnswersAsItsEscape(goTo, convention, true, "the go-to field open");
 
@@ -212,7 +214,7 @@ public class LayerEscapeTests
 
         var box = new SheetController(rows: 4, cols: 4);
         AnswersAsItsEscape(box.NameBox, convention, false, "the name box at rest");
-        box.NameBox.FocusChanged(true);
+        TestKeyboard.On(box.NameBox.FocusNode);
         AnswersAsItsEscape(box.NameBox, convention, true, "the name box being typed into");
     }
 }

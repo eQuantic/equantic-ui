@@ -4,8 +4,8 @@
  * POSITION keeps (`ScrollViewportState`), whose id is stamped on the element as `data-eq-scroll`;
  * `commitScrollViewports()` runs once the pass has been WRITTEN, finds the real elements, applies the
  * offset ONCE (the browser owns the position after adoption — re-applying every pass would fight the
- * user's own scrolling) and each request the app made since once per version, and
- * reports the measured viewport's size whenever its width or its height changed. A windowed list is (offset, viewport) and
+ * user's own scrolling) and each request the app made since once per version, says where the view stands in an
+ * element it adopts, and reports the measured viewport's size whenever its width or its height changed. A windowed list is (offset, viewport) and
  * neither is knowable before layout — this is where layout has happened.
  *
  * It also moves the view by each change of its CORRECTION (C# `ScrollView.OffsetCorrection`), before any request: a
@@ -44,6 +44,9 @@ export interface ScrollViewportDeclaration {
   offset?: number;
   /** Where the app asks it to go after that: applied once per version (C# `ScrollRequest`). */
   request?: { readonly version: number; readonly offset: number };
+  /** Told where the view stands as it adopts an element, and by the lowering's own listener as it scrolls (C#
+   * `ScrollView.OnScrolled`). */
+  onScrolled?: (offset: number) => void;
   /** The viewport's size, both extents of the room inside the scroller (C# `ScrollView.OnViewportChanged`). */
   onViewportChanged?: (viewport: Size) => void;
   /** The running total of what the content before the offset has grown by (C# `ScrollView.OffsetCorrection`), or
@@ -97,6 +100,8 @@ export class ScrollViewportState implements NodeState {
   /** Whether the view was drawn on this axis: where it stands is then a place a reader was at, not one it was asked to
    * open at. */
   drawn = false;
+  /** Whether it said where it stands in the element it adopted. */
+  private said = false;
 
   /** The element was scrolled: read there and then, since an element about to be replaced has nothing left to read.
    * One with no box, in an arm the window does not show, says 0 wherever it stood, and is not read. */
@@ -116,6 +121,7 @@ export class ScrollViewportState implements NodeState {
     if (before && before !== this && before.view === view) before.letGo();
     this.letGo();
     this.view = view;
+    this.said = false;
     view.__eqScroll = this;
     view.addEventListener('scroll', this.follow, { passive: true });
     if (before) scrollTo(view, this.horizontal !== true, 0);
@@ -135,6 +141,19 @@ export class ScrollViewportState implements NodeState {
     scrollTo(view, this.horizontal === true, offset);
     this.standing = offset;
     this.follow();
+  }
+
+  /**
+   * Says where the view stands, once in each element it adopts and as soon as that one has a box. Photon says it on every
+   * frame, and here only a scroll did: a component moved to another place of its page kept the lines of where its old
+   * view stood, in a new one at the top, and so did one whose reader had scrolled before the page's code came (#2808).
+   */
+  say(): void {
+    const view = this.view;
+    const onScrolled = this.declaration?.onScrolled;
+    if (this.said || !onScrolled || !view || !(view.clientWidth || view.clientHeight)) return;
+    this.said = true;
+    onScrolled(Math.fround(scrollOffsetOf(view, this.horizontal === true)));
   }
 
   /** Stops watching the element's size: it left the document, or nothing asks for its viewport. What was reported is
@@ -307,6 +326,7 @@ export function commitScrollViewports(): void {
       state.requested = request.version;
       state.moveTo(request.offset);
     }
+    state.say();
 
     // A scroll view that stops asking for its viewport stops being watched, rather than being told of every
     // resize for nobody.
@@ -363,6 +383,7 @@ function reportViewport(state: ScrollViewportState): void {
   const extent = declaration?.horizontal ? viewport.width : viewport.height;
   const last = state.viewport;
   if (extent <= 0 || sameSize(viewport, last)) return;
+  state.say();
 
   const box = new Size(view.offsetWidth, view.offsetHeight);
   const resized = !sameSize(box, state.box);

@@ -267,7 +267,7 @@ lines; this is the whole feature's.
 |---|---|---|---|
 | 1 | nothing public: tests, a fixture and three baselines | nothing | none |
 | 2 | `ShadowSpec.OffsetX`, `.Inner`; `IAppTheme.Elevation` answers `IReadOnlyList<ShadowSpec>` | `ShadowSpec`'s four-value constructor; `BoxStyle.Shadow`; `BoxStyle.InsetHighlight` | `new ShadowSpec(4, 12, 0, c)` is `new ShadowSpec(0, 4, 12, 0, c)`; `Shadow = s` is `Shadows = [s]`; `InsetHighlight = c` is `Shadows = [new ShadowSpec(0, 1, 0, 0, c) { Inner = true }]`; a theme's `Elevation` returns a list |
-| 3 | `Brush` and its kinds, `IBrushVisitor`, `GradientStop`; `BoxStyle.Background` and `StyleDiff.Background` take a brush | `BoxStyle.Gradient`, `.Glow`, `.Patterns`; `StyleDiff.Gradient`; `LinearGradient`'s `Via`; `IPatternVisitor` | `Gradient = g` is `Background = Brush.Layers(colour, g)`, or `g` alone when there was no colour under it; a colour is written as before |
+| 3 | `Brush` and its kinds, `IBrushVisitor`, `GradientStop`; `BoxStyle.Background` and `StyleDiff.Background` take a brush | `BoxStyle.Gradient`, `.Glow`, `.Patterns`; `StyleDiff.Gradient`; `LinearGradient`'s `Via`; `IPatternVisitor` | `Gradient = g` is `Background = Brush.Layered(colour, g)`, or `g` alone when there was no colour under it; a colour is written as before |
 | 4 | `FrostedBrush`; `SystemSettings.ReducedTransparency` | `BoxStyle.BackdropBlur`, `StyleDiff.BackdropBlur` | `BackdropBlur = 12` over a translucent `Background` is `Background = Brush.Frosted(12, tint, opaque)` |
 | 5 | `TextDecoration`, `TextLines`, `TextLineStyle`; `TypeStyle.Decoration`, `TextRun.Decoration`, `ContentStyle.Decoration`, `StyleDiff.Decoration`, `Text`'s parameter | nothing | none |
 | 6 | `TextWrap`; `TypeStyle.Wrap`, `ContentStyle.Wrap`, `Text`'s parameter | nothing | none |
@@ -381,6 +381,15 @@ gradient of five stops on an angle is drawn alike on both targets, its stops mix
 `box-paint` spec already requires of two; layers paint in the author's order; the three patterns
 are kinds of the one set; and the baseline of slice 1 loses the third stop.
 
+Slice 3 as built (#2528, `openspec` change `a-fill-is-a-brush`): the closed set is a solid, linear and radial
+gradients of any number of stops, the three patterns and layers of them, and a theme's part look states it as a
+`ThemeBrush`. A conic turn, a repeating or mirrored gradient, a mix in another space and a stop's midpoint are
+#2611's. The change's design lists the other gaps it found, each a slice of its own: a blend mode per layer, a
+brush that glides to another of its shape (until then only a solid glides, and on the web not in a box that can
+show another kind of fill), a focal point, a line that follows the reading direction, a gradient's own transform,
+a mesh, a region of an image as the tile, a radius on the shortest side, a brush as ink, a border or a shadow
+painted with a brush, and a mask's line. An email's `Area` and `ClipTo` wait on #2556.
+
 **Slice 4** closes H5, H6 and #2450's G13. Done when Windows' acrylic recipe and Apple's regular
 material are each written as a frosted brush from the author's numbers; every shell states the
 setting and follows it; the page follows the media feature; under the setting both targets draw
@@ -403,7 +412,10 @@ Fluent's input is drawn from its source on both targets, and falei.pt's two dash
 **Slice 8** closes H10. Its first task draws SwiftUI's continuous corner beside the superellipse at
 several exponents and settles the one both targets share.
 
-**Slices 9 and 10** are #1037 and #682 as written.
+**Slices 9 and 10** are #1037 and #682 as written. Slice 10 is delivered (#682): `Image` takes a `SizeValue` on each
+axis and an `aspectRatio`, its source is an `ImageSource` (a location with the size its file states), the web SDK writes
+the pictures under `wwwroot` into a typed catalog, `Images`, each size read from the file's header, and a box nothing can
+know is a build error (EQ3109) or an exception that names the source.
 
 **Slice 11** closes H13 and Track S's last fence. A distance that steps by class is a case of
 #2448's `Space` beside the one #2450's M4 adds, in the room #2467 left for it.

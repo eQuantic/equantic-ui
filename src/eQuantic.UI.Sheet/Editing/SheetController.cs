@@ -42,13 +42,16 @@ public sealed class SheetController : ISheetSurfaceModel
         // A formula's names complete and its calls are hinted by the assist of the calculator the document holds when
         // each is asked (#989), which answers nothing for a text it does not claim, so a plain entry types as it always
         // did, and a calculator set later, taken away or replaced is the one that helps. The two sessions answer later
-        // than the key that asked, and every view builds again when they do.
+        // than the key that asked, as a definition provider an app adds to the entry does (#2640), and every view builds
+        // again when they do.
         Entry.Completion.Providers.Add(new SheetEntryCompletion(Document));
         Entry.SignatureHelp.Providers.Add(new SheetEntrySignatures(Document));
         Entry.Completion.Changed += Refresh;
         Entry.SignatureHelp.Changed += Refresh;
+        Entry.GoTo.Changed += Refresh;
         FormulaBar = new SheetFormulaBar(this);
         NameBox = new SheetNameBox(this);
+        FocusNode.Changed += KeyboardMoved;
     }
 
     /// <summary>The formula bar's model: the entry's second view, which the formula bar component draws.</summary>
@@ -768,7 +771,7 @@ public sealed class SheetController : ISheetSurfaceModel
         _selection = range;
         _active = range.TopLeft;
         Reveal();
-        RequestFocus();
+        FocusNode.RequestFocus();
         return true;
     }
 
@@ -1073,7 +1076,7 @@ public sealed class SheetController : ISheetSurfaceModel
             WritePointed();
         }
         _pointing = true;
-        if (EntryView == SheetEntryView.FormulaBar) FormulaBar.RequestFocus();
+        if (EntryView == SheetEntryView.FormulaBar) FormulaBar.FocusNode.RequestFocus();
         // The press took the keyboard from the bar, whose blur closed the hint of the call this reference is written into.
         if (resume) Entry.SignatureHelp.Invoke();
     }
@@ -2031,28 +2034,19 @@ public sealed class SheetController : ISheetSurfaceModel
     public Rect InputBounds =>
         Carets is { Count: > 0 } carets ? carets[0] : BoundsOf(new SheetRange(_active));
 
-    private int _focusVersion;
-
     /// <inheritdoc />
-    public int FocusVersion => _focusVersion;
+    /// <remarks>The formula bar and the name box ask it for the keyboard when they are done with it, and the selection is
+    /// drawn dimmed while it has no focus, as Excel draws it while another window has the keys.</remarks>
+    public FocusNode FocusNode { get; } = new();
 
-    /// <summary>Asks for the keyboard: whichever host draws this sheet gives it to the surface on its next
-    /// frame. What the formula bar and the name box call when they are done with it.</summary>
-    public void RequestFocus() => _focusVersion++;
-
-    /// <inheritdoc />
-    public void FocusChanged(bool focused)
+    /// <summary>The grid's node said the keyboard arrived or left. Coming back takes Tab again, as a code editor's does;
+    /// leaving cancels a composition and keeps the entry open, as Excel keeps it while another window has the
+    /// keyboard.</summary>
+    private void KeyboardMoved()
     {
-        HasKeyboard = focused;
-        // Coming back takes Tab again, as a code editor's does; leaving cancels a composition and keeps the
-        // entry open, as Excel keeps it while another window has the keyboard.
-        if (focused) TabReleased = false;
-        else if (Editing && EntryView == SheetEntryView.Cell) Entry.FocusChanged(false);
+        if (FocusNode.HasFocus) TabReleased = false;
+        else if (Editing && EntryView == SheetEntryView.Cell) Entry.KeyboardLeft();
     }
-
-    /// <summary>Whether the sheet holds the keyboard, as its host last said (<see cref="FocusChanged"/>): the
-    /// selection is drawn dimmed while it does not, as Excel draws it while another window has the keys.</summary>
-    public bool HasKeyboard { get; private set; }
 
     /// <summary>
     /// Whether the next Tab LEAVES the sheet instead of moving the active cell: Escape at rest sets it, the

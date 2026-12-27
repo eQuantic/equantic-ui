@@ -8,12 +8,73 @@ import { num, tokenValue } from '../css-values';
 import { GradientRegistry, drawingShapes, gradientElement } from '../tile-artwork';
 import { artworkAspect } from '../value-types';
 import { atomizePseudo } from '../style-atomizer';
-import type { ColorTokenValue, DrawingNode, IconGlyphValue, IconNode, ImageNode, SpinnerNode, StyleDiffValue, VectorPaintValue, VectorShapeValue } from '../nodes';
+import type { ColorTokenValue, DrawingNode, IconGlyphValue, IconNode, ImageNode, SizeValueValue, SpinnerNode, StyleDiffValue, VectorPaintValue, VectorShapeValue } from '../nodes';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { atomicAttrs, px, radiusValue, sizeValue } from './styles';
+import { INK, atomicAttrs, px, radiusValue, rigid, sizeValue, solidColor, type StyleEntries } from './styles';
 
-/** Spec A11 mirror: explicitly sized <img> with object-fit and the rrect clip. */
-export function lowerImage(node: ImageNode): HtmlNode {
+/** Whether a side says its own extent: every one but a fill and one left out (C# `Stated`). */
+const stated = (size: SizeValueValue): boolean => size.kind !== 'fill' && size.kind !== 'hug';
+
+/**
+ * The declarations an image's box is laid out by before its file is read (C# twin: `ImageBox`, #682), and whether both
+ * sizes are pixels. A size the box does not give is computed from the other where that one is a number, and otherwise
+ * left to `fit-content` and the ratio, so no line stretches the axis the aspect decides. The ratio is a bare number,
+ * never `auto`; an image whose sizes say nothing of its shape, or whose height fills with its width left out, takes no
+ * extent from its picture (`contain: size`).
+ */
+function imageBox(node: ImageNode, horizontalAxis: boolean | null): { box: StyleEntries; inPixels: boolean } {
+  const aspect = node.aspect;
+  let width: SizeValueValue = node.width;
+  let height: SizeValueValue = node.height;
+  let fitWidth = false;
+  let fitHeight = false;
+  if (width.kind === 'hug' && height.kind === 'hug') {
+    width = fixedSize(node.source.width);
+    height = fixedSize(node.heightAt(node.source.width));
+  } else if (height.kind === 'hug') {
+    if (width.kind === 'fixed') height = fixedSize(node.heightAt(width.value));
+    else fitHeight = true;
+  } else if (width.kind === 'hug') {
+    if (height.kind === 'fixed') width = fixedSize(node.widthAt(height.value));
+    else fitWidth = true;
+  }
+
+  const inPixels = width.kind === 'fixed' && height.kind === 'fixed';
+  // A height that fills with the width left out takes nothing from the picture that might arrive (C# twin).
+  const filledHeight = fitWidth && height.kind === 'fill';
+  return {
+    inPixels,
+    box: {
+      // Every image is a block, as a drawing is: an inline one leaves the text line's descent under it.
+      display: 'block',
+      width: fitWidth ? 'fit-content' : sizeValue(width),
+      height: fitHeight ? 'fit-content' : sizeValue(height, true),
+      'aspect-ratio': !inPixels && aspect > 0 ? num(aspect) : undefined,
+      contain: !inPixels && (aspect <= 0 || filledHeight) ? 'size' : undefined,
+      'contain-intrinsic-size':
+        filledHeight && node.source.width > 0
+          ? `${px(node.source.width)} ${px(node.heightAt(node.source.width))}`
+          : undefined,
+      // A filling one may shrink, as every filling box may.
+      'min-width': width.kind === 'fill' ? '0' : undefined,
+      'min-height': height.kind === 'fill' ? '0' : undefined,
+      // A size along the line that is stated or that the ratio derives is not squeezed; one across it says nothing
+      // of what the line may take (C# twin). With no line known it is as a box.
+      'flex-shrink':
+        horizontalAxis === null
+          ? rigid(width, height)
+          : (horizontalAxis ? stated(width) || fitWidth : stated(height) || fitHeight)
+            ? '0'
+            : undefined,
+    },
+  };
+}
+
+const fixedSize = (value: number): SizeValueValue => ({ kind: 'fixed', value }) as SizeValueValue;
+
+/** Spec A11 mirror: an <img> whose box is written before its file arrives (`imageBox`), with object-fit and the rrect
+ * clip. */
+export function lowerImage(node: ImageNode, horizontalAxis: boolean | null): HtmlNode {
   const fit = node.fit === 'contain' ? 'contain' : node.fit === 'stretch' ? 'fill' : 'cover';
   const radius = node.cornerRadius;
   const hasRadius =
@@ -28,39 +89,33 @@ export function lowerImage(node: ImageNode): HtmlNode {
   const held = Math.fround(focal.x) !== 0.5 || Math.fround(focal.y) !== 0.5 || zoomed;
   const origin = held ? `${num(Math.fround(focal.x) * 100)}% ${num(Math.fround(focal.y) * 100)}%` : undefined;
   const radiusCss = hasRadius && radius ? radiusValue(radius) : undefined;
+  const { box, inPixels } = imageBox(node, horizontalAxis);
+  // Inside a zoom's frame the picture is the box's pixels where both are known, and the frame's whole otherwise.
   const sizing = atomicAttrs({
-    width: px(node.width),
-    height: px(node.height),
-    'border-radius': zoomed ? undefined : radiusCss,
+    ...(zoomed
+      ? { display: 'block', width: inPixels ? box['width'] : '100%', height: inPixels ? box['height'] : '100%' }
+      : { ...box, 'border-radius': radiusCss }),
     'object-fit': fit,
     'object-position': origin,
     transform: zoomed ? `scale(${num(zoom)})` : undefined,
     'transform-origin': zoomed ? origin : undefined,
-  });
+  }, INK);
   const framed = (picture: HtmlNode): HtmlNode =>
     zoomed
       ? {
           tag: 'span',
-          attributes: {
-            ...atomicAttrs({
-              display: 'inline-block',
-              width: px(node.width),
-              height: px(node.height),
-              overflow: 'hidden',
-              'border-radius': radiusCss,
-            }),
-          },
+          attributes: { ...atomicAttrs({ ...box, overflow: 'hidden', 'border-radius': radiusCss }) },
           events: {},
           children: [picture],
         }
       : picture;
   const light: HtmlNode = {
     tag: 'img',
-    attributes: { ...sizing, src: node.source, alt: node.label ?? '' },
+    attributes: { ...sizing, src: node.source.location, alt: node.label ?? '' },
     events: {},
     children: [],
   };
-  if (!node.darkSource) return framed(light);
+  if (!node.darkSource?.location) return framed(light);
 
   // A PAIR of artworks (C# twin): both ship, the generated .eq-themed-* rules show one — the OS
   // preference by default, the app's forced data-theme when it set one.
@@ -75,7 +130,7 @@ export function lowerImage(node: ImageNode): HtmlNode {
     attributes: {
       ...sizing,
       class: sizing.class ? `${sizing.class} eq-themed-dark` : 'eq-themed-dark',
-      src: node.darkSource,
+      src: node.darkSource.location,
       alt: node.label ?? '',
     },
     events: {},
@@ -107,7 +162,7 @@ export function lowerSpinner(node: SpinnerNode): HtmlNode {
           height: px(node.size),
           color: node.color ? tokenValue(node.color) : undefined,
         },
-        'eq-spinner',
+        `${INK} eq-spinner`,
       ),
       viewBox: '0 0 16 16',
       fill: 'currentColor',
@@ -171,7 +226,7 @@ export function lowerGlyph(
       // dir="ltr" surface and follows a culture switch with no new build. The individual `scale`
       // property composes with any `transform` the glyph's author or parent writes.
       scale: glyph.matchTextDirection ? 'var(--eq-inline, 1) 1' : undefined,
-    }),
+    }, INK),
     viewBox: glyph.viewBox ?? '0 0 24 24',
   };
   // Fill glyphs are alpha masks; stroke glyphs are the outline family (2dp round — spec §07).
@@ -296,7 +351,7 @@ export function lowerDrawing(node: DrawingNode): HtmlNode {
         : node.height > 0 ? px(node.height) : undefined,
       'aspect-ratio': !fixed && !(node.height > 0) ? num(aspect) : undefined,
       color: node.tint ? tokenValue(node.tint) : undefined,
-    }),
+    }, INK),
     viewBox: `${num(artwork.minX)} ${num(artwork.minY)} ${num(artwork.width)} ${num(artwork.height)}`,
     preserveAspectRatio: 'none',
     fill: 'none',
@@ -369,7 +424,8 @@ function makeShapeInput(path: HtmlNode, shape: VectorShapeValue): void {
 /** The C# `ShapeHoverDeclarations`, in its order: fill, stroke colour and width, opacity. */
 function shapeHoverEntries(hover: StyleDiffValue): Record<string, string | undefined> {
   const entries: Record<string, string | undefined> = {};
-  if (hover.background) entries['fill'] = tokenValue(hover.background);
+  const fill = hover.background ? solidColor(hover.background) : undefined;
+  if (fill) entries['fill'] = tokenValue(fill);
   if (hover.borderColor) entries['stroke'] = tokenValue(hover.borderColor);
   if (hover.borderWidth != null) entries['stroke-width'] = num(hover.borderWidth);
   if (hover.opacity != null) entries['opacity'] = num(hover.opacity);
@@ -393,7 +449,9 @@ export const vectorStrategy: LoweringStrategy<'vector'> = {
 /**
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerImage`.
  */
-export const imageStrategy: LoweringStrategy<'image'> = { lower: (node) => lowerImage(node) };
+export const imageStrategy: LoweringStrategy<'image'> = {
+  lower: (node, _context, horizontalAxis) => lowerImage(node, horizontalAxis),
+};
 
 /**
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerSpinner`.

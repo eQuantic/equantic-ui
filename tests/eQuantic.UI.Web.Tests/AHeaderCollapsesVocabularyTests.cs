@@ -60,16 +60,31 @@ public class AHeaderCollapsesVocabularyTests
     }
 
     [Fact]
-    public void ACollapsedLookThatSetsAGradient_IsRefused_NamingGradient()
+    public void ACollapsedLookThatSetsAGradient_IsRefused_NamingBackground()
     {
         var refuse = () => new BoxStyle
         {
-            Collapsed = new StyleDiff { Gradient = new LinearGradient(Theme.Surface, Theme.TextPrimary) },
+            Collapsed = new StyleDiff { Background = Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.TextPrimary) },
         };
 
         var thrown = refuse.Should().Throw<ArgumentException>().Which;
-        thrown.Message.Should().Contain("Gradient");
-        thrown.ParamName.Should().Be("Collapsed");
+        thrown.Message.Should().Contain("Background");
+        thrown.ParamName.Should().Be("Background");
+    }
+
+    /// <summary>Where a fill is laid or clipped does not blend, so a colour saying either is refused rather than read for
+    /// its colour alone (#2528).</summary>
+    [Theory]
+    [InlineData(BoxArea.Padding, BoxArea.Border)]
+    [InlineData(BoxArea.Border, BoxArea.Content)]
+    public void ACollapsedLookThatSaysWhereItsColourIsLaidOrClipped_IsRefused_NamingBackground(BoxArea area, BoxArea clip)
+    {
+        var refuse = () => new BoxStyle
+        {
+            Collapsed = new StyleDiff { Background = new SolidBrush(Theme.Surface) { Area = area, ClipTo = clip } },
+        };
+
+        refuse.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("Background");
     }
 
     [Fact]

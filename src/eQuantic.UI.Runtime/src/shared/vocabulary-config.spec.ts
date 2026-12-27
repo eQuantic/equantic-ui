@@ -20,6 +20,7 @@
 
 import { describe, expect, it } from 'vitest';
 import * as vocabulary from './vocabulary';
+import { ImageSource } from './value-types';
 import * as cameraPreviewNode from './camera-preview-node';
 import * as canvasNode from './canvas-node';
 import * as codeSurfaceNode from './code-surface-node';
@@ -82,6 +83,8 @@ const abstractBases = new Set([
   'FlexNode',
   'InheritedComponent',
   'TableSpans',
+  'Brush',
+  'Gradient',
   'Pattern',
   'ArtworkPattern',
   'OpacityGradient',
@@ -93,11 +96,13 @@ const abstractBases = new Set([
 const builtFromTheirArguments = new Set([
   'CanvasPointer',
   'DrawingPattern',
+  'GradientStop',
   'GridPattern',
   'GridTrack',
   'IconGlyph',
   'ImagePattern',
   'KeyChord',
+  'LayeredBrush',
   'LinearGradient',
   'LinearOpacityGradient',
   'OpacityStop',
@@ -105,6 +110,7 @@ const builtFromTheirArguments = new Set([
   'RadialOpacityGradient',
   'RangeValue',
   'ShadowSpec',
+  'SolidBrush',
   'TextRun',
   'TransitionSpec',
   'VectorDrawing',
@@ -122,6 +128,8 @@ const leaf = new vocabulary.Text('a');
  * initializer runs, so `undefined` cannot reach its config. The probe still rides the last slot.
  */
 const requiredArguments: Record<string, unknown[]> = {
+  // An image refuses a box it cannot lay out before its file arrives (#682): a source that states its size.
+  Image: [new ImageSource('a', 1, 1), undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined],
   // A node refuses no mask, before any initializer runs (#1938).
   OpacityMask: [
     new vocabulary.LinearOpacityGradient(90, [new vocabulary.OpacityStop(0, 1)]),

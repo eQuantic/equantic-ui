@@ -56,12 +56,25 @@ internal sealed class ServerActionsEndpoint
     /// <see cref="Primitives.UploadedFile"/> refused anywhere but as an action's own parameter
     /// (<see cref="UploadedFileArgumentConverter"/>).
     /// </summary>
-    private static readonly JsonSerializerOptions ArgumentOptions = new(Json.EqJson.Options)
+    internal static readonly JsonSerializerOptions ArgumentOptions = ReadingArguments();
+
+    /// <summary>The wire's options, with what only an argument needs: its files, and the readers of what a browser sends
+    /// that System.Text.Json cannot rebuild by itself (<see cref="Json.EqJson.ArgumentReaders"/>).</summary>
+    private static JsonSerializerOptions ReadingArguments()
     {
-        PropertyNameCaseInsensitive = true,
-        Converters = { new UploadedFileArgumentConverter(), new Json.CaseApartArgumentConverter() },
-        TypeInfoResolver = Json.EqJson.Options.TypeInfoResolver!.WithAddedModifier(Json.CaseApartArgumentConverter.TakeDiscriminators),
-    };
+        var options = new JsonSerializerOptions(Json.EqJson.Options)
+        {
+            PropertyNameCaseInsensitive = true,
+            Converters = { new UploadedFileArgumentConverter() },
+            TypeInfoResolver = Json.EqJson.Options.TypeInfoResolver!
+                .WithAddedModifier(Json.EqJson.RefuseATileWithNoSize)
+                .WithAddedModifier(Json.CaseApartArgumentConverter.TakeDiscriminators),
+        };
+        // The first converter that takes a type reads it, and a fill has readers of its own.
+        foreach (var reader in Json.EqJson.ArgumentReaders()) options.Converters.Add(reader);
+        options.Converters.Add(new Json.CaseApartArgumentConverter());
+        return options;
+    }
 
     public ServerActionsEndpoint(
         IServerActionRegistry registry,
@@ -277,10 +290,7 @@ internal sealed class ServerActionsEndpoint
             {
                 args = await DeserializeArgumentsAsync(context, request.Arguments, descriptor);
             }
-            // A value refuses what it cannot hold in its own words too: a type scaling whose growth is negative, and any
-            // argument's own constructor, answer an ArgumentException, which the serializer passes on as it is (#343).
-            // Its message can quote what the caller wrote, so it is logged on one line.
-            catch (Exception ex) when (ex is JsonException or ArgumentException or FormatException)
+            catch (JsonException ex)
             {
                 _logger.LogWarning("Server Action {ActionId} refused its arguments: {Reason}", loggedId,
                     AllowedRequestOrigins.ForLog(ex.Message));
@@ -488,7 +498,7 @@ internal sealed class ServerActionsEndpoint
 
             // EqJson.Options accepts Int64/UInt64 as either string (the eQuantic long wire
             // protocol) or number, so large values from the client BigInt runtime survive.
-            result[i] = argument.Deserialize(paramType, ArgumentOptions);
+            result[i] = ReadArgument(argument, paramType);
         }
 
         return result;
@@ -516,6 +526,24 @@ internal sealed class ServerActionsEndpoint
     /// <summary>Whether a parameter is the request's cancellation token, nullable or not: the rule eqc writes an action's
     /// stub by, which leaves it out of the arguments.</summary>
     private static bool IsRequestToken(Type type) => (Nullable.GetUnderlyingType(type) ?? type) == typeof(CancellationToken);
+
+    /// <summary>
+    /// One argument, read as the type its parameter declares. A value whose own type refuses to be built, such as a
+    /// gradient with no stop (#2528) or a type scaling whose growth is negative (#343), is what the caller sent and so a
+    /// malformed argument: its constructor throws an <see cref="ArgumentException"/>, and a number written as a word a
+    /// <see cref="FormatException"/>, which would otherwise be answered as the action's failure.
+    /// </summary>
+    internal static object? ReadArgument(JsonElement argument, Type type)
+    {
+        try
+        {
+            return argument.Deserialize(type, ArgumentOptions);
+        }
+        catch (Exception refused) when (refused is ArgumentException or FormatException)
+        {
+            throw new JsonException(AllowedRequestOrigins.ForLog(refused.Message), refused);
+        }
+    }
 
     /// <summary>
     /// Whether the validation walk enters a value of <paramref name="type"/> as a model: a class or a struct of
@@ -551,6 +579,12 @@ internal sealed class ServerActionsEndpoint
         if (type.IsArray)
         {
             return IsAllowedType(type.GetElementType()!);
+        }
+
+        // Allow a value tuple and a pair of allowed types, which are read item by item.
+        if (Json.EqJson.Positions(type) is { } places)
+        {
+            return places.All(place => IsAllowedType(place.Type));
         }
 
         if (type.IsGenericType)

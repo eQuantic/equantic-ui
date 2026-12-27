@@ -17,6 +17,10 @@ export class CodeShift {
     _inserted!: CodePosition;
     _beginsWithBreak!: boolean;
 
+    get lines(): number {
+        return this._inserted.line - this._range.end.line | 0;
+    }
+
     carry(range: CodeRange) {
         let start = this.carryStart(range.start);
         let end = this.carryEnd(range.end);

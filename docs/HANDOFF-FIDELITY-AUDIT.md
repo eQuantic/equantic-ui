@@ -69,6 +69,7 @@ Each of these has a test that names its handoff block, so the figure cannot drif
 | B14 ProgressBar | no `role="progressbar"` and no value on either realizer — the bar painted a fact and never stated it | `ProgressSemanticsTests` |
 | B2 ListItem | a pressable row was named by its title alone, so its subtitle was never announced, where the frames merge them | `ListsTakeTheDevelopersContentTests` |
 | B18 Banner · C4 Toast (web) | neither could be announced: a banner was an unannotated Box, a toast a non-modal layer both realizers strip every semantic from. Photon carries the region and its urgency and does not POST yet — the semantics tree is a per-frame snapshot with no diff (#247) | `LiveRegionSemanticsTests` |
+| A1 Box | a gradient ran only toward two sides and two corners, so no other angle could be written (#2528) | `AGradientRunsAsTheBrowserDrawsItTests` |
 
 ### Found while fixing, not by the audit
 
@@ -242,7 +243,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Button.cs  var inert = Disabled || Loading;  → Button.cs  disabled: inert);  → WebLoweringVisitor.Interaction.cs  Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,  /  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
+  Button.cs  var inert = Disabled || Loading;  → Button.cs  disabled: inert);  → WebLoweringVisitor.Interaction.cs  Disabled = pressable.Disabled && !saysDisabled ? true : null,  /  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  if (disabled) node.attributes[saysDisabled ? 'aria-disabled' : 'disabled'] = saysDisabled ? 'true' : '';
   ```
 
 ### A13 IconButton · semantics · **CONFIRMED**
@@ -1360,7 +1361,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs  css.AppendLine(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");   with ThemeStylesheet.cs  --eq-motion-fast: {TokenCss.MotionTime(Motion.FastMs)};
+  ThemeStylesheet.cs  css.Line(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");   with ThemeStylesheet.cs  --eq-motion-fast: {TokenCss.MotionTime(Motion.FastMs)};
   ```
 
 ### A12 Button · missing-feature · **unverified**
@@ -1455,7 +1456,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs  css.AppendLine(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");
+  ThemeStylesheet.cs  css.Line(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");
   ListItem.cs  Pressed = OnPressed is null || Selected ? null : new StyleDiff { Background = theme.SurfaceSubtle },   // since #616 the fill is the row body's Pressed diff, still under the transition above
   ```
 
@@ -1686,7 +1687,7 @@ the pill's 40 down.
 
   ```
   Avatar.cs  public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
-  Avatar.cs  public string? ImageSource { get; }
+  Avatar.cs  public ImageSource? ImageSource { get; }
   Avatar.cs  public PresenceStatus Status { get; }
   UI.cs  public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
   ```
@@ -2216,7 +2217,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs        css.AppendLine(".eq-presence-slideup { animation: eq-presence-slideup var(--eq-motion-base) ease-out; }");
+  ThemeStylesheet.cs        css.Line(".eq-presence-slideup { animation: eq-presence-slideup var(--eq-motion-base) ease-out; }");
   ```
 
 ### C5 Drawer · missing-feature · **unverified**
@@ -2589,7 +2590,7 @@ the pill's 40 down.
 
   ```
   Tooltip.cs  Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
-  ThemeStylesheet.cs  css.AppendLine(".eq-anchor-panel { position: absolute; z-index: 1050; width: max-content; max-width: min(92vw, 420px); }");
+  ThemeStylesheet.cs  css.Line(".eq-anchor-panel { position: absolute; z-index: 1050; width: max-content; max-width: min(92vw, 420px); }");
   ```
 
 ### C13 Tooltip · metric · **unverified**
@@ -2679,12 +2680,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Box.cs`
 - **Handoff**: Background — ColorToken, or LinearGradient(from, to, angle) — exactly 2 stops (fence).
-- **Code**: LinearGradient carries an optional third stop, Via, at ViaPosition (src/eQuantic.UI.Primitives/Nodes/LinearGradient.cs), and the web emits it as a real middle stop (TokenCss.Gradient). The type's doc names the break and its reason — the design system's from/via/to triples need the hue turn — and states the Photon fence: the shader interpolates two stops, so native paints From→To and the midpoint is web-only (EmitVisitor.Chrome.cs:33-34). So a via-gradient is a genuine cross-target appearance difference.
+- **Code**: Wider than the handoff's fence since #2528, on both targets: a gradient is a kind of `Brush` that takes any number of stops, each with an offset of its own or none, and Photon draws them all, as the web does. The two-stop limit, and the middle stop only the web painted, went with the struct that carried them.
 - **Evidence**:
 
   ```
-  /// <summary>Optional middle stop at <see cref="ViaPosition"/>. <c>null</c> = plain 2-stop.</summary>
-  public ColorToken? Via { get; init; }
+  src/eQuantic.UI.Primitives/Nodes/LinearGradient.cs  public LinearGradient(GradientLine line, IReadOnlyList<GradientStop> stops) : base(stops) => Line = line;
   ```
 
 ### A1 Box · documented-deviation · **unverified**
@@ -2728,26 +2728,22 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Box.cs`
 - **Handoff**: LinearGradient(from, to, angle)
-- **Code**: The axis is a four-value closed enum, not an angle: ToRight, ToBottom, ToBottomRight, ToBottomLeft (src/eQuantic.UI.Primitives/Nodes/GradientDirection.cs), and TokenCss.Gradient emits only those four CSS keywords. A gradient at any other angle cannot be authored.
+- **Code**: FIXED since the audit (see "Closed since the audit ran"): the line a gradient runs along is a side, a corner, an angle in degrees or two points (`GradientLine`), and both targets read it as CSS reads its own.
 - **Evidence**:
 
   ```
-  public readonly record struct LinearGradient(
-      ColorToken From,
-      ColorToken To,
-      GradientDirection Direction = GradientDirection.ToRight)
+  src/eQuantic.UI.Primitives/Nodes/GradientLine.cs  public static GradientLine Angle(float degrees) => OpacityGradient.Holds(degrees)
   ```
 
 ### A1 Box · semantics · **unverified**
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Box.cs`
 - **Handoff**: A Box is the engine's rrect surfaced as a widget: 1 fill draw + optional border draw + optional shadow draw. … Paint order: shadow → fill (solid or 2-stop linear gradient) → border (inside stroke) → child.
-- **Code**: BoxStyle carries two further fill layers beyond the single fill: Patterns, a list of repeating layers (a hairline grid, a vector drawing or an image, src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs), and Glow, a radial gradient (121). Both reach paint — EmitChrome takes gradient, patterns and glow together (EmitVisitor.Chrome.cs:121) and the web stacks them as background-image layers (Patterns/BackgroundLayers.cs BackgroundLayers). The documented order is grid below gradient, glow above the grid, which is a four-layer fill, not one.
+- **Code**: The fill is one `Brush` since #2528, and it may be several layers: a colour, a gradient, a grid, a drawing or an image, painted in the order they are written, the last on top (`Brush.Layered`). Photon draws them bottom up (BrushPainter.cs) and the web writes them as one list of background layers (Patterns/BrushLayers.cs), so a Box is still not the handoff's one fill draw. The rest of the order holds.
 - **Evidence**:
 
   ```
-  public GridPattern? Pattern { get; init; }
-  public RadialGradient? Glow { get; init; }
+  src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs  public Brush? Background
   ```
 
 ### A1 Box · documented-deviation · **unverified**
@@ -3118,13 +3114,13 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: initials "tinted 2-stop gradient hashed from the name"
-- **Code**: A single flat Subtle fill, not a 2-stop gradient (src/eQuantic.UI.Components/Avatar.cs). The class doc names the deviation and gives the reason — "the spec's 2-stop gradient hash upgrades this when gradient tokens land" (Avatar.cs). Worth reviewing because that reason is now stale: BoxStyle already carries a token-based 2-stop gradient (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs and the LinearGradient(ColorToken From, ColorToken To) record at src/eQuantic.UI.Primitives/Nodes/LinearGradient.cs).
+- **Code**: A single flat Subtle fill, not a 2-stop gradient (src/eQuantic.UI.Components/Avatar.cs). The class doc names the deviation and gives the reason — "the spec's 2-stop gradient hash upgrades this when gradient tokens land" (Avatar.cs). Worth reviewing because that reason is now stale: a box is filled with a gradient of the theme's colours (BoxStyle.Background takes a Brush, and Brush.Linear is one).
 - **Evidence**:
 
   ```
   Avatar.cs  /// from the name, else from the words of a string child (the spec's 2-stop gradient hash upgrades this when gradient tokens land); the
   Avatar.cs  Background = hasInitials ? tint.Subtle : theme.SurfaceSubtle,
-  src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs  public LinearGradient? Gradient { get; init; }
+  src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs  public Brush? Background
   ```
 
 ### B7 Badge · missing-feature · **CONFIRMED**
@@ -3344,7 +3340,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs  css.AppendLine($".eq-spinner {{ opacity: 0; animation: eq-appear 1ms linear {Spinner.AppearDelayMs}ms forwards; }}");
+  ThemeStylesheet.cs  css.Line($".eq-spinner {{ opacity: 0; animation: eq-appear 1ms linear {Spinner.AppearDelayMs}ms forwards; }}");
   EmitVisitor.Media.cs  motion.Active = true;\nvar phase = (float)(motion.TimeMs % Spinner.RevolutionMs) / Spinner.RevolutionMs;   // EmitSpinner — no AppearDelayMs anywhere
   ```
 
@@ -3401,7 +3397,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs        css.AppendLine(".eq-presence-exit-fade { animation: eq-presence-exit-fade var(--eq-motion-fast) ease-in forwards; }");
+  ThemeStylesheet.cs        css.Line(".eq-presence-exit-fade { animation: eq-presence-exit-fade var(--eq-motion-fast) ease-in forwards; }");
   ```
 
 ### C2 Modal · metric · **unverified**
@@ -3494,7 +3490,7 @@ the pill's 40 down.
   ```
   EmitVisitor.Interaction.cs  private static Rect ExpandHitRect(Rect bounds, Density density = Density.Comfortable)   // native only
   WebLoweringVisitor.Interaction.cs  ClassName = PressableReset,
-  ThemeStylesheet.cs  css.AppendLine(".eq-pressable { -webkit-tap-highlight-color: transparent; }");
+  ThemeStylesheet.cs  css.Line(".eq-pressable { -webkit-tap-highlight-color: transparent; }");
   ```
 
 ### C9 PullToRefresh · missing-feature · **unverified**
@@ -3592,7 +3588,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs  css.AppendLine($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out; }}");
+  ThemeStylesheet.cs  css.Line($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out; }}");
   Tokens.cs  public const int FastMs = 100;
   ```
 
@@ -3605,7 +3601,7 @@ the pill's 40 down.
 
   ```
   Tooltip.cs  /// v1 fences: show/hide delay, arrow caret.
-  ThemeStylesheet.cs  css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; }");
+  ThemeStylesheet.cs  css.Line(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; }");
   ```
 
 ### C13 Tooltip · documented-deviation · **REFUTED**

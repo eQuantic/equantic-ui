@@ -5,12 +5,10 @@ namespace eQuantic.UI.Conformance.Tests;
 
 /// <summary>
 /// A component whose constructor takes a dependency, built with an object initializer, read on both sides, in
-/// TypeScript and in plain JavaScript (#1827). The twin's constructor leaves the dependency out of its signature and
-/// resolves it in its body, so the call drops the dependency's argument. The defaults it then filled before the
-/// config were counted over the C# parameters, the dependency included: one default too many went before the
-/// config, which landed past the twin's last parameter, and with no argument after the dependency the first data
-/// parameter took the dependency's default, <c>null</c>. A nullable dependency is handed over as it comes, so the
-/// browser needs no clock registered to build these.
+/// TypeScript and in plain JavaScript (#1827). The config the initializer becomes rides the twin's last place, so every
+/// parameter the call leaves out is filled before it, the dependency's among them. A count that took the twin's
+/// parameters for the C# ones, or the C# ones for the twin's, put the config where nothing reads it, and the
+/// dependency's <c>null</c> in the place of the first data parameter.
 /// </summary>
 public class DependencyBesideAnInitializerConformanceTests
 {

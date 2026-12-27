@@ -242,7 +242,7 @@ export class NameProbes {
  * `HandWrittenClasses`): owned before a page names anything, so an atomic declaration offered one takes its next name.
  */
 export const HAND_WRITTEN_CLASSES: readonly string[] = [
-  'eq-box', 'eq-desc', 'eq-entry', 'eq-field', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press', 'eq-shape',
+  'eq-box', 'eq-desc', 'eq-entry', 'eq-field', 'eq-ink', 'eq-layer', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press', 'eq-shape',
 ];
 
 /** Every name that is taken: the ones written by hand, the served rules' and the ones this registry inserted, gates included. */
@@ -671,6 +671,11 @@ export function adaptiveThresholdMedia(dp: number): string {
 /** Whether a class is an Adaptive arm's gate (`eq-vc600`, `eq-vm600-840`, `eq-vx840`). */
 export function isAdaptiveGate(className: string): boolean {
   return gateCondition(className) !== null;
+}
+
+/** The adaptive gates a `class` attribute names. Most name none, and those are told without taking the list apart. */
+export function adaptiveGatesIn(classes: string): string[] {
+  return classes.includes('eq-v') ? classes.split(/\s+/).filter(isAdaptiveGate) : [];
 }
 
 /** The gate's rules, derived from its NAME (the C# AdaptiveGates.Css twin: joined, the same blob). */

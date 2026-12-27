@@ -31,6 +31,18 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         report.Differences.Should().BeEmpty();
     }
 
+    /// <summary>The site registered its own class for the consent, and the browser went on answering with its own: the page
+    /// said "Unknown" where the server said "Denied", and the banner's page drew the banner the server had not (#2967).</summary>
+    [Theory]
+    [InlineData("/consent/asked")]
+    [InlineData("/consent/drawn")]
+    public async Task ACapabilityTheSiteAnswersItself_IsAnsweredTheSameInTheBrowser(string route)
+    {
+        var report = await HydrationAssert.PageAsync(site, route);
+
+        report.Passed.Should().BeTrue(report.ToString());
+    }
+
     [Fact]
     public async Task ALabelTheBrowserDrawsBlank_IsNamedWithBothTexts()
     {
@@ -302,6 +314,23 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         served.Should().Contain("value=\"Ada\"");
         report.Passed.Should().BeTrue(report.ToString());
         report.Html.Should().Contain("value=\"Ada\"");
+    }
+
+    /// <summary>
+    /// A page that keeps the editor it builds from the file it loads is served with the file (#3117). The server built the page
+    /// before its data, kept the editor of the empty text, and wrote that one: the file came with the browser's scripts.
+    /// </summary>
+    [Fact]
+    public async Task AnEditorAPageKeeps_IsServedWithTheFileThePageLoaded()
+    {
+        using var client = site.CreateClient();
+        var served = await client.GetStringAsync("/open-file");
+
+        var report = await HydrationAssert.PageAsync(site, "/open-file");
+
+        served.Should().Contain(">harbour<").And.Contain(">lighthouse<");
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Html.Should().Contain(">harbour<").And.Contain(">lighthouse<");
     }
 
     /// <summary>

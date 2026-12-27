@@ -1,3 +1,4 @@
+using eQuantic.UI.Components;
 using eQuantic.UI.Web;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Sheet;
@@ -193,6 +194,65 @@ public class WrapperLayoutTransparencyTests
         style.Should().NotContain("width: 100%", "and states its own width, which the area does not stretch");
     }
 
+    /// <summary>
+    /// What an app gives a focus to is a component more often than not, a field or a picker (#1900), and the fields that
+    /// settle what was typed when they are left are drawn inside a Focus of their own: each stands in a row as wide as
+    /// it stood before.
+    /// </summary>
+    [Fact]
+    public void AFocusCarriesTheFillOfWhatAComponentBuilt()
+    {
+        static string InARow(VisualNode node)
+        {
+            var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            row.Add(node);
+            return Render(row).Children.Should().ContainSingle().Which.Attributes.GetValueOrDefault("style") ?? "";
+        }
+
+        VisualNode[] fields =
+        [
+            new Focus(new TextInput("", _ => { }, "Name")),
+            new FocusScope(new TextInput("", _ => { }, "Name")),
+            new NumberInput(1, _ => { }, "Quantity"),
+            new MoneyInput(100, _ => { }, "Price", Currency.Euro),
+        ];
+        foreach (var field in fields)
+            InARow(field).Should().Contain("width: 100%").And.Contain("min-width: 0", $"{field.GetType().Name} is a field, as wide as its row");
+
+        InARow(new Focus(new TallStrip())).Should().Contain("height: 100%").And.NotContain("width: 100%",
+            "the strip states its own width");
+        InARow(new Focus(new Text("x"))).Should().NotContain("width: 100%").And.NotContain("height: 100%");
+    }
+
+    /// <summary>
+    /// A field's shell is as tall as its container, which centres the field in a row, and that is no fill: in a corner of a
+    /// stack a field stands in its corner, with a Focus around it or without, as Photon draws it. The Focus hands the shell
+    /// the row's height and keeps the field's own as its least. TypeScript twin: <c>wrapper-width-contract.spec.ts</c>.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFieldInACornerOfAStack_StandsInItsCorner(bool focused)
+    {
+        VisualNode Field()
+        {
+            var entry = new TextEntry("", null, "Name");
+            return focused ? new Focus(entry) : entry;
+        }
+
+        var stack = new Primitives.Stack { Width = SizeValue.Fixed(300), Height = SizeValue.Fixed(400) };
+        stack.Add(new Positioned(Field(), top: 8, start: 8));
+        var corner = Render(stack).Children.Should().ContainSingle().Which.Attributes["style"];
+        corner.Should().Contain("top: 8px").And.NotContain("bottom");
+
+        var row = new Row(gap: 0) { Height = SizeValue.Fixed(80) };
+        row.Add(Field());
+        var held = Render(row).Children.Should().ContainSingle().Which;
+        if (focused)
+            held.Attributes["style"].Should().Contain("height: 100%").And.NotContain("min-height", "a column never shrinks it under its field");
+        else held.Attributes["class"].Should().Be("eq-field");
+    }
+
     private sealed class TallStrip : StatelessComponent
     {
         public override VisualNode Build(ComponentContext context) =>
@@ -283,33 +343,6 @@ public class WrapperLayoutTransparencyTests
         transparent.Where(kind => !walked.Contains(kind)).Should().BeEmpty(
             "every wrapper the vocabulary calls layout-transparent passes its child's fill through, on "
             + "the server and in the browser alike");
-    }
-
-    /// <summary>
-    /// The browser's <c>layerCore</c>, which a stack reads its layer through to tell a layer that paints nothing
-    /// (#1938), sees through exactly the wrappers the C# <c>LayerCore</c> sees through, the ones the vocabulary calls
-    /// layout-transparent: one left out kept its cell taking presses in the browser only, and one too many made a cell
-    /// intangible that the server's was not.
-    /// </summary>
-    [Fact]
-    public void TheBrowsersLayerCore_SeesThroughEveryTransparentWrapper_AndNothingElse()
-    {
-        var lowering = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "lowering", "containers.ts"));
-        var start = lowering.IndexOf("function layerCore(node: VisualNodeValue)", StringComparison.Ordinal);
-        start.Should().BeGreaterThan(0, "lowering/containers.ts declares the browser's layerCore");
-        var end = lowering.IndexOf("default:", start, StringComparison.Ordinal);
-        var walked = System.Text.RegularExpressions.Regex.Matches(lowering[start..end], @"case '([A-Za-z]+)':")
-            .Select(match => match.Groups[1].Value)
-            .ToHashSet(StringComparer.Ordinal);
-
-        var transparent = typeof(SingleChildNode).Assembly.GetTypes()
-            .Where(type => type.IsSubclassOf(typeof(SingleChildNode)) && !type.IsAbstract)
-            .Select(type => (SingleChildNode)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type))
-            .Where(wrapper => wrapper.IsLayoutTransparent())
-            .Select(wrapper => wrapper.NodeKind)
-            .ToHashSet(StringComparer.Ordinal);
-
-        walked.Should().BeEquivalentTo(transparent);
     }
 
     private static string RepositoryRoot()

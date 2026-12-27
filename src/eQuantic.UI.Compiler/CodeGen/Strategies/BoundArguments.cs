@@ -199,6 +199,135 @@ internal sealed class BoundArguments
         && (compilation?.Assembly is not { } assembly || assembly.IsSdk());
 
     /// <summary>
+    /// What C# hands for the optional parameters a call leaves out, by ordinal, where that is not what the method that
+    /// runs would take by itself; null for every other parameter (#3059). C# fills an omitted argument WHERE THE CALL IS
+    /// WRITTEN, with the default the member the call is bound to declares, and a twin's method fills the
+    /// <c>undefined</c> it is handed with its own. The two are one where the method that runs is the one the call names.
+    /// They are two where the call runs what it finds (<see cref="RunsWhatItFinds"/>): an <c>IStep s = new Step()</c>
+    /// whose <c>Go(int by = 2)</c> answers <c>IStep.Go(int by = 1)</c> ran with 2 where .NET hands 1, and one that
+    /// declares no default ran with <c>undefined</c>. So they are for a partial method, whose twin is written from the
+    /// half that implements it and whose default is the other half's, and for a caller-info parameter, which C# fills
+    /// with the caller's name, line or text. Every other call hands nothing, as it did, and so does one of a method of
+    /// .NET's, whose translation takes the arguments the call writes.
+    /// </summary>
+    internal static JsExpr?[] HandedForOmitted(InvocationExpressionSyntax call, IMethodSymbol? method, ConversionContext context)
+    {
+        var handed = new JsExpr?[method?.Parameters.Length ?? 0];
+        if (method is null || handed.Length == 0 || BoundaryShape.IsPlatform(method.ContainingType)
+            || context.SemanticHelper.GetOperation(call) is not IInvocationOperation bound)
+            return handed;
+        // A reduced extension's receiver is an argument of the method the bound tree calls, and none of the call's.
+        var receiver = bound.TargetMethod.Parameters.Length - handed.Length;
+        // Asked of the definition: a generic one, one of a generic class, or an extension called on its receiver, is constructed
+        // here, and names no other half.
+        var every = (method.ReducedFrom ?? method).OriginalDefinition.PartialImplementationPart is not null || RunsWhatItFinds(call, method);
+        foreach (var argument in bound.Arguments)
+            if (argument is { ArgumentKind: ArgumentKind.DefaultValue, Parameter: { } parameter } && parameter.Ordinal >= receiver
+                && (every || !IsItsParametersOwn(argument)))
+                handed[parameter.Ordinal - receiver] = IsAnOpenZero(argument)
+                    ? JsExpr.Identifier("undefined")
+                    : VariableReference.Given(parameter, LeftOut(argument, context));
+        return handed;
+    }
+
+    /// <summary>A call's arguments in parameter order, with what C# hands for the ones it leaves out after the last it
+    /// gives (<paramref name="handed"/>, <see cref="HandedForOmitted"/>). One before the last of those that hands nothing
+    /// is <c>undefined</c>, which its method's own default takes, and so is a value the browser has no zero of, which is
+    /// left out at the end.</summary>
+    internal static List<JsExpr> Completed(List<JsExpr> arguments, JsExpr?[] handed)
+    {
+        static bool IsNothing(JsExpr? value) => value is null || JsExprWriter.Write(value) == "undefined";
+        var last = Array.FindLastIndex(handed, value => !IsNothing(value));
+        return last < arguments.Count
+            ? arguments
+            : [.. arguments, .. handed[arguments.Count..(last + 1)].Select(value => value ?? JsExpr.Identifier("undefined"))];
+    }
+
+    /// <summary>
+    /// Whether <paramref name="call"/> runs whatever method it finds, rather than the one <paramref name="method"/>
+    /// names: a member of an interface, a virtual, an abstract or an overriding one that a derived type may override,
+    /// and a delegate. The SDK's own interfaces are asked too, since an app may answer one with a service of its own. Not
+    /// a call through <c>base</c>, which runs the base's own.
+    /// </summary>
+    private static bool RunsWhatItFinds(InvocationExpressionSyntax call, IMethodSymbol method) =>
+        method.MethodKind == MethodKind.DelegateInvoke
+        || method is { IsStatic: false, ContainingType: { } type }
+            && (type.TypeKind == TypeKind.Interface
+                || (method.IsVirtual || method.IsAbstract || method is { IsOverride: true, IsSealed: false }) && !type.IsSealed)
+            && call.Expression is not MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax };
+
+    /// <summary>Whether what C# hands for an omitted argument is the default its parameter declares, which a caller-info
+    /// parameter's is not where the caller is known.</summary>
+    private static bool IsItsParametersOwn(IArgumentOperation omitted) =>
+        Constant(omitted) is not { } handed
+        || !omitted.Parameter!.HasExplicitDefaultValue
+        || Equals(handed.Value, omitted.Parameter.ExplicitDefaultValue);
+
+    /// <summary>
+    /// The constant C# hands for an omitted argument and the type it is a constant of, or null where it hands none: the
+    /// value itself, or what stands under its conversion to a nullable or to <c>object</c>, which is a constant of neither
+    /// (<c>int? by = 3</c>, <c>[CallerLineNumber] int? line = null</c>). A parameter C# fills with the path of the
+    /// caller's file is handed the default it declares (<see cref="IsTheSourcesPath"/>).
+    /// </summary>
+    private static (object? Value, ITypeSymbol Type)? Constant(IArgumentOperation omitted)
+    {
+        var parameter = omitted.Parameter!;
+        if (IsTheSourcesPath(parameter) && parameter.HasExplicitDefaultValue) return (parameter.ExplicitDefaultValue, parameter.Type);
+        var value = omitted.Value;
+        while (!value.ConstantValue.HasValue && value is IConversionOperation { IsImplicit: true } converted) value = converted.Operand;
+        if (!value.ConstantValue.HasValue) return null;
+        // The number a line is, in the nullable's own width: a long is a BigInt here, and a decimal the runtime's.
+        var type = parameter.Type.UnwrapNullable() is { SpecialType: not SpecialType.System_Object } held ? held : value.Type ?? parameter.Type;
+        var constant = value.ConstantValue.Value;
+        return (type.SpecialType switch
+        {
+            SpecialType.System_Int64 when constant is int line => (long)line,
+            SpecialType.System_Decimal when constant is int line => (decimal)line,
+            _ => constant,
+        }, type);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="parameter"/> is one C# fills with the path of the caller's file, which stays its own
+    /// default in the browser: the path is the build machine's, the developer's folders and name in it, and what a page
+    /// serves is public. It would also make a bundle differ from one machine to the next.
+    /// </summary>
+    private static bool IsTheSourcesPath(IParameterSymbol parameter) =>
+        parameter.GetAttributes().Any(attribute => attribute.AttributeClass is
+            { Name: nameof(System.Runtime.CompilerServices.CallerFilePathAttribute) } named && BoundaryShape.IsPlatform(named));
+
+    /// <summary>
+    /// What C# hands for an argument a call leaves out: the constant the bound tree passes for it (its parameter's
+    /// default, or what a caller-info attribute supplies, <see cref="Constant"/>), or the type's zero for a
+    /// <c>default</c> that is no constant, a struct's.
+    /// </summary>
+    internal static JsExpr LeftOut(IArgumentOperation omitted, ConversionContext context) =>
+        Constant(omitted) is { } handed && ConstantLiteral.Write(handed.Value, handed.Type, context) is { } literal
+            ? JsExpr.Literal(literal)
+            : JsExpr.Opaque(DefaultValue.Of(omitted.Parameter!.Type, context));
+
+    /// <summary>
+    /// Whether an omitted argument is a zero that only a closed type says: a type parameter's that may be a value's, or a
+    /// struct's or a tuple's with one inside. <c>IBox&lt;T&gt; b; b.Put()</c> over <c>Put(T v = default)</c> in a generic
+    /// body handed null, and a <c>Pair&lt;T&gt;</c> with null in it, over the <c>0n</c> the running method wrote for the
+    /// type it closed. The browser carries no type arguments, so the call leaves it to that method. What that cannot tell
+    /// is a method that closes the type as a reference's and declares a default other than null, which C# never hands.
+    /// </summary>
+    private static bool IsAnOpenZero(IArgumentOperation omitted) =>
+        omitted.Value is IDefaultValueOperation { ConstantValue.HasValue: false, Type: { } type } && IsOpenZero(type);
+
+    private static bool IsOpenZero(ITypeSymbol type)
+    {
+        if (type is ITypeParameterSymbol parameter) return !parameter.IsReferenceType;
+        // A reference's zero is null whatever it holds, and so is a nullable's.
+        if (type is not INamedTypeSymbol { IsValueType: true } || type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+            return false;
+        for (var at = (INamedTypeSymbol)type; at is not null; at = at.ContainingType)
+            if (at.TypeArguments.Any(IsOpenZero)) return true;
+        return false;
+    }
+
+    /// <summary>
     /// A call's arguments in parameter order, with the elements a call lists for a params parameter that
     /// <see cref="TakesAnArray"/> packed into the array C# packs them into.
     /// </summary>
@@ -310,8 +439,8 @@ internal sealed class BoundArguments
             return slots.Select((_, at) => Placed(at, index => written[index])).ToList();
 
         // What is passed is read where it stands, after every temporary was assigned, so a temporary holds
-        // what runs and a name written before what runs. An argument no slot passes (a dependency the twin
-        // resolves itself) is not run here, as it never was.
+        // what runs and a name written before what runs. An argument no slot passes (one the twin's
+        // constructor has no place for) is not run here, as it never was.
         var holds = order.Where(index => !AtTheCall(index) && (Runs(index) || index < lastRun)).ToHashSet();
         var temporaries = new string?[written.Count];
         var assignments = new List<JsExpr>();

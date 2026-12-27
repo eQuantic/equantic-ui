@@ -1,33 +1,54 @@
 import { $eq } from "../runtime-exports";
 import { CodeCell } from "./CodeCell";
+import { CodeInlayHint } from "./CodeInlayHint";
 
 export class CodeLineCells {
-    constructor(text: string, tabSize: number) {
+    constructor(text: string, tabSize: number, hints: CodeInlayHint[] | null = null) {
         this._columns = null!;
         this._cells = null!;
+        this._ends = null!;
+        this._carets = null!;
         this.text = null!;
         this.tabSize = 0;
+        this.hints = null!;
         this.text = text;
         this.tabSize = Math.max(1, tabSize);
+        this.hints = hints ?? [];
         let starts = $eq.text.textElementStarts(text);
+        let hinted = $eq.collections.count(this.hints) > 0;
         this._columns = new Array(starts.length + 1 | 0).fill(0);
         this._cells = new Array(starts.length + 1 | 0).fill(0);
+        this._ends = hinted ? new Array(starts.length + 1 | 0).fill(0) : this._cells;
+        this._carets = hinted ? new Array(starts.length + 1 | 0).fill(0) : this._cells;
         let cell = 0;
-        for (let i = 0; i < starts.length; i = i + 1 | 0) {
-            let start = starts[i];
-            let end = (i + 1 | 0) < starts.length ? starts[i + 1 | 0] : text.length;
+        let said = 0;
+        let next = 0;
+        for (let i = 0; i <= starts.length; i = i + 1 | 0) {
+            let start = i < starts.length ? starts[i] : text.length;
             $eq.collections.arraySet(this._columns, i, start);
-            $eq.collections.arraySet(this._cells, i, cell);
-            cell = cell + this.elementWidth(text, start, end, cell) | 0;
+            $eq.collections.arraySet(this._ends, i, cell + said | 0);
+            $eq.collections.arraySet(this._carets, i, cell + said | 0);
+            while (next < $eq.collections.count(this.hints) && $eq.collections.item(this.hints, next).position.column <= start) {
+                said = said + $eq.collections.item(this.hints, next).cells | 0;
+                if ($eq.collections.item(this.hints, next).isAboutWhatFollows(start > 0 ? text[start - 1 | 0] : ' ', start < text.length ? text[start] : ' ')) $eq.collections.arraySet(this._carets, i, cell + said | 0);
+                next = next + 1 | 0;
+            }
+            $eq.collections.arraySet(this._cells, i, cell + said | 0);
+            if (i < starts.length) cell = cell + this.elementWidth(text, start, (i + 1 | 0) < starts.length ? starts[i + 1 | 0] : text.length, cell) | 0;
         }
-        $eq.collections.arraySet(this._columns, starts.length, text.length);
-        $eq.collections.arraySet(this._cells, starts.length, cell);
     }
 
     _columns!: number[];
     _cells!: number[];
+    _ends!: number[];
+    _carets!: number[];
     text!: string;
     tabSize!: number;
+    hints!: CodeInlayHint[];
+
+    get withoutHints(): CodeLineCells {
+        return $eq.collections.count(this.hints) === 0 ? this : new CodeLineCells(this.text, this.tabSize);
+    }
 
     get width(): number {
         return this._cells[this._cells.length - 1 | 0];
@@ -38,20 +59,32 @@ export class CodeLineCells {
     }
 
     elementAt(index: number) {
-        return new CodeCell(this._columns[index], this._columns[index + 1 | 0], this._cells[index], this._cells[index + 1 | 0] - this._cells[index] | 0);
+        return new CodeCell(this._columns[index], this._columns[index + 1 | 0], this._cells[index], this._ends[index + 1 | 0] - this._cells[index] | 0);
     }
 
     cellOf(column: number) {
-        if (column <= 0) return 0;
-        if (column >= this.text.length) return this.width;
-        return this._cells[this.indexOf(column)];
+        return this.at(this._carets, column);
+    }
+
+    startOf(column: number) {
+        return this.at(this._cells, column);
+    }
+
+    endOf(column: number) {
+        return this.at(this._ends, column);
+    }
+
+    at(cells: number[], column: number) {
+        if (column >= this.text.length) return cells[cells.length - 1 | 0];
+        return cells[column <= 0 ? 0 : this.indexOf(column)];
     }
 
     columnAt(cell: number) {
         if (cell <= 0) return 0;
         for (let i = 0; i < this.count; i = i + 1 | 0) {
             let from = this._cells[i];
-            let to = this._cells[i + 1 | 0];
+            let to = this._ends[i + 1 | 0];
+            if (cell < Math.fround(from)) return this._columns[i];
             if (cell < Math.fround(to)) return Math.fround(cell - Math.fround(from)) <= Math.fround(Math.fround(to - from | 0) / 2) ? this._columns[i] : this._columns[i + 1 | 0];
         }
         return this.text.length;
@@ -59,7 +92,7 @@ export class CodeLineCells {
 
     columnUnder(cell: number) {
         if (cell < 0) return -1;
-        for (let i = 0; i < this.count; i = i + 1 | 0) if (cell < Math.fround(this._cells[i + 1 | 0])) return this._columns[i];
+        for (let i = 0; i < this.count; i = i + 1 | 0) if (cell < Math.fround(this._ends[i + 1 | 0])) return cell < Math.fround(this._cells[i]) ? -1 : this._columns[i];
         return -1;
     }
 
@@ -103,6 +136,7 @@ export class CodeLineCells {
             let category = $eq.text.unicodeCategory(codePoint);
             if ((category === 'nonSpacingMark' || category === 'enclosingMark')) return 0;
         }
+        if (CodeLineCells.isHangul(codePoint)) return Math.imul(2, CodeLineCells.hangulBlocks(text, start, end));
         if (CodeLineCells.isWide(codePoint)) return 2;
         for (let i = start + 1 | 0; i < end; i = i + 1 | 0) {
             let c = text[i];
@@ -111,6 +145,42 @@ export class CodeLineCells {
         }
         if (codePoint >= 0x1F1E6 && codePoint <= 0x1F1FF && (end - start | 0) >= 4) return 2;
         return CodeLineCells.isZeroWidth(codePoint) ? 0 : 1;
+    }
+
+    static isHangul(codePoint: number) {
+        return CodeLineCells.isLeading(codePoint) || CodeLineCells.isVowel(codePoint) || CodeLineCells.isFinal(codePoint) || CodeLineCells.isSyllable(codePoint);
+    }
+
+    static isLeading(codePoint: number) {
+        return ((codePoint >= 0x1100 && codePoint <= 0x115F) || (codePoint >= 0xA960 && codePoint <= 0xA97C));
+    }
+
+    static isVowel(codePoint: number) {
+        return ((codePoint >= 0x1160 && codePoint <= 0x11A7) || (codePoint >= 0xD7B0 && codePoint <= 0xD7C6));
+    }
+
+    static isFinal(codePoint: number) {
+        return ((codePoint >= 0x11A8 && codePoint <= 0x11FF) || (codePoint >= 0xD7CB && codePoint <= 0xD7FB));
+    }
+
+    static isSyllable(codePoint: number) {
+        return (codePoint >= 0xAC00 && codePoint <= 0xD7A3);
+    }
+
+    static hangulBlocks(text: string, start: number, end: number) {
+        let blocks = 0;
+        let takesVowel = false;
+        let takesFinal = false;
+        for (let i = start; i < end; i = i + 1 | 0) {
+            let c = text[i].charCodeAt(0);
+            if (!CodeLineCells.isHangul(c)) continue;
+            let joinsAsVowel = takesVowel && CodeLineCells.isVowel(c);
+            let joinsAsFinal = takesFinal && CodeLineCells.isFinal(c);
+            if (!joinsAsVowel && !joinsAsFinal && c !== 0x1160) blocks = blocks + 1 | 0;
+            takesVowel = CodeLineCells.isLeading(c);
+            takesFinal = joinsAsVowel || CodeLineCells.isSyllable(c) && (c - 0xAC00 | 0) % 28 === 0;
+        }
+        return blocks;
     }
 
     static isWide(codePoint: number) {

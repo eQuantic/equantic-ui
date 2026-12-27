@@ -19,7 +19,8 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// The spec language mirrors <c>utils/hydrate.ts</c>: a tag (<c>'long'</c>, <c>'decimal'</c>,
 /// <c>'single'</c>, <c>'dateTime'</c>…) for a compat scalar, <c>[spec]</c> for a list,
 /// <c>{ dict: spec, key, byValue, sorted }</c> for a dictionary, <c>{ collection, of }</c> for a
-/// collection the browser holds as its own class (a set, a queue…), and a bare class NAME for an
+/// collection the browser holds as its own class (a set, a queue…), <c>{ tuple: [spec, …] }</c> for a value
+/// tuple and <c>{ pair: [key, value] }</c> for a <c>KeyValuePair</c>, and a bare class NAME for an
 /// in-source record/struct, whose emitted twin carries its own <c>static $hydration</c>.
 /// Null means IDENTITY: the JSON value is already what the runtime computes with, and no spec is
 /// emitted at all — the common case stays clean. A dictionary is never that case: it crosses as a
@@ -132,16 +133,21 @@ public static class HydrationSpec
             return $"{{ collection: '{collection}', of: {Of(named.TypeArguments[0], referenced, visiting) ?? "null"}{order} }}";
         }
 
+        // Any other dictionary enumerates pairs too, and crosses as the JSON object its code reads by a plain index: no list.
+        if (named.AllInterfaces.Any(implemented => implemented.IsDictionary())) return null;
+
         if (ElementType(named) is { } element)
             return List(element, referenced, visiting);
 
         // A TUPLE crosses as an ARRAY, positionally — it has no twin to name, and naming it
-        // `ValueTuple` (its symbol name) emitted a reference to a class that exists nowhere.
-        if (named.IsTupleType)
+        // `ValueTuple` (its symbol name) emitted a reference to a class that exists nowhere. A pair crosses as the
+        // array of its key and its value, and is made the runtime's own, which the browser reads by both names, so
+        // it is described even where neither half has anything to coerce (#3110).
+        if (Positions(named) is { } positions)
         {
-            var parts = named.TupleElements.Select(e => Of(e.Type, referenced, visiting)).ToList();
-            return parts.Any(part => part is not null)
-                ? $"{{ tuple: [{string.Join(", ", parts.Select(part => part ?? "null"))}] }}"
+            var parts = positions.Select(position => Of(position, referenced, visiting)).ToList();
+            return !named.IsTupleType || parts.Any(part => part is not null)
+                ? $"{{ {(named.IsTupleType ? "tuple" : "pair")}: [{string.Join(", ", parts.Select(part => part ?? "null"))}] }}"
                 : null;
         }
 
@@ -208,9 +214,17 @@ public static class HydrationSpec
         // twin says which twin a payload's kind is ($kindOf), and each kind is described here by its own members, so
         // the value is rebuilt on its own twin. Described by the base alone, it was rebuilt on the abstract twin with
         // no kind, and a mask held in a page's state threw where its CSS is written (#1938).
-        if (named.IsAbstract && named.IsRuntimeProvided() && !named.TwinIsData() && DeclaresItsKind(named)
-            && visiting.Add(named))
+        if (named.IsAbstract && named.IsRuntimeProvided() && !named.TwinIsData() && DeclaresItsKind(named))
         {
+            // A hierarchy that holds its own base (a LayeredBrush holds brushes, #2528) cannot be described kind by
+            // kind: the spec that reached the base again would be cut where it began. The base's twin is named, and
+            // rebuilds each payload on the twin of its kind, whose own `static $hydration` says which members coerce.
+            if (HoldsItsBase(named))
+            {
+                referenced.Runtime.Add(named.Name);
+                return named.Name;
+            }
+            if (!visiting.Add(named)) return null;
             try
             {
                 if (KindsSpec(named, referenced, visiting) is { } kinds) return kinds;
@@ -258,8 +272,10 @@ public static class HydrationSpec
     private static bool HoldsAClassThatRuns(INamedTypeSymbol named, References referenced) => referenced.Held is { } held
         && OwnState.ReachedBy(named).Any(type => OwnState.IsAClassOfTheSource(type) && held.Runs(type));
 
-    /// <summary>Whether a class stands on no other but those of the source: a component, or an exception, is no data.</summary>
-    private static bool IsAPlainClass(INamedTypeSymbol named) => OwnState.ChainOf(named).Last().BaseType?.SpecialType == SpecialType.System_Object;
+    /// <summary>Whether a class stands on no other but those of the source, or on one that gives it nothing
+    /// (<see cref="TwinBase.GivesNothing"/>): a component, or an exception, is no data.</summary>
+    private static bool IsAPlainClass(INamedTypeSymbol named) => OwnState.ChainOf(named).Last().BaseType is { } of
+        && (of.SpecialType == SpecialType.System_Object || TwinBase.GivesNothing(of));
 
     /// <summary>
     /// <c>{ of: Order, own: true, with: ['id'], members: { … }, stores: { lines: '_lines' } }</c>: a plain class's value, which
@@ -336,10 +352,27 @@ public static class HydrationSpec
         && visiting.Add(named);
 
     /// <summary>Whether an abstract base names the kind of each of its types as data: a public abstract property of
-    /// an enum type, which every kind answers and EqJson writes, as <c>OpacityGradient.GradientKind</c> does.</summary>
-    private static bool DeclaresItsKind(INamedTypeSymbol named) =>
-        named.GetMembers().OfType<IPropertySymbol>().Any(property => property is
-            { IsAbstract: true, IsStatic: false, DeclaredAccessibility: Accessibility.Public, Type.TypeKind: TypeKind.Enum });
+    /// an enum type, which every kind answers and EqJson writes, as <c>OpacityGradient.GradientKind</c> does. An
+    /// abstract type under such a base (<c>Gradient</c> under <c>Brush</c>) names them too.</summary>
+    private static bool DeclaresItsKind(INamedTypeSymbol named)
+    {
+        for (var type = named; type is { IsAbstract: true } && type.IsRuntimeProvided(); type = type.BaseType)
+            if (type.GetMembers().OfType<IPropertySymbol>().Any(property => property is
+                { IsAbstract: true, IsStatic: false, DeclaredAccessibility: Accessibility.Public, Type.TypeKind: TypeKind.Enum }))
+                return true;
+        return false;
+    }
+
+    /// <summary>Whether a type of the hierarchy holds the base itself, or a list of it, as
+    /// <c>LayeredBrush.Layers</c> does.</summary>
+    private static bool HoldsItsBase(INamedTypeSymbol root) =>
+        root.ContainingAssembly.GlobalNamespace.TypesWithin()
+            .Where(type => DerivesFrom(type, root))
+            .SelectMany(type => type.GetMembers().OfType<IPropertySymbol>())
+            .Where(property => property is { IsStatic: false, DeclaredAccessibility: Accessibility.Public })
+            .Any(property => property.Type.UnwrapNullable() is INamedTypeSymbol held
+                && (SymbolEqualityComparer.Default.Equals(held, root)
+                    || SymbolEqualityComparer.Default.Equals(ElementType(held)?.UnwrapNullable(), root)));
 
     /// <summary>
     /// <c>{ of: Base, members: { … }, kinds: [{ of: Kind, members: { … } }, …] }</c>: every concrete type of the base's
@@ -508,6 +541,13 @@ public static class HydrationSpec
         }
         return type is INamedTypeSymbol named ? Scalar(named) : null;
     }
+
+    /// <summary>What a type that crosses as an array of its items holds at each place (<c>EqJson.Positions</c>, on the
+    /// server's side): a value tuple's elements, the ones past the seventh included, or a pair's key and value.</summary>
+    private static IEnumerable<ITypeSymbol>? Positions(INamedTypeSymbol named) =>
+        named.IsTupleType ? named.TupleElements.Select(element => element.Type)
+        : BoundaryShape.IsPair(named) ? named.TypeArguments
+        : null;
 
     /// <summary>The element type of an enumerable — itself or any interface it implements
     /// constructed from <c>IEnumerable&lt;T&gt;</c>.</summary>

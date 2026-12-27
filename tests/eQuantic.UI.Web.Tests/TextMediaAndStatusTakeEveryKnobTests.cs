@@ -20,7 +20,7 @@ public class TextMediaAndStatusTakeEveryKnobTests
     public void AText_TakesItsFiveKnobs_EachFromItsOwnArgument()
     {
         TextRun[] runs = [new TextRun("Read "), new TextRun("this", Mono: true)];
-        var gradient = new LinearGradient(Ink, Paper);
+        var gradient = Brush.Linear(GradientDirection.ToRight, Ink, Paper);
         var transition = new TransitionSpec(StyleChannels.Opacity, 120);
 
         var text = Components.UI.Text("x", italic: true, excludeFromSemantics: false, spans: runs, gradient: gradient,
@@ -44,12 +44,13 @@ public class TextMediaAndStatusTakeEveryKnobTests
     }
 
     [Fact]
-    public void AnImage_TakesItsFourKnobs_AndKeepsItsDefaults()
+    public void AnImage_TakesItsKnobs_AndKeepsItsDefaults()
     {
         var image = Components.UI.Image("a.png", 40, 30, darkSource: "a-dark.png", cornerRadius: new CornerRadii(6),
-            focalPoint: new Point(0.2f, 0.8f), zoom: 2);
+            focalPoint: new Point(0.2f, 0.8f), zoom: 2, aspectRatio: 1.5f);
 
-        image.DarkSource.Should().Be("a-dark.png");
+        image.DarkSource!.Location.Should().Be("a-dark.png");
+        image.AspectRatio.Should().Be(1.5f);
         image.CornerRadius.Should().Be(new CornerRadii(6));
         image.FocalPoint.Should().Be(new Point(0.2f, 0.8f));
         image.Zoom.Should().Be(2);
@@ -59,6 +60,11 @@ public class TextMediaAndStatusTakeEveryKnobTests
         plain.CornerRadius.Should().Be(default(CornerRadii));
         plain.FocalPoint.Should().Be(new Point(0.5f, 0.5f), "a focal point left out is the centre");
         plain.Zoom.Should().Be(1);
+        plain.AspectRatio.Should().Be(0);
+
+        var filling = Components.UI.Image(new ImageSource("a.png", 40, 30), SizeValue.Fill);
+        filling.Width.Should().Be(SizeValue.Fill);
+        filling.Height.Should().Be(SizeValue.Hug, "a size left out is the hug");
     }
 
     [Fact]
@@ -89,7 +95,7 @@ public class TextMediaAndStatusTakeEveryKnobTests
     public void AnAvatarAnEmptyStateAMarkdownAndAPageIndicator_TakeTheirKnobs_AndKeepTheirDefaults()
     {
         var avatar = Components.UI.Avatar(name: "Ana", imageSource: "ana.jpg", status: PresenceStatus.Online);
-        avatar.ImageSource.Should().Be("ana.jpg");
+        avatar.ImageSource!.Location.Should().Be("ana.jpg");
         avatar.Status.Should().Be(PresenceStatus.Online);
         Components.UI.Avatar().Status.Should().Be(PresenceStatus.None);
 

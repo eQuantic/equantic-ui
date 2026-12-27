@@ -532,6 +532,26 @@ namespace eQuantic.UI.Components
             get { return ResourceManager.GetString("NoReferences", Culture)!; }
         }
 
+        internal static string NewName
+        {
+            get { return ResourceManager.GetString("NewName", Culture)!; }
+        }
+
+        internal static string CannotRename
+        {
+            get { return ResourceManager.GetString("CannotRename", Culture)!; }
+        }
+
+        internal static string ShowCodeActions
+        {
+            get { return ResourceManager.GetString("ShowCodeActions", Culture)!; }
+        }
+
+        internal static string NoCodeActions
+        {
+            get { return ResourceManager.GetString("NoCodeActions", Culture)!; }
+        }
+
         internal static string FoldLines
         {
             get { return ResourceManager.GetString("FoldLines", Culture)!; }

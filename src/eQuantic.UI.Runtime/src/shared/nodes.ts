@@ -12,7 +12,7 @@ import type {
   TypeScaling,
 } from './value-types';
 import type { PickedFile } from './picked-file';
-import type { OpacityGradient } from './vocabulary';
+import type { Brush, Gradient, OpacityGradient } from './vocabulary';
 /**
  * The SHARED abstract vocabulary on the client (docs/SHARED-COMPONENTS-PLAN.md) — the JS shapes of
  * `eQuantic.UI.Primitives` nodes as the transpiler emits them (camelCase properties, enums as
@@ -70,9 +70,7 @@ export interface MotionSpecValue {
 // re-export alone does not bring a name into this module's own scope.
 import type {
   AnimationRepeatValue,
-  BoxAreaValue,
   CrossAlignValue,
-  ImageFitValue,
   KeyboardConventionValue,
   LiveRegionUrgencyValue,
   LoopEffectValue,
@@ -87,8 +85,6 @@ import type {
   TableRoleValue,
   TextCommandValue,
   TextEntryKindValue,
-  TileAttachmentValue,
-  TileRepeatValue,
   TraversalEdgeBehaviorValue,
   VectorPaintKindValue,
 } from './enums.generated';
@@ -351,7 +347,8 @@ export interface BoxStyleValue {
   maxWidth?: SizeValueValue | number;
   maxHeight?: SizeValueValue | number;
   padding?: EdgeInsetsValue;
-  background?: ColorTokenValue | null;
+  /** C# `BoxStyle.Background` (#2528): a brush, a bare token being the solid C#'s conversion makes. */
+  background?: Brush | ColorTokenValue | null;
   /** C# `BoxStyle.Foreground` (#614). */
   foreground?: ColorTokenValue | null;
   /** C# `BoxStyle.Content` (#1577): what a text and an icon that name none take from this box. */
@@ -365,11 +362,6 @@ export interface BoxStyleValue {
   elevation?: number;
   /** Clip children to the rrect (native PushClip / CSS overflow:hidden) — loop-motion container. */
   clip?: boolean;
-  /** 2-stop linear gradient (engine fence) — draws OVER the solid background when both are set. */
-  gradient?: LinearGradientValue | null;
-  /** C# `BoxStyle.Patterns` (#1937): painted in order, the last on top, under the glow and the gradient. */
-  patterns?: PatternValue[] | null;
-  glow?: RadialGradientValue | null;
   /** Spec S1 group opacity 0–1 (one composited layer — CSS opacity / native PushLayer). */
   opacity?: number | null;
   /** Spec S3 frosted glass: backdrop blur radius in logical px (CSS backdrop-filter / native pass split). */
@@ -404,15 +396,14 @@ export interface BoxStyleValue {
 
 /** Wire shape of the C# `StyleDiff` — only set members override the base. */
 export interface StyleDiffValue {
-  background?: ColorTokenValue | null;
+  /** Replaces the base's whole fill while active. */
+  background?: Brush | ColorTokenValue | null;
   /** C# `StyleDiff.Foreground` (#614). */
   foreground?: ColorTokenValue | null;
   borderColor?: ColorTokenValue | null;
   borderWidth?: number | null;
   elevation?: number | null;
   opacity?: number | null;
-  /** Swaps the gradient fill while active (gradient-button hover). */
-  gradient?: LinearGradientValue | null;
   /** Backdrop blur radius while active (the scrolled header's frosted veil). */
   backdropBlur?: number | null;
   /** The transform while active, replacing the base's (C# `StyleDiff.Transform`). */
@@ -441,16 +432,6 @@ export interface TransformValue {
   translateFractionY?: number;
 }
 
-/** Wire shape of the C# `LinearGradient`: two token stops on a straight axis, plus the optional
- * `via` midpoint at `viaPosition` (0–1). */
-export interface LinearGradientValue {
-  from: ColorTokenValue;
-  to: ColorTokenValue;
-  direction: string;
-  via?: ColorTokenValue | null;
-  viaPosition?: number;
-}
-
 /** Wire shape of the C# `TransitionSpec` (spec S6). `channels` carries the [Flags] StyleChannels
  * bits (the transpiler emits flags enums numerically); `easing` is the curve's own data. */
 export interface TransitionSpecValue {
@@ -460,66 +441,12 @@ export interface TransitionSpecValue {
   easing?: CurveValue;
 }
 
-/** Wire shape of the C# `RadialGradient`: two-stop elliptical spotlight, center as box fractions. */
-export interface RadialGradientValue {
-  from: ColorTokenValue;
-  to: ColorTokenValue;
-  centerX: number;
-  centerY: number;
-  radiusX: number;
-  radiusY: number;
-}
-
-/** What every kind of the C# `Pattern` carries (#1937): where it is placed, clipped and attached. */
-interface PatternBaseValue {
-  area?: BoxAreaValue;
-  clipTo?: BoxAreaValue;
-  attachment?: TileAttachmentValue;
-}
-
-/** Wire shape of the C# `GridPattern`: repeating hairline grid (square cell, token line color). */
-export interface GridPatternValue extends PatternBaseValue {
-  patternKind: 'grid';
-  cell: number;
-  color: ColorTokenValue;
-  lineWidth: number;
-}
-
 /** The C# `TileLength`: auto, dp, or a fraction of the placing area. */
 export interface TileLengthValue {
   readonly value: number;
   readonly isFraction: boolean;
   readonly isAuto: boolean;
 }
-
-/** What the two tile kinds share (C# `ArtworkPattern`): the size, the repetition and the position. */
-interface ArtworkPatternValue extends PatternBaseValue {
-  width: TileLengthValue;
-  height: TileLengthValue;
-  fit?: ImageFitValue | null;
-  horizontalRepeat?: TileRepeatValue;
-  verticalRepeat?: TileRepeatValue;
-  anchor?: { x: number; y: number };
-  offset?: { x: number; y: number };
-}
-
-/** Wire shape of the C# `DrawingPattern`: a vector drawing repeated. */
-export interface DrawingPatternValue extends ArtworkPatternValue {
-  patternKind: 'drawing';
-  artwork: VectorDrawingValue;
-  tint?: ColorTokenValue | null;
-  opacity?: number;
-}
-
-/** Wire shape of the C# `ImagePattern`: a raster image repeated, with its dark pair. */
-export interface ImagePatternValue extends ArtworkPatternValue {
-  patternKind: 'image';
-  source: string;
-  darkSource?: string | null;
-}
-
-/** The closed set of the C# `Pattern`, discriminated by `patternKind`. */
-export type PatternValue = GridPatternValue | DrawingPatternValue | ImagePatternValue;
 
 /** Base shape every abstract node carries. */
 /** A shared component instance sitting in a child slot — the lowering expands it via build(). */
@@ -563,7 +490,7 @@ export interface FlexNodeValue extends VisualNodeValue {
   padding?: EdgeInsetsValue;
   width?: SizeValueValue;
   height?: SizeValueValue;
-  background?: ColorTokenValue | null;
+  background?: Brush | ColorTokenValue | null;
   cornerRadius?: CornerRadiiValue;
   children: VisualNodeValue[];
 }
@@ -582,7 +509,7 @@ export interface TextNode extends VisualNodeValue {
   maxLines?: number | null;
   styleOverride?: TypeStyleValue | null;
   /** Fills the glyphs with a gradient instead of `color` (background-clip: text). */
-  gradient?: LinearGradientValue | null;
+  gradient?: Gradient | null;
   /** Line alignment within the paragraph ('start' | 'center' | 'end') — CSS text-align twin. */
   align?: string | null;
   /** Monospace face (code, versions) — the platform mono stack on web. */
@@ -1017,7 +944,6 @@ export interface TextEntryNode extends VisualNodeValue {
   /** The value fails validation — surfaced as aria-invalid, never worded into the name. */
   invalid?: boolean;
   onSubmit?: (() => void) | null;
-  onFocusChanged?: ((focused: boolean) => void) | null;
   disabled?: boolean;
   obscure?: boolean;
   /** What the field takes (C# `TextEntryKind`): its keyboard, its autofill, and that a value is no prose. */
@@ -1025,9 +951,6 @@ export interface TextEntryNode extends VisualNodeValue {
   /** The rule every edit passes through before it lands (C# `Formatter`, #1966); null takes edits as made. */
   formatter?: ITextInputFormatter | null;
   role: string;
-  /** Takes focus on MOUNT (the command-palette contract) — the attribute alone only fires on the
-   * initial document parse, so the client lowering focuses it too. */
-  autofocus?: boolean;
   /** Selects all of the text whenever the entry takes the keyboard, by autofocus or Tab; a press
    * inside it still puts the caret where it pressed. */
   selectOnFocus?: boolean;
@@ -1183,8 +1106,6 @@ export interface SheetSurfaceModelLike extends TextDoorModelLike {
   readonly carets: readonly SurfaceRectLike[];
   /** Where the platform's text input stands: the primary caret while editing, the active cell before. */
   readonly inputBounds: SurfaceRectLike;
-  /** Changes whenever the surface should take the keyboard back; remembered per model, from 0. */
-  readonly focusVersion: number;
   /** A press is about to take the keyboard for the surface: said before the keyboard moves to it and before the press is
    * handed to `handlePointer`, so the engine tells the blur this press causes from any other. */
   pressBegins(): void;
@@ -1347,7 +1268,6 @@ export interface CodeSurfaceNode extends VisualNodeValue, SurfaceOffers {
   description?: string | null;
   /** What the surface holds fails validation (C# `CodeSurface.Invalid`): the door's `aria-invalid`. */
   invalid?: boolean;
-  autofocus?: boolean;
   /** The caret's ink (C# `CodeSurface.CaretColor`) — an editor on an inverse slab writes with an
    * ink of its own, and the page theme's would vanish into the slab. The selection needs none here:
    * the component draws it, in the code's own layers. */
@@ -1389,7 +1309,8 @@ export interface TextDoorModelLike {
   copyText(): string;
   cut(): string;
   paste(text: string): boolean;
-  focusChanged(focused: boolean): void;
+  /** The node the surface's focus is (#1900): the app asks it for the keyboard, and the model hears it. */
+  readonly focusNode: FocusNode;
   /** Whether Escape pressed now would be the surface's own (an edit to cancel, a list, a card, a snippet or a second
    * caret to close), asked before a binding of Escape around it fires (#1181). */
   claimsEscape(convention: KeyboardConventionValue): boolean;
@@ -1405,8 +1326,6 @@ export interface CodeSurfaceModelLike extends TextDoorModelLike {
   readonly carets: readonly SurfaceRectLike[];
   /** Changes whenever the primary caret should be brought into view. */
   readonly revealVersion: number;
-  /** Changes whenever the surface should take the keyboard; remembered per model, from 0. */
-  readonly focusVersion: number;
   /** What a screen reader hears the surface hold, and where its caret stands in it (#1333). */
   readonly reading: TextReadingLike;
   handlePointer(
@@ -1459,11 +1378,18 @@ export interface FrameMessageValue {
 
 export interface ImageNode extends VisualNodeValue {
   nodeKind: 'image';
-  source: string;
+  source: ImageSourceValue;
   /** The DARK-mode artwork (C# `Image.DarkSource`); null = one image serves both. */
-  darkSource?: string | null;
-  width: number;
-  height: number;
+  darkSource?: ImageSourceValue | null;
+  /** C# `Image.Width` and `Height`: dp, a fill, the window less an inset, or the hug of an axis left out (#682). */
+  width: SizeValueValue;
+  height: SizeValueValue;
+  /** C# `Image.AspectRatio`: width over height, 0 when the source's own decides. */
+  aspectRatio?: number;
+  /** C# `Image.Aspect`, `HeightAt` and `WidthAt`, which the lowering derives a size left out by. */
+  readonly aspect: number;
+  heightAt(width: number): number;
+  widthAt(height: number): number;
   /** ImageFit as camelCase member string ('contain' | 'cover' | 'stretch'). */
   fit: string;
   label: string;
@@ -1473,6 +1399,13 @@ export interface ImageNode extends VisualNodeValue {
   focalPoint?: Point | null;
   /** C# `Image.Zoom`: how much closer than its fit, around the focal point; 1 when absent. */
   zoom?: number;
+}
+
+/** Wire shape of the C# `ImageSource`: where a picture is, and the size its file states (0 when not known). */
+export interface ImageSourceValue {
+  location: string;
+  width: number;
+  height: number;
 }
 
 /** Wire shape of the C# `IconGlyph`: target-neutral path data (any pack or the curated set). */

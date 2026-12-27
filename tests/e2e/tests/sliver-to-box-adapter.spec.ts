@@ -1,6 +1,9 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { mounted, settled } from '../support/pages';
+
+// Firefox too: what is painted between a box that resizes above what is read and the offset that follows it is each engine's own (#2067).
 
 /**
  * A box that is a sliver, measured where it stands in a real browser (#2067), on the sample's `/trail-log`, in chromium and
@@ -45,8 +48,7 @@ async function visit(page: Page): Promise<void> {
   // The console's frame is at its widest, so the scroller's own width is the test's to choose and never the frame's.
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/trail-log');
-  await page.waitForFunction(() => '__EQ_HYDRATION__' in window);
-  await page.waitForLoadState('networkidle');
+  await settled(page);
 }
 
 /** The page's own scroll view, which stands in the console's. */
@@ -314,7 +316,7 @@ test.describe('the trail log, measured in the browser', () => {
  * from 200 wide to 320 on the same element, and then to 260 on another.
  */
 async function reportsOf(page: Page, child: 'itself' | 'words' | 'scroller', then: (page: Page) => Promise<unknown>) {
-  await page.evaluate(async (kind) => {
+  await mounted(page, async (kind: string) => {
     const runtime = (await import('@equantic/runtime' as string)) as Record<string, any>;
     const { StatefulComponent, Column, ScrollView, Box, BoxStyle, Text, SizeValue } = runtime;
     const { Measured } = (await import('@equantic/runtime/measured-node.js' as string)) as Record<string, any>;

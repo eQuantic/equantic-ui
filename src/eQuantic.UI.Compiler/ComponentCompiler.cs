@@ -5,6 +5,7 @@ using eQuantic.UI.Compiler.Models;
 using eQuantic.UI.Compiler.Services;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace eQuantic.UI.Compiler;
 
@@ -448,6 +449,38 @@ public class ComponentCompiler
                 });
             }
 
+            // An answer carries the action's result alone, a value, so what an action leaves in a ref or an out parameter has
+            // no way back to the page, nor has the place a result returned by reference is kept in, and the server refuses such
+            // a call (#3027). An in or a ref readonly parameter is only read, so its value is sent as any other.
+            foreach (var action in component.ServerActions)
+            {
+                foreach (var parameter in action.Parameters.Select(p => p.Node).OfType<ParameterSyntax>().Where(GivesBack))
+                    RefuseAReference(parameter, $"'{Named(action)}' is a [ServerAction] that takes '{Written(parameter)}'. "
+                        + "An answer carries the action's result alone, so what the action leaves in that parameter never reaches "
+                        + "the page, and the server refuses the call. Answer a value that holds both, a record or a tuple, or take "
+                        + "the parameter by value where the action only reads it.");
+                if (action.SyntaxNode?.ReturnType is RefTypeSyntax reference)
+                    RefuseAReference(reference, $"'{Named(action)}' is a [ServerAction] that answers '{OnOneLine(reference)}'. "
+                        + "An answer carries a value, never the place it is kept in. Answer the value itself.");
+            }
+
+            // The component by its C# name: a nested one's twin is named `Outer$Inner`.
+            string Named(ServerActionInfo action) => $"{component.Name.Replace('$', '.')}.{action.MethodName}";
+
+            void RefuseAReference(SyntaxNode at, string message)
+            {
+                var span = at.GetLocation().GetLineSpan();
+                result.Success = false;
+                result.Errors.Add(new CompilationError
+                {
+                    Code = "EQ2022",
+                    SourcePath = string.IsNullOrEmpty(span.Path) ? component.SourcePath : span.Path,
+                    Line = span.StartLinePosition.Line + 1,
+                    Column = span.StartLinePosition.Character + 1,
+                    Message = message,
+                });
+            }
+
             yield return result;
         }
     }
@@ -458,6 +491,21 @@ public class ComponentCompiler
 
     /// <summary>Whether <paramref name="seconds"/> is a wait the stub can hand the browser: 0 (the default) up to <see cref="LongestServerActionTimeout"/>.</summary>
     private static bool Honoured(int? seconds) => seconds is >= 0 and <= LongestServerActionTimeout;
+
+    /// <summary>Whether <paramref name="parameter"/> gives a value back to its caller: an <c>out</c> or a <c>ref</c> one, and
+    /// no <c>ref readonly</c>, which is only read.</summary>
+    private static bool GivesBack(ParameterSyntax parameter) =>
+        parameter.Modifiers.Any(SyntaxKind.OutKeyword)
+        || parameter.Modifiers.Any(SyntaxKind.RefKeyword) && !parameter.Modifiers.Any(SyntaxKind.ReadOnlyKeyword);
+
+    /// <summary>A parameter as a message names it: how it is passed, its type and its name, on one line, with none of its
+    /// attributes and no default.</summary>
+    private static string Written(ParameterSyntax parameter) =>
+        OnOneLine(parameter.WithAttributeLists(default).WithDefault(null));
+
+    /// <summary>A piece of the app's C# on one line, with none of the comments written in it.</summary>
+    private static string OnOneLine(SyntaxNode node) =>
+        node.ReplaceTrivia(node.DescendantTrivia(), (_, _) => SyntaxFactory.Space).NormalizeWhitespace(eol: " ").ToString().Trim();
     
     /// <summary>
     /// Compile from source code
@@ -572,16 +620,36 @@ public class ComponentCompiler
         // would answer for a use this one's writers left unrecorded (#830).
         _tsEmitter.WrittenTwins.Clear();
         var result = CompileModule(component, referenced);
+        if (!result.Success) SayWhatKeepsItOnTheServer(component, result);
         // Read here and nowhere else: the emitter's records are cleared by the next module's compile.
         var written = result.Written ?? _tsEmitter.WrittenTwins;
         result.Written = null;
         if (result.Success)
         {
+            result.Base = written.Base;
             result.ReferencedTypes = referenced.ImportedBy(result.TypeScript, written);
+            if (_referencedModules is { } projects && projects.ProjectOf(component.SourcePath) is not null)
+                result.TypesOfTheApp = written.DeclaredOutside(file => projects.ProjectOf(file) is not null);
             result.ImportsOnTheWalk = ReferencedNames.OnTheWalk(result.TypeScript, written);
             result.WrittenUnimported = written.Unimported(ReferencedNames.CodeOf(result.TypeScript), result.TypeScript);
         }
         return result;
+    }
+
+    /// <summary>
+    /// An error in the class the app registers for a capability of the SDK's says why the class is compiled for the browser and
+    /// what leaves it on the server (#2967): the line that registers it is in <c>Program.cs</c>, and the class may have run on
+    /// the server alone for as long as the app has existed.
+    /// </summary>
+    private void SayWhatKeepsItOnTheServer(ComponentDefinition component, CompilationResult result)
+    {
+        if (_services.Capabilities.IsEmpty || component.SyntaxTree is null || DeclarationOf(component) is not { } declaration
+            || _semanticModelProvider.GetSemanticModel(component.SyntaxTree).GetDeclaredSymbol(declaration) is not INamedTypeSymbol self
+            || _services.Capabilities.AnswersFor(self) is not { } capability)
+            return;
+        foreach (var error in result.Errors)
+            error.Message += $" The app registers {self.Name} for {capability}, so it answers in the browser too. "
+                + CapabilityRegistrations.KeepsOnTheServer(self.Name);
     }
 
     /// <summary>
@@ -1027,6 +1095,14 @@ public class CompilationResult
     /// </summary>
     public IReadOnlyList<string> WrittenUnimported { get; set; } = [];
 
+    /// <summary>
+    /// The module of the class this one's class extends, when a build writes one: null for a class with no base in the
+    /// browser and for one over a class of the runtime's. An <c>extends</c> reads its base as the module is evaluated, where
+    /// every other name a module writes is read when its code runs, so this is what the order of evaluation has to answer for
+    /// (<see cref="Services.ModuleFiles"/>, #2915).
+    /// </summary>
+    public string? Base { get; set; }
+
     /// <summary>Each twin a record's writers wrote, by its symbol (#830), handed from the record's own converter to the
     /// compile that reads it, which clears it: a module read after it holds none.</summary>
     internal CodeGen.WrittenTwins? Written { get; set; }
@@ -1046,6 +1122,11 @@ public class CompilationResult
     /// it: what the build compiles next, since a referenced project's type is a module only when a
     /// written module imports it (#624).</summary>
     internal IReadOnlyList<Services.ReferencedType> ReferencedTypes { get; set; } = [];
+
+    /// <summary>The names of the app's own types a referenced project's module writes, which its code cannot say: the class the
+    /// app registers for a service or a capability the module asks for (#2967). Empty for a module of the app's.</summary>
+    internal IReadOnlyList<string> TypesOfTheApp { get; set; } = [];
+
     /// <summary>The catalogue strings this module reads, as <c>id/key</c> (#1782): what a page that reaches it
     /// ships, and what a catalogue holds of the app's own resx.</summary>
     internal SortedSet<string> StringKeys { get; } = new(StringComparer.Ordinal);

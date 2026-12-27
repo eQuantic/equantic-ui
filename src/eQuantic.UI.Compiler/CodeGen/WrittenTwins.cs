@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.Services;
 using Microsoft.CodeAnalysis;
 
 namespace eQuantic.UI.Compiler.CodeGen;
@@ -50,6 +51,23 @@ internal sealed class WrittenTwins
     }
 
     /// <summary>
+    /// The twin the module's class extends, when it is a type of the source: what has to be evaluated before the class is
+    /// (<see cref="Services.ModuleFiles"/>, #2915). Null for a class with no base in the browser and for one over a class the
+    /// runtime provides, which the runtime defines before any module of the build.
+    /// </summary>
+    public string? Base { get; private set; }
+
+    /// <summary>Records the write of a class's base, <paramref name="written"/> as the class's header holds it.</summary>
+    public void WroteBase(INamedTypeSymbol type, string? written)
+    {
+        Wrote(type, written);
+        var name = type.OriginalDefinition.TwinReference();
+        // An exception with no twin of its own is written under the runtime's exception base, which is no module.
+        if (written is not null && type.OriginalDefinition.Locations.Any(location => location.IsInSource) && Uses(written, name) > 0)
+            Base = name;
+    }
+
+    /// <summary>
     /// Records one write of the function <paramref name="function"/> of <paramref name="home"/>, a static class that
     /// crosses as functions (<see cref="StaticFunctions"/>): the module of the function is <c>./Prices$net</c>, and
     /// the type it means is the class that declares it, as a write of that class's own twin would say.
@@ -87,10 +105,18 @@ internal sealed class WrittenTwins
         }
     }
 
+    /// <summary>The names a writer wrote for a type that none of <paramref name="isOfAProject"/>'s files declares: in a
+    /// referenced project's module, the app's own classes it builds (#2967).</summary>
+    public IReadOnlyList<string> DeclaredOutside(Func<string, bool> isOfAProject) =>
+        _written.Where(written => written.Value.Any(type => type.ReadDeclarations()
+                .Any(reference => !string.IsNullOrEmpty(reference.SyntaxTree.FilePath) && !isOfAProject(reference.SyntaxTree.FilePath))))
+            .Select(written => written.Key).Order(StringComparer.Ordinal).ToList();
+
     public void Clear()
     {
         _written.Clear();
         _runtime.Clear();
+        Base = null;
     }
 
     /// <summary>
