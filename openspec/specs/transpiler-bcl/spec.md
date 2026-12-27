@@ -2125,8 +2125,7 @@ with nothing cleared. `Array.Resize` SHALL assign the variable, the field or the
 new size, with what fits of the one it held and the type's default for the rest, and SHALL leave the one it held as it was;
 an array of that size already SHALL stay the variable's, and a null one SHALL be a new array. A field of a struct or an item
 of a tuple SHALL be assigned in the place it is handed alone, so another variable that holds the same value keeps the
-array it had. Over a type parameter's
-array the default is the one `default(T)` is written as, null.
+array it had. Over a type parameter's array the default SHALL be its argument's.
 
 #### Scenario: A whole array cleared
 
@@ -2147,6 +2146,11 @@ array the default is the one `default(T)` is written as, null.
 
 - **WHEN** `var b = pens[1]; Array.Resize(ref pens[1].Items, 3);` runs over structs whose `Items` is null
 - **THEN** `pens[1].Items` has 3 elements and `b.Items` is null still, as in .NET
+
+#### Scenario: An array of a type parameter's
+
+- **WHEN** `T[] Grown<T>(T[] all, int n) { Array.Resize(ref all, n); return all; }` runs over `{ 1 }` and 3
+- **THEN** it answers `1,0,0`, as in .NET, where the two new elements were null
 
 ### Requirement: A whole power and a scale by a power of two are rounded once
 
