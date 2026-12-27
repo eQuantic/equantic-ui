@@ -12,7 +12,7 @@ import { componentLowerings } from './lowered-records';
 import { RenderManager } from '../dom/renderer';
 import type { HtmlNode } from '../core/types';
 import { Overlay } from './overlay-nodes';
-import { Anchored, Column, Flexible, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
+import { Anchored, Column, Flexible, Navigable, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
 const nextFrame = () =>
@@ -116,6 +116,25 @@ beforeEach(() => {
   for (const label of Object.keys(bound)) delete bound[label];
 });
 
+/** A cell of a grid that counts its presses. */
+class CellCounter extends StatefulComponent {
+  count = 0;
+
+  build(): VisualNodeValue {
+    return new Pressable(new Text(`inner: ${this.count}`, 'label'), () => this.setState(() => this.count++), 'bump inner', null, false, null, 'gridCell') as unknown as VisualNodeValue;
+  }
+}
+
+/** A day of a grid: a cell while it is free, and a label once it is taken. */
+class Day extends StatefulComponent {
+  taken = false;
+
+  build(): VisualNodeValue {
+    if (this.taken) return new Text('taken', 'label') as unknown as VisualNodeValue;
+    return new Pressable(new Text('free', 'label'), () => this.setState(() => (this.taken = true)), 'take', null, false, null, 'gridCell') as unknown as VisualNodeValue;
+  }
+}
+
 /** A component holding a counter of its own, both with a state that shows. */
 class Holder extends StatefulComponent {
   count = 0;
@@ -200,6 +219,43 @@ describe('a dirty element lowers its own subtree', () => {
     expect(lowered, 'every component of the page lowered').toBe(2);
     expect(container.textContent).toContain('a: 1');
     expect(patched).toBe(whole);
+  });
+
+  // A grid ids its cells below the roots of the rows it is given (#2691), and a component inside a cell, or that is one,
+  // holds nothing the grid wrote below its root.
+  it.each([
+    ['inside a cell', () => new Pressable(column(new Counter('inner')) as never, () => undefined, 'cell', null, false, null, 'gridCell')],
+    ['that is a cell', () => new CellCounter()],
+  ])('lowers a component %s of a grid alone', async (_, cell) => {
+    const page = new Page(
+      () => new Navigable(() => undefined, [row(cell(), new Counter('beside'))] as never, 'Rows') as unknown as VisualNodeValue,
+    );
+    const container = mount(page);
+    await nextFrame();
+
+    const { lowered, patched, whole } = await pressAndCompare(page, container, 'bump inner');
+
+    expect(lowered).toBe(1);
+    expect(patched).toBe(whole);
+    expect(patched).toContain('inner: 1');
+    expect(container.querySelector('[role="gridcell"]')!.id).toMatch(/-0-0$/);
+  });
+
+  it('counts a grid’s cells again when a component that was one draws something else', async () => {
+    const cell = () => new Pressable(new Text('next', 'label'), () => undefined, 'next', null, false, null, 'gridCell');
+    const page = new Page(
+      () => new Navigable(() => undefined, [row(new Day(), cell())] as never, 'Days') as unknown as VisualNodeValue,
+    );
+    const container = mount(page);
+    await nextFrame();
+    expect(container.querySelector('[aria-label="next"]')!.id).toMatch(/-0-1$/);
+
+    const { patched, whole } = await pressAndCompare(page, container, 'take');
+
+    expect(patched).toContain('taken');
+    expect(patched).toBe(whole);
+    expect(container.querySelector('[aria-label="next"]')!.id).toMatch(/-0-0$/);
+    expect(container.querySelectorAll('[id^="eq-cell-"]')).toHaveLength(1);
   });
 
   it('lowers each of two components that built, and nothing between them', async () => {

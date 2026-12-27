@@ -85,7 +85,9 @@ internal static class ServerEventsEndpoints
         // topics again, each authorized as it stands then (#1292).
         // Up to a tenth shorter, at random, so the streams a restart opened together do not all end, and
         // bind their topics again, in the same second.
-        using var lifetime = new CancellationTokenSource(options.MaxConnectionLifetime * (1 - Random.Shared.NextDouble() / 10));
+        // The lifetime and the heartbeat go by the app's clock, so a test moves them (#2668).
+        var time = http.RequestServices.GetRequiredService<TimeProvider>();
+        using var lifetime = new CancellationTokenSource(options.MaxConnectionLifetime * (1 - Random.Shared.NextDouble() / 10), time);
         using var ending = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted, stopping, connection.Overflowed,
             lifetime.Token);
         var aborted = ending.Token;
@@ -97,12 +99,12 @@ internal static class ServerEventsEndpoints
             while (!aborted.IsCancellationRequested)
             {
                 string frame;
-                using (var heartbeat = CancellationTokenSource.CreateLinkedTokenSource(aborted))
+                using (var quiet = new CancellationTokenSource(options.HeartbeatInterval, time))
+                using (var waiting = CancellationTokenSource.CreateLinkedTokenSource(aborted, quiet.Token))
                 {
-                    heartbeat.CancelAfter(options.HeartbeatInterval);
                     try
                     {
-                        frame = await connection.Frames.ReadAsync(heartbeat.Token);
+                        frame = await connection.Frames.ReadAsync(waiting.Token);
                     }
                     catch (OperationCanceledException) when (!aborted.IsCancellationRequested)
                     {

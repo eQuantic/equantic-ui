@@ -7,6 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json.Serialization;
+using eQuantic.UI.Server.Json;
 
 namespace eQuantic.UI.Server;
 
@@ -23,8 +24,12 @@ namespace eQuantic.UI.Server;
 /// parameter's name, so the walk is replaced by it, when that API leaves evaluation, without a page noticing.
 /// </para>
 /// <para>
-/// A dictionary is not entered: its elements are pairs of the framework's, and a key is the caller's text, which a
-/// path never carries (<c>Microsoft.Extensions.Validation</c> enters none either). A model kept as a dictionary's value
+/// A value tuple and a pair are entered as the array they cross as (#3110), each item named as .NET names it
+/// (<c>Item1.Name</c>, <c>Value.Name</c>): what a tuple's author calls an item is not in the value.
+/// </para>
+/// <para>
+/// A dictionary is not entered: a key is the caller's text, which a
+/// path never carries (<c>Microsoft.Extensions.Validation</c> enters none either), in a dictionary class of the app's too. A model kept as a dictionary's value
 /// is validated by the action.
 /// </para>
 /// <para>
@@ -92,10 +97,17 @@ internal sealed class ServerActionArgumentValidator
         while (next.TryDequeue(out var at))
         {
             if (Opaque(at)) return true;
+            if (IsDictionary(at)) continue;
             if (IsCollection(at))
             {
                 if (ElementOf(at) is not { } element) return true;
                 if (Holder(element) is { } held && seen.Add(held)) next.Enqueue(held);
+                continue;
+            }
+            if (EqJson.Positions(at) is { } places)
+            {
+                foreach (var place in places)
+                    if (Holder(place.Type) is { } held && seen.Add(held)) next.Enqueue(held);
                 continue;
             }
             if (!_isModel(at)) continue;
@@ -131,6 +143,11 @@ internal sealed class ServerActionArgumentValidator
             : collection.GetInterfaces().FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>));
         return enumerable?.GetGenericArguments()[0];
     }
+
+    /// <summary>A dictionary, one of the app's own included, whose pairs a list's would be entered as.</summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "The walk declares RequiresUnreferencedCode.")]
+    private static bool IsDictionary(Type type) => type.GetInterfaces().Prepend(type).Any(contract => contract.IsGenericType
+        && (contract.GetGenericTypeDefinition() == typeof(IDictionary<,>) || contract.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>)));
 
     private static bool IsCollection(Type type) => type != typeof(string) && typeof(IEnumerable).IsAssignableFrom(type);
 
@@ -198,6 +215,16 @@ internal sealed class ServerActionArgumentValidator
             var type = value.GetType();
             if (!shapes.Reaches(type)) return;
             if (shapes._isModel(type)) Model(value, path, depth);
+            else if (EqJson.Positions(type) is { } places)
+            {
+                if (depth >= MaxDepth)
+                    throw new InvalidOperationException(
+                        $"A Server Action's argument nests tuples deeper than {MaxDepth} levels at '{path}', which its validation does not walk.");
+                var items = EqJson.PlacedIn(value);
+                for (var i = 0; i < places.Count && !Full; i++)
+                    if (items[i] is { } item)
+                        Enter(item, Join(path, places[i].Name), Join(path, places[i].Name), depth + 1);
+            }
             else if (value is IEnumerable elements and not string)
             {
                 // A collection of collections is entered too, each level one deeper, and a collection is entered
