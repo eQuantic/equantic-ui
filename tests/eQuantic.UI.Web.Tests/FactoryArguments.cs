@@ -99,6 +99,29 @@ internal static class FactoryArguments
     private static eQuantic.UI.Components.NavItem[] Destinations(int count) =>
         Enumerable.Range(0, count).Select(at => new eQuantic.UI.Components.NavItem(new Text("x"), $"x{at}")).ToArray();
 
+    /// <summary>
+    /// The other value of an argument whose type does not say which one its constructor takes: one more destination,
+    /// a loop's other repeat, a size a field has, a kind an abstract slot is one of.
+    /// </summary>
+    private static readonly Dictionary<(string Type, string Parameter), Func<object>> Another = new()
+    {
+        [("Box", "style")] = () => new BoxStyle { Width = SizeValue.Fill },
+        [("Text", "gradient")] = () =>
+            new LinearGradient(GradientDirection.ToBottom, [new ColorToken(Color.Black), new ColorToken(Color.White)]),
+        [("LayoutId", "id")] = () => "varied",
+        [("CameraPreview", "session")] = () => new StillCamera(),
+        [("LoopMotion", "repeat")] = () => AnimationRepeat.Reverse,
+        [("LoopMotion", "phase")] = () => 0.5f,
+        [("WebFrame", "content")] = () => WebContent.Url("/varied"),
+        [("TextInput", "size")] = () => SizeVariant.Medium,
+        [("NumberInput", "size")] = () => SizeVariant.Medium,
+        [("MoneyInput", "size")] = () => SizeVariant.Medium,
+        [("BottomNavigation", "items")] = () => Destinations(4),
+        [("NavigationRail", "items")] = () => Destinations(4),
+        [("Dialog", "actions")] = () =>
+            new eQuantic.UI.Components.DialogAction[] { new(new Text("x")), new(new Text("y")) },
+    };
+
     private static bool TryMake(Type type, int depth, out object? value)
     {
         value = null;
@@ -168,6 +191,18 @@ internal static class FactoryArguments
             ? (Expression)Expression.Empty()
             : Expression.Default(invoke.ReturnType);
         return Expression.Lambda(delegateType, body, parameters).Compile();
+    }
+
+    /// <summary>A value of <paramref name="parameter"/> its constructor takes, different from <paramref name="from"/>:
+    /// the one <see cref="Another"/> names, or one its type gives.</summary>
+    internal static bool TryVary(ParameterInfo parameter, object? from, out object? value)
+    {
+        if (parameter.Member.DeclaringType is { } owner && Another.TryGetValue((owner.Name, parameter.Name!), out var another))
+        {
+            value = another();
+            return !Equals(value, from);
+        }
+        return TryVary(parameter.ParameterType, from, 0, out value);
     }
 
     /// <summary>
@@ -270,6 +305,18 @@ internal static class FactoryArguments
             }
         }
         return false;
+    }
+
+    /// <summary>A camera with no frame yet.</summary>
+    private sealed class StillCamera : ICameraSession
+    {
+        public string Id => "still";
+        public int FrameWidth => 0;
+        public int FrameHeight => 0;
+        public byte[]? FrameBytes => null;
+        public int FrameVersion => 0;
+        public ImageData? Capture() => null;
+        public void Dispose() { }
     }
 
     private sealed class DefaultMultiChildLayout : MultiChildLayoutDelegate;

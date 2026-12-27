@@ -107,9 +107,9 @@ shrink, each with its reason, and a knob not on it SHALL fail the factory contra
 
 ### Requirement: An argument sets the knob it is named for
 
-Every argument a factory takes for its type's constructor SHALL land on the property it is named for and change no other
-argument's, and a parameter the type holds under another name, or as something it makes of the argument, SHALL be listed
-with what it becomes. The runtime's hand-written twin of a node SHALL take its C# constructor's parameters by the same
+Every argument a factory takes for its type's constructor SHALL land on the property it is named for, or on the field of
+its name where a component keeps it to itself, and change no other argument's. A parameter the type holds under another
+name SHALL be listed with where it is held. The runtime's hand-written twin of a node SHALL take its C# constructor's parameters by the same
 names and in the same order, its config after them, since a transpiled creation hands its arguments on by position.
 
 #### Scenario: A constructor that crosses two knobs

@@ -438,9 +438,9 @@ public class UiFactoryConformanceTests
     /// on in the other order, passed every check here. Each argument is varied ALONE, from what leaving it out gives,
     /// and the properties named like the others are read again beside its own.
     /// <para>
-    /// A parameter whose type has no property of its name, or holds what the constructor makes of the argument rather
-    /// than the argument, is named in <see cref="HeldOtherwise"/> with what it becomes. Compared both ways, so a line
-    /// that no longer holds fails.
+    /// A component that keeps an argument to itself holds it in the field of its name, which is read where there is no
+    /// property. A parameter held under neither is named in <see cref="HeldOtherwise"/> with where it is held, compared
+    /// both ways, so a line that no longer holds fails.
     /// </para>
     /// </summary>
     [Fact]
@@ -464,26 +464,31 @@ public class UiFactoryConformanceTests
 
             var parameters = factory.GetParameters();
             var arguments = prefix.Concat(parameters[prefix.Length..].Select(FactoryArguments.Omitted)).ToArray();
-            var named = mirrored.Select(parameter => factory.ReturnType.GetProperty(
-                char.ToUpperInvariant(parameter.Name![0]) + parameter.Name[1..])).ToArray();
+            var held = mirrored.Select(parameter => HeldAs(factory.ReturnType, parameter.Name!)).ToArray();
 
             object?[] Held(object?[] from)
             {
                 var made = factory.Invoke(null, from)!;
-                return named.Select(property => property?.GetValue(made)).ToArray();
+                return held.Select(read => read?.Invoke(made)).ToArray();
             }
 
             for (var at = 0; at < mirrored.Length; at++)
             {
                 var knob = $"{Named(factory)}.{mirrored[at].Name}";
-                if (named[at] is null || HeldOtherwise.ContainsKey(knob))
+                if (held[at] is null)
                 {
                     otherwise.Add(knob);
                     continue;
                 }
                 var type = mirrored[at].ParameterType;
                 if (type.IsEnum && Enum.GetValues(type).Length == 1) continue;
-                if (!FactoryArguments.TryVary(type, arguments[at], 0, out var varied))
+                var given = arguments;
+                if (Beside.TryGetValue(knob, out var beside))
+                {
+                    given = [.. arguments];
+                    given[Array.FindIndex(mirrored, parameter => parameter.Name == beside.Parameter)] = beside.Value;
+                }
+                if (!FactoryArguments.TryVary(mirrored[at], given[at], out var varied))
                 {
                     unmeasured.Add($"{knob}: nothing tells a {type.Name} apart from the value omitting it gives");
                     continue;
@@ -492,8 +497,8 @@ public class UiFactoryConformanceTests
                 object?[] before, after;
                 try
                 {
-                    before = Held(arguments);
-                    after = Held([.. arguments[..at], varied, .. arguments[(at + 1)..]]);
+                    before = Held(given);
+                    after = Held([.. given[..at], varied, .. given[(at + 1)..]]);
                 }
                 catch (TargetInvocationException failure)
                 {
@@ -516,8 +521,29 @@ public class UiFactoryConformanceTests
         measured.Should().BeGreaterThan(400, "the check reads every surface, or it holds on nothing");
     }
 
-    /// <summary>What a parameter becomes where the type keeps no property of its name, or not the argument itself.</summary>
-    private static readonly Dictionary<string, string> HeldOtherwise = new(StringComparer.Ordinal);
+    /// <summary>Reads what a type holds of a constructor's parameter: the property of its name, or the private field of
+    /// its name. Null where it has neither.</summary>
+    private static Func<object, object?>? HeldAs(Type type, string parameter)
+    {
+        if (type.GetProperty(char.ToUpperInvariant(parameter[0]) + parameter[1..]) is { } property) return property.GetValue;
+        return type.GetField("_" + parameter, BindingFlags.Instance | BindingFlags.NonPublic) is { } field ? field.GetValue : null;
+    }
+
+    /// <summary>Where a type holds a parameter it keeps no property and no field of the name of.</summary>
+    private static readonly Dictionary<string, string> HeldOtherwise = new(StringComparer.Ordinal)
+    {
+        ["UI.CustomMultiChildLayout.layoutDelegate"] = "Delegate: `delegate` is a word of C#'s, so no parameter takes it plain",
+        ["UI.CustomSingleChildLayout.layoutDelegate"] = "Delegate: `delegate` is a word of C#'s, so no parameter takes it plain",
+    };
+
+    /// <summary>The argument given beside a varied one that means nothing, or something else, without it.</summary>
+    private static readonly Dictionary<string, (string Parameter, object Value)> Beside = new(StringComparer.Ordinal)
+    {
+        // A repeat runs from `from` to the value, and is refused with nowhere to start.
+        ["UI.AnimatedBuilder.repeat"] = ("from", 1d),
+        // A vector given no height is a square of its size, so its size alone moves both.
+        ["UI.Vector.size"] = ("height", 12f),
+    };
 
     /// <summary>A factory as a reader finds it: the surface it is on, then its own name.</summary>
     private static string Named(MethodInfo factory) =>
