@@ -1,0 +1,29 @@
+#nullable enable
+eQuantic.UI.Primitives.BuildOwner.RevealAsked -> System.Action?
+eQuantic.UI.Primitives.BuildOwner.TakeReveals() -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.RevealRequest!>!
+eQuantic.UI.Primitives.GlobalKey.EnsureVisible(eQuantic.UI.Primitives.ScrollAlignment vertical = eQuantic.UI.Primitives.ScrollAlignment.Nearest, eQuantic.UI.Primitives.ScrollAlignment horizontal = eQuantic.UI.Primitives.ScrollAlignment.Nearest, bool animated = true) -> void
+eQuantic.UI.Primitives.RevealRequest.Animated.get -> bool
+eQuantic.UI.Primitives.RevealRequest.Animated.init -> void
+eQuantic.UI.Primitives.RevealRequest
+eQuantic.UI.Primitives.RevealRequest.<Clone>$() -> eQuantic.UI.Primitives.RevealRequest!
+eQuantic.UI.Primitives.RevealRequest.Deconstruct(out eQuantic.UI.Primitives.GlobalKey! Key, out eQuantic.UI.Primitives.ScrollAlignment Vertical, out eQuantic.UI.Primitives.ScrollAlignment Horizontal, out bool Animated) -> void
+eQuantic.UI.Primitives.RevealRequest.Equals(eQuantic.UI.Primitives.RevealRequest? other) -> bool
+eQuantic.UI.Primitives.RevealRequest.RevealRequest(eQuantic.UI.Primitives.GlobalKey! Key, eQuantic.UI.Primitives.ScrollAlignment Vertical, eQuantic.UI.Primitives.ScrollAlignment Horizontal, bool Animated) -> void
+override eQuantic.UI.Primitives.RevealRequest.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.RevealRequest.GetHashCode() -> int
+override eQuantic.UI.Primitives.RevealRequest.ToString() -> string!
+static eQuantic.UI.Primitives.RevealRequest.operator !=(eQuantic.UI.Primitives.RevealRequest? left, eQuantic.UI.Primitives.RevealRequest? right) -> bool
+static eQuantic.UI.Primitives.RevealRequest.operator ==(eQuantic.UI.Primitives.RevealRequest? left, eQuantic.UI.Primitives.RevealRequest? right) -> bool
+eQuantic.UI.Primitives.RevealRequest.Key.get -> eQuantic.UI.Primitives.GlobalKey!
+eQuantic.UI.Primitives.RevealRequest.Key.init -> void
+eQuantic.UI.Primitives.RevealRequest.Vertical.get -> eQuantic.UI.Primitives.ScrollAlignment
+eQuantic.UI.Primitives.RevealRequest.Vertical.init -> void
+eQuantic.UI.Primitives.RevealRequest.Horizontal.get -> eQuantic.UI.Primitives.ScrollAlignment
+eQuantic.UI.Primitives.RevealRequest.Horizontal.init -> void
+eQuantic.UI.Primitives.ScrollAlignment.Nearest = 0 -> eQuantic.UI.Primitives.ScrollAlignment
+eQuantic.UI.Primitives.ScrollAlignment.Start = 1 -> eQuantic.UI.Primitives.ScrollAlignment
+eQuantic.UI.Primitives.ScrollAlignment.Center = 2 -> eQuantic.UI.Primitives.ScrollAlignment
+eQuantic.UI.Primitives.ScrollAlignment.End = 3 -> eQuantic.UI.Primitives.ScrollAlignment
+eQuantic.UI.Primitives.ScrollAlignment
+static eQuantic.UI.Primitives.ScrollReveal.Distance(float start, float end, float roomStart, float roomEnd, eQuantic.UI.Primitives.ScrollAlignment alignment) -> float
+eQuantic.UI.Primitives.ScrollReveal

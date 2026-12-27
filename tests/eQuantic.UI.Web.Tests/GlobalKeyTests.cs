@@ -373,7 +373,7 @@ public class GlobalKeyTests
     {
         var owner = Owner(holdsEveryArm);
         var told = 0;
-        owner.RevealAsked = () => told++;
+        owner.RevealAsked += () => told++;
         return (owner, () => told);
     }
 

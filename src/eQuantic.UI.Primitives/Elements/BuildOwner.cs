@@ -259,7 +259,7 @@ public sealed class BuildOwner
     /// placed one that was asked for before. It answers with <see cref="TakeReveals"/>, after the next write, or at once when
     /// none is on its way. Null where nothing answers, as on the server.
     /// </summary>
-    public Action? RevealAsked { get; set; }
+    public event Action? RevealAsked;
 
     /// <summary>Records that the node of <paramref name="key"/> is asked for, last, and tells the realizer.</summary>
     internal void AskReveal(GlobalKey key)
