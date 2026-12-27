@@ -186,11 +186,12 @@ public sealed class AServerActionNobodyRegistersTests
     [Theory]
     [InlineData("public abstract class ComponentState : StatelessComponent { }", "ComponentState", null)]
     [InlineData("public abstract class StatelessComponent { }", "App.Screens.StatelessComponent", "'Store' is no component")]
+    [InlineData("public abstract class HtmlElement : StatelessComponent { }", "HtmlElement", "'Store' is no component")]
     public void AComponent_IsKnownByTheClassTheServerAsksFor(string declared, string above, string? why)
     {
         using var solution = new Solution().App("App", files: [
             ("Screens/Base.cs", $"{Head}\nnamespace App.Screens;\n{declared}"),
-            ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\npublic class Store : {above} {{ [ServerAction] public string Of() => \"kept\"; {(why is null ? Build : "")} }}\n"
+            ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\npublic class Store : {above} {{ [ServerAction] public string Of() => \"kept\"; {(above.StartsWith("App") ? "" : Build)} }}\n"
                 + "public class Home : eQuantic.UI.Primitives.StatefulComponent { public override VisualNode Build(ComponentContext context) => Text(\"x\"); public object Go() => new Store().Of(); }")]);
 
         var built = solution.Build();
