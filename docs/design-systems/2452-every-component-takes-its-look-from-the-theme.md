@@ -454,6 +454,14 @@ family's slot record and its baseline are its own files.
   choice, which the slot states (`Overflow = Wrap`), and Material's package states `Clip`. The
   slice also gives the control Material's own anatomy (joined segments, the selected one filled,
   from `OutlinedSegmentedButtonTokens`), which the thumb over a track cannot draw.
+- **Slice 9** is #2573, designed on 2026-12-27 in
+  `pickers-the-calendar-and-the-file-upload-take-every-parts-look-from-the-theme` at 11 points and not the 5 above:
+  a picker's panel written three times, `CalendarTheme`'s 20 loose members, and a drop area that is the field's
+  container. Three slices: a picker's panel and its rows (3), a calendar's days and a date picker's panel (5), and a
+  file upload's drop area and rows (3, which only adds). It needs no change to the vocabulary: a dashed border is
+  #712's and a part's way in and out #2575's. `CultureSwitcher`, which the issue lists, writes no look. The design
+  found three values of `MaterialTheme` that are not Material's: days 40 apart where Compose lays them 48 apart, a
+  day and a weekday set smaller than `BodyLarge`, and a muted weekday.
 - **Slice 10** is #2574, designed on 2026-12-26 in `navigation-takes-every-parts-look-from-the-theme` at 32 points
   and not the 8 above: Material's navigation has a colour per part and state where `NavigationTheme` has 60 loose
   members, and three of its looks need the SDK changed (R21 to R23). Five slices: a box glides from where the box of
