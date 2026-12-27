@@ -215,10 +215,8 @@ public class GlyphSlotsTakeTheDevelopersNodeTests
         // The icon was the button's Leading through an initializer, and moved into its constructor: a switcher that
         // stopped handing it on would draw its menu with no mark and say nothing.
         CultureSwitcher Built(VisualNode? icon) =>
-            new([new CultureOption("en", "English"), new CultureOption("pt-BR", "Português")], icon: icon)
-            {
-                Shape = CultureSwitcherShape.Menu,
-            };
+            new([new CultureOption("en", "English"), new CultureOption("pt-BR", "Português")], icon: icon,
+                shape: CultureSwitcherShape.Menu);
 
         var mark = Placed(Built(new Text("Globe")), "Globe");
         var language = Placed(Built(new Text("Globe")), "English");

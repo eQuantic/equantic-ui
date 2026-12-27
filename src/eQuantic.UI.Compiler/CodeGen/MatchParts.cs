@@ -79,13 +79,20 @@ internal sealed class MatchParts
     /// </summary>
     public string Member(string access, ISymbol member, string read) => Current.NameOf(access, member, read);
 
+    /// <summary>
+    /// The name the operation being converted reads the value of <paramref name="type"/> at <paramref name="access"/> by, a
+    /// copy of its own that every pattern of the operation reads: .NET keeps what it reaches in a temporary, so a getter or
+    /// a <c>Deconstruct</c> that writes the value writes that one (#2963). <paramref name="copy"/> makes it.
+    /// </summary>
+    public string Copy(string access, ITypeSymbol type, string copy) => Current.NameOf(access, type, copy);
+
     private Operation Current => _operations is [.., var operation] ? operation
         : throw new InvalidOperationException(
             "A pattern names what it reads inside a pattern-matching operation, which declares the temporary "
             + "it is held in: convert it through MatchParts.In.");
 
     /// <summary>What an operation reads of one value, under the name its text reads it by. <paramref name="Member"/> is
-    /// a member's access as JavaScript, which the operation writes where the name stands, and null for a
+    /// a member's access or a value's copy as JavaScript, which the operation writes where the name stands, and null for a
     /// <c>Deconstruct</c>'s parts, which the pattern assigns to the name itself.</summary>
     private sealed record Part(string Access, ISymbol Read, string Name, string? Member);
 

@@ -42,6 +42,20 @@ internal static partial class AppKit
         return Shell.Apple.ObjC.objc_getClass(name);
     }
 
+    /// <summary>
+    /// A new class under one of AppKit's, for its caller to add methods to and register. Refused where there is no class to
+    /// stand under: a pair allocated over nil is a ROOT class, which answers no message, and the first one sent to it spins
+    /// the process for good instead of failing (#338, #2843).
+    /// </summary>
+    internal static IntPtr Subclass(string superclass, string name)
+    {
+        var parent = Class(superclass);
+        if (parent == IntPtr.Zero) throw new InvalidOperationException($"AppKit has no class {superclass} for {name} to stand under.");
+        var made = Shell.Apple.ObjC.objc_allocateClassPair(parent, name, 0);
+        if (made == IntPtr.Zero) throw new InvalidOperationException($"The class {name} is already defined in this process.");
+        return made;
+    }
+
     // ---- The run loop, so a frame can be drawn from INSIDE someone else's loop -----------------
 
     /// <summary>
