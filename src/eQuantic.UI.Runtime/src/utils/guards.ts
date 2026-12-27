@@ -9,10 +9,10 @@
  * written in the current culture, as `string.Format` writes it in the message, called only to throw.
  */
 import { box, SINGLE } from './box';
-import { Decimal } from './decimal';
 import { exception, receiver } from './exceptions';
 import { format } from './format';
 import { comparerOf, type Ordering } from './ordering';
+import { answers, SIGN } from './protocols';
 import { isWhiteSpace } from './white-space';
 
 /** What `ThrowIfNegative` says of a value it refuses. */
@@ -175,22 +175,20 @@ export function throwIfLessThanOrEqual<T>(value: T, other: T, paramName: string 
 
 /**
  * `T.IsNegative(value)`: a number below zero, a negative zero, and a NaN, which .NET's `double.NaN`
- * is, its sign bit set, and whose sign the browser does not show; a long below zero; a decimal by its
- * mantissa, which keeps no sign for zero; and never a char, which is unsigned.
+ * is, its sign bit set, and whose sign the browser does not show; a long below zero; a decimal by the sign
+ * it answers, which zero has none of; and never a char, which is unsigned.
  */
 function isNegative(value: unknown): boolean {
   if (typeof value === 'number') return value < 0 || Object.is(value, -0) || Number.isNaN(value);
   if (typeof value === 'bigint') return value < 0n;
-  if (value instanceof Decimal) return value.mantissa < 0n;
-  return false;
+  return answers(value, SIGN) && value[SIGN] < 0;
 }
 
 /** `T.IsZero(value)`: a negative zero is one, and a decimal at any scale, and the char U+0000. */
 function isZero(value: unknown): boolean {
   if (typeof value === 'number') return value === 0;
   if (typeof value === 'bigint') return value === 0n;
-  if (value instanceof Decimal) return value.mantissa === 0n;
-  return value === '\0';
+  return answers(value, SIGN) ? value[SIGN] === 0 : value === '\0';
 }
 
 /**
