@@ -669,7 +669,8 @@ the parity rows it closes flip.
    - The server keeps a structural `MarkupHost` for the request, and each prefetch round is a frame
      of one tree: a component that loaded has its position marked, only that subtree builds again,
      and the instance that loaded is the one drawn. The rounds are `ServerDataRounds`, which the
-     component tester runs too, so the two cannot drift.
+     component tester runs too, so the two cannot drift. Since #3117 a component that loads is
+     not built before that: the frame that finds it leaves its position empty.
    - `MarkupHost` replaces the provisional `WebRealizer.LowerFrame`. Its components build through
      the boundary with a fontless measurer that notes which build asked
      (`ComponentBoundary.BuildAtDepth` is public for it), so a frame writes hydration's unmeasured
