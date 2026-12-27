@@ -35,10 +35,11 @@ public static class ParameterSymbolExtensions
             reference => reference.GetSyntax() is TypeDeclarationSyntax);
 
     /// <summary>Whether a primary constructor's parameter is state its instance holds under the parameter's name. A
-    /// record's is not: the property it makes of it is another member, and an initializer reads the parameter.</summary>
+    /// record's is not: the property it makes of it is another member, and an initializer reads the parameter. An extension
+    /// block's receiver, written where a type's parameters are, is a parameter of each member of the block.</summary>
     internal static bool IsHeldByItsInstance(this IParameterSymbol parameter, SemanticModel? model) =>
         parameter.ReadDeclarations().Select(reference => reference.GetSyntax()).OfType<ParameterSyntax>().FirstOrDefault() is { } declared
-        && declared.Parent?.Parent is TypeDeclarationSyntax type and not RecordDeclarationSyntax
+        && declared.Parent?.Parent is TypeDeclarationSyntax type and not (RecordDeclarationSyntax or ExtensionBlockDeclarationSyntax)
         && type.HoldsParameter(declared, model);
 
     /// <summary>A parameter or local that really IS in scope — a plain callable, emitted verbatim.</summary>

@@ -28,7 +28,7 @@ public class SyntaxReadsTests
     {
         ["src/eQuantic.UI.Compiler/CodeGen/ExplicitImplementations.cs:Cache"] =
             "keeps the files it read beside each answer, and notes them where the answer is taken",
-        ["src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueCopies.cs:Mutating"] =
+        ["src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueCopies.cs:Known"] =
             "keeps the files it read beside each answer, and notes them where the answer is taken",
         ["src/eQuantic.UI.Compiler/CodeGen/Recursion.cs:Graphs"] =
             "holds one call graph a compilation: the function names it gathers only narrow which names it binds, every function the compilation declares among them, and each of its answers is the next entry's",
