@@ -120,7 +120,7 @@ public class CodeLanguagesTests
     }
 
     /// <summary>A string inside the expression of a string inside another, as deep as anyone writes them: a page that draws
-    /// what a visitor sent has one stack to read it with.</summary>
+    /// what a visitor sent has one stack to read it with, and here it is a small one.</summary>
     [Theory]
     [InlineData("swift", "\"\\(", ")\"")]
     [InlineData("kotlin", "\"${", "}\"")]
@@ -131,7 +131,9 @@ public class CodeLanguagesTests
         foreach (var line in new[] { Repeated(open, 30_000), Repeated(open, 30_000) + Repeated(close, 30_000) })
         {
             var tokens = new List<CodeToken>();
-            CodeLanguages.For(name).Tokenize(line, 0, tokens);
+            var reading = new Thread(() => CodeLanguages.For(name).Tokenize(line, 0, tokens), 512 * 1024);
+            reading.Start();
+            reading.Join();
             tokens.Should().NotBeEmpty().And.OnlyContain(token => token.End <= line.Length);
         }
     }
@@ -160,9 +162,21 @@ public class CodeLanguagesTests
         language.Asked.Should().BeLessThan(line.Length * 2);
     }
 
+    [Fact]
+    public void AStringInAnExpression_IsReadSixteenDeep()
+    {
+        var language = new AskedForExpressions();
+        language.Tokenize(Repeated("\"${", 100) + Repeated("}\"", 100), 0, []);
+        language.Deepest.Should().Be(16);
+    }
+
     private sealed class AskedForExpressions : CurlyBraceLanguage
     {
+        private int _open;
+
         public int Asked { get; private set; }
+
+        public int Deepest { get; private set; }
 
         public override string Name => "Asked";
 
@@ -173,7 +187,11 @@ public class CodeLanguagesTests
         protected override int ExpressionEnd(string line, int index, char quote, int depth)
         {
             Asked++;
-            return line[index] == '$' && index + 1 < line.Length && line[index + 1] == '{' ? BalancedEnd(line, index + 2, '{', '}', depth) : index;
+            if (line[index] != '$' || index + 1 >= line.Length || line[index + 1] != '{') return index;
+            Deepest = Math.Max(Deepest, ++_open);
+            var end = BalancedEnd(line, index + 2, '{', '}', depth);
+            _open--;
+            return end;
         }
     }
 
