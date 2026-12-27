@@ -23,17 +23,15 @@ public sealed record CodeEdit(
     /// language server has to shift to. Its lines break where the document breaks them, on CR, CRLF
     /// and LF alike, whoever made the edit: split on LF alone, a lone CR ended the range a line short
     /// of the text the document held, and undo took back the wrong text (#600).</summary>
-    public CodeRange InsertedRange
+    public CodeRange InsertedRange => new(Range.Start, EndOf(Range.Start, InsertedText));
+
+    /// <summary>Where <paramref name="text"/> ends when it is written at <paramref name="start"/>.</summary>
+    internal static CodePosition EndOf(CodePosition start, string text)
     {
-        get
-        {
-            var start = Range.Start;
-            var lines = CodeDocument.FromText(InsertedText).Lines;
-            var end = lines.Count == 1
-                ? new CodePosition(start.Line, start.Column + lines[0].Length)
-                : new CodePosition(start.Line + lines.Count - 1, lines[^1].Length);
-            return new CodeRange(start, end);
-        }
+        var lines = CodeDocument.FromText(text).Lines;
+        return lines.Count == 1
+            ? new CodePosition(start.Line, start.Column + lines[0].Length)
+            : new CodePosition(start.Line + lines.Count - 1, lines[^1].Length);
     }
 
     /// <summary>
