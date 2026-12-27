@@ -33,6 +33,7 @@ import { CodeRename } from "./CodeRename";
 import { CodeRows } from "./CodeRows";
 import { CodeSearch } from "./CodeSearch";
 import { CodeSearchPattern } from "./CodeSearchPattern";
+import { CodeSemanticTokens } from "./CodeSemanticTokens";
 import { CodeShifts } from "./CodeShifts";
 import { CodeSignatureHelpSession } from "./CodeSignatureHelpSession";
 import { CodeSnippet } from "./CodeSnippet";
@@ -69,6 +70,7 @@ export class CodeEditorController {
         this.rename = null!;
         this.actions = null!;
         this.formatting = null!;
+        this.semanticTokens = null!;
         this.openRequested = null;
         this.editRequested = null;
         this._view = new Rect();
@@ -128,6 +130,7 @@ export class CodeEditorController {
         this.rename = new CodeRename(this);
         this.actions = new CodeActions(this);
         this.formatting = new CodeFormatting(this);
+        this.semanticTokens = new CodeSemanticTokens(this);
         this.folding.check();
         this.focusNode.changed = $eq.delegates.combine(this.focusNode.changed, $eq.delegates.bound(this, this.keyboardMoved));
     }
@@ -154,6 +157,7 @@ export class CodeEditorController {
     rename!: CodeRename;
     actions!: CodeActions;
     formatting!: CodeFormatting;
+    semanticTokens!: CodeSemanticTokens;
     openRequested!: ((codeLocation: CodeLocation) => void) | null;
     editRequested!: ((value: CodeDocumentEdit[]) => void) | null;
     _view!: Rect;
@@ -2339,6 +2343,7 @@ export class CodeEditorController {
         let linesInserted = edit.insertedRange.end.line - line | 0;
         let linesRemoved = edit.range.end.line - line | 0;
         this.highlighter.lineChanged(this._document, line, linesInserted, linesRemoved);
+        this.semanticTokens.carry(edit);
         this.widthsChanged(line, linesInserted, linesRemoved);
         this.diagnostics.carry(edit);
     }

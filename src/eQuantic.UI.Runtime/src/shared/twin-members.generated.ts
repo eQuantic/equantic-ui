@@ -683,7 +683,7 @@ export type PatternMembers = [
 export type PhotonThemeMembers = [
     Reads<PhotonTheme, 'background' | 'border' | 'borderStrong' | 'disabledOpacity' | 'focusRing' | 'linkColor' | 'scrim' | 'spacing' | 'surface' | 'surfaceHighlight' | 'surfaceSubtle' | 'textInverse' | 'textMuted' | 'textPrimary' | 'textSecondary'>,
     MayRead<PhotonTheme, 'badge' | 'button' | 'calendar' | 'card' | 'chip' | 'controls' | 'iconButton' | 'input' | 'list' | 'markdown' | 'menu' | 'modal' | 'navigation' | 'notice' | 'progress' | 'segmented' | 'selectionControls' | 'table'>,
-    Calls<PhotonTheme, 'colors' | 'elevation' | 'shape' | 'type'>,
+    Calls<PhotonTheme, 'code' | 'colors' | 'elevation' | 'shape' | 'type'>,
     Reads<typeof PhotonTheme, 'instance'>,
 ];
 
