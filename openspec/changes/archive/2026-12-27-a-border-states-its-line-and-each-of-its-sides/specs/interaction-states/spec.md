@@ -5,6 +5,31 @@
 
 ## MODIFIED Requirements
 
+### Requirement: A pinned header's scrolled style applies every member on every target
+
+While the surface a `Pinned` header pins to has scrolled past `Pinned.ScrolledThreshold` (8dp), every
+member of its `ScrolledStyle` SHALL apply, on the web and on Photon, under the header's own `Transition`.
+Its `Border` is the whole border it states, a hairline along the bottom edge as
+`Border.Only(BorderSides.Bottom, 1, line)`, and the header draws none when it states none. The surface SHALL be
+the nearest ScrollView around the header, or the page when there is none.
+
+#### Scenario: The member a developer reaches for first
+
+- **WHEN** a header's `ScrolledStyle` sets `Elevation = 2`, and the page scrolls past 8px
+- **THEN** the web writes the elevation's shadow under the header's `[data-eq-scrolled]` rule, and
+  Photon draws it while the scroll view is past 8dp
+
+#### Scenario: A header in a scrolling panel
+
+- **WHEN** a header pinned inside a ScrollView panel is on a page that scrolls, and only the page has
+  scrolled
+- **THEN** the header is not scrolled; when the panel scrolls past the threshold, it is
+
+#### Scenario: The threshold
+
+- **WHEN** the surface is at 8 and then at 9
+- **THEN** the header is not scrolled at 8 and is at 9, on both targets
+
 ### Requirement: A hover applies every member of its diff on every target
 
 While a box is hovered, every member its `Hover` diff sets SHALL apply, on the web and on Photon:
