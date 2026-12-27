@@ -1240,7 +1240,7 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>
     /// Gives an item of the grid the size the box gives it when it holds it alone, as the browser does once the page has
     /// hydrated. What fills is laid out by this grid then too, and it stretches over the column, where a block leaves a
-    /// button or a link as wide as what it holds. What does not fill is laid out by a block, or by the column a capped box is
+    /// button as wide as what it holds, and a link, which is a block, as wide as the box. What does not fill is laid out by a block, or by the column a capped box is
     /// (<paramref name="room"/> says the height that box leaves it, and is null for any other): it is as tall as what it
     /// holds, and a column stretches it over its width and shrinks what states a height or cuts what it holds. A layer is
     /// held to the window, so none of this is said to it. Said by each element that draws a box, so each arm of an adaptive
@@ -1256,7 +1256,8 @@ internal sealed partial class WebLoweringVisitor
         if (StandsOutOfTheFlow(element)) return;
         var style = element.Style ??= new HtmlStyle();
         var inAColumn = room is not null && style.Height != "100%";
-        if (!inAColumn && style.Width is null && !TakesTheWidthItIsGiven(element)) style.JustifySelf = "start";
+        if (!inAColumn && style.Width is null && !TakesTheWidthItIsGiven(element) && element is not RealizedElement { Tag: "a" })
+            style.JustifySelf = "start";
         if (style.Height is null) style.AlignSelf = "start";
         if (inAColumn && style.FlexShrink is null && (style.Height ?? style.Overflow) is not null)
             style.MaxHeight = style.MaxHeight is { } own ? $"min({own}, {room})" : "100%";

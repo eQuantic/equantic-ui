@@ -77,7 +77,7 @@ public class ComponentParityFixtureTests
         ("least-height-filled", new Box(new BoxStyle { Width = SizeValue.Fill, MinHeight = 60,
             Hover = new StyleDiff { Background = Theme.SurfaceSubtle } }, Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         ("least-height-control", new Box(new BoxStyle { MinHeight = 60 },
-            new Link("/one", new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill }))), NoPresses),
+            new Pressable(new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill }), () => { }, "Press")), NoPresses),
         ("least-height-arms", new Box(new BoxStyle { MinHeight = 60 }, new AdaptiveNode(
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)), new Row(gap: 0) { Height = SizeValue.Fill },
             new Link("/one", new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill })))), NoPresses),
@@ -85,7 +85,7 @@ public class ComponentParityFixtureTests
             new Row(gap: 0), new Box(new BoxStyle { Clip = true }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
         ("capped-arms", new Box(new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), BorderWidth = 1 }, new AdaptiveNode(
-            new Link("/one", new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+            new Pressable(new Text("one", TypeRole.BodyM, Theme.TextPrimary), () => { }, "Press"),
             new Box(new BoxStyle { Clip = true, MaxHeight = 300 }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
         ("capped-arms-of-the-window", new Box(new BoxStyle { MaxHeight = SizeValue.WindowMinus(88) }, new AdaptiveNode(

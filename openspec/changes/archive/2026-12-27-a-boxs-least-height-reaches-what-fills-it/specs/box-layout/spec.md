@@ -34,8 +34,8 @@ that is as wide as what it holds SHALL stay so.
 
 #### Scenario: Arms of different widths
 
-- **WHEN** the box holds an adaptive node whose arms fill its height, one that fills the width, one that states none and a link
-- **THEN** the first two are as wide as the box and the link as wide as what it holds, whichever the window shows
+- **WHEN** the box holds an adaptive node whose arms fill its height, one that fills the width, one that states none and a button
+- **THEN** the first two are as wide as the box and the button as wide as what it holds, whichever the window shows
 
 #### Scenario: Arms of different heights
 
@@ -44,9 +44,9 @@ that is as wide as what it holds SHALL stay so.
 
 #### Scenario: Arms that do not fill, under a greatest height
 
-- **WHEN** a box states a greatest height of 100 and holds an adaptive node with an arm that fills it, and beside that one a link,
+- **WHEN** a box states a greatest height of 100 and holds an adaptive node with an arm that fills it, and beside that one a button,
   a box as tall as the window, or a box that cuts 400 and states a greatest height of 300
-- **THEN** the link is as wide as the box and as tall as what it holds, and either box is 100 tall, in the page as it is sent and
+- **THEN** the button is as wide as the box and as tall as what it holds, and either box is 100 tall, in the page as it is sent and
   once it hydrates
 
 #### Scenario: Arms that do not fill, where nothing caps them

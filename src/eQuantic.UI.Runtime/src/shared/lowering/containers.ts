@@ -616,8 +616,8 @@ function anArmFillsTheHeight(node: HtmlNode): boolean {
 
 /**
  * The C# `KeepItsOwnSize`: gives an item of the grid the size the box gives it when it holds it alone. What fills is laid out
- * by this grid then too, and it stretches over the column, where a block leaves a button or a link as wide as what it holds.
- * What does not fill is laid out by a block, or by the column a capped box is (`room` says the height that box leaves it): it
+ * by this grid then too, and it stretches over the column, where a block leaves a button as wide as what it holds,
+ * and a link, which is a block, as wide as the box. What does not fill is laid out by a block, or by the column a capped box is (`room` says the height that box leaves it): it
  * is as tall as what it holds, and a column stretches it over its width and shrinks what states a height or cuts what it
  * holds. A layer is held to the window, so none of this is said to it.
  */
@@ -627,7 +627,8 @@ function keepItsOwnSize(node: HtmlNode, room: string | undefined): void {
   const says = (prop: string) => atomicDeclaration(node, prop);
   const height = says('height');
   const inAColumn = room !== undefined && height !== '100%';
-  if (!inAColumn && !says('width') && !takesTheWidthItIsGiven(node)) mergeAtomicDeclaration(node, 'justify-self', 'start');
+  if (!inAColumn && !says('width') && !takesTheWidthItIsGiven(node) && node.tag !== 'a')
+    mergeAtomicDeclaration(node, 'justify-self', 'start');
   if (!height) mergeAtomicDeclaration(node, 'align-self', 'start');
   if (!inAColumn || says('flex-shrink') || !(height ?? says('overflow'))) return;
   const own = says('max-height');

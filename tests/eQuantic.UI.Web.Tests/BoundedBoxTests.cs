@@ -68,7 +68,7 @@ public class BoundedBoxTests
         }
     }
 
-    /// <summary>A block is as wide as what it holds when it is a button or a link, and a grid would stretch it.</summary>
+    /// <summary>A button is as wide as what it holds in a block too, and a grid would stretch it. A link is a block.</summary>
     [Fact]
     public void AControl_KeepsItsOwnWidth()
     {
@@ -78,6 +78,8 @@ public class BoundedBoxTests
         HeldIn(new Box(new BoxStyle { MinHeight = 60 }, hugs)).Should().ContainSingle().Which!.JustifySelf.Should().Be("start");
         HeldIn(new Box(new BoxStyle { MinHeight = 60 }, fills)).Should().ContainSingle().Which!.JustifySelf.Should()
             .BeNull("it asks for the width itself");
+        HeldIn(new Box(new BoxStyle { MinHeight = 60 }, new Link("/one", new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill }))))
+            .Should().ContainSingle().Which!.JustifySelf.Should().BeNull("a block of its own is as wide as the box");
     }
 
     /// <summary>The server's page holds every arm, and each keeps the width it would have alone: the box said it for all of
@@ -112,19 +114,20 @@ public class BoundedBoxTests
     private static HtmlStyle BesideOneThatFills(BoxStyle box, VisualNode arm) =>
         HeldIn(new Box(box, new AdaptiveNode(arm, Filling())))[0] ?? new HtmlStyle();
 
+    private static Pressable Control() => new(new Text("line", TypeRole.BodyM), () => { }, "Press");
+
     private static Box Clipped(SizeValue cap = default) =>
         new(new BoxStyle { Clip = true, MaxHeight = cap }, new Text("line", TypeRole.BodyM));
 
     /// <summary>Alone, an arm that does not fill is laid out by the flex column a capped box is, which stretches it over the
     /// box's width and shrinks what states a height or cuts what it holds. Beside one that fills it was laid out as in a block,
-    /// so a link was as wide as its words until the page hydrated, and what the window's height is of stood past the cap.</summary>
+    /// so a button was as wide as its words until the page hydrated, and what the window's height is of stood past the cap.</summary>
     [Fact]
     public void AnArmThatDoesNotFill_IsLaidOutAsInAColumn_UnderACap()
     {
         var capped = new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), BorderWidth = 1 };
 
-        BesideOneThatFills(capped, new Link("/one", new Text("line", TypeRole.BodyM))).JustifySelf.Should()
-            .BeNull("a column stretches it");
+        BesideOneThatFills(capped, Control()).JustifySelf.Should().BeNull("a column stretches it");
         BesideOneThatFills(capped, new Box(new BoxStyle { Height = SizeValue.WindowMinus(0) })).MaxHeight.Should().Be("100%");
         BesideOneThatFills(capped, new Box(new BoxStyle { Height = 300 })).MaxHeight.Should().BeNull("a fixed size does not shrink");
         BesideOneThatFills(capped, Clipped()).MaxHeight.Should().Be("100%");
@@ -140,7 +143,8 @@ public class BoundedBoxTests
     {
         foreach (var box in (BoxStyle[])[new() { MinHeight = 60 }, new() { Height = SizeValue.Fill, MinHeight = 60 }])
         {
-            BesideOneThatFills(box, new Link("/one", new Text("line", TypeRole.BodyM))).JustifySelf.Should().Be("start");
+            BesideOneThatFills(box, Control()).JustifySelf.Should().Be("start");
+            BesideOneThatFills(box, new Link("/one", new Text("line", TypeRole.BodyM))).JustifySelf.Should().BeNull();
             BesideOneThatFills(box, Clipped()).MaxHeight.Should().BeNull();
             BesideOneThatFills(box, Clipped(300)).MaxHeight.Should().Be("300px");
         }

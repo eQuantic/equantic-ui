@@ -126,7 +126,7 @@ async function drawBothWays(what: 'sizes' | 'a layer'): Promise<void> {
       box({ minHeight: 60 }, new AdaptiveNode(fills(), row({ height: fill }), press())),
       box({ minHeight: 60 }, new AdaptiveNode(fills(), row({ width: fill }), box({}, drawn(24)))),
       box({ maxHeight: 100 }, new AdaptiveNode(new ScrollView(drawn(300)), cut(300), row({ width: fill }))),
-      box({ maxHeight: 100 }, new AdaptiveNode(new Link('/', drawn(24)), box({ height: SizeValue.windowMinus(0) }, drawn(24)), fills())),
+      box({ maxHeight: 100 }, new AdaptiveNode(new Pressable(drawn(24), () => {}, 'Press'), box({ height: SizeValue.windowMinus(0) }, drawn(24)), fills())),
       box({ maxHeight: 100, padding: EdgeInsets.all(8) },
         new AdaptiveNode(cut(400, { maxHeight: fixed(300) }), cut(400, { maxHeight: fixed(50) }), fills())),
       box({ height: fixed(80) }, box({ height: fill, minHeight: 60 }, new AdaptiveNode(cut(300), new Link('/', drawn(24)), fills()))),
@@ -163,10 +163,10 @@ test('each arm of an adaptive node is the size it would be alone, in the page as
   const top: Stood = { box: 60, child: '0 0 240 24', drawn: '0 0 60 24' };
   const capped: Stood = { box: 100, child: '0 0 240 100', drawn: '0 0 60 300' };
   const hugged: Stood = { box: 24, child: '0 0 240 24', drawn: '0 0 60 24' };
-  const names = ['widths', 'heights', 'under a cap', "a link, and the window's height, under a cap", 'a cap under a cap', 'in a box that fills'];
+  const names = ['widths', 'heights', 'under a cap', "a button, and the window's height, under a cap", 'a cap under a cap', 'in a box that fills'];
   const arms: [number, Stood[]][] = [
     [500, [middle, middle, capped, hugged, { box: 100, child: '8 8 224 84', drawn: '8 8 60 400' }, { box: 80, child: '0 0 240 300', drawn: '0 0 60 300' }]],
-    [700, [middle, top, capped, { ...capped, drawn: '0 0 60 24' }, { box: 66, child: '8 8 224 50', drawn: '8 8 60 400' }, { box: 80, child: '0 0 60 24', drawn: '0 0 60 24' }]],
+    [700, [middle, top, capped, { ...capped, drawn: '0 0 60 24' }, { box: 66, child: '8 8 224 50', drawn: '8 8 60 400' }, { box: 80, child: '0 0 240 24', drawn: '0 0 60 24' }]],
     [1000, [{ ...middle, child: '0 0 60 60' }, top, hugged, hugged, { box: 40, child: '8 8 224 24', drawn: '8 8 60 24' }, { box: 80, child: '0 0 240 80', drawn: '0 28 60 24' }]],
   ];
   await open(page, '/');

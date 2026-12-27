@@ -504,7 +504,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'least-height-control': still(
-      new Box(new BoxStyle({ minHeight: 60 }), new Link('/one', new Box(new BoxStyle({ width: 40, height: SizeValue.fill })))),
+      new Box(new BoxStyle({ minHeight: 60 }), new Pressable(new Box(new BoxStyle({ width: 40, height: SizeValue.fill })), () => {}, 'Press')),
     ),
     'least-height-arms': still(
       new Box(
@@ -530,7 +530,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new Box(
         new BoxStyle({ maxHeight: 120, padding: EdgeInsets.all(8), borderWidth: 1 }),
         new AdaptiveNode(
-          new Link('/one', new Text('one', 'bodyM', photonTheme.textPrimary)),
+          new Pressable(new Text('one', 'bodyM', photonTheme.textPrimary), () => {}, 'Press'),
           new Box(new BoxStyle({ clip: true, maxHeight: 300 }), new Text('one', 'bodyM', photonTheme.textPrimary)),
           filling(new Text('one', 'bodyM', photonTheme.textPrimary)),
         ),
