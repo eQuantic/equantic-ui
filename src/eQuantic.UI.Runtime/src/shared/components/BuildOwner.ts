@@ -514,7 +514,7 @@ export class BuildOwner {
         $eq.collections.listClear(this._unmounting);
         for (const element of $eq.collections.listWalk(this._mounting)) {
             let stateful: any; 
-            if ((($0) => (($0 instanceof StatefulComponent && $0.mountedAt != null && $0.mountedAt.isActive === true) && (stateful = $0, true)))(element.component)) stateful.notifyMounted();
+            if ((($0) => (() => { let $p36154_0: any; return (($0 instanceof StatefulComponent && ($p36154_0 ?? ($p36154_0 = [$0.mountedAt]))[0] != null && ($p36154_0 ?? ($p36154_0 = [$0.mountedAt]))[0].isActive === true) && (stateful = $0, true)); })())(element.component)) stateful.notifyMounted();
         }
         $eq.collections.listClear(this._mounting);
     }

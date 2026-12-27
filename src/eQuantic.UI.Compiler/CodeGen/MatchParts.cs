@@ -130,9 +130,9 @@ internal sealed class MatchParts
             + "it is held in: convert it through MatchParts.In.");
 
     /// <summary>What an operation reads of one value, under the name its text reads it by: a member's or a type's symbol, a
-    /// member's name where the model binds none, the <see cref="Position"/> of an element or a <see cref="Stretch"/>. <paramref name="Member"/> is the access or the value's
-    /// copy as JavaScript, which the operation writes where the name stands, and null for a <c>Deconstruct</c>'s parts, which
-    /// the pattern assigns to the name itself.</summary>
+    /// member's name where the model binds none, the <see cref="Position"/> of an element or a <see cref="Stretch"/>.
+    /// <paramref name="Member"/> is the access or the value's copy as JavaScript, which the operation writes where the name
+    /// stands, and null for a <c>Deconstruct</c>'s parts, which the pattern assigns to the name itself.</summary>
     private sealed record Part(string Access, object Read, string Name, string? Member);
 
     private sealed record Position(int Index, bool FromEnd);
