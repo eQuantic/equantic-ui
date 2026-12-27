@@ -283,7 +283,12 @@ half tokens of `CodeBlock`.
 **C9. Every component has a slot.** The code surfaces get theirs (`Code`, beside the palette
 `IAppTheme.Code(kind)`, which stays). A component of a package beside the catalog (a chart, a
 diagram's own, a language's own component, an app's) states its look in a record of its package,
-read from the theme's `Values` (#2450's M1), and the census reads both.
+read from the theme's `Values` (#2450's M1), and the census reads both. As designed on 2026-12-27
+(#2576's and #2577's changes): the slot's member is `CodeSurfaces`, since a type cannot declare a
+property beside a method of the same name; the diagram's is a slot of the theme too
+(`IAppTheme.Diagram`), since `Mermaid` is a component of the catalog and a rendered document lays a
+diagram's look over the theme's; and a package's record carries a part's look only once the values'
+wire can (R31).
 
 **C10. An icon is drawn at the size its language states.** The four sizes are Photon's own design
 system's, and stay its values. They stop being the vocabulary's limit.
@@ -304,7 +309,7 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R8 | An icon is 16, 20, 24 or 32, or it throws | `src/eQuantic.UI.Primitives/Nodes/Icon.cs`; `MaterialTheme.cs`, three times; Material's 18dp, 20dp and 40dp | the vocabulary takes any size; Photon rasterizes a glyph at the size asked, as it does a `Drawing` (C10) | 5 |
 | R9 | A field's label is above it, and nowhere else | `TextInput.Build`; Compose's three label positions; Material's filled field, whose label is inside and whose container has two round corners and an indicator | the label's placement, a closed set (C7) | 7 |
 | R10 | Segments that do not fit are cut, and segments are a thumb over a track and nothing else | `SegmentedControl.Build`; Material's joined segments, each shaped by its index; #814 | the control's overflow and its selection mark, closed sets (C7) | 8 |
-| R11 | A subtree cannot be drawn in another mode, so a surface that is dark in both builds half tokens that lose their contrast legs | `CodeBlock.cs`, six places; #1383 | a subtree's mode (C8) | 13 |
+| R11 | A subtree cannot be drawn in another mode, so a surface that is dark in both builds half tokens that lose their contrast legs | `CodeBlock.cs`, seven places (six when this was written), and four colours of one leg each; #1383 | a subtree's mode (C8), and the four colours a set of the code slot laid over inside it (`CodeTheme.Inverse`) | 13, 14 |
 | R12 | The code surfaces, the diagram and the chart have a palette and no slot | `CatalogCustomizationTests`' baselines; 18, 14 and 11 `Space.S*` in `CodeBlock`, `CodeCompletionView` and `CodeGoToView` | the `Code` slot, and a package's record in `Values` (C9) | 14, 15 |
 | R13 | A foundation colour, a type role, a spacing step, a shape and a constant written in a component reach no slot | the source count of section 1 | each family's slice moves its own, and its baseline goes to its kept entries | 6 to 12, 14, 15 |
 | R14 | A slot states one part of a button, and only a `Pressable` is a control. (As first written, this row said a hover reaches the hovered box alone. Measured on 2026-12-22, it does not: since #1391 a box inside an enabled pressable takes that control's hover, focus and press on both targets.) | `ButtonTheme` has `Container` alone; `TextInput` keeps its focus in its own state and rebuilds; Fluent's `subtle` button recolours its icon apart from its label, and its field's wrapper takes the hover and the focus within | `ButtonTheme.Icon`; the `Control` node, a control of several nodes whose parts take its states; a disabled control shows none | #2602, under #2451, after 3 and before 6 and 7 |
@@ -322,6 +327,11 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R26 | A part the floor draws cannot be left out by a theme laid over it | `Toast`'s status dot; Material's snackbar has none | a part that states no size is not built and takes no gap | 11 (O2 to O5) |
 | R27 | A text cannot be set in capitals but by rewriting its string | `DataTable.Heading`'s `column.Header.ToUpperInvariant()` under `TableTheme.HeaderUppercase`; the handoff's Overline, "the tracked, uppercase eyebrow", which no realizer draws in capitals; CSS's `text-transform`, SwiftUI's `textCase` | `TextCase`, a member of `TypeStyle` that every realizer draws and of the content look that lays it over a role; the tree holds the words as written | 12 (L1, proposed under #2451) |
 | R28 | A recipe cannot name one role in light and another in dark | `Card.Build`'s `new ColorToken(Color.Transparent, theme.Border.Dark)`, a half token that drops the border's contrast legs | `ThemeColor.ByMode(light, dark)` | 12 (L5) |
+| R29 | A run of a text has no fill behind it and no line under or through it | `TextRun` (a colour, a face, a weight, a slant, a size); Primer's inline code (`padding: 0.2em 0.4em`, a fill, a corner) and Carbon's (a 4px corner on `$layer`); Flutter's `TextStyle.backgroundColor` and `decoration`; a link in a rendered document, which takes the browser's own line on the web and none on Photon | `TextDecoration` on `TypeStyle` and on a run, and a run's fill, corner and inset, drawn by every realizer | 14 (T1, proposed under #2451) |
+| R30 | A line on a canvas is solid | `ICanvasPainter.Line(from, to, color, strokeWidth)`; G2's grid, `gridLineDash: [3, 4]` | the painter's line takes a `BorderLine`, #712's word | 15 (V3, proposed under #2451) |
+| R31 | A record of a theme's values cannot hold a part's look, and a record laid over a theme's replaces it whole | `ThemeRecordShape` refuses an abstract member, and a part's fill is a `ThemeBrush` whose shape is the abstract `Brush`, which the wire writes by its kind; `PartStyle`, `PartDiff`, `ThemeBrush` and `ThemeBorder` have no hydration spec; `ThemeValues.With`: "a record replaces the one of its type" | the analyzer accepts what the wire writes; the four types are revived in the browser; `IMergedValue`, a record that says how it is laid over another | 15 (V1, proposed under #2450) |
+| R32 | The census cannot see what a canvas draws, nor a record of a package | `BarChart.Draw(ICanvasPainter)`: the gridlines, the baseline and the bars are in no tree it walks; `ThemeSlot.OfTheTheme()` lists properties of `IAppTheme`, and `ThemeSlot.IsRecord` only the vocabulary's records | a painter that records; every `IMergedValue` of the catalog's assemblies with a `Default` is a slot carried in values | 15 (V1, V2) |
+| R33 | The code's grid and a sheet's read a look as geometry that is written twice | `CodeMetrics.ContentLeft` and `.ContentTop` (`Space.S3`), handed to `CodeGrid`; `CodeCompletionView.WidthOf`; `Spreadsheet.HeaderWidth`, `.CellPadding` | the slot's inset and sizes are resolved once per build into the numbers the engine is handed | 14 (E1, E3), 15 (S1) |
 
 ## 4. The surface that moves
 
@@ -337,8 +347,8 @@ lines; this is the whole feature's.
 | 5 | an `Icon` and a `Spinner` of any size | the exception for a size off the four | none: a size that threw is drawn |
 | 6 to 12 | each family's slot states its parts as part looks, its conditions and its anatomy sets (`InputTheme.LabelPlacement`, `SegmentedTheme.Overflow` and `.Selection`) | each family's loose members: the `…Size`, `…LineHeight`, `…Weight`, `…Tracking` and `…Role` of a text, and the colour, border and radius members a part look now carries | per member, in each slice's change: `TableTheme { HeaderFill = c }` is `Header = new PartStyle { Background = c }` |
 | 13 | the node that states a subtree's mode | nothing public (`CodeBlock`'s private tokens) | none |
-| 14 | `IAppTheme.Code`'s sibling slot for the code surfaces, `With(…, code:)`; the theme's JSON gains it | nothing | none |
-| 15 | the chart's and the diagram's records, read from `Values` | nothing | none |
+| 14 | `CodeTheme` and its records on `IAppTheme.CodeSurfaces`, `With(codeSurfaces:)`, `style:` on the three surfaces; `RunStyle`; `MarkdownTheme` as parts; `TextDecoration` and a run's fill (T1) | `CodeBlock.InkFor`, `.SelectionFor`, `.SurfaceFor`, `.FillerColor`; `CodeMetrics.ContentLeft`, `.ContentTop`; `CodeDiff.WordAlpha`; the 29 members of `MarkdownTheme` | `new MarkdownTheme { TableHeaderFill = c }` is `TableHeader = new() { Background = c }`; an app that states none writes nothing |
+| 15 | `IMergedValue`; `ChartTheme` in `eQuantic.UI.Charts`, read from `Values`; `DiagramTheme` on `IAppTheme.Diagram`, `With(diagram:)`; `SheetTheme`'s parts; `ICanvasPainter.Line`'s `BorderLine`; `style:` on `BarChart` and `Mermaid` | three public constants of `BarChart` and three of `BarChartLayout`; the 17 colours of `SheetTheme` and five public constants of `Spreadsheet` | `new SheetTheme { HeaderBackground = c }` is `Rest = new() { Header = new() { Background = c } }` |
 
 Beside the C#: the runtime's twins (`shared/theme-slots.ts`, `shared/theme-bridge.ts`,
 `shared/nodes.ts`, the generated design system), the bridge's pinned JSON (`ThemeBridgeTests`,
@@ -360,7 +370,7 @@ of slot records, which are in a contract assembly. After 1.0 a member leaves onl
 | C7 a label's placement | the label is a box of its own that rests in one of two places and glides between them; a cutout is the border's top side drawn as two runs around the label | the same boxes | above the field | goldens against the token values; the field's accessible name and description unchanged (`openspec/specs/catalog-customization`, "A field's title names it and its helper describes it") |
 | C7 segments that wrap | the row wraps, which it can already | the same | one row | the arrows reach every segment on every line, on both |
 | C8 a subtree's mode | `color-scheme` on the subtree's box: every `light-dark()` below resolves that leg, the contrast pair included (measured, section 7) | the mode of the emit state for the subtree, which every `Resolve(mode, contrast)` already reads | the stated leg, written inline | a cross-pin of the slab on both targets, in light and dark, at Standard and More: #1383's done-when |
-| C9 a slot for every component | the slot crosses as the others do; a package's record as #2464's values do | read directly | read directly | `CatalogCustomizationTests`' five `kept:` lines go; the census reads the package's record |
+| C9 a slot for every component | the slot crosses as the others do; a package's record as #2464's values do, once a part's look has a form there (R31) | read directly | read directly | `CatalogCustomizationTests`' five `kept:` lines go; the census reads the package's record and what a canvas draws (R32) |
 | C10 an icon's size | the SVG at the size asked, as today | the glyph rasterized at the size asked, cached by size, as a `Drawing`'s path is | refused, as an `Icon` is in an email | a golden of 18dp beside 20dp; #2527's suite for `Icon`'s size, whose sample no longer has to be one of four |
 
 **What a target itself cannot do.** Nothing new. An email draws no state, which #2451's plan
@@ -386,8 +396,8 @@ the orchestrator to set against what the board delivered before.
 | 11 | Dialogs, sheets, menus, notices and badges take every part's look from the theme | User Story | 8 | #2575, under #2452 | 2 |
 | 12 | A table's header and every part of a list, a card and a tree take their look from the theme | User Story | 8 | #813, retitled and widened | 2 |
 | 13 | A subtree is drawn in the mode it states, at the contrast the person set | User Story | 5 | #1383, retitled and widened | none |
-| 14 | The code surfaces and the rendered document take every part's look from the theme | User Story | 8 | #2576, under #2452 | 2, 13 |
-| 15 | A chart and a diagram state their look in a record of their own package, which the theme carries | User Story | 5 | #2577, under #2452 | 2 (#2464 is on `main`) |
+| 14 | The code surfaces and the rendered document take every part's look from the theme | User Story | 8, designed at 29 in five | #2576, under #2452 | 2, 13 |
+| 15 | A chart and a diagram state their look in a record of their own package, which the theme carries | User Story | 5, designed at 29 in five | #2577, under #2452 | 2, 14 (#2464 is on `main`) |
 
 96 points by this estimate. The four children carried none of the census, the part look or the
 families: they named four symptoms of one cause.
@@ -504,11 +514,37 @@ family's slot record and its baseline are its own files.
   card on `Surface`, a list's supporting text in the Caption role, and a selected row on the primary variant's
   subtle fill.
 
-**Slice 13** closes R11 and #1383, as the general capability the issue reveals.
+**Slice 13** closes R11 and #1383, as the general capability the issue reveals. What slice 14 needs of
+it, read on 2026-12-27: the node states the mode for everything under it, the code palette, a gutter's
+marker, a mark and the selection included, and `CodeBlock`'s seven half tokens and four fixed colours
+leave with it or with slice 14's first part, whichever lands second. The four colours are not the
+node's: they are a set of the code slot (`CodeTheme.Inverse`), laid over inside it.
 
-**Slices 14 and 15** close R12. Slice 15 also gives the spreadsheet's slot, which is colours
-alone, its parts, and is the feature's last: the census's baselines hold
-only `kept:` entries, and #938's and #2452's done-when are read against them.
+**Slice 14** is #2576, designed on 2026-12-27 in
+`code-surfaces-and-the-rendered-document-take-every-parts-look-from-the-theme` at 29 points and not the 8
+above: three surfaces and seven views that write 97 looks, a document whose slot is 29 loose members, and
+a run of text that cannot say what every author's inline code is drawn with (R29). Five slices: a block's
+frame, gutter, rows and marks (8), a diff (3), the views over the code (5, which only adds), a rendered
+document (5), and a run's line and the fill behind it (8, proposed under #2451, which only adds). The
+realizers draw one mark of a code surface, the caret, and already take its colour from the node, so no
+realizer changes for the slot. The views are records of the code slot, never the menu's or the card's,
+and their fields and buttons take those families' slots. It corrects three things said here. The slot
+cannot be the member `Code` beside the method `Code(kind)`: it is `CodeSurfaces`. The census is under
+`tests/eQuantic.UI.Native.Engine.Tests`, and it had never drawn a document past one paragraph, nor a
+diagram: 26 of `MarkdownTheme`'s members were listed as moving nothing for that reason alone. And a link
+in a rendered document took no colour from the theme on either target, which the document's slice closes.
+
+**Slice 15** is #2577, designed on 2026-12-27 in
+`charts-diagrams-and-the-spreadsheet-take-every-parts-look-from-the-theme` at 29 points and not the 5
+above, and it closes R12 with the feature. Five slices: a part's look in a theme's values and a record
+that merges (8, proposed under #2450, beside #2464), a chart's chrome (5), a chart's marks and a dashed
+line on a canvas (3, proposed under #2451, which only adds), a diagram (5), and the spreadsheet's parts
+(8). It corrects what this plan said of three things. `ThemeValues` as #2464 built it does not carry a
+part's look (R31), so the record of a package waits for that slice. `Mermaid` is no package beside the
+catalog: it is in `eQuantic.UI.Components`, so its slot is the theme's. And a chart's marks are drawn by
+a callback no census read (R32), where `docs/CHARTS-PLAN.md` had decided they are constants: the design
+puts them in the record with today's numbers, as the owner's question. Its last task is the feature's:
+every census file holds only `kept:` lines, and #938's and #2452's done-when are read against them.
 
 **What this feature leaves to #2454**, found while reading: the components Material specifies and
 the catalog has none of (Compose's token directory names a floating action button and its menu, a
@@ -582,6 +618,13 @@ the measurement its design rests on.
 8. **The token version.** Compose's files read today are at 41.1.19, and they differ from what
    `MaterialTheme` holds (its navigation bar is 80dp; the tokens state 64, and 80 for the tall one).
    #1045 pins one version and takes every value from it; the slices here state the files they read.
+9. **Who states the look of a package for a design language.** A language's package references the
+   vocabulary only, and a chart's record is `eQuantic.UI.Charts`' (C9), so Fluent's or Ant Design's
+   axes are stated by a package that references both, or the record moves to the vocabulary as a slot
+   beside `IAppTheme.Data`. Raised by #2577's design, which recommends the first and needs the answer
+   before its second slice: the record's assembly is its contract. With it, one rule for the SDK's own
+   three: the spreadsheet is beside the catalog and its slot is the vocabulary's, the chart is beside
+   it and its record is its own, the diagram is in the catalog.
 
 ## 9. Sources, each read on 2026-12-20
 
@@ -625,6 +668,14 @@ Read as the page itself:
   <https://raw.githubusercontent.com/ant-design/ant-design/master/components/segmented/style/index.ts>,
   <https://raw.githubusercontent.com/ant-design/ant-design/master/components/button/index.en-US.md>
 - .NET MAUI, visual states: <https://learn.microsoft.com/en-us/dotnet/maui/user-interface/visual-states>
+
+Read on 2026-12-27 for slices 14 and 15, each listed in its change's `design.md`: VS Code's theme
+colour reference, Primer's `codeMirror`, `diffBlob`, `syntax` and `data-vis` tokens and its markdown
+styles, Carbon's code snippet and its axes page, Fluent UI React's cartesian chart styles, G2's theme,
+Apple's charts page and Swift Charts' axes, Flutter's `ThemeExtension`, `TextSelectionThemeData`,
+`TextStyle` and `MarkdownStyleSheet`, MAUI's `Editor`, Mermaid's theming page and MDN's
+`box-decoration-break`. Not reached there: Mermaid's theme source, `carbon-charts`' styles and
+`flutter_markdown`'s style sheet on GitHub (404 each).
 
 Read on 2026-12-22 for slice 3 and #2602, each listed in its change's `design.md`: Compose's
 `Switch.kt`, `Button.kt`, `internal/AnimatedShape.kt`, `Ripple.kt` and twelve token files at 41.1.19,
