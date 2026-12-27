@@ -115,7 +115,9 @@ public class CallFormConformanceTests
         + "public record Monthly : Totals { public override int Rate { get => base.Rate * 10; set => base.Rate = value; } public override int Share => 20; public int Read() => base.Total; public int Both() => base.Total + base.Twice + base.Rate + base.Share + base.Kept + base.First; "
         + "public int Write(int value) { base.Total = value; base.Total += 1; base.Total++; return base.Total; } public int Rates(int value) { base.Rate = value; return base.Rate * 100 + Rate; } }\n"
         + "public record Place(int X, int Y);\n"
-        + "public record Named(int X, int Y, string Name) : Place(X, Y) { public int Sum() => base.X + base.Y; }\n";
+        + "public record Named(int X, int Y, string Name) : Place(X, Y) { public int Sum() => base.X + base.Y; "
+        + "public int Taken() { Parts take = base.Deconstruct; take(out var a, out var b); return a * 10 + b; } public int Whole() { Wholes take = this.Deconstruct; take(out var a, out var b, out var c); return a * 10 + b + c.Length; } }\n"
+        + "public delegate void Parts(out int a, out int b);\npublic delegate void Wholes(out int a, out int b, out string c);\n";
 
     /// <summary>
     /// An automatic property nothing overrides is a field of the object in its twin, so <c>super</c>, which reads the base's
@@ -127,6 +129,8 @@ public class CallFormConformanceTests
     [InlineData("var m = new Monthly(); return m.Write(6) + \"|\" + m.Total;")]                                  // "8|8"
     [InlineData("var m = new Monthly(); return m.Rates(4) + \"|\" + m.Rate;")]                                   // "440|40"
     [InlineData("return new Named(1, 2, \"a\").Sum();")]                                                       // 3
+    [InlineData("return new Named(1, 2, \"abc\").Taken();")]                                                   // 12, by the base's own Deconstruct
+    [InlineData("return new Named(1, 2, \"abc\").Whole();")]                                                   // 15
     public void AMemberReadThroughBase_IsTheObjectsOwn(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");

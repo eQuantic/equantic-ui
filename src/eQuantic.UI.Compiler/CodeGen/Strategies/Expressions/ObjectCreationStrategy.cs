@@ -591,7 +591,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                 VariableReference.Given(context.SemanticHelper.CollectionInitializerMethod(element),
                     element is InitializerExpressionSyntax pair
                         ? pair.Expressions.Select(e => context.Converter.ConvertIr(e))
-                        : [context.Converter.ConvertIr(element)]))) with { Origin = element })
+                        : [context.Converter.ConvertIr(element)]))) with { Origin = context.Converter.Source(element) })
             .ToList());
         return JsExpr.Call(JsExpr.ArrowBlock("$n", JsStatement.Block([.. adds, JsStatement.Return(node)]),
             context.Layout, context.Depth), construction);

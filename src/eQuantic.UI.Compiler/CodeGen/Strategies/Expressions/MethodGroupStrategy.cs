@@ -62,8 +62,10 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         if (node.Parent is MemberAccessExpressionSyntax owner && owner.Name == node) return null;
         if (node.Parent is InvocationExpressionSyntax call && call.Expression == node) return null;
         if (node.Parent is MemberBindingExpressionSyntax) return null;
-        // `base.M` is the base's method on this object, which the member-access path binds.
-        if (node is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }) return null;
+        // `base.M` is the base's method on this object, which the member-access path binds, and a record's own Deconstruct
+        // has no method there to bind: its call reads this object's members (#2684).
+        if (node is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }
+            && !(context.SemanticHelper.GetSymbol(node) is IMethodSymbol based && DeconstructionPattern.IsTheCompilers(based))) return null;
         if (context.SemanticHelper.GetSymbol(node) is not IMethodSymbol { ContainingType: { } declaring } method
             || !(declaring.IsTwinless() || declaring.IsAShape() || context.Converter.LowersByTypeArgument(method, context)
                 || DeconstructionPattern.IsTheCompilers(method)))
@@ -112,12 +114,12 @@ public class MethodGroupStrategy : IExpressionIrStrategy
     }
 
     /// <summary>What the delegate is made over and must hold: the receiver a group of an instance method or
-    /// of a reduced extension is written on, unless it is <c>this</c>, which the arrow keeps, or the shared random
+    /// of a reduced extension is written on, unless it is <c>this</c> or <c>base</c>, which the arrow keeps, or the shared random
     /// source, which the browser holds no value of and reads again as C# would read the same one
     /// (<see cref="Types.RandomStrategy"/>). Null for a static method and a group written bare.</summary>
     private static ExpressionSyntax? Receiver(ExpressionSyntax group, IMethodSymbol method, ConversionContext context) =>
         group is MemberAccessExpressionSyntax { Expression: var receiver } && !method.IsStatic
-            && receiver is not ThisExpressionSyntax
+            && receiver is not (ThisExpressionSyntax or BaseExpressionSyntax)
             && !context.SemanticHelper.GetSymbol(receiver).IsSharedRandom()
             ? receiver
             : null;

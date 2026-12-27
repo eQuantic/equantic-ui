@@ -174,7 +174,7 @@ public class SwitchStatementStrategy : IStatementStrategy
         // line would answer for every arm, and a `when` that throws names the case it guards.
         JsStatement? chain = defaultSection is null ? null : ConvertSectionBody(defaultSection, context);
         for (var i = arms.Count - 1; i >= 0; i--)
-            chain = JsStatement.If(JsExpr.Opaque(conditions[i]), arms[i].Body, chain) with { Origin = arms[i].Section };
+            chain = JsStatement.If(JsExpr.Opaque(conditions[i]), arms[i].Body, chain) with { Origin = context.Converter.Source(arms[i].Section) };
 
         // Annotated in TypeScript, as every declaration the scanner writes is: a section's `out var`
         // may be assigned inside an arrow (a dictionary's TryGetValue), which TypeScript cannot follow.

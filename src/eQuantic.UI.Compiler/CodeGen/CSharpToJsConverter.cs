@@ -602,6 +602,10 @@ public class CSharpToJsConverter
     internal string ExpressionVariables(ExpressionSyntax expression, bool typeAnnotations) =>
         ExpressionVariableScanner.Declarations(ExpressionVariableScanner.Names(expression), [expression], _context, typeAnnotations);
 
+    /// <summary>The node of the source <paramref name="node"/> is, or stands for where a strategy rewrote it to convert it:
+    /// what a line of the output is mapped to, since a rewritten node has no file.</summary>
+    internal SyntaxNode Source(SyntaxNode node) => _context.SemanticHelper.Original(node);
+
     public string Convert(SyntaxNode node)
     {
         if (node is ExpressionSyntax expr) return ConvertExpression(expr);
@@ -748,13 +752,14 @@ public class CSharpToJsConverter
         var type = _context.SemanticHelper.GetType(expression);
         if (!type.IsVisualNode()) return emitted;
 
-        var span = expression.GetLocation().GetLineSpan();
+        var source = Source(expression);
+        var span = source.GetLocation().GetLineSpan();
         if (!span.IsValid) return emitted;
 
         // FULL path: the origin is opened by an editor, and a relative one resolves against whatever
         // that editor's working directory happens to be — which is not where the compiler was run.
         // A caller is free to hand us a relative path; the stamp must still name a file.
-        var file = expression.SyntaxTree.FilePath;
+        var file = source.SyntaxTree.FilePath;
         if (file.Length > 0)
         {
             try { file = Path.GetFullPath(file); }
@@ -875,7 +880,7 @@ public class CSharpToJsConverter
             JsStatement.Hoisted(
                 ExpressionVariableScanner.Declarations(expression, _context)
                     + _context.Temporaries.Declarations(temporaries, _context.TypeAnnotations),
-                returns ? JsStatement.Return(converted) : JsStatement.Expression(converted)) with { Origin = expression },
+                returns ? JsStatement.Return(converted) : JsStatement.Expression(converted)) with { Origin = Source(expression) },
         ]);
 
     /// <summary>The block as text, laid out at the current depth — what a strategy still
@@ -936,7 +941,7 @@ public class CSharpToJsConverter
             var disposes = usingDecl.Declaration.Variables.Reverse()
                 .Select(variable => Strategies.Statements.UsingLowering.Dispose(variable.Identifier.ValueText.ToJsIdentifier(), isAsync))
                 .ToList();
-            result.Add(JsStatement.Try(JsStatement.Block(rest), null, JsStatement.Block(disposes)) with { Origin = usingDecl });
+            result.Add(JsStatement.Try(JsStatement.Block(rest), null, JsStatement.Block(disposes)) with { Origin = Source(usingDecl) });
             return result;
         }
         return result;
@@ -967,7 +972,7 @@ public class CSharpToJsConverter
             return bound.Count == 0
                 ? converted
                 : JsStatement.Hoisted(_context.Temporaries.Declarations(bound, _context.TypeAnnotations), converted)
-                    with { Origin = stmt };
+                    with { Origin = Source(stmt) };
         }
 
         if (stmt is BlockSyntax block)
@@ -981,6 +986,6 @@ public class CSharpToJsConverter
         return JsStatement.Raw(stmt.ToString());
 
         JsStatement Marked(JsStatement converted) =>
-            stmt is BlockSyntax || converted.Origin is not null ? converted : converted with { Origin = stmt };
+            stmt is BlockSyntax || converted.Origin is not null ? converted : converted with { Origin = Source(stmt) };
     }
 }

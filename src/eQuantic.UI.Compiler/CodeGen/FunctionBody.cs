@@ -38,7 +38,7 @@ internal static class FunctionBody
             JsStatement.Const(Buffer, JsExpr.Array([])),
             .. converted is JsBlock filled ? filled.Statements : [converted],
             JsStatement.Return(JsExpr.Identifier(Buffer)),
-        ]) with { Origin = block.Parent ?? block };
+        ]) with { Origin = converter.Source(block.Parent ?? block) };
     }
 
     /// <summary>
