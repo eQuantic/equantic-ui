@@ -13,7 +13,10 @@ import { photonTheme } from './design-system.generated';
 import { effectiveStyle } from './style-atomizer';
 import type { HtmlNode } from '../core/types';
 import { positionsOf, rendersOfOnePage } from './test-positions';
-import { AdaptiveNode, Text } from './vocabulary';
+import { AdaptiveNode, Drawing, Text } from './vocabulary';
+import { Canvas } from './canvas-node';
+import { WebFrame } from './web-frame-node';
+import { SizeValue, WebContent } from './value-types';
 
 function context(): LoweringContext {
   return { textPrimary: photonTheme.textPrimary } as LoweringContext;
@@ -649,6 +652,26 @@ describe('a scroll view that fills its viewport', () => {
     const first = effectiveStyle(lowered.children[0]);
     expect(first.includes('max-content')).toBe(!alone);
     if (alone) for (const it of ['width: 100%', 'min-width: 300px', 'flex-grow: 1', 'flex-shrink: 0']) expect(first).toContain(it);
+  });
+
+  const artwork = { minX: 0, minY: 0, width: 24, height: 12, shapes: [] } as never;
+  const draw = () => {};
+  it.each([
+    ['a canvas', new Canvas(draw), 'eq-ink eq-fill-w'],
+    ['a canvas that listens', new Canvas(draw, undefined, undefined, { onPointerDown: () => {} }), 'eq-fill-w'],
+    ['a canvas of a width of its own', new Canvas(draw, 96, 48), 'eq-ink'],
+    ['a drawing', new Drawing(artwork, SizeValue.fill), 'eq-ink eq-fill-w'],
+    ['a drawing of a width of its own', new Drawing(artwork, 240), 'eq-ink'],
+    ['a frame', new WebFrame(WebContent.url('/map'), 'Map'), 'eq-fill-w'],
+    ['a frame of a width of its own', new WebFrame(WebContent.url('/map'), 'Map', { width: 240 }), ''],
+  ])('finds %s in a room by its class, where the browser would give it 300 pixels (#2938)', (_, picture, classes) => {
+    // CROSS-PIN with ScrollViewRealizerTests, whose stylesheet holds the rule.
+    const named = (node: HtmlNode) =>
+      (node.attributes['class'] ?? '').split(' ').filter((name) => name === 'eq-ink' || name.split('-').length > 2).join(' ');
+    const room = lowerVisualNode(scrollNode({ child: picture as never, axis: 'horizontal' }), context())!.children[0];
+
+    expect(named(room)).toBe('eq-own-room');
+    expect(named(room.children[0])).toBe(classes);
   });
 
   it('leaves the width a horizontal view\'s child states, and the most it may be', () => {

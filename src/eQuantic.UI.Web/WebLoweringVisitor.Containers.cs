@@ -740,6 +740,9 @@ internal sealed partial class WebLoweringVisitor
         return element;
     }
 
+    /// <summary>The class of the room a sideways view holds its content in (TS twin: <c>SIDEWAYS_ROOM</c>).</summary>
+    internal const string SidewaysRoom = "eq-own-room";
+
     /// <summary>Spec A6 lowering: native browser scrolling — <c>overflow-y/x: auto</c> on the axis
     /// (the browser owns physics, momentum and the scrollbar); the cross axis stays hidden so content
     /// never leaks. The offset the view starts at is not written here: a page is sent at the top, and the
@@ -799,6 +802,7 @@ internal sealed partial class WebLoweringVisitor
         // stands in it, so a list that scrolls down inside it has that height to scroll in.
         if (child != null) element.Children.Add(!inRoom ? child : new RealizedElement("div")
         {
+            ClassName = SidewaysRoom,
             Style = new HtmlStyle
             {
                 Display = scroll.FillViewport ? Display.Grid : null,

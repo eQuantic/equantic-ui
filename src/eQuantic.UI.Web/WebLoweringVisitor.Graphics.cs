@@ -16,6 +16,11 @@ internal sealed partial class WebLoweringVisitor
     /// picture, a spinner, a camera's preview. The theme's stylesheet gives it the pointer (TS twin: <c>INK</c>).</summary>
     internal const string Ink = "eq-ink";
 
+    /// <summary>The class of a picture or a frame that fills the width it stands in: a canvas, a drawing, a document. A browser
+    /// gives one of these 300 pixels of its own where what holds it is as wide as its content, and in a sideways view's room
+    /// it asks for none (TS twin: <c>FILLS_WIDTH</c>).</summary>
+    internal const string FillsWidth = "eq-fill-w";
+
     /// <summary>
     /// Spec B15, drawn inside the fence: an SVG of 8 rrect bars (2×5 in the 16 viewBox) rotated
     /// i·45° about the center; the phase stagger rides per-bar NEGATIVE animation-delays over the
@@ -126,6 +131,7 @@ internal sealed partial class WebLoweringVisitor
         // that is already there, so the placeholder would stick and the canvas would never paint.
         // The client marks it on hydration, exactly as InView does for the same reason.
 
+        if (canvas.Width.Kind != SizeKind.Fixed) svg.ClassName = FillsWidth;
         if (interactive)
         {
             // DataAttributes is nullable and starts null — indexing it would have thrown on the
@@ -152,7 +158,7 @@ internal sealed partial class WebLoweringVisitor
         {
             // One that listens to nothing is a picture: what stands behind it is not under the pointer
             // there, as behind an icon or an image (#2871). In a control it is the control's.
-            svg.ClassName = Ink;
+            svg.ClassName = svg.ClassName is null ? Ink : $"{Ink} {FillsWidth}";
         }
 
         foreach (var shape in painter.Shapes) svg.Children.Add(shape);
@@ -191,7 +197,7 @@ internal sealed partial class WebLoweringVisitor
     {
         var svg = new RealizedElement("svg")
         {
-            ClassName = Ink,
+            ClassName = drawing.Width.Kind == SizeKind.Fill ? $"{Ink} {FillsWidth}" : Ink,
             Style = new HtmlStyle
             {
                 // Block for the same reason a glyph is: an inline svg sits on the text baseline of
@@ -455,6 +461,7 @@ internal sealed partial class WebLoweringVisitor
 
         return new RealizedElement("iframe")
         {
+            ClassName = frame.Width.Kind == SizeKind.Fill ? FillsWidth : null,
             Style = new HtmlStyle
             {
                 // A document takes the pointer, as a scroller does, so the frame declares itself a

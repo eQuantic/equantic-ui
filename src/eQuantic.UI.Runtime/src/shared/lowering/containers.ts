@@ -23,7 +23,7 @@ import { LAYOUT_BOX } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, solidColor, stateFills, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
+import { BORDER_ALL, SIDEWAYS_ROOM, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, solidColor, stateFills, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
 import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
@@ -98,7 +98,11 @@ export function lowerScrollView(
   // the content is lowered as anywhere else, and a control keeps its own width. Its one row is the view's height whatever
   // stands in it, so a list that scrolls down inside it has that height to scroll in.
   const filled = node.fillViewport ? { display: 'grid', 'grid-template-rows': 'minmax(0, 1fr)' } : {};
-  if (child) children.push(inRoom ? element('div', { ...filled, flex: '1 0 max-content' }, [child]) : child);
+  if (child && inRoom) {
+    const room = element('div', { ...filled, flex: '1 0 max-content' }, [child]);
+    prependClass(room, SIDEWAYS_ROOM);
+    children.push(room);
+  } else if (child) children.push(child);
   // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, so a person without a pointer can
   // scroll it with the keys a focused scroller takes, as a browser's own scrollers now are (#2433, C# twin).
   const reachable = child !== null && !holdsFocusable(child);

@@ -711,6 +711,10 @@ the two, as its own requirement says. Content narrower than the view fills it on
 web it does without that too, and there a control as wide as its own content SHALL keep that width. Content of a view that does
 not fill its viewport SHALL keep its own height. What stands around the view SHALL be no wider for what the view holds.
 
+What fills has no width of its own to give the content: a `Canvas`, a `Drawing` or a `WebFrame` that fills SHALL be as wide as
+the view, or as what stands with it where that is wider, and the view SHALL not scroll for it. `Flexible` children of a row
+SHALL make the content as wide as what they hold takes together, and on the web each takes its share of that width.
+
 #### Scenario: A line longer than the view
 
 - **WHEN** a horizontal scroll view 342 wide holds a text of one line that takes 600, alone, in a box, in a column that
@@ -732,6 +736,17 @@ not fill its viewport SHALL keep its own height. What stands around the view SHA
 
 - **WHEN** the same view, filling its viewport, holds a box around a short text
 - **THEN** the box is 342 wide and the view has nothing to scroll
+
+#### Scenario: A picture that fills a narrow view
+
+- **WHEN** a horizontal scroll view 200 wide that fills its viewport holds a `Canvas`, a `Drawing` or a `WebFrame` that fills,
+  alone or in a box or a column that fills
+- **THEN** it is 200 wide, and the view has nothing to scroll
+
+#### Scenario: Shares in a sideways view
+
+- **WHEN** the same view holds a row of two `Flexible` children that take 180 and 60
+- **THEN** the content is 240 wide and the view scrolls by 40
 
 #### Scenario: A view inside a row
 

@@ -230,6 +230,9 @@ public static class ThemeStylesheet
         // A field's entry breaks a long word as its own box does in every browser already, and a text of one line, which does
         // not wrap, ends in its ellipsis at that bound. One rule for every role's class, in the file every page shares.
         css.AppendLine("[class*=eq-type-] { max-width: 100%; overflow-wrap: break-word; }");
+        // A sideways view's room is as wide as what it holds, and a picture that fills has no width to give it, as on Photon:
+        // the browser's own answer for one, 300 pixels, made a narrower view scroll to nothing (#2938).
+        css.AppendLine($".{WebLoweringVisitor.SidewaysRoom} .{WebLoweringVisitor.FillsWidth} {{ contain: inline-size; }}");
 
         // Type roles (§02) — one class per role; components reference the class, never raw sizes.
         //
