@@ -653,7 +653,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-14287bi eq-1avhl7d eq-pnf3h1"
+                "class": "eq-14287bi eq-1avhl7d eq-own-room eq-pnf3h1"
               },
               "events": [],
               "children": [
@@ -51876,7 +51876,7 @@
                         {
                           "tag": "div",
                           "attrs": {
-                            "class": "eq-pnf3h1"
+                            "class": "eq-own-room eq-pnf3h1"
                           },
                           "events": [],
                           "children": [
@@ -52073,7 +52073,7 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-pnf3h1"
+                    "class": "eq-own-room eq-pnf3h1"
                   },
                   "events": [],
                   "children": [
@@ -52229,7 +52229,7 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-pnf3h1"
+                    "class": "eq-own-room eq-pnf3h1"
                   },
                   "events": [],
                   "children": [

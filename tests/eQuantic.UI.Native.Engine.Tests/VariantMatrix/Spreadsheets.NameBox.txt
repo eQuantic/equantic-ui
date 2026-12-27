@@ -3,7 +3,7 @@
 <div data-eq-unmeasured="" class="eq-anchorhost">
 <div class="eq-box eq-1aoicmy eq-1su9m49 eq-1yxcnfo eq-5hocaj eq-bo3n4y eq-mbtjfn">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu">
-<div class="eq-pnf3h1">
+<div class="eq-own-room eq-pnf3h1">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div aria-hidden="true" class="eq-box eq-1ayg6m8 eq-2s6r7n eq-bo3n4y eq-r2od8e">
 <div class="eq-box eq-1jjc6f6 eq-1yd0ncc">
@@ -82,7 +82,7 @@ Stack 0 0 480x800
 <div data-eq-unmeasured="" class="eq-anchorhost">
 <div class="eq-box eq-1aoicmy eq-1su9m49 eq-1yxcnfo eq-5hocaj eq-bo3n4y eq-mbtjfn">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu">
-<div class="eq-pnf3h1">
+<div class="eq-own-room eq-pnf3h1">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div aria-hidden="true" class="eq-box eq-1ayg6m8 eq-2s6r7n eq-bo3n4y eq-r2od8e">
 <div class="eq-box eq-1jjc6f6 eq-1yd0ncc">
