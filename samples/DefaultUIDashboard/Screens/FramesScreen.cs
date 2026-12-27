@@ -67,13 +67,11 @@ public sealed class FramesScreen : StatefulComponent, IServerPrefetch
             Button("Refresh the framed page", onPressed: Refresh),
             Inside.Length == 0
                 ? Text("No address to frame", TypeRole.BodyM, theme.TextSecondary)
-                : new WebFrame(WebContent.Url(Inside), "The framed page")
-                {
-                    Sandbox = WebSandbox.Scripts | WebSandbox.SameOrigin,
-                    Height = SizeValue.Fixed(360),
-                    OnMessage = Heard,
-                    Post = _post,
-                },
+                : new WebFrame(WebContent.Url(Inside), "The framed page",
+                    sandbox: WebSandbox.Scripts | WebSandbox.SameOrigin,
+                    height: SizeValue.Fixed(360),
+                    onMessage: Heard,
+                    post: _post),
         ]));
     }
 }
