@@ -5,4 +5,5 @@
   markup, and with the page's modules held back 300 ms the two specs that failed most pass ten times in a row. Six more
   already waited, or only read the page, and now wait the same way. CI runs no browser spec, so a unit test reads them and names the
   line that opens a page nobody waits for. It named eight in the first spec `main` brought after it was written, seven of which fail
-  with the modules held ([#2968](https://github.com/eQuantic/equantic-ui/issues/2968)).
+  with the modules held, and three specs in the seventy commits after them. A page opened with scripts off never hydrates, and it asks
+  nothing of one ([#2968](https://github.com/eQuantic/equantic-ui/issues/2968)).

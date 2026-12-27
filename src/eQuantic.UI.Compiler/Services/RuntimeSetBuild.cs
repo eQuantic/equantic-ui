@@ -130,6 +130,17 @@ public sealed class RuntimeSetBuild
                 foreach (var file in graph.Files.Order(StringComparer.Ordinal))
                     importsJson.Strings(file, graph.ImportsOf(file));
             });
+            // What a browser answers of the SDK's capabilities, so eqc writes the class a page asks for (#2340), and the file
+            // of the set that holds each, so it knows which modules of the library ask for one themselves (#2967).
+            json.Object("capabilities", capabilitiesJson =>
+            {
+                foreach (var (capability, realization) in plan.Capabilities.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+                    capabilitiesJson.Object(capability, answerJson =>
+                    {
+                        answerJson.String("class", realization);
+                        answerJson.String("file", graph.FileHolding(plan.Standalone.Single(module => module.Entry == realization).Module));
+                    });
+            });
         }));
         var modules = Directory.GetFiles(output, "*.js", SearchOption.AllDirectories).Length;
         var (written, removed) = Mirror(output, served);
@@ -245,14 +256,16 @@ public sealed class RuntimeSetBuild
             RedirectStandardError = true,
         };
         start.ArgumentList.Add("build");
-        foreach (var entry in entries) start.ArgumentList.Add(Path.Combine(Path.GetFullPath(_options.Scratch), entry + ".ts"));
+        // Each entry by its name in the scratch folder, where bun runs. Named by its whole path, the line grew with every entry
+        // times the folder's depth, and Windows starts no program whose line passes 32,767 characters.
+        foreach (var entry in entries) start.ArgumentList.Add($"./{entry}.ts");
         foreach (var argument in new[]
                  {
                      "--outdir", output, "--splitting", "--entry-naming", "[name].[ext]",
                      "--chunk-naming", "chunks/[name]-[hash].[ext]", "--sourcemap=external",
-                     // Every local is renamed short, and every class and function keeps its name: a component's identity
-                     // and the hydration registry read `name`, and a stack trace names the runtime's functions (#2195).
-                     "--minify-syntax", "--minify-whitespace", "--minify-identifiers", "--keep-names",
+                     // Every name is short, a class's and a function's too, so nothing the runtime decides reads one: a type
+                     // says what it is itself (`$typeId`, `$equatable`), and the map names what a stack trace points at (#3065).
+                     "--minify-syntax", "--minify-whitespace", "--minify-identifiers",
                      $"--metafile={metafile}",
                  })
             start.ArgumentList.Add(argument);
@@ -305,6 +318,7 @@ public sealed class RuntimeSetBuild
         public required IReadOnlySet<string> TypeOnly { get; init; }
         public required IReadOnlyList<Owner> Owners { get; init; }
         public required IReadOnlyList<Owner> Standalone { get; init; }
+        public required IReadOnlyDictionary<string, string> Capabilities { get; init; }
 
         public static Plan Read(string path)
         {
@@ -318,6 +332,8 @@ public sealed class RuntimeSetBuild
                     .ToHashSet(StringComparer.Ordinal),
                 Owners = Modules(root.GetProperty("owners")),
                 Standalone = Modules(root.GetProperty("standalone")),
+                Capabilities = root.GetProperty("capabilities").EnumerateObject()
+                    .ToDictionary(capability => capability.Name, capability => capability.Value.GetString()!, StringComparer.Ordinal),
             };
         }
 
@@ -329,18 +345,18 @@ public sealed class RuntimeSetBuild
         public sealed record Owner(string Module, string Entry, IReadOnlyList<string> Exports);
     }
 
-    /// <summary>The bundler's metafile: each output's exports and static imports. Every import of the set is the set's own:
-    /// its build names no external, so the metafile's record of an output lists all it imports.</summary>
+    /// <summary>The bundler's metafile: each output's exports and static imports, and the sources written into it. Every import
+    /// of the set is the set's own: its build names no external, so the metafile's record of an output lists all it imports.</summary>
     private sealed class Graph
     {
-        private readonly Dictionary<string, (List<string> Exports, List<string> Imports)> _outputs;
+        private readonly Dictionary<string, (List<string> Exports, List<string> Imports, List<string> Sources)> _outputs;
 
-        private Graph(Dictionary<string, (List<string> Exports, List<string> Imports)> outputs) => _outputs = outputs;
+        private Graph(Dictionary<string, (List<string> Exports, List<string> Imports, List<string> Sources)> outputs) => _outputs = outputs;
 
         public static Graph Read(string metafile)
         {
             using var document = JsonDocument.Parse(File.ReadAllText(metafile));
-            var outputs = new Dictionary<string, (List<string>, List<string>)>(StringComparer.Ordinal);
+            var outputs = new Dictionary<string, (List<string>, List<string>, List<string>)>(StringComparer.Ordinal);
             foreach (var output in document.RootElement.GetProperty("outputs").EnumerateObject())
             {
                 var exports = output.Value.TryGetProperty("exports", out var exported)
@@ -350,7 +366,10 @@ public sealed class RuntimeSetBuild
                     .Where(import => import.GetProperty("kind").GetString() == "import-statement")
                     .Select(import => Normal(import.GetProperty("path").GetString()!))
                     .ToList();
-                outputs[Normal(output.Name)] = (exports, imports);
+                var sources = output.Value.TryGetProperty("inputs", out var written)
+                    ? written.EnumerateObject().Select(source => source.Name.Replace('\\', '/')).ToList()
+                    : [];
+                outputs[Normal(output.Name)] = (exports, imports, sources);
             }
             return new Graph(outputs);
         }
@@ -362,6 +381,17 @@ public sealed class RuntimeSetBuild
 
         /// <summary>The modules <paramref name="file"/> imports statically.</summary>
         public IReadOnlyList<string> ImportsOf(string file) => _outputs[file].Imports;
+
+        /// <summary>
+        /// The one file of the set <paramref name="module"/>, a path under the runtime's <c>src/</c>, is written into. An
+        /// entry of its own holds it only while no other module of the set reaches it: what two entries share is a chunk, and
+        /// the entry re-exports it from there.
+        /// </summary>
+        public string FileHolding(string module) =>
+            _outputs.Where(output => output.Value.Sources.Any(source => source.EndsWith($"/{module}.ts", StringComparison.Ordinal)))
+                .Select(output => output.Key).ToList() is [var file]
+                ? file
+                : throw new InvalidOperationException($"the bundler wrote {module}.ts into no file of the set, or into more than one.");
 
         public IReadOnlyList<string> ExportsOf(string entry) =>
             _outputs.TryGetValue(entry + ".js", out var output)

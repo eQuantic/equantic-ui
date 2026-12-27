@@ -5,7 +5,8 @@ import { hydration } from '../support/pages';
  * What the server loaded stays with the component it was loaded for (#2677). The dashboard's /server-data serves one
  * list twice, with a key on every row and with none, and each row counts its stock on the server, which the browser
  * cannot do again. The browser asked for a row's count by the place it stood in, so a list that changed showed the
- * wrong rows: a removed first row stayed on the page, and a reversed list did not move.
+ * wrong rows: a removed first row stayed on the page, and a reversed list did not move. The page's bench hands a list
+ * to a component that loads (#2942) and draws another the server loaded, which the reader changes (#2943).
  */
 async function lists(page: Page): Promise<{ keyed: string[]; plain: string[] }> {
   const rows = (await page.getByText(/ in stock/).allTextContents()).map((text) => text.trim());
@@ -59,13 +60,13 @@ test('a list that is reversed, extended and marked keeps what was loaded for eac
   expect((await lists(page)).plain.slice(0, 3)).toEqual(['Bolts: 120 in stock', 'Nuts: 80 in stock', 'Washers: 45 in stock']);
 });
 
-test('a bar the layout builds during a navigation waits for its own data (#2770)', async ({ page }) => {
+test('a layout that builds during a navigation keeps the bar of the page on screen, with its data (#2770, #3145)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, '/stock/bolts');
   const bar = page.getByText(/, shelf /);
   await expect(bar).toHaveText('bolts, shelf 4');
 
-  // The next page's data stays on its way until the layout has built at the new address.
+  // The next page's data stays on its way until the layout has built, after the address has moved.
   let arrive = () => {};
   const held = new Promise<void>((resolve) => (arrive = resolve));
   await page.route('**/stock/nuts', async (route) => {
@@ -75,7 +76,8 @@ test('a bar the layout builds during a navigation waits for its own data (#2770)
   await page.getByRole('link', { name: 'Nuts', exact: true }).click();
   await expect(page).toHaveURL(/\/stock\/nuts$/);
   await press(page, 'Navigation');
-  await expect(bar, 'the bar of the page before gave it neither its item nor its shelf').toHaveText('nuts, shelf not read yet');
+  await expect(page.getByRole('dialog'), 'the layout has built').toBeVisible();
+  await expect(bar, 'the item is the one of the page on screen').toHaveText('bolts, shelf 4');
 
   arrive();
   await expect(bar).toHaveText('nuts, shelf 7');
@@ -92,4 +94,38 @@ test('the rows arrive the same by a link from another screen (#2677)', async ({ 
 
   await press(page, 'Remove the first');
   await expect.poll(() => lists(page)).toEqual(both(['Nuts: 80 in stock', 'Washers: 45 in stock']));
+});
+
+const line = (page: Page, start: string) =>
+  page
+    .getByText(new RegExp(`^${start}`))
+    .first()
+    .textContent();
+
+test('what a component adds to the list its page handed it reaches the page (#2942)', async ({ page }) => {
+  await open(page, '/server-data');
+  expect(await line(page, 'A crate to')).toBe('A crate to Lisbon: Bolts');
+
+  await press(page, 'Pack nuts');
+  await expect.poll(() => line(page, 'A crate to')).toBe('A crate to Lisbon: Bolts, Nuts');
+  expect(await line(page, 'On the bench')).toBe('On the bench: Bolts, Nuts');
+
+  // Put away and taken out again, it finds where it goes by the list it was handed, which has changed since.
+  await press(page, 'Put the crate and the pick list away');
+  await expect(page.getByText(/^A crate to/)).toHaveCount(0);
+  await press(page, 'Take the crate and the pick list out');
+  await expect.poll(() => line(page, 'A crate to')).toBe('A crate to Lisbon: Bolts, Nuts');
+});
+
+test('a list the server loaded comes back as it was loaded, whatever was done to it (#2943)', async ({ page }) => {
+  await open(page, '/server-data');
+  expect(await line(page, 'Left to pick')).toBe('Left to pick: Bolts, Nuts, Washers');
+
+  await press(page, 'Cross off the first');
+  await expect.poll(() => line(page, 'Left to pick')).toBe('Left to pick: Nuts, Washers');
+
+  await press(page, 'Put the crate and the pick list away');
+  await expect(page.getByText(/^Left to pick/)).toHaveCount(0);
+  await press(page, 'Take the crate and the pick list out');
+  await expect.poll(() => line(page, 'Left to pick')).toBe('Left to pick: Bolts, Nuts, Washers');
 });

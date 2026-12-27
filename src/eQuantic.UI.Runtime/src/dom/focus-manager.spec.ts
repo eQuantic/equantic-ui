@@ -9,6 +9,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
+import { FocusAttachment } from '../shared/components/FocusAttachment';
+import { FocusManager } from '../shared/components/FocusManager';
 import { FocusNode } from '../shared/components/FocusNode';
 import { FocusScopeNode } from '../shared/components/FocusScopeNode';
 import { photonTheme } from '../shared/design-system.generated';
@@ -17,8 +19,9 @@ import type { TraversalEdgeBehaviorValue } from '../shared/enums.generated';
 import { Overlay } from '../shared/overlay-nodes';
 import { Box, BoxStyle, Column, Pressable, Stack, Text, TextEntry } from '../shared/vocabulary';
 import { Focus, FocusScope } from '../shared/focus-nodes';
-import { installFocusManager, resetFocusManager } from './focus-manager';
-import { declarationFor, gateExpandedFrom, hashDeclaration } from '../shared/style-atomizer';
+import { commitFocusNodes, installFocusManager, resetFocusManager, type FocusHostAnswer } from './focus-manager';
+import { declarationFor, gateCompactUntil, gateExpandedFrom, hashDeclaration } from '../shared/style-atomizer';
+import { resetFocusRing } from './focus-ring';
 import { resetShortcuts } from './shortcuts';
 
 setPhotonTheme(photonTheme);
@@ -35,9 +38,7 @@ async function until(seen: () => boolean, frames = 30): Promise<void> {
 function control(name: string, onPressed: () => void = () => {}): Pressable {
   return new Pressable(
     new Box(new BoxStyle({ width: 80, height: 24 }), new Text(name, 'bodyM', photonTheme.textPrimary)),
-    onPressed,
-    { label: name },
-  );
+    onPressed, name);
 }
 
 /** The atomic class a ScrollView's lowering writes for a box that scrolls down. */
@@ -157,6 +158,8 @@ describe('the focus manager on the web', () => {
     const page = new Scoped(null);
     mount(page);
     await nextFrame();
+    // The room of the ring is read of the control that has the focus and of what is around it (focus-ring.ts).
+    resetFocusRing();
     const read: string[] = [];
     const measure = drawColumn(read);
     try {
@@ -587,8 +590,7 @@ describe('the focus manager on the web', () => {
       build(): never {
         const page = new Column(4);
         page.add(control('A') as never);
-        const notes = new TextEntry('notes', null, 'Notes', null, false, false, null, false, null, null, 'text', null, 'bodyL',
-          false, false, 3);
+        const notes = new TextEntry('notes', null, 'Notes', null, false, false, null, false, null, 'text', null, 'bodyL', false, 3);
         page.add(new Focus(notes, node) as never);
         return page as never;
       }
@@ -611,6 +613,26 @@ describe('the focus manager on the web', () => {
     }
   });
 
+  it('makes no stop of a Focus around a control nobody can use now', async () => {
+    class Saving extends StatefulComponent {
+      build(): never {
+        const page = new Column(4);
+        page.add(control('A') as never);
+        page.add(new Focus(new TextEntry('', () => {}, 'Name', null, true)) as never);
+        page.add(new Focus(new Pressable(new Text('Save', 'bodyM'), null, 'Save', null, true) as never) as never);
+        page.add(control('B') as never);
+        return page as never;
+      }
+    }
+    mount(new Saving());
+    await nextFrame();
+    const hosts = [...document.querySelectorAll('[data-eq-focus="node"]')];
+    expect(hosts.map((host) => host.hasAttribute('tabindex')), 'Tab goes past them, and a press focuses neither').toEqual([false, false]);
+    named('A').focus();
+    tab();
+    expect(focusedName()).toBe('B');
+  });
+
   it('makes no stop of a Focus around no control that may not take the focus', async () => {
     class Refused extends StatefulComponent {
       build(): never {
@@ -626,6 +648,317 @@ describe('the focus manager on the web', () => {
     await nextFrame();
     const host = document.querySelector('[data-eq-focus="node"]') as HTMLElement;
     expect(host.hasAttribute('tabindex'), 'a press would focus a host that carried one').toBe(false);
+  });
+});
+
+/** A field as an app writes one, named by its label. */
+function field(name: string, value: string, selectOnFocus = false, lines = 1): TextEntry {
+  return new TextEntry(value, null, name, null, false, false, null, false, null, 'text', null, 'bodyL', selectOnFocus, lines);
+}
+
+const typedIn = (name: string) => named(name) as HTMLInputElement;
+const selected = (name: string) => [typedIn(name).selectionStart, typedIn(name).selectionEnd];
+
+/** A button and two fields, each with a node of its own, and what their nodes were told. */
+class Fields extends StatefulComponent {
+  readonly first = new FocusNode();
+  readonly second = new FocusNode();
+  readonly told: string[] = [];
+
+  constructor(
+    private readonly selects = false,
+    private readonly lines = 1,
+  ) {
+    super();
+  }
+
+  build(): never {
+    const hears = (name: string) => (has: boolean) => this.told.push(`${name} ${has ? 'has it' : 'lost it'}`);
+    const page = new Column(4);
+    page.add(control('A') as never);
+    page.add(new Focus(field('First', 'Ada', this.selects, this.lines), this.first, false, hears('First')) as never);
+    page.add(new Focus(field('Second', 'Lovelace'), this.second, false, hears('Second')) as never);
+    return page as never;
+  }
+}
+
+describe('a field’s focus (#1900)', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    resetFocusManager();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetShortcuts();
+    resetFocusManager();
+  });
+
+  it('tells the node of a field that a press, a Tab and a blur moved the focus', async () => {
+    const page = new Fields();
+    mount(page);
+    await nextFrame();
+
+    pointerPress(named('First'));
+    expect([page.first.hasPrimaryFocus, page.second.hasFocus]).toEqual([true, false]);
+    tab();
+    expect(focusedName()).toBe('Second');
+    typedIn('Second').blur();
+    await Promise.resolve();
+    expect(page.told).toEqual(['First has it', 'First lost it', 'Second has it', 'Second lost it']);
+  });
+
+  it('selects a field’s text as a Tab reaches it, on every visit, as the browser’s own Tab does', async () => {
+    mount(new Fields());
+    await nextFrame();
+    named('A').focus();
+
+    tab();
+    expect(selected('First')).toEqual([0, 3]);
+    typedIn('First').setSelectionRange(1, 1);
+    tab();
+    expect(selected('Second')).toEqual([0, 8]);
+    tab(true);
+    expect(selected('First'), 'a second visit selects again').toEqual([0, 3]);
+  });
+
+  it('leaves the caret of a field of several lines where it is as a Tab reaches it', async () => {
+    mount(new Fields(false, 3));
+    await nextFrame();
+    named('A').focus();
+    typedIn('First').setSelectionRange(1, 1);
+
+    tab();
+    expect(focusedName()).toBe('First');
+    expect(selected('First')).toEqual([1, 1]);
+  });
+
+  it('puts the caret at the end of a field a request gives the keyboard to first, and leaves it where the person put it after', async () => {
+    const page = new Fields();
+    mount(page);
+    await nextFrame();
+    typedIn('First').setSelectionRange(0, 0);
+    typedIn('Second').setSelectionRange(0, 0);
+
+    page.first.requestFocus();
+    await until(() => focusedName() === 'First');
+    expect(selected('First')).toEqual([3, 3]);
+
+    typedIn('First').setSelectionRange(0, 0);
+    page.second.requestFocus();
+    await until(() => focusedName() === 'Second');
+    page.first.requestFocus();
+    await until(() => focusedName() === 'First');
+    expect(selected('First'), 'the person has been in it: the caret before the text is theirs').toEqual([0, 0]);
+  });
+
+  it('leaves the caret where the person had it as a dialog closes and gives the field the keyboard back', async () => {
+    class Asking extends StatefulComponent {
+      asking = false;
+      ask(asking: boolean): void {
+        this.setState(() => (this.asking = asking));
+      }
+      build(): never {
+        const page = new Stack();
+        page.add(new Focus(field('Typed', 'Ada')) as never);
+        if (this.asking) page.add(new Overlay(control('Cancel'), true, 'Sure?') as never);
+        return page as never;
+      }
+    }
+    const page = new Asking();
+    mount(page);
+    await nextFrame();
+    typedIn('Typed').focus();
+    typedIn('Typed').setSelectionRange(1, 1);
+
+    page.ask(true);
+    await until(() => focusedName() === 'Cancel');
+    page.ask(false);
+    await until(() => focusedName() === 'Typed');
+    expect(selected('Typed'), 'no Tab brought it here, so nothing is selected').toEqual([1, 1]);
+  });
+
+  it('leaves the caret of the textarea a surface types through to its model', async () => {
+    document.body.innerHTML =
+      '<input aria-label="A" /><div data-eq-focus="node"><textarea class="eq-code-input" aria-label="Code">var x</textarea></div>';
+    const node = new FocusNode();
+    named('Code').parentElement!.addEventListener('eq-focus', (event) => {
+      (event as CustomEvent<FocusHostAnswer>).detail.attachment = new FocusAttachment(node, null, false);
+    });
+    typedIn('Code').setSelectionRange(0, 0);
+    installFocusManager();
+    commitFocusNodes();
+
+    node.requestFocus();
+    await until(() => focusedName() === 'Code');
+    expect(selected('Code'), 'the end of the text would move the caret of the code').toEqual([0, 0]);
+  });
+
+  it('selects the text of a field that selects on focus, whatever gave it the keyboard', async () => {
+    const page = new Fields(true);
+    mount(page);
+    await nextFrame();
+    typedIn('First').setSelectionRange(0, 0);
+
+    page.first.requestFocus();
+    await until(() => focusedName() === 'First');
+    expect(selected('First')).toEqual([0, 3]);
+  });
+
+  it('gives an autofocus the keyboard a button had, and leaves it with a field', async () => {
+    class Growing extends StatefulComponent {
+      grown = false;
+      build(): never {
+        const page = new Column(4);
+        page.add(control('A') as never);
+        page.add(field('Typed', 'x') as never);
+        if (this.grown) page.add(new Focus(field('New', ''), null, true) as never);
+        return page as never;
+      }
+      grow(shown: boolean): void {
+        this.setState(() => (this.grown = shown));
+      }
+    }
+    const page = new Growing();
+    mount(page);
+    await nextFrame();
+
+    named('Typed').focus();
+    page.grow(true);
+    await nextFrame();
+    await nextFrame();
+    expect(focusedName(), 'somebody is typing').toBe('Typed');
+
+    page.grow(false);
+    await nextFrame();
+    named('A').focus();
+    page.grow(true);
+    await until(() => focusedName() === 'New');
+  });
+
+  it('leaves the keyboard with a field somebody typed in before anything listened', async () => {
+    // A page with no node installs no driver, and the first `Focus` it shows brings it.
+    const typed = document.body.appendChild(document.createElement('input'));
+    typed.setAttribute('aria-label', 'Typed');
+    typed.focus();
+    class Late extends StatefulComponent {
+      build(): never {
+        return new Focus(field('New', ''), null, true) as never;
+      }
+    }
+
+    mount(new Late());
+    await nextFrame();
+    await nextFrame();
+    expect(focusedName()).toBe('Typed');
+  });
+
+  it('leaves the keyboard with a frame an autofocus would take it from, since somebody may be typing in it', async () => {
+    class Framed extends StatefulComponent {
+      readonly node = new FocusNode();
+      grown = false;
+      build(): never {
+        const page = new Column(4);
+        page.add(new Focus(control('A'), this.node) as never);
+        if (this.grown) page.add(new Focus(field('New', ''), null, true) as never);
+        return page as never;
+      }
+      grow(): void {
+        this.setState(() => (this.grown = true));
+      }
+    }
+    const page = new Framed();
+    mount(page);
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    frame.tabIndex = 0;
+    await nextFrame();
+    frame.focus();
+    expect(document.activeElement).toBe(frame);
+
+    page.grow();
+    await nextFrame();
+    await nextFrame();
+    expect(document.activeElement, 'the page cannot read who types in the frame').toBe(frame);
+  });
+
+  it('takes the focus from every node while another window has the keyboard, and gives it back with the window', async () => {
+    const page = new Fields();
+    mount(page);
+    await nextFrame();
+    named('First').focus();
+    const windowHasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+
+    window.dispatchEvent(new FocusEvent('blur'));
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    expect(page.first.hasFocus).toBe(false);
+    expect(focusedName(), 'the page keeps its focused element').toBe('First');
+
+    windowHasFocus.mockReturnValue(true);
+    window.dispatchEvent(new FocusEvent('focus'));
+    expect(page.first.hasPrimaryFocus).toBe(true);
+    expect(page.told).toEqual(['First has it', 'First lost it', 'First has it']);
+  });
+
+  it('gives no node the focus on a page opened where the keyboard is not, until its window has it', async () => {
+    const windowHasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    const page = new Fields();
+    mount(page);
+    page.first.requestFocus();
+    await until(() => focusedName() === 'First');
+    expect(page.first.hasFocus, 'what is typed goes to another window').toBe(false);
+    expect(page.told).toEqual([]);
+
+    windowHasFocus.mockReturnValue(true);
+    window.dispatchEvent(new FocusEvent('focus'));
+    expect(page.first.hasPrimaryFocus).toBe(true);
+    expect(page.told).toEqual(['First has it']);
+  });
+
+  it('keeps the nodes as they are when the window’s blur is a frame of the page taking the keyboard', async () => {
+    const page = new Fields();
+    mount(page);
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    frame.tabIndex = 0;
+    await nextFrame();
+    named('First').focus();
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+
+    frame.focus();
+    window.dispatchEvent(new FocusEvent('blur'));
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    page.second.requestFocus();
+    await until(() => focusedName() === 'Second');
+    expect(page.second.hasPrimaryFocus, 'a suspended manager would have told it nothing').toBe(true);
+  });
+
+  it('arrives at the field the server’s page focused, whose caret nobody has placed', async () => {
+    // The browser focuses an `autofocus` as it parses the page, before the runtime listens.
+    document.body.innerHTML =
+      '<div data-eq-focus="node"><input aria-label="Typed" autofocus value="Ada" /></div><input aria-label="Other" value="x" />';
+    const input = typedIn('Typed');
+    input.focus();
+    input.setSelectionRange(0, 0);
+    const heard: string[] = [];
+    input.addEventListener('focus', () => heard.push('focus'));
+    installFocusManager();
+
+    commitFocusNodes();
+    expect(selected('Typed')).toEqual([3, 3]);
+    expect(heard, 'its handlers, attached since, hear it').toEqual(['focus']);
+
+    input.setSelectionRange(0, 0);
+    commitFocusNodes();
+    expect(selected('Typed'), 'arrived at once: the caret is the person’s after').toEqual([0, 0]);
+  });
+
+  it('leaves the caret of a field the person pressed before anything listened where they put it', async () => {
+    document.body.innerHTML = '<div data-eq-focus="node"><input aria-label="Typed" value="Ada" /></div>';
+    typedIn('Typed').focus();
+    typedIn('Typed').setSelectionRange(0, 0);
+    installFocusManager();
+
+    commitFocusNodes();
+    expect(selected('Typed'), 'no autofocus put it there, so a person did').toEqual([0, 0]);
   });
 });
 
@@ -662,6 +995,172 @@ describe('a page with no focus node', () => {
     named('B').focus();
 
     expect(reads, 'the snapshot is read for the host').toHaveBeenCalled();
+  });
+});
+
+describe('the document the manager is told of (#1900)', () => {
+  /** A page's stops, B under a mark of its own, so the driver keeps up with the page. */
+  const PAGE = `
+    <button aria-label="A">A</button>
+    <div id="around"><div id="host" data-eq-focus="node"><button aria-label="B">B</button></div></div>
+    <button aria-label="C">C</button>`;
+  /** The query that reads every stop there may be: the one a page of many fields pays for. */
+  const readings = (query: { mock: { calls: unknown[][] } }) =>
+    query.mock.calls.filter(([selector]) => String(selector).includes('a[href]')).length;
+
+  let wide = true;
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    resetFocusManager();
+    installFocusManager();
+    wide = true;
+    vi.stubGlobal('matchMedia', (media: string) => ({ matches: wide, media, addEventListener: () => {}, removeEventListener: () => {} }));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    resetShortcuts();
+    resetFocusManager();
+    document.body.innerHTML = '';
+  });
+
+  /** Two fields, the first with a count of what is typed in it, and a control the page may add between them. */
+  class Typed extends StatefulComponent {
+    value = '';
+    more = false;
+    write(change: () => void): void {
+      this.setState(change);
+    }
+    build(): never {
+      const all = new Column(4);
+      all.add(new Focus(field('First', this.value)) as never);
+      all.add(new Text(`${this.value.length} of 20`, 'bodyS', photonTheme.textPrimary) as never);
+      if (this.more) all.add(control('More') as never);
+      all.add(new Focus(field('Second', 'still')) as never);
+      return all as never;
+    }
+  }
+
+  it('reads the stops once for all the keys typed in a field, and again when a write adds one', async () => {
+    const page = new Typed();
+    mount(page);
+    await nextFrame();
+    typedIn('First').focus();
+    const query = vi.spyOn(document, 'querySelectorAll');
+    const told = vi.spyOn(FocusManager.prototype, 'attach');
+
+    for (const value of ['a', 'ac', 'acm', 'acme']) {
+      page.write(() => (page.value = value));
+      await nextFrame();
+    }
+    expect(typedIn('First').value).toBe('acme');
+    expect(document.body.textContent).toContain('4 of 20');
+    expect(told.mock.calls.length, 'the manager is told after every write').toBeGreaterThanOrEqual(4);
+    expect(readings(query), 'no key moved a stop').toBe(0);
+    // The text of an element replaced whole, as the region that says a carry aloud is written: a node goes and one comes.
+    document.body.appendChild(document.createElement('p'));
+    commitFocusNodes();
+    query.mockClear();
+    document.querySelector('p')!.textContent = 'moved to 2 of 3';
+    commitFocusNodes();
+    expect(readings(query), 'nor did a text replaced whole').toBe(0);
+
+    page.write(() => (page.more = true));
+    await nextFrame();
+    expect(readings(query), 'a stop came').toBe(1);
+    tab();
+    expect(focusedName()).toBe('More');
+  });
+
+  const around = () => document.getElementById('around')!;
+  const changes: [string, () => void, string][] = [
+    ['a tabindex that takes it out of the walk', () => named('B').setAttribute('tabindex', '-1'), 'C'],
+    ['disabled', () => ((named('B') as HTMLButtonElement).disabled = true), 'C'],
+    ['hidden, around it', () => (around().hidden = true), 'C'],
+    ['inert, around it', () => around().setAttribute('inert', ''), 'C'],
+    ['an exit, around it', () => around().setAttribute('data-eq-exiting', ''), 'C'],
+    ['an arm the window hides, around it', () => (around().className = `eq-a ${gateCompactUntil(600)}`), 'C'],
+    ['its removal', () => named('B').remove(), 'C'],
+    ['its move past C', () => document.body.append(around()), 'C'],
+    ['a control before it', () => around().insertAdjacentHTML('beforebegin', '<a href="#x" aria-label="New">x</a>'), 'New'],
+    ['a layer that opens around it', () => around().setAttribute('data-eq-trap', ''), 'B'],
+  ];
+
+  it.each(changes)('sees what a write of any hand does to a stop at the next Tab: %s', async (_, change, next) => {
+    for (const settled of [false, true]) {
+      document.body.innerHTML = PAGE;
+      resetFocusManager();
+      installFocusManager();
+      named('A').focus();
+      commitFocusNodes();
+      tab();
+      expect(focusedName(), 'before the change').toBe('B');
+      named('A').focus();
+
+      change();
+      if (settled) await Promise.resolve();
+      tab();
+      expect(focusedName(), settled ? 'once the browser told of it' : 'in the same turn').toBe(next);
+    }
+  });
+
+  it('sees an arm the window hides as it narrows, with nothing written', () => {
+    document.body.innerHTML = PAGE;
+    around().className = gateExpandedFrom(840);
+    named('A').focus();
+    commitFocusNodes();
+    tab();
+    expect(focusedName()).toBe('B');
+    named('A').focus();
+
+    wide = false;
+    tab();
+    expect(focusedName()).toBe('C');
+  });
+
+  it('asks a host for its node again when nothing was written, since a build may give it another', () => {
+    document.body.innerHTML = PAGE;
+    let node = new FocusNode();
+    document.getElementById('host')!.addEventListener('eq-focus', (event) => {
+      (event as CustomEvent<FocusHostAnswer>).detail.attachment = new FocusAttachment(node, null, false);
+    });
+    named('B').focus();
+    commitFocusNodes();
+    const first = node;
+    expect(first.hasPrimaryFocus).toBe(true);
+
+    node = new FocusNode();
+    commitFocusNodes();
+    expect([first.hasPrimaryFocus, node.hasPrimaryFocus]).toEqual([false, true]);
+  });
+
+  it('watches every attribute it reads a stop from', () => {
+    const asked = new Set<string>();
+    const selectors = (selector: string) => [...selector.matchAll(/\[([\w-]+)/g)].forEach(([, name]) => asked.add(name));
+    const { getAttribute, closest } = Element.prototype;
+    vi.spyOn(Element.prototype, 'getAttribute').mockImplementation(function (this: Element, name: string) {
+      asked.add(name.toLowerCase());
+      return getAttribute.call(this, name);
+    });
+    vi.spyOn(Element.prototype, 'closest').mockImplementation(function (this: Element, selector: string) {
+      selectors(selector);
+      return closest.call(this, selector);
+    });
+    const query = vi.spyOn(document, 'querySelectorAll');
+    const observe = vi.spyOn(MutationObserver.prototype, 'observe');
+    document.body.innerHTML = `${PAGE}
+      <a href="#a">a</a><input type="hidden"><p contenteditable>p</p><audio controls></audio><video controls></video>
+      <iframe></iframe><details><summary>s</summary></details><fieldset disabled><select></select></fieldset>`;
+    asked.clear();
+
+    commitFocusNodes();
+
+    for (const [selector] of query.mock.calls) selectors(selector);
+    const watched = observe.mock.calls.flatMap(([, options]) => options?.attributeFilter ?? []);
+    expect(asked.size, 'the reading was heard').toBeGreaterThan(8);
+    expect([...asked].filter((name) => !watched.includes(name))).toEqual([]);
   });
 });
 
@@ -809,6 +1308,7 @@ describe('content the manager does not own', () => {
       });
     }
     Object.defineProperty(named('Rows'), 'clientHeight', { configurable: true, get: () => 100 });
+    resetFocusRing();
     const styles = vi.spyOn(window, 'getComputedStyle');
     named('A').focus();
 
@@ -859,8 +1359,160 @@ describe('content the manager does not own', () => {
       tab();
       walked.push(focusedName() ?? 'nothing');
     }
-    // A roving cell's tabindex="-1" still takes the keyboard instead, as measured in Chromium.
-    expect(walked).toEqual(['Hidden', 'Inert', 'Leaving', 'Arm', 'B']);
+    // A control Tab does not reach leaves the scroller a stop too, as measured in Chromium 145 (#2823).
+    expect(walked).toEqual(['Hidden', 'Inert', 'Leaving', 'Arm', 'Roving']);
+    tab();
+    expect(focusedName()).toBe('B');
+  });
+
+  it('stops at the inner of two scrollers alone, as Chromium’s own Tab does (#2823)', () => {
+    document.body.innerHTML = `
+      <button aria-label="A">A</button>
+      <div aria-label="Outer" class="${SCROLLS_DOWN}"><div aria-label="Inner" class="${SCROLLS_DOWN}">rows</div></div>
+      <button aria-label="B">B</button>`;
+    for (const name of ['Outer', 'Inner']) {
+      Object.defineProperty(named(name), 'scrollHeight', { configurable: true, get: () => 4000 });
+      Object.defineProperty(named(name), 'clientHeight', { configurable: true, get: () => 100 });
+    }
+    named('A').focus();
+    tab();
+    expect(focusedName()).toBe('Inner');
+    tab();
+    expect(focusedName()).toBe('B');
+    tab(true);
+    tab(true);
+    expect(focusedName(), 'and back').toBe('A');
+  });
+
+  it('stops in Firefox at every box that scrolls, whatever it holds, as Firefox’s own Tab does (#2823)', () => {
+    // Measured in Firefox 146: a box that scrolls on an axis and holds more than it shows on any axis is a stop before
+    // what it holds, unless it says tabindex="-1" itself.
+    vi.stubGlobal('mozInnerScreenX', 0);
+    document.body.innerHTML = `
+      <button aria-label="A">A</button>
+      <div aria-label="Outer" class="${SCROLLS_DOWN}"><div aria-label="Inner" class="${SCROLLS_DOWN}"><button aria-label="Inside">Inside</button></div></div>
+      <div aria-label="Own" class="${SCROLLS_DOWN}" tabindex="-1"><button aria-label="Held">Held</button></div>
+      <div aria-label="Across" style="overflow-x: scroll; overflow-y: hidden">tall</div>
+      <div aria-label="Short" class="${SCROLLS_DOWN}"><button aria-label="Fits">Fits</button></div>
+      <button aria-label="B">B</button>`;
+    for (const name of ['Outer', 'Inner', 'Own', 'Across']) {
+      Object.defineProperty(named(name), 'scrollHeight', { configurable: true, get: () => 4000 });
+      Object.defineProperty(named(name), 'clientHeight', { configurable: true, get: () => 100 });
+    }
+    named('A').focus();
+    const walked: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      expect(tab().defaultPrevented).toBe(true);
+      walked.push(focusedName() ?? 'nothing');
+    }
+    expect(walked).toEqual(['Outer', 'Inner', 'Inside', 'Held', 'Across', 'Fits', 'B']);
+    const back: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      tab(true);
+      back.push(focusedName() ?? 'nothing');
+    }
+    expect(back, 'and back').toEqual(['Fits', 'Across', 'Held', 'Inside', 'Inner', 'Outer']);
+  });
+
+  it('holds out of the browser’s Tab the scroller whose only control the walk skips (#2823)', async () => {
+    // Measured in Chromium 145: with its only control out of Tab's way for the key, the box itself becomes a stop.
+    class Edge extends StatefulComponent {
+      build(): never {
+        const column = new Column(4);
+        column.add(control('Last') as never);
+        column.add(new Focus(control('Skipped'), null, false, null, null, true) as never);
+        return column as never;
+      }
+    }
+    mount(new Edge());
+    await nextFrame();
+    const box = document.createElement('div');
+    box.setAttribute('aria-label', 'Box');
+    box.className = SCROLLS_DOWN;
+    Object.defineProperty(box, 'scrollHeight', { configurable: true, get: () => 4000 });
+    Object.defineProperty(box, 'clientHeight', { configurable: true, get: () => 100 });
+    const skipped = named('Skipped').closest('[data-eq-focus]') as HTMLElement;
+    skipped.replaceWith(box);
+    box.append(skipped);
+    named('Last').focus();
+
+    expect(tab().defaultPrevented, 'the page’s last stop leaves to the browser').toBe(false);
+
+    expect(named('Skipped').getAttribute('tabindex')).toBe('-1');
+    expect(box.getAttribute('tabindex'), 'the box goes with the control it holds').toBe('-1');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(box.hasAttribute('tabindex'), 'and is the page’s again after the key').toBe(false);
+  });
+
+  it('leaves the way into a frame to the browser when the walk skips a control before it (#2823)', async () => {
+    // Focused by a script, a frame goes on from where a press last left it, past its first controls (measured in
+    // Chromium 145). The browser's own Tab enters it at its first control, or at its last going back.
+    class Around extends StatefulComponent {
+      constructor(private readonly drawn: () => unknown[]) {
+        super();
+      }
+      build(): never {
+        const column = new Column(4);
+        for (const child of this.drawn()) column.add(child as never);
+        return column as never;
+      }
+    }
+    const skipped = (name: string) => new Focus(control(name), null, false, null, null, true);
+    mount(new Around(() => [control('A'), skipped('Skipped')]));
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-label', 'Frame');
+    frame.setAttribute('srcdoc', '<button>Inside</button>');
+    document.body.append(frame);
+    mount(new Around(() => [skipped('Passed'), control('B')]));
+    await nextFrame();
+    const focused = vi.spyOn(frame, 'focus');
+    const held = () => ['A', 'Skipped', 'Frame', 'Passed', 'B'].filter((name) => named(name).getAttribute('tabindex') === '-1');
+    const written = () => ['Skipped', 'Passed'].map((name) => named(name).getAttribute('tabindex'));
+    const before = written();
+
+    // What stands past the frame is held out too: a browser that cannot say whether it draws the frame may pass it.
+    for (const [from, back] of [['A', false], ['B', true]] as const) {
+      named(from).focus();
+      const event = tab(back);
+
+      expect(event.defaultPrevented, `the browser's own Tab goes on from ${from}`).toBe(false);
+      expect(focusedName(), 'and the driver moves nothing').toBe(from);
+      expect(held(), 'only what the walk skips is out of that one Tab').toEqual(['Skipped', 'Passed']);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(written(), 'and back in the page after it').toEqual(before);
+    }
+    expect(focused).not.toHaveBeenCalled();
+  });
+
+  it('keeps Tab in a closed loop whose next stop is a frame a stylesheet hides (#2823)', async () => {
+    // The browser's own Tab passes a hidden frame, and would go on past the scope, or out of the dialog.
+    const skipped = new FocusNode();
+    class Loop extends StatefulComponent {
+      build(): never {
+        const column = new Column(4);
+        const inner = new Column(4);
+        for (const child of [control('First'), control('A'), new Focus(control('Skipped'), skipped, false, null, null, true)])
+          inner.add(child as never);
+        column.add(new FocusScope(inner, null, false, null, 'closedLoop') as never);
+        column.add(control('D') as never);
+        return column as never;
+      }
+    }
+    mount(new Loop());
+    await nextFrame();
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-label', 'Frame');
+    document.querySelector('[data-eq-focus="scope"]')!.append(frame);
+    frame.checkVisibility = () => false;
+    // As the browser does with a frame it does not draw.
+    const refused = vi.spyOn(frame, 'focus').mockImplementation(() => {});
+
+    named('A').focus();
+    expect(tab().defaultPrevented, 'the walk keeps the key').toBe(true);
+    expect(refused).toHaveBeenCalled();
+    expect(focusedName(), 'and wraps').toBe('First');
+    tab(true);
+    expect(focusedName(), 'going back too').toBe('A');
   });
 
   it('focuses a frame reached by a closed loop as an element', () => {

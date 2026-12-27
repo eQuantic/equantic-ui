@@ -65,7 +65,7 @@ public sealed class PythonLanguage : ICodeLanguage
         while (i < line.Length)
         {
             var c = line[i];
-            if (char.IsWhiteSpace(c)) { i++; continue; }
+            if (IsPythonWhiteSpace(c)) { i++; continue; }
 
             if (c == '#')
             {
@@ -156,10 +156,14 @@ public sealed class PythonLanguage : ICodeLanguage
         return -1;
     }
 
+    /// <summary>The white space Python has between the tokens of a line (space, tab and form feed), and the two
+    /// characters that end one. The no-break space that pasted code brings is an error to Python.</summary>
+    private static bool IsPythonWhiteSpace(char c) => c is ' ' or '\t' or '\f' or '\n' or '\r';
+
     private static char NextNonSpace(string line, int from)
     {
         for (var i = from; i < line.Length; i++)
-            if (!char.IsWhiteSpace(line[i])) return line[i];
+            if (!IsPythonWhiteSpace(line[i])) return line[i];
         return '\0';
     }
 

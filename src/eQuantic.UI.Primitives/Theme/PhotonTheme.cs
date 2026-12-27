@@ -123,20 +123,34 @@ public sealed class PhotonTheme : IAppTheme
         };
     }
 
+    // ---- Code ------------------------------------------------------------------------------------
+    // A function and a parameter in hues of their own. The palette gives a function the tertiary accent, which is Info
+    // here and so a type's colour, and what tells the three apart (#1123) would show nothing.
+    private static readonly ColorToken FunctionInk = Token(0x6B3FA0, 0xC4A7F5, 0x55288A, 0xD9C4FB);
+    private static readonly ColorToken ParameterInk = Token(0x94306B, 0xF0A6CB, 0x7A1F54, 0xF7C3DD);
+
+    /// <inheritdoc/>
+    public ColorToken Code(CodeTokenKind kind) => kind switch
+    {
+        CodeTokenKind.Function => FunctionInk,
+        CodeTokenKind.Parameter => ParameterInk,
+        _ => CodeInk.Of(this, kind),
+    };
+
     // ---- Type scale (§02) ------------------------------------------------------------------------
     public TypeStyle Type(TypeRole role) => role switch
     {
-        TypeRole.Display => new TypeStyle(34, 40, FontWeight.ExtraBold, -0.4f, 1.15f),
-        TypeRole.Heading => new TypeStyle(28, 34, FontWeight.Bold, -0.3f, 1.15f),
-        TypeRole.Title => new TypeStyle(20, 26, FontWeight.SemiBold, -0.2f, 1.25f),
-        TypeRole.BodyL => new TypeStyle(17, 24, FontWeight.Regular, 0f, 1.3f),
-        TypeRole.BodyM => new TypeStyle(15, 20, FontWeight.Regular, 0f, 1.3f),
-        TypeRole.Label => new TypeStyle(13, 16, FontWeight.SemiBold, 0.1f, 1.3f),
-        TypeRole.Caption => new TypeStyle(12, 16, FontWeight.Medium, 0.2f, 1.3f),
-        TypeRole.TitleSmall => new TypeStyle(15, 20, FontWeight.Bold, -0.1f, 1.3f),
-        TypeRole.LabelSmall => new TypeStyle(11, 15, FontWeight.Medium, 0.1f, 1.3f),
-        TypeRole.Overline => new TypeStyle(10, 14, FontWeight.ExtraBold, 1f, 1.2f),
-        _ => new TypeStyle(15, 20, FontWeight.Regular, 0f, 1.3f),
+        TypeRole.Display => new TypeStyle(34, 40, FontWeight.ExtraBold, -0.4f, TypeScaling.Linear(0.3f, 1.15f)),
+        TypeRole.Heading => new TypeStyle(28, 34, FontWeight.Bold, -0.3f, TypeScaling.Linear(0.5f, 1.4f)),
+        TypeRole.Title => new TypeStyle(20, 26, FontWeight.SemiBold, -0.2f, TypeScaling.Linear(0.8f, 1.6f)),
+        TypeRole.BodyL => new TypeStyle(17, 24, FontWeight.Regular, 0f, TypeScaling.Linear(1f, 2f)),
+        TypeRole.BodyM => new TypeStyle(15, 20, FontWeight.Regular, 0f, TypeScaling.Linear(1f, 2f)),
+        TypeRole.Label => new TypeStyle(13, 16, FontWeight.SemiBold, 0.1f, TypeScaling.Linear(1f, 2f)),
+        TypeRole.Caption => new TypeStyle(12, 16, FontWeight.Medium, 0.2f, TypeScaling.Linear(1f, 2f)),
+        TypeRole.TitleSmall => new TypeStyle(15, 20, FontWeight.Bold, -0.1f, TypeScaling.Linear(0.8f, 1.6f)),
+        TypeRole.LabelSmall => new TypeStyle(11, 15, FontWeight.Medium, 0.1f, TypeScaling.Linear(1f, 2f)),
+        TypeRole.Overline => new TypeStyle(10, 14, FontWeight.ExtraBold, 1f, TypeScaling.Linear(0.6f, 1.4f)),
+        _ => new TypeStyle(15, 20, FontWeight.Regular, 0f, TypeScaling.Linear(1f, 2f)),
     };
 
     // ---- Elevation (§05) -------------------------------------------------------------------------
@@ -198,7 +212,7 @@ public sealed class PhotonTheme : IAppTheme
     // the role (a decorator, or a spread of this theme in the browser) recolours the control, which a
     // copy of the role taken here would not. Cached on first read.
 
-    /// <summary>The IconButton (spec A13): the §07 glyph ladder, a circle, a 1dp outline, and the tonal
+    /// <summary>The IconButton (spec A13): the four sizes of <see cref="IconSize"/>, a circle, a 1dp outline, and the tonal
     /// press at 24%.</summary>
     public IconButtonTheme? IconButton => field ??= new IconButtonTheme
     {

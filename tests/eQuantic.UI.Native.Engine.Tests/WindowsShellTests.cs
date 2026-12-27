@@ -31,12 +31,12 @@ public class WindowsShellTests
         using var text = new DirectWriteTextService();
         const string sentence = "The quick brown fox jumps over the lazy dog";
 
-        var single = text.Measure(sentence, Body, 1f, float.PositiveInfinity, 0);
+        var single = text.Measure(sentence, Body, TypeScale.None, float.PositiveInfinity, 0);
         single.Lines.Should().HaveCount(1);
         single.Width.Should().BeGreaterThan(100, "a forty-character sentence is wider than a hundred dp");
         single.Height.Should().Be(Body.LineHeight);
 
-        var wrapped = text.Measure(sentence, Body, 1f, 120, 0);
+        var wrapped = text.Measure(sentence, Body, TypeScale.None, 120, 0);
         wrapped.Lines.Count.Should().BeGreaterThan(1, "the sentence cannot fit one 120dp line");
         wrapped.Lines.Should().OnlyContain(line => line.Width > 0 && line.Width <= 120.5f);
         wrapped.Height.Should().Be(wrapped.Lines.Count * Body.LineHeight, "lines sit on the style's grid");
@@ -46,7 +46,7 @@ public class WindowsShellTests
     public void MaxLinesReportsTheCut()
     {
         using var text = new DirectWriteTextService();
-        var cut = text.Measure("The quick brown fox jumps over the lazy dog", Body, 1f, 120, 1);
+        var cut = text.Measure("The quick brown fox jumps over the lazy dog", Body, TypeScale.None, 120, 1);
         cut.Lines.Should().HaveCount(1);
         cut.Lines[0].Ellipsized.Should().BeTrue("more lines existed than were shown");
     }
@@ -55,7 +55,7 @@ public class WindowsShellTests
     public void AnEmptyStringMeasuresOneEmptyLine()
     {
         using var text = new DirectWriteTextService();
-        var empty = text.Measure("", Body, 1f, float.PositiveInfinity, 0);
+        var empty = text.Measure("", Body, TypeScale.None, float.PositiveInfinity, 0);
         empty.Lines.Should().ContainSingle().Which.Width.Should().Be(0);
         empty.Height.Should().Be(Body.LineHeight);
     }
@@ -76,8 +76,8 @@ public class WindowsShellTests
         using var text = new DirectWriteTextService();
         const string content = "gjpqy Ágüé";
         const float scale = 2f;
-        var measured = text.Measure(content, Body, 1f, float.PositiveInfinity, 0);
-        var raster = text.Rasterize(content, Body, 1f, float.PositiveInfinity, 0, scale, TextAlignment.Start);
+        var measured = text.Measure(content, Body, TypeScale.None, float.PositiveInfinity, 0);
+        var raster = text.Rasterize(content, Body, TypeScale.None, float.PositiveInfinity, 0, scale, TextAlignment.Start);
 
         raster.Should().NotBeNull();
         raster!.Width.Should().BeInRange((int)(measured.Width * scale) - 1, (int)(measured.Width * scale) + 3,
@@ -98,7 +98,7 @@ public class WindowsShellTests
     public void ARasterOfNothingIsNull()
     {
         using var text = new DirectWriteTextService();
-        text.Rasterize("", Body, 1f, float.PositiveInfinity, 0, 1f, TextAlignment.Start).Should().BeNull();
+        text.Rasterize("", Body, TypeScale.None, float.PositiveInfinity, 0, 1f, TextAlignment.Start).Should().BeNull();
     }
 
     // ---- Direct2D: icons ----------------------------------------------------------------------------

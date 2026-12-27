@@ -25,6 +25,9 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("var p = new Point(1, 2) { X = 3 }; return p.X + \"|\" + p.Y + \"|\" + (p == new Point(3, 2));")]
     [InlineData("var r = new Rect(1, 2, 3, 4) { Width = 9 }; return r.X + \"|\" + r.Y + \"|\" + r.Width + \"|\" + r.Height;")]
     [InlineData("var c = new CornerRadii(20) { TopLeft = 0 } with { TopRight = 5 }; return c.TopLeft + \"|\" + c.TopRight + \"|\" + c.BottomRight;")]
+    // ---- a flexible track's least width, a part of the value ----
+    [InlineData("return GridTrack.Flex(1, 64).Min + \"|\" + GridTrack.Flex().Min + \"|\" + GridTrack.Fixed(64).Min;")]
+    [InlineData("return (GridTrack.Flex(1, 64) == GridTrack.Flex(1, 64)) + \"|\" + (GridTrack.Flex(1, 64) == GridTrack.Flex(1, 200)) + \"|\" + (GridTrack.Flex() == GridTrack.Flex(1, 0));")]
     // ---- the alpha of a colour's two modes, held in a byte ----
     [InlineData("return new ColorToken(new Color(1, 2, 3, 200), new Color(4, 5, 6, 100)).WithOpacity(2).Light.A;")]
     [InlineData("return new ColorToken(new Color(1, 2, 3, 200), new Color(4, 5, 6, 100)).WithOpacity(-1).Dark.A;")]
@@ -80,6 +83,9 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("var v = new ScrollView(new Text(\"a\")); return v.Width.Kind + \"|\" + v.Height.Kind + \"|\" + v.Offset;")]
     [InlineData("var c = new Canvas(null); var h = new Canvas(null) { Width = SizeValue.Hug }; return c.Width.Kind + \"|\" + c.Height.Kind + \"|\" + h.Width.Kind;")]
     [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\"); return f.Width.Kind + \"|\" + f.Height.Kind + \"|\" + f.CornerRadius.IsZero;")]
+    [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: 40, height: SizeValue.Hug); return f.Width.Kind + \"|\" + f.Width.Value + \"|\" + f.Height.Kind;")]
+    [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: SizeValue.WindowMinus(8), height: 12.5f); return f.Width.Kind + \"|\" + f.Width.Value + \"|\" + f.Height.Kind + \"|\" + f.Height.Value;")]
+    [InlineData("SizeValue? none = null; var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: none, height: none); return f.Width.Kind + \"|\" + f.Height.Kind;")]
     [InlineData("return new Image(\"a.png\", 10, 10).CornerRadius.IsZero;")]
     [InlineData("return new SafeArea(new Text(\"a\")).Extra.Horizontal;")]
     [InlineData("return new ShadowSpec(1, 0, 0, default).Color.Light.A;")]

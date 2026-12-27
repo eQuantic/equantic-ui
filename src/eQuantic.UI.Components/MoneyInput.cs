@@ -37,13 +37,8 @@ public sealed class MoneyInput : StatefulComponent
     public MoneyInput(long? amount, Action<long?>? onChanged, VisualNode? title, Currency currency,
         long? min = null, long? max = null, string? placeholder = null, VisualNode? helper = null,
         VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
-        string? semanticLabel = null, bool disabled = false)
+        string? semanticLabel = null, bool disabled = false, FocusNode? focusNode = null, bool autofocus = false)
     {
-        // A field of text, which has no small size (spec B9): refused here, where TextInput would refuse it at
-        // the first build, inside the page's error boundary.
-        if (size == SizeVariant.Small)
-            throw new ArgumentOutOfRangeException(nameof(size),
-                "A text field has no Small size: text and padding cannot fit 32dp (spec B9).");
         Amount = amount;
         OnChanged = onChanged;
         Title = title;
@@ -55,9 +50,9 @@ public sealed class MoneyInput : StatefulComponent
         Placeholder = placeholder;
         Helper = helper;
         Error = error;
-        Size = size;
+        Size = TextInput.SizeOf(size);
         Style = style;
-        _entry = new NumberEntry(Read, Write, Expected, Name);
+        _entry = new NumberEntry(Read, Write, Expected, Name, focusNode, autofocus);
     }
 
     /// <summary>The amount in the currency's minor units, or null for none.</summary>
@@ -72,6 +67,13 @@ public sealed class MoneyInput : StatefulComponent
     /// <summary>The field's name when it is not the title's words, never drawn: <see cref="TextInput.SemanticLabel"/>.</summary>
     public string? SemanticLabel { get; private set; }
     public Currency Currency { get; private set; }
+
+    /// <summary>The node that holds the field's focus, or null for one kept at the field's place:
+    /// <see cref="TextInput.FocusNode"/>.</summary>
+    public FocusNode? FocusNode => _entry.FocusNode;
+
+    /// <summary>Whether the field takes the keyboard when it first appears: <see cref="TextInput.Autofocus"/>.</summary>
+    public bool Autofocus => _entry.Autofocus;
 
     /// <summary>The least amount the field hands on, in minor units. Zero or more, the field takes no sign and a
     /// phone opens the decimal keypad; below zero or none, the field takes a negative amount
@@ -103,7 +105,7 @@ public sealed class MoneyInput : StatefulComponent
 
         // The currency first: what is typed is read in the one the app hands.
         Currency = fresh.Currency;
-        _entry.Adopt(Amount, fresh.Amount);
+        _entry.Adopt(Amount, fresh.Amount, fresh._entry);
 
         Amount = fresh.Amount;
         OnChanged = fresh.OnChanged;
@@ -127,11 +129,11 @@ public sealed class MoneyInput : StatefulComponent
         var leads = NumberFormatInfo.CurrentInfo.CurrencyPositivePattern is 0 or 2;
         // The app's error first: it knows what the field is for.
         var error = Error ?? (VisualNode?)_entry.Complaint(Min, Max);
-        return new TextInput(shown, OnChanged is null ? null : Type, Title, Placeholder, Helper, error,
+        var input = new TextInput(shown, OnChanged is null ? null : Type, Title, Placeholder, Helper, error,
             size: Size, kind: Min is >= 0 ? TextEntryKind.Decimal : TextEntryKind.SignedDecimal,
             prefix: leads ? Currency.Symbol : null, suffix: leads ? null : Currency.Symbol, style: Style, semanticLabel: SemanticLabel,
-            disabled: Disabled,
-            onFocusChanged: Focus);
+            disabled: Disabled, autofocus: _entry.Autofocus, focusNode: _entry.FocusNode);
+        return _entry.Settling(input, Min, Max, () => SetState(() => _entry.Typing = null));
     }
 
     /// <summary>A keystroke: the amount is handed on the moment what is typed is one the field takes.</summary>
@@ -140,13 +142,6 @@ public sealed class MoneyInput : StatefulComponent
         if (text.Trim().Length == 0) OnChanged?.Invoke(null);
         else if (_entry.Takes(text, Min, Max) is { } amount) OnChanged?.Invoke(amount);
         SetState(() => _entry.Typing = text);
-    }
-
-    /// <summary>Leaving settles what was typed into the amount's own text, unless it is not one the field
-    /// takes, which stays for the reader to correct.</summary>
-    private void Focus(bool focused)
-    {
-        if (!focused && _entry.Settles(Min, Max)) SetState(() => _entry.Typing = null);
     }
 
     /// <summary>The amount as the field writes it: the culture's number, grouped, with the currency's digits.</summary>

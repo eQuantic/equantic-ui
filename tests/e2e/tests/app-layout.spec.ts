@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { parsable } from '../support/markup';
 import { hydration } from '../support/pages';
 
 /**
@@ -107,7 +108,7 @@ test.describe('An app layout', () => {
         breadcrumbBeforePage: before(crumb),
         current: [...app.querySelectorAll('a[aria-current="page"]')].map((link) => link.getAttribute('href')),
       };
-    }, html);
+    }, parsable(html));
 
     expect(frame, 'the served document has the SSR root').not.toBeNull();
     expect(frame!.heading, 'the page\'s content is in the SSR root').toBe(true);

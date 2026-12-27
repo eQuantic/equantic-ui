@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.Services;
 using Microsoft.CodeAnalysis;
 
 namespace eQuantic.UI.Compiler.CodeGen;
@@ -86,6 +87,13 @@ internal sealed class WrittenTwins
                 Wrote(twin.First());
         }
     }
+
+    /// <summary>The names a writer wrote for a type that none of <paramref name="isOfAProject"/>'s files declares: in a
+    /// referenced project's module, the app's own classes it builds (#2967).</summary>
+    public IReadOnlyList<string> DeclaredOutside(Func<string, bool> isOfAProject) =>
+        _written.Where(written => written.Value.Any(type => type.ReadDeclarations()
+                .Any(reference => !string.IsNullOrEmpty(reference.SyntaxTree.FilePath) && !isOfAProject(reference.SyntaxTree.FilePath))))
+            .Select(written => written.Key).Order(StringComparer.Ordinal).ToList();
 
     public void Clear()
     {

@@ -8,14 +8,12 @@ namespace eQuantic.UI.Server.Tests;
 /// <summary>
 /// Payloads exactly as the server WRITES them, pinned for the runtime's hydration spec to read.
 /// <para>
-/// The client's own cases rebuilt a <see cref="Rect"/> from <c>{ x, y, width, height }</c>, which
-/// is what a test author types and not what <see cref="EqJson"/> writes. System.Text.Json
-/// serializes every public property, the computed ones too, so a Rect arrives with <c>left</c>,
-/// <c>right</c>, <c>center</c> and <c>isEmpty</c> beside its four fields. The twin declares those
-/// as getters, and assigning a member that only has a getter throws in a module: the clean payload
-/// passed and the real one failed hydration. A dictionary keyed by a page's own data can also carry
-/// the key <c>__proto__</c>, which an assignment once turned into a prototype, and a dictionary crosses
-/// as its pairs, each key a value of its type, in the order the server enumerated it (#437).
+/// The client's own cases rebuilt a <see cref="Rect"/> from what a test author types, and that is not always what
+/// <see cref="EqJson"/> writes. It wrote every public property once, the computed ones too, and a member the twin only
+/// has a getter for throws where a module assigns it. It writes what a vocabulary value was built with (#2891), and
+/// <c>answers</c> carries what .NET derives from the same Rect, for the twin's getters to be held to. A dictionary keyed
+/// by a page's own data can also carry the key <c>__proto__</c>, which an assignment once turned into a prototype, and
+/// a dictionary crosses as its pairs, each key a value of its type, in the order the server enumerated it (#437).
 /// </para>
 /// <para>
 /// The file is one line of wire JSON, the bytes a page receives. It is compared, never rewritten in
@@ -30,11 +28,13 @@ public class ServerPayloadFixtureTests
     [Fact]
     public void ThePayloadsTheRuntimeHydrates_AreTheOnesTheServerWrites()
     {
+        var box = new Rect(0.1f, 0.2f, 10.1f, 5f);
         var actual = JsonSerializer.Serialize(new
         {
             // Fractional, so the twin's single-precision getters are compared with the sums the
             // server computed in floats.
-            rect = new Rect(0.1f, 0.2f, 10.1f, 5f),
+            rect = box,
+            answers = new { box.Right, box.Bottom, CenterX = box.Center.X, CenterY = box.Center.Y },
             // A long past 2^53, so the dictionary spec has an entry to convert, under a key a
             // page's data is free to hold.
             balances = new Dictionary<string, long> { ["__proto__"] = 9007199254740993L, ["a"] = 2L },

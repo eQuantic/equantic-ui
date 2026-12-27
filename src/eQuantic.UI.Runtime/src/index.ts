@@ -29,7 +29,7 @@ export {
   configureServerActions,
   resetServerActionsClient,
 } from './core/server-actions';
-export type { ServerActionResponse } from './core/server-actions';
+export type { ServerActionOptions, ServerActionResponse } from './core/server-actions';
 
 // Utils
 export { format, stringFormat } from './utils/format';
@@ -206,7 +206,3 @@ declare global {
     __EQ_DEV__?: boolean;
   }
 }
-
-// What a browser can do, registered under the C# interface names — see shared/devices.
-export { WebFilePicker } from './shared/devices/file-picker';
-export { WebBiometrics } from './shared/devices/biometrics';

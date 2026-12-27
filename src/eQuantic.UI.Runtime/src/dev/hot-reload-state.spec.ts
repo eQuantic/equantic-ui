@@ -39,6 +39,26 @@ class EditedCounter extends StatefulComponent {
   }
 }
 
+/** A page whose primary constructor's parameter a function it made reads too: an accessor of its own (#2772). */
+class Sharing extends StatefulComponent {
+  static $typeId = 'App.Sharing';
+  declare count: number;
+  declare _read: () => number;
+  constructor(count = 0) {
+    super();
+    Object.defineProperty(this, 'count', {
+      get: () => count,
+      set: ($v: number) => (count = $v),
+      enumerable: true,
+      configurable: true,
+    });
+    this._read = () => count;
+  }
+  build(): Component {
+    throw new Error('not built here');
+  }
+}
+
 /** A record of the app's: its twin has `with` and `equals`, and says it is one, as eqc writes it. */
 class Spot {
   constructor(
@@ -86,6 +106,17 @@ describe('a hot reload carries a page across in the fields its C# declares', () 
     expect(after._count).toBe(3);
     expect(after._items).toEqual([1, 2]);
     expect(after._label).toBe('kept');
+  });
+
+  it('restores a parameter the page shares with a function of its constructor, for both', () => {
+    const before = new Sharing();
+    before.count = 3;
+
+    const after = new Sharing();
+    restorePageState(after, throughJson(capturePageState(before)));
+
+    expect(after.count).toBe(3);
+    expect(after._read()).toBe(3);
   });
 
   it('leaves behind a field the edit removed, and a field the edit added keeps its initializer', () => {
@@ -264,6 +295,31 @@ describe('a hot reload gives back each value as it was, or leaves its initialize
     expect(after._frame.label).toBe('f');
     expect(after._frame.box).toBeInstanceOf(Rect);
     expect(after._frame.box.right).toBe(31);
+  });
+
+  it('writes a refused key as the page does, in a dictionary it holds and in one it only declares', () => {
+    const parts = [(value: unknown) => String(value).toUpperCase()];
+    class Hues extends StatefulComponent {
+      static $typeId = 'App.Hues';
+      static get $hydration() {
+        return { _later: { dict: null, parts } };
+      }
+      _held = new Dictionary<string, number>(null, false, parts);
+      _later: Dictionary<string, number> | null = null;
+      build(): Component {
+        throw new Error('not built here');
+      }
+    }
+
+    const before = new Hues();
+    before._held.add('red', 1);
+    before._later = new Dictionary<string, number>(null, false, parts).add('blue', 2);
+
+    const after = new Hues();
+    restorePageState(after, throughJson(capturePageState(before)));
+
+    expect(() => after._held.add('red', 2)).toThrow('Key: RED');
+    expect(() => after._later!.add('blue', 2)).toThrow('Key: BLUE');
   });
 
   it('carries each value as its type at every depth, into the empty and null fields the page declares', () => {

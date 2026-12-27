@@ -26,6 +26,7 @@ import { TestFormulaCalculator } from './test-formula-assist';
 import { SheetTheme } from './sheet-theme';
 import { effectiveStyle } from './style-atomizer';
 import { tokenValue } from './css-values';
+import { TestKeyboard } from './test-keyboard';
 
 type Handler = (event: Event) => void;
 
@@ -159,18 +160,46 @@ describe("the spreadsheet's text door", () => {
     expect(sheet.document.getCell(new CellRef(1, 2)), 'no other cell changed').toBe('');
   });
 
+  it('copies an empty cell as an empty line, and pasting it clears the cell it lands on (#2269)', () => {
+    const { sheet, node } = sheetAtB2();
+    const written: Record<string, string> = { 'text/plain': 'the copy before' };
+    const clipboardData = {
+      setData: (type: string, value: string) => (written[type] = value),
+      getData: (type: string) => written[type],
+    };
+    const send = (type: string) => {
+      const event = new Event(type, { cancelable: true }) as ClipboardEvent;
+      Object.defineProperty(event, 'clipboardData', { value: clipboardData });
+      on(node)[type](event);
+    };
+
+    send('copy');
+    expect(written['text/plain']).toBe('\n');
+
+    sheet.document.setCell(new CellRef(3, 3), 'goes');
+    sheet.selection = new SheetRange(new CellRef(3, 3));
+    send('paste');
+    expect(sheet.document.getCell(new CellRef(3, 3))).toBe('');
+
+    // The whole sheet, whose last row and column hold nothing: the text ends at the last cell that does.
+    sheet.document.setCell(B2, 'x');
+    sheet.selection = new SheetRange(new CellRef(0, 0), new CellRef(49, 7));
+    send('cut');
+    expect(written['text/plain']).toBe('\t\n\tx\n');
+    expect(sheet.document.getCell(B2)).toBe('');
+  });
+
   it('leaves the browser its reload key, and takes the Go To chord for a name box', () => {
     const { sheet, node } = sheetAtB2();
     sheet.nameBox.placed();
-    const version = sheet.nameBox.focusVersion;
+    const keyboard = new TestKeyboard(sheet.nameBox.focusNode);
 
     const reload = key(node, 'F5');
     expect(reload.defaultPrevented, 'F5 stays the browser’s').toBe(false);
-    expect(sheet.nameBox.focusVersion).toBe(version);
+    expect(keyboard.askedFor()).toBeNull();
 
-    const goTo = key(node, 'g', { ctrlKey: true });
-    const claimed = goTo.defaultPrevented || sheet.nameBox.focusVersion !== version;
-    expect(claimed, 'Ctrl+G, or ⌃G on a Mac, takes the keyboard to the name box').toBe(true);
+    key(node, 'g', { ctrlKey: true });
+    expect(keyboard.askedFor(), 'Ctrl+G, or ⌃G on a Mac, takes the keyboard to the name box').toBe(sheet.nameBox.focusNode);
   });
 
   it('leaves the Tab after Escape to the browser, and keeps the active cell', () => {
@@ -432,10 +461,11 @@ describe('a sheet in a dialog, with a cell being edited', () => {
   });
 });
 
-/** The frames the runtime asks for, run when the spec says. */
+/** The frames the runtime asks for, and a few of those they ask for in turn, run when the spec says: an open panel asks for
+ * every frame there is. */
 const frames: FrameRequestCallback[] = [];
 const runFrames = () => {
-  while (frames.length > 0) frames.shift()!(performance.now());
+  for (let turn = 0; turn < 5; turn++) frames.splice(0).forEach((frame) => frame(performance.now()));
 };
 
 async function settle(): Promise<void> {
@@ -494,11 +524,11 @@ describe('the formula bar and the name box beside a sheet', () => {
     expect(status.textContent).toBe('');
 
     const model = sheet.nameBox as unknown as {
-      focusChanged(focused: boolean): void;
       handleText(text: string): boolean;
       handleKey(key: string, modifiers: number, convention: string, clipboard: unknown): boolean;
     };
-    model.focusChanged(true);
+    (box.querySelector('textarea.eq-code-input') as HTMLTextAreaElement).focus();
+    await settle();
     model.handleText('B0');
     model.handleKey('Enter', 0, 'standard', null);
     sheet.refresh();

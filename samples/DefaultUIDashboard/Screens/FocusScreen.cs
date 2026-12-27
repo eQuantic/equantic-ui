@@ -7,8 +7,7 @@ using static eQuantic.UI.Components.UI;
 namespace eQuantic.Console;
 
 /// <summary>
-/// The keyboard focus moved from code (#1897): a search field wrapped in a <c>Focus</c> holding a
-/// <see cref="FocusNode"/>, and under it a <c>FocusScope</c> of results, each wrapped in a <c>Focus</c> with a node of
+/// The keyboard focus moved from code (#1897): a search field given a <see cref="FocusNode"/> (#1900), and under it a <c>FocusScope</c> of results, each wrapped in a <c>Focus</c> with a node of
 /// its own. Enter in the field gives the first result the keyboard, the arrows walk the results through their nodes'
 /// <c>NextFocus()</c> and <c>PreviousFocus()</c> and go on past the last one as Tab does, since the scope hands the walk
 /// back to the page at its edge, and Escape gives the field the keyboard back. The line under the heading says what
@@ -99,8 +98,8 @@ public sealed class FocusScreen : StatefulComponent
                 + "and on past the last one, and Escape goes back to the field.", TypeRole.BodyM, theme.TextSecondary),
             Group(Text(_holder is null ? "Nothing here has the keyboard." : $"The keyboard is on {_holder}.",
                 TypeRole.BodyL, theme.TextPrimary), "Keyboard"),
-            Focus(SearchField(_query, query => SetState(() => _query = query), "Search a city", onSubmit: OpenResults),
-                focusNode: _field, onFocusChange: hasFocus => Heard("the search field", hasFocus)),
+            Focus(SearchField(_query, query => SetState(() => _query = query), "Search a city", onSubmit: OpenResults, focusNode: _field),
+                onFocusChange: hasFocus => Heard("the search field", hasFocus)),
             Group(FocusScope(results, traversalEdgeBehavior: TraversalEdgeBehavior.ParentScope), "Results"),
             Focus(Button("Start over", Variant.Secondary, onPressed: StartOver),
                 onFocusChange: hasFocus => Heard("Start over", hasFocus)),
@@ -155,7 +154,8 @@ public sealed class FocusScreen : StatefulComponent
     /// <summary>A key of the keypad, wrapped in a <c>Focus</c> with the key's node: three to a row, filling it, and the
     /// 0 as wide as the rows.</summary>
     private VisualNode KeyCap(int key) =>
-        Focus(new Button(Keys[key], Variant.Secondary, onPressed: () => SetState(() => _typed += Keys[key])) { Expand = true },
+        Focus(new Button(Keys[key], Variant.Secondary, onPressed: () => SetState(() => _typed += Keys[key]),
+            expand: true),
             focusNode: _keys[key], onFocusChange: hasFocus => Heard($"the key {Keys[key]}", hasFocus));
 
     /// <summary>An arrow inside the keypad: the key that has the keyboard hands it to the nearest key that way.</summary>

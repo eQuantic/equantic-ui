@@ -107,6 +107,18 @@ public class HydrationSpecEmissionTests
         Assert.Contains("return await getServerActionsClient().invoke('Wallet/LoadLabel', [])", result);
     }
 
+    /// <summary>A server action's `in` goes to the server, so it is the value there and at the call (#2960).</summary>
+    [Fact]
+    public void AnActionsInParameter_IsTheValue()
+    {
+        var result = Compile(Page.Replace("private string _label",
+            "[ServerAction] public Task<int> LoadOf(in int id) => Task.FromResult(id); private async Task Ask(int id) { await LoadOf(in id); } private string _label"));
+
+        Assert.Contains("async loadOf(id: number)", result);
+        Assert.Contains("invoke('Wallet/LoadOf', [id])", result);
+        Assert.Contains("await this.loadOf(id)", result);
+    }
+
     [Fact]
     public void RecordTwins_CarryTheirOwnMap()
     {
@@ -189,6 +201,7 @@ public class HydrationSpecEmissionTests
             {
                 private ThemeColor? _ink;
                 private PartStyle _look = new();
+                private Brush? _fill;
 
                 [ServerOnly]
                 public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
@@ -204,8 +217,13 @@ public class HydrationSpecEmissionTests
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
 
         page.TypeScript.Should().Contain("_ink: ThemeColor", "the colour is its twin's own to revive, nested colours included");
-        page.TypeScript.Should().Contain("background: ThemeColor", "a part look's colours are revived on that twin");
+        page.TypeScript.Should().Contain("colors: [ThemeColor]", "a part look's colours are revived on that twin");
         page.TypeScript.Should().NotContain("of: ThemeColor", "described member by member the colour was cut where it nested");
+        // A brush's hierarchy holds itself too (a layered brush holds brushes, #2528), so its twin is named and each
+        // payload is rebuilt on the twin of the kind it says, as a field and as the shape of a look's fill.
+        page.TypeScript.Should().Contain("_fill: Brush");
+        page.TypeScript.Should().Contain("shape: Brush");
+        page.TypeScript.Should().NotContain("of: Brush", "described kind by kind the spec that reached Brush again was cut");
     }
 
     /// <summary>
@@ -226,6 +244,7 @@ public class HydrationSpecEmissionTests
                 private OpacityGradient? _mask;
                 private Pattern? _pattern;
                 private GridPattern? _grid;
+                private SolidBrush? _ink;
 
                 [ServerOnly]
                 public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
@@ -247,10 +266,13 @@ public class HydrationSpecEmissionTests
         Assert.Contains($"_mask: {{ of: OpacityGradient, members: {{}}, kinds: [{{ of: LinearOpacityGradient, members: "
             + $"{{ angle: 'single', stops: {Stops} }} }}, {{ of: RadialOpacityGradient, members: {{ center: {PointSpec}, extent: {ExtentSpec}, "
             + $"stops: {Stops} }} }}] }}", page.TypeScript);
-        Assert.Contains("_pattern: { of: Pattern, members: { area: 'enum', clipTo: 'enum', attachment: 'enum' }, kinds: [", page.TypeScript);
+        // A kind's own members come before its bases': a pattern's attachment, then the areas every brush has (#2528).
+        Assert.Contains("_pattern: { of: Pattern, members: { attachment: 'enum', area: 'enum', clipTo: 'enum' }, kinds: [", page.TypeScript);
         foreach (var kind in new[] { "DrawingPattern", "GridPattern", "ImagePattern" })
             Assert.Contains($"{{ of: {kind}, members: {{", page.TypeScript);
         Assert.Contains("_grid: { of: GridPattern, members: {", page.TypeScript);
+        // A solid crosses as the token it holds, which its twin reads before its members (Brush.$revive, #2528).
+        Assert.Contains("_ink: { of: SolidBrush, members: {", page.TypeScript);
     }
 
     /// <summary>What a stop list of a mask hydrates as: each stop on its twin, its two floats rounded to singles.</summary>
@@ -589,6 +611,46 @@ public class HydrationSpecEmissionTests
         // And which of the two it is: a SortedList refuses a repeated key in its own words.
         Assert.Contains("_index: { dict: null, sorted: 'dictionary', order: 'text' }", map);
         Assert.Contains("_ranks: { dict: null, sorted: 'list', order: 'text' }", map);
+    }
+
+    /// <summary>
+    /// A dictionary that crosses is told how its key is written, as one built in the browser is, so it refuses a key in the same
+    /// words. The text is a call into <c>$eq</c>, which the module then imports, and an integer or a string key says nothing.
+    /// </summary>
+    [Fact]
+    public void ADictionarysSpec_SaysHowItsKeyIsWritten_AndImportsTheRuntimeItCalls()
+    {
+        const string source = """
+            using System.Collections.Generic;
+            using eQuantic.UI.Primitives;
+
+            public enum Hue { Red = 1, DeepBlue = 2 }
+
+            [Page("/hues")]
+            public sealed class Hues : StatefulComponent, IServerPrefetch
+            {
+                [ServerOnly]
+                public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+                    => System.Threading.Tasks.Task.CompletedTask;
+
+                private Dictionary<Hue, int> _hues;
+                private Dictionary<(int, int), int> _cells;
+                private SortedDictionary<int, Hue> _ranked;
+                private Dictionary<int, Hue> _byId;
+
+                public override VisualNode Build(ComponentContext context)
+                    => new Text("", TypeRole.BodyM, context.Theme.TextPrimary);
+            }
+            """;
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Hues.cs"));
+        var page = compiler.CompileSource(source, "Hues.cs").Single(r => r.ComponentName == "Hues");
+        Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
+        Assert.Matches(@"_hues: \{ dict: null, key: 'enum', parts: \[\(\$v: any\) => \$eq\.[^\n]*'DeepBlue'", page.TypeScript);
+        Assert.Matches(@"_cells: \{[^\n]*parts: \[\(\$v: any\) => \$eq\.text\.tuple\(\$v, \['int32', 'int32'\]\)\]", page.TypeScript);
+        Assert.Matches(@"_ranked: \{[^\n]*parts: \[null, \(\$v: any\) => \$eq\.", page.TypeScript);
+        Assert.Contains("_byId: { dict: 'enum', key: 'number' }", page.TypeScript);
+        Assert.Matches(@"import \{[^}]*\$eq\b[^}]*\} from ""@equantic/runtime""", page.TypeScript);
     }
 
     [Fact]

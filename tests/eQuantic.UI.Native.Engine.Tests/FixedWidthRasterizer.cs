@@ -10,7 +10,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// </summary>
 internal sealed class FixedWidthRasterizer : ITextRasterizer
 {
-    public TextRaster? Rasterize(string content, TypeStyle style, float typeScale,
+    public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale,
         float maxWidth, int maxLines, float scale, TextAlignment align)
     {
         if (string.IsNullOrEmpty(content)) return null;

@@ -94,7 +94,7 @@ public class WikiClaimsCompile
     [Fact]
     public void AFluidSize_Compiles()
     {
-        var display = TypeStyle.OfSize(40, FontWeight.Bold).WithFluidSize(34, 4.2f, 54);
+        var display = TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54);
         _ = Text("Escolha o seu distrito.", styleOverride: display, headingLevel: 1);
     }
 
@@ -332,7 +332,7 @@ public class WikiClaimsCompile
         };
 
         Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { BorderWidth = 1 } });
-        Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { Gradient = default(LinearGradient) } });
+        Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { Background = Brush.Linear(GradientDirection.ToRight, default(ColorToken), default(ColorToken)) } });
         Assert.Throws<ArgumentOutOfRangeException>(() => new Pinned(cover) { CollapseExtent = -1 });
     }
 
@@ -499,7 +499,7 @@ public class WikiClaimsCompile
         };
 
         // The claims added for preview.15–18.
-        _ = new TextRun("Build()", Mono: true) { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular) };
+        _ = new TextRun("Build()", Mono: true) { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular, 0f, TypeScaling.Platform) };
         _ = Simulated(SimulatedState.Hovered | SimulatedState.Pressed, Text("x", TypeRole.BodyM));
         _ = InFlow(Text("x", TypeRole.BodyM));
         _ = InView(Text("Heading", TypeRole.Heading), visible => { _ = visible; });
@@ -851,12 +851,10 @@ public class WikiClaimsCompile
         /// <summary>The vocabulary under it, for a composite of an app's own.</summary>
         public static VisualNode OwnComposite() =>
             new Navigable(_ => { }, [
-                new Pressable(Text("src", TypeRole.BodyM), () => { })
-                {
-                    Role = PressableRole.TreeItem,
-                    Expanded = false,
-                    TreePlace = new TreePlace(Level: 1, PositionInSet: 1, SizeOfSet: 1),
-                },
+                new Pressable(Text("src", TypeRole.BodyM), () => { },
+                    role: PressableRole.TreeItem,
+                    expanded: false,
+                    treePlace: new TreePlace(Level: 1, PositionInSet: 1, SizeOfSet: 1)),
             ], role: NavigableRole.Tree, onTextSearch: _ => { });
     }
 

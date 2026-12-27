@@ -7,17 +7,16 @@ namespace eQuantic.UI;
 ///
 /// <para>
 /// Four places have to agree about this, and they live in two assemblies that cannot reference each
-/// other: the parser (which takes the dependency OUT of the emitted constructor), the object-creation
-/// strategy (which drops the argument standing in its place), the factory generator (which leaves it
-/// out of the factory's signature and fills it from the scope), and the emitter (which decides
-/// whether an absent capability is an error). They agreed by being written out four times, with a
-/// comment in each saying they must — which is the shape of a rule that is about to drift.
+/// other: the parser (which says the twin's constructor asks the container for one it is not handed), the
+/// layout of a construction (<c>ServicePlaces</c>, which hands a null C# leaves in its place), the factory
+/// generator (which leaves it out of the factory's signature and fills it from the scope), and the emitter
+/// (which decides whether an absent capability is an error). They agreed by being written out four times,
+/// with a comment in each saying they must — which is the shape of a rule that is about to drift.
 /// </para>
 /// <para>
-/// A drift here does not fail: it MOVES ARGUMENTS. `new Quark(clock, mood, size)` becomes
-/// `(mood = clock, size = 'happy')`, which is a type error in neither language and surfaces three
-/// layers away as `dp.toFixed is not a function`. So the rule is one file, linked into both, and
-/// answering it is not something any of them gets to do alone.
+/// A drift here does not fail: a service becomes a value nobody passes, or a value the container is asked
+/// for, which is a type error in neither language and surfaces three layers away. So the rule is one file,
+/// linked into both, and answering it is not something any of them gets to do alone.
 /// </para>
 /// </summary>
 internal static class CapabilityRule
@@ -44,8 +43,13 @@ internal static class CapabilityRule
     /// argument the author passed was dropped in the browser and nothing said so (#2070).
     /// </para>
     /// </summary>
-    public static bool IsDependency(IParameterSymbol parameter) =>
-        IsCapability(parameter.Type) && !IsAValue(parameter.Type);
+    public static bool IsDependency(IParameterSymbol parameter)
+    {
+        // Of the parameter as it is declared: the T of `Cell<T>(T item)` is a value whatever a use closes it over, and the
+        // twin, written once for every T, takes it as one.
+        var type = parameter.OriginalDefinition.Type;
+        return IsCapability(type) && !IsAValue(type);
+    }
 
     /// <summary>Whether an interface says it is a value, never a service of a host's (<c>[NotAService]</c>).</summary>
     public static bool IsAValue(ITypeSymbol type)

@@ -66,11 +66,11 @@ if (args.Length > 0 && args[0] == "capabilities")
     if (!File.Exists(appAssembly)) return 0;      // nothing built yet; the build will come back
     var wrote = CapabilityManifest.Write(appAssembly, plist, Arg("--id"));
     Console.WriteLine(wrote
-        ? $"eqicon: wrote {plist}"
+        ? $"eqicon: wrote {WrittenPath.OnALine(plist)}"
         : "eqicon: no device capabilities or URL schemes declared");
     // And what the app stated about itself by name, in a file the build merges after every other.
     if (Arg("--facts") is { } facts && PhoneFactManifest.Write(appAssembly, facts))
-        Console.WriteLine($"eqicon: wrote {facts}");
+        Console.WriteLine($"eqicon: wrote {WrittenPath.OnALine(facts)}");
     return 0;
 }
 
@@ -104,7 +104,7 @@ static async Task<int> FetchFonts(string[] args)
     foreach (var error in errors) Console.WriteLine(error);
     if (errors.Count > 0) return 1;
     if (declarations.Count > 0)
-        Console.WriteLine($"eqicon: {declarations.Count} famil{(declarations.Count == 1 ? "y" : "ies")} from Google Fonts → {directory}");
+        Console.WriteLine($"eqicon: {declarations.Count} famil{(declarations.Count == 1 ? "y" : "ies")} from Google Fonts → {WrittenPath.OnALine(directory)}");
     return 0;
 }
 
@@ -131,7 +131,7 @@ static int Entitlements(string[] args)
         | StringSplitOptions.TrimEntries);
     var written = EntitlementsManifest.Write(appAssembly, plist, required);
     Console.WriteLine(written.Count > 0
-        ? $"eqicon: wrote {plist}"
+        ? $"eqicon: wrote {WrittenPath.OnALine(plist)}"
         : "eqicon: no entitlements declared");
 
     // EQ4003 — a declaration the signature about to be produced will not consult.
@@ -203,7 +203,7 @@ static int Queries(string[] args)
 
     if (!File.Exists(appAssembly)) return 0;      // nothing built yet; the build will come back
     AndroidQueries.Write(appAssembly, manifest);
-    Console.WriteLine($"eqicon: wrote {manifest}");
+    Console.WriteLine($"eqicon: wrote {WrittenPath.OnALine(manifest)}");
     return 0;
 }
 
@@ -217,7 +217,7 @@ static int Lists(string[] args)
         return 1;
     }
 
-    if (ManifestLists.Write(compiled, Given("--declared"), plist)) Console.WriteLine($"eqicon: wrote {plist}");
+    if (ManifestLists.Write(compiled, Given("--declared"), plist)) Console.WriteLine($"eqicon: wrote {WrittenPath.OnALine(plist)}");
     return 0;
 }
 
@@ -241,8 +241,8 @@ if (args.Length > 0 && args[0] == "vectors")
         return 1;
     }
 
-    var count = VectorCatalog.Write(assets, output, ns);
-    if (count > 0) Console.WriteLine($"eqicon: {count} drawing(s) → {output}");
+    var count = VectorCatalog.Write(assets, output, ns, Console.Error);
+    if (count > 0) Console.WriteLine($"eqicon: {count} drawing(s) → {WrittenPath.OnALine(output)}");
     return 0;
 }
 
@@ -274,13 +274,13 @@ if (args.Length > 0 && args[0] == "fonts")
     }
     catch (Exception exception) when (exception is IOException or InvalidDataException)
     {
-        Console.Error.WriteLine($"eqicon: {exception.Message}.");
+        Console.Error.WriteLine($"eqicon: {WrittenPath.OnALine(exception.Message)}.");
         return 1;
     }
-    var (families, errors) = FontCatalog.Write(files, fontAssembly, output, ns);
+    var (families, errors) = FontCatalog.Write(files, fontAssembly, output, ns, Console.Error);
     foreach (var error in errors) Console.WriteLine(error);
     if (errors.Count > 0) return 1;
-    if (families > 0) Console.WriteLine($"eqicon: {families} font famil{(families == 1 ? "y" : "ies")} → {output}");
+    if (families > 0) Console.WriteLine($"eqicon: {families} font famil{(families == 1 ? "y" : "ies")} → {WrittenPath.OnALine(output)}");
     return 0;
 }
 
@@ -296,10 +296,12 @@ if (args.Length > 0 && args[0] == "bundle")
 
     var bundle = Arg("--app");
     var executable = Arg("--exec");
-    if (bundle is null || executable is null)
+    // The id is the SDK's to choose (EqAppId.targets): one made here would be a second default.
+    var id = Arg("--id");
+    if (bundle is null || executable is null || string.IsNullOrEmpty(id))
     {
-        Console.Error.WriteLine("Usage: eqicon bundle --app <Name.app> --exec <executable> "
-            + "[--name <display>] [--id <bundle id>] [--version <x.y.z>] [--icns <file>] "
+        Console.Error.WriteLine("Usage: eqicon bundle --app <Name.app> --exec <executable> --id <bundle id> "
+            + "[--name <display>] [--version <x.y.z>] [--icns <file>] "
             + "[--payload <dir> [--exclude <dir>]]");
         return 1;
     }
@@ -307,7 +309,7 @@ if (args.Length > 0 && args[0] == "bundle")
     var declaredVersion = Arg("--version") ?? "1.0.0";
     MacAppBundle.Write(bundle, executable,
         Arg("--name") ?? executable,
-        Arg("--id") ?? $"com.equantic.{executable.ToLowerInvariant()}",
+        id,
         declaredVersion,
         Arg("--icns"),
         Arg("--capabilities"));
@@ -332,11 +334,11 @@ if (args.Length > 0 && args[0] == "bundle")
             .Select(entry => args[entry.index + 1])
             .ToArray();
         var copied = MacAppPayload.Populate(payload, bundle, excluded);
-        Console.WriteLine($"eqicon: wrote {bundle} ({copied} file(s))");
+        Console.WriteLine($"eqicon: wrote {WrittenPath.OnALine(bundle)} ({copied} file(s))");
     }
     else
     {
-        Console.WriteLine($"eqicon: wrote {bundle}");
+        Console.WriteLine($"eqicon: wrote {WrittenPath.OnALine(bundle)}");
     }
 
     return 0;
@@ -362,7 +364,7 @@ if (sources.FirstOrDefault(s => s.EndsWith(".png", StringComparison.OrdinalIgnor
 {
     if (!File.Exists(artwork))
     {
-        Console.Error.WriteLine($"eqicon: {artwork} does not exist.");
+        Console.Error.WriteLine($"eqicon: {WrittenPath.OnALine(artwork)} does not exist.");
         return 1;
     }
 
@@ -370,7 +372,7 @@ if (sources.FirstOrDefault(s => s.EndsWith(".png", StringComparison.OrdinalIgnor
     if (width != (int)size || height != (int)size)
     {
         Console.Error.WriteLine(
-            $"eqicon: {Path.GetFileName(artwork)} is {width}x{height}; the catalog declares {size}x{size}. "
+            $"eqicon: {WrittenPath.OnALine(Path.GetFileName(artwork))} is {width}x{height}; the catalog declares {size}x{size}. "
             + "Give the icon at that size — every smaller one is derived from it.");
         return 1;
     }
@@ -391,7 +393,7 @@ if (sources.FirstOrDefault(s => s.EndsWith(".png", StringComparison.OrdinalIgnor
     }
 
     Emit(outDir, webDir, androidDir, macIcns, windowsIco, appName, name, width, pixels);
-    Console.WriteLine($"eqicon: wrote {Where(outDir, webDir, androidDir, macIcns, windowsIco)} from " + Path.GetFileName(artwork)
+    Console.WriteLine(WrittenPath.OnALine($"eqicon: wrote {Where(outDir, webDir, androidDir, macIcns, windowsIco)} from {Path.GetFileName(artwork)}")
         + (transparent ? " (flattened onto white — iOS icons cannot be transparent)" : ""));
     return 0;
 }
@@ -402,7 +404,7 @@ var trees = sources
     .ToArray();
 if (trees.Length == 0)
 {
-    Console.Error.WriteLine($"eqicon: no icon source found ({string.Join(";", sources)}).");
+    Console.Error.WriteLine($"eqicon: no icon source found ({WrittenPath.OnALine(string.Join(";", sources))}).");
     return 1;
 }
 
@@ -423,7 +425,7 @@ var emitted = compilation.Emit(image);
 if (!emitted.Success)
 {
     foreach (var diagnostic in emitted.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error))
-        Console.Error.WriteLine($"eqicon: {diagnostic}");
+        Console.Error.WriteLine($"eqicon: {WrittenPath.OnALine(diagnostic.ToString())}");
     return 1;
 }
 
@@ -476,7 +478,7 @@ const int smallSize = 256;
     : (smallSize, Rasterize(icon.Build(new ComponentContext(theme), AppIconUse.Small), smallSize, transparent: true));
 
 Emit(outDir, webDir, androidDir, macIcns, windowsIco, appName, name, (int)size, rgba, small);
-Console.WriteLine($"eqicon: wrote {Where(outDir, webDir, androidDir, macIcns, windowsIco)} from {iconType.FullName}");
+Console.WriteLine(WrittenPath.OnALine($"eqicon: wrote {Where(outDir, webDir, androidDir, macIcns, windowsIco)} from {iconType.FullName}"));
 return 0;
 
 // A tree as the icon draws it: on a 64dp canvas, at `pixels` square, straight alpha, on the theme's
@@ -488,7 +490,7 @@ byte[] Rasterize(VisualNode root, int pixels, bool transparent = false)
     // at the type's own size, and with its motion at rest, which is the one picture an icon is.
     var settings = new SystemSettings
     {
-        Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = true, TypeScale = 1,
+        Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = true, TypeScale = TypeScale.None,
     };
     var host = new PhotonHost(root, theme, settings, canvas, canvas, measurer)
     {

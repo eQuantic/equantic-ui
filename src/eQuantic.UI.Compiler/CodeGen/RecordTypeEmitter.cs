@@ -234,13 +234,13 @@ public class RecordTypeEmitter
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
 
-        var imports = new StringBuilder();
-        foreach (var import in (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => _converter.ProjectCompilation)).Of(used,
-                     name => _converter.Report(type, ConversionSeverity.Error, "EQ0003", RuntimeSetRefusal(name))))
-            imports.Append($"import {{ {string.Join(", ", import.Names)} }} from \"{import.From}\";\n");
+        IReadOnlyList<JsImport> FromTheRuntime(IEnumerable<string> names) =>
+            (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => _converter.ProjectCompilation, () => _converter.Capabilities)).Of(names,
+                name => _converter.Report(type, ConversionSeverity.Error, "EQ0003", RuntimeSetRefusal(name)));
+        var imports = new List<JsImport>(FromTheRuntime(used));
         // A base record is emitted as its own module — import it so `extends` resolves.
         var (baseName, _) = BaseInfo(type);
-        if (baseName != null) imports.Append($"import {{ {baseName} }} from \"./{baseName}\";\n");
+        if (baseName != null) imports.Add(new JsImport([baseName], $"./{baseName}"));
         // Records the hydration map references by NAME (`price: Money`) are their own modules too;
         // the map is the only place the emitted JS names them (types erase), so import them here.
         if (declared is not null)
@@ -282,9 +282,14 @@ public class RecordTypeEmitter
             // singles, so `BarChartGeometry`'s map names it — and the runtime ships both.
             specReferences.ExceptWith(used);
             foreach (var reference in specReferences.OrderBy(n => n, StringComparer.Ordinal))
-                imports.Append($"import {{ {reference} }} from \"./{reference}\";\n");
+                imports.Add(new JsImport([reference], $"./{reference}"));
         }
-        return imports.Append("\nexport ").Append(body).Append('\n').ToString();
+        var module = _converter.AppCapabilities(RuntimeModules, FromTheRuntime)
+            .Answering(new JsModule(imports, $"\nexport {body}\n"), type.TwinTypeName(), type);
+        var text = new StringBuilder();
+        foreach (var import in module.Imports) text.Append($"import {{ {string.Join(", ", import.Names)} }} from \"{import.From}\";\n");
+        if (module.Opening.Count > 0) text.Append('\n').AppendJoin('\n', module.Opening).Append('\n');
+        return text.Append(module.Body).ToString();
     }
 
     /// <summary>A static's initializer: its VALUE where C# folds it to a constant
@@ -346,6 +351,7 @@ public class RecordTypeEmitter
         var printedName = type.Identifier.ValueText;
         _startsInitialization = TypeInitializer.HasStaticConstructor(type) ? name : null;
         TwinOwnMembers.RefuseKeptOnTheServer(type, ModelFor(type), _converter);
+        TwinBase.RefuseOneWithNoTwin(type, ModelFor(type), _converter);
         var members = type.ValueMembers(ModelFor(type));
         var (baseName, clause) = BaseInfo(type);
 
@@ -382,7 +388,7 @@ public class RecordTypeEmitter
         // class's constructor comes from, so the two reach, chain and base alike.
         var twin = new TwinConstructor(_converter, _lowering, ModelFor, _annotations, JsLayout.Compact);
         sb.Append(Written(twin.Build(type,
-            members.Select(member => twin.StartOf(member.Store, member.Declaration, member.TsType)).ToList(),
+            members.Select(member => twin.StartOf(member.Store, member.Declaration, member.TsType, hasBase: baseName is not null)).ToList(),
             hasBase: baseName is not null, clause,
             TypeInitializer.HasStaticConstructor(type) ? TypeInitializer.Start(name) : null)));
 
@@ -487,17 +493,24 @@ public class RecordTypeEmitter
             // reload carries a value's twin as its data while it leaves a class's object to its
             // initializer (dev/hot-reload-state.ts).
             sb.Append("static $record = true; ");
-            // A value from the wire is built through its primary constructor where it holds what the wire does not
-            // carry, a private field above all: its initializer may read the parameters, and equality compares it
-            // (hydrate.ts, #590).
-            if (type is RecordDeclarationSyntax { ParameterList.Parameters: { Count: > 0 } primary }
-                && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol held && HoldsAField(held))
-                sb.Append($"static $primary = [{string.Join(", ", primary.Select(parameter => $"'{parameter.Identifier.ValueText.ToCamelCase()}'"))}]; ");
+            // A value from the wire is built through its constructor where it holds what the wire does not carry, a
+            // private field or the store of a property a derived record overrides: its initializer may read the
+            // parameters, and equality compares it (hydrate.ts, #590, #2772, #2902).
+            if (type is RecordDeclarationSyntax revived
+                && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol held && HoldsWhatTheWireLeavesOut(held)
+                && BuiltFromTheWireWith(revived, held) is { } parameters)
+                sb.Append($"static $primary = [{string.Join(", ", parameters.Select(parameter => $"'{parameter.ToCamelCase()}'"))}]; ");
+            if (type is RecordDeclarationSyntax && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol answering
+                && ClassTwin.AnsweredAlone(answering) is { Count: > 0 } answered)
+                sb.Append($"static $stores = {{ {string.Join(", ", answered.Select(property => $"{property.Name.ToCamelCase()}: null"))} }}; ");
             // Each interface typed Equals the type answers, to the method answering it: what a call through the
             // interface, a collection of the type and generic code ask, by the contract.
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol equatable
                 && ElementEquality.ContractMap(equatable) is { } contracts)
+            {
                 sb.Append($"static $equatable = {contracts}; ");
+                if (_converter.ContractTests(equatable) is { } tests) sb.Append($"static $equatableBy = {tests}; ");
+            }
             // The interfaces a type test can ask of its values, which JavaScript cannot (#1464).
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol implementing
                 && InterfaceTests.DeclaredBy(implementing) is { } interfaces)
@@ -563,10 +576,14 @@ public class RecordTypeEmitter
             // The twin's own TYPED BOUNDARY: which members hydrate off the wire, and as what —
             // `$eq.hydrate` rebuilds a payload object on this prototype and coerces by this map.
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol symbol
-                && HydrationSpec.Members(symbol, new HashSet<string>(), new HashSet<string>(), _converter.WrittenTwins.Wrote) is { } hydration)
+                && HydrationSpec.Members(symbol, new HashSet<string>(), new HashSet<string>(), _converter.WrittenTwins.Wrote,
+                    _converter.PairParts) is { } hydration)
+            {
+                if (HydrationSpec.NamesItself(hydration)) _converter.UsedHelpers.Add(Eq.Import);
                 // A getter, for the reason TypeScriptEmitter's map is one: a static initializer
                 // naming another class runs before an import cycle has defined it.
                 sb.Append($"static get $hydration() {{ return {hydration}; }} ");
+            }
 
             // A member kept in a store (PropertyStore, #591, #615) is written in JSON under its
             // property's name, read through the property, as System.Text.Json writes the property:
@@ -781,15 +798,44 @@ public class RecordTypeEmitter
         }
     }
 
-    /// <summary>A struct, or a record struct, whose declaration is a record's.</summary>
-    /// <summary>Whether a value of <paramref name="type"/> holds a field, its own or a base record's.</summary>
-    private static bool HoldsAField(INamedTypeSymbol type)
+    /// <summary>
+    /// Whether a value of <paramref name="type"/> holds what the wire, which carries each public property once, says nothing
+    /// of, its own or a base record's: a field, and the compiler's field behind a property that is not public or that a more
+    /// derived record overrides, each of which C#'s equality compares.
+    /// </summary>
+    private static bool HoldsWhatTheWireLeavesOut(INamedTypeSymbol type)
     {
+        var overridden = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         for (var at = type; at is not null && at.Locations.Any(location => location.IsInSource); at = at.BaseType)
-            if (at.GetMembers().OfType<IFieldSymbol>().Any(field => field is { IsStatic: false, IsImplicitlyDeclared: false })) return true;
+        {
+            if (at.GetMembers().OfType<IFieldSymbol>().Any(field => !field.IsStatic && (!field.IsImplicitlyDeclared
+                    || field.AssociatedSymbol is IPropertySymbol property
+                        && (property.DeclaredAccessibility != Accessibility.Public || overridden.Contains(property.OriginalDefinition)))))
+                return true;
+            foreach (var property in at.GetMembers().OfType<IPropertySymbol>())
+                if (property.OverriddenProperty is { } below) overridden.Add(below.OriginalDefinition);
+        }
         return false;
     }
 
+    /// <summary>
+    /// The parameters of the constructor a record from the wire is built through, by name: its primary constructor's, or
+    /// the one <c>System.Text.Json</c> would call, its public one that takes nothing or else its only one. Null for a record
+    /// with several and none that takes nothing, which that serializer refuses, and for a record struct with no primary
+    /// one, which starts at its zero.
+    /// </summary>
+    private static IEnumerable<string>? BuiltFromTheWireWith(RecordDeclarationSyntax type, INamedTypeSymbol symbol)
+    {
+        if (type.ParameterList is { Parameters: { Count: > 0 } primary }) return primary.Select(parameter => parameter.Identifier.ValueText);
+        if (IsStruct(type)) return null;
+        var constructors = symbol.InstanceConstructors
+            .Where(constructor => constructor.DeclaredAccessibility == Accessibility.Public && !IsCopyConstructor(constructor)).ToList();
+        var chosen = constructors.FirstOrDefault(constructor => constructor.Parameters.IsEmpty)
+            ?? (constructors.Count == 1 ? constructors[0] : null);
+        return chosen?.Parameters.Select(parameter => parameter.Name);
+    }
+
+    /// <summary>A struct, or a record struct, whose declaration is a record's.</summary>
     internal static bool IsStruct(TypeDeclarationSyntax type) =>
         type is StructDeclarationSyntax
         || type is RecordDeclarationSyntax record && record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword);
@@ -871,7 +917,7 @@ public class RecordTypeEmitter
             null => "",
             BlockSyntax block => Own(JsClassMember.Getter(prefix, propertyName, "", _lowering.AccessorBody(block))),
             _ => Own(JsClassMember.Getter(prefix, propertyName, "",
-                _lowering.Body(null, (ExpressionSyntax)getter, isIterator: false, []))),
+                _lowering.Body(null, (ExpressionSyntax)getter))),
         };
         var setter = property.AccessorList?.Accessors.FirstOrDefault(a => a.Keyword.Text is "set" or "init");
         var setterBody = setter?.ExpressionBody is { } arrow
@@ -889,7 +935,7 @@ public class RecordTypeEmitter
     /// lowered as a method's (#432).</summary>
     private string StaticMember(string name, string parameters, BlockSyntax? block, ArrowExpressionClauseSyntax? arrow) =>
         Own(JsClassMember.Method("static ", name, "", parameters, "",
-            _lowering.Body(block, arrow?.Expression, isIterator: false, [])));
+            _lowering.Body(block, arrow?.Expression)));
 
     /// <summary>A member in the one-line layout this emitter writes a class in, and the space after it.</summary>
     private static string Written(JsClassMember member) => JsMemberWriter.Write(member, JsLayout.Compact) + " ";

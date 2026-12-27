@@ -27,7 +27,7 @@ public class AScaledTextIsRasterizedAtItsDrawnScaleTests(ITestOutputHelper outpu
     /// <summary>A face with curves and no optical sizes, so a size and a scale of the same pixels set the same shapes.</summary>
     private static readonly FontFamily Georgia = new("Georgia");
 
-    private static TypeStyle Style(float size) => new(size, size * 1.3f, FontWeight.Regular, 0, 1f) { Family = Georgia };
+    private static TypeStyle Style(float size) => new(size, size * 1.3f, FontWeight.Regular, 0, TypeScaling.Linear(1, 1f)) { Family = Georgia };
 
     private const string Words = "Field guide";
 

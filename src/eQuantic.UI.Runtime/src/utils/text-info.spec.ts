@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { installCulture, INVARIANT_FORMAT, type CultureFormat } from './culture';
-import { textInfo } from './format';
+import { textInfo } from './format-culture';
 
 /**
  * `TextInfo` read by .NET's names (#2208): the list separator a formula's arguments are typed with. The conformance

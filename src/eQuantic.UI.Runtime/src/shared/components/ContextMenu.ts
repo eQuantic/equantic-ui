@@ -28,11 +28,6 @@ export class ContextMenu extends StatefulComponent {
 
     constructor(child?: any, items?: any, onSelect: any = null, style: any = null, itemBuilder: any = null, props?: any) {
         super();
-        if (child !== undefined) this.child = child;
-        if (items !== undefined) this.items = items;
-        if (onSelect !== undefined) this.onSelect = onSelect;
-        if (style !== undefined) this.style = style;
-        if (itemBuilder !== undefined) this.itemBuilder = itemBuilder;
         this.child = child;
         this.items = items;
         this.onSelect = onSelect;

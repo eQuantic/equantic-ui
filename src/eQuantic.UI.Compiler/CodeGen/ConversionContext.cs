@@ -97,6 +97,10 @@ public class ConversionContext
     /// </summary>
     internal Services.ServiceRegistrations AppServices { get; set; } = Services.ServiceRegistrations.None;
 
+    /// <summary>What a browser can do: each interface of the SDK it answers, by its simple name, and the class of the runtime
+    /// that answers it (<see cref="BrowserServices"/>, #2340).</summary>
+    internal IReadOnlyDictionary<string, string> Capabilities { get; set; } = new Dictionary<string, string>();
+
     /// <summary>The catalogue id a read of <paramref name="resourceClass"/> is written with, which
     /// the catalogs are keyed by.</summary>
     internal string CatalogIdOf(INamedTypeSymbol resourceClass) =>
@@ -161,26 +165,34 @@ public class ConversionContext
     /// the statement or the concise body that holds it (#539).</summary>
     internal Temporaries Temporaries { get; } = new();
 
+    /// <summary>What the write or the <c>?.</c> tail being converted evaluated already.</summary>
+    internal HeldNodes Held => _held ??= new HeldNodes(this);
+
+    private HeldNodes? _held;
+
+    /// <summary>The nodes a lowering built to stand for a value it has translated already.</summary>
+    internal Placeholders Placeholders { get; } = new();
+
+    /// <summary>What the write the dispatcher is converting evaluates before it copies the value it writes into, or null
+    /// where it writes into none, or evaluates nothing first.</summary>
+    internal Strategies.StorageWrite? Writing { get; set; }
+
     /// <summary>What each pattern-matching operation holds the parts of a <c>Deconstruct</c> the app
     /// wrote in, once per value, declared by the operation itself.</summary>
     internal MatchParts MatchParts { get; } = new();
 
     /// <summary>
-    /// Set while converting an ITERATOR method's body. A C# iterator yields a sequence, and every
-    /// sequence in the emitted world is an ARRAY — so the method fills this buffer and returns it,
+    /// Set while converting an ITERATOR's body, whatever declares it. A C# iterator yields a sequence, and every
+    /// sequence in the emitted world is an ARRAY — so the function fills this buffer and returns it,
     /// instead of becoming a JS generator whose result `.length` reads as undefined the moment any
-    /// LINQ operator touches it. Laziness is the trade, and it only matters for infinite sequences.
+    /// LINQ operator touches it. Laziness is the trade: the body runs when it is called, to its end, so one
+    /// that never ends is refused (EQ2005).
     /// </summary>
     public string? IteratorBuffer { get; set; }
 
-    /// <summary>
-    /// Set while converting a twin constructor's parameter defaults, where a record's
-    /// primary-constructor parameter IS the constructor's own JavaScript parameter: a field
-    /// initializer that reads it (<c>public string Tag = "#" + Id;</c>) runs there, before any
-    /// member is assigned. Everywhere else such a parameter reads as captured state,
-    /// <c>this.id</c>, which in that position was still undefined (#385).
-    /// </summary>
-    public bool ConstructorParametersInScope { get; set; }
+    /// <summary>Where the code being converted runs, as a read of a primary constructor's parameter needs to
+    /// know (<see cref="ConstructorPhase"/>): in a member's body, or in the constructor (#385, #2772).</summary>
+    internal ConstructorPhase Constructing { get; set; }
     public HashSet<string> UsedHelpers { get; } = new();
 
     /// <summary>APP types the conversion itself introduced into the OUTPUT — names that never
@@ -327,6 +339,9 @@ public class ConversionContext
         UsedRuntimeTypes.Clear();
         _cache.Clear();
         Temporaries.Reset();
+        _held?.Reset();
+        Placeholders.Reset();
+        Writing = null;
         ExpectedType = null;
         IteratorBuffer = null;
         Depth = 0;

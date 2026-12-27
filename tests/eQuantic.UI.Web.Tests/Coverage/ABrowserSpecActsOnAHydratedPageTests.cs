@@ -37,12 +37,14 @@ public partial class ABrowserSpecActsOnAHydratedPageTests
     [InlineData("import { open } from '../support/pages';\nawait open(fresh, '/form');\nawait fresh.keyboard.press('a');", 2)]
     [InlineData("await page.locator('xpath=./*').click();\nawait page.goto('/form');\nawait page.keyboard.press('a'); /* a */", 2)]
     [InlineData("await page.goto('/form');\nawait page.getByRole('link').focus();\nawait hydration(page);", 1)]
+    [InlineData("test('a', async () => {\n  await browser.newContext({ javaScriptEnabled: false });\n});\ntest('b', async ({ page }) => {\n  await page.goto('/form');\n  await page.keyboard.press('a');\n});", 5)]
     public void ASpecThatDoesNot_IsNamedByTheLineThatOpensThePage(string spec, int line) => Unwaited(spec).Should().Equal(line);
 
     [Theory]
     [InlineData("await page.goto('/form');\n// The server's markup has no handler yet.\nawait hydration(page);\nawait page.getByRole('button').click();")]
     [InlineData("await page.goto('/');\nexpect(await page.evaluate(() => document.title)).toBe('a');")]
     [InlineData("// await page.goto('/form');\nawait page.keyboard.press('a');")]
+    [InlineData("const context = await browser.newContext({ javaScriptEnabled: false });\nawait page.goto('/form');\nawait page.keyboard.press('a');")]
     public void ASpecThatWaits_OrDoesNothingToThePage_IsNot(string spec) => Unwaited(spec).Should().BeEmpty();
 
     /// <summary>The lines of a spec that open a page and are followed by another step before the wait, when the spec acts at all.</summary>
@@ -53,6 +55,7 @@ public partial class ABrowserSpecActsOnAHydratedPageTests
         if (!Act().IsMatch(spec)) return found;
 
         var opensBySupport = SupportsOpen().IsMatch(spec);
+        var runsNoScript = false;
         int? opened = null;
         foreach (Match step in Step().Matches(spec))
         {
@@ -63,8 +66,17 @@ public partial class ABrowserSpecActsOnAHydratedPageTests
                 continue;
             }
 
+            // A page of a context that runs no script never hydrates, and what the case does there is asked of the server's markup.
+            if (step.Groups["still"].Success)
+            {
+                runsNoScript = true;
+                continue;
+            }
+
             if (opened is { } line) found.Add(line);
-            opened = step.Groups["goto"].Success || step.Groups["open"].Success ? spec.AsSpan(0, step.Index).Count('\n') + 1 : null;
+            if (step.Groups["edge"].Success) runsNoScript = false;
+            var opens = !runsNoScript && (step.Groups["goto"].Success || step.Groups["open"].Success);
+            opened = opens ? spec.AsSpan(0, step.Index).Count('\n') + 1 : null;
         }
 
         if (opened is { } last) found.Add(last);
@@ -83,7 +95,7 @@ public partial class ABrowserSpecActsOnAHydratedPageTests
     [GeneratedRegex(@"import \{[^}]*\bopen\b[^}]*\} from '\.\./support/pages'")]
     private static partial Regex SupportsOpen();
 
-    [GeneratedRegex(@"(?<goto>\.(goto|reload)\()|(?<open>\bopen\(\s*\w+\s*,)|(?<wait>\bhydrat(ion|ed)\(|__EQ_HYDRATION__)|(?<act>" + Acts
+    [GeneratedRegex(@"(?<goto>\.(goto|reload)\()|(?<open>\bopen\(\s*\w+\s*,)|(?<wait>\bhydrat(ion|ed)\(|__EQ_HYDRATION__)|(?<still>\bjavaScriptEnabled: false\b)|(?<act>" + Acts
         + @")|(?<edge>^\s*(test(\.\w+)*\(|(async )?function\b|(export )?const \w+ = (async )?\())", RegexOptions.Multiline)]
     private static partial Regex Step();
 }

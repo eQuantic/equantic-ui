@@ -80,6 +80,11 @@ public class IdentifierStrategy : IExpressionIrStrategy
         // Resolve member access prefix (this.) using semantic model
         if (symbol != null)
         {
+            // A `ref` or an `out` parameter is a reference to the caller's variable, which its name stands for
+            // (VariableReference). A primary constructor's is bound under the camel-cased name of its parameters.
+            if (VariableReference.Is(symbol))
+                return VariableReference.Variable((symbol.IsPrimaryConstructorParameter() ? name.ToCamelCase() : name).ToJsIdentifier());
+
             // A LOCAL is a local, whatever it is called. The heuristics at the bottom read a leading
             // underscore as a field — a fair guess with no model, and a WRONG answer with one: a
             // generated `var _password = form.Add(…)` came back as `this._password`, which inside a
@@ -150,7 +155,8 @@ public class IdentifierStrategy : IExpressionIrStrategy
                 // its slot, which moves a case apart from another member (FieldSlotExtensions, #396).
                 if (!symbol.IsStatic && symbol.ContainingType != null)
                 {
-                    var slot = symbol is IFieldSymbol field ? field.TwinSlot() : Named(symbol, name);
+                    var slot = symbol is IFieldSymbol field ? field.TwinSlot()
+                        : PropertyStore.WrittenWithNoSetter(symbol, identifier) ?? Named(symbol, name);
                     if (isMemberName) return JsExpr.Identifier(slot);
 
                     // A bare member is `this.` its name, and the fence answers it as it answers
@@ -191,20 +197,24 @@ public class IdentifierStrategy : IExpressionIrStrategy
                         }
                     }
 
-                    return member;
+                    // A getter that writes its value runs on a copy in a member that may not write it, as a method does (#2857).
+                    return symbol is IPropertySymbol && ValueCopies.IsMutableValue(symbol.ContainingType)
+                        ? ValueCopies.OnACopyOfThis(identifier, member, context)
+                        : member;
                 }
             }
 
             // C# 12 primary-constructor parameter captured in an instance member (e.g. referenced in Build):
-            // it behaves like an instance field, so emit `this.<name>`. In a twin constructor's own
-            // initializers it is that constructor's parameter, named as the constructor names it: a
-            // legal JavaScript name too, since a parameter `class` does not parse where `this.class` does.
+            // it behaves like an instance field, so emit `this.<name>`. Where the constructor runs its
+            // initializers and its base clause, it may be the parameter itself (ConstructorPhase), named as the
+            // constructor names it: a legal JavaScript name too, since a parameter `class` does not parse where
+            // `this.class` does.
             if (symbol.IsPrimaryConstructorParameter())
             {
                 if (isMemberName) return JsExpr.Identifier(name.ToCamelCase());
-                return context.ConstructorParametersInScope
+                return ReadsTheParameterItself((IParameterSymbol)symbol, context)
                     ? JsExpr.Identifier(name.ToCamelCase().ToJsIdentifier())
-                    : JsExpr.ThisMember(name.ToCamelCase());
+                    : JsExpr.ThisMember(((IParameterSymbol)symbol).HeldSlot());
             }
         }
 
@@ -242,6 +252,15 @@ public class IdentifierStrategy : IExpressionIrStrategy
 
         return JsExpr.Identifier(name.ToJsIdentifier());
     }
+
+    /// <summary>Whether code the constructor runs reads a primary constructor's parameter itself rather than the
+    /// state the instance holds it in (<see cref="ConstructorPhase"/>).</summary>
+    private static bool ReadsTheParameterItself(IParameterSymbol parameter, ConversionContext context) => context.Constructing switch
+    {
+        ConstructorPhase.None => false,
+        ConstructorPhase.BeforeTheBase => true,
+        _ => !parameter.IsHeldByItsInstance(context.SemanticModel),
+    };
 
     /// <summary>The name a member holds on its twin: a method's own, which one that hides a member has of
     /// its own (#563), a field's slot (<see cref="FieldSlotExtensions"/>), and any other member's

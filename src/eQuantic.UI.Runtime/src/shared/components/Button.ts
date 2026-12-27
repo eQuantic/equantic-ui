@@ -18,14 +18,8 @@ export class Button extends StatelessComponent {
     declare leading: any;
     declare loading: boolean;
 
-    constructor(child?: any, variant: any = 'primary', size: any = 'medium', onPressed: any = null, style: any = null, leading: any = null, props?: any) {
+    constructor(child?: any, variant: any = 'primary', size: any = 'medium', onPressed: any = null, style: any = null, leading: any = null, disabled: any = false, expand: any = false, loading: any = false, props?: any) {
         super();
-        if (child !== undefined) this.child = child;
-        if (variant !== undefined) this.variant = variant;
-        if (size !== undefined) this.size = size;
-        if (onPressed !== undefined) this.onPressed = onPressed;
-        if (style !== undefined) this.style = style;
-        if (leading !== undefined) this.leading = leading;
         if (this.variant === undefined) this.variant = 'primary';
         if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
@@ -37,6 +31,9 @@ export class Button extends StatelessComponent {
         this.size = size;
         this.onPressed = onPressed;
         this.style = style;
+        this.disabled = disabled;
+        this.expand = expand;
+        this.loading = loading;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -58,13 +55,17 @@ export class Button extends StatelessComponent {
         let role: any; 
         if (labelType == null && (role = look.role) != null) labelType = theme.type(role);
         let typed: any; 
-        if ((typed = labelType) != null) look = new PartStyle({ ...look, type: $eq.withPatch(typed, { size: labelSize, lineHeight: Math.fround($eq.math.roundSingle(Math.fround(Math.fround(labelSize * 1.25) * 2)) / 2), fluid: null }) });
+        if ((typed = labelType) != null) {
+            let sized = typed.withSize(labelSize);
+            if (typed.scaling.kind !== 'stops') sized = $eq.withPatch(sized, { lineHeight: Math.fround($eq.math.roundSingle(Math.fround(Math.fround(labelSize * 1.25) * 2)) / 2) });
+            look = new PartStyle({ ...look, type: sized });
+        }
         let content = new Row(gap, 'start', 'center', false, null, null, { height: SizeValue.fill, main: 'center', cross: 'center' });
         if (this.loading) content.add(new Spinner(iconSize)); else { let leading: any; if ((leading = this.leading) != null) content.add(leading); }
         content.add(this.child);
         let inert = this.disabled || this.loading;
         let container = new Box(look.applyTo(new BoxStyle({ height: height, width: this.expand ? SizeValue.fill : SizeValue.hug, minWidth: this.style?.minWidth ?? (slot?.minWidth ?? (own.minWidth ?? 64)), padding: EdgeInsets.symmetric(padX, 0), cornerRadius: new CornerRadii(radius), content: new ContentStyle({ maxLines: 1, iconSize: iconSize }) }), theme, this.variant, inert), content);
-        return new Pressable(container, inert ? null : this.onPressed, { disabled: inert });
+        return new Pressable(container, inert ? null : this.onPressed, null, null, inert);
     }
 }
 

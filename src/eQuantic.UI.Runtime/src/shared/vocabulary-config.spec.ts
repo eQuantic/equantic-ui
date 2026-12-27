@@ -77,20 +77,26 @@ const abstractBases = new Set([
   'FlexNode',
   'InheritedComponent',
   'TableSpans',
+  'Brush',
+  'Gradient',
   'Pattern',
   'ArtworkPattern',
   'OpacityGradient',
+  'MultiChildLayoutDelegate',
+  'SingleChildLayoutDelegate',
 ]);
 
 /** The values eqc builds from their arguments alone. One added here is one `VocabularyConfigShapeTests` agrees with. */
 const builtFromTheirArguments = new Set([
   'CanvasPointer',
   'DrawingPattern',
+  'GradientStop',
   'GridPattern',
   'GridTrack',
   'IconGlyph',
   'ImagePattern',
   'KeyChord',
+  'LayeredBrush',
   'LinearGradient',
   'LinearOpacityGradient',
   'OpacityStop',
@@ -98,6 +104,7 @@ const builtFromTheirArguments = new Set([
   'RadialOpacityGradient',
   'RangeValue',
   'ShadowSpec',
+  'SolidBrush',
   'TextRun',
   'TransitionSpec',
   'VectorDrawing',
@@ -128,6 +135,8 @@ const requiredArguments: Record<string, unknown[]> = {
   LayoutBuilder: [() => leaf],
   CustomMultiChildLayout: [{}],
   CustomSingleChildLayout: [{}, leaf],
+  // A vector refuses a size that is no size, `undefined` included (#2571).
+  Vector: [undefined, 13, undefined, undefined, undefined],
 };
 
 /**

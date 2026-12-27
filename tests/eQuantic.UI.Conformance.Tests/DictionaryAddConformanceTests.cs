@@ -28,6 +28,104 @@ public class DictionaryAddConformanceTests
         ConformanceRunner.AssertStatementsSameAsDotNet(statements);
     }
 
+    private const string Types = "public record Point(int X, int Y); public enum Hue { Red = 1, DeepBlue = 2 } [Flags] public enum Edges { None = 0, Left = 1, Top = 2 }";
+
+    /// <summary>
+    /// Every form that adds or reads by a key, over each kind of key: the refusals of <c>Add</c>, a collection initializer, the
+    /// constructor that copies pairs, <c>ToDictionary</c> and an <c>Add</c> to what it built, and a read of a key that is not
+    /// there, each in .NET's words, which write the key as its type does. Then the two that refuse nothing: an object
+    /// initializer, whose last write wins, and <c>TryAdd</c>.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("string", "\"a\"")]
+    [InlineData("int", "1")]
+    [InlineData("Point", "new Point(1, 2)")]
+    [InlineData("(int, int)", "(1, 2)")]
+    [InlineData("((int, bool), string)", "((1, true), \"x\")")]
+    [InlineData("Hue", "Hue.DeepBlue")]
+    [InlineData("Hue?", "(Hue?)Hue.DeepBlue")]
+    [InlineData("Edges", "(Edges.Left | Edges.Top)")]
+    [InlineData("(Hue, char)", "(Hue.DeepBlue, 'c')")]
+    [InlineData("bool", "true")]
+    [InlineData("long", "9007199254740993L")]
+    [InlineData("float", "0.1f")]
+    [InlineData("double", "1e21")]
+    [InlineData("double", "-0.0")]
+    [InlineData("decimal", "1.50m")]
+    [InlineData("DateTime", "new DateTime(2026, 1, 2, 3, 4, 5)")]
+    [InlineData("TimeSpan", "TimeSpan.FromMinutes(90)")]
+    public void AKeyIsRefusedInItsTypesWords_ByEveryFormThatAdds(string type, string key)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        var statements = $$"""
+            Func<Action, string> say = act => { try { act(); return "nothing"; } catch (Exception e) { return e.Message; } };
+            var d = new Dictionary<{{type}}, int>();
+            d.Add({{key}}, 1);
+            var said = say(() => d.Add({{key}}, 2));
+            said += "|" + say(() => { var listed = new Dictionary<{{type}}, int> { { {{key}}, 1 }, { {{key}}, 2 } }; });
+            said += "|" + say(() => { var copied = new Dictionary<{{type}}, int>(new List<KeyValuePair<{{type}}, int>> { new({{key}}, 1), new({{key}}, 2) }); });
+            said += "|" + say(() => { var built = new[] { 1, 1 }.ToDictionary(_ => {{key}}); });
+            said += "|" + say(() => { var built = new[] { 1 }.ToDictionary(_ => {{key}}, x => x); built.Add({{key}}, 2); });
+            said += "|" + say(() => { var read = new Dictionary<{{type}}, int>()[{{key}}]; });
+            var last = new Dictionary<{{type}}, int> { [{{key}}] = 1, [{{key}}] = 2 };
+            return said + "|" + last[{{key}}] + "," + last.Count + "|" + d.TryAdd({{key}}, 3) + "," + d[{{key}}] + "," + d.Count;
+            """;
+        // Twice: a number and a date are written in the culture in force.
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Types);
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Types, "pt-BR");
+    }
+
+    /// <summary>
+    /// The sorted two, over the keys .NET orders: a <c>SortedDictionary</c> names the pair it was handed, whose value is written
+    /// as its own type writes it, and a <c>SortedList</c> the key and its parameter.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("string", "\"a\"")]
+    [InlineData("int", "1")]
+    [InlineData("(int, int)", "(1, 2)")]
+    [InlineData("Hue", "Hue.DeepBlue")]
+    [InlineData("double", "1e21")]
+    [InlineData("decimal", "1.50m")]
+    [InlineData("DateTime", "new DateTime(2026, 1, 2, 3, 4, 5)")]
+    public void ASortedOnesKeyIsRefusedInItsTypesWords(string type, string key)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        var statements = $$"""
+            Func<Action, string> say = act => { try { act(); return "nothing"; } catch (Exception e) { return e.Message; } };
+            var d = new SortedDictionary<{{type}}, {{type}}>();
+            d.Add({{key}}, {{key}});
+            var l = new SortedList<{{type}}, int>();
+            l.Add({{key}}, 1);
+            var said = say(() => d.Add({{key}}, {{key}})) + "|" + say(() => l.Add({{key}}, 2));
+            said += "|" + say(() => { var listed = new SortedDictionary<{{type}}, int> { { {{key}}, 1 }, { {{key}}, 2 } }; });
+            said += "|" + say(() => { var named = new SortedDictionary<int, {{type}}> { { 1, {{key}} }, { 1, {{key}} } }; });
+            said += "|" + say(() => { var read = new SortedDictionary<{{type}}, int>()[{{key}}]; });
+            said += "|" + say(() => { var read = new SortedList<{{type}}, int>()[{{key}}]; });
+            var last = new SortedDictionary<{{type}}, int> { [{{key}}] = 1, [{{key}}] = 2 };
+            return said + "|" + last[{{key}}] + "," + last.Count + "|" + last.TryAdd({{key}}, 3) + "," + last[{{key}}];
+            """;
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Types);
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Types, "pt-BR");
+    }
+
+    [SkippableTheory]
+    [InlineData("Dictionary<string, int>", "string")]
+    [InlineData("Dictionary<Point, int>", "Point")]
+    [InlineData("SortedDictionary<string, int>", "string")]
+    [InlineData("SortedList<string, int>", "string")]
+    public void ANullKeyIsRefused_ByEveryFormThatAdds(string dictionary, string key)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet($$"""
+            Func<Action, string> say = act => { try { act(); return "nothing"; } catch (Exception e) { return e.Message; } };
+            {{key}} none = null;
+            var d = new {{dictionary}}();
+            return say(() => d.Add(none, 1)) + "|" + say(() => d.TryAdd(none, 1)) + "|" + say(() => { d[none] = 1; })
+                + "|" + say(() => { var listed = new {{dictionary}} { { none, 1 } }; })
+                + "|" + say(() => { var written = new {{dictionary}} { [none] = 1 }; }) + "|" + d.Count;
+            """, Types);
+    }
+
     [SkippableTheory]
     [InlineData("var p = new KeyValuePair<int, string>(1, \"a\"); return p.Key + p.Value;")]                                         // "1a"
     [InlineData("var p = KeyValuePair.Create(2, \"b\"); var (k, v) = p; return k + v;")]                                            // "2b"

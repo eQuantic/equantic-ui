@@ -10,7 +10,6 @@ import {
   Router,
   matchRoute,
   setCurrentRouteFrom,
-  registerDeviceCapabilities,
   densityForHydration,
   pointerDensity,
   rememberDensity,
@@ -31,6 +30,7 @@ import {
 } from '../../eQuantic.UI.Runtime/src/utils/culture';
 import { settleAppMode } from '../../eQuantic.UI.Runtime/src/utils/app-mode';
 import { settleReducedMotion } from '../../eQuantic.UI.Runtime/src/utils/reduced-motion';
+import { settleTypeScale } from '../../eQuantic.UI.Runtime/src/utils/type-scale';
 import { EscapeHatchPage, UiComponent, componentIdentity } from '../../eQuantic.UI.Runtime/src/core/component';
 import { LayoutHost, type LayoutClass } from '../../eQuantic.UI.Runtime/src/core/layout-host';
 import { buildPage } from '../../eQuantic.UI.Runtime/src/core/service-provider';
@@ -239,9 +239,6 @@ export async function boot(): Promise<void> {
   // JS stack walks back through the two source maps to the C# file and line, code frame included.
   if (isDev()) devLoop?.installErrorOverlay();
 
-  // What a BROWSER can do, under the same names the C# interfaces have — the web's answer to the
-  // native shells' IPhotonCapabilities.
-  registerDeviceCapabilities();
   // A desktop browser is driven by a POINTER: the controls tighten to the density a native
   // desktop app has. Read once at boot, from what the browser says about the pointer, and left for
   // the server, which cannot see the pointer, so the next request renders at it (#623).
@@ -369,6 +366,7 @@ export async function boot(): Promise<void> {
     if (!hydrating) {
       holdOneArm();
       settleReducedMotion(renderPage);
+      settleTypeScale(renderPage);
       settleAppMode(showMode);
     }
     await loadAndMountPage(root, pageName, config);
@@ -377,6 +375,9 @@ export async function boot(): Promise<void> {
     // whole page now renders once at the browser's answer when it asks for less motion, and again on every
     // change it reports (#499). No cookie: the server cannot build at it, and the page corrects itself here.
     settleReducedMotion(renderPage);
+    // The same for the person's text size: the server built the page at the platform's default, and the type
+    // itself is right from the first byte, so what settles is what a component computes from it (#343).
+    settleTypeScale(renderPage);
     // The same for the mode, on a page that follows the system: the server built it light, and what shows the mode
     // builds once at the browser's answer.
     settleAppMode(showMode);
@@ -400,10 +401,10 @@ export async function boot(): Promise<void> {
 
       const router = new Router({
         routes: config.routes,
-        onNavigate: (match, url, isCurrent) =>
+        onNavigate: (match, url, isCurrent, drawing) =>
           // The same STRING the hover warmed under, or the click looks in the wrong drawer and
           // fetches a second time — which made a warmed navigation the slower one.
-          navigateToPage(root, match.page, config, isCurrent, url.pathname + url.search, url.hash),
+          navigateToPage(root, match.page, config, isCurrent, drawing, url.pathname + url.search, url.hash),
         // Hover/focus prefetch: warm the page bundle so a click navigates instantly. loadPageModule's
         // dynamic import is cached by the browser, so the later navigation resolves without a round-trip.
         onPrefetch: (match, url) => {
@@ -631,15 +632,19 @@ async function loadAndMountPage(
  *
  * The outgoing page stays on screen until the new bundle has loaded and rendered — no "Loading…" flash —
  * which also means we must not blow the root away up front.
+ *
+ * Answers `false` when an error stands in the page's place, or the server is to say what does.
  */
 async function navigateToPage(
   root: HTMLElement,
   pageName: string,
   config: EqConfig,
   isCurrent?: () => boolean,
+  drawing?: () => void,
   url?: string,
   fragment?: string,
-): Promise<void> {
+): Promise<boolean> {
+  let drawn = false;
   try {
     // The bundle and the page's SERVER DATA at the same time — the fetch is not on the critical
     // path behind the import, and neither is behind the other. The STATE is awaited first: a refusal
@@ -651,16 +656,19 @@ async function navigateToPage(
     layout.catch(() => {});
     const payload = await fetchPageState(url);
     // A newer navigation started while this was loading — don't clobber it.
-    if (isCurrent && !isCurrent()) return;
+    if (isCurrent && !isCurrent()) return true;
     // The page the server resolves for this URL, which the router did not choose, sent its own data
     // (#1778): said in development, where it can still be fixed.
     if (url !== undefined) routerDisagrees(url.split(/[?#]/)[0], payload?.page, pageName, isDev());
     // The server REFUSED this route (#673): the page requires an authorization the visitor does not
     // have, and it is loaded in full instead of rendered (leaveForRefusal says how), fragment and all.
-    if (leaveForRefusal(payload, url === undefined ? undefined : url + (fragment ?? ''))) return;
+    if (leaveForRefusal(payload, url === undefined ? undefined : url + (fragment ?? ''))) return false;
     const ComponentClass = await bundle;
     const Layout = await layout;
-    if (isCurrent && !isCurrent()) return;
+    if (isCurrent && !isCurrent()) return true;
+    // Nothing waits from here on: the page this navigation leads to is the one on screen.
+    drawn = true;
+    drawing?.();
     // A page the layout frames is never shown without it: a layout whose module did not arrive is the
     // missing module, as it is on a first load. A document already in the layout keeps the one it holds.
     const unframed = !!ComponentClass && !Layout && framedByLayout(ComponentClass, config)
@@ -668,7 +676,7 @@ async function navigateToPage(
     if (!ComponentClass || unframed) {
       render404(root, ComponentClass ? config.layout! : pageName);
       currentComponent = null;
-      return;
+      return false;
     }
 
     // Seeded BEFORE the instance is built: adoptServerState reads this on the first render, which
@@ -709,8 +717,12 @@ async function navigateToPage(
     if (isDev()) {
       console.log(`Navigated: ${pageName}`);
     }
+    return true;
   } catch (error) {
+    // A load that was let go, or overtaken, fails for nobody: another page is on screen, and stays.
+    if (!drawn && isCurrent && !isCurrent()) return true;
     renderError(root, error as Error);
+    return false;
   }
 }
 

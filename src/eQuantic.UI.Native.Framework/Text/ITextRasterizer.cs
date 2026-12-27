@@ -14,7 +14,13 @@ namespace eQuantic.UI.Native.Framework;
 /// that does not fit inside it. The caller draws the bitmap that much higher, so the line box
 /// still lands where layout put it and nothing is clipped. Zero for text that fits, which is most.
 /// </param>
-public sealed record TextRaster(int Width, int Height, byte[] Alpha, int PadTop = 0);
+/// <param name="PadRight">
+/// Device pixels of INK the rasterizer had to add past the block's right edge: a letter is wider than
+/// its advance when it leans over the next one, or when the style's tracking is negative and takes the
+/// room after the last one too. <paramref name="Width"/> holds them, so the text is as wide as
+/// <paramref name="Width"/> less this, and a caret after it stands there.
+/// </param>
+public sealed record TextRaster(int Width, int Height, byte[] Alpha, int PadTop = 0, int PadRight = 0);
 
 /// <summary>
 /// The platform text service (W4): turns a measured text block into an A8 coverage raster the
@@ -26,8 +32,8 @@ public sealed record TextRaster(int Width, int Height, byte[] Alpha, int PadTop 
 public interface ITextRasterizer
 {
     /// <summary>
-    /// Rasterizes <paramref name="content"/> in <paramref name="style"/> (Dynamic-Type scaled by
-    /// <paramref name="typeScale"/>), wrapped at <paramref name="maxWidth"/> dp and truncated to
+    /// Rasterizes <paramref name="content"/> in <paramref name="style"/> (set at the size the person's text size
+    /// gives it, <paramref name="typeScale"/>), wrapped at <paramref name="maxWidth"/> dp and truncated to
     /// <paramref name="maxLines"/> (0 = unlimited), at <paramref name="scale"/> device pixels per
     /// dp. Lines sit on the STYLE's line-height grid (the layout's contract), not the font's.
     /// Null = the platform cannot rasterize this block (the caller falls back to bars).
@@ -40,6 +46,6 @@ public interface ITextRasterizer
     /// centred line needs the space it is centred in.
     /// </para>
     /// </summary>
-    TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines,
+    TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines,
         float scale, TextAlignment align);
 }

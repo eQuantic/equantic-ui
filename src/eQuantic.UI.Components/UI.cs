@@ -145,7 +145,7 @@ public static class UI
     public static Text Text(string content, TypeRole? role = null, ColorToken? color = null,
         int? maxLines = null, TextAlignment? align = null, bool mono = false,
         bool tabular = false, TypeStyle? styleOverride = null, int headingLevel = 0, bool italic = false,
-        bool excludeFromSemantics = false, IReadOnlyList<TextRun>? spans = null, LinearGradient? gradient = null,
+        bool excludeFromSemantics = false, IReadOnlyList<TextRun>? spans = null, Gradient? gradient = null,
         TransitionSpec? transition = null, string? key = null) =>
         new Text(content, role, color, maxLines, align, mono, tabular, styleOverride, headingLevel, italic,
             excludeFromSemantics, spans, gradient, transition) { Key = key };
@@ -155,11 +155,11 @@ public static class UI
     /// hint itself, the disabled bit and password obscuring.</summary>
     public static TextEntry TextEntry(string value, Action<string>? onChanged = null, string? label = null,
         string? placeholder = null, bool disabled = false, bool obscure = false, string? description = null,
-        bool invalid = false, Action? onSubmit = null, Action<bool>? onFocusChanged = null,
-        TextEntryKind kind = TextEntryKind.Text, ITextInputFormatter? formatter = null, TypeRole role = TypeRole.BodyL,
-        bool autofocus = false, bool selectOnFocus = false, int lines = 1, string? key = null) =>
+        bool invalid = false, Action? onSubmit = null, TextEntryKind kind = TextEntryKind.Text,
+        ITextInputFormatter? formatter = null, TypeRole role = TypeRole.BodyL, bool selectOnFocus = false, int lines = 1,
+        string? key = null) =>
         new TextEntry(value, onChanged, label, placeholder, disabled, obscure, description, invalid, onSubmit,
-            onFocusChanged, kind, formatter, role, autofocus, selectOnFocus, lines) { Key = key };
+            kind, formatter, role, selectOnFocus, lines) { Key = key };
 
     /// <summary>Press surface with the §08 hit contract; the child owns all visuals. The optional
     /// tail is the SEMANTIC surface a standalone button needs — the accessible name, the
@@ -171,37 +171,28 @@ public static class UI
     /// <paramref name="canRequestFocus"/> false is a control pressed while the keyboard stays
     /// where it is: a formatting toolbar's buttons beside the text they format, a list of
     /// suggestions under a field.
-    /// <see cref="Primitives.Pressable.Mixed"/> stays initializer-only: it belongs to the components
-    /// that own the pattern.</summary>
+    /// <paramref name="mixed"/> is a "select all" box over a partly selected set, and
+    /// <paramref name="treePlace"/> says where a tree item stands (#2143).</summary>
     public static Pressable Pressable(VisualNode child, Action? onPressed = null,
         string? label = null, bool? selected = null, bool disabled = false, bool? expanded = null,
-        PressableRole role = PressableRole.Button, bool canRequestFocus = true, string? key = null) =>
-        new Pressable(child, onPressed)
-        {
-            Label = label,
-            Selected = selected,
-            Disabled = disabled,
-            Expanded = expanded,
-            Role = role,
-            CanRequestFocus = canRequestFocus, Key = key,
-        };
+        PressableRole role = PressableRole.Button, bool canRequestFocus = true, bool mixed = false,
+        TreePlace? treePlace = null, string? key = null) =>
+        new Pressable(child, onPressed, label, selected, disabled, expanded, role, canRequestFocus, mixed,
+            treePlace) { Key = key };
 
     /// <summary>Navigation semantics: the child becomes a link to <paramref name="destination"/>.
     /// <paramref name="label"/> names an icon-only link; <paramref name="current"/> marks the link
     /// that points at the page the reader is ON (<c>aria-current="page"</c> — a sidebar's active
     /// row stated to assistive tech, not just painted); <paramref name="opensBeside"/> opens the
-    /// destination beside the page, keeping the reader where they are (#941).</summary>
+    /// destination beside the page, keeping the reader where they are (#941);
+    /// <paramref name="keepsPosition"/> starts the new page where the reader had scrolled to instead of at its
+    /// top (#2143).</summary>
     public static Link Link(string destination, VisualNode child, string? label = null,
-        bool current = false, bool opensBeside = false, string? key = null) =>
-        new Link(destination, child)
-        {
-            Label = label,
-            Current = current,
-            OpensBeside = opensBeside, Key = key,
-        };
+        bool current = false, bool opensBeside = false, bool keepsPosition = false, string? key = null) =>
+        new Link(destination, child, label, current, opensBeside, keepsPosition) { Key = key };
 
     /// <summary>
-    /// A glyph on the §07 size whitelist (16/20/24/32) — curated (<c>Icon(Icons.Close)</c>) or a
+    /// A glyph at any size — curated (<c>Icon(Icons.Close)</c>) or a
     /// pack's (<c>Icon(LucideIcons.Search)</c>), which is one factory because it is one constructor.
     /// <para>
     /// There was a second name, <c>Glyph</c>, and its own comment said why: <c>Icon</c> was the
@@ -211,15 +202,12 @@ public static class UI
     /// factory named after the type, which is the rule the extra name was working around.
     /// </para>
     /// </summary>
-    public static Icon Icon(IconGlyph glyph,
-        [System.ComponentModel.DataAnnotations.AllowedValues(null, IconSize.Sm, IconSize.Dense, IconSize.Md, IconSize.Lg,
-            ErrorMessage = "An icon of any other size throws when it is built, on the server and in the browser alike: the "
-                + "scale is for content, and a glyph in a box of another size is a Vector.")] float? size = null,
-        ColorToken? color = null, string? label = null, string? key = null) =>
+    public static Icon Icon(IconGlyph glyph, float? size = null, ColorToken? color = null, string? label = null,
+        string? key = null) =>
         new Icon(glyph, size, color, label) { Key = key };
 
-    /// <summary>A vector shape at any size — an icon freed of the size whitelist, and of the
-    /// square box when <paramref name="height"/> gives it an aspect of its own.</summary>
+    /// <summary>A vector shape — an icon freed of the square box, when <paramref name="height"/> gives it an
+    /// aspect of its own.</summary>
     public static Vector Vector(IconGlyph glyph, float size, ColorToken? color = null, string? label = null,
         float height = 0, string? key = null) =>
         new Vector(glyph, size, color, label, height) { Key = key };
@@ -484,8 +472,8 @@ public static class UI
 
     /// <summary>A keyboard shortcut live while this subtree is mounted (spec S8).</summary>
     public static Shortcut Shortcut(VisualNode child, KeyChord chord, Action onPressed, bool focusScoped = false,
-        bool enabled = true, string? key = null) =>
-        new Shortcut(child, chord, onPressed, focusScoped, enabled) { Key = key };
+        bool enabled = true, KeyboardConvention? convention = null, string? key = null) =>
+        new Shortcut(child, chord, onPressed, focusScoped, enabled, convention) { Key = key };
 
     /// <summary>A subtree that adapts to the window size class (spec S6).</summary>
     public static AdaptiveNode AdaptiveNode(VisualNode compact, VisualNode? medium = null,
@@ -558,14 +546,13 @@ public static class UI
     /// </para>
     /// </summary>
     public static CodeSurface CodeSurface(VisualNode child, ICodeSurfaceModel model,
-        Action? onChanged = null, string? label = null, bool autofocus = false, string? description = null,
+        Action? onChanged = null, string? label = null, string? description = null,
         bool invalid = false, VisualNode? options = null, Point optionsOrigin = default, int highlightedOption = -1,
         IReadOnlyList<Positioned>? notes = null, string? key = null) =>
         new CodeSurface(child, model)
         {
             OnChanged = onChanged,
             Label = label,
-            Autofocus = autofocus,
             Description = description,
             Invalid = invalid,
             Options = options,
@@ -608,10 +595,8 @@ public static class UI
     /// alone and every further capability is granted by name.
     /// </para>
     /// <para>
-    /// <c>Width</c> and <c>Height</c> are deliberately absent: they default to
-    /// <see cref="SizeValue.Fill"/> on the node, C# has no constant expression for that, and a
-    /// <c>= default</c> here would hand back a HUG frame where <c>new</c> gives a filling one —
-    /// the one promise this surface makes that a tail cannot keep. They stay on the initializer.
+    /// The frame fills the room it is given until <paramref name="width"/> or <paramref name="height"/>
+    /// says otherwise: a document has no extent of its own.
     /// </para>
     /// <para>
     /// <paramref name="onMessage"/> hears what the framed document posts from the frame's own origin,
@@ -621,16 +606,21 @@ public static class UI
     /// </summary>
     public static WebFrame WebFrame(WebContent content, string title,
         WebSandbox sandbox = WebSandbox.Scripts, CornerRadii cornerRadius = default,
-        Action<FrameMessage>? onMessage = null, FramePost? post = null, string? key = null) =>
-        new WebFrame(content, title) { Sandbox = sandbox, CornerRadius = cornerRadius, OnMessage = onMessage, Post = post, Key = key };
+        Action<FrameMessage>? onMessage = null, FramePost? post = null, SizeValue? width = null,
+        SizeValue? height = null, string? key = null) =>
+        new WebFrame(content, title, sandbox, cornerRadius, onMessage, post, width, height) { Key = key };
 
     // ---- Shared component library ------------------------------------------------------------
 
     /// <summary>The design-system Button (spec A12) without <c>new</c>.</summary>
     public static Button Button(VisualNode child, Variant variant = Variant.Primary,
         SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null,
-        VisualNode? leading = null, string? key = null) =>
-        new Button(child, variant, size, onPressed, style, leading) { Key = key };
+        VisualNode? leading = null, bool disabled = false, bool expand = false, bool loading = false,
+        string? key = null) =>
+        new Button(child, variant, size, onPressed, style, leading, disabled, expand, loading)
+        {
+            Key = key,
+        };
 
     /// <summary>The GDPR/LGPD consent card — drawn while the visitor's answer is unknown, gone after
     /// it; <paramref name="policyHref"/> adds the privacy-policy link the card should never lack.</summary>
@@ -645,8 +635,9 @@ public static class UI
 
     /// <summary>Compact tag/filter control.</summary>
     public static Chip Chip(VisualNode child, ChipKind kind = ChipKind.Filter, bool selected = false,
-        Action? onPressed = null, Action? onRemove = null, VisualNode? avatar = null, ChipTheme? style = null, string? key = null) =>
-        new Chip(child, kind, selected, onPressed, onRemove, avatar, style) { Key = key };
+        Action? onPressed = null, Action? onRemove = null, VisualNode? avatar = null, ChipTheme? style = null,
+        Variant variant = Variant.Secondary, string? key = null) =>
+        new Chip(child, kind, selected, onPressed, onRemove, avatar, style, variant) { Key = key };
 
     /// <summary>Count badge (spec A11).</summary>
     public static Badge Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive,
@@ -680,8 +671,9 @@ public static class UI
     /// a batch operation turns on across a whole list, and the label a reader hears where no words are drawn beside
     /// the box (#2432).</summary>
     public static Checkbox Checkbox(bool @checked, Action? onChanged = null, VisualNode? title = null,
-        SelectionControlsTheme? style = null, bool disabled = false, string? label = null, string? key = null) =>
-        new Checkbox(@checked, onChanged, title, style) { Disabled = disabled, Label = label, Key = key };
+        SelectionControlsTheme? style = null, bool disabled = false, string? label = null, bool error = false,
+        bool indeterminate = false, string? key = null) =>
+        new Checkbox(@checked, onChanged, title, style, disabled, label, error, indeterminate) { Key = key };
 
     /// <summary>One choice of several, every option a radio named by its entry in
     /// <paramref name="options"/>; <paramref name="optionBuilder"/> draws what an option shows, by its
@@ -727,26 +719,29 @@ public static class UI
     public static MoneyInput MoneyInput(long? amount, Action<long?>? onChanged, VisualNode? title, Currency currency,
         long? min = null, long? max = null, string? placeholder = null, VisualNode? helper = null,
         VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
-        string? semanticLabel = null, bool disabled = false, string? key = null) =>
+        string? semanticLabel = null, bool disabled = false, FocusNode? focusNode = null, bool autofocus = false,
+        string? key = null) =>
         new MoneyInput(amount, onChanged, title, currency, min, max, placeholder, helper, error, size, style,
-            semanticLabel, disabled) { Key = key };
+            semanticLabel, disabled, focusNode, autofocus) { Key = key };
 
     /// <summary>A whole number with its unit beside it, typed in the culture's way.</summary>
     public static NumberInput NumberInput(int? value, Action<int?>? onChanged, VisualNode? title, string unit = "",
         int? min = null, int? max = null, string? placeholder = null, VisualNode? helper = null,
         VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
-        string? semanticLabel = null, bool disabled = false, string? key = null) =>
+        string? semanticLabel = null, bool disabled = false, FocusNode? focusNode = null, bool autofocus = false,
+        string? key = null) =>
         new NumberInput(value, onChanged, title, unit, min, max, placeholder, helper, error, size, style,
-            semanticLabel, disabled) { Key = key };
+            semanticLabel, disabled, focusNode, autofocus) { Key = key };
 
     /// <summary>A date, typed or picked from a calendar. <paramref name="titleHidden"/> draws no title, for a
     /// form that lays its own, and <paramref name="semanticLabel"/> names the field then (#1780, #1609).</summary>
     public static DatePicker DatePicker(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
         DateOnly? min = null, DateOnly? max = null, VisualNode? title = null,
         InputTheme? style = null, CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null,
-        string? semanticLabel = null, bool titleHidden = false, bool disabled = false, string? key = null) =>
+        string? semanticLabel = null, bool titleHidden = false, bool disabled = false, FocusNode? focusNode = null,
+        bool autofocus = false, string? key = null) =>
         new DatePicker(selected, onChanged, min, max, title, style, calendarStyle, firstDayOfWeek, semanticLabel,
-            titleHidden, disabled) { Key = key };
+            titleHidden, disabled, focusNode, autofocus) { Key = key };
 
     /// <summary>A time of day, picked from a list of slots. Its <paramref name="title"/> is drawn above it and names it,
     /// and <paramref name="semanticLabel"/> names it over the title (#2061).</summary>
@@ -756,14 +751,17 @@ public static class UI
         new TimePicker(selected, onChanged, stepMinutes, min, max, title, style, semanticLabel, disabled) { Key = key };
 
     /// <summary>A moment — the date and the time, as one value. <paramref name="titleHidden"/> draws neither
-    /// title, for a form that lays its own, and the semantic labels name the two fields then (#1780, #1609).</summary>
+    /// title, for a form that lays its own, and the semantic labels name the two fields then (#1780, #1609).
+    /// <paramref name="focusNode"/> holds the focus of the two, and <paramref name="autofocus"/> and its request put the
+    /// keyboard in the date (#1900).</summary>
     public static DateTimePicker DateTimePicker(DateTime? selected = null, Action<DateTime>? onChanged = null,
         DateTime? min = null, DateTime? max = null, int stepMinutes = 30,
         VisualNode? dateTitle = null, VisualNode? timeTitle = null, InputTheme? style = null,
         CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null, string? dateSemanticLabel = null,
-        string? timeSemanticLabel = null, bool titleHidden = false, bool disabled = false, string? key = null) =>
+        string? timeSemanticLabel = null, bool titleHidden = false, bool disabled = false, FocusNode? focusNode = null,
+        bool autofocus = false, string? key = null) =>
         new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateTitle, timeTitle, style, calendarStyle,
-            firstDayOfWeek, dateSemanticLabel, timeSemanticLabel, titleHidden, disabled) { Key = key };
+            firstDayOfWeek, dateSemanticLabel, timeSemanticLabel, titleHidden, disabled, focusNode, autofocus) { Key = key };
 
     /// <summary>A month at a time — the grid a date is picked from.</summary>
     public static Calendar Calendar(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
@@ -785,24 +783,26 @@ public static class UI
     /// <summary>The full text field: title, helper, error, leading icon, and a trailing SLOT
     /// for whatever belongs at the end of the row — a picker's opener, a clear affordance.
     /// <paramref name="titleHidden"/> draws no title, for a form that lays its own, and
-    /// <paramref name="semanticLabel"/> names the field then (#1780, #1609).</summary>
+    /// <paramref name="semanticLabel"/> names the field then (#1780, #1609). <paramref name="focusNode"/> holds its
+    /// focus (#1900): <c>email.RequestFocus()</c> puts the keyboard in it.</summary>
     public static TextInput TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
         VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
-        bool obscure = false, Action<bool>? onFocusChanged = null, ITextInputFormatter? formatter = null,
+        bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null,
         bool titleHidden = false, string? key = null) =>
         new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel, disabled, autofocus, obscure, onFocusChanged, formatter)
+            style, semanticLabel, disabled, autofocus, obscure, focusNode, formatter)
         {
             TitleHidden = titleHidden, Key = key,
         };
 
     /// <summary>The search entry. Null placeholder = the SDK's localized default.</summary>
     public static SearchField SearchField(string query, Action<string>? onChanged = null,
-        string? placeholder = null, Action? onSubmit = null, InputTheme? style = null, string? key = null) =>
-        new SearchField(query, onChanged, placeholder, onSubmit, style) { Key = key };
+        string? placeholder = null, Action? onSubmit = null, InputTheme? style = null, FocusNode? focusNode = null,
+        bool autofocus = false, string? key = null) =>
+        new SearchField(query, onChanged, placeholder, onSubmit, style, focusNode, autofocus) { Key = key };
 
     /// <summary>
     /// Linear progress; null value = INDETERMINATE, which is a state the role reports rather than a
@@ -828,8 +828,9 @@ public static class UI
     /// <summary>The language switch — swaps the app's culture through the host's own controller
     /// (re-render on web, repaint on native), no reload either way.</summary>
     public static CultureSwitcher CultureSwitcher(IReadOnlyList<CultureOption> options, SegmentedTheme? style = null,
-        VisualNode? icon = null, string? key = null) =>
-        new CultureSwitcher(options, style, icon) { Key = key };
+        VisualNode? icon = null, SizeVariant size = SizeVariant.Small,
+        CultureSwitcherShape shape = CultureSwitcherShape.Auto, Action<string>? onChanged = null, string? key = null) =>
+        new CultureSwitcher(options, style, icon, size, shape, onChanged) { Key = key };
 
     /// <summary>
     /// Icon-only button; the label is what assistive tech announces and is never optional — an
@@ -845,8 +846,9 @@ public static class UI
     /// </summary>
     public static IconButton IconButton(VisualNode icon, string label,
         IconButtonKind kind = IconButtonKind.Standard, SizeVariant size = SizeVariant.Medium,
-        Action? onPressed = null, IconButtonTheme? style = null, VisualNode? selectedIcon = null, string? key = null) =>
-        new IconButton(icon, label, kind, size, onPressed, style, selectedIcon) { Key = key };
+        Action? onPressed = null, IconButtonTheme? style = null, VisualNode? selectedIcon = null,
+        bool disabled = false, bool selected = false, string? key = null) =>
+        new IconButton(icon, label, kind, size, onPressed, style, selectedIcon, disabled, selected) { Key = key };
 
     /// <summary>The nothing-here state (spec B12).</summary>
     public static EmptyState EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null,
@@ -859,8 +861,11 @@ public static class UI
     /// wants).</summary>
     public static SegmentedControl SegmentedControl(IReadOnlyList<string> segments, int selectedIndex,
         Action<int>? onChanged = null, SegmentedTheme? style = null, Func<int, VisualNode>? segmentBuilder = null,
-        bool stretch = true, string? key = null) =>
-        new SegmentedControl(segments, selectedIndex, onChanged, style, segmentBuilder) { Stretch = stretch, Key = key };
+        bool stretch = true, SizeVariant size = SizeVariant.Medium, bool disabled = false, string? key = null) =>
+        new SegmentedControl(segments, selectedIndex, onChanged, style, segmentBuilder, stretch, size, disabled)
+        {
+            Key = key,
+        };
 
     /// <summary>Horizontal tab strip.</summary>
     public static Tabs Tabs(IReadOnlyList<string> labels, int selected, Action<int>? onSelect = null,
@@ -876,8 +881,8 @@ public static class UI
     /// this and the bar items built for each arm: an item carries nodes, and a node belongs to one tree.</summary>
     public static NavigationRail NavigationRail(IReadOnlyList<NavItem> items, int selected,
         Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null,
-        VisualNode? leading = null, string? key = null) =>
-        new NavigationRail(items, selected, onSelect, style, destinationBuilder, leading) { Key = key };
+        VisualNode? leading = null, MainAlign alignment = MainAlign.Start, string? key = null) =>
+        new NavigationRail(items, selected, onSelect, style, destinationBuilder, leading, alignment) { Key = key };
 
     /// <summary>The sliding panel for everything past a rail's worth of destinations.</summary>
     public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null,
@@ -1134,7 +1139,7 @@ public static class UI
     /// <paramref name="child"/>, whose focus <paramref name="focusNode"/> holds (#1897): the node asks for the keyboard
     /// on the child's first stop, tells when the child has it, and Tab reaches it in the tree's order. A child with no
     /// control of its own becomes a stop itself. Given no node, the realizer keeps one at this position.
-    /// <paramref name="autofocus"/> asks for the keyboard once, when it first appears, unless it is already inside the
+    /// <paramref name="autofocus"/> asks for the keyboard once, when it first appears, unless somebody is typing inside the
     /// nearest <see cref="FocusScope"/>, and of several the first in the tree's order takes it;
     /// <paramref name="onFocusChange"/> hears <see cref="FocusNode.HasFocus"/> when
     /// it changes; <paramref name="canRequestFocus"/> and <paramref name="skipTraversal"/> are written onto the node

@@ -4,19 +4,20 @@
 
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { modifiersOf, tokenValue } from '../css-values';
+import { pointIn } from '../../dom/point-in';
 import { clickWithEvent } from '../../dom/reconciler';
 import { speak } from '../../dom/spoken';
 import { afterWrite } from '../after-write';
 import { getPhotonTheme } from '../photon-context';
 import type { SheetSurfaceNode } from '../nodes';
 import { positionOf } from '../node-states';
+import { Point } from '../value-types';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
-import { cssCursor, element, prependClass, px, sizeValue } from './styles';
+import { cssCursor, element, prependClass, sizeValue } from './styles';
 import { lowerNode } from './walk';
-import { textLeaf } from './text';
 import { capsAt, fills } from './containers';
 import { lowerOffers } from './offers';
-import { focusSurface, focusedVersions, mark, openTextDoor, readAfterRender } from './text-door';
+import { mark, openTextDoor, readAfterRender, textDoor } from './text-door';
 
 /** What the sheet at each position last said. */
 const lastSaid = new WeakMap<object, string>();
@@ -84,7 +85,7 @@ export function lowerSheetSurface(
   view.attributes['dir'] = 'ltr';
   // No role of its own (#1081): the table it holds is the grid a reader walks, and the door is the field
   // that takes the sheet's keys, named as the sheet is.
-  // The surface's identity across rebuilds, which a focus request finds it by after the render: its
+  // The surface's identity across rebuilds, which the door's reading finds it by after the render: its
   // position's id, kept while it lives.
   const position = positionOf(context.frame, node);
   const id = String(position.id);
@@ -94,28 +95,11 @@ export function lowerSheetSurface(
 
   // THE DOOR, at the input bounds: an input method opens its window where the text will land. It comes before the grid,
   // as Photon announces the two (C# twin: LowerSheetSurface): a reader meets the field that says where the sheet is, and
-  // takes its keys, before thousands of cells.
-  const at = model.inputBounds;
-  const input: HtmlNode = {
-    tag: 'textarea',
-    attributes: {
-      class: 'eq-code-input',
-      style: `left:${px(at.x)};top:${px(at.y)};height:${px(at.height)};`,
-      tabindex: '0',
-      autocomplete: 'off',
-      autocorrect: 'off',
-      autocapitalize: 'off',
-      spellcheck: 'false',
-      'aria-multiline': 'true',
-    },
-    events: {},
-    children: [],
-  };
-  if (node.label) input.attributes['aria-label'] = node.label;
-  // The door's value is what the grid says now (#1333, C# twin: LowerSheetSurface), as Photon gives the
+  // takes its keys, before thousands of cells. Its value is what the grid says now (#1333), as Photon gives the
   // field it: a reader arriving on the sheet hears where it is from the field itself.
   const said = node.announcement ?? '';
-  if (said.length > 0) input.children = [textLeaf(said)];
+  const input = textDoor(model.inputBounds, node.label, said);
+  input.attributes['tabindex'] = '0';
   view.children.push(input);
   if (child) view.children.push(child);
   readAfterRender('data-eq-sheet', id, model, { text: said, anchor: said.length, focus: said.length });
@@ -146,18 +130,6 @@ export function lowerSheetSurface(
 
   const changed = () => node.onChanged?.();
   openTextDoor(input, model, changed, null, browserReloads);
-
-  // The model ASKED for the keyboard back (C# twin: PhotonHost.AdoptFocusRequests): the formula bar or
-  // the name box is done with it. Remembered per model and counted from 0, as a code surface's.
-  if (typeof document !== 'undefined' && (focusedVersions.get(model) ?? 0) !== model.focusVersion) {
-    focusedVersions.set(model, model.focusVersion);
-    focusSurface(id, 'data-eq-sheet');
-  }
-
-  const local = (target: HTMLElement, clientX: number, clientY: number) => {
-    const box = target.getBoundingClientRect();
-    return { x: clientX - box.left, y: clientY - box.top };
-  };
 
   // A press is the sheet's unless something drawn inside the surface takes it, as on Photon, where a
   // press goes to what is drawn on top: a header's pressable, a resize grip (`[data-eq-drag]`), or the
@@ -193,7 +165,7 @@ export function lowerSheetSurface(
   };
   const cancel = () => {
     const ended = settle();
-    if (ended && model.handlePointer('cancel', { x: 0, y: 0 }, 0, 1, ended.kind)) changed();
+    if (ended && model.handlePointer('cancel', Point.zero, 0, 1, ended.kind)) changed();
   };
   // Where the press landed is read BEFORE the keyboard moves. The keyboard follows the press, focused
   // explicitly (relying on the browser's focus-on-click left the keydown handler deaf on some engines),
@@ -202,7 +174,7 @@ export function lowerSheetSurface(
   // sheet, and a point read after it landed five rows below the one pressed.
   const begin = (event: MouseEvent, kind: string, clicks: number) => {
     const target = event.currentTarget as HTMLElement;
-    const at = local(target, event.clientX, event.clientY);
+    const at = pointIn(target, event.clientX, event.clientY);
     // The model hears that a press takes the keyboard BEFORE it moves: the field that held it blurs (the formula bar's).
     model.pressBegins();
     target.querySelector<HTMLElement>('textarea.eq-code-input')?.focus({ preventScroll: true });
@@ -254,7 +226,7 @@ export function lowerSheetSurface(
       // A pointer resting on the sheet, no button held, looks as the engine answers: a crosshair where a
       // press would grab the fill handle. A finger has no hover.
       if (event.buttons === 0 && event.pointerType !== 'touch') {
-        const cursor = notTheSheets(event) ? 'default' : model.cursorAt(local(target, event.clientX, event.clientY));
+        const cursor = notTheSheets(event) ? 'default' : model.cursorAt(pointIn(target, event.clientX, event.clientY));
         target.style.cursor = cursor === 'default' ? '' : cssCursor(cursor);
       }
       return;
@@ -265,7 +237,7 @@ export function lowerSheetSurface(
       cancel();
       return;
     }
-    if (model.handlePointer('move', local(target, event.clientX, event.clientY), modifiersOf(event), 1, press.kind)) {
+    if (model.handlePointer('move', pointIn(target, event.clientX, event.clientY), modifiersOf(event), 1, press.kind)) {
       changed();
     }
   }) as unknown as EventHandler;
@@ -278,7 +250,7 @@ export function lowerSheetSurface(
     // A release the browser follows with a click, which is this press's; a pan's is followed by none, and
     // a mark left for it would swallow the next reader's activation.
     if (phase === 'up') sheetClicksAnswered.add(model);
-    const at = local(ended.target, event.clientX, event.clientY);
+    const at = pointIn(ended.target, event.clientX, event.clientY);
     if (model.handlePointer(phase, at, modifiersOf(event), 1, ended.kind)) changed();
   }) as unknown as EventHandler;
 
@@ -297,7 +269,7 @@ export function lowerSheetSurface(
     const cell = (event.target as Element | null)?.closest?.('[data-eq-cell]') as HTMLElement | null;
     if (!cell) return;
     const box = cell.getBoundingClientRect();
-    const at = local(event.currentTarget as HTMLElement, box.left + box.width / 2, box.top + box.height / 2);
+    const at = pointIn(event.currentTarget as HTMLElement, box.left + box.width / 2, box.top + box.height / 2);
     model.handlePointer('down', at, 0, 1, 'mouse');
     model.handlePointer('up', at, 0, 1, 'mouse');
     changed();

@@ -46,8 +46,13 @@ internal sealed partial class EmitVisitor
         // in a third channel, after paint and input.
         var outerSurface = s.Press.Surface;
         s.Press.Surface = Intersect(outerSurface, s.Node.Bounds);
+        // An edge the content moves under is no edge of the content: a row half scrolled out keeps the ring it had. One that
+        // scrolls both ways is as wide as its content here, and moves down alone.
+        var moves = s.Node.ScrollRange > 0;
+        var inside = s.UnderClip(s.Node.Bounds, default, across: moves && scrollView.Axis == ScrollAxis.Horizontal,
+            down: moves && scrollView.Axis != ScrollAxis.Horizontal);
         var stops = s.Input.StopCount;
-        EmitChildren(s with { Input = scrolled });
+        EmitChildren(inside with { Input = scrolled });
         // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, as it is on the web, so a person
         // without a pointer can scroll it with the keys a focused scroller takes (#2433; the host's ScrollByKey). It is
         // decided from the tree and not from the range, as the web decides it before anything is measured, so a view whose
@@ -61,14 +66,34 @@ internal sealed partial class EmitVisitor
 
     // A clipping Box confines its CHILDREN to its rrect (chrome already drew unclipped above) —
     // the container side of loop motion (the sweeping segment stays inside the track).
-    private void EmitClippedBox(Box clipBox, EmitState s)
+    private void EmitClippedBox(Box clipBox, EmitState s) =>
+        EmitThrough(s.Node.ScrollRange > 0
+            ? InsideBorder(s.Node.Bounds, clipBox.Style)
+            : new RRect(s.Node.Bounds, clipBox.Style.CornerRadius), s);
+
+    /// <summary>The room inside a box's border, where a box that scrolls shows its content, as the web's does: what
+    /// scrolls by passes under the border, not over it.</summary>
+    private static RRect InsideBorder(Rect bounds, BoxStyle style)
     {
-        s.Builder.PushClip(new RRect(s.Node.Bounds, clipBox.Style.CornerRadius));
-        var confined = s.Input.Under(s.Node.Bounds);
+        var border = style.BorderWidth;
+        if (border <= 0) return new RRect(bounds, style.CornerRadius);
+        float Side(BorderSides side) => (style.BorderSides & side) != 0 ? border : 0;
+        var (start, top) = (Side(BorderSides.Start), Side(BorderSides.Top));
+        return new RRect(new Rect(bounds.X + start, bounds.Y + top,
+            MathF.Max(0, bounds.Width - start - Side(BorderSides.End)),
+            MathF.Max(0, bounds.Height - top - Side(BorderSides.Bottom))), style.CornerRadius.Deflate(border));
+    }
+
+    /// <summary>The children, drawn, pressed and on screen only where <paramref name="shape"/> shows them.</summary>
+    private void EmitThrough(RRect shape, EmitState s)
+    {
+        s.Builder.PushClip(shape);
+        var confined = s.Input.Under(shape.Rect);
         // Clipped out is not on screen either — the same three channels as a ScrollView.
         var outer = s.Press.Surface;
-        s.Press.Surface = Intersect(outer, s.Node.Bounds);
-        EmitChildren(s with { Input = confined });
+        s.Press.Surface = Intersect(outer, shape.Rect);
+        // A box scrolls when its panel is cut to the room the window has for it, and only down.
+        EmitChildren(s.UnderClip(shape.Rect, shape.Radii, down: s.Node.ScrollRange > 0) with { Input = confined });
         s.Press.Surface = outer;
         s.Builder.PopClip();
     }
@@ -82,7 +107,8 @@ internal sealed partial class EmitVisitor
         // What it offers and explains over its grid (#989) is its own, as a code surface's: a press there never reaches
         // the grid.
         var (offered, notes) = OffersOf(s.Node, sheetSurface.Options is not null);
-        s.Input.Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node), Offered: offered, Notes: notes));
+        UnderSurface(s, sheetSurface.Model.FocusNode, sheetSurface.OnChanged)
+            .Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node), Offered: offered, Notes: notes));
         // What the grid says now is announced as a polite live region's text is, recorded here because this
         // walk runs once a frame (#1081, the Visit(LiveRegion) arm says why); the semantics walk makes the
         // surface's field the region a shell marks live. A sheet that arrives says nothing, as on the web: its
@@ -140,7 +166,7 @@ internal sealed partial class EmitVisitor
         var layer = new Stack();
         // Hover-open panels take no scrim: leaving the anchor closes them.
         layer.Add(anchored.OnDismiss is { } dismiss && !hoverOpen
-            ? new Pressable(filler, dismiss) { Label = "Dismiss" }
+            ? new Pressable(filler, dismiss, label: "Dismiss")
             : filler);
         // Same rule for an anchored panel — a menu you opened with the keyboard has to be
         // closable with it. Hover-open panels are excluded: leaving closes them, and there is
@@ -164,7 +190,7 @@ internal sealed partial class EmitVisitor
         var gap = anchored.Gap;
         // A panel at a point of the anchor (#1531): its top-left corner there, plus the gap on both axes, as a
         // menu opens where the pointer asked for it.
-        layer.Add(anchored.At is { } at
+        var place = anchored.At is { } at
             ? new Positioned(panel, top: b.Y + at.Y + gap, start: b.X + at.X + gap)
             : anchored.Placement switch
         {
@@ -174,7 +200,8 @@ internal sealed partial class EmitVisitor
             AnchorPlacement.BottomCenter => new Positioned(CenteredOn(panel, b.Center.X), top: b.Bottom + gap, start: 0),
             AnchorPlacement.TopCenter => new Positioned(CenteredOn(panel, b.Center.X), bottom: s.Motion.ViewportH - b.Y + gap, start: 0),
             _ => new Positioned(panel, top: b.Bottom + gap, start: b.X),
-        });
+        };
+        layer.Add(place);
         // What the LAYER is to a reader. It is Photon's own device, the web has none (its panel sits
         // in the page), so it is a dialog exactly when the PANEL is one: the calendar a date picker
         // opens, whose focus moves inside, which the web also calls role="dialog" (LowerAnchored).
@@ -190,7 +217,7 @@ internal sealed partial class EmitVisitor
         s.Overlays.Add(new QueuedLayer(new Overlay(layer, modal: anchored.PanelRole == AnchorPanelRole.Dialog),
             s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Content,
             comboField is null ? null : new ComboAnnouncement(PositionOf(s.Node), comboField, s.Node, anchored.ActiveIndex),
-            KeptInside: panel, FocusChain: s.Input.FocusChain));
+            Panel: AnchoredPanel.Of(anchored, panel, place, b), FocusChain: s.Input.FocusChain));
     }
 
 

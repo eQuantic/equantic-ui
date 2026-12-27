@@ -251,6 +251,25 @@ public class CodeSignatureHelpTests : IDisposable
     }
 
     [Fact]
+    public void ARequestMadeWhileAnotherIsBeingAsked_AsksEachProviderOnceMore_AndNotTheRestOfTheOlderOne()
+    {
+        var late = new LateProvider();
+        var editor = Editor("var c = ", ColumnOnly(), late);
+        var heard = 0;
+        // The first provider answers at once, so the panel opens before the second is asked.
+        editor.SignatureHelp.Changed += () =>
+        {
+            if (++heard == 1) editor.SignatureHelp.Invoke();
+        };
+
+        Type(editor, "Column(");
+
+        late.Count.Should().Be(1, "the request the app made asked it, and what was left of the one it replaced did not");
+        late.Tokens[0].IsCancellationRequested.Should().BeFalse("it was asked for the request that is out");
+        editor.SignatureHelp.IsOpen.Should().BeTrue();
+    }
+
+    [Fact]
     public void ASlowFirstProvider_HoldsBackNoOther_AndItsAnswerTakesItsPlace()
     {
         var slow = new LateProvider();
@@ -440,9 +459,10 @@ public class CodeSignatureHelpTests : IDisposable
     public void TheKeyboardLeaving_ClosesThePanel()
     {
         var editor = Editor("var c = ", ColumnOnly());
+        var keyboard = TestKeyboard.On(editor.FocusNode);
         Type(editor, "Column(");
 
-        editor.FocusChanged(false);
+        keyboard.Leaves();
 
         editor.SignatureHelp.IsOpen.Should().BeFalse();
     }
@@ -516,6 +536,24 @@ public class CodeSignatureHelpTests : IDisposable
     public void AParameter_IsFoundInItsLabel_InOrder_AsAWholeWord(string label, string[] parameters, int index, int start)
     {
         var signature = new CodeSignature(label) { Parameters = [.. parameters.Select(p => new CodeSignatureParameter(p))] };
+
+        signature.ParameterStart(index).Should().Be(start);
+    }
+
+    /// <summary>A label searched for is found in the tuple first, and a place that does not hold the label marks nothing.</summary>
+    [Theory]
+    [InlineData(null, 1, 8)]
+    [InlineData(31, 1, 31)]
+    [InlineData(30, 1, -1)]
+    [InlineData(-1, 1, -1)]
+    [InlineData(35, 1, -1)]
+    [InlineData(24, 0, 24)]
+    public void AParameter_StandsWhereItsProviderSays(int? said, int index, int start)
+    {
+        var signature = new CodeSignature("(int A, int B) Shape.Of(int A, int B)")
+        {
+            Parameters = [new CodeSignatureParameter("int A") { Start = index == 0 ? said : null }, new CodeSignatureParameter("int B") { Start = said }],
+        };
 
         signature.ParameterStart(index).Should().Be(start);
     }

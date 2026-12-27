@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { parsable } from '../support/markup';
 import { hydration, nextFrames } from '../support/pages';
 
 /**
@@ -48,7 +49,7 @@ async function heldFingerprint(page: Page, html: string): Promise<string[]> {
       if (classes) out.push(classes.split(/\s+/).filter(Boolean).sort().join(' '));
     }
     return out;
-  }, html);
+  }, parsable(html));
 }
 
 /**

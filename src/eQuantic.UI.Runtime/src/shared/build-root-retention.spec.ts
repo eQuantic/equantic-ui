@@ -28,7 +28,7 @@ class Counter extends StatefulComponent {
   build(): Column {
     const column = new Column(0);
     column.add(new Pressable(new Text(`count ${this._count}`, 'label'), () =>
-      this.setState(() => this._count++), { label: 'bump' }));
+      this.setState(() => this._count++), 'bump'));
     return column;
   }
 }
@@ -71,9 +71,7 @@ class HostAroundAPanel extends StatefulComponent {
   build(): Column {
     const column = new Column(0);
     column.add(
-      new Pressable(new Text(`ticks ${this._ticks}`, 'label'), () => this.setState(() => this._ticks++), {
-        label: 'tick',
-      }),
+      new Pressable(new Text(`ticks ${this._ticks}`, 'label'), () => this.setState(() => this._ticks++), 'tick'),
     );
     column.add(new Panel() as unknown as Text);
     return column;

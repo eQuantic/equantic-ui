@@ -61,6 +61,15 @@ public class HtmlElementConstructorConformanceTests
             public string Says() => _text;
             public override HtmlNode Render() { return new HtmlNode { Tag = "s", TextContent = _text }; }
         }
+        public sealed class Sized : HtmlElement
+        {
+            public string Caption { get; set; } = "none";
+            public int Size { get; }
+            public Sized(string caption) { Caption = caption.ToUpper(); }
+            public Sized(string caption, int size) : this(caption + "!") { Size = size; }
+            public string Says() => Caption + "|" + Size;
+            public override HtmlNode Render() { return new HtmlNode { Tag = "u", TextContent = Says() }; }
+        }
         public sealed class Plain : HtmlElement
         {
             public string Caption { get; set; } = "none";
@@ -78,6 +87,7 @@ public class HtmlElementConstructorConformanceTests
         ("an arrow constructor", "var n = new Blocky(\"g\").Render(); return n.Tag + \"|\" + n.TextContent;"),
         ("an interface parameter first, passed as written", "return new Clocked(null, \"h\").Says();"),
         ("a constructor that writes properties, one of them read-only", "var n = new Captioned(\"i\").Render(); return n.TextContent + \"|\" + new Captioned(\"j\", 6).Count;"),
+        ("a constructor that runs another first", "return new Sized(\"k\", 6).Says();"),
         ("a parameterless constructor whose body declares props", "return new Propped().Says();"),
         ("no constructor, a property's default and an initializer", "return new Plain().Render().TextContent + \"|\" + new Plain { Caption = \"set\" }.Render().TextContent;"),
     ];

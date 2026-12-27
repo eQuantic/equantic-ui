@@ -4,8 +4,8 @@ The plan of feature [#2452](https://github.com/eQuantic/equantic-ui/issues/2452)
 [#1035](https://github.com/eQuantic/equantic-ui/issues/1035), written on 2026-12-20 against the tree
 this branch was cut from (`cc8d74b9e`), and every claim about the tree re-read on `b760e2941`, with #2464 and #2527 merged. The epic's frame is [README.md](README.md), and the plans
 before this one are [#2450's](2450-the-theme-holds-every-value-a-design-system-varies.md) and
-[#2451's](2451-the-style-primitives-a-design-system-needs.md). Slices 1 (#2567) and 2 (#2568) are
-implemented, and section 6 is the order the slices land in. Two slices of those plans merged while this one was
+[#2451's](2451-the-style-primitives-a-design-system-needs.md). Slices 1 (#2567), 2 (#2568) and
+5 (#2571) are implemented, and section 6 is the order the slices land in. Two slices of those plans merged while this one was
 written, and were read on `main` at `b760e2941` (section 1.3).
 
 Every claim about the tree names the file or the command that shows it. Every claim about a design
@@ -340,7 +340,7 @@ of slot records, which are in a contract assembly. After 1.0 a member leaves onl
 | C7 segments that wrap | the row wraps, which it can already | the same | one row | the arrows reach every segment on every line, on both |
 | C8 a subtree's mode | `color-scheme` on the subtree's box: every `light-dark()` below resolves that leg, the contrast pair included (measured, section 7) | the mode of the emit state for the subtree, which every `Resolve(mode, contrast)` already reads | the stated leg, written inline | a cross-pin of the slab on both targets, in light and dark, at Standard and More: #1383's done-when |
 | C9 a slot for every component | the slot crosses as the others do; a package's record as #2464's values do | read directly | read directly | `CatalogCustomizationTests`' five `kept:` lines go; the census reads the package's record |
-| C10 an icon's size | the SVG at the size asked, as today | the glyph rasterized at the size asked, cached by size, as a `Drawing`'s path is | the image at that size | a golden of 18dp beside 20dp; #2527's suite for `Icon`'s size, whose sample no longer has to be one of four |
+| C10 an icon's size | the SVG at the size asked, as today | the glyph rasterized at the size asked, cached by size, as a `Drawing`'s path is | refused, as an `Icon` is in an email | a golden of 18dp beside 20dp; #2527's suite for `Icon`'s size, whose sample no longer has to be one of four |
 
 **What a target itself cannot do.** Nothing new. An email draws no state, which #2451's plan
 already writes as a line of its ladder. Every mechanism here is drawn by both realizers.
