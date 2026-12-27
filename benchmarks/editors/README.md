@@ -70,7 +70,8 @@ A second, labelled run leaves each editor as it ships (`--setup defaults`). It i
    which the other two do not do. That is what its model buys, and the report says so beside the figure.
 6. The keys and the wheel are the browser's own input, sent through the DevTools protocol. A script that does not know which
    editor it is in watches the page. No editor is asked how fast it was. The same turn of the wheel takes one editor further
-   than another, so the harness tries the wheel in each first, and turns it as much as takes the three the same distance.
+   than another, so the harness tries the wheel in each first, and turns it as much as takes the three the same distance,
+   give or take a hundredth of it.
 7. A gesture starts when the page's main thread has nothing left to do. Each editor goes on reading a long file after it shows
    it, in its own way, and no gesture is charged for that. The first key of an opening waits for nothing.
 8. Where another editor wins, it goes in the main table, and it becomes an issue here. Monaco and CodeMirror have been in
