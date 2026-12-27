@@ -12,8 +12,8 @@ import type { ComponentPosition } from '../element-frame';
 import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
 import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
-import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, NODE_POPULATED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration, NODE_FOCUS, NODE_HOVER, NODE_PRESSED } from '../style-atomizer';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue, ControlNode } from '../nodes';
+import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, NODE_FOCUS, NODE_HOVER, NODE_POPULATED, NODE_PRESSED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, ControlNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
 import { declareShortcut } from '../../dom/shortcuts';
 import { requireStatedSize } from '../stated-size';
 import { StateCorners } from '../state-corners';
@@ -26,10 +26,10 @@ import { LAYOUT_BOX, STATE_SLOT } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, changesType, chordId, comboboxOf, cssCursor, cutoutTransition, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, saysNone, shadowList, shift, sizeValue, solidColor, stateFills, textControlOf, borderSlotEntry, lentControlOf, transformValue, sizeTransition, typeEntries, wholeList, typeTransition, type StyleEntries } from './styles';
+import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderSlotEntry, changesType, chordId, comboboxOf, cssCursor, cutoutTransition, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, lentControlOf, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, saysNone, shadowList, shift, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, typeEntries, typeTransition, wholeList, type StyleEntries } from './styles';
 import { CUTOUT_BOX, CUTOUT_UNDER, cutLength, cutoutCorners, cutoutDeclarations, cutoutGlide, cutoutPadding, cutoutPieces, holdsALineUnder, requireClaim, statesCutout } from './cutout';
 import type { CutoutClaim } from './registry';
-import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
+import { buildsItsOwnNode, carryKey, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
 const ANCHOR_MOTION_LIFT = 8;
@@ -297,7 +297,7 @@ function lowerResolvedLayer(
   const caps = cappedByTheStack(child);
   // The cell IS the stack's available space (native MeasureStack contract): stretched to the grid
   // cell, aligning its child via flex — Fill children cover, hug children anchor.
-  return element(
+  const cell = element(
     'div',
     {
       'grid-area': '1 / 1',
@@ -320,6 +320,9 @@ function lowerResolvedLayer(
     [lowered],
     LAYER,
   );
+  // The cell is the sibling a reorder of the layers matches, so it carries the layer's key (C# twin, #2566).
+  carryKey(raw, cell);
+  return cell;
 }
 
 /**
@@ -947,6 +950,11 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
       const table = node as unknown as TableViewportNode;
       const sized = (kind?: string) => kind === 'fixed' || kind === 'windowMinus';
       return { width: !sized(table.width?.kind), height: !sized(table.height?.kind) };
+    }
+    case 'image': {
+      // An image fills each axis it was given a fill on; the other follows from its aspect (C# twin).
+      const image = node as unknown as ImageNode;
+      return { width: image.width.kind === 'fill', height: image.height.kind === 'fill' };
     }
     case 'drawing': {
       // A drawing at its parent's width fills across; its height follows from its aspect (C# twin).

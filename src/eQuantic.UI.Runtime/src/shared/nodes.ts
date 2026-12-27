@@ -1400,11 +1400,18 @@ export interface FrameMessageValue {
 
 export interface ImageNode extends VisualNodeValue {
   nodeKind: 'image';
-  source: string;
+  source: ImageSourceValue;
   /** The DARK-mode artwork (C# `Image.DarkSource`); null = one image serves both. */
-  darkSource?: string | null;
-  width: number;
-  height: number;
+  darkSource?: ImageSourceValue | null;
+  /** C# `Image.Width` and `Height`: dp, a fill, the window less an inset, or the hug of an axis left out (#682). */
+  width: SizeValueValue;
+  height: SizeValueValue;
+  /** C# `Image.AspectRatio`: width over height, 0 when the source's own decides. */
+  aspectRatio?: number;
+  /** C# `Image.Aspect`, `HeightAt` and `WidthAt`, which the lowering derives a size left out by. */
+  readonly aspect: number;
+  heightAt(width: number): number;
+  widthAt(height: number): number;
   /** ImageFit as camelCase member string ('contain' | 'cover' | 'stretch'). */
   fit: string;
   label: string;
@@ -1414,6 +1421,13 @@ export interface ImageNode extends VisualNodeValue {
   focalPoint?: Point | null;
   /** C# `Image.Zoom`: how much closer than its fit, around the focal point; 1 when absent. */
   zoom?: number;
+}
+
+/** Wire shape of the C# `ImageSource`: where a picture is, and the size its file states (0 when not known). */
+export interface ImageSourceValue {
+  location: string;
+  width: number;
+  height: number;
 }
 
 /** Wire shape of the C# `IconGlyph`: target-neutral path data (any pack or the curated set). */
