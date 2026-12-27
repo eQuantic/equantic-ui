@@ -6,7 +6,7 @@
 <div class="eq-box eq-1dw337v eq-akjizx eq-bo3n4y eq-yszkcu">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-12ve49g eq-1aoicmy eq-5ew4ww eq-akjizx">
-<div class="eq-1avhl7d eq-1eb13m5 eq-akjizx eq-ax7sge">
+<div class="eq-own-width eq-1avhl7d eq-1eb13m5 eq-akjizx eq-ax7sge">
 </div>
 </div>
 </div>
@@ -56,7 +56,7 @@ DataTable 0 0 480x2
 <div class="eq-box eq-1dw337v eq-akjizx eq-bo3n4y eq-yszkcu">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-12ve49g eq-1aoicmy eq-5ew4ww eq-akjizx">
-<div class="eq-1avhl7d eq-1eb13m5 eq-akjizx eq-ax7sge">
+<div class="eq-own-width eq-1avhl7d eq-1eb13m5 eq-akjizx eq-ax7sge">
 </div>
 </div>
 </div>
