@@ -115,6 +115,7 @@ public sealed class ServerEventsBuilder
 
         RegisterBackplane(services);
 
+        services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ServerEventConnections>();
         services.TryAddSingleton<IServerEventPublisher, ServerEventPublisher>();
         // The templates are read when the first subscription is decided, after every call's Topic.
