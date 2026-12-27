@@ -55,6 +55,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         PinnedScopes = new CodePinnedScopes(this);
         // Every editor folds, by its document's indentation until a language service says otherwise (#1119).
         Folding.Check();
+        FocusNode.Changed += KeyboardMoved;
     }
 
     /// <summary>The text, as lines. Replacing it is a full reset — a file was opened.</summary>
@@ -938,10 +939,10 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// <inheritdoc />
     public int RevealVersion => _revealVersion;
 
-    private int _focusVersion;
-
     /// <inheritdoc />
-    public int FocusVersion => _focusVersion;
+    /// <remarks><c>editor.FocusNode.RequestFocus()</c> is what an IDE calls when a file opens or a panel over the code
+    /// closes: the editor takes the keyboard on the next frame that draws it, its first one if none has yet.</remarks>
+    public FocusNode FocusNode { get; } = new();
 
     /// <summary>How many lines on each side of the caret's line a screen reader is handed: a page of them,
     /// as a code editor in a browser hands its reader, so a keystroke in a long file never rewrites all of
@@ -981,13 +982,6 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         var (text, hidden) = CodeEditorWholeText.Of(this);
         return new(text, _document.OffsetOf(_selection.Anchor), _document.OffsetOf(_selection.Focus), hidden);
     }
-
-    /// <summary>
-    /// Asks for the keyboard: whichever host draws this editor gives it to the surface, as a click
-    /// would, on its next frame (or its first, if it has not drawn it yet). What an IDE calls when a
-    /// file opens or a panel over the code closes. A REQUEST, because focus is the host's to grant.
-    /// </summary>
-    public void RequestFocus() => _focusVersion++;
 
     /// <summary>What goes as the keyboard leaves the code for a field of the editor's own, the go-to's, the find's or
     /// the rename's: whatever was over the code (the completion's list, the card, the panel, the rename's field), and a
@@ -1508,15 +1502,32 @@ public sealed class CodeEditorController : ICodeSurfaceModel
 
     // ---- focus --------------------------------------------------------------------------------
 
-    /// <inheritdoc />
-    public void FocusChanged(bool focused)
+    /// <summary>The surface's node said the keyboard arrived or left.</summary>
+    private void KeyboardMoved()
     {
-        // Leaving or arriving ends the typing run either way: the next character is a new step.
+        if (!FocusNode.HasFocus)
+        {
+            KeyboardLeft();
+            return;
+        }
+        // Arriving ends the typing run as leaving does: the next character is a new step.
         History.Break();
         TabMovesFocus = false;
-        Rename.CodeFocusChanged(focused);
-        Actions.CodeFocusChanged(focused);
-        if (focused) return;
+        Rename.CodeFocusChanged(true);
+        Actions.CodeFocusChanged(true);
+    }
+
+    /// <summary>
+    /// The keyboard left the text: what the editor does when its own <see cref="FocusNode"/> loses the focus, and what a
+    /// surface that draws this editor inside itself and holds the keyboard for it says when it loses its own, as a sheet
+    /// does for the cell being edited.
+    /// </summary>
+    public void KeyboardLeft()
+    {
+        History.Break();
+        TabMovesFocus = false;
+        Rename.CodeFocusChanged(false);
+        Actions.CodeFocusChanged(false);
         // A list and a card belong to the editor being typed in, and this one no longer is; so does a
         // chord half typed, what was said about nothing found, and a link whose ⌘ may be released elsewhere.
         Completion.Dismiss();

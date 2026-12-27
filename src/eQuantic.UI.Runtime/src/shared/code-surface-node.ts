@@ -20,7 +20,6 @@ export class CodeSurface extends OfferingSurface {
   description: string | null = null;
   /** What the surface holds fails validation (C# `CodeSurface.Invalid`). */
   invalid = false;
-  autofocus = false;
   /** The room kept around the caret when it is brought into view (C# `CodeSurface.ScrollPadding`). */
   scrollPadding: EdgeInsets = new EdgeInsets();
 

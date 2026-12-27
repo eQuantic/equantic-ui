@@ -67,6 +67,8 @@ public class SyntaxReadsTests
             "is made and dropped inside the compile of the one component that holds objects, which notes each file as it reads it",
         ["src/eQuantic.UI.Compiler/CodeGen/DerivedClasses.cs:Known"] =
             "reads declarations alone (each class, its bases and its interfaces), which a save that changed bodies alone leaves as they were",
+        ["src/eQuantic.UI.Compiler/CodeGen/Strategies/TypesAskedByName.cs:Known"] =
+            "reads declarations alone (the interfaces each type answers and the types they are over), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/CodeGen/MemberWrites.Held.cs:_named"] =
             "is made and dropped inside the compile of the component whose methods it reads, which notes each file as it reads it",
         ["src/eQuantic.UI.Compiler/CodeGen/SpecTable.cs:_entries"] =
