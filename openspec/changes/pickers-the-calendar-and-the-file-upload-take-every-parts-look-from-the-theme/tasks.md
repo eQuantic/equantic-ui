@@ -15,7 +15,7 @@ slice. A group's C# lands with its TypeScript twin in the same commits.
 - [ ] 1.4 What #815 left `FileUpload` reading, on the branch as cut.
 - [ ] 1.5 Check: the pins of 1.1 are green on the branch as cut, on both targets.
 
-## 2. A picker's panel and its rows (K1)
+## 2. A picker's panel and its rows (K1) (#3136)
 
 - [ ] 2.1 `OptionsTheme`, `OptionParts` and `InputTheme.Options` with their `Merge` and `Default`;
       `InputTheme.PanelElevation`, `.PanelBorderColor` and `.PanelRowHeight` go. The twins and the bridge's pin, read
@@ -29,7 +29,7 @@ slice. A group's C# lands with its TypeScript twin in the same commits.
       hovered, on both targets, an assertion beside each; Material's dropdown against the tokens and beside
       Compose's; the listbox's keys and what it says unchanged.
 
-## 3. A calendar's days and a date picker's panel (K2)
+## 3. A calendar's days and a date picker's panel (K2) (#3137)
 
 - [ ] 3.1 `CalendarParts` and `CalendarTheme` with `Merge` and `Default`; the 20 members go. The twins and the
       bridge's pin.
@@ -44,7 +44,7 @@ slice. A group's C# lands with its TypeScript twin in the same commits.
       press at a cell's corner chooses its day; today, chosen and today chosen on both targets; right to left; the
       grid's keys and what a day says unchanged.
 
-## 4. A file upload's drop area and its rows (K3)
+## 4. A file upload's drop area and its rows (K3) (#3138)
 
 - [ ] 4.1 `UploadTheme`, `UploadParts` and `InputTheme.Upload` with `Merge` and `Default`. The twins and the
       bridge's pin.

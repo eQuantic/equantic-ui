@@ -16,7 +16,7 @@ the change of its own slice. A group's C# lands with its TypeScript twin in the 
 - [ ] 1.4 The theme's JSON in bytes under `PhotonTheme` and `MaterialTheme`, before any edit.
 - [ ] 1.5 Check: the pins of 1.1 are green on the branch as cut, on both targets.
 
-## 2. A text states its case (L1)
+## 2. A text states its case (L1) (#3123)
 
 - [ ] 2.1 `TextCase`; `TypeStyle.Case`; `ContentStyle.Case` and its `Merge`; `PartStyle.Case` and
       `PartStyleMirrorTests`; `EffectiveTypeStyle.Resolve` lays the box's case over the style it resolved. The twins
@@ -36,7 +36,7 @@ the change of its own slice. A group's C# lands with its TypeScript twin in the 
       browser test);
       Photon's semantics node; a sample screen with an Overline and a heading.
 
-## 3. A table's header, rows and cells (L2)
+## 3. A table's header, rows and cells (L2) (#3125)
 
 - [ ] 3.1 `TableLook`, `TableParts` and `TableTheme` with their `Merge` and `Default`; the 18 members go. The twins
       and the bridge's pin, read line by line.
@@ -50,7 +50,7 @@ the change of its own slice. A group's C# lands with its TypeScript twin in the 
       sample screen whose theme alone draws Cura's header; a table of a thousand rows resolves its looks once (a
       count, not a time); what a table says unchanged.
 
-## 4. List rows, dividers and swipeable rows (L3)
+## 4. List rows, dividers and swipeable rows (L3) (#3126)
 
 - [ ] 4.1 `ListItemTheme`, `ListItemParts`, `DividerTheme`, `ListRuleSpan`, `SwipeTheme` and `ListTheme` holding
       them, with their `Merge` and `Default`; the 18 members only these three components read go, and the three
@@ -67,7 +67,7 @@ the change of its own slice. A group's C# lands with its TypeScript twin in the 
       right to left, on both targets; Material's one, two and three-line rows, selected and disabled, against the
       tokens and beside Compose's; what a row says unchanged.
 
-## 5. Accordions and trees (L4)
+## 5. Accordions and trees (L4) (#3131)
 
 - [ ] 5.1 `AccordionTheme`, `AccordionParts`, `TreeTheme`, `TreeParts` with their `Merge` and `Default`; the last 15
       members of `ListTheme` go. The twins and the bridge's pin.
@@ -78,7 +78,7 @@ the change of its own slice. A group's C# lands with its TypeScript twin in the 
 - [ ] 5.5 Proof: the matrix's files byte for byte; a tree row selected, highlighted and both, on both targets; the
       tree's keys, typeahead and rename unchanged; what each says unchanged.
 
-## 6. A card's kinds (L5)
+## 6. A card's kinds (L5) (#3132)
 
 - [ ] 6.1 `ThemeColor.ByMode`, its form in the theme's JSON and its twin. `CardKind` in the vocabulary;
       `CardStyles` and `CardTheme` with `Merge` and `Default`; the 5 members go; `Card.Padding` optional.
