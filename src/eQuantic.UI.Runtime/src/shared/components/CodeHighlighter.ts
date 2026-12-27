@@ -61,9 +61,9 @@ export class CodeHighlighter {
 
     retokenize(document: CodeDocument, line: number) {
         let state = line === 0 ? 0 : this._endStates[line - 1 | 0];
-        let tokens = this._tokens[line];
-        $eq.collections.listClear(tokens);
+        let tokens: CodeToken[] = [];
         $eq.collections.listSet(this._endStates, line, this.language.tokenize(document.line(line), state, tokens));
+        $eq.collections.listSet(this._tokens, line, tokens);
     }
 
     trimTo(line: number) {
