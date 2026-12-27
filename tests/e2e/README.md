@@ -28,6 +28,11 @@ npm run test:ui
 npm run report
 ```
 
+Outside CI a server that already answers on the port is used as it is. One started by hand needs the environment
+`playwright.config.ts` gives its own: `ASPNETCORE_ENVIRONMENT=Production`, and `Eq__FrameHost__AllowedOrigins__0` and
+`Eq__ContentSecurityPolicy__FrameAncestors__0` for the port it is on. Without the last two the browser refuses the frame of
+`/frames`, so `frame-messages.spec.ts` fails, and so does the walk of every screen in `focus.spec.ts`, in Chromium.
+
 ## Testes Implementados
 
 ### `ssr-hydration.spec.ts`

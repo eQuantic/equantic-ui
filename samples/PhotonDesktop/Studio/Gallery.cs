@@ -880,10 +880,8 @@ public static partial class Gallery
         // here because the eyebrow below prints which culture answered.
         column.Add(new CultureSwitcher(
             [new CultureOption("en", "English"), new CultureOption("pt-BR", "Português"),
-             new CultureOption("es", "Español")])
-        {
-            OnChanged = state.OnCulture,
-        });
+             new CultureOption("es", "Español")],
+            onChanged: state.OnCulture));
 
         // The SDK's own chrome strings — the ones a screen reader announces. If these follow the
         // switch, so does every announcement in every app built on the framework.
