@@ -75,14 +75,14 @@ export class CodeFolding {
         return this._foldedRegions;
     }
 
+    get rows(): CodeRows | null {
+        return this._rows;
+    }
+
     regionsIn(first: number, last: number) {
         let from = this.firstAtOrAfter(first);
         let to = this.firstAtOrAfter(last + 1 | 0);
         return from < to ? $eq.collections.listGetRange(this._regions, from, to - from | 0) : [];
-    }
-
-    get rows(): CodeRows | null {
-        return this._rows;
     }
 
     isFolded(line: number) {
