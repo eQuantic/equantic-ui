@@ -30,7 +30,7 @@ public class ShellMetadataDefaultsTests
     [Fact]
     public void AGlobalDescription_ReachesAPageThatSaysNothing()
     {
-        var shell = new HtmlShellOptions().AddDescription("the app's own words");
+        var shell = new HtmlShellOptions().ConfigureMetadata(seo => seo.Description("the app's own words"));
 
         Merge(shell).Tags.Should().ContainSingle(t => t.Key == "name:description");
     }
@@ -40,7 +40,7 @@ public class ShellMetadataDefaultsTests
     [Fact]
     public void APagesDescription_ReplacesTheGlobalOne()
     {
-        var shell = new HtmlShellOptions().AddDescription("the app's own words");
+        var shell = new HtmlShellOptions().ConfigureMetadata(seo => seo.Description("the app's own words"));
 
         var metadata = Merge(shell, seo => seo.Description("what THIS page is about"));
 

@@ -1,6 +1,7 @@
 import { $eq, Border, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Link, NoticeTheme, Row, SizeValue, Spacer, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { SdkStrings } from "./SdkStrings";
+import { WebConsent as $WebConsent } from "../devices/consent";
 
 export class CookieConsent extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CookieConsent';
@@ -15,13 +16,6 @@ export class CookieConsent extends StatefulComponent {
 
     constructor(policyHref: any = null, title: any = null, content: any = null, accept: any = null, reject: any = null, policy: any = null, style: any = null, props?: any) {
         super();
-        if (policyHref !== undefined) this.policyHref = policyHref;
-        if (title !== undefined) this.title = title;
-        if (content !== undefined) this.content = content;
-        if (accept !== undefined) this.accept = accept;
-        if (reject !== undefined) this.reject = reject;
-        if (policy !== undefined) this.policy = policy;
-        if (style !== undefined) this.style = style;
         this.policyHref = policyHref;
         this.title = title;
         this.content = content;
@@ -34,7 +28,7 @@ export class CookieConsent extends StatefulComponent {
     }
 
     build(context: BuildContext) {
-        let consent = context.getService('IConsent');
+        let consent = context.getService($eq.services.provide('IConsent', () => new $WebConsent(), 'singleton'));
         if (consent == null || consent.state !== 'unknown') return Spacer.fixed(0);
         let theme = context.theme;
         let config = this._config;

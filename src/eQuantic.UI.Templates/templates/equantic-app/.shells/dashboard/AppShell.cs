@@ -63,10 +63,8 @@ public sealed class AppShell : StatelessComponent
             Row(gap: Space.S2, cross: CrossAlign.Center, children: [
                 Icon(section.Icon, IconSize.Sm, tint),
                 Text(section.Label, TypeRole.Label, tint, maxLines: 1),
-            ])))
-            {
-                Current = active,
-            };
+            ])),
+                current: active);
         }
 
         var header = Box(new BoxStyle

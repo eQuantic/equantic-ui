@@ -26,6 +26,30 @@
   <data name="CloseFind" xml:space="preserve">
     <value>Fechar barra de localização</value>
   </data>
+  <data name="MatchCase" xml:space="preserve">
+    <value>Diferenciar maiúsculas de minúsculas</value>
+  </data>
+  <data name="WholeWord" xml:space="preserve">
+    <value>Palavra inteira</value>
+  </data>
+  <data name="UseRegex" xml:space="preserve">
+    <value>Expressão regular</value>
+  </data>
+  <data name="ToggleReplace" xml:space="preserve">
+    <value>Mostrar ou ocultar a substituição</value>
+  </data>
+  <data name="Replace" xml:space="preserve">
+    <value>Substituir</value>
+  </data>
+  <data name="ReplaceAll" xml:space="preserve">
+    <value>Substituir tudo</value>
+  </data>
+  <data name="NoMatches" xml:space="preserve">
+    <value>Nenhum resultado</value>
+  </data>
+  <data name="MatchPosition" xml:space="preserve">
+    <value>{0} de {1}</value>
+  </data>
   <data name="CopyCode" xml:space="preserve">
     <value>Copiar código</value>
   </data>
@@ -280,6 +304,12 @@
   </data>
   <data name="NoReferences" xml:space="preserve">
     <value>Nenhuma referência encontrada</value>
+  </data>
+  <data name="NewName" xml:space="preserve">
+    <value>Novo nome</value>
+  </data>
+  <data name="CannotRename" xml:space="preserve">
+    <value>Não é possível renomear isto</value>
   </data>
   <data name="FoldLines" xml:space="preserve">
     <value>Recolher as linhas {0} a {1}</value>

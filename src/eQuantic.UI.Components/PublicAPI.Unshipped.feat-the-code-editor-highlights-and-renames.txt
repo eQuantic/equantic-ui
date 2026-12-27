@@ -1,0 +1,11 @@
+#nullable enable
+eQuantic.UI.Components.CodeEditor.HighlightOccurrences.get -> bool
+eQuantic.UI.Components.CodeEditor.HighlightOccurrences.set -> void
+eQuantic.UI.Components.CodeEditor.OccurrenceProviders.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.ICodeOccurrenceProvider!>!
+eQuantic.UI.Components.CodeEditor.OccurrenceProviders.set -> void
+eQuantic.UI.Components.CodeEditor.OnEditRequested.get -> System.Action<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeDocumentEdit!>!>?
+eQuantic.UI.Components.CodeEditor.OnEditRequested.set -> void
+eQuantic.UI.Components.CodeEditor.RenameProviders.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.ICodeRenameProvider!>!
+eQuantic.UI.Components.CodeEditor.RenameProviders.set -> void
+static eQuantic.UI.Components.SdkStrings.CannotRename.get -> string!
+static eQuantic.UI.Components.SdkStrings.NewName.get -> string!

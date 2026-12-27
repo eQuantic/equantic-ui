@@ -128,7 +128,8 @@ public sealed class ComponentTester : IDisposable
     public bool HasScheduledFrame => _host.Owner.HasDirty;
 
     /// <summary>Mounts <paramref name="root"/> and draws its first frame. A second call replaces the
-    /// root: a position whose node is the same kind keeps its instance, as a rebuild does.</summary>
+    /// root: a position whose node is the same kind keeps its instance, as a rebuild does, and what a page
+    /// loaded stays with it. A root of another kind is another tree, which nothing was loaded for.</summary>
     public void Pump(VisualNode root)
     {
         ArgumentNullException.ThrowIfNull(root);
@@ -150,7 +151,10 @@ public sealed class ComponentTester : IDisposable
     /// Mounts <paramref name="page"/>, loads its server data, and draws its first frame. Every
     /// <see cref="IServerPrefetch"/> component the tree reaches is asked, one at a time and with
     /// <see cref="Services"/>; then the tree builds again, and any component it reaches for the first
-    /// time is asked too, until a round reaches none. The instance that loaded is the one drawn.
+    /// time is asked too, until a round reaches none. The instance that loaded is the one drawn, and the
+    /// frames after it keep what it loaded, by the rule the browser follows: the data stays with its
+    /// component while the page changes around it (<see cref="IServerPrefetch"/>). A second call takes the
+    /// tree before it down, as a browser that opens another page does.
     /// </summary>
     /// <exception cref="InvalidOperationException">The page still asks for data after the rounds the
     /// server allows; the server would have drawn the defaults.</exception>
@@ -158,6 +162,13 @@ public sealed class ComponentTester : IDisposable
     {
         ArgumentNullException.ThrowIfNull(page);
         ThrowIfDisposed();
+        if (_root is not null)
+        {
+            // A loader with state would keep its instance, and load the new page's data over the old one's.
+            using var culture = new CultureScope(Culture);
+            _host.Owner.UnmountAll();
+        }
+
         _root = page;
 
         // The rounds the server runs (ServerDataRounds): which components are asked after each frame,

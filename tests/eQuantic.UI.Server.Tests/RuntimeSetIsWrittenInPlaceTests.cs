@@ -75,6 +75,34 @@ public class RuntimeSetIsWrittenInPlaceTests
         }, scratchInsideServed: true);
 
     /// <summary>
+    /// Bun is handed each entry by its name in the scratch folder it runs in (#2340). Named by its whole path, the line was
+    /// the number of entries times the folder's depth, and the capabilities' entries took it past the 32,767 characters
+    /// Windows starts a program with, in a folder no deeper than this suite's. The stand-in writes down what it was handed.
+    /// </summary>
+    [Fact]
+    public void TheLineThatStartsBun_DoesNotGrowWithTheFoldersDepth()
+    {
+        // The stand-in is a shell script. On Windows a line too long fails the tests above, which start the real bun.
+        if (OperatingSystem.IsWindows()) return;
+        WithTheSet((served, scratch, _) =>
+        {
+            var work = Path.GetDirectoryName(served)!;
+            var handed = Path.Combine(work, "handed.txt");
+            var standIn = Path.Combine(work, "bun-stand-in");
+            File.WriteAllText(standIn, $"#!/bin/sh\nprintf '%s\\n' \"$@\" > '{handed}'\nexit 1\n");
+            if (!OperatingSystem.IsWindows())
+                File.SetUnixFileMode(standIn, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+            ChildProcess.Run("dotnet", RuntimeSetRun.Arguments(served, scratch, standIn), TimeSpan.FromMinutes(5));
+
+            var entries = File.ReadAllLines(handed).Where(argument => argument.EndsWith(".ts", StringComparison.Ordinal)).ToList();
+            entries.Should().HaveCountGreaterThan(200, "the set has an entry for each unit a page may load by itself");
+            entries.Should().OnlyContain(entry => entry.StartsWith("./", StringComparison.Ordinal) && File.Exists(Path.Combine(scratch, entry)),
+                "each one is named from the folder bun runs in");
+        });
+    }
+
+    /// <summary>
     /// Runs <paramref name="test"/> with a served folder, the scratch folder, and a build of the set into the one through the
     /// other, by this tree's eqc and bun, handed the arguments the Server's <c>BundleRuntime</c> hands it. With
     /// <paramref name="scratchInsideServed"/>, the scratch folder is a folder of the served one.

@@ -19,9 +19,11 @@ internal static class ServerActionCall
         registry.GetAction($"{actions.FullName}/{method}").Should().NotBeNull();
 
         var root = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed()).BuildServiceProvider(validateScopes: true);
+        var options = new UIOptions();
+        options.ScanAssembly(actions.Assembly);
         var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            options: new UIOptions(),
+            options: options,
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions()),
             logger: NullLogger<ServerActionsEndpoint>.Instance);
 

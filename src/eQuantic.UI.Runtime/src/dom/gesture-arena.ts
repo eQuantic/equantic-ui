@@ -16,6 +16,8 @@
  *   `pointercancel`, a cancel that takes the pointer from every member. It is kept from starting only once a
  *   recognizer has won, by a non-passive `touchmove` prevented from then on; the selection a drag would start and
  *   the context menu are held off then too.
+ * - The browser's own drag of a picture or a link takes a pointer the same way, and does start before anything has won:
+ *   it is held off while a recognizer competes for the pointer (`onNativeDrag`).
  * - A press that lost has the `click` the browser fires after its up swallowed.
  *
  * A pointer under no detector opens no arena, and a pointer whose recognizers all refused it lets the built-ins go
@@ -32,7 +34,7 @@ import { Point, PointerEvent as HeardPointer } from '../shared/value-types';
 import { setArenaJoiner, type ArenaMembership } from './arena-membership';
 import { clickGuards, type ClickGuard } from './click-guard';
 import { readPointer } from './held-pointer';
-import { holdSelection, releaseSelection } from './pointer-gesture';
+import { holdNativeDrag, holdSelection, releaseSelection } from './pointer-gesture';
 import { heardAt } from './pointer-listener';
 
 /** What the lowering marks a detector with. */
@@ -160,6 +162,7 @@ export function installGestureArena(): void {
   document.addEventListener('pointerup', onUp, true);
   document.addEventListener('pointercancel', onCancel, true);
   document.addEventListener('contextmenu', onMenu, true);
+  document.addEventListener('dragstart', onNativeDrag, true);
   window.addEventListener('pointerdown', onDispatched);
   setArenaJoiner(join);
 }
@@ -185,6 +188,7 @@ export function resetGestureArena(): void {
   document.removeEventListener('pointerup', onUp, true);
   document.removeEventListener('pointercancel', onCancel, true);
   document.removeEventListener('contextmenu', onMenu, true);
+  document.removeEventListener('dragstart', onNativeDrag, true);
   window.removeEventListener('pointerdown', onDispatched);
 }
 
@@ -259,6 +263,12 @@ function onCancel(event: PointerEvent): void {
 /** Once a recognizer won a pointer, the drag that follows opens no menu. */
 function onMenu(event: Event): void {
   if (anyWon(false)) event.preventDefault();
+}
+
+/** While a recognizer competes for a pointer, a picture or a link under it is not dragged by the browser, which would
+ * cancel the pointer before the recognizer has decided anything. */
+function onNativeDrag(event: Event): void {
+  for (const arena of arenas.values()) if (arena.contested) return holdNativeDrag(event);
 }
 
 /** Once a recognizer won a finger, the browser does not pan under it. */

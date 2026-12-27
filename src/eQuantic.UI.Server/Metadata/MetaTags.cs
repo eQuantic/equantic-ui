@@ -2,7 +2,7 @@ using System.Web;
 
 namespace eQuantic.UI.Server.Metadata;
 
-public class NameMetaTag : MetaTag
+internal sealed class NameMetaTag : MetaTag
 {
     public string Name { get; }
     public string Content { get; }
@@ -18,7 +18,7 @@ public class NameMetaTag : MetaTag
     public override string Render() => $"<meta name=\"{HttpUtility.HtmlAttributeEncode(Name)}\" content=\"{HttpUtility.HtmlAttributeEncode(Content)}\" {Managed}>";
 }
 
-public class PropertyMetaTag : MetaTag
+internal sealed class PropertyMetaTag : MetaTag
 {
     public string Property { get; }
     public string Content { get; }
@@ -34,7 +34,7 @@ public class PropertyMetaTag : MetaTag
     public override string Render() => $"<meta property=\"{HttpUtility.HtmlAttributeEncode(Property)}\" content=\"{HttpUtility.HtmlAttributeEncode(Content)}\" {Managed}>";
 }
 
-public class LinkTag : MetaTag
+internal sealed class LinkTag : MetaTag
 {
     public string Rel { get; }
     public string Href { get; }

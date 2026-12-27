@@ -1137,6 +1137,46 @@ describe('the tokenizers, running in the browser', () => {
     expect((next as { kind: string }[])[0].kind).toBe('comment');
   });
 
+  // Every lexer asked char.IsWhiteSpace, which is C#'s set and wider than JSON's, XML's and Python's
+  // (#3035). CodeTokenizerTests asks the C# side the same, over every UTF-16 code unit.
+  const cSharpWhiteSpace =
+    '0009 000A 000B 000C 000D 0020 0085 00A0 1680 2000 2001 2002 2003 2004 2005 2006 2007 2008 2009 200A 2028 2029 202F 205F 3000';
+  it.each([
+    ['json', '0009 000A 000D 0020'],
+    ['xml', '0009 000A 000D 0020'],
+    ['python', '0009 000A 000C 000D 0020'],
+    ['csharp', cSharpWhiteSpace],
+    ['typescript', cSharpWhiteSpace],
+  ])('skip the white space %s has, and nothing else', (name, expected) => {
+    const language = CodeLanguages.for(name);
+    const skipped: string[] = [];
+    for (let unit = 0; unit <= 0xffff; unit++) {
+      const tokens: { start: number; end: number }[] = [];
+      language.tokenize('1' + String.fromCharCode(unit) + '2', 0, tokens as never);
+      if (!tokens.some((t) => t.start <= 1 && t.end > 1))
+        skipped.push(unit.toString(16).toUpperCase().padStart(4, '0'));
+    }
+
+    expect(skipped.join(' ')).toBe(expected);
+  });
+
+  it.each([
+    ['json', '"name"', ':', 'property', 'string'],
+    ['xml', 'name', '=', 'property', 'plain'],
+    ['python', 'name', '(', 'function', 'plain'],
+    ['csharp', 'name', '(', 'function', 'function'],
+  ])('read a name in %s past its own white space alone', (name, word, follower, own, other) => {
+    const kindOf = (between: string) => {
+      const tokens: { kind: string }[] = [];
+      CodeLanguages.for(name).tokenize(word + between + follower, 0, tokens as never);
+      return tokens[0].kind;
+    };
+
+    expect(kindOf(' \t')).toBe(own);
+    expect(kindOf('\u00A0')).toBe(other);
+    expect(kindOf('\u0085')).toBe(other);
+  });
+
   it('normalise whatever line endings were pasted', () => {
     expect(CodeDocument.fromText('a\r\nb\rc\nd').lines).toEqual(['a', 'b', 'c', 'd']);
   });
@@ -1648,7 +1688,7 @@ describe('the find bar', () => {
       monoAdvance: () => 7,
     };
     const editors = [new CodeEditor('var first = 1;', 'csharp'), new CodeEditor('var second = 2;', 'csharp')];
-    const open = () => editors.map((editor) => (editor as unknown as { _findOpen: boolean })._findOpen);
+    const open = () => editors.map((editor) => editor.editor.find.isOpen);
     let dialogClosed = 0;
     // One tree in ONE pass, as a page renders: each editor's scope is named by its own path, and a
     // component inside an editor joins the pass instead of committing the bindings declared before it.
@@ -1887,8 +1927,8 @@ function nodesWhere(node: HtmlNode, test: (candidate: HtmlNode) => boolean): Htm
 describe('the completion list', () => {
   /** An editor holding `code` and nineteen empty lines under it (room for a page of rows under
    * its second line), completing from the document's words, with `typed` typed on the second line
-   * as a browser types it: a `beforeinput` per character on the input. */
-  async function typedInto(code: string, typed: string) {
+   * as a browser types it: a `beforeinput` per character on the input. `provider` answers in place of the words. */
+  async function typedInto(code: string, typed: string, provider?: unknown) {
     const { materializeTheme } = await import('./theme-bridge');
     const photonData = (await import('./theme-bridge.photon.json')).default;
     const { CodeEditor } = await import('./components/CodeEditor');
@@ -1904,7 +1944,7 @@ describe('the completion list', () => {
       monoAdvance: () => 7,
     };
     const component = new CodeEditor(code + '\n'.repeat(19), 'csharp');
-    component.completions = [new CodeWordCompletionProvider()];
+    component.completions = [(provider as never) ?? new CodeWordCompletionProvider()];
     const lower = () => lowerVisualNode(component.build(context as never) as never, context as never);
     const editor = component.editor;
     editor.selection = new CodeRange(new CodePosition(1, 0));
@@ -1991,6 +2031,44 @@ describe('the completion list', () => {
     } finally {
       parent.remove();
     }
+  });
+
+  /** What an entry writes may be its provider's to say once it is selected (#2933): Enter before that waits for it, and the
+   * app hears the edit though the key returned long before. */
+  it('writes an entry accepted before it is resolved once it is, and the app hears it', async () => {
+    const { CodeCompletionItem } = await import('./components/CodeCompletionItem');
+    const { CodeCompletionList } = await import('./components/CodeCompletionList');
+    const item = new CodeCompletionItem('ToString()', 'method').with({ filterText: 'ToString', writtenOnceResolved: true });
+    let answer!: (resolved: unknown) => void;
+    const resolved = new Promise((resolve) => (answer = resolve));
+    const { component, editor, lower } = await typedInto('', 'To', {
+      triggerCharacters: [],
+      completeAsync: async () => new CodeCompletionList([item]),
+      resolveAsync: () => resolved,
+    });
+    const heard: string[] = [];
+    (component as unknown as Record<string, unknown>).onChanged = (text: string) => heard.push(text.trim());
+
+    (inputIn(lower()).events['keydown'] as unknown as (event: unknown) => void)({
+      key: 'Enter',
+      shiftKey: false,
+      altKey: false,
+      metaKey: false,
+      ctrlKey: false,
+      isComposing: false,
+      keyCode: 0,
+      target: { value: '' },
+      preventDefault: () => {},
+    });
+    expect(editor.document.line(1), 'neither the name nor a line').toBe('To');
+    heard.length = 0;
+
+    answer(item.with({ insertText: 'ToString() => base' }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(editor.document.line(1)).toBe('ToString() => base');
+    expect(heard).toEqual(['ToString() => base']);
+    expect(editor.completion.isOpen).toBe(false);
   });
 
   it('a press on the list that no row takes stays the list’s, and moves no caret', async () => {
@@ -2412,8 +2490,8 @@ describe('the panel over a call', () => {
     gap.documentation = 'The space between two children.';
     signature.parameters = [gap, new CodeSignatureParameter('MainAlign main')];
     return {
-      triggerCharacters: ['('],
-      retriggerCharacters: [','],
+      signatureTriggerCharacters: ['('],
+      signatureRetriggerCharacters: [','],
       signatureHelpAsync: (document: CodeDocument, position: CodePosition) => {
         const line = document.line(position.line);
         const open = line.lastIndexOf('(', position.column - 1);

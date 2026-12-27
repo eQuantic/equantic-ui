@@ -106,6 +106,7 @@ IconButton  Box.Foreground  Colors(Primary).OnBase  #2572
 IconButton  Box.Foreground  Colors(Primary).OnSubtle  #2572
 IconButton  Box.Hover.Background  Colors(Primary).OnBase  #2572
 IconButton  Box.Pressed.Background  Colors(Primary).Pressed  #2572
+IconButton  Text.Role  LabelSmall  #2576: the mark the code editor's find hands each of its choices
 ProgressBar  Box.Background  Colors(Destructive).Base  #2572
 ProgressBar  Box.Background  Colors(Info).Base  #2572
 ProgressBar  Box.Background  Colors(Primary).Base  #2572

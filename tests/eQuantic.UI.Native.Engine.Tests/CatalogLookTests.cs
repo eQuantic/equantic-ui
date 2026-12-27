@@ -250,6 +250,24 @@ public class CatalogLookTests(ITestOutputHelper output)
         left.Intersect(photonAnswers).Should().BeEmpty("Photon answers these itself, so the probe must forward them");
     }
 
+    /// <summary>A switch of a control the catalog builds its own way is thrown although its property only reads: an icon button is
+    /// drawn selected and disabled, as it was while an initializer set both (#2143).</summary>
+    [Fact]
+    public void AnOverriddenControl_IsDrawnWithEachSwitchItsConstructorTakes()
+    {
+        var census = Catalog.Value.Census;
+        VisualNode Drawn(string switched)
+        {
+            var form = census.Forms.Single(form => form.Control.Type == typeof(IconButton) && form.Name == $"plain {switched} flipped");
+            return form.Build(ControlMatrix.CellsOf(form.Control).First());
+        }
+
+        var selected = Drawn("Selected").Should().BeOfType<IconButton>().Subject;
+        (selected.Selected, selected.Disabled, selected.Label).Should().Be((true, false, "x"));
+        var disabled = Drawn("Disabled").Should().BeOfType<IconButton>().Subject;
+        (disabled.Selected, disabled.Disabled, disabled.Label).Should().Be((false, true, "x"));
+    }
+
     // ---- the census's own components -------------------------------------------------------------
 
     private static readonly Type[] ProbeTypes =

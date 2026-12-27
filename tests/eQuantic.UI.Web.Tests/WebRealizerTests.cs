@@ -290,7 +290,7 @@ public class WebRealizerTests
     public void Pressable_LowersToNeutralizedButton()
     {
         var fired = false;
-        var pressable = new Pressable(new Primitives.Text("Go"), onPressed: () => fired = true) { Label = "Go" };
+        var pressable = new Pressable(new Primitives.Text("Go"), onPressed: () => fired = true, label: "Go");
         var element = WebRealizer.Lower(pressable, Theme);
         var node = element.Render();
 
@@ -301,7 +301,9 @@ public class WebRealizerTests
         node.Attributes["class"].Should().Be("eq-pressable eq-press");
         node.Attributes.GetValueOrDefault("style").Should().BeNullOrEmpty();
         var sheet = ThemeStylesheet.Generate(Theme);
-        sheet.Should().MatchRegex(@"\n\.eq-press \{ padding: 0; background: none; border: none; font-family: inherit; color: inherit; text-align: start; pointer-events: auto; \}");
+        sheet.Should().MatchRegex(@"\n\.eq-press \{ display: block; padding: 0; background: none; border: none; font-family: inherit; color: inherit; text-align: start; pointer-events: auto; \}");
+        sheet.Should().MatchRegex(@"\n\.eq-press \{[^}]*\}\s+\.eq-press-around \{ display: inline-block; vertical-align: top; \}",
+            "a press around one control hugs it (#2763), and only after the reset, whose weight it shares");
         sheet.Should().Contain("\n.eq-pressable { cursor: pointer; }");
 
         element.OnClick!.Invoke();
@@ -311,7 +313,7 @@ public class WebRealizerTests
     [Fact]
     public void PressableDisabled_SetsDisabledAndDropsHandler()
     {
-        var pressable = new Pressable(new Primitives.Text("X"), onPressed: () => { }) { Disabled = true };
+        var pressable = new Pressable(new Primitives.Text("X"), onPressed: () => { }, disabled: true);
         var element = WebRealizer.Lower(pressable, Theme);
 
         element.OnClick.Should().BeNull();

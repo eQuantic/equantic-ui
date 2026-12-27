@@ -78,7 +78,7 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
   prependClass(input, `eq-entry eq-type-${node.role.toLowerCase()}`);
   if (multiline) {
     input.attributes['rows'] = String(lines);
-    if (node.value.length > 0) input.children = [textLeaf(node.value)];
+    input.children = textLeaves(node.value);
   } else {
     const kind = node.kind ?? 'text';
     input.attributes['type'] = node.obscure === true ? 'password' : kind === 'phone' ? 'tel' : 'text';
@@ -150,7 +150,7 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
   if (node.description) {
     const descriptionId = `eq-desc-${hashDeclaration(node.description)}`;
     description.attributes['id'] = descriptionId;
-    description.children.push(textLeaf(node.description));
+    description.children.push(...textLeaves(node.description));
     input.attributes['aria-describedby'] = descriptionId;
   }
   const host = element('div', {});
@@ -159,8 +159,10 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
   return host;
 }
 
-export function textLeaf(content: string): HtmlNode {
-  return { tag: '#text', attributes: {}, events: {}, children: [], textContent: content };
+/** What an element holds when it says `content`: the words, or nothing when there are none, as the server's markup, which
+ * has no node for a text with no words (C# `RealizedElement.Render`). */
+export function textLeaves(content: string): HtmlNode[] {
+  return content ? [{ tag: '#text', attributes: {}, events: {}, children: [], textContent: content }] : [];
 }
 
 /**
@@ -327,7 +329,7 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
               // every `code` span on a documentation page grew the moment the page booted.
               'font-size': run.styleOverride ? fontSize(paragraphStyle().withSize(run.styleOverride.size)) : undefined,
             },
-            [textLeaf(run.content)],
+            textLeaves(run.content),
           );
           if (destination !== null) {
             // A run that links is a link (C# twin): the language rides its href and an
@@ -337,7 +339,7 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
           }
           return runNode;
         })
-      : [textLeaf(text.content)];
+      : textLeaves(text.content);
   // The OUTLINE, not the type scale — the C# WebRealizer's twin. `h1`–`h6` when the author placed
   // this text in the document's structure, a span when they did not, and the token sheet cancels
   // the UA margin and size so the choice moves nothing on screen.

@@ -167,6 +167,8 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             "/borders" => ("Borders", "/colors"),
             "/sheet-goldens" => ("Sheet goldens", "/sheet"),
             "/header" => ("Scrolled header", ""),
+            "/brushes" => ("Brushes", ""),
+            "/control-states" => ("Control states", ""),
             "/frames/inside" => ("Framed", "/frames"),
             "/focus/layers" => ("Focus", "/focus"),
             _ => ItemAt(location) is null ? ("Not found", "") : ("Stock", "/server-data"),

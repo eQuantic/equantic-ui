@@ -21,7 +21,7 @@ import { CssBorder, NO_BORDER, requireCollapsedShape, StateBorders } from './bor
 import { installScrolledController } from '../scrolled-pinned';
 import { declareScrollViewport, scrollOffsetOf } from '../scroll-viewports';
 import { ContentStyle } from '../content-style';
-import { LAYOUT_BOX } from '../layout-box';
+import { LAYOUT_BOX, STATE_SLOT } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
@@ -144,6 +144,7 @@ export function lowerScrollView(
     horizontal,
     offset: node.offset,
     request: node.request ?? undefined,
+    onScrolled: node.onScrolled ?? undefined,
     onViewportChanged: node.onViewportChanged ?? undefined,
   });
   return view;
@@ -647,9 +648,6 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   return sized ? sizedSlot(result, style) : result;
 }
 
-/** The class of the room a box a state resizes stands in (C# `WebLoweringVisitor.StateSlot`). */
-export const STATE_SLOT = 'eq-slot';
-
 /** C# `Slot`: a slot of the box's resting size, which takes its place in layout and what a parent sets on its child,
  * holding the box centred on it, so a state's size moves nothing around it (#2569). */
 function sizedSlot(box: HtmlNode, style: BoxStyleValue): HtmlNode {
@@ -1053,8 +1051,8 @@ function wordsOf(node: HtmlNode): string {
 /**
  * Wave 3 mirror of the C# LowerAnchored: position:relative host (generated .eq-anchorhost),
  * invisible fixed scrim as a REAL pressable while dismissible, and the absolute panel positioned
- * by the generated placement classes — the gap rides the margin as an atomic declaration — and moved
- * by `dom/anchor-inset.ts` only where CSS cannot know the page.
+ * by the generated placement classes, with the gap riding the margin as an atomic declaration, until
+ * `dom/anchor-panels.ts` draws it over the page and places it in the window.
  */
 export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path: string): HtmlNode {
   const host: HtmlNode = {
@@ -1548,8 +1546,18 @@ export function lowerAdaptive(
   return wrapper;
 }
 
+/**
+ * What a grid's weights are divided by, so that the least of them is written as `1fr` at least (C# twin: WeightUnit): CSS
+ * counts weights that add up to less than 1 as 1, and once a track is held at its minimum the ones left can, so a part of
+ * the width went to no column, where Photon shares it all (#2722).
+ */
+function weightUnit(tracks: GridNode['columns']): number {
+  return tracks.reduce((unit, t) => (t.kind === 'fill' && t.value > 0 ? Math.min(unit, Math.fround(t.value)) : unit), 1);
+}
+
 /** Spec S4 mirror: CSS Grid — identical track/gap/span strings to the C# LowerGrid. */
 export function lowerGrid(grid: GridNode, context: LoweringContext, path: string): HtmlNode {
+  const unit = weightUnit(grid.columns);
   const tracks = grid.columns
     .map((t) =>
       t.repeats
@@ -1557,7 +1565,7 @@ export function lowerGrid(grid: GridNode, context: LoweringContext, path: string
         : t.kind === 'fixed'
           ? px(t.value)
           : t.kind === 'fill'
-            ? `minmax(0, ${num(t.value)}fr)` // C# twin: a bare fr widens for a wide child, Photon holds the share (#2554)
+            ? `minmax(${t.min ? px(t.min) : 0}, ${num(Math.fround(Math.fround(t.value) / unit))}fr)` // C# twin: a bare fr widens for a wide child, Photon holds the share (#2554)
             : 'auto',
     )
     .join(' ');
