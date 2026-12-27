@@ -33,7 +33,7 @@ public sealed class RustLanguage : CurlyBraceLanguage
         if (state < StateRawString) return base.StringEnd(line, from, state, depth);
         var hashes = state - StateRawString;
         for (var i = from; i < line.Length; i++)
-            if (line[i] == '"' && CountOf(line, i + 1, '#') >= hashes) return i + 1 + hashes;
+            if (line[i] == '"' && Repeats(line, i + 1, '#', hashes)) return i + 1 + hashes;
         return -1;
     }
 
@@ -53,9 +53,7 @@ public sealed class RustLanguage : CurlyBraceLanguage
     {
         if (line[index] != '#') return index;
         var open = index + 1 < line.Length && line[index + 1] == '!' ? index + 2 : index + 1;
-        if (open >= line.Length || line[open] != '[') return index;
-        var end = BracketsEnd(line, open);
-        return end > open ? end : index;
+        return open < line.Length && line[open] == '[' ? BracketsEnd(line, open) : index;
     }
 
     /// <summary>A macro is called with a mark: <c>println!(…)</c>, <c>vec![…]</c>.</summary>

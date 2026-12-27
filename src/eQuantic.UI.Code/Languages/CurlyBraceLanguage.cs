@@ -42,6 +42,10 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// text of its string, so a line that nests a thousand costs no more than one that nests a few.</summary>
     protected const int MostNested = 16;
 
+    /// <summary>How many of a mark are counted before a string's quote: Swift's hashes, C#'s dollars. A run that opens nothing
+    /// is asked for a string at each of its marks, and past this a longer one costs no more. It is Rust's own limit.</summary>
+    protected const int MostMarks = 255;
+
     public abstract string Name { get; }
 
     /// <summary>What the family shares, <c>//</c> and <c>/* … */</c> with the usual pairs, for a language to start from:
@@ -103,6 +107,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     {
         var i = from;
         var depth = 0;
+        var attributes = true;
 
         // A construct carried over from the line above owns the head of this line.
         if (CommentDepth(state) > 0)
@@ -165,7 +170,10 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
                 continue;
             }
 
-            var attribute = AttributeEnd(line, i);
+            // One that does not close on the line was read to its end, and no other is looked for: a line of them would cost
+            // the square of its length.
+            var attribute = attributes ? AttributeEnd(line, i) : i;
+            attributes = attributes && attribute >= 0;
             if (attribute > i)
             {
                 Add(into, i, attribute - i, CodeTokenKind.Attribute);
@@ -317,8 +325,9 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
         return index;
     }
 
-    /// <summary>Where the attribute that starts at <paramref name="index"/> ends, or <paramref name="index"/> when none
-    /// starts there. In C# it is a bracketed name at the head of a line: [Fact], [Page("/x")], [return: NotNull].</summary>
+    /// <summary>Where the attribute that starts at <paramref name="index"/> ends, <paramref name="index"/> when none
+    /// starts there, or -1 when one does and does not close on this line. In C# it is a bracketed name at the head of a line:
+    /// [Fact], [Page("/x")], [return: NotNull].</summary>
     protected virtual int AttributeEnd(string line, int index)
     {
         if (!HasBracketAttributes || line[index] != '[' || !IsLineHead(line, index)) return index;
@@ -329,13 +338,9 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
         return ReservedWords.Contains(word) && NextNonSpace(line, end) != ':' ? index : BracketsEnd(line, index);
     }
 
-    /// <summary>Where the brackets that open at <paramref name="index"/> close, or <paramref name="index"/> when that is
-    /// not on this line. A bracket in a string is the string's.</summary>
-    protected int BracketsEnd(string line, int index)
-    {
-        var end = BalancedEnd(line, index + 1, '[', ']', 0);
-        return end < 0 ? index : end;
-    }
+    /// <summary>Where the brackets that open at <paramref name="index"/> close, or -1 when that is not on this line. A
+    /// bracket in a string is the string's.</summary>
+    protected int BracketsEnd(string line, int index) => BalancedEnd(line, index + 1, '[', ']', 0);
 
     /// <summary>Where the <paramref name="close"/> of an <paramref name="open"/> that stands before <paramref name="from"/>
     /// ends, those between them counted and the ones in a string left to it, or -1 when it is not on this line.</summary>
@@ -380,7 +385,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// <c>data in seen</c> reads a value called so.</summary>
     private static bool IntroducesAName(string line, int index)
     {
-        while (index < line.Length && char.IsWhiteSpace(line[index])) index++;
+        index = PastSpace(line, index);
         if (index >= line.Length || (!char.IsLetter(line[index]) && line[index] != '_')) return false;
         return !OperatorWords.Contains(line[index..WordCharsEnd(line, index)]);
     }
@@ -401,7 +406,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     {
         var verbatim = false;
         var i = start;
-        while (i < line.Length && (line[i] == '$' || line[i] == '@'))
+        while (i < line.Length && i < start + MostMarks && (line[i] == '$' || line[i] == '@'))
         {
             if (line[i] == '@')
             {
@@ -445,13 +450,17 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     protected static int QuotesAt(string line, int index) => CountOf(line, index, '"');
 
     /// <summary>How many of <paramref name="mark"/> run from <paramref name="index"/>: the quotes, or the hashes, a string
-    /// opens and closes with.</summary>
-    protected static int CountOf(string line, int index, char mark)
+    /// opens and closes with. It stops at <paramref name="most"/>.</summary>
+    protected static int CountOf(string line, int index, char mark, int most = int.MaxValue)
     {
         var count = 0;
-        while (index + count < line.Length && line[index + count] == mark) count++;
+        while (count < most && index + count < line.Length && line[index + count] == mark) count++;
         return count;
     }
+
+    /// <summary>Whether <paramref name="times"/> of <paramref name="mark"/> run from <paramref name="index"/>, whatever follows
+    /// them: the three quotes of a text block, the hashes a string closes with.</summary>
+    protected static bool Repeats(string line, int index, char mark, int times) => CountOf(line, index, mark, times) == times;
 
     /// <summary>Where a raw string of <paramref name="quotes"/> quotes ends on this line, after
     /// the run that closes it, or -1 if it goes on. A shorter run of quotes is part of its text.</summary>
@@ -530,7 +539,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
         for (var i = from; i < line.Length; i++)
         {
             if (line[i] == '\\') { i++; continue; }
-            if (QuotesAt(line, i) >= 3) return i + 3;
+            if (Repeats(line, i, '"', 3)) return i + 3;
         }
         return -1;
     }
@@ -545,16 +554,25 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
 
     protected static char NextNonSpace(string line, int from)
     {
-        for (var i = from; i < line.Length; i++)
-            if (!char.IsWhiteSpace(line[i])) return line[i];
-        return '\0';
+        var next = PastSpace(line, from);
+        return next < line.Length ? line[next] : '\0';
     }
 
-    /// <summary>Whether nothing but white space stands before <paramref name="index"/>.</summary>
-    protected static bool IsLineHead(string line, int index)
+    /// <summary>Where the white space that runs from <paramref name="index"/> ends.</summary>
+    protected static int PastSpace(string line, int index)
     {
-        for (var i = 0; i < index; i++)
-            if (!char.IsWhiteSpace(line[i])) return false;
-        return true;
+        while (index < line.Length && char.IsWhiteSpace(line[index])) index++;
+        return index;
     }
+
+    /// <summary>Where the white space that runs up to <paramref name="index"/> starts.</summary>
+    protected static int SpaceStart(string line, int index)
+    {
+        while (index > 0 && char.IsWhiteSpace(line[index - 1])) index--;
+        return index;
+    }
+
+    /// <summary>Whether nothing but white space stands before <paramref name="index"/>. It is read back from there, so what
+    /// asks at every mark of a line reads the white space at its head once.</summary>
+    protected static bool IsLineHead(string line, int index) => SpaceStart(line, index) == 0;
 }

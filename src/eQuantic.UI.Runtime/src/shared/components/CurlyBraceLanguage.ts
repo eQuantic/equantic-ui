@@ -23,6 +23,7 @@ export abstract class CurlyBraceLanguage {
     static stateSingleQuoted: number = 4;
     static stateRawString: number = 16;
     static mostNested: number = 16;
+    static mostMarks: number = 255;
     abstract name: string;
 
     get rules(): CodeLanguageRules {
@@ -143,6 +144,7 @@ export abstract class CurlyBraceLanguage {
     scan(line: string, from: number, state: number, into: CodeToken[]): [number, number] {
         let i = from;
         let depth = 0;
+        let attributes = true;
         if (CurlyBraceLanguage.commentDepth(state) > 0) {
             let inside: any; 
             [i, inside] = this.comment(line, i, i, CurlyBraceLanguage.commentDepth(state), into);
@@ -194,7 +196,8 @@ export abstract class CurlyBraceLanguage {
                 i = word;
                 continue;
             }
-            let attribute = this.attributeEnd(line, i);
+            let attribute = attributes ? this.attributeEnd(line, i) : i;
+            attributes = attributes && attribute >= 0;
             if (attribute > i) {
                 CurlyBraceLanguage.add(into, i, attribute - i | 0, 'attribute');
                 i = attribute;
@@ -310,8 +313,7 @@ export abstract class CurlyBraceLanguage {
     }
 
     bracketsEnd(line: string, index: number) {
-        let end = this.balancedEnd(line, index + 1 | 0, '[', ']', 0);
-        return end < 0 ? index : end;
+        return this.balancedEnd(line, index + 1 | 0, '[', ']', 0);
     }
 
     balancedEnd(line: string, from: number, open: string, close: string, depth: number) {
@@ -342,7 +344,7 @@ export abstract class CurlyBraceLanguage {
     }
 
     static introducesAName(line: string, index: number) {
-        while (index < line.length && $eq.text.isWhiteSpace(line[index])) index = index + 1 | 0;
+        index = CurlyBraceLanguage.pastSpace(line, index);
         if (index >= line.length || !(/^\p{L}$/u.test(line[index])) && line[index] !== '_') return false;
         return !CurlyBraceLanguage.operatorWords.has(line.slice(index, CurlyBraceLanguage.wordCharsEnd(line, index)));
     }
@@ -350,7 +352,7 @@ export abstract class CurlyBraceLanguage {
     static prefixedString(line: string, start: number): [number, boolean] | null {
         let verbatim = false;
         let i = start;
-        while (i < line.length && (line[i] === '$' || line[i] === '@')) {
+        while (i < line.length && i < (start + CurlyBraceLanguage.mostMarks | 0) && (line[i] === '$' || line[i] === '@')) {
             if (line[i] === '@') {
                 if (verbatim) return null;
                 verbatim = true;
@@ -387,10 +389,14 @@ export abstract class CurlyBraceLanguage {
         return CurlyBraceLanguage.countOf(line, index, '"');
     }
 
-    static countOf(line: string, index: number, mark: string) {
+    static countOf(line: string, index: number, mark: string, most: number = 2147483647) {
         let count = 0;
-        while ((index + count | 0) < line.length && line[index + count | 0] === mark) count = count + 1 | 0;
+        while (count < most && (index + count | 0) < line.length && line[index + count | 0] === mark) count = count + 1 | 0;
         return count;
+    }
+
+    static repeats(line: string, index: number, mark: string, times: number) {
+        return CurlyBraceLanguage.countOf(line, index, mark, times) === times;
     }
 
     closeRaw(line: string, from: number, quotes: number, depth: number) {
@@ -454,7 +460,7 @@ export abstract class CurlyBraceLanguage {
                 i = i + 1 | 0;
                 continue;
             }
-            if (CurlyBraceLanguage.quotesAt(line, i) >= 3) return i + 3 | 0;
+            if (CurlyBraceLanguage.repeats(line, i, '"', 3)) return i + 3 | 0;
         }
         return -1;
     }
@@ -465,13 +471,22 @@ export abstract class CurlyBraceLanguage {
     }
 
     static nextNonSpace(line: string, from: number) {
-        for (let i = from; i < line.length; i = i + 1 | 0) if (!$eq.text.isWhiteSpace(line[i])) return line[i];
-        return '\u0000';
+        let next = CurlyBraceLanguage.pastSpace(line, from);
+        return next < line.length ? line[next] : '\u0000';
+    }
+
+    static pastSpace(line: string, index: number) {
+        while (index < line.length && $eq.text.isWhiteSpace(line[index])) index = index + 1 | 0;
+        return index;
+    }
+
+    static spaceStart(line: string, index: number) {
+        while (index > 0 && $eq.text.isWhiteSpace(line[index - 1 | 0])) index = index - 1 | 0;
+        return index;
     }
 
     static isLineHead(line: string, index: number) {
-        for (let i = 0; i < index; i = i + 1 | 0) if (!$eq.text.isWhiteSpace(line[i])) return false;
-        return true;
+        return CurlyBraceLanguage.spaceStart(line, index) === 0;
     }
 
     toJSON() {

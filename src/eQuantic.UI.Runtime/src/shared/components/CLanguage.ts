@@ -1,4 +1,5 @@
 import { $eq } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
 import { CodeStringStart } from "./CodeStringStart";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
@@ -66,7 +67,7 @@ export class CLanguage extends CurlyBraceLanguage {
 
     wordEnd(line: string, index: number) {
         if (line[index] !== '#' || !CurlyBraceLanguage.isLineHead(line, index)) return super.wordEnd(line, index);
-        let name = CLanguage.pastSpace(line, index + 1 | 0);
+        let name = CurlyBraceLanguage.pastSpace(line, index + 1 | 0);
         let end = CurlyBraceLanguage.wordCharsEnd(line, name);
         return end > name ? end : index;
     }
@@ -91,16 +92,11 @@ export class CLanguage extends CurlyBraceLanguage {
     }
 
     static isInclude(line: string, index: number) {
-        let mark = CLanguage.pastSpace(line, 0);
-        if (line[mark] !== '#') return false;
-        let name = CLanguage.pastSpace(line, mark + 1 | 0);
-        let end = CurlyBraceLanguage.wordCharsEnd(line, name);
-        return CLanguage.pastSpace(line, end) === index && (($0) => (($0 === 'include' || $0 === 'include_next') || $0 === 'import'))(line.slice(name, end));
-    }
-
-    static pastSpace(line: string, index: number) {
-        while (index < line.length && $eq.text.isWhiteSpace(line[index])) index = index + 1 | 0;
-        return index;
+        let end = CurlyBraceLanguage.spaceStart(line, index);
+        let name = end;
+        while (name > 0 && CodeDocument.isWordChar(line[name - 1 | 0])) name = name - 1 | 0;
+        let mark = CurlyBraceLanguage.spaceStart(line, name) - 1 | 0;
+        return mark >= 0 && line[mark] === '#' && CurlyBraceLanguage.isLineHead(line, mark) && (($0) => (($0 === 'include' || $0 === 'include_next') || $0 === 'import'))(line.slice(name, end));
     }
 
     toJSON() {

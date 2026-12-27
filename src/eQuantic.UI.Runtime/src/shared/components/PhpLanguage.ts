@@ -90,8 +90,8 @@ export class PhpLanguage extends CurlyBraceLanguage {
 
     static openTag(line: string, from: number) {
         for (let i = $eq.text.indexOf(line, '<?', from, 'ordinal'); i >= 0; i = $eq.text.indexOf(line, '<?', i + 2 | 0, 'ordinal')) {
-            let after = line.slice(i + 2 | 0);
-            if (after.startsWith('=') || $eq.text.startsWith(after, 'php', 'ordinalIgnoreCase')) return i;
+            if ((i + 2 | 0) < line.length && line[i + 2 | 0] === '=') return i;
+            if ((i + 5 | 0) <= line.length && $eq.text.instanceEquals(line.slice(i + 2 | 0, i + 5 | 0), 'php', 'ordinalIgnoreCase')) return i;
         }
         return -1;
     }
@@ -110,17 +110,21 @@ export class PhpLanguage extends CurlyBraceLanguage {
     }
 
     stringAt(line: string, index: number) {
-        if (CurlyBraceLanguage.countOf(line, index, '<') < 3) return super.stringAt(line, index);
-        let word = $eq.text.trim($eq.text.trim(line.slice(index + 3 | 0)), ['"', '\'']);
-        if (word.length === 0 || CurlyBraceLanguage.wordCharsEnd(word, 0) < word.length) return null;
-        return new CodeStringStart(line.length, CurlyBraceLanguage.stateRawString + CodeDelimiter$keyOf(word) | 0);
+        if (!CurlyBraceLanguage.repeats(line, index, '<', 3)) return super.stringAt(line, index);
+        let start = PhpLanguage.pastQuote(line, CurlyBraceLanguage.pastSpace(line, index + 3 | 0));
+        let end = CurlyBraceLanguage.wordCharsEnd(line, start);
+        if (end === start || CurlyBraceLanguage.pastSpace(line, PhpLanguage.pastQuote(line, end)) < line.length) return null;
+        return new CodeStringStart(line.length, CurlyBraceLanguage.stateRawString + CodeDelimiter$keyOf(line.slice(start, end)) | 0);
+    }
+
+    static pastQuote(line: string, index: number) {
+        return index < line.length && (($0) => ($0 === '"' || $0 === '\''))(line[index]) ? index + 1 | 0 : index;
     }
 
     stringEnd(line: string, from: number, state: number, depth: number) {
         if (state < CurlyBraceLanguage.stateRawString) return super.stringEnd(line, from, state, depth);
         if (from > 0) return -1;
-        let start = 0;
-        while (start < line.length && $eq.text.isWhiteSpace(line[start])) start = start + 1 | 0;
+        let start = CurlyBraceLanguage.pastSpace(line, 0);
         let end = CurlyBraceLanguage.wordCharsEnd(line, start);
         return end > start && (CurlyBraceLanguage.stateRawString + CodeDelimiter$keyOf(line.slice(start, end)) | 0) === state ? end : -1;
     }
@@ -140,9 +144,7 @@ export class PhpLanguage extends CurlyBraceLanguage {
     }
 
     attributeEnd(line: string, index: number) {
-        if (line[index] !== '#' || (index + 1 | 0) >= line.length || line[index + 1 | 0] !== '[') return index;
-        let end = this.bracketsEnd(line, index + 1 | 0);
-        return end > (index + 1 | 0) ? end : index;
+        return line[index] === '#' && (index + 1 | 0) < line.length && line[index + 1 | 0] === '[' ? this.bracketsEnd(line, index + 1 | 0) : index;
     }
 
     wordKind(word: string, line: string, afterIndex: number) {

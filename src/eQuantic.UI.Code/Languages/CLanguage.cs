@@ -58,20 +58,14 @@ public class CLanguage : CurlyBraceLanguage
         (state is StateQuoted or StateSingleQuoted && line.EndsWith('\\')) || base.SpansLines(line, state);
 
     /// <summary>Whether what stands before <paramref name="index"/> is an <c>#include</c> alone. It is asked of every
-    /// <c>&lt;</c>, so a line that opens with no directive is answered at its first character.</summary>
+    /// <c>&lt;</c>, so it is read back from there, and most are answered by the character before them.</summary>
     private static bool IsInclude(string line, int index)
     {
-        var mark = PastSpace(line, 0);
-        if (line[mark] != '#') return false;
-        var name = PastSpace(line, mark + 1);
-        var end = WordCharsEnd(line, name);
-        return PastSpace(line, end) == index && line[name..end] is "include" or "include_next" or "import";
-    }
-
-    private static int PastSpace(string line, int index)
-    {
-        while (index < line.Length && char.IsWhiteSpace(line[index])) index++;
-        return index;
+        var end = SpaceStart(line, index);
+        var name = end;
+        while (name > 0 && CodeDocument.IsWordChar(line[name - 1])) name--;
+        var mark = SpaceStart(line, name) - 1;
+        return mark >= 0 && line[mark] == '#' && IsLineHead(line, mark) && line[name..end] is "include" or "include_next" or "import";
     }
 
     protected override IReadOnlySet<string> ReservedWords { get; } = new HashSet<string>

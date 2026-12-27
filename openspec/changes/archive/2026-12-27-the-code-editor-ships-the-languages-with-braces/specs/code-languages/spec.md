@@ -58,6 +58,11 @@ one that says no constants SHALL have `true`, `false` and `null`.
 - **WHEN** a line holds `[Page("/a]b")]`
 - **THEN** the whole of it is one attribute
 
+#### Scenario: Marks that open and never close
+
+- **WHEN** a line holds any number of `[[` in C, of `#[` in Rust or PHP, of `<<<` in PHP or of `#` in Swift, and none of them closes
+- **THEN** the line is read a fixed number of times, and is not copied at each
+
 #### Scenario: A list of C# at the start of a line
 
 - **WHEN** a line starts with `[new Row(1), rows[0]]` or `[.. rows]`

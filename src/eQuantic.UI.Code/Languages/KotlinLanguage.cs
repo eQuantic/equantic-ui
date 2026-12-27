@@ -10,7 +10,7 @@ public sealed class KotlinLanguage : CurlyBraceLanguage
 
     /// <summary>A raw string opens with three quotes, whatever follows them, and closes with a run of three or more.</summary>
     protected override CodeStringStart? StringAt(string line, int index) =>
-        QuotesAt(line, index) >= 3 ? new CodeStringStart(index + 3, StateRawString + 3) : base.StringAt(line, index);
+        Repeats(line, index, '"', 3) ? new CodeStringStart(index + 3, StateRawString + 3) : base.StringAt(line, index);
 
     /// <summary>A string holds expressions: <c>"${names.joinToString(", ")}"</c>.</summary>
     protected override int ExpressionEnd(string line, int index, char quote, int depth) =>

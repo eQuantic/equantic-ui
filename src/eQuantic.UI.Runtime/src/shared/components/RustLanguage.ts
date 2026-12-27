@@ -89,7 +89,7 @@ export class RustLanguage extends CurlyBraceLanguage {
     stringEnd(line: string, from: number, state: number, depth: number) {
         if (state < CurlyBraceLanguage.stateRawString) return super.stringEnd(line, from, state, depth);
         let hashes = state - CurlyBraceLanguage.stateRawString | 0;
-        for (let i = from; i < line.length; i = i + 1 | 0) if (line[i] === '"' && CurlyBraceLanguage.countOf(line, i + 1 | 0, '#') >= hashes) return (i + 1 | 0) + hashes | 0;
+        for (let i = from; i < line.length; i = i + 1 | 0) if (line[i] === '"' && CurlyBraceLanguage.repeats(line, i + 1 | 0, '#', hashes)) return (i + 1 | 0) + hashes | 0;
         return -1;
     }
 
@@ -106,9 +106,7 @@ export class RustLanguage extends CurlyBraceLanguage {
     attributeEnd(line: string, index: number) {
         if (line[index] !== '#') return index;
         let open = (index + 1 | 0) < line.length && line[index + 1 | 0] === '!' ? index + 2 | 0 : index + 1 | 0;
-        if (open >= line.length || line[open] !== '[') return index;
-        let end = this.bracketsEnd(line, open);
-        return end > open ? end : index;
+        return open < line.length && line[open] === '[' ? this.bracketsEnd(line, open) : index;
     }
 
     wordKind(word: string, line: string, afterIndex: number) {

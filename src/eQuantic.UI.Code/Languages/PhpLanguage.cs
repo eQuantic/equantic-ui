@@ -70,8 +70,8 @@ public sealed class PhpLanguage : CurlyBraceLanguage
     {
         for (var i = line.IndexOf("<?", from, StringComparison.Ordinal); i >= 0; i = line.IndexOf("<?", i + 2, StringComparison.Ordinal))
         {
-            var after = line[(i + 2)..];
-            if (after.StartsWith('=') || after.StartsWith("php", StringComparison.OrdinalIgnoreCase)) return i;
+            if (i + 2 < line.Length && line[i + 2] == '=') return i;
+            if (i + 5 <= line.Length && line[(i + 2)..(i + 5)].Equals("php", StringComparison.OrdinalIgnoreCase)) return i;
         }
         return -1;
     }
@@ -94,19 +94,22 @@ public sealed class PhpLanguage : CurlyBraceLanguage
     /// for one nothing is read in.</summary>
     protected override CodeStringStart? StringAt(string line, int index)
     {
-        if (CountOf(line, index, '<') < 3) return base.StringAt(line, index);
-        var word = line[(index + 3)..].Trim().Trim('"', '\'');
-        if (word.Length == 0 || WordCharsEnd(word, 0) < word.Length) return null;
-        return new CodeStringStart(line.Length, StateRawString + CodeDelimiter.KeyOf(word));
+        if (!Repeats(line, index, '<', 3)) return base.StringAt(line, index);
+        var start = PastQuote(line, PastSpace(line, index + 3));
+        var end = WordCharsEnd(line, start);
+        if (end == start || PastSpace(line, PastQuote(line, end)) < line.Length) return null;
+        return new CodeStringStart(line.Length, StateRawString + CodeDelimiter.KeyOf(line[start..end]));
     }
+
+    private static int PastQuote(string line, int index) =>
+        index < line.Length && line[index] is '"' or '\'' ? index + 1 : index;
 
     protected override int StringEnd(string line, int from, int state, int depth)
     {
         if (state < StateRawString) return base.StringEnd(line, from, state, depth);
         // The line that opens one holds nothing of it.
         if (from > 0) return -1;
-        var start = 0;
-        while (start < line.Length && char.IsWhiteSpace(line[start])) start++;
+        var start = PastSpace(line, 0);
         var end = WordCharsEnd(line, start);
         return end > start && StateRawString + CodeDelimiter.KeyOf(line[start..end]) == state ? end : -1;
     }
@@ -127,12 +130,8 @@ public sealed class PhpLanguage : CurlyBraceLanguage
         return end > index + 1 ? end : index;
     }
 
-    protected override int AttributeEnd(string line, int index)
-    {
-        if (line[index] != '#' || index + 1 >= line.Length || line[index + 1] != '[') return index;
-        var end = BracketsEnd(line, index + 1);
-        return end > index + 1 ? end : index;
-    }
+    protected override int AttributeEnd(string line, int index) =>
+        line[index] == '#' && index + 1 < line.Length && line[index + 1] == '[' ? BracketsEnd(line, index + 1) : index;
 
     /// <summary>PHP reads its own words in any case (<c>TRUE</c>, <c>Function</c>). A variable is none of them, and neither is
     /// the member of an object, which may be called like one: <c>$list->print()</c>.</summary>

@@ -56,7 +56,7 @@ export class KotlinLanguage extends CurlyBraceLanguage {
     }
 
     stringAt(line: string, index: number) {
-        return CurlyBraceLanguage.quotesAt(line, index) >= 3 ? new CodeStringStart(index + 3 | 0, CurlyBraceLanguage.stateRawString + 3) : super.stringAt(line, index);
+        return CurlyBraceLanguage.repeats(line, index, '"', 3) ? new CodeStringStart(index + 3 | 0, CurlyBraceLanguage.stateRawString + 3) : super.stringAt(line, index);
     }
 
     expressionEnd(line: string, index: number, quote: string, depth: number) {

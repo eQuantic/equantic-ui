@@ -138,15 +138,56 @@ public class CodeLanguagesTests
         }
     }
 
-    /// <summary>What stands before a <c>&lt;</c> says whether it opens a header, and a line of any length is asked at each.</summary>
-    [Fact]
-    public void ALongLineOfC_IsNotCopiedAtEachOfItsAngleBrackets()
+    /// <summary>A <c>&lt;</c> may open a header of C, a here-document of PHP, a tag or a comment of a page, and a line of any
+    /// length is asked at each of them.</summary>
+    [Theory]
+    [InlineData("c", "", "a < b; ")]
+    [InlineData("php", "", "<<<(")]
+    [InlineData("php", "<p>", "<?a ")]
+    [InlineData("xml", "", "<a> ")]
+    public void ALongLine_IsNotCopiedAtEachOfItsAngleBrackets(string name, string head, string mark)
     {
-        var line = Repeated("a < b; ", 10_000);
+        var line = head + Repeated(mark, 10_000);
         var tokens = new List<CodeToken>(100_000);
         var before = GC.GetAllocatedBytesForCurrentThread();
-        CodeLanguages.C.Tokenize(line, 0, tokens);
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(50_000_000, "copying the line at each of them takes 700 million characters");
+        CodeLanguages.For(name).Tokenize(line, 0, tokens);
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(50_000_000, "copying the line at each of them takes 200 million characters");
+    }
+
+    /// <summary>An attribute that does not close on its line is read to the end of it, and only the first one is.</summary>
+    [Fact]
+    public void AttributesThatNeverClose_AreReadForOnce()
+    {
+        var language = new AskedForStrings();
+        var line = Repeated("[[", 5_000);
+        language.Tokenize(line, 0, []);
+        language.Asked.Should().BeLessThan(line.Length * 3);
+    }
+
+    private sealed class AskedForStrings : CLanguage
+    {
+        public int Asked { get; private set; }
+
+        protected override CodeStringStart? StringAt(string line, int index)
+        {
+            Asked++;
+            return base.StringAt(line, index);
+        }
+    }
+
+    /// <summary>A run of marks that opens nothing is asked for a string at each of them, so no more than a string may take are
+    /// counted.</summary>
+    [Theory]
+    [InlineData("swift", '#')]
+    [InlineData("csharp", '$')]
+    public void AString_IsOpenedByTwoHundredAndFiftyFiveMarksAtMost(string name, char mark)
+    {
+        foreach (var (marks, start) in new[] { (255, 0), (256, 1) })
+        {
+            var tokens = new List<CodeToken>();
+            CodeLanguages.For(name).Tokenize(new string(mark, marks) + "\"a\"" + new string('#', name == "swift" ? 255 : 0), 0, tokens);
+            tokens.Should().ContainSingle(token => token.Kind == CodeTokenKind.String).Which.Start.Should().Be(start);
+        }
     }
 
     /// <summary>A string whose expression does not close is read once more, and the ones after it are read as text, so a
@@ -202,4 +243,21 @@ public class CodeLanguagesTests
     {
         CodeLanguages.Kotlin.Keywords.Should().Contain(["data", "fun", "Int", "null"]).And.OnlyHaveUniqueItems();
     }
+
+    /// <summary>A completion replaces the word at the caret, so an entry with a mark before it writes the mark twice:
+    /// <c>@@interface</c>.</summary>
+    [Theory]
+    [InlineData("csharp")]
+    [InlineData("typescript")]
+    [InlineData("java")]
+    [InlineData("kotlin")]
+    [InlineData("go")]
+    [InlineData("rust")]
+    [InlineData("c")]
+    [InlineData("cpp")]
+    [InlineData("swift")]
+    [InlineData("php")]
+    [InlineData("python")]
+    public void WhatALanguageOffersToComplete_IsAWord(string name) =>
+        CodeLanguages.For(name).Keywords.Should().NotBeEmpty().And.OnlyContain(word => word.All(CodeDocument.IsWordChar));
 }
