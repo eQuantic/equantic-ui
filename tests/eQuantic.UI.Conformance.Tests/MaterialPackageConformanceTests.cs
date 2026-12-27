@@ -135,12 +135,14 @@ public class MaterialPackageConformanceTests
 
                 private static string N(ColorToken? t) => t is { } x ? T(x) : "none";
 
-                private static string Diff(StyleDiff? d) => d is null ? "-" : N(d.Background) + "/" + (d.Elevation is { } e ? e.ToString() : "-");
+                private static string Fill(Brush? fill) => fill is SolidBrush solid ? T(solid.Color) : "none";
+
+                private static string Diff(StyleDiff? d) => d is null ? "-" : Fill(d.Background) + "/" + (d.Elevation is { } e ? e.ToString() : "-");
 
                 private static string Look(string name, PartStyle look, IAppTheme theme, Variant variant, bool disabled)
                 {
                     var box = look.ApplyTo(new BoxStyle(), theme, variant, disabled);
-                    return name + " " + N(box.Background) + " | " + N(box.Foreground) + " | " + (box.BorderWidth > 0 ? T(box.BorderColor) : "-")
+                    return name + " " + Fill(box.Background) + " | " + N(box.Foreground) + " | " + (box.BorderWidth > 0 ? T(box.BorderColor) : "-")
                         + " | " + box.BorderWidth + " | " + box.Elevation + " | " + box.Padding.Start + " | " + Diff(box.Hover) + " | " + Diff(box.Focus) + " | " + Diff(box.Pressed);
                 }
 

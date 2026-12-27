@@ -58,6 +58,37 @@ public class CodeEditorAdoptConfigTests
         retained.Search.Should().Be(new CodeSearch("needle"));
     }
 
+    /// <summary>What washes and renames a name (#1121), and who hears of the edits elsewhere, are the page's as it is
+    /// now.</summary>
+    [Fact]
+    public void WhatWashesAndRenames_Travels()
+    {
+        var retained = Editor();
+        var fresh = Editor();
+        var heard = 0;
+        fresh.HighlightOccurrences = false;
+        fresh.OccurrenceProviders = [new CodeWordOccurrenceProvider()];
+        fresh.RenameProviders = [new NoRename()];
+        fresh.OnEditRequested = _ => heard++;
+
+        retained.AdoptConfig(fresh);
+
+        retained.HighlightOccurrences.Should().BeFalse();
+        retained.OccurrenceProviders.Should().BeSameAs(fresh.OccurrenceProviders);
+        retained.RenameProviders.Should().BeSameAs(fresh.RenameProviders);
+        retained.OnEditRequested!([]);
+        heard.Should().Be(1);
+    }
+
+    private sealed class NoRename : ICodeRenameProvider
+    {
+        public Task<CodeRenameTarget?> PrepareAsync(CodeDocument document, CodePosition position, CancellationToken cancellation) =>
+            Task.FromResult<CodeRenameTarget?>(null);
+
+        public Task<CodeRenameEdits?> RenameAsync(CodeDocument document, CodePosition position, string newName,
+            CancellationToken cancellation) => Task.FromResult<CodeRenameEdits?>(null);
+    }
+
     /// <summary>
     /// The one that must NOT travel. The editor takes its text when it opens and the document is
     /// its own from then on — that is what `Initial` means. Adopting it would overwrite whatever

@@ -222,7 +222,7 @@ public class ATypeStylesTrackingIsDrawnTests
         DrawCommand Draw(int padRight)
         {
             var theme = PhotonTheme.Instance;
-            var host = new PhotonHost(new Text("code", TypeRole.BodyM, gradient: new LinearGradient(theme.Scrim, theme.Border)),
+            var host = new PhotonHost(new Text("code", TypeRole.BodyM, gradient: Brush.Linear(GradientDirection.ToRight, theme.Scrim, theme.Border)),
                 theme, TestSettings.Light, 200, 60) { TextRasterizer = new LeaningRasterizer(padRight) };
             var builder = new DisplayListBuilder();
             host.RenderFrame(builder);
