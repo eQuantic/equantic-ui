@@ -43,7 +43,7 @@ export class CodeSemanticLayer {
 
     static byPlace(a: CodeSemanticToken, b: CodeSemanticToken) {
         let place = CodeRange.byPlace(a.range, b.range);
-        return place !== 0 ? place : Math.sign((($0) => (({ 'plain': 0, 'keyword': 1, 'type': 2, 'string': 3, 'number': 4, 'comment': 5, 'operator': 6, 'punctuation': 7, 'function': 8, 'attribute': 9, 'property': 10, 'constant': 11, 'parameter': 12, 'bracketFirst': 13, 'bracketSecond': 14, 'bracketThird': 15, 'bracketUnpaired': 16 } as Record<string, number>)[$0] ?? $0))(a.kind) - (($0) => (({ 'plain': 0, 'keyword': 1, 'type': 2, 'string': 3, 'number': 4, 'comment': 5, 'operator': 6, 'punctuation': 7, 'function': 8, 'attribute': 9, 'property': 10, 'constant': 11, 'parameter': 12, 'bracketFirst': 13, 'bracketSecond': 14, 'bracketThird': 15, 'bracketUnpaired': 16 } as Record<string, number>)[$0] ?? $0))(b.kind));
+        return place !== 0 ? place : Math.sign((($0) => (({ 'plain': 0, 'keyword': 1, 'type': 2, 'string': 3, 'number': 4, 'comment': 5, 'operator': 6, 'punctuation': 7, 'function': 8, 'attribute': 9, 'property': 10, 'constant': 11, 'parameter': 12, 'bracketFirst': 13, 'bracketSecond': 14, 'bracketThird': 15, 'bracketUnpaired': 16, 'heading': 17, 'strong': 18, 'emphasis': 19 } as Record<string, number>)[$0] ?? $0))(a.kind) - (($0) => (({ 'plain': 0, 'keyword': 1, 'type': 2, 'string': 3, 'number': 4, 'comment': 5, 'operator': 6, 'punctuation': 7, 'function': 8, 'attribute': 9, 'property': 10, 'constant': 11, 'parameter': 12, 'bracketFirst': 13, 'bracketSecond': 14, 'bracketThird': 15, 'bracketUnpaired': 16, 'heading': 17, 'strong': 18, 'emphasis': 19 } as Record<string, number>)[$0] ?? $0))(b.kind));
     }
 
     over(grammar: CodeToken[], line: number) {

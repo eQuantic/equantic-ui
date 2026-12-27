@@ -596,7 +596,8 @@ public class HostHandTests
         ("answers what it is asked, so what it is made for is its methods and not what it holds",
         [
             "eQuantic.UI.Code.CodeKeywordCompletionProvider", "eQuantic.UI.Code.CodeWordCompletionProvider",
-            "eQuantic.UI.Code.CodeWordOccurrenceProvider", "eQuantic.UI.Code.JsonLanguage", "eQuantic.UI.Code.PlainTextLanguage",
+            "eQuantic.UI.Code.CodeWordOccurrenceProvider", "eQuantic.UI.Code.CssLanguage", "eQuantic.UI.Code.HtmlLanguage", "eQuantic.UI.Code.JsonLanguage",
+            "eQuantic.UI.Code.MarkupLanguage", "eQuantic.UI.Code.PlainTextLanguage",
             "eQuantic.UI.Code.PythonLanguage", "eQuantic.UI.Code.XmlLanguage",
             "eQuantic.UI.Components.SliverGridDelegate", "eQuantic.UI.Components.UniformTableSpans", "eQuantic.UI.Primitives.AbsentMotionSensor",
             "eQuantic.UI.Primitives.CurveSimulation", "eQuantic.UI.Primitives.GestureRecognizerFactory", "eQuantic.UI.Primitives.PhotonTheme",

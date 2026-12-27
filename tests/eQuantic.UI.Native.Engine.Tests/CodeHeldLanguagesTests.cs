@@ -20,7 +20,7 @@ public class CodeHeldLanguagesTests
         var second = plain.IndexOf('|');
         if (second >= 0) plain = plain.Remove(second, 1);
         var editor = new CodeEditorController(plain, CodeLanguages.For(language));
-        editor.Select(second < 0 ? new CodeRange(At(plain, first)) : new CodeRange(At(plain, first), At(plain, second)));
+        editor.Selection = second < 0 ? new CodeRange(At(plain, first)) : new CodeRange(At(plain, first), At(plain, second));
         return editor;
     }
 
@@ -60,7 +60,10 @@ public class CodeHeldLanguagesTests
     [InlineData("markdown", "```cs\na|\n```", "C#")]
     [InlineData("markdown", "```cs\na\n```|", "Markdown")]
     [InlineData("markdown", "```html\n<script>|", "TypeScript")]
-    [InlineData("markdown", "```md\n```cs\na|", "Text")]
+    [InlineData("markdown", "```md\n```cs\na|", "C#")]
+    [InlineData("markdown", "```md\n```md\na|", "Text")]
+    [InlineData("html", "<style>a{co|lor:red}</style>", "CSS")]
+    [InlineData("php", "<di|v>", "HTML")]
     [InlineData("php", "<p>\n|", "HTML")]
     [InlineData("php", "<?php |", "PHP")]
     [InlineData("php", "<script>\n<?php a ?>|", "TypeScript")]
@@ -74,7 +77,7 @@ public class CodeHeldLanguagesTests
     {
         var editor = Editor("html", "\n|");
         editor.Highlighter.LanguageAt(editor.Document, editor.Caret).Name.Should().Be("HTML");
-        editor.Select(new CodeRange(CodePosition.Start));
+        editor.Selection = new CodeRange(CodePosition.Start);
         editor.Insert("<script>");
         editor.Highlighter.LanguageAt(editor.Document, new CodePosition(1, 0)).Name.Should().Be("TypeScript");
         editor.Undo();
@@ -107,6 +110,8 @@ public class CodeHeldLanguagesTests
     [InlineData("markdown", "```cs\n|a();\n```", "```cs\n|// a();\n```")]
     [InlineData("php", "<p>\n|<b>", "<p>\n<!-- |<b> -->")]
     [InlineData("php", "<?php\n|a();", "<?php\n|// a();")]
+    [InlineData("php", "|<b>", "<!-- |<b> -->")]
+    [InlineData("php", "|a();", "|// a();")]
     public void TheCommentCommand_FollowsTheLanguageOfTheLine_AndTakesItsOwnBackOff(string language, string before, string after)
     {
         var editor = Editor(language, before);
@@ -128,7 +133,7 @@ public class CodeHeldLanguagesTests
     [InlineData("/**/|", "|")]
     [InlineData("/* */|", "|")]
     [InlineData("/*/|", "/* /*/| */")]
-    [InlineData("  /* a\n|b */", "  a\n|b")]
+    [InlineData("  /* |a\n  b| */", "  |a\n  b|")]
     public void ACommentWrittenByHand_ComesOffToo(string before, string after)
     {
         var editor = Editor("css", before);
@@ -232,7 +237,7 @@ public class CodeHeldLanguagesTests
 
     [Theory]
     [InlineData("php", "<?php if (a) { ?>\n<b>(</b>\n<?php b(); } ?>", "(0)0{0//(1)1}0")]
-    [InlineData("markdown", "```cs\n{ (\n```\n(\n```cs\n{ }\n```", "/{0(1///{0}0/")]
+    [InlineData("markdown", "```cs\n{ (\n```\n(\n```cs\n{ }\n```", "/{0(1////{0}0/")]
     [InlineData("html", "<script>\n{\n}\n</script>\n<style>\n}\n</style>", "/{0/}0///}!/")]
     [InlineData("csharp", "f($\"{a[0]} {{ (\");", "(0{1[2]2}1)0")]
     [InlineData("typescript", "f(`${a(", "(0{1(2")]
@@ -281,14 +286,14 @@ public class CodeHeldLanguagesTests
         var editor = new CodeEditorController("%% cs\nif (a) {}\n%% py\nb = 1", new NotebookLanguage());
         editor.Highlighter.TokensFor(editor.Document, 1, true)[0].Kind.Should().Be(CodeTokenKind.Keyword);
 
-        editor.Select(new CodeRange(new CodePosition(1, 8)));
+        editor.Selection = new CodeRange(new CodePosition(1, 8));
         editor.Execute(CodeCommand.NewLine);
         editor.Document.Text.Should().Be("%% cs\nif (a) {\n    \n}\n%% py\nb = 1");
 
-        editor.Select(new CodeRange(new CodePosition(5, 0)));
+        editor.Selection = new CodeRange(new CodePosition(5, 0));
         editor.Execute(CodeCommand.ToggleLineComment);
         editor.Document.Line(5).Should().Be("# b = 1");
-        editor.Select(new CodeRange(new CodePosition(4, 0)));
+        editor.Selection = new CodeRange(new CodePosition(4, 0));
         editor.Execute(CodeCommand.ToggleLineComment);
         editor.Document.Line(4).Should().Be("%% py", "the line that opens a cell is the notebook's, which has no comment");
     }

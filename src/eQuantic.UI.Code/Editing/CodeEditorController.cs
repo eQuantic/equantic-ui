@@ -2027,7 +2027,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     {
         if (ReadOnly) return false;
         var language = LanguageAtCaret;
-        CodeLanguageRules rules = language.Rules;
+        var rules = RulesAtCaret;
 
         // Wrapping a selection in a pair keeps the selection — that is the point of doing it.
         if (!_selection.IsEmpty)
@@ -2111,6 +2111,9 @@ public sealed class CodeEditorController : ICodeSurfaceModel
 
     /// <summary>The language the primary caret is in: the document's, or the one held there (<see cref="CodeHighlighter.LanguageAt"/>).</summary>
     private ICodeLanguage LanguageAtCaret => Highlighter.LanguageAt(_document, Caret);
+
+    /// <summary>What <see cref="LanguageAtCaret"/> is edited by.</summary>
+    private CodeLanguageRules RulesAtCaret => LanguageAtCaret.Rules;
 
     /// <summary>Whether <paramref name="c"/> is what makes <paramref name="head"/> close a block.</summary>
     private static bool Closes(ICodeLanguage language, string head, char c) => !language.ClosesBlock(head) && language.ClosesBlock(head + c);
@@ -2206,7 +2209,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         if (motion == CodeMotion.LineBoundary && Caret.Column > 0)
             return Edit(new CodeRange(Caret with { Column = 0 }, Caret), string.Empty, false);
 
-        CodeLanguageRules rules = LanguageAtCaret.Rules;
+        var rules = RulesAtCaret;
         var line = _document.Line(Caret.Line);
         var indent = _document.IndentOf(Caret.Line).Length;
         if (Caret.Column > 0 && Caret.Column <= indent && rules.InsertSpaces)
@@ -2277,7 +2280,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// <summary>One step of indentation typed at the primary caret alone.</summary>
     private bool IndentAtCaret()
     {
-        CodeLanguageRules rules = LanguageAtCaret.Rules;
+        var rules = RulesAtCaret;
         if (!rules.InsertSpaces) return Edit(_selection, "\t", false);
         // The stop is ON SCREEN: counted in columns, a caret after a tab or a wide character
         // stopped short of it or ran past it.
@@ -2308,7 +2311,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     private List<CodeCaret>? ShiftBlock(List<CodeCaret> carets, bool add)
     {
         var (first, last) = BlockLines(carets);
-        CodeLanguageRules rules = Highlighter.LanguageOf(_document, first).Rules;
+        var rules = Highlighter.LanguageOf(_document, first).Rules;
         var step = IndentStep(rules);
         var changes = new List<int>();
         var changed = false;
@@ -2391,9 +2394,21 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     private List<CodeCaret>? CommentLines(List<CodeCaret> carets)
     {
         var (first, last) = BlockLines(carets);
-        CodeLanguageRules rules = Highlighter.LanguageOf(_document, first).Rules;
+        var rules = Highlighter.LanguageOf(_document, first).Rules;
+        var page = Rules;
+        // The page's own comment comes off a line it made another language's: the tag that closes a script, commented, is the script's.
+        if (page.LineComment is null && page.BlockComment is { } around && IsWrapped(first, last, around.Open, around.Close)) rules = page;
         if (rules.LineComment is { } marker) return CommentBlock(carets, marker);
         return rules.BlockComment is { } marks ? WrapInComment(carets, first, last, marks.Open, marks.Close) : null;
+    }
+
+    /// <summary>Whether the lines from <paramref name="first"/> to <paramref name="last"/> are one comment, from the first character that
+    /// is no space to the last.</summary>
+    private bool IsWrapped(int first, int last, string open, string close)
+    {
+        var head = _document.Line(first).Trim();
+        return head.StartsWith(open, StringComparison.Ordinal) && _document.Line(last).TrimEnd().EndsWith(close, StringComparison.Ordinal)
+            && (first != last || head.Length >= open.Length + close.Length);
     }
 
     /// <summary>The lines from <paramref name="first"/> to <paramref name="last"/> in one comment, from the first character of the
@@ -2406,8 +2421,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         var head = _document.Line(first)[start.Column..];
         var tail = _document.Line(last)[..end.Column];
         var room = first == last ? end.Column - start.Column : int.MaxValue;
-        var wrapped = head.StartsWith(open, StringComparison.Ordinal) && tail.EndsWith(close, StringComparison.Ordinal)
-            && room >= open.Length + close.Length;
+        var wrapped = IsWrapped(first, last, open, close);
 
         // How many of each line the opening mark and the closing one put in, or take out, at the two places.
         var opening = open.Length + 1;

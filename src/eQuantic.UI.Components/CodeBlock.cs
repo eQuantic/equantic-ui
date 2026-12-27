@@ -242,10 +242,13 @@ public sealed class CodeBlock : StatelessComponent
         /// <summary>Where line 0 begins: the slab's vertical padding.</summary>
         public float ContentTop => Space.S3;
 
-        /// <summary>What a heading and strong text are drawn in, and emphasised text: the code's own style, bolder or slanted, where
-        /// the face is as wide so, and the code's own where it is not, since the caret stands on columns of one width.</summary>
-        internal TypeStyle Strong { get; init; } = Style;
-        internal TypeStyle Slanted { get; init; } = Style;
+        /// <summary>What a heading and strong text are drawn in: the code's style, bold where the bold face is as wide, and the
+        /// code's own where it is not, since the caret stands on columns of one width.</summary>
+        public TypeStyle Strong { get; init; } = Style;
+
+        /// <summary>What emphasised text is drawn in: the code's style, slanted where the slanted face is as wide, and the code's
+        /// own where it is not.</summary>
+        public TypeStyle Slanted { get; init; } = Style;
 
         /// <summary>The style a token of <paramref name="kind"/> is drawn in.</summary>
         internal TypeStyle StyleOf(CodeTokenKind kind) => kind switch

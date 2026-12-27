@@ -25,6 +25,7 @@ public sealed class PhpLanguage : CurlyBraceLanguage
         // an attribute, a string of either.
         var text = new List<string>();
         var known = new List<CodeToken>();
+        var written = new List<CodeToken>();
         var shown = outside;
         var looks = true;
         var at = 0;
@@ -45,6 +46,7 @@ public sealed class PhpLanguage : CurlyBraceLanguage
             else
             {
                 (at, code, looks) = Scan(line, at, code, looks, known);
+                Add(written, from, at - from, CodeTokenKind.Plain);
                 if (at < line.Length)
                 {
                     Add(known, at, 2, CodeTokenKind.Attribute);
@@ -64,7 +66,8 @@ public sealed class PhpLanguage : CurlyBraceLanguage
         {
             var markup = new List<CodeToken>();
             page = CodeLanguages.Html.Tokenize(string.Concat(text), page, markup);
-            into.AddRange(CodeTokenLayer.Over(markup, known));
+            // Nothing the page is in, a comment or a string, colours the space between two words of the code.
+            into.AddRange(CodeTokenLayer.Over(CodeTokenLayer.Over(markup, written), known));
         }
         else into.AddRange(known);
         return outside
@@ -75,7 +78,7 @@ public sealed class PhpLanguage : CurlyBraceLanguage
     private static bool StartsWithATag(string line)
     {
         var text = line.TrimStart();
-        return text.Length > 1 && text[0] == '<' && (char.IsLetter(text[1]) || text[1] is '!' or '?' or '/');
+        return text.Length > 0 && text[0] == '<' && (text.Length == 1 || char.IsLetter(text[1]) || text[1] is '!' or '?' or '/');
     }
 
     /// <summary>Where the next <c>&lt;?php</c> or <c>&lt;?=</c> opens, or -1.</summary>
@@ -138,9 +141,11 @@ public sealed class PhpLanguage : CurlyBraceLanguage
         return null;
     }
 
-    /// <summary>A string between double quotes and a here-document hold expressions: <c>"{$row["name"]}"</c>.</summary>
+    /// <summary>A string between double quotes and a here-document hold expressions, each from the brace before a variable:
+    /// <c>"{$row["name"]}"</c>.</summary>
     protected override int ExpressionStart(string line, int index, int state) =>
-        IsRead(state) && line[index] == '{' && Repeats(line, index + 1, '$', 1) ? index + 1 : index;
+        IsRead(state) && line[index] == '{' && index + 2 < line.Length && line[index + 1] == '$'
+            && (line[index + 2] is '$' or '{' || WordCharsEnd(line, index + 2) > index + 2) ? index + 1 : index;
 
     /// <summary>And variables on their own: <c>"$name"</c>.</summary>
     protected override int NameEnd(string line, int index, int state) => IsRead(state) && line[index] == '$' ? WordEnd(line, index) : index;

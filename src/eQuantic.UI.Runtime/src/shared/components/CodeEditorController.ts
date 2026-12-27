@@ -305,7 +305,7 @@ export class CodeEditorController {
         let language = this.highlighter.language;
         let kept: any; 
         if ((kept = this._guides) != null && kept.document === this._document && this._guidesLanguage === language) return kept;
-        let guides = new CodeIndentGuides(this._document, language.rules);
+        let guides = new CodeIndentGuides(this._document, language);
         this._guides = guides;
         this._guidesLanguage = language;
         return guides;
@@ -363,8 +363,12 @@ export class CodeEditorController {
         return this._composition;
     }
 
-    get indentStep(): string {
-        return this.rules.insertSpaces ? ' '.repeat(this.rules.indentWidth) : '\t';
+    get languageAtCaret(): any {
+        return this.highlighter.languageAt(this._document, this.caret);
+    }
+
+    get rulesAtCaret(): CodeLanguageRules {
+        return this.languageAtCaret.rules;
     }
 
     get hasOtherCarets(): boolean {
@@ -994,7 +998,7 @@ export class CodeEditorController {
     }
 
     canExecute(command: $CodeCommandValue) {
-        return (() => {let help: any;  const $s = command; if (($s === 'none' || $s === 'releaseKeyboard')) return false; if ((($s === 'newLine' || $s === 'cut') || $s === 'paste')) return !this.readOnly; if ((($s === 'deleteLeft' || $s === 'deleteWordLeft') || $s === 'deleteToLineStart')) return !this.readOnly && (this._others.length > 0 || !this._selection.isEmpty || !$eq.equals(this.caret, CodePosition.start)); if (($s === 'deleteRight' || $s === 'deleteWordRight')) return !this.readOnly && (this._others.length > 0 || !this._selection.isEmpty || !$eq.equals(this.caret, this._document.end)); if ($s === 'toggleLineComment') return !this.readOnly && !(this.rules.lineComment == null); if (($s === 'indent' || $s === 'outdent')) return !this.readOnly && !this.tabMovesFocus; if ($s === 'undo') return !this.readOnly && this.history.canUndo; if ($s === 'redo') return !this.readOnly && this.history.canRedo; if ($s === 'completionShow') return !this.readOnly && $eq.collections.count(this.completion.providers) > 0; if (((($s === 'completionNext' || $s === 'completionPrevious') || $s === 'completionNextPage') || $s === 'completionPreviousPage')) return this.completion.isOpen && $eq.collections.count(this.completion.items) > 1; if (($s === 'completionAccept' || $s === 'completionHide')) return this.completion.isOpen; if ($s === 'completionAcceptChangingText') return this.completion.isOpen && this.completion.acceptChangesText; if ($s === 'signatureHelpShow') return $eq.collections.count(this.signatureHelp.providers) > 0; if (($s === 'signatureHelpNext' || $s === 'signatureHelpPrevious')) return !this.hover.isOpen && (help = this.signatureHelp.help) != null && $eq.collections.count(help.signatures) > 1; if ($s === 'signatureHelpHide') return this.signatureHelp.isOpen; if ($s === 'hoverShow') return this.hover.canShowAt(this.caret); if ($s === 'hoverHide') return this.hover.isOpen; if (($s === 'problemNext' || $s === 'problemPrevious')) return $eq.collections.count(this.diagnostics.items) > 0; if ($s === 'moveLinesUp') return !this.readOnly && (this._others.length > 0 || this.selectedLines()[0] > 0); if ($s === 'moveLinesDown') return !this.readOnly && (this._others.length > 0 || this._selection.end.line < (this._document.lineCount - 1 | 0)); if (((($s === 'copyLinesUp' || $s === 'copyLinesDown') || $s === 'insertLineAbove') || $s === 'insertLineBelow')) return !this.readOnly; if ($s === 'deleteLines') return !this.readOnly && (this._document.lineCount > 1 || this._document.line(0).length > 0); if ($s === 'joinLines') return !this.readOnly && (this._others.length > 0 || this.canJoin()); if ($s === 'removeSecondaryCursors') return this._others.length > 0; if ($s === 'nextTabStop') return !this.readOnly && !this.tabMovesFocus && this.snippet.isActive; if ($s === 'previousTabStop') return !this.readOnly && !this.tabMovesFocus && this.snippet.hasPrevious; if ($s === 'leaveSnippet') return this.snippet.isActive; if ($s === 'find') return this.find.hasBar; if ($s === 'findReplace') return this.find.hasBar && !this.readOnly; if (($s === 'findNext' || $s === 'findPrevious')) return this.find.hasSomethingToLookFor; if ((($s === 'toggleFindMatchCase' || $s === 'toggleFindWholeWord') || $s === 'toggleFindRegex')) return this.find.isOpen; if (($s === 'replaceOne' || $s === 'replaceAll')) return this.find.isReplacing; if ($s === 'selectAllMatches') return this.find.isOpen && $eq.collections.count(this.find.matches) > 0; if ($s === 'rename') return this.rename.canStart; if ($s === 'showActions') return this.actions.canShow; if (($s === 'formatDocument' || $s === 'formatSelection')) return this.formatting.canFormat; if (($s === 'goToLine' || $s === 'goToSymbol')) return this.goTo.hasField; if ($s === 'navigateBack') return this.jumpList.canGoBack; if ($s === 'navigateForward') return this.jumpList.canGoForward; if (((($s === 'goToDefinition' || $s === 'goToDeclaration') || $s === 'goToTypeDefinition') || $s === 'goToImplementation')) return $eq.collections.count(this.definitions.providers) > 0; if ($s === 'findReferences') return $eq.collections.count(this.references.providers) > 0; if (($s === 'nextReference' || $s === 'previousReference')) return $eq.collections.count(this.goTo.places) > 0; if ($s === 'fold') return this.hidesFolds && this.folding.canFold(this._selection.focus.line); if ($s === 'unfold') return this.hidesFolds && this.folding.canUnfold(this._selection.focus.line); if ((($s === 'foldRecursively' || $s === 'unfoldRecursively') || $s === 'toggleFold')) return this.hidesFolds && this.folding.canToggle(this._selection.focus.line); if ($s === 'foldAll') return this.hidesFolds && this.folding.any(false); if ($s === 'unfoldAll') return this.hidesFolds && this.folding.any(true); if ($s === 'sortLinesAscending') return !this.readOnly && (this._others.length > 0 || this.unsorted(false)); if ($s === 'sortLinesDescending') return !this.readOnly && (this._others.length > 0 || this.unsorted(true)); return true; })();
+        return (() => {let help: any;  const $s = command; if (($s === 'none' || $s === 'releaseKeyboard')) return false; if ((($s === 'newLine' || $s === 'cut') || $s === 'paste')) return !this.readOnly; if ((($s === 'deleteLeft' || $s === 'deleteWordLeft') || $s === 'deleteToLineStart')) return !this.readOnly && (this._others.length > 0 || !this._selection.isEmpty || !$eq.equals(this.caret, CodePosition.start)); if (($s === 'deleteRight' || $s === 'deleteWordRight')) return !this.readOnly && (this._others.length > 0 || !this._selection.isEmpty || !$eq.equals(this.caret, this._document.end)); if ($s === 'toggleLineComment') return !this.readOnly && CodeEditorController.hasComment(this.highlighter.languageOf(this._document, this.caret.line).rules); if (($s === 'indent' || $s === 'outdent')) return !this.readOnly && !this.tabMovesFocus; if ($s === 'undo') return !this.readOnly && this.history.canUndo; if ($s === 'redo') return !this.readOnly && this.history.canRedo; if ($s === 'completionShow') return !this.readOnly && $eq.collections.count(this.completion.providers) > 0; if (((($s === 'completionNext' || $s === 'completionPrevious') || $s === 'completionNextPage') || $s === 'completionPreviousPage')) return this.completion.isOpen && $eq.collections.count(this.completion.items) > 1; if (($s === 'completionAccept' || $s === 'completionHide')) return this.completion.isOpen; if ($s === 'completionAcceptChangingText') return this.completion.isOpen && this.completion.acceptChangesText; if ($s === 'signatureHelpShow') return $eq.collections.count(this.signatureHelp.providers) > 0; if (($s === 'signatureHelpNext' || $s === 'signatureHelpPrevious')) return !this.hover.isOpen && (help = this.signatureHelp.help) != null && $eq.collections.count(help.signatures) > 1; if ($s === 'signatureHelpHide') return this.signatureHelp.isOpen; if ($s === 'hoverShow') return this.hover.canShowAt(this.caret); if ($s === 'hoverHide') return this.hover.isOpen; if (($s === 'problemNext' || $s === 'problemPrevious')) return $eq.collections.count(this.diagnostics.items) > 0; if ($s === 'moveLinesUp') return !this.readOnly && (this._others.length > 0 || this.selectedLines()[0] > 0); if ($s === 'moveLinesDown') return !this.readOnly && (this._others.length > 0 || this._selection.end.line < (this._document.lineCount - 1 | 0)); if (((($s === 'copyLinesUp' || $s === 'copyLinesDown') || $s === 'insertLineAbove') || $s === 'insertLineBelow')) return !this.readOnly; if ($s === 'deleteLines') return !this.readOnly && (this._document.lineCount > 1 || this._document.line(0).length > 0); if ($s === 'joinLines') return !this.readOnly && (this._others.length > 0 || this.canJoin()); if ($s === 'removeSecondaryCursors') return this._others.length > 0; if ($s === 'nextTabStop') return !this.readOnly && !this.tabMovesFocus && this.snippet.isActive; if ($s === 'previousTabStop') return !this.readOnly && !this.tabMovesFocus && this.snippet.hasPrevious; if ($s === 'leaveSnippet') return this.snippet.isActive; if ($s === 'find') return this.find.hasBar; if ($s === 'findReplace') return this.find.hasBar && !this.readOnly; if (($s === 'findNext' || $s === 'findPrevious')) return this.find.hasSomethingToLookFor; if ((($s === 'toggleFindMatchCase' || $s === 'toggleFindWholeWord') || $s === 'toggleFindRegex')) return this.find.isOpen; if (($s === 'replaceOne' || $s === 'replaceAll')) return this.find.isReplacing; if ($s === 'selectAllMatches') return this.find.isOpen && $eq.collections.count(this.find.matches) > 0; if ($s === 'rename') return this.rename.canStart; if ($s === 'showActions') return this.actions.canShow; if (($s === 'formatDocument' || $s === 'formatSelection')) return this.formatting.canFormat; if (($s === 'goToLine' || $s === 'goToSymbol')) return this.goTo.hasField; if ($s === 'navigateBack') return this.jumpList.canGoBack; if ($s === 'navigateForward') return this.jumpList.canGoForward; if (((($s === 'goToDefinition' || $s === 'goToDeclaration') || $s === 'goToTypeDefinition') || $s === 'goToImplementation')) return $eq.collections.count(this.definitions.providers) > 0; if ($s === 'findReferences') return $eq.collections.count(this.references.providers) > 0; if (($s === 'nextReference' || $s === 'previousReference')) return $eq.collections.count(this.goTo.places) > 0; if ($s === 'fold') return this.hidesFolds && this.folding.canFold(this._selection.focus.line); if ($s === 'unfold') return this.hidesFolds && this.folding.canUnfold(this._selection.focus.line); if ((($s === 'foldRecursively' || $s === 'unfoldRecursively') || $s === 'toggleFold')) return this.hidesFolds && this.folding.canToggle(this._selection.focus.line); if ($s === 'foldAll') return this.hidesFolds && this.folding.any(false); if ($s === 'unfoldAll') return this.hidesFolds && this.folding.any(true); if ($s === 'sortLinesAscending') return !this.readOnly && (this._others.length > 0 || this.unsorted(false)); if ($s === 'sortLinesDescending') return !this.readOnly && (this._others.length > 0 || this.unsorted(true)); return true; })();
     }
 
     unsorted(descending: boolean) {
@@ -1416,7 +1420,8 @@ export class CodeEditorController {
 
     typeAtCaret(c: string) {
         if (this.readOnly) return false;
-        let rules = this.rules;
+        let language = this.languageAtCaret;
+        let rules = this.rulesAtCaret;
         if (!this._selection.isEmpty) {
             for (const [open, close] of $eq.collections.sequenceWalk(rules.brackets)) {
                 if (c !== open) continue;
@@ -1461,14 +1466,19 @@ export class CodeEditorController {
                 return true;
             }
         }
-        if (this._selection.isEmpty && rules.outdentOn.includes(c)) {
-            let indent = line.slice(0, this.caret.column);
-            if (indent.length > 0 && $eq.text.trim(indent).length === 0) {
-                let off = this.stepOff(indent);
-                return this.edit(new CodeRange(new CodePosition(this.caret.line, 0), this.caret), indent.slice(off) + c, true);
+        if (this._selection.isEmpty) {
+            let head = line.slice(0, this.caret.column);
+            let indent = head.length - $eq.text.trimStart(head).length | 0;
+            if (indent > 0 && (CodeEditorController.closes(language, head.slice(indent), c) || CodeEditorController.closes(this.highlighter.language, head.slice(indent), c))) {
+                let off = CodeEditorController.stepOff(head, rules);
+                return this.edit(new CodeRange(new CodePosition(this.caret.line, 0), this.caret), head.slice(off) + c, true);
             }
         }
         return this.edit(this._selection, String(c), true);
+    }
+
+    static closes(language: any, head: string, c: string) {
+        return !language.closesBlock(head) && language.closesBlock(head + c);
     }
 
     insertNewLine() {
@@ -1477,24 +1487,28 @@ export class CodeEditorController {
 
     newLineAtCaret() {
         if (this.readOnly) return false;
-        let rules = this.rules;
+        let language = this.highlighter.languageOf(this._document, this.caret.line);
         let line = this._document.line(this.caret.line);
         let indent = this._document.indentOf(this.caret.line);
-        let step = this.indentStep;
+        let step = CodeEditorController.indentStep(language.rules);
+        let before = line.slice(0, Math.min(this.caret.column, line.length));
         let afterCaret = this.caret.column < line.length ? $eq.text.trimStart(line.slice(this.caret.column)) : '';
-        let opens = this.opensBlock(line.slice(0, Math.min(this.caret.column, line.length)));
-        let closesNext = afterCaret.length > 0 && rules.outdentOn.includes(afterCaret[0]);
-        if (opens && closesNext) {
+        let mark = language.continues(before);
+        if (mark == null) {
+            if (this._selection.isEmpty && afterCaret.length === 0) return this.edit(new CodeRange(new CodePosition(this.caret.line, indent.length), this.caret), '', false);
+            mark = language.continues(line) ?? '';
+        }
+        let opens = language.opensBlock(before);
+        if (opens && language.closesBlock(afterCaret)) {
             if (!this.edit(this._selection, `\n${indent}${step}\n${indent}`, false)) return false;
             this.select(new CodeRange(new CodePosition(this.caret.line - 1 | 0, indent.length + step.length | 0)), false);
             return true;
         }
-        return this.edit(this._selection, '\n' + indent + (opens ? step : ''), false);
+        return this.edit(this._selection, '\n' + indent + (opens ? step : '') + mark, false);
     }
 
-    opensBlock(text: string) {
-        let trimmed = $eq.text.trimEnd(text);
-        return trimmed.length > 0 && this.rules.indentAfter.includes(trimmed[trimmed.length - 1]);
+    static indentStep(rules: CodeLanguageRules) {
+        return rules.insertSpaces ? ' '.repeat(rules.indentWidth) : '\t';
     }
 
     deleteBackward(motion: $CodeMotionValue = 'character') {
@@ -1509,10 +1523,11 @@ export class CodeEditorController {
             return this.edit(new CodeRange(start, this.caret), '', false);
         }
         if (motion === 'lineBoundary' && this.caret.column > 0) return this.edit(new CodeRange($eq.withPatch(this.caret, { column: 0 }), this.caret), '', false);
+        let rules = this.rulesAtCaret;
         let line = this._document.line(this.caret.line);
         let indent = this._document.indentOf(this.caret.line).length;
-        if (this.caret.column > 0 && this.caret.column <= indent && this.rules.insertSpaces) {
-            let width = this.rules.indentWidth;
+        if (this.caret.column > 0 && this.caret.column <= indent && rules.insertSpaces) {
+            let width = rules.indentWidth;
             let cells = this.cellsOf(this.caret.line).withoutHints;
             let cell = cells.cellOf(this.caret.column);
             let stop = $eq.num.intRem(cell, width) === 0 ? cell - width | 0 : cell - $eq.num.intRem(cell, width) | 0;
@@ -1521,7 +1536,7 @@ export class CodeEditorController {
         if (this.caret.column > 0 && this.caret.column < line.length) {
             let before = line[this.caret.column - 1 | 0];
             let after = line[this.caret.column];
-            let paired = $eq.query.any(this.rules.brackets, (p) => p[0] === before && p[1] === after) || this.rules.quotes.includes(before) && before === after;
+            let paired = $eq.query.any(rules.brackets, (p) => p[0] === before && p[1] === after) || rules.quotes.includes(before) && before === after;
             if (paired) {
                 return this.edit(new CodeRange($eq.withPatch(this.caret, { column: this.caret.column - 1 | 0 }), $eq.withPatch(this.caret, { column: this.caret.column + 1 | 0 })), '', false);
             }
@@ -1551,8 +1566,9 @@ export class CodeEditorController {
     }
 
     indentAtCaret() {
-        if (!this.rules.insertSpaces) return this.edit(this._selection, '\t', false);
-        let width = this.rules.indentWidth;
+        let rules = this.rulesAtCaret;
+        if (!rules.insertSpaces) return this.edit(this._selection, '\t', false);
+        let width = rules.indentWidth;
         let cell = this.cellsOf(this.caret.line).withoutHints.cellOf(this.caret.column);
         return this.edit(this._selection, ' '.repeat(width - $eq.num.intRem(cell, width) | 0), false);
     }
@@ -1568,12 +1584,13 @@ export class CodeEditorController {
 
     shiftBlock(carets: CodeCaret[], add: boolean) {
         let [first, last] = CodeEditorController.blockLines(carets);
-        let step = this.indentStep;
+        let rules = this.highlighter.languageOf(this._document, first).rules;
+        let step = CodeEditorController.indentStep(rules);
         let changes: number[] = [];
         let changed = false;
         for (let line = first; line <= last; line = line + 1 | 0) {
             let text = this._document.line(line);
-            let change = add ? text.length === 0 ? 0 : step.length : this.stepOff(text);
+            let change = add ? text.length === 0 ? 0 : step.length : CodeEditorController.stepOff(text, rules);
             $eq.collections.listAdd(changes, change);
             changed = changed || change > 0;
         }
@@ -1601,18 +1618,69 @@ export class CodeEditorController {
         return column <= at ? column : column < (at + removed | 0) ? at : (column - removed | 0) + inserted | 0;
     }
 
-    stepOff(text: string) {
+    static stepOff(text: string, rules: CodeLanguageRules) {
         if (text.length > 0 && text[0] === '\t') return 1;
         let off = 0;
-        while (off < text.length && off < this.rules.indentWidth && text[off] === ' ') off = off + 1 | 0;
+        while (off < text.length && off < rules.indentWidth && text[off] === ' ') off = off + 1 | 0;
         return off;
     }
 
     toggleLineComment() {
-        let marker: any; 
-        if (this.readOnly || !((marker = this.rules.lineComment) != null)) return false;
-        this.atEveryBlock(CodeEditorController.selectedLinesOf, false, (carets) => this.commentBlock(carets, marker));
+        if (!this.canExecute('toggleLineComment')) return false;
+        this.atEveryBlock(CodeEditorController.selectedLinesOf, false, $eq.delegates.bound(this, this.commentLines));
         return true;
+    }
+
+    static hasComment(rules: CodeLanguageRules) {
+        return !(rules.lineComment == null) || !(rules.blockComment == null);
+    }
+
+    commentLines(carets: CodeCaret[]) {
+        let [first, last] = CodeEditorController.blockLines(carets);
+        let rules = this.highlighter.languageOf(this._document, first).rules;
+        let page = this.rules;
+        let around: any; 
+        if (page.lineComment == null && (around = page.blockComment) != null && this.isWrapped(first, last, around[0], around[1])) rules = page;
+        let marker: any; 
+        if ((marker = rules.lineComment) != null) return this.commentBlock(carets, marker);
+        let marks: any; 
+        return (marks = rules.blockComment) != null ? this.wrapInComment(carets, first, last, marks[0], marks[1]) : null;
+    }
+
+    isWrapped(first: number, last: number, open: string, close: string) {
+        let head = $eq.text.trim(this._document.line(first));
+        return $eq.text.startsWith(head, open, 'ordinal') && $eq.text.endsWith($eq.text.trimEnd(this._document.line(last)), close, 'ordinal') && (first !== last || head.length >= (open.length + close.length | 0));
+    }
+
+    wrapInComment(carets: CodeCaret[], first: number, last: number, open: string, close: string) {
+        const moved = (position: CodePosition): CodePosition => {
+            let column = position.column;
+            if (position.line === last && wrapped) column = CodeEditorController.shifted(column, end.column - closing | 0, closing, 0);
+            if (position.line !== first) return $eq.withPatch(position, { column: column });
+            if (!wrapped) return $eq.withPatch(position, { column: column < start.column ? column : column + opening | 0 });
+            return $eq.withPatch(position, { column: CodeEditorController.shifted(column, start.column, opening, 0) });
+        };
+        let start = new CodePosition(first, this._document.indentOf(first).length);
+        let end = new CodePosition(last, $eq.text.trimEnd(this._document.line(last)).length);
+        if (CodePosition.opLessThan(end, start)) end = start;
+        let head = this._document.line(first).slice(start.column);
+        let tail = this._document.line(last).slice(0, end.column);
+        let room = first === last ? end.column - start.column | 0 : 2147483647;
+        let wrapped = this.isWrapped(first, last, open, close);
+        let opening = open.length + 1 | 0;
+        let closing = close.length + 1 | 0;
+        if (wrapped) {
+            if (head.length <= open.length || head[open.length] !== ' ') opening = opening - 1 | 0;
+            if (room < (opening + closing | 0) || tail.length <= close.length || (($0) => $0[-(close.length + 1 | 0) + $0.length])(tail) !== ' ') closing = closing - 1 | 0;
+            this.edit(new CodeRange($eq.withPatch(end, { column: end.column - closing | 0 }), end), '', false);
+            this.edit(new CodeRange(start, $eq.withPatch(start, { column: start.column + opening | 0 })), '', false);
+        } else {
+            this.edit(new CodeRange(end), ' ' + close, false);
+            this.edit(new CodeRange(start), open + ' ', false);
+        }
+        let left: CodeCaret[] = [];
+        for (const caret of $eq.collections.listWalk(carets)) $eq.collections.listAdd(left, $eq.withPatch(caret, { selection: new CodeRange(moved(caret.selection.anchor), moved(caret.selection.focus)) }));
+        return left;
     }
 
     commentBlock(carets: CodeCaret[], marker: string) {
@@ -1901,7 +1969,7 @@ export class CodeEditorController {
             let selection = caret.selection;
             let range = at(selection);
             $eq.mapSet(ranges, selection, range);
-            let copy = CodeSnippetExpansion.of(snippet, (name: string) => this.snippetVariable(name, selection), this._document.indentOf(this._document.clamp(range.start).line), this.indentStep);
+            let copy = CodeSnippetExpansion.of(snippet, (name: string) => this.snippetVariable(name, selection), this._document.indentOf(this._document.clamp(range.start).line), CodeEditorController.indentStep(this.highlighter.languageAt(this._document, range.start).rules));
             if (this.singleLine && (copy.text.includes('\n') || copy.text.includes('\r'))) return false;
             $eq.mapSet(planned, selection, copy);
         }
@@ -2332,7 +2400,8 @@ export class CodeEditorController {
         let indent = this._document.indentOf(line);
         if (direction === 'backward') return this.edit(new CodeRange(new CodePosition(line, 0)), indent + '\n', false, new CodeRange(new CodePosition(line, indent.length)));
         let text = this._document.line(line);
-        let opened = indent + (this.opensBlock(text) ? this.indentStep : '');
+        let language = this.highlighter.languageOf(this._document, line);
+        let opened = indent + (language.opensBlock(text) ? CodeEditorController.indentStep(language.rules) : '');
         return this.edit(new CodeRange(new CodePosition(line, text.length)), '\n' + opened, false, new CodeRange(new CodePosition(line + 1 | 0, opened.length)));
     }
 
@@ -2478,7 +2547,7 @@ export class CodeEditorController {
         let line = this._document.line(here.line);
         if (here.column >= line.length) return null;
         let c = line[here.column];
-        for (const [open, close] of $eq.collections.sequenceWalk(this.rules.brackets)) {
+        for (const [open, close] of $eq.collections.sequenceWalk(this.highlighter.languageAt(this._document, here).rules.brackets)) {
             if (c === open) return this.scanForBracket(here, open, close, true);
             if (c === close) return this.scanForBracket(here, close, open, false);
         }

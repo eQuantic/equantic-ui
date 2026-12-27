@@ -162,7 +162,7 @@ public class CodeTokenizerTests
 
         for (var i = 1; i < tokens.Count; i++)
             tokens[i].Start.Should().BeGreaterThanOrEqualTo(tokens[i - 1].End, "no two tokens share a character");
-        tokens.Single(t => t.Kind == CodeTokenKind.String).Start.Should().Be(prefix);
+        tokens.First(t => t.Kind == CodeTokenKind.String).Start.Should().Be(prefix);
     }
 
     /// <summary>`@$"…"` and `$@"…"` are VERBATIM: a backslash is a character and `""` is a quote.</summary>
@@ -373,7 +373,6 @@ public class CodeTokenizerTests
     /// </summary>
     [Theory]
     [InlineData("json", "\"name\"", ":", CodeTokenKind.Property, CodeTokenKind.String)]
-    [InlineData("xml", "name", "=", CodeTokenKind.Property, CodeTokenKind.Plain)]
     [InlineData("python", "name", "(", CodeTokenKind.Function, CodeTokenKind.Plain)]
     [InlineData("csharp", "name", "(", CodeTokenKind.Function, CodeTokenKind.Function)]
     public void ANameIsReadPastTheLanguagesOwnWhiteSpaceAlone(string name, string word, string follower,
@@ -385,6 +384,15 @@ public class CodeTokenizerTests
         KindAt(language, word + "\u00A0" + follower, 0).Should().Be(pastAnother);
         KindAt(language, word + "\u0085" + follower, 0).Should().Be(pastAnother);
     }
+
+    /// <summary>An attribute is one inside its tag: in the text of a page, <c>name = 1</c> is text.</summary>
+    [Theory]
+    [InlineData("<a name \t=", 3, CodeTokenKind.Property)]
+    [InlineData("<a name\u00A0=", 3, CodeTokenKind.Plain)]
+    [InlineData("<a name\u0085=", 3, CodeTokenKind.Plain)]
+    [InlineData("name \t=", 0, CodeTokenKind.Plain)]
+    public void AnAttributeOfXml_IsReadPastItsOwnWhiteSpace_InItsTag(string line, int column, CodeTokenKind kind) =>
+        KindAt(CodeLanguages.Xml, line, column).Should().Be(kind);
 
     [Fact]
     public void AnUnknownLanguageFallsBackToPlainText_RatherThanFailing()

@@ -1,6 +1,7 @@
 import { $eq } from "../runtime-exports";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeStringStart } from "./CodeStringStart";
+import { CodeStringStop } from "./CodeStringStop";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class SwiftLanguage extends CurlyBraceLanguage {
@@ -36,6 +37,10 @@ export class SwiftLanguage extends CurlyBraceLanguage {
 
     get nestsBlockComments(): boolean {
         return true;
+    }
+
+    get expressionClose(): string {
+        return ')';
     }
 
     get rules(): CodeLanguageRules {
@@ -85,21 +90,19 @@ export class SwiftLanguage extends CurlyBraceLanguage {
         return new CodeStringStart(quote + (several ? 3 : 1) | 0, (CurlyBraceLanguage.stateRawString + Math.imul((quote - index | 0), 2) | 0) + (several ? 1 : 0) | 0);
     }
 
-    stringEnd(line: string, from: number, state: number, depth: number) {
+    stringStop(line: string, from: number, state: number, expressions: boolean) {
         let hashes = Math.trunc((state - CurlyBraceLanguage.stateRawString | 0) / 2);
         let quotes = this.spansLines(line, state) ? 3 : 1;
         for (let i = from; i < line.length; i = i + 1 | 0) {
             if (line[i] === '\\' && CurlyBraceLanguage.repeats(line, i + 1 | 0, '#', hashes)) {
-                i = i + (hashes + 1 | 0) | 0;
-                if (depth >= CurlyBraceLanguage.mostNested || i >= line.length || line[i] !== '(') continue;
-                let past = this.balancedEnd(line, i + 1 | 0, '(', ')', depth);
-                if (past < 0) return -1;
-                i = past - 1 | 0;
+                let escaped = (i + hashes | 0) + 1 | 0;
+                if (expressions && CurlyBraceLanguage.repeats(line, escaped, '(', 1)) return new CodeStringStop(i, escaped + 1 | 0, true);
+                i = escaped;
                 continue;
             }
-            if (CurlyBraceLanguage.repeats(line, i, '"', quotes) && CurlyBraceLanguage.repeats(line, i + quotes | 0, '#', hashes)) return (i + quotes | 0) + hashes | 0;
+            if (CurlyBraceLanguage.repeats(line, i, '"', quotes) && CurlyBraceLanguage.repeats(line, i + quotes | 0, '#', hashes)) return new CodeStringStop(i, (i + quotes | 0) + hashes | 0, false);
         }
-        return -1;
+        return null;
     }
 
     spansLines(_line: string, state: number) {

@@ -12,6 +12,7 @@
 
 import { CodeLanguageRules } from './components/CodeLanguageRules';
 import { DataPalette } from './data-palette';
+import { $eq } from './runtime-exports';
 import type { SheetTheme } from './sheet-theme';
 import type {
   BadgeTheme,
@@ -34,7 +35,14 @@ import type {
   SelectionControlsTheme,
   TableTheme,
 } from './theme-slots';
-import { codeTokenColor, SpaceScale, ThemeValues, type AppTheme, type ColorToken, type FontFamily } from './value-types';
+import {
+  codeTokenColor,
+  SpaceScale,
+  ThemeValues,
+  type AppTheme,
+  type ColorToken,
+  type FontFamily,
+} from './value-types';
 
 /** `IAppTheme`'s defaults. */
 export const IAppTheme = {
@@ -109,6 +117,18 @@ export const ICodeLanguage = {
   rules: (_language: unknown): CodeLanguageRules => CodeLanguageRules.default,
   /** `IReadOnlyList<string> Keywords => [];` — a language that only wants colours offers no words. */
   keywords: (_language: unknown): string[] => [],
+  /** `ICodeFoldProvider? Folds => null;` — a document folds by its indentation. */
+  folds: (_language: unknown): null => null,
+  /** `bool OpensBlock(string before)`: the line ends, white space aside, with one of the rules' `IndentAfter`. */
+  opensBlock: (language: { rules: CodeLanguageRules }, before: string): boolean => {
+    const text = $eq.text.trimEnd(before);
+    return text.length > 0 && language.rules.indentAfter.includes(text[text.length - 1]);
+  },
+  /** `bool ClosesBlock(string after)`: the line starts with one of the rules' `OutdentOn`. */
+  closesBlock: (language: { rules: CodeLanguageRules }, after: string): boolean =>
+    after.length > 0 && language.rules.outdentOn.includes(after[0]),
+  /** `string? Continues(string before) => "";` — a new line starts with its indentation alone. */
+  continues: (_language: unknown, _before: string): string | null => '',
 };
 
 /** `ICodeCompletionProvider`'s defaults. */
@@ -116,7 +136,8 @@ export const ICodeCompletionProvider = {
   /** `IReadOnlyList<char> TriggerCharacters => [];` — a new list per read, as C#'s is. */
   triggerCharacters: (_provider: unknown): string[] => [],
   /** `Task<CodeCompletionItem> ResolveAsync(item, cancellation) => Task.FromResult(item);` */
-  resolveAsync: <T>(_provider: unknown, item: T, _cancellation?: unknown): Promise<T> => Promise.resolve(item),
+  resolveAsync: <T>(_provider: unknown, item: T, _cancellation?: unknown): Promise<T> =>
+    Promise.resolve(item),
 };
 
 /** `ICodeActionProvider`'s defaults. */

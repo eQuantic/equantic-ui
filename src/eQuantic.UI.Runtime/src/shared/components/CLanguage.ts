@@ -1,6 +1,7 @@
 import { $eq } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeStringStart } from "./CodeStringStart";
+import { CodeStringStop } from "./CodeStringStop";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class CLanguage extends CurlyBraceLanguage {
@@ -59,10 +60,10 @@ export class CLanguage extends CurlyBraceLanguage {
         return quote < line.length && (($0) => ($0 === '"' || $0 === '\''))(line[quote]) ? super.stringAt(line, quote) : null;
     }
 
-    stringEnd(line: string, from: number, state: number, depth: number) {
-        if (state !== CLanguage.stateHeader) return super.stringEnd(line, from, state, depth);
+    stringStop(line: string, from: number, state: number, expressions: boolean) {
+        if (state !== CLanguage.stateHeader) return super.stringStop(line, from, state, expressions);
         let close = $eq.text.indexOfChar(line, '>', from);
-        return close < 0 ? -1 : close + 1 | 0;
+        return close < 0 ? null : new CodeStringStop(close, close + 1 | 0, false);
     }
 
     wordEnd(line: string, index: number) {

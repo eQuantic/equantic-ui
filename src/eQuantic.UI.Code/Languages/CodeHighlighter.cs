@@ -51,12 +51,15 @@ public sealed class CodeHighlighter
     }
 
     /// <summary>The language in force at <paramref name="position"/>: <see cref="Language"/>, or the one the document holds there,
-    /// as a page holds the script it runs and a README the code of a fence.</summary>
+    /// as a page holds the script it runs and a README the code of a fence. Inside a word it is the word's.</summary>
     public ICodeLanguage LanguageAt(CodeDocument document, CodePosition position)
     {
         var at = document.Clamp(position);
         if (_answered is { } known && _askedIn == document && _askedAt == at) return known;
-        var language = HeldAt(document, at.Line, at.Column).Language;
+        var column = at.Column;
+        foreach (var token in GrammarFor(document, at.Line))
+            if (token.Start < column && column < token.End) column = token.End;
+        var language = HeldAt(document, at.Line, column).Language;
         _askedIn = document;
         _askedAt = at;
         _answered = language;
@@ -67,7 +70,15 @@ public sealed class CodeHighlighter
     /// first thing on the line leaves it, as the tag that closes a script does.</summary>
     internal ICodeLanguage LanguageOf(CodeDocument document, int line)
     {
-        if (StateBefore(document, line).Inside is null) return Language;
+        var before = StateBefore(document, line);
+        if (before.Inside is null)
+        {
+            // A document may start in what it holds, as one of PHP does with the first tag of its page.
+            var words = GrammarFor(document, line);
+            return before != CodeState.Start || words.Count == 0 || _endStates[line] is { Inside: null, Inner: null }
+                ? Language
+                : HeldAt(document, line, words[0].End).Language;
+        }
         var text = document.Line(line);
         var end = document.IndentOf(line).Length;
         while (end < text.Length && !char.IsWhiteSpace(text[end])) end++;
@@ -80,7 +91,9 @@ public sealed class CodeHighlighter
     private (ICodeLanguage Language, int Depth) HeldAt(CodeDocument document, int line, int column)
     {
         var state = StateBefore(document, line);
-        if (column > 0) state = Language.Tokenize(document.Line(line)[..column], state, new List<CodeToken>());
+        // What a whole line ends in is known: a key at the end of a long one reads none of it again.
+        if (column == document.Line(line).Length && column > 0) state = StateBefore(document, line + 1);
+        else if (column > 0) state = Language.Tokenize(document.Line(line)[..column], state, new List<CodeToken>());
         var language = Language;
         var depth = 0;
         // One that starts with the next line, as the code of a fence does, has no state yet and is not in force on this one.

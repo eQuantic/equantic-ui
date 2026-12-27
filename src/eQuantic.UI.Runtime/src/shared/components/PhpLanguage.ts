@@ -1,8 +1,11 @@
 import { $eq } from "../runtime-exports";
 import { CodeDelimiter$keyOf } from "./CodeDelimiter$keyOf";
 import { CodeLanguages } from "./CodeLanguages";
+import { CodeState } from "./CodeState";
 import { CodeStringStart } from "./CodeStringStart";
+import { CodeStringStop } from "./CodeStringStop";
 import { CodeToken } from "./CodeToken";
+import { CodeTokenLayer$over } from "./CodeTokenLayer$over";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class PhpLanguage extends CurlyBraceLanguage {
@@ -21,8 +24,6 @@ export class PhpLanguage extends CurlyBraceLanguage {
     declare $reservedWords$PhpLanguage: Set<string>;
     declare $softWords$PhpLanguage: Set<string>;
     declare $typeWords$PhpLanguage: Set<string>;
-    static stateMarkup: number = 8;
-    static codeBits: number = 29;
 
     get name(): string {
         return 'PHP';
@@ -52,41 +53,56 @@ export class PhpLanguage extends CurlyBraceLanguage {
         this.$typeWords$PhpLanguage = value;
     }
 
-    tokenize(line: string, state: number, into: CodeToken[]) {
-        let code = state & (1 << PhpLanguage.codeBits) - 1;
-        let outside = (code >= PhpLanguage.stateMarkup && code < CurlyBraceLanguage.stateRawString) || state === CurlyBraceLanguage.stateNormal && PhpLanguage.startsWithATag(line);
-        let markup = outside && state !== CurlyBraceLanguage.stateNormal ? code - PhpLanguage.stateMarkup | 0 : state >> PhpLanguage.codeBits;
+    tokenize(line: string, state: CodeState, into: CodeToken[]) {
+        let outside = !(state.inside == null) || $eq.equals(state, CodeState.start) && PhpLanguage.startsWithATag(line);
+        if (!outside && state.inner == null) return super.tokenize(line, state, into);
+        let page = state.inner ?? CodeState.start;
+        let code = outside ? CodeState.start : $eq.withPatch(state, { inner: null });
+        let text: string[] = [];
+        let known: CodeToken[] = [];
+        let written: CodeToken[] = [];
+        let shown = outside;
+        let looks = true;
         let at = 0;
-        let depth = 0;
-        while (true) {
+        while (at < line.length) {
+            let from = at;
             if (outside) {
                 let open = PhpLanguage.openTag(line, at);
-                let end = open < 0 ? line.length : open;
-                markup = PhpLanguage.markup(line, at, end, markup, into);
-                if (open < 0) return PhpLanguage.stateMarkup + markup | 0;
-                at = open + (line[open + 2 | 0] === '=' ? 3 : 5) | 0;
-                CurlyBraceLanguage.add(into, open, at - open | 0, 'attribute');
-                code = CurlyBraceLanguage.stateNormal;
+                at = open < 0 ? line.length : open;
+                $eq.collections.listAdd(text, line.slice(from, at));
+                if (open < 0) break;
+                at = at + (line[open + 2 | 0] === '=' ? 3 : 5) | 0;
+                CurlyBraceLanguage.add(known, open, at - open | 0, 'attribute');
+                $eq.collections.listAdd(text, ' '.repeat(at - open | 0));
+                code = CodeState.start;
             } else {
-                [at, code, depth] = this.scan(line, at, code, depth, into);
-                if (at >= line.length) return code | markup << PhpLanguage.codeBits;
-                CurlyBraceLanguage.add(into, at, 2, 'attribute');
-                at = at + 2 | 0;
+                [at, code, looks] = this.scan(line, at, code, looks, known);
+                CurlyBraceLanguage.add(written, from, at - from | 0, 'plain');
+                if (at < line.length) {
+                    CurlyBraceLanguage.add(known, at, 2, 'attribute');
+                    at = at + 2 | 0;
+                    shown = true;
+                    $eq.collections.listAdd(text, ' '.repeat(at - from | 0));
+                    outside = true;
+                    continue;
+                }
+                $eq.collections.listAdd(text, ' '.repeat(at - from | 0));
+                break;
             }
-            outside = !outside;
+            outside = false;
         }
-    }
-
-    static markup(line: string, from: number, to: number, state: number, into: CodeToken[]) {
-        let tokens: CodeToken[] = [];
-        let after = CodeLanguages.xml.tokenize(line.slice(from, to), state, tokens);
-        for (const token of $eq.collections.listWalk(tokens)) CurlyBraceLanguage.add(into, from + token.start | 0, token.length, token.kind);
-        return after;
+        if (shown) {
+            let markup: CodeToken[] = [];
+            page = CodeLanguages.html.tokenize([...text].join(''), page, markup);
+            $eq.collections.addRange(into, CodeTokenLayer$over(CodeTokenLayer$over(markup, written), known));
+        } else $eq.collections.addRange(into, known);
+        let $n0: CodeState; 
+        return outside ? ($n0 = new CodeState(CurlyBraceLanguage.stateNormal), $n0.inside = CodeLanguages.html, $n0.inner = page, $n0) : $eq.withPatch(this.afterLine(line, code), { inner: page });
     }
 
     static startsWithATag(line: string) {
         let text = $eq.text.trimStart(line);
-        return text.length > 1 && text[0] === '<' && ((/^\p{L}$/u.test(text[1])) || (($0) => (($0 === '!' || $0 === '?') || $0 === '/'))(text[1]));
+        return text.length > 0 && text[0] === '<' && (text.length === 1 || (/^\p{L}$/u.test(text[1])) || (($0) => (($0 === '!' || $0 === '?') || $0 === '/'))(text[1]));
     }
 
     static openTag(line: string, from: number) {
@@ -112,26 +128,38 @@ export class PhpLanguage extends CurlyBraceLanguage {
 
     stringAt(line: string, index: number) {
         if (!CurlyBraceLanguage.repeats(line, index, '<', 3)) return super.stringAt(line, index);
-        let start = PhpLanguage.pastQuote(line, CurlyBraceLanguage.pastSpace(line, index + 3 | 0));
+        let quote = CurlyBraceLanguage.pastSpace(line, index + 3 | 0);
+        let start = PhpLanguage.pastQuote(line, quote);
         let end = CurlyBraceLanguage.wordCharsEnd(line, start);
         if (end === start || CurlyBraceLanguage.pastSpace(line, PhpLanguage.pastQuote(line, end)) < line.length) return null;
-        return new CodeStringStart(line.length, CurlyBraceLanguage.stateRawString + CodeDelimiter$keyOf(line.slice(start, end)) | 0);
+        return new CodeStringStart(line.length, PhpLanguage.hereDocument(line.slice(start, end), line[quote] === '\''));
+    }
+
+    static hereDocument(word: string, plain: boolean) {
+        return (CurlyBraceLanguage.stateRawString + Math.imul(CodeDelimiter$keyOf(word), 2) | 0) + (plain ? 1 : 0) | 0;
     }
 
     static pastQuote(line: string, index: number) {
         return index < line.length && (($0) => ($0 === '"' || $0 === '\''))(line[index]) ? index + 1 | 0 : index;
     }
 
-    stringEnd(line: string, from: number, state: number, depth: number) {
-        if (state < CurlyBraceLanguage.stateRawString) return super.stringEnd(line, from, state, depth);
-        if (from > 0) return -1;
-        let start = CurlyBraceLanguage.pastSpace(line, 0);
-        let end = CurlyBraceLanguage.wordCharsEnd(line, start);
-        return end > start && (CurlyBraceLanguage.stateRawString + CodeDelimiter$keyOf(line.slice(start, end)) | 0) === state ? end : -1;
+    stringStop(line: string, from: number, state: number, expressions: boolean) {
+        if (state < CurlyBraceLanguage.stateRawString) return super.stringStop(line, from, state, expressions);
+        if (from === 0) {
+            let start = CurlyBraceLanguage.pastSpace(line, 0);
+            let end = CurlyBraceLanguage.wordCharsEnd(line, start);
+            if (end > start && PhpLanguage.hereDocument(line.slice(start, end), (state - CurlyBraceLanguage.stateRawString | 0) % 2 === 1) === state) return new CodeStringStop(start, end, false);
+        }
+        for (let i = from; expressions && i < line.length; i = i + 1 | 0) {
+            let past = this.expressionStart(line, i, state);
+            if (past > i) return new CodeStringStop(i, past, true);
+            if (line[i] === '\\') i = i + 1 | 0;
+        }
+        return null;
     }
 
-    expressionEnd(line: string, index: number, quote: string, depth: number) {
-        return quote === '"' && line[index] === '{' && (index + 1 | 0) < line.length && line[index + 1 | 0] === '$' ? this.balancedEnd(line, index + 1 | 0, '{', '}', depth) : index;
+    expressionStart(line: string, index: number, state: number) {
+        return (state === CurlyBraceLanguage.stateQuoted || state >= CurlyBraceLanguage.stateRawString && (state - CurlyBraceLanguage.stateRawString | 0) % 2 === 0) && line[index] === '{' && (index + 2 | 0) < line.length && line[index + 1 | 0] === '$' && ((($0) => ($0 === '$' || $0 === '{'))(line[index + 2 | 0]) || CurlyBraceLanguage.wordCharsEnd(line, index + 2 | 0) > (index + 2 | 0)) ? index + 1 | 0 : index;
     }
 
     spansLines(_line: string, _state: number) {
