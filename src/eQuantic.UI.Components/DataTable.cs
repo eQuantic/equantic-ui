@@ -512,6 +512,7 @@ public sealed class DataTable : StatefulComponent
     {
         var selected = _config.Selection?.Contains(row.Key) == true;
         var slot = Slot(theme);
+        var height = CellHeight(slot);
         var grid = new Grid(tracks, gap: 0) { Width = SizeValue.Fill };
 
         if (Selectable)
@@ -521,7 +522,7 @@ public sealed class DataTable : StatefulComponent
                 new Checkbox(selected, () => toggle?.Invoke(row),
                     disabled: toggle is null,
                     // Named by the row it selects, its place among the rows: no words are drawn beside it (#2432).
-                    label: SdkStrings.SelectRow(rowIndex + 1))), TextAlignment.Center, slot, cut: false));
+                    label: SdkStrings.SelectRow(rowIndex + 1))), TextAlignment.Center, slot, cut: false, height: height));
         }
 
         // Each cell under its column, read through the drawn order: a row's cells are in declared order. A
@@ -529,13 +530,13 @@ public sealed class DataTable : StatefulComponent
         foreach (var index in order)
         {
             grid.Add(Cell(index < row.Cells.Count ? row.Cells[index] : new Box(new BoxStyle()),
-                _config.Columns[index].Align, slot));
+                _config.Columns[index].Align, slot, height: height));
         }
 
         var box = new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
-            MinHeight = slot?.DataRowHeight ?? 52,
+            MinHeight = RowHeight(slot),
             Background = selected ? theme.Colors(Variant.Primary).Subtle : null,
             BorderWidth = slot?.BorderWidth ?? 1,
             BorderColor = slot?.BorderColor ?? theme.Border,
@@ -561,21 +562,22 @@ public sealed class DataTable : StatefulComponent
     private VisualNode Pending(IAppTheme theme, GridTrack[] tracks, List<int> order, int index)
     {
         var slot = Slot(theme);
+        var height = CellHeight(slot);
         var grid = new Grid(tracks, gap: 0) { Width = SizeValue.Fill };
         if (Selectable)
             grid.Add(Cell(new Box(new BoxStyle(), new Skeleton(SkeletonShape.Block, 16, 16)),
-                TextAlignment.Center, slot, cut: false));
+                TextAlignment.Center, slot, cut: false, height: height));
 
         for (var i = 0; i < order.Count; i++)
         {
             grid.Add(Cell(new Box(new BoxStyle(), new Skeleton(SkeletonShape.Line, i % 2 == 0 ? 96 : 64)),
-                _config.Columns[order[i]].Align, slot));
+                _config.Columns[order[i]].Align, slot, height: height));
         }
 
         return new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
-            MinHeight = slot?.DataRowHeight ?? 52,
+            MinHeight = RowHeight(slot),
             BorderWidth = slot?.BorderWidth ?? 1,
             BorderColor = slot?.BorderColor ?? theme.Border,
         }, grid)
@@ -584,15 +586,26 @@ public sealed class DataTable : StatefulComponent
         };
     }
 
+    /// <summary>The least height of a row, a loading one included: the theme's Table slot's.</summary>
+    private static float RowHeight(TableTheme? slot) => slot?.DataRowHeight ?? 52;
+
+    /// <summary>
+    /// The least height of a row's cells: the row's, less the border it draws over and under them. The row's own is of
+    /// the box around the grid, and a grid is as tall as its cells: the cells stood at the row's top, and what they
+    /// draw above its middle (#2824).
+    /// </summary>
+    private static float CellHeight(TableTheme? slot) => MathF.Max(0, RowHeight(slot) - 2 * (slot?.BorderWidth ?? 1));
+
     /// <summary>
     /// Every cell gets the same inset, the theme's Table slot's, and the same alignment discipline, and what does not
     /// fit its column is cut at the column's edge, never drawn over the next one (#2681). The cut is the box's and the
     /// inset the row's inside it: a column the others left no room is narrower than its inset, and a box that carried
     /// both would be as wide as the inset and show that much of the content beside its column. The selection column's
     /// cells are not cut: the table draws their checkbox itself, at a size the column holds, and its touch target is
-    /// taller than a heading, so a cut would take a part of it.
+    /// taller than a heading, so a cut would take a part of it. A cell of a row is at least <paramref name="height"/>
+    /// tall (<see cref="CellHeight"/>), and a heading, whose row states no least height, as tall as what it draws.
     /// </summary>
-    private static VisualNode Cell(VisualNode child, TextAlignment align, TableTheme? slot, bool cut = true)
+    private static VisualNode Cell(VisualNode child, TextAlignment align, TableTheme? slot, bool cut = true, float height = 0)
     {
         var row = new Row(gap: 0)
         {
@@ -609,6 +622,6 @@ public sealed class DataTable : StatefulComponent
         };
         row.Add(child);
 
-        return new Box(new BoxStyle { Width = SizeValue.Fill, Clip = cut }, row);
+        return new Box(new BoxStyle { Width = SizeValue.Fill, MinHeight = height, Clip = cut }, row);
     }
 }
