@@ -35,6 +35,11 @@ export type BoxAreaValue = 'border' | 'padding' | 'content';
 export type BrushKindValue =
   'solid' | 'linear' | 'radial' | 'grid' | 'drawing' | 'image' | 'layered';
 
+export type CodeActionKindValue =
+  'quickFix' | 'extract' | 'inline' | 'rewrite' | 'move' | 'surround' | 'source' | 'other';
+
+export type CodeActionTriggerValue = 'invoked' | 'automatic';
+
 export type CodeCommandValue =
   'none' | 'cursorLeft' | 'cursorLeftSelect' | 'cursorRight' | 'cursorRightSelect' | 'cursorUp'
   | 'cursorUpSelect' | 'cursorDown' | 'cursorDownSelect' | 'cursorWordLeft' | 'cursorWordLeftSelect'
@@ -57,7 +62,7 @@ export type CodeCommandValue =
   | 'unfold' | 'foldRecursively' | 'unfoldRecursively' | 'toggleFold' | 'foldAll' | 'unfoldAll'
   | 'find' | 'findReplace' | 'findNext' | 'findPrevious' | 'toggleFindMatchCase'
   | 'toggleFindWholeWord' | 'toggleFindRegex' | 'replaceOne' | 'replaceAll' | 'selectAllMatches'
-  | 'rename';
+  | 'rename' | 'showActions' | 'formatDocument' | 'formatSelection';
 
 export type CodeCompletionKindValue =
   'text' | 'method' | 'function' | 'constructor' | 'field' | 'variable' | 'class' | 'interface'
@@ -316,6 +321,8 @@ export type {
     BiometricResultValue as $BiometricResultValue,
     BoxAreaValue as $BoxAreaValue,
     BrushKindValue as $BrushKindValue,
+    CodeActionKindValue as $CodeActionKindValue,
+    CodeActionTriggerValue as $CodeActionTriggerValue,
     CodeCommandValue as $CodeCommandValue,
     CodeCompletionKindValue as $CodeCompletionKindValue,
     CodeCompletionTriggerValue as $CodeCompletionTriggerValue,
