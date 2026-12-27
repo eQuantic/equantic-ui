@@ -10,17 +10,18 @@ the two, as its own requirement says. Content narrower than the view fills it on
 web it does without that too, and there a control as wide as its own content SHALL keep that width. Content of a view that does
 not fill its viewport SHALL keep its own height. What stands around the view SHALL be no wider for what the view holds.
 
-What fills has no width of its own to give the content: in a view that fills its viewport a `Canvas`, a `Drawing` or a `WebFrame`
-that fills SHALL be as wide as the view, or as what stands with it where that is wider, and the view SHALL not scroll for it. On
-the web it SHALL be so in a view that does not fill its viewport too, alone in the view and in whatever takes its own width from
-what holds it: a box, a control, a child that a column stretches, a layer of a stack placed by its two edges, a cell of a grid whose
-columns all share or state their width, and a column itself, whichever way it places its children. In a row the picture takes, on its
-own as in a `Flexible`, what stands beside it leaves of the view, which is nothing where that fills it. Anywhere else such a picture
-SHALL keep on the web the width the browser gives one, so it is seen, and the view SHALL scroll to its end: in a card of a row,
-whether the row stretches it or not, in a card a column starts, centres or ends, in a layer that hugs, in a scroll view in a row,
-and in every cell of a grid with an `Auto` column. Photon draws no `WebFrame`, so a frame's width is the web's alone to answer. A
-sideways view with no width but that of what it holds SHALL take none from such a picture, on both targets, where it stands in no
-other, and on the web where the other one holds a box that states its least width, which stands without a room.
+What fills has no width of its own to give the content: in a view that fills its viewport a `Canvas`, a `Drawing`, an `Image`
+or a `WebFrame` that fills SHALL be as wide as the view, or as what stands with it where that is wider, and the view SHALL not
+scroll for it. On the web it SHALL be so in a view that does not fill its viewport too, alone in the view and in whatever
+takes its own width from what holds it: a box, a control, a child that a column stretches, a layer of a stack placed by its
+two edges, a cell of a grid whose columns all share or state their width, and a column itself, whichever way it places its
+children. In a row the picture takes, on its own as in a `Flexible`, what stands beside it leaves of the view, which is
+nothing where that fills it. Anywhere else such a picture SHALL keep on the web the width the browser gives one, an image the
+width of its file, so it is seen, and the view SHALL scroll to its end: in a card of a row, whether the row stretches it or
+not, in a card a column starts, centres or ends, in a layer that hugs, in a scroll view in a row, and in every cell of a grid
+with an `Auto` column. Photon draws no `WebFrame`, so a frame's width is the web's alone to answer. A sideways view with no
+width but that of what it holds SHALL take none from such a picture, on both targets, where it stands in no other, and on the
+web where the other one holds a box that states its least width, which stands without a room.
 
 `Flexible` children of a row
 SHALL make the content as wide as what they hold takes together, and on the web each takes its share of that width.
@@ -49,8 +50,8 @@ SHALL make the content as wide as what they hold takes together, and on the web 
 
 #### Scenario: A picture that fills a narrow view
 
-- **WHEN** a horizontal scroll view 200 wide that fills its viewport holds a `Canvas`, a `Drawing` or a `WebFrame` that fills,
-  alone or in a box or a column that fills
+- **WHEN** a horizontal scroll view 200 wide that fills its viewport holds a `Canvas`, a `Drawing`, an `Image` or a
+  `WebFrame` that fills, alone or in a box or a column that fills
 - **THEN** it is 200 wide, and the view has nothing to scroll
 
 #### Scenario: A picture in a card, in a sideways view

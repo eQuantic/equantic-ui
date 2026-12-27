@@ -375,7 +375,7 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(Spinner spinner, bool? horizontalAxis) => LowerSpinner(spinner);
 
-    public HtmlElement? Visit(Primitives.Image image, bool? horizontalAxis) => LowerImage(image);
+    public HtmlElement? Visit(Primitives.Image image, bool? horizontalAxis) => LowerImage(image, horizontalAxis);
 
     public HtmlElement? Visit(CameraPreview camera, bool? horizontalAxis) => LowerCameraPreview(camera);
 
@@ -685,6 +685,8 @@ internal sealed partial class WebLoweringVisitor(
         Canvas canvas => (canvas.Width.Kind != SizeKind.Fixed, false),
         WebFrame frame => (frame.Width.Kind == SizeKind.Fill, false),
         Grid grid => (grid.Width.Kind == SizeKind.Fill, false),
+        // An image fills each axis it was given a fill on; the other follows from its aspect.
+        Primitives.Image image => (image.Width.Kind == SizeKind.Fill, image.Height.Kind == SizeKind.Fill),
         // A builder's box fills on both axes, whatever it built inside it.
         LayoutBuilder => (true, true),
         // A custom layout takes its room as a builder does.

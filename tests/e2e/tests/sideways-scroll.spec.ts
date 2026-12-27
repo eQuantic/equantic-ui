@@ -220,7 +220,7 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
   await hydration(page);
   // Narrower than the 300 pixels a browser gives a picture or a frame that states no width.
   const seen = await page.evaluate(async () => {
-    const { StatelessComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible, Drawing, WebContent } =
+    const { StatelessComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible, Drawing, WebContent, Image, ImageSource } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
     const [{ Canvas }, { WebFrame }] = await Promise.all(['canvas-node', 'web-frame-node'].map(part));
@@ -231,10 +231,14 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
     const canvas = () => new Canvas(() => {}, undefined, SizeValue.fixed(40));
     const shares = (...words: string[]) => into(new Row(), ...words.map((each) => new Flexible(line(each))));
     const long = 'words that take more than the view has';
+    // Wider than the view in its file, 960 pixels, which is what it would give a room that asked it.
+    const photo = (zoom = 1) => new Image(new ImageSource('/images/workshop.jpg', 960, 717), SizeValue.fill, undefined, 'cover', '', null, undefined, null, zoom);
     const line = (words: string) => Object.assign(new Text(words, 'bodyM'), { maxLines: 1 });
     const scenes: Record<string, () => any> = {
       canvas,
       drawing: () => new Drawing({ minX: 0, minY: 0, width: 24, height: 12, shapes: [] }, SizeValue.fill),
+      image: () => photo(),
+      'zoomed image': () => photo(1.5),
       frame: () => new WebFrame(WebContent.document('<p>a</p>'), 'A frame', 1, undefined, null, null, null, 40),
       'shares that fit': () => shares('one', 'two'),
       'shares that do not': () => shares(long, 'two'),
@@ -254,7 +258,8 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
         document.body.appendChild(host);
         new Probe().mount(host);
         const view = [...host.querySelectorAll<HTMLElement>('*')].find((element) => getComputedStyle(element).overflowX === 'auto')!;
-        const held = view.querySelector('svg, iframe') ?? view.firstElementChild!.firstElementChild!;
+        await Promise.all([...host.querySelectorAll('img')].map((image) => image.decode()));
+        const held = view.querySelector('svg, iframe, span:has(> img), img') ?? view.firstElementChild!.firstElementChild!;
         const words = document.createRange();
         words.selectNodeContents(held);
         seen[`${name}${fillViewport ? ', filled' : ''}`] = [view.scrollWidth - view.clientWidth, held.getBoundingClientRect().width, words.getBoundingClientRect().width];
@@ -263,7 +268,7 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
     return seen;
   });
 
-  for (const scene of ['canvas', 'drawing', 'frame', 'shares that fit'])
+  for (const scene of ['canvas', 'drawing', 'frame', 'image', 'zoomed image', 'shares that fit'])
     for (const name of [scene, `${scene}, filled`]) expect(seen[name]!.slice(0, 2), name).toEqual([0, 200]);
   // The row is as wide as the two take on one line, as on Photon, and each has its share of that.
   const both = seen['long']![2]! + seen['two']![2]!;
