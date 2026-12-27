@@ -92,6 +92,46 @@ namespace eQuantic.UI.Components
             get { return ResourceManager.GetString("CloseFind", Culture)!; }
         }
 
+        internal static string MatchCase
+        {
+            get { return ResourceManager.GetString("MatchCase", Culture)!; }
+        }
+
+        internal static string WholeWord
+        {
+            get { return ResourceManager.GetString("WholeWord", Culture)!; }
+        }
+
+        internal static string UseRegex
+        {
+            get { return ResourceManager.GetString("UseRegex", Culture)!; }
+        }
+
+        internal static string ToggleReplace
+        {
+            get { return ResourceManager.GetString("ToggleReplace", Culture)!; }
+        }
+
+        internal static string Replace
+        {
+            get { return ResourceManager.GetString("Replace", Culture)!; }
+        }
+
+        internal static string ReplaceAll
+        {
+            get { return ResourceManager.GetString("ReplaceAll", Culture)!; }
+        }
+
+        internal static string NoMatches
+        {
+            get { return ResourceManager.GetString("NoMatches", Culture)!; }
+        }
+
+        internal static string MatchPosition
+        {
+            get { return ResourceManager.GetString("MatchPosition", Culture)!; }
+        }
+
         internal static string CopyCode
         {
             get { return ResourceManager.GetString("CopyCode", Culture)!; }
@@ -490,6 +530,16 @@ namespace eQuantic.UI.Components
         internal static string NoReferences
         {
             get { return ResourceManager.GetString("NoReferences", Culture)!; }
+        }
+
+        internal static string NewName
+        {
+            get { return ResourceManager.GetString("NewName", Culture)!; }
+        }
+
+        internal static string CannotRename
+        {
+            get { return ResourceManager.GetString("CannotRename", Culture)!; }
         }
 
         internal static string FoldLines

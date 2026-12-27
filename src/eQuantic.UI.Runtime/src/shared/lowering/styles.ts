@@ -11,9 +11,11 @@ import { CssBorder, NO_BORDER, StateBorders, statesABorder } from './borders';
 import { cssUrl, dataUrlText, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
 import type { Brush, DrawingPattern, GradientLine, GradientStop, GridPattern, ImagePattern, LayeredBrush, LinearGradient, RadialExtent, RadialGradient, SolidBrush } from '../vocabulary';
-import { Space, StyleChannels, type Border } from '../value-types';
-import { CONTROL_FOCUS, CONTROL_PRESSED, HEADER_SCROLLED, atomizeEntries, atomizePseudo } from '../style-atomizer';
-import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, EdgeInsetsValue, KeyChordValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue, VectorDrawingValue } from '../nodes';
+import { Space, StyleChannels, cssFontWeight, isWellFormedFace, type Border } from '../value-types';
+import { MONO_STACK, faceStack } from '../face-stacks';
+import { CONTROL_FOCUS, CONTROL_PRESSED, HEADER_SCROLLED, NODE_POPULATED, atomizeEntries, atomizePseudo } from '../style-atomizer';
+import { fontSize, letterSpacing, lineHeight } from '../type-css';
+import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, EdgeInsetsValue, KeyChordValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue, TypeStyleValue, VectorDrawingValue } from '../nodes';
 import type { BoxAreaValue, TileRepeatValue } from '../enums.generated';
 import { spaceVariable } from '../space-steps';
 import { Curve, Motion } from '../design-system.generated';
@@ -388,7 +390,7 @@ export function slotsOf(style: BoxStyleValue): ShadowSlots {
     outer = Math.max(outer, outers);
   };
   count(shadowLayers(style.elevation ?? 0, style.shadows));
-  for (const diff of [style.hover, style.focus, style.pressed, style.scrolled, style.collapsed])
+  for (const diff of [style.hover, style.focus, style.pressed, style.scrolled, style.collapsed, style.populated])
     if (diff && (diff.elevation != null || diff.shadows != null))
       count(shadowLayers(diff.elevation ?? style.elevation ?? 0, diff.shadows ?? style.shadows));
   // A box whose states draw part of their border with an inset shadow holds the slot in every list, inner layers a
@@ -490,8 +492,37 @@ function variantsOf(pseudo: string): string {
     case HEADER_SCROLLED:
       return 'c';
     default:
-      return 'h';
+      return pseudo.startsWith(NODE_POPULATED) ? 'p' : 'h';
   }
+}
+
+/** The four declarations a type is, on a box whose states change the one it hands down (C# `TypeDeclarations`, #3010). */
+export function typeEntries(type: TypeStyleValue): StyleEntries {
+  return {
+    'font-size': fontSize(type),
+    'line-height': lineHeight(type),
+    'font-weight': String(cssFontWeight(type.weight)),
+    'letter-spacing': letterSpacing(type),
+    // A face or a slant the type names; one it leaves unnamed stays the box's (C# twin).
+    ...(isWellFormedFace(type.family?.name)
+      ? { 'font-family': faceStack(type.family!.name, type.mono === true) }
+      : type.mono === true
+        ? { 'font-family': MONO_STACK }
+        : {}),
+    ...(type.italic === true ? { 'font-style': 'italic' } : {}),
+  };
+}
+
+/** Whether a state of the box changes the type it hands down (C# `StyleDiff.ChangesType`, #3010). */
+export function changesType(style: BoxStyleValue): boolean {
+  return (style.hover?.type ?? style.focus?.type ?? style.pressed?.type ?? style.scrolled?.type ?? style.populated?.type) != null;
+}
+
+/** C# `TokenCss.TypeTransition`: the type's four properties where the spec names the geometry, else nothing. */
+export function typeTransition(spec: TransitionSpecValue): string | undefined {
+  return (spec.channels ?? 0) & StyleChannels.size
+    ? ['font-size', 'line-height', 'letter-spacing', 'font-weight'].map((property) => `${property} ${timingOf(spec)}`).join(', ')
+    : undefined;
 }
 
 /** The declarations of a family, as the classes it hashes them to, after the element's own. */
@@ -508,6 +539,8 @@ export function appendEntries(node: HtmlNode, pseudo: string, entries: Record<st
 export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants = 's'): Record<string, string | undefined> {
   const entries: Record<string, string | undefined> = {};
   if (diff.foreground) entries['color'] = tokenValue(diff.foreground);
+  // The type the box hands down while the state is active (#3010): the texts under it inherit it.
+  if (diff.type) Object.assign(entries, typeEntries(diff.type));
   // The state's border in place of the box's, in the room the resting one keeps (C# `StateBorders`, #712).
   const borders = new StateBorders(style);
   const stateWidths = diff.border != null ? borders.widthsUnder(diff.border) : null;
@@ -1008,7 +1041,7 @@ export function blendedFill(fill: Fill | null | undefined, blend: (from: string)
 
 /** The fill each state of a box states, or nothing where it states none (C# `StateFills`). */
 export function stateFills(style: BoxStyleValue): (Fill | null | undefined)[] {
-  return [style.hover, style.focus, style.pressed, style.scrolled].map((state) => state?.background);
+  return [style.hover, style.focus, style.pressed, style.scrolled, style.populated].map((state) => state?.background);
 }
 
 /**
@@ -1101,6 +1134,10 @@ export function textControlOf(node: HtmlNode): HtmlNode | null {
 /** The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
  * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */
 export const PRESSABLE_RESET = 'eq-press';
+
+/** The class of a press that holds one control and nothing else, whose rule makes it as wide as that control (#2763); the
+ * C# twin is `WebLoweringVisitor.PressableAround`. */
+export const PRESSABLE_AROUND = 'eq-press-around';
 
 /**
  * The one control a pressable's content IS (C# twin: `ControlAtRoot`, #2319): the element another pressable lowers to at

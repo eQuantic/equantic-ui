@@ -481,6 +481,8 @@ public sealed partial class PhotonHost
         // a command, a find stepping to a match. After the frame, because that is when the caret's
         // new place exists in window coordinates; the scroll it causes paints on the next one.
         if (RevealCodeCarets()) NeedsRender = true;
+        // And so is the row of an open list the keyboard moved to (#2696).
+        if (RevealPanelRows()) NeedsRender = true;
 
         // The space shrank under the edit, and this frame laid out in what is left: the field being
         // edited is brought into it, or the person types into a field they cannot see. A keyboard
@@ -877,6 +879,26 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
+    /// Brings the row the keyboard is on into view in each open list, when it is another row than the one last shown: the
+    /// Photon half of what the browser does with <c>scrollIntoView</c> for the option an active descendant names, so a list
+    /// longer than its room follows the arrows, and opens on the row that is picked. Answers whether anything scrolled.
+    /// </summary>
+    private bool RevealPanelRows()
+    {
+        if (_lastFrame is null) return false;
+        var scrolled = false;
+        var layers = _lastFrame.PanelLayers;
+        for (var i = 0; i < layers.Count; i++)
+        {
+            if (layers[i].Row is not { } row || NodeStates.For<PanelRowState>(row.Keeps) is not { } shown) continue;
+            if (shown.Index == row.Index) continue;
+            shown.Index = row.Index;
+            scrolled |= RevealRect(row.Element, row.Bounds, null);
+        }
+        return scrolled;
+    }
+
+    /// <summary>
     /// Brings what is being edited into view, by its focus stop, which a frame keeps where its
     /// viewport no longer reaches (a field the keyboard just covered has no region left to find it
     /// by). Answers whether anything scrolled.
@@ -1171,7 +1193,8 @@ public sealed partial class PhotonHost
         if (value.Length == 0 || localX <= 0) return 0;
         var measurer = _measurer ?? ApproximateTextMeasurer.Instance;
         // In the faces the field was measured and painted in, its nearest Theme's (#2300).
-        var style = entry.Resolve(_theme, field.Element.ThemeAbove() ?? _theme).AtWindow(this.Width, _settings.TypeScale);
+        var style = entry.Resolve(_theme, field.Element.ThemeAbove() ?? _theme, field.Around)
+            .AtWindow(this.Width, _settings.TypeScale);
 
         float Width(int count) => count <= 0 ? 0
             : measurer.Measure(Shown(entry, value[..count]), style, _settings.TypeScale, float.PositiveInfinity, 1)
@@ -1641,6 +1664,8 @@ public sealed partial class PhotonHost
     public bool SetMarkedText(string text)
     {
         if (_textAt is null) return false;
+        // A read-only field takes no composition, as the web's readonly input opens none (#3010).
+        if (TextTarget is { ReadOnly: true } && text.Length > 0) return false;
         // A code surface composes IN its document: the model shows the marked text where it will
         // land, underlined, and a cancellation takes it back out. The host still tracks it, because
         // the platform's input client asks the host whether anything is marked.
@@ -1724,6 +1749,8 @@ public sealed partial class PhotonHost
         if (TextTarget is not { } entry || entry.Disabled) return false;
         value = value with { Text = value.Text ?? "" };
         if (entry.Lines <= 1 && value.Text.AsSpan().IndexOfAny('\r', '\n') >= 0) value = Flattened(value);
+        // A read-only field's selection moves and its text does not (#3010).
+        if (entry.ReadOnly && value.Text != FieldText.Of(_textAt, entry)) return false;
         var text = value.Text;
         var extent = Math.Clamp(value.SelectionExtent, 0, text.Length);
         var anchor = Math.Clamp(value.SelectionBase, 0, text.Length);
@@ -1791,7 +1818,8 @@ public sealed partial class PhotonHost
             if (!ReferenceEquals(fields[i].Element, _textAt)) continue;
             var bounds = fields[i].Bounds;
             var entry = fields[i].Entry;
-            var style = entry.Resolve(_theme, fields[i].Element.ThemeAbove() ?? _theme).AtWindow(this.Width, _settings.TypeScale);
+            var style = entry.Resolve(_theme, fields[i].Element.ThemeAbove() ?? _theme, fields[i].Around)
+                .AtWindow(this.Width, _settings.TypeScale);
             var text = TextOf(fields[i]);
             var caretInValue = Math.Min(CaretIndex, text.Length);
             var composed = _marked.Length > 0 ? text.Insert(caretInValue, _marked) : text;
@@ -1802,7 +1830,7 @@ public sealed partial class PhotonHost
                 var raster = (_textCache ?? TextRasterCache.Shared).Get(
                     rasterizer, composed[..upTo], style, _settings.TypeScale, float.MaxValue, 1, RenderScale,
                     TextAlignment.Start);   // a PREFIX's width: padding it would move the caret
-                if (raster is not null) advance = raster.Texture.Width / RenderScale;
+                if (raster is not null) advance = raster.TextWidth / RenderScale;
             }
             // The same window-follows-caret clamp the realizer applies while editing.
             // The field's own width: under a transform, its box on screen is another size.
@@ -1951,6 +1979,8 @@ public sealed partial class PhotonHost
 
     private void Commit(TextEntry entry, string value, int caret, bool clearAnchor = false)
     {
+        // A read-only field keeps its caret and its selection and refuses every edit (#3010).
+        if (entry.ReadOnly) return;
         Caret = caret;
         if (clearAnchor) _anchor = null;
         NeedsRender = true;
@@ -4348,7 +4378,8 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>The binding of THIS frame that answers a chord: the last one declared (the dialog on
-    /// top wins), skipping a focus-scoped one whose subtree does not hold the focus.</summary>
+    /// top wins), skipping a focus-scoped one whose subtree does not hold the focus and one that belongs to the
+    /// other keyboard tradition.</summary>
     private ShortcutBinding? BindingFor(string key, KeyModifiers modifiers)
     {
         var bindings = _lastFrame?.Shortcuts;
@@ -4358,6 +4389,7 @@ public sealed partial class PhotonHost
             var chord = bindings[i].Chord;
             if (chord.Modifiers != modifiers) continue;
             if (!string.Equals(chord.Key, key, StringComparison.OrdinalIgnoreCase)) continue;
+            if (bindings[i].Convention is { } convention && convention != KeyboardConvention) continue;
             if (bindings[i].Scope is { } scope && !FocusIsWithin(scope)) continue;
             return bindings[i];
         }

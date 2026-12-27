@@ -18,6 +18,8 @@ internal sealed class SheetWrite
         Edit = new SheetEdit
         {
             Kind = SheetEditKind.SetCells,
+            RowsBefore = document.Rows,
+            ColsBefore = document.Cols,
             SelectionBefore = selectionBefore,
         };
     }

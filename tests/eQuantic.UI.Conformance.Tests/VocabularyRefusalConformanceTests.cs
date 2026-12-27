@@ -32,6 +32,10 @@ public class VocabularyRefusalConformanceTests
     [InlineData("SizeValue.WindowMinus(-10.5f)")]
     [InlineData("SizeValue.WindowMinus(float.NaN)")]
     [InlineData("SizeValue.WindowMinus(0)")]
+    [InlineData("GridTrack.Flex(1, -1)")]
+    [InlineData("GridTrack.Flex(1, float.NaN)")]
+    [InlineData("GridTrack.Flex(1, float.PositiveInfinity)")]
+    [InlineData("GridTrack.Flex(1, 0)")]
     [InlineData("GridTrack.AutoFill(0.5f)")]
     [InlineData("GridTrack.AutoFill(100, 0.5f)")]
     [InlineData("GridTrack.AutoFill(float.PositiveInfinity)")]
@@ -170,6 +174,9 @@ public class VocabularyRefusalConformanceTests
     [InlineData("Brush.Solid(default).WithColors([default, default])")]
     [InlineData("new ThemeBrush(null, [ColorRole.Background, ColorRole.Surface])")]
     [InlineData("ThemeBrush.Of(new GridPattern(8, default))")]
+    // ---- a control's populated state (#3010): a collapsed look states no type ----
+    [InlineData("new BoxStyle { Collapsed = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) } }")]
+    [InlineData("new BoxStyle() with { Collapsed = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) } }")]
     // ---- layouts and values that need what they are given ----
     [InlineData("new LayoutBuilder(null)")]
     [InlineData("new LayoutId(null, new Text(\"a\"))")]

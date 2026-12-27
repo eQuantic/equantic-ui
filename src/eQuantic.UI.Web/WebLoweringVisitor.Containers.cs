@@ -282,9 +282,8 @@ internal sealed partial class WebLoweringVisitor
     /// Wave 3 anchored overlay: a position:relative host wrapping the anchor; while Open, an
     /// invisible fixed scrim (a real Pressable — tap-outside dismisses through the ordinary event
     /// pipeline) and the absolute panel, positioned by the generated placement classes. The gap rides
-    /// the margin on the placement axis as an atomic declaration. The runtime moves a panel only where
-    /// the classes cannot know the page: past the viewport's edge (#1933) or inside a box that cuts it
-    /// (#2681), in <c>dom/anchor-inset.ts</c>.
+    /// the margin on the placement axis as an atomic declaration. The classes hold until the runtime runs: it
+    /// draws every open panel over the page and places it in the window (#2806), in <c>dom/anchor-panels.ts</c>.
     /// </summary>
     private HtmlElement LowerAnchored(Anchored anchored)
     {
@@ -400,7 +399,7 @@ internal sealed partial class WebLoweringVisitor
         // both the dismissal and the page veil.
         var scrimBox = new Box((anchored.ScrimStyle ?? default) with { Width = SizeValue.Fill, Height = SizeValue.Fill });
         if (anchored.OnDismiss is { } dismiss
-            && Lower(new Pressable(scrimBox, dismiss) { Label = "Dismiss" }, horizontalAxis: null, LoweringPath.Scrim) is { } scrim)
+            && Lower(new Pressable(scrimBox, dismiss, label: "Dismiss"), horizontalAxis: null, LoweringPath.Scrim) is { } scrim)
         {
             scrim.ClassName = string.IsNullOrEmpty(scrim.ClassName)
                 ? "eq-anchor-scrim" : $"{scrim.ClassName} eq-anchor-scrim";
@@ -889,7 +888,7 @@ internal sealed partial class WebLoweringVisitor
             // screen reader says a wall appeared but not which.
             element.Role = overlay.Alert ? "alertdialog" : "dialog";
             element.AriaModal = true;
-            element.AriaLabel = overlay.Label;
+            element.AriaLabel = Name(overlay.Label);
             element.TabIndex = -1;
             element.RawAttributes = new Dictionary<string, string> { ["data-eq-trap"] = "" };
         }
@@ -951,6 +950,9 @@ internal sealed partial class WebLoweringVisitor
             && collapsed?.Properties.Contains("outline-color") != true
             ? TokenCss.OutlineColorTransition(glide)
             : null;
+        // The type a state changes glides with the geometry (#3010), where the spec names it.
+        if (style.Transition is { } glided && StyleDiff.ChangesType(style))
+            outline = Joined(outline, TokenCss.TypeTransition(glided));
         if (!layered && collapsed is null)
             return style.Transition is { } whole ? Joined(TokenCss.Transition(whole), outline) : null;
 
@@ -966,7 +968,8 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>The fill each state of a box states, or null where it states none.</summary>
     private static Brush?[] StateFills(in BoxStyle style) =>
-        [style.Hover?.Background, style.Focus?.Background, style.Pressed?.Background, style.Scrolled?.Background];
+        [style.Hover?.Background, style.Focus?.Background, style.Pressed?.Background, style.Scrolled?.Background,
+            style.Populated?.Background];
 
     /// <summary>Whether a fill is nothing or one colour, which a <c>background-color</c> alone draws.</summary>
     private static bool IsOneColor(Brush? fill) => fill is null or SolidBrush;
@@ -1110,6 +1113,9 @@ internal sealed partial class WebLoweringVisitor
         foreach (var (property, value) in border.Declarations())
             Declare(element.Style!, property, value);
         DeclareBorderSlot(element.Style!, style);
+        // The colour of the caret of an entry inside, which CSS hands down (#3010).
+        if (style.Content?.Caret is { } caret) element.Style!.CaretColor = TokenCss.Value(caret);
+        if (StyleDiff.ChangesType(style)) StateRestingType(element, style);
 
         // ELEVATION DECIDES WHAT IS ON TOP, not just how deep the shadow is.
         //
@@ -1155,9 +1161,24 @@ internal sealed partial class WebLoweringVisitor
             if (simulated.HasFlag(SimulatedState.Pressed)) ApplyDiff(element.Style, pressed, box.Style);
             else AppendDiff(element, _inControlNode ? StyleSink.NodePressed : StyleSink.ControlPressed, pressed, box.Style);
         }
+        // The control's POPULATED state (#3010), under the states above and over the scroll and the collapse: a rule on
+        // the control, never a flag of this walk, so the server's page of a field with a value is populated before any
+        // script runs. Outside every Control it never applies. A SIMULATED state was written into the resting
+        // declarations, which this rule outweighs, so it is laid over the diff here, as over the scroll's below.
+        if (box.Style.Populated is { IsEmpty: false } populated && _controlDepth > 0)
+        {
+            if (simulated.HasFlag(SimulatedState.Hovered) && box.Style.Hover is { IsEmpty: false } overHover)
+                populated = LaidOver(populated, overHover);
+            if (!_inDisabledControl && simulated.HasFlag(SimulatedState.Focused) && box.Style.Focus is { IsEmpty: false } overFocus)
+                populated = LaidOver(populated, overFocus);
+            if (!_inDisabledControl && simulated.HasFlag(SimulatedState.Pressed) && box.Style.Pressed is { IsEmpty: false } overPress)
+                populated = LaidOver(populated, overPress);
+            AppendDiff(element, StyleSink.NodePopulated + _controlDepth.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                populated, box.Style);
+        }
         // The HEADER's scroll (#1769): the nearest pinned header around the box decides, whoever
         // lowers it, so it is a rule on the header's attribute and never a flag of this walk, which a
-        // component boundary would hide. Its weight puts it under the three above.
+        // component boundary would hide. Its weight puts it under every state above.
         if (box.Style.Scrolled is { IsEmpty: false } headerScrolled)
         {
             // A SIMULATED state was written into the resting declarations above, which the scrolled
@@ -1233,7 +1254,10 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement? LowerUnderItsLook(Box box)
     {
         var around = _content;
+        var inherited = _typeInherited;
         _content = ContentStyle.Merge(around, box.Style.Content);
+        if (StyleDiff.ChangesType(box.Style)) _typeInherited = true;
+        else if (box.Style.Content is { Role: not null } or { Type: not null }) _typeInherited = false;
         try
         {
             return Lower(box.Child!, horizontalAxis: null, LoweringPath.Child);
@@ -1241,6 +1265,7 @@ internal sealed partial class WebLoweringVisitor
         finally
         {
             _content = around;
+            _typeInherited = inherited;
         }
     }
 
@@ -1325,6 +1350,8 @@ internal sealed partial class WebLoweringVisitor
     {
         var declarations = new List<(string, string)>();
         if (diff.Foreground is { } fg) declarations.Add(("color", TokenCss.Value(fg)));
+        // The type the box hands down while the state is active (#3010): the texts under it inherit it.
+        if (diff.Type is { } type) declarations.AddRange(TypeDeclarations(type));
         // The state's border in place of the box's, in the room the resting one keeps (#712, StateBorders).
         var borders = new StateBorders(style);
         var stateWidths = diff.Border is { } stated ? borders.WidthsUnder(stated) : (EdgeInsets?)null;
@@ -1364,6 +1391,38 @@ internal sealed partial class WebLoweringVisitor
         return declarations;
     }
 
+    /// <summary>The declarations a type is, on a box whose states change the one it hands down (#3010): its size, line box,
+    /// weight and tracking, and a face or a slant where it names one, else the box's stand. The TypeScript twin is
+    /// <c>typeEntries</c>.</summary>
+    private static IEnumerable<(string Property, string Value)> TypeDeclarations(TypeStyle type)
+    {
+        yield return ("font-size", TokenCss.FontSize(type));
+        yield return ("line-height", TokenCss.LineHeight(type));
+        yield return ("font-weight", ((int)type.Weight).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        yield return ("letter-spacing", TokenCss.LetterSpacing(type));
+        if (FaceName.Usable(type.Family?.Name) is { } face) yield return ("font-family", TokenCss.Face(face, type.Mono));
+        else if (type.Mono) yield return ("font-family", TokenCss.MonoStack);
+        if (type.Italic) yield return ("font-style", "italic");
+    }
+
+    /// <summary>
+    /// What a box whose states change the type it hands down says it hands down at rest (#3010): the type of its look, as
+    /// declarations, else the class of its role, which carries the face, so the texts under it inherit one and a state's
+    /// rule reaches them. A box inside another such box that states no type of its own inherits it, and says nothing. The
+    /// TypeScript twin is <c>stateRestingType</c>.
+    /// </summary>
+    private void StateRestingType(RealizedElement element, in BoxStyle style)
+    {
+        if (_typeInherited && style.Content is not ({ Role: not null } or { Type: not null })) return;
+        var handed = ContentStyle.Merge(_content, style.Content);
+        if (handed?.Type is { } type)
+        {
+            foreach (var (property, value) in TypeDeclarations(type)) Declare(element.Style!, property, value);
+            return;
+        }
+        element.ClassName += $" eq-type-{(handed?.Role ?? TypeRole.BodyL).ToString().ToLowerInvariant()}";
+    }
+
     /// <summary>
     /// A state's side, written as what it adds to the resting one over the slot the box fills (#2569). The resting size
     /// glides on the slot and the state's on the box, so the two add up, as Photon's two tracks do; a length here glided
@@ -1393,6 +1452,12 @@ internal sealed partial class WebLoweringVisitor
         {
             case "background-color": style.BackgroundColor = value; break;
             case "color": style.Color = value; break;
+            case "font-size": style.FontSize = value; break;
+            case "line-height": style.LineHeight = value; break;
+            case "font-weight": style.FontWeight = value; break;
+            case "letter-spacing": style.LetterSpacing = value; break;
+            case "font-family": style.FontFamily = value; break;
+            case "font-style": style.FontStyle = value; break;
             case "border": style.Border = value; break;
             case "border-block-style": style.BorderBlockStyle = value; break;
             case "border-inline-style": style.BorderInlineStyle = value; break;
@@ -1453,6 +1518,7 @@ internal sealed partial class WebLoweringVisitor
         CornerRadius = over.CornerRadius ?? under.CornerRadius,
         Width = over.Width ?? under.Width,
         Height = over.Height ?? under.Height,
+        Type = over.Type ?? under.Type,
     };
 
     /// <summary>Spec S5: a StyleDiff's set members as pseudo-state declarations (base values keep).</summary>
@@ -1471,6 +1537,7 @@ internal sealed partial class WebLoweringVisitor
         StyleSink.ControlFocus => "f",
         StyleSink.ControlPressed => "a",
         StyleSink.HeaderScrolled => "c",
+        _ when pseudo.StartsWith(StyleSink.NodePopulated, StringComparison.Ordinal) => "p",
         _ => "h",
     };
     private HtmlElement LowerFlex(FlexNode flex)
@@ -1636,10 +1703,11 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement? Arm(VisualNode arm, Func<VisualNode, HtmlElement?> place, int index) =>
         At(LoweringPath.Item(index), () => place(arm));
 
-    /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(0, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
+    /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(min, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
     /// per child.</summary>
     private HtmlElement LowerGrid(Grid grid)
     {
+        var unit = WeightUnit(grid.Columns);
         var tracks = string.Join(" ", grid.Columns.Select(t => t.Kind switch
         {
             // An auto-fill track is the whole list: as many columns as fit the minimum, sharing the rest.
@@ -1647,9 +1715,9 @@ internal sealed partial class WebLoweringVisitor
             // Photon draws it, rather than the minimum overflowing it.
             _ when t.Repeats => $"repeat(auto-fill, minmax(min({TokenCss.Px(t.Min)}, 100%), {TokenCss.Number(t.Value)}fr))",
             SizeKind.Fixed => TokenCss.Px(t.Value),
-            // `minmax(0, …)`: a bare `fr` is `minmax(auto, fr)`, and a child wider than its share widened the track and
-            // shrank the others, where Photon holds every flexible track to its share (#2554).
-            SizeKind.Fill => $"minmax(0, {TokenCss.Number(t.Value)}fr)",
+            // `minmax(0, …)`, or the track's own minimum: a bare `fr` is `minmax(auto, fr)`, and a child wider than its
+            // share widened the track and shrank the others, where Photon holds every flexible track to its share (#2554).
+            SizeKind.Fill => $"minmax({(t.Min > 0 ? TokenCss.Px(t.Min) : "0")}, {TokenCss.Number(t.Value / unit)}fr)",
             _ => "auto",
         }));
         var rowGap = grid.RowGap ?? grid.Gap;
@@ -1677,6 +1745,19 @@ internal sealed partial class WebLoweringVisitor
             if (At(LoweringPath.Item(index), () => Place(child, LowerGridItem)) is { } lowered) element.Children.Add(lowered);
         }
         return element;
+    }
+
+    /// <summary>
+    /// What a grid's weights are divided by, so that the least of them is written as <c>1fr</c> at least: CSS counts weights
+    /// that add up to less than 1 as 1, and once a track is held at its minimum the ones left can, so a part of the width
+    /// went to no column, where Photon shares it all (#2722, TS twin: <c>weightUnit</c>).
+    /// </summary>
+    private static float WeightUnit(IReadOnlyList<GridTrack> tracks)
+    {
+        var unit = 1f;
+        foreach (var track in tracks)
+            if (track is { Kind: SizeKind.Fill, Value: > 0 }) unit = MathF.Min(unit, track.Value);
+        return unit;
     }
 
     /// <summary>One cell of a grid: the child, spanning as many columns as it asks for (spec S4).</summary>

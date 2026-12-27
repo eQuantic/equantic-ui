@@ -13,13 +13,6 @@ export class Banner extends StatelessComponent {
 
     constructor(status?: any, title?: any, content: any = null, style: any = null, primaryAction: any = null, secondaryAction: any = null, onDismiss: any = null, props?: any) {
         super();
-        if (status !== undefined) this.status = status;
-        if (title !== undefined) this.title = title;
-        if (content !== undefined) this.content = content;
-        if (style !== undefined) this.style = style;
-        if (primaryAction !== undefined) this.primaryAction = primaryAction;
-        if (secondaryAction !== undefined) this.secondaryAction = secondaryAction;
-        if (onDismiss !== undefined) this.onDismiss = onDismiss;
         if (this.status === undefined) this.status = 'primary';
         this.primaryAction = primaryAction;
         this.secondaryAction = secondaryAction;
@@ -53,7 +46,7 @@ export class Banner extends StatelessComponent {
         content.add(new Icon(IconGlyph.fromIcons(glyph), 20, tint.onSubtle));
         content.add(new Flexible(column));
         if (this.onDismiss != null) {
-            content.add(new Pressable(new Icon(IconGlyph.fromIcons('close'), 20, tint.onSubtle), this.onDismiss, { label: SdkStrings.dismiss }));
+            content.add(new Pressable(new Icon(IconGlyph.fromIcons('close'), 20, tint.onSubtle), this.onDismiss, SdkStrings.dismiss));
         }
         let surface = new Box(new BoxStyle({ width: SizeValue.fill, padding: slot?.bannerPadding ?? new EdgeInsets(14, 12, 14, 12), background: tint.subtle, cornerRadius: new CornerRadii(context.theme.shape(slot?.bannerShape ?? 'large')) }), content);
         return new LiveRegion(surface, { urgency: (($0) => ($0 === 'warning' || $0 === 'destructive'))(this.status) ? 'assertive' : 'polite' });

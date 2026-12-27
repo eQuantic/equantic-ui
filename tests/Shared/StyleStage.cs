@@ -195,6 +195,8 @@ internal sealed class StyleStage
         return
         [
             ("rest", OverStripes(Staged(medium))),
+            // In a control that holds text, whose boxes show their Populated diff (#3010).
+            ("populated", OverStripes(new Control(Staged(medium), populated: true))),
             ("hovered", OverStripes(new Simulated(SimulatedState.Hovered, Staged(medium)))),
             ("focused", OverStripes(new Simulated(SimulatedState.Focused, new Pressable(Staged(medium), () => { })))),
             ("pressed", OverStripes(new Simulated(SimulatedState.Pressed, new Pressable(Staged(medium), () => { })))),

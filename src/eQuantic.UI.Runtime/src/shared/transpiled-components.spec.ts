@@ -78,9 +78,7 @@ describe('transpiled shared Button (real eqc output)', () => {
         fired = true;
       },
       null,
-      null,
-      { disabled: true },
-    );
+      null, true);
     const node = disabled.render();
 
     expect(node.attributes.disabled).toBeDefined();

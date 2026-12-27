@@ -15,7 +15,7 @@ import { Point } from '../value-types';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { cssCursor, element, prependClass, px, sizeValue } from './styles';
 import { lowerNode } from './walk';
-import { textLeaf } from './text';
+import { textLeaves } from './text';
 import { capsAt, fills } from './containers';
 import { lowerOffers } from './offers';
 import { focusSurface, focusedVersions, mark, openTextDoor, readAfterRender } from './text-door';
@@ -117,7 +117,7 @@ export function lowerSheetSurface(
   // The door's value is what the grid says now (#1333, C# twin: LowerSheetSurface), as Photon gives the
   // field it: a reader arriving on the sheet hears where it is from the field itself.
   const said = node.announcement ?? '';
-  if (said.length > 0) input.children = [textLeaf(said)];
+  input.children = textLeaves(said);
   view.children.push(input);
   if (child) view.children.push(child);
   readAfterRender('data-eq-sheet', id, model, { text: said, anchor: said.length, focus: said.length });

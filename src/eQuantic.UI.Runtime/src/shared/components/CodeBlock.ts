@@ -1,4 +1,4 @@
-import { $CodeDecorationKindValue, $CodeGutterKindValue, $CodeTokenKindValue, $eq, $SizeVariantValue, Border, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Drawing, EdgeInsets, Flexible, Icon, IconGlyph, Positioned, Pressable, Rect, Row, ScrollView, SizeValue, Sizing, Spacer, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VectorDrawing, VectorPaint, VectorShape, VisualNode } from "../runtime-exports";
+import { $CodeDecorationKindValue, $CodeGutterKindValue, $CodeOccurrenceKindValue, $CodeTokenKindValue, $eq, $SizeVariantValue, Border, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Drawing, EdgeInsets, Flexible, Icon, IconGlyph, Positioned, Pressable, Rect, Row, ScrollView, SizeValue, Spacer, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VectorDrawing, VectorPaint, VectorShape, VisualNode } from "../runtime-exports";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeDecoration } from "./CodeDecoration";
 import { CodeDocument } from "./CodeDocument";
@@ -19,8 +19,9 @@ export class CodeBlock extends StatelessComponent {
     _foldsByHeader: any = null;
     _foldedHeaders: any = null;
     static markerRoom: number = 12;
-    _cells: any = $eq.collections.dictionary<number, CodeLineCells>();
-    _fillerCells: any = $eq.collections.dictionary<number, CodeLineCells>();
+    _cells!: any;
+    _fillerCells!: any;
+    static tallestViewport: number = 4320;
     static linePass: number = 0;
     static highlightPass: number = 1;
     static outlinePass: number = 2;
@@ -137,21 +138,22 @@ export class CodeBlock extends StatelessComponent {
 
     constructor(code?: any, language: any = null, props?: any) {
         super();
-        if (language !== undefined) this.language = language;
+        this.gutterMarkers = [];
+        this.decorations = [];
+        this.activeLines = [];
+        this.selectionBands = [];
+        this.selections = [];
+        this.fillerDecorations = [];
+        this.folds = [];
+        this.foldedLines = [];
+        this._cells = $eq.collections.dictionary<number, CodeLineCells>();
+        this._fillerCells = $eq.collections.dictionary<number, CodeLineCells>();
         if (this.showLineNumbers === undefined) this.showLineNumbers = true;
         if (this.firstLineNumber === undefined) this.firstLineNumber = 1;
         if (this.maxHeight === undefined) this.maxHeight = 0;
         if (this.standalone === undefined) this.standalone = true;
         if (this.size === undefined) this.size = 'small';
         if (this.inverse === undefined) this.inverse = false;
-        if (this.gutterMarkers === undefined) this.gutterMarkers = [];
-        if (this.decorations === undefined) this.decorations = [];
-        if (this.activeLines === undefined) this.activeLines = [];
-        if (this.selectionBands === undefined) this.selectionBands = [];
-        if (this.selections === undefined) this.selections = [];
-        if (this.fillerDecorations === undefined) this.fillerDecorations = [];
-        if (this.folds === undefined) this.folds = [];
-        if (this.foldedLines === undefined) this.foldedLines = [];
         if (this.viewportOffset === undefined) this.viewportOffset = 0;
         if (this.viewportHeight === undefined) this.viewportHeight = 0;
         if (this.viewportWidth === undefined) this.viewportWidth = 0;
@@ -264,7 +266,7 @@ export class CodeBlock extends StatelessComponent {
         }
         let copy: any; 
         if ((copy = onCopy) != null) {
-            corner.add(new IconButton(new Icon(IconGlyph.fromIcons('copy')), SdkStrings.copyCode, 'standard', null, null, null, null, { size: 'small', onPressed: copy }));
+            corner.add(new IconButton(new Icon(IconGlyph.fromIcons('copy')), SdkStrings.copyCode, 'standard', null, null, null, null, false, false, { size: 'small', onPressed: copy }));
         }
         return new Positioned(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(12, 8) }), corner), 0, 0);
     }
@@ -299,12 +301,12 @@ export class CodeBlock extends StatelessComponent {
         let cell = new Box(new BoxStyle({ width: SizeValue.fixed(metrics.gutterWidth), height: SizeValue.fixed(metrics.lineHeight), padding: new EdgeInsets(0, 0, 12, 0), background: !isLine ? this.fillerColor : this.activeLines.includes(index) ? this.inverse ? CodeBlock.codeSlabActive : theme.colors('primary').subtle : null }), numbers);
         if ($eq.collections.count(this.folds) === 0 && this.onFoldPressed == null) {
             let pressed: any; 
-            return isLine && (pressed = this.onGutterPressed) != null ? new Pressable(cell, () => pressed(index), { label: SdkStrings.lineNumbered(this.firstLineNumber + index | 0) }) : cell;
+            return isLine && (pressed = this.onGutterPressed) != null ? new Pressable(cell, () => pressed(index), SdkStrings.lineNumbered(this.firstLineNumber + index | 0)) : cell;
         }
         let slot = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fixed(metrics.gutterWidth), height: SizeValue.fixed(metrics.lineHeight), cross: 'center' });
         let numbered: VisualNode = new Box(new BoxStyle({ width: SizeValue.fixed(Math.fround(Math.fround(metrics.gutterWidth - CodeBlock.foldSlot) - 12)), height: SizeValue.fill }), numbers);
         let press: any; 
-        if (isLine && (press = this.onGutterPressed) != null) numbered = new Pressable(numbered, () => press(index), { label: SdkStrings.lineNumbered(this.firstLineNumber + index | 0) });
+        if (isLine && (press = this.onGutterPressed) != null) numbered = new Pressable(numbered, () => press(index), SdkStrings.lineNumbered(this.firstLineNumber + index | 0));
         slot.add(numbered);
         slot.add(this.foldChevron(isLine ? this.foldAt(index) : null, metrics, theme));
         return new Box(new BoxStyle({ width: SizeValue.fixed(metrics.gutterWidth), height: SizeValue.fixed(metrics.lineHeight), background: !isLine ? this.fillerColor : this.activeLines.includes(index) ? this.inverse ? CodeBlock.codeSlabActive : theme.colors('primary').subtle : null }), slot);
@@ -333,7 +335,7 @@ export class CodeBlock extends StatelessComponent {
         slot.add(new Icon(IconGlyph.fromIcons(folded ? 'chevronRight' : 'chevronDown'), Math.min(16, metrics.lineHeight), this.inverse ? CodeBlock.codeInkMuted : theme.textMuted));
         let box: VisualNode = slot;
         let pressed: any; 
-        return (pressed = this.onFoldPressed) != null ? new Pressable(box, () => pressed(fold.startLine), { label: folded ? SdkStrings.unfoldLines(from, to) : SdkStrings.foldLines(from, to), expanded: !folded, canRequestFocus: false }) : box;
+        return (pressed = this.onFoldPressed) != null ? new Pressable(box, () => pressed(fold.startLine), folded ? SdkStrings.unfoldLines(from, to) : SdkStrings.foldLines(from, to), null, false, !folded, 'button', false) : box;
     }
 
     rowView(shown: CodeRow, highlighter: CodeHighlighter, fillerHighlighter: any, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any) {
@@ -357,7 +359,7 @@ export class CodeBlock extends StatelessComponent {
         row.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(12, 0) }), this.muted(label, metrics, theme)));
         let box: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, background: this.fillerColor }), row);
         let pressed: any; 
-        return (pressed = this.onPlaceholderPressed) != null ? new Pressable(box, () => pressed(shown.line), { label: label }) : box;
+        return (pressed = this.onPlaceholderPressed) != null ? new Pressable(box, () => pressed(shown.line), label) : box;
     }
 
     static markerOf(fold: CodeFold) {
@@ -370,7 +372,7 @@ export class CodeBlock extends StatelessComponent {
         spaced.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(4, 0), background: theme.colors('primary').subtle, cornerRadius: new CornerRadii(theme.shape('small')) }), this.muted(CodeBlock.markerOf(fold), metrics, theme)));
         let marker: VisualNode = spaced;
         let pressed: any; 
-        return (pressed = this.onFoldPressed) != null ? new Pressable(marker, () => pressed(fold.startLine), { label: SdkStrings.unfoldLines(this.firstLineNumber + fold.startLine | 0, this.firstLineNumber + fold.endLine | 0), expanded: false, canRequestFocus: false }) : marker;
+        return (pressed = this.onFoldPressed) != null ? new Pressable(marker, () => pressed(fold.startLine), SdkStrings.unfoldLines(this.firstLineNumber + fold.startLine | 0, this.firstLineNumber + fold.endLine | 0), null, false, false, 'button', false) : marker;
     }
 
     muted(text: string, metrics: CodeBlock$CodeMetrics, theme: any) {
@@ -452,6 +454,14 @@ export class CodeBlock extends StatelessComponent {
         return [first, Math.min(lineCount - 1 | 0, first + visible | 0)];
     }
 
+    static viewportOf(measured: number, height: SizeValue, maxHeight: number) {
+        if (measured > 0) return measured;
+        let tallest = CodeBlock.tallestViewport;
+        if (height.kind === 'fixed') tallest = Math.min(tallest, height.value);
+        if (maxHeight > 0) tallest = Math.min(tallest, maxHeight);
+        return Math.max(1, tallest);
+    }
+
     static passOf(kind: $CodeDecorationKindValue) {
         return (() => { const $s = kind; if ($s === 'line') return CodeBlock.linePass; if ($s === 'highlight') return CodeBlock.highlightPass; return CodeBlock.outlinePass; })();
     }
@@ -488,7 +498,7 @@ export class CodeBlock extends StatelessComponent {
     }
 
     marks(decoration: CodeDecoration, document: CodeDocument, cellsOf: (value: number) => CodeLineCells, rowOf: (value: number) => number, first: number, last: number, metrics: CodeBlock$CodeMetrics, theme: any, rowWidth: number) {
-        const _seq = [];
+        const $seq$ = [];
         let start = document.clamp(decoration.range.start);
         let end = document.clamp(decoration.range.end);
         let color = decoration.color ?? this.defaultColor(decoration.kind, theme);
@@ -500,7 +510,7 @@ export class CodeBlock extends StatelessComponent {
             if (row < 0) continue;
             let top = Math.fround(metrics.contentTop + Math.fround(Math.fround(row) * metrics.lineHeight));
             if (whole) {
-                _seq.push(new Positioned(new Box(new BoxStyle({ width: rowWidth, height: metrics.lineHeight, background: color })), top, null, null, 0));
+                $seq$.push(new Positioned(new Box(new BoxStyle({ width: rowWidth, height: metrics.lineHeight, background: color })), top, null, null, 0));
                 continue;
             }
             let from = line === start.line ? start.column : 0;
@@ -511,9 +521,9 @@ export class CodeBlock extends StatelessComponent {
             let left = Math.fround(metrics.contentLeft + Math.fround(Math.fround(cells.cellOf(from)) * metrics.columnWidth));
             let width = point ? Math.fround(metrics.columnWidth * Math.fround(Math.max(1, cells.cellOf(Math.min(from + 1 | 0, document.line(line).length)) - cells.cellOf(from) | 0))) : Math.fround(Math.fround(cells.cellOf(to) - cells.cellOf(from) | 0) * metrics.columnWidth);
             if (width <= 0 && !(decoration.kind === 'dots')) continue;
-            _seq.push((() => { const $s = decoration.kind; if ($s === 'outline') return new Positioned(new Box(new BoxStyle({ width: width, height: metrics.lineHeight, border: new Border(1, color), cornerRadius: new CornerRadii(2) })), top, null, null, left); if ($s === 'squiggle') return new Positioned(CodeBlock.wave(width, color), Math.fround(Math.fround(top + metrics.lineHeight) - CodeBlock.waveHeight), null, null, left); if ($s === 'dots') return new Positioned(new Drawing(CodeBlock.hintDots, CodeBlock.hintDots.width, CodeBlock.hintDots.height, color), Math.fround(Math.fround(top + metrics.lineHeight) - CodeBlock.hintDots.height), null, null, left); if ($s === 'strike') return new Positioned(new Box(new BoxStyle({ width: width, height: 1, background: color })), Math.fround(top + Math.fround(metrics.lineHeight / 2)), null, null, left); if ($s === 'underline') return new Positioned(new Box(new BoxStyle({ width: width, height: 1, background: color })), Math.fround(Math.fround(top + metrics.lineHeight) - 2), null, null, left); return new Positioned(new Box(new BoxStyle({ width: width, height: metrics.lineHeight, background: color, cornerRadius: new CornerRadii(2) })), top, null, null, left); })());
+            $seq$.push((() => { const $s = decoration.kind; if ($s === 'outline') return new Positioned(new Box(new BoxStyle({ width: width, height: metrics.lineHeight, border: new Border(1, color), cornerRadius: new CornerRadii(2) })), top, null, null, left); if ($s === 'squiggle') return new Positioned(CodeBlock.wave(width, color), Math.fround(Math.fround(top + metrics.lineHeight) - CodeBlock.waveHeight), null, null, left); if ($s === 'dots') return new Positioned(new Drawing(CodeBlock.hintDots, CodeBlock.hintDots.width, CodeBlock.hintDots.height, color), Math.fround(Math.fround(top + metrics.lineHeight) - CodeBlock.hintDots.height), null, null, left); if ($s === 'strike') return new Positioned(new Box(new BoxStyle({ width: width, height: 1, background: color })), Math.fround(top + Math.fround(metrics.lineHeight / 2)), null, null, left); if ($s === 'underline') return new Positioned(new Box(new BoxStyle({ width: width, height: 1, background: color })), Math.fround(Math.fround(top + metrics.lineHeight) - 2), null, null, left); return new Positioned(new Box(new BoxStyle({ width: width, height: metrics.lineHeight, background: color, cornerRadius: new CornerRadii(2) })), top, null, null, left); })());
         }
-        return _seq;
+        return $seq$;
     }
 
     defaultColor(kind: $CodeDecorationKindValue, theme: any) {
@@ -537,10 +547,10 @@ export class CodeBlock extends StatelessComponent {
             let text = $eq.text.substring(cells.text, element.start, element.end - element.start | 0);
             if (text === '\t') {
                 for (let space = 0; space < element.width; space = space + 1 | 0) run += ' ';
-            } else if (element.width === 2) {
+            } else if (element.width > 1) {
                 if (run.length > 0) code.add(CodeBlock.run(run, color, style));
                 run = '';
-                code.add(new Box(new BoxStyle({ width: Math.fround(2 * columnWidth) }), CodeBlock.run(text, color, style)));
+                code.add(new Box(new BoxStyle({ width: Math.fround(Math.fround(element.width) * columnWidth) }), CodeBlock.run(text, color, style)));
             } else run += text;
         }
         if (run.length > 0) code.add(CodeBlock.run(run, color, style));
@@ -579,7 +589,7 @@ export class CodeBlock extends StatelessComponent {
             $eq.collections.listAdd(inks, stretch[2]);
             let from = $eq.num.clamp(stretch[0], 0, length, 'int32');
             let to = $eq.num.clamp(stretch[1], from, length, 'int32');
-            for (let i = from; i < to; i = i + 1 | 0) at[i] = inks.length - 1 | 0;
+            for (let i = from; i < to; i = i + 1 | 0) $eq.collections.arraySet(at, i, inks.length - 1 | 0);
         }
         return [at, inks];
     }
@@ -623,6 +633,11 @@ export class CodeBlock extends StatelessComponent {
 
     static selectionFor(inverse: boolean, theme: any) {
         return inverse ? new ColorToken(theme.selection.dark, theme.selection.dark) : theme.selection;
+    }
+
+    static occurrenceFor(inverse: boolean, theme: any, kind: $CodeOccurrenceKindValue) {
+        let wash = kind === 'write' ? theme.colors('primary').base.withOpacity(Math.fround(0.09)) : theme.textMuted.withOpacity(Math.fround(0.12));
+        return inverse ? new ColorToken(wash.dark, wash.dark) : wash;
     }
 
     static surfaceFor(inverse: boolean, theme: any) {

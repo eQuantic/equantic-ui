@@ -240,6 +240,9 @@
     "focus.foreground",
     "pressed.background",
     "pressed.foreground",
+    "populated.background",
+    "populated.foreground",
+    "caret",
     "disabled.background",
     "disabled.foreground"
   ]

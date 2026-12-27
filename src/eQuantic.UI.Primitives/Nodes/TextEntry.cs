@@ -19,8 +19,8 @@ public sealed class TextEntry : VisualNode
     public TextEntry(string value, Action<string>? onChanged = null, string? label = null, string? placeholder = null,
         bool disabled = false, bool obscure = false, string? description = null, bool invalid = false,
         Action? onSubmit = null, Action<bool>? onFocusChanged = null, TextEntryKind kind = TextEntryKind.Text,
-        ITextInputFormatter? formatter = null, TypeRole role = TypeRole.BodyL, bool autofocus = false,
-        bool selectOnFocus = false, int lines = 1)
+        ITextInputFormatter? formatter = null, TypeRole? role = null, bool autofocus = false,
+        bool selectOnFocus = false, int lines = 1, bool drawsPlaceholder = true, bool readOnly = false)
     {
         Value = value;
         OnChanged = onChanged;
@@ -38,6 +38,8 @@ public sealed class TextEntry : VisualNode
         Autofocus = autofocus;
         SelectOnFocus = selectOnFocus;
         Lines = lines;
+        DrawsPlaceholder = drawsPlaceholder;
+        ReadOnly = readOnly;
     }
 
     public string Value { get; }
@@ -89,8 +91,12 @@ public sealed class TextEntry : VisualNode
     /// </summary>
     public ITextInputFormatter? Formatter { get; }
 
-    /// <summary>Type role of the entry text (spec: TextInput rides BodyL, SearchField BodyM).</summary>
-    public TypeRole Role { get; }
+    /// <summary>
+    /// Type role of the entry text. Null takes the type the box around it hands down (<see cref="BoxStyle.Content"/>),
+    /// as a <see cref="Text"/> does, and <see cref="TypeRole.BodyL"/> where none is handed down. Its ink is the
+    /// foreground handed down the same way (#3010).
+    /// </summary>
+    public TypeRole? Role { get; }
 
     /// <summary>
     /// Takes focus when it MOUNTS (the command-palette contract: the field is ready to type into
@@ -115,6 +121,29 @@ public sealed class TextEntry : VisualNode
     /// so a form's geometry matches before the caret/IME stack lands.
     /// </summary>
     public int Lines { get; }
+
+    /// <summary>
+    /// Whether the entry draws its <see cref="Placeholder"/> itself. False draws none, and the entry still announces it
+    /// as its placeholder: a field that draws its own, as a part a theme styles and a state hides (#3010). The
+    /// <see cref="Text"/> that draws those words is marked <see cref="Text.ExcludeFromSemantics"/>, or a reader hears them
+    /// twice.
+    /// </summary>
+    public bool DrawsPlaceholder { get; }
+
+    /// <summary>
+    /// The text can be read, selected and reached by the keyboard, and not changed, and a screen reader is told it is
+    /// read-only (#3010). A disabled entry is out of reach; a read-only one is not.
+    /// </summary>
+    public bool ReadOnly { get; }
+
+    /// <summary>The look the entry takes from <paramref name="around"/> where it names none of its own: the role, and the
+    /// style cut for it, as a <see cref="Text"/>'s (<see cref="Text.Under"/>).</summary>
+    [ServerOnly]
+    public TextLook Under(ContentStyle? around) => new(
+        Role ?? around?.Role ?? TypeRole.BodyL,
+        Role is null ? around?.Type : null,
+        Lines,
+        TextAlignment.Start);
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

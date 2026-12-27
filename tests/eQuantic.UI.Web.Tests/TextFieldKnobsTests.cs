@@ -57,7 +57,7 @@ public sealed class TextFieldKnobsTests
         entry.OnFocusChanged.Should().BeNull();
         entry.Kind.Should().Be(TextEntryKind.Text);
         entry.Formatter.Should().BeNull();
-        entry.Role.Should().Be(TypeRole.BodyL, "an entry rides BodyL unless it names another role");
+        entry.Role.Should().BeNull("an entry that names no role takes its box's, and BodyL outside one (#3010)");
         entry.Autofocus.Should().BeFalse();
         entry.SelectOnFocus.Should().BeFalse();
         entry.Lines.Should().Be(1, "an entry is a single line unless it names more");

@@ -97,15 +97,13 @@ public sealed class Tabs : StatelessComponent
                 Pressed = new StyleDiff { Background = slot?.QuietFill ?? theme.SurfaceSubtle },
             }, cell);
 
-            row.Add(new Flexible(new Pressable(surface, OnSelect is null ? null : () => OnSelect(index))
-            {
-                Label = Labels[i],
+            row.Add(new Flexible(new Pressable(surface, OnSelect is null ? null : () => OnSelect(index),
+                label: Labels[i],
                 // The underline is paint; the attribute is the answer. Roving under the Tablist
                 // wrapper below, exactly like the RadioGroup's items — but a tab is PICKED, so
                 // the web speaks aria-selected.
-                Role = PressableRole.Tab,
-                Selected = isActive,
-            }));
+                role: PressableRole.Tab,
+                selected: isActive)));
         }
 
         // ONE Tab stop for the strip, arrows move the selection and WRAP at the ends — the ARIA

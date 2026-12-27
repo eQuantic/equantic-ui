@@ -224,9 +224,11 @@ SearchField  Box.CornerRadius.BottomLeft  999  #815
 SearchField  Box.CornerRadius.BottomRight  999  #815
 SearchField  Box.CornerRadius.TopLeft  999  #815
 SearchField  Box.CornerRadius.TopRight  999  #815
+SearchField  Box.Foreground  TextPrimary  #815
 SearchField  Box.Pressed.Background  Border  #815
 SearchField  Box.Width  48  #815
 SearchField  Icon.Color  TextMuted  #815
+SearchField  TextEntry.DrawsPlaceholder  True  #815
 SearchField  TextEntry.Role  BodyM  #815
 SegmentedControl  Box.Foreground  TextPrimary  #814
 SegmentedControl  Box.Foreground  TextSecondary  #814
@@ -284,9 +286,11 @@ TextInput  Box.Border.Start.Color  Colors(Primary).Base  #815
 TextInput  Box.Border.Top.Color  Colors(Primary).Base  #815
 TextInput  Box.Foreground  Colors(Destructive).Base  #815
 TextInput  Box.Foreground  TextMuted  #815
+TextInput  Box.Foreground  TextPrimary  #815
 TextInput  Box.Foreground  TextSecondary  #815
 TextInput  Text.Color  TextMuted  #815
 TextInput  Text.Role  BodyL  #815
+TextInput  TextEntry.DrawsPlaceholder  True  #815
 TextInput  TextEntry.Role  BodyL  #815
 TimePicker  Anchored.Gap  4  #2573
 TimePicker  Box.Background  Surface  #2573

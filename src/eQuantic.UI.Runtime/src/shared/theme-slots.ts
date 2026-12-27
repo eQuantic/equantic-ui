@@ -766,6 +766,8 @@ export class PartDiff {
   shape: ShapeScaleValue | null = null;
   width: number | null = null;
   height: number | null = null;
+  role: TypeRoleValue | null = null;
+  type: TypeStyleValue | null = null;
 
   constructor(config?: Partial<PartDiff>) {
     if (config) Object.assign(this, config);
@@ -778,6 +780,8 @@ export class PartDiff {
 
   /** What `mergeSlot` adds to a member-by-member merge: corners the step (`nearerCorners`). */
   static afterMerge(merged: object, under: object, over: object): void {
+    const above = over as PartDiff;
+    (merged as PartDiff).type = above.type ?? (above.role == null ? ((under as PartDiff).type ?? null) : null);
     (merged as PartDiff).cornerRadius = nearerCorners(under as PartDiff, over as PartDiff);
   }
 
@@ -793,6 +797,7 @@ export class PartDiff {
       cornerRadius: this.cornerRadius ?? (this.shape !== null ? new CornerRadii(theme.shape(this.shape)) : undefined),
       width: this.width ?? undefined,
       height: this.height ?? undefined,
+      type: this.type ?? (this.role !== null ? theme.type(this.role) : undefined),
     });
   }
 }
@@ -811,7 +816,15 @@ const sayingSomething = (diff: Record<string, unknown>): boolean =>
     'cornerRadius',
     'width',
     'height',
+    'type',
   ].some(key => diff[key] != null);
+
+/** C# `Applied`: the state's diff resolved, or the box's own where the look states none or states nothing. */
+function populatedOver(diff: PartDiff | null, own: unknown, theme: AppTheme, variant: VariantValue): unknown {
+  if (diff === null) return own;
+  const resolved = diff.resolve(theme, variant);
+  return sayingSomething(resolved as Record<string, unknown>) ? resolved : own;
+}
 
 /** C# `PartStyle`: the whole look of one part of a component, at rest and in each state. */
 export class PartStyle implements Settled {
@@ -834,6 +847,10 @@ export class PartStyle implements Settled {
   focus: PartDiff | null = null;
   pressed: PartDiff | null = null;
   disabled: PartDiff | null = null;
+  /** What a populated control changes (C# `PartStyle.Populated`, #3010). */
+  populated: PartDiff | null = null;
+  /** The colour of the caret of an entry inside the part (C# `PartStyle.Caret`). */
+  caret: ThemeColor | null = null;
 
   constructor(
     config?: Partial<Omit<PartStyle, 'width' | 'height'>> & {
@@ -868,6 +885,30 @@ export class PartStyle implements Settled {
     (merged as PartStyle).cornerRadius = nearerCorners(under as PartStyle, above);
   }
 
+  /** C# `Dimmed`: what a disabled control shows of its populated look. */
+  private dimmed(populated: PartDiff | null, theme: AppTheme): PartDiff | null {
+    if (populated === null) return null;
+    const stated = this.disabled;
+    if (stated !== null) {
+      return new PartDiff({
+        ...populated,
+        background: populated.background === null ? null : (stated.background ?? populated.background),
+        foreground: populated.foreground === null ? null : (stated.foreground ?? populated.foreground),
+        border: populated.border === null ? null : (stated.border ?? populated.border),
+        elevation: populated.elevation === null ? null : (stated.elevation ?? populated.elevation),
+        opacity: populated.opacity === null ? null : (stated.opacity ?? populated.opacity),
+        shadows: populated.shadows === null ? null : (stated.shadows ?? populated.shadows),
+      });
+    }
+    const dim = theme.disabledOpacity;
+    return new PartDiff({
+      ...populated,
+      background: populated.background?.withOpacity(dim) ?? null,
+      foreground: populated.foreground?.withOpacity(dim) ?? null,
+      border: populated.border?.withOpacity(dim) ?? null,
+    });
+  }
+
   /** C# `WithOutlineWidth(width)`: the look with its border, and each state's, drawn that wide. */
   withOutlineWidth(width: number): PartStyle {
     return Object.assign(new PartStyle(), this, {
@@ -875,6 +916,7 @@ export class PartStyle implements Settled {
       hover: widened(this.hover, width),
       focus: widened(this.focus, width),
       pressed: widened(this.pressed, width),
+      populated: widened(this.populated, width),
       disabled: widened(this.disabled, width),
     });
   }
@@ -905,12 +947,13 @@ export class PartStyle implements Settled {
 
     const corners = cornerRadius ?? (shape !== null ? new CornerRadii(theme.shape(shape)) : (box.cornerRadius as CornerRadii));
     const content =
-      this.role === null && this.type === null && this.iconSize === null
+      this.role === null && this.type === null && this.iconSize === null && this.caret === null
         ? (box.content as ContentStyleValue | null | undefined)
         : ContentStyle.merge(box.content as ContentStyleValue | null | undefined, new ContentStyle({
             role: this.role,
             type: this.type,
             iconSize: this.iconSize,
+            caret: this.caret?.resolve(theme, variant),
           }));
     const state = (diff: PartDiff | null, own: unknown): unknown => {
       if (disabled || diff === null) return own;
@@ -934,6 +977,8 @@ export class PartStyle implements Settled {
       hover: state(this.hover, box.hover),
       focus: state(this.focus, box.focus),
       pressed: state(this.pressed, box.pressed),
+      // A disabled control keeps what being populated changes, drawn in the disabled colours (C# `Dimmed`, #3010).
+      populated: populatedOver(disabled ? this.dimmed(this.populated, theme) : this.populated, box.populated, theme, variant),
     });
   }
 }
@@ -1976,6 +2021,8 @@ export function slotPartDiff(data: unknown): PartDiff | null {
     shape: slotValue<ShapeScaleValue>(d.shape),
     width: slotValue<number>(d.width),
     height: slotValue<number>(d.height),
+    role: slotValue<TypeRoleValue>(d.role),
+    type: slotType(d.type),
   });
 }
 
@@ -2003,6 +2050,8 @@ export function slotPartStyle(data: unknown): PartStyle | null {
     focus: slotPartDiff(d.focus),
     pressed: slotPartDiff(d.pressed),
     disabled: slotPartDiff(d.disabled),
+    populated: slotPartDiff(d.populated),
+    caret: slotThemeColor(d.caret),
   });
 }
 

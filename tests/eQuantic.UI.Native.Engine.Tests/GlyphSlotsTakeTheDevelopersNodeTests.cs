@@ -175,7 +175,7 @@ public class GlyphSlotsTakeTheDevelopersNodeTests
     public void ASelectedIconButton_DrawsItsSelectedNodeWhole_AndItsIconOtherwise()
     {
         IconButton Built(bool selected) =>
-            new(new Icon(Icons.Heart), "Favourite", selectedIcon: new Text("Liked")) { Selected = selected };
+            new(new Icon(Icons.Heart), "Favourite", selectedIcon: new Text("Liked"), selected: selected);
 
         Walk(Laid(Built(true))).Should().Contain(node => node.Source is Text, "the selected node is drawn whole");
         Walk(Laid(Built(true))).Should().NotContain(node => node.Source is Icon);
@@ -189,7 +189,7 @@ public class GlyphSlotsTakeTheDevelopersNodeTests
     [Fact]
     public void ALoadingButton_ShowsItsSpinnerInTheLeadingSlot_AndNotTheNode()
     {
-        Button Built(bool loading) => new("Save", leading: new Text("Lead")) { Loading = loading };
+        Button Built(bool loading) => new("Save", leading: new Text("Lead"), loading: loading);
 
         Walk(Laid(Built(true))).Should().Contain(node => node.Source is Spinner);
         Walk(Laid(Built(true))).Select(node => node.Source).OfType<Text>().Select(text => text.PlainContent)

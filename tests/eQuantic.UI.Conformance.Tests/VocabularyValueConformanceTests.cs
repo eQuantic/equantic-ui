@@ -75,7 +75,7 @@ public class VocabularyValueConformanceTests
     [InlineData("var t = new SizeStyles { All = new PartStyle { IconSize = 16, Padding = EdgeInsets.All(1) }, Large = new PartStyle { IconSize = 24 } }; var l = t.Of(SizeVariant.Large); var s = t.Of(SizeVariant.XSmall); return l.IconSize + \" \" + l.Padding!.Value.Start + \" \" + s.IconSize;")]
     [InlineData("var under = new SizeStyles { All = new PartStyle { IconSize = 1 }, Small = new PartStyle { Elevation = 2 } }; var over = new SizeStyles { All = new PartStyle { Elevation = 3 } }; var m = SizeStyles.Merge(under, over)!; var k = SizeStyles.LookOf(under, over, SizeVariant.Small); return m.Of(SizeVariant.Small).Elevation + \" \" + m.Of(SizeVariant.Medium).IconSize + \" \" + k.Elevation + \" \" + k.IconSize;")]
     [InlineData("var ladder = new SizeLadder { XSmall = 1, Large = 3 }; return ladder.Of(SizeVariant.XSmall) + \" \" + (ladder.Of(SizeVariant.Small) == null) + \" \" + new DensityLadder { Compact = ladder }.Of(SizeVariant.Large, Density.Compact);")]
-    [InlineData("var look = new PartStyle { Border = new ThemeBorder(1, ColorRole.Border), Hover = new PartDiff { Border = new ThemeBorder(1, ColorRole.Border) } }.WithOutlineWidth(3); return look.Border!.Value.Start.Width + \" \" + look.Hover!.Border!.Value.Top.Width;")]
+    [InlineData("var look = new PartStyle { Border = new ThemeBorder(1, ColorRole.Border), Hover = new PartDiff { Border = new ThemeBorder(1, ColorRole.Border) }, Populated = new PartDiff { Border = new ThemeBorder(1, ColorRole.Border) } }.WithOutlineWidth(3); return look.Border!.Value.Start.Width + \" \" + look.Hover!.Border!.Value.Top.Width + \" \" + look.Populated!.Border!.Value.Top.Width;")]
     [InlineData("var m = ControlsTheme.Merge(new ControlsTheme { DefaultSize = SizeVariant.Small }, new ControlsTheme { OutlineWidth = new SizeLadder { Large = 2 } })!; return (m.DefaultSize == SizeVariant.Small) + \" \" + m.OutlineWidth!.Of(SizeVariant.Large);")]
     [InlineData("return Sizing.Height(SizeVariant.XSmall, Density.Compact) + \" \" + Sizing.LabelSize(SizeVariant.XSmall) + \" \" + Sizing.HitTarget(SizeVariant.XSmall, Density.Compact);")]
     [InlineData("return PhotonTheme.Instance.Controls!.Container!.Of(SizeVariant.XSmall).Type!.Value.Size + \" \" + PhotonTheme.Instance.Controls.CompactContainer!.Of(SizeVariant.Medium).Type!.Value.Size;")]
@@ -183,6 +183,16 @@ public class VocabularyValueConformanceTests
         ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
     }
 
+    /// <summary>Whether a type declares a method, or a static, of its own: what C# writes for a record is not.</summary>
+    private static bool HasItsOwnToCall(Type type) =>
+        type.GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly).Any(member => member switch
+        {
+            MethodInfo { IsSpecialName: false } method => !method.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false),
+            PropertyInfo property => property.GetMethod is { IsStatic: true },
+            FieldInfo field => field.IsStatic,
+            _ => false,
+        });
+
     [SkippableFact]
     public void EveryValueTypeOfTheVocabulary_IsDataInTheBrowser_ExactlyWhenItSaysSo()
     {
@@ -194,7 +204,9 @@ public class VocabularyValueConformanceTests
             .ToList();
         var marked = values.Where(IsData).ToList();
         marked.Should().NotBeEmpty("Color is plain data in the browser");
-        marked.Select(type => type.Name).Should().BeSubsetOf(exports, "a value the browser holds as data has a companion to call");
+        // One that is its members alone, a FrameTick, has nothing to call: its text, its equality and its construction are
+        // written from its data.
+        marked.Where(HasItsOwnToCall).Select(type => type.Name).Should().BeSubsetOf(exports, "a value the browser holds as data has a companion to call");
 
         // Every one of them, with no exception left to list: `Curve` was the last value type whose
         // twin was neither a class nor the record's data (#518), and the list that excused it could

@@ -19,7 +19,7 @@ internal readonly record struct ShadowSlots(bool HasInner, int Outer, bool Borde
     internal static ShadowSlots Of(IAppTheme theme, in BoxStyle style)
     {
         var slots = default(ShadowSlots).With(ShadowLayer.Of(theme, style.Elevation, style.Shadows));
-        foreach (var diff in (ReadOnlySpan<StyleDiff?>)[style.Hover, style.Focus, style.Pressed, style.Scrolled, style.Collapsed])
+        foreach (var diff in (ReadOnlySpan<StyleDiff?>)[style.Hover, style.Focus, style.Pressed, style.Scrolled, style.Collapsed, style.Populated])
             if (diff is not null && (diff.Elevation is not null || diff.Shadows is not null))
                 slots = slots.With(ShadowLayer.Of(theme, diff.Elevation ?? style.Elevation, diff.Shadows ?? style.Shadows));
         // A box whose states draw part of their border with an inset shadow holds the slot in every list, inner layers a

@@ -184,6 +184,19 @@ public readonly record struct BoxStyle
     public StyleDiff? Pressed { get; init; }
 
     /// <summary>
+    /// Style DIFF applied while the control this box is inside is POPULATED: a <see cref="Control"/> is while a
+    /// <see cref="TextEntry"/> it holds has text, or as its <see cref="Control.Populated"/> says (#3010). A field's label
+    /// that rises once there is a value, a clear button that shows only while there is something to clear. No handler and
+    /// no rebuild: the realizer tells it, as it tells a focus, so the server's first paint of a field with a value is
+    /// already populated. The control is the nearest <see cref="Control"/>, a <see cref="Pressable"/> inside one being a
+    /// part of it, and one nested in it being a control of its own; outside every <c>Control</c> it never applies. It is
+    /// what the field IS, so it lies under what the pointer and the keyboard do: the box's own style, then
+    /// <see cref="Scrolled"/>, <see cref="Collapsed"/>, this, <see cref="Hover"/>, <see cref="Focus"/> and
+    /// <see cref="Pressed"/>, member by member. A disabled control still shows it. <c>null</c> = none.
+    /// </summary>
+    public StyleDiff? Populated { get; init; }
+
+    /// <summary>
     /// Style DIFF applied while the HEADER this box is inside is scrolled: the nearest
     /// <see cref="Pinned"/> around it, from the moment its own <see cref="Pinned.ScrolledStyle"/>
     /// would apply (its surface past <see cref="Pinned.ScrolledThreshold"/>). A header that swaps
@@ -239,6 +252,10 @@ public readonly record struct BoxStyle
                 throw new ArgumentException(
                     $"A collapsed look cannot set {(value.Width is not null ? nameof(StyleDiff.Width) : nameof(StyleDiff.Height))}: "
                     + "a state's size lays the box's content out again, and a collapse moves only paint.",
+                    nameof(Collapsed));
+            if (value?.Type is not null)
+                throw new ArgumentException(
+                    "A collapsed look cannot set Type: a text set again moves layout, and a collapse moves only paint.",
                     nameof(Collapsed));
             _collapsed = value;
         }

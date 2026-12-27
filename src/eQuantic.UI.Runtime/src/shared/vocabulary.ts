@@ -13,7 +13,6 @@ import type {
   ITextInputFormatter,
   NavigableMoveValue,
   PositionedNode,
-  PressableNode,
   StyleDiffValue,
   VectorGradientValue,
   VisualNodeValue,
@@ -24,6 +23,7 @@ import type {
   BoxAreaValue,
   GradientDirectionValue,
   ImageFitValue,
+  KeyboardConventionValue,
   LoopEffectValue,
   RadialExtentKindValue,
   TextDirectionValue,
@@ -56,9 +56,7 @@ import type {
   MainAlignValue,
   TypeStyleValue,
 } from './nodes';
-import { CanvasPointer } from './canvas-pointer';
 import type { PickedFile } from './picked-file';
-export { CanvasPointer };
 import { floatText } from './css-values';
 import { initialize, type Settled } from '../utils/initializer';
 import { listAdd, listWalk } from '../utils/list-version';
@@ -189,6 +187,8 @@ export class StyleDiff implements Settled {
   width?: StyleDiffValue['width'];
   /** The box's height while active (C# `StyleDiff.Height`, #2569). */
   height?: StyleDiffValue['height'];
+  /** The type the box hands down while active (C# `StyleDiff.Type`, #3010). */
+  type?: StyleDiffValue['type'];
 
   constructor(config?: StyleDiffValue) {
     if (config) initialize(this, config);
@@ -204,6 +204,12 @@ export class StyleDiff implements Settled {
   /** Whether the state changes nothing (C# `StyleDiff.IsEmpty`): every member is null. */
   get isEmpty(): boolean {
     return Object.values(this).every((member) => member == null);
+  }
+
+  /** C# `StyleDiff.ChangesType`: whether a state of `style` changes the type the box hands down (#3010). */
+  static changesType(style: BoxStyle): boolean {
+    return (style.hover?.type ?? style.focus?.type ?? style.pressed?.type ?? style.scrolled?.type ?? style.populated?.type)
+      != null;
   }
 
   /** C# `StyleDiff.RequireStatedSize` (`stated-size.ts`). */
@@ -326,6 +332,8 @@ export class BoxStyle implements Settled {
   hover?: StyleDiff | null;
   focus?: StyleDiff | null;
   pressed?: StyleDiff | null;
+  /** While the control holds text (C# `BoxStyle.Populated`, #3010). */
+  populated?: StyleDiff | null;
   /** The nearest pinned header's scroll (C# `BoxStyle.Scrolled`, #1769). */
   scrolled?: StyleDiff | null;
   /** The nearest collapsing header's collapse (C# `BoxStyle.Collapsed`, #1558). */
@@ -362,6 +370,12 @@ export class BoxStyle implements Settled {
     }
     // A collapsed border blends colours alone, so whichever of the two is written second is checked against the other.
     if (!this.border.isNone || (set != null && 'border' in set && !('collapsed' in set))) this.requireCollapsedBorder();
+    if (this.collapsed?.type != null) {
+      throw invalidArgument(
+        'A collapsed look cannot set Type: a text set again moves layout, and a collapse moves only paint.',
+        'Collapsed',
+      );
+    }
     if (this.collapsed?.width != null || this.collapsed?.height != null) {
       throw exception(
         'System.ArgumentException',
@@ -681,7 +695,7 @@ export class LayoutId extends VisualNode {
 
 /** Mirror of the C# `GridTrack` statics. */
 export class GridTrack {
-  /** The narrowest an auto-fill track may be, in dp; 0 for every other track. */
+  /** The narrowest a flexible or an auto-fill track may be, in dp; 0 for every other track. */
   readonly min: number = 0;
   /** Whether this track repeats as often as it fits (`autoFill`). */
   readonly repeats: boolean = false;
@@ -694,8 +708,10 @@ export class GridTrack {
   static fixed(dp: number): GridTrack {
     return new GridTrack('fixed', dp);
   }
-  static flex(weight = 1): GridTrack {
-    return new GridTrack('fill', weight);
+  static flex(weight = 1, min = 0): GridTrack {
+    // The C# refusal, word for word.
+    if (!(min >= 0) || !Number.isFinite(min)) throw refused('min', 'A flexible track needs a finite minimum of at least 0dp.');
+    return Object.assign(new GridTrack('fill', weight), { min });
   }
   static get auto(): GridTrack {
     return new GridTrack('hug', 0);
@@ -927,9 +943,6 @@ export class Text extends VisualNode implements Settled {
   }
 }
 
-// `onPressed` is also a constructor parameter: an initializer that sets it reaches the config (#1823).
-interface PressableConfig extends SingleChildNodeConfig, ConfigOf<PressableNode, 'child'> {}
-
 export class Pressable extends VisualNode {
   readonly nodeKind = 'pressable';
   child: VisualChild;
@@ -947,10 +960,31 @@ export class Pressable extends VisualNode {
   /** Where a tree item stands (C# `Pressable.TreePlace`), or null. */
   treePlace: TreePlace | null = null;
 
-  constructor(child: VisualChild, onPressed: (() => void) | null = null, config?: PressableConfig) {
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2143).
+  constructor(
+    child: VisualChild,
+    onPressed: (() => void) | null = null,
+    label: string | null = null,
+    selected: boolean | null = null,
+    disabled = false,
+    expanded: boolean | null = null,
+    role = 'button',
+    canRequestFocus = true,
+    mixed = false,
+    treePlace: TreePlace | null = null,
+    config?: SingleChildNodeConfig,
+  ) {
     super();
     this.child = child;
     this.onPressed = onPressed;
+    this.label = label;
+    this.selected = selected;
+    this.disabled = disabled;
+    this.expanded = expanded;
+    this.role = role;
+    this.canRequestFocus = canRequestFocus;
+    this.mixed = mixed;
+    this.treePlace = treePlace;
     if (config) Object.assign(this, config);
   }
 }
@@ -1163,14 +1197,23 @@ export class Link extends VisualNode {
   /** Opens the destination beside the page, in a new tab (C# twin, #941). */
   opensBeside = false;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2143).
   constructor(
     destination: string,
     child: VisualChild,
-    config?: SingleChildNodeConfig & { destination?: string; label?: string | null; keepsPosition?: boolean; current?: boolean; opensBeside?: boolean },
+    label: string | null = null,
+    current = false,
+    opensBeside = false,
+    keepsPosition = false,
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.destination = destination;
     this.child = child;
+    this.label = label;
+    this.current = current;
+    this.opensBeside = opensBeside;
+    this.keepsPosition = keepsPosition;
     if (config) Object.assign(this, config);
   }
 }
@@ -1214,10 +1257,15 @@ export class TextEntry extends VisualNode {
   kind: TextEntryKindValue = 'text';
   /** The rule every edit passes through before it lands (#1966); null takes edits as made. */
   formatter: ITextInputFormatter | null = null;
-  role = 'bodyL';
+  /** The type role it names, else the box's (C# `TextEntry.Role`, #3010). */
+  role: string | null = null;
   autofocus = false;
   selectOnFocus = false;
   lines = 1;
+  /** False where the field draws the placeholder itself (C# `TextEntry.DrawsPlaceholder`). */
+  drawsPlaceholder = true;
+  /** Read and not changed (C# `TextEntry.ReadOnly`). */
+  readOnly = false;
 
   /** Every knob is a parameter, as the C# constructor takes it (#2142); the config carries only a node's own. */
   constructor(
@@ -1233,10 +1281,12 @@ export class TextEntry extends VisualNode {
     onFocusChanged: ((focused: boolean) => void) | null = null,
     kind: TextEntryKindValue = 'text',
     formatter: ITextInputFormatter | null = null,
-    role = 'bodyL',
+    role: string | null = null,
     autofocus = false,
     selectOnFocus = false,
     lines = 1,
+    drawsPlaceholder = true,
+    readOnly = false,
     config?: VisualNodeConfig,
   ) {
     super();
@@ -1256,6 +1306,8 @@ export class TextEntry extends VisualNode {
     this.autofocus = autofocus;
     this.selectOnFocus = selectOnFocus;
     this.lines = lines;
+    this.drawsPlaceholder = drawsPlaceholder;
+    this.readOnly = readOnly;
     if (config) Object.assign(this, config);
   }
 }
@@ -1314,6 +1366,8 @@ export class Shortcut extends VisualNode {
   /** Whether the chord answers at all (C# `Shortcut.Enabled`): off, it stays in the tree and the key
    * goes on to whatever else would take it. */
   enabled = true;
+  /** The keyboard tradition the chord belongs to (C# `Shortcut.Convention`); null for both. */
+  convention: KeyboardConventionValue | null = null;
 
   constructor(
     child: VisualChild,
@@ -1321,6 +1375,7 @@ export class Shortcut extends VisualNode {
     onPressed: () => void,
     focusScoped = false,
     enabled = true,
+    convention: KeyboardConventionValue | null = null,
     config?: EqConfig,
   ) {
     super();
@@ -1329,6 +1384,7 @@ export class Shortcut extends VisualNode {
     this.onPressed = onPressed;
     this.focusScoped = focusScoped;
     this.enabled = enabled;
+    this.convention = convention;
     if (config) Object.assign(this, config);
   }
 }
@@ -2482,11 +2538,14 @@ export class Control extends VisualNode {
   readonly nodeKind = 'control';
   child: VisualNode;
   disabled = false;
+  /** Whether it is populated, said; null asks its entries (C# `Control.Populated`, #3010). */
+  populated: boolean | null = null;
 
-  constructor(child: VisualNode, disabled: boolean = false, config?: EqConfig) {
+  constructor(child: VisualNode, disabled: boolean = false, populated: boolean | null = null, config?: EqConfig) {
     super();
     this.child = child;
     this.disabled = disabled;
+    this.populated = populated;
     if (config) Object.assign(this, config);
   }
 }

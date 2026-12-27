@@ -186,16 +186,16 @@ public class CodeEditorComponentTests
     [Fact]
     public void TheBarCountsWhatItsFieldLooksFor_NotTheAppsSearch()
     {
-        var editor = new CodeEditor("one two one", "csharp") { ShowLineNumbers = false, Search = "one" };
+        var editor = new CodeEditor("one two one", "csharp") { ShowLineNumbers = false, Search = new CodeSearch("one") };
         var host = Host(editor);
         ClickInto(host, Settle(host));
 
         var opened = OpenFind(host);
-        Count(opened.Root, node => node.Source is Text { Content: var text } && text.Contains('/')).Should().Be(0,
+        Count(opened.Root, node => node.Source is Text { Content: var text } && text.Contains(" of ")).Should().Be(0,
             "nothing is typed in the field yet");
 
         var typed = Type(host, "two");
-        Count(typed.Root, node => node.Source is Text { Content: "0/1" }).Should().Be(1);
+        Count(typed.Root, node => node.Source is Text { Content: "? of 1" }).Should().Be(1);
     }
 
     [Fact]
@@ -501,7 +501,7 @@ public class CodeEditorComponentTests
                 .Select(_ => string.Concat(Enumerable.Range(0, random.Next(0, 12)).Select(_ => "ab "[random.Next(3)]))));
             var controller = new CodeEditorController(text, CodeLanguages.For("csharp"));
             var needle = new[] { "a", "b", "ab", "ba" }[random.Next(4)];
-            var matches = controller.FindAll(needle);
+            var matches = controller.FindAll(new CodeSearch(needle));
             var end = controller.Document.End;
             var line = random.Next(0, end.Line + 1);
             var start = new CodePosition(line, random.Next(0, controller.Document.Line(line).Length + 1));
@@ -634,7 +634,7 @@ public class CodeEditorComponentTests
         {
             MaxHeight = 300,
             ShowLineNumbers = false,
-            Search = "needle",
+            Search = new CodeSearch("needle"),
             MatchBrackets = false,
         };
         editor.Editor.SelectAll();

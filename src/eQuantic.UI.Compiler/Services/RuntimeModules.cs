@@ -20,6 +20,8 @@ public sealed class RuntimeModules
     private readonly HashSet<string> _core;
     private readonly Dictionary<string, string> _entries;
     private readonly IReadOnlyDictionary<string, IReadOnlyList<string>> _imports;
+    private readonly Dictionary<string, string> _capabilities;
+    private readonly ILookup<string, string> _capabilitiesIn;
 
     /// <summary>A manifest from what it holds.</summary>
     /// <param name="set">The hash of the set's files, which names the folder the server serves it under.</param>
@@ -27,17 +29,25 @@ public sealed class RuntimeModules
     /// <param name="entries">Each name an entry exports, mapped to that entry.</param>
     /// <param name="imports">Each module of the set, by its path in the set's folder, and the modules of the set it imports
     /// statically, by theirs: the bundler's graph of the set, which a page's graph follows into it.</param>
+    /// <param name="capabilities">What a browser can do: each interface of the SDK a browser answers, by its simple name, and
+    /// what of the set answers it.</param>
     public RuntimeModules(string set, IEnumerable<string> core, IReadOnlyDictionary<string, string> entries,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> imports)
+        IReadOnlyDictionary<string, IReadOnlyList<string>> imports, IReadOnlyDictionary<string, RuntimeCapability> capabilities)
     {
         Set = set;
         _core = new HashSet<string>(core, StringComparer.Ordinal);
         _entries = new Dictionary<string, string>(entries, StringComparer.Ordinal);
         _imports = imports;
+        _capabilities = capabilities.ToDictionary(pair => pair.Key, pair => pair.Value.Realization, StringComparer.Ordinal);
+        _capabilitiesIn = capabilities.ToLookup(pair => pair.Value.File, pair => pair.Key, StringComparer.Ordinal);
     }
 
     /// <summary>The set's hash.</summary>
     public string Set { get; }
+
+    /// <summary>What a browser can do (#2340): each interface of the SDK it answers, by its simple name, and the class of the
+    /// set that answers it, which a page that asks for the interface builds and imports.</summary>
+    public IReadOnlyDictionary<string, string> Capabilities => _capabilities;
 
     /// <summary>The manifest the file at <paramref name="path"/> holds.</summary>
     /// <exception cref="IOException">The file cannot be read.</exception>
@@ -56,8 +66,25 @@ public sealed class RuntimeModules
             root.GetProperty("set").GetString()!,
             root.GetProperty("core").EnumerateArray().Select(name => name.GetString()!),
             entries,
-            imports);
+            imports,
+            root.GetProperty("capabilities").EnumerateObject()
+                .ToDictionary(capability => capability.Name,
+                    capability => new RuntimeCapability(capability.Value.GetProperty("class").GetString()!,
+                        capability.Value.GetProperty("file").GetString()!),
+                    StringComparer.Ordinal));
     }
+
+    /// <summary>
+    /// The capabilities the modules <paramref name="specifiers"/> import from may ask for themselves, by their interfaces'
+    /// names, in order: the ones whose class a module of the set reaches by static import, since the library writes the class
+    /// beside every question it asks (#2967). The core asks for none, or every page would download its class.
+    /// </summary>
+    internal IReadOnlyList<string> AskedThrough(IEnumerable<string> specifiers) =>
+        Closure(specifiers.Where(specifier => specifier.StartsWith(CoreSpecifier + "/", StringComparison.Ordinal))
+                .Select(specifier => specifier[(CoreSpecifier.Length + 1)..]))
+            .SelectMany(file => _capabilitiesIn[file])
+            .Order(StringComparer.Ordinal)
+            .ToList();
 
     /// <summary>
     /// The modules of the set <paramref name="files"/> reach by static import, each of them first, in the order a browser

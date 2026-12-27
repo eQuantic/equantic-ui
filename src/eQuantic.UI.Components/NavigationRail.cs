@@ -155,14 +155,12 @@ public sealed class NavigationRail : StatelessComponent
             else
                 column.Add(new Text(item.Label, TypeRole.Caption, tint, maxLines: 1) { StyleOverride = type });
 
-            destinations.Add(new Pressable(column, OnSelect is null ? null : () => OnSelect(index))
-            {
-                Label = item.Label,
+            destinations.Add(new Pressable(column, OnSelect is null ? null : () => OnSelect(index),
+                label: item.Label,
                 // The bar's twin in this too: a destination states WHERE YOU ARE, and a rail that
                 // said it only in a tint would be the same bar with a different silence.
-                Role = PressableRole.Destination,
-                Selected = isActive,
-            });
+                role: PressableRole.Destination,
+                selected: isActive));
         }
 
         // The ALIGNMENT belongs to the outer column: it is the one with the rail's full height, so it

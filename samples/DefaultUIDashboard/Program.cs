@@ -51,9 +51,11 @@ builder.Services.AddUI(options =>
            .AllowFrameHostOrigins("http://localhost:5201")
            // The document (its surface, text, face, selection and scrollbars) is the theme's, so
            // the shell says only what the page is.
-           .ConfigureHtmlShell(shell => shell
-               .SetTitle("eQuantic Console")
-               .AddDescription("Admin console on the eQuantic.UI web layer"));
+           .ConfigureHtmlShell(shell =>
+           {
+               shell.Title = "eQuantic Console";
+               shell.ConfigureMetadata(seo => seo.Description("Admin console on the eQuantic.UI web layer"));
+           });
 
 });
 

@@ -10,11 +10,6 @@ export class Tabs extends StatelessComponent {
 
     constructor(labels?: any, selected?: any, onSelect: any = null, style: any = null, tabBuilder: any = null, props?: any) {
         super();
-        if (labels !== undefined) this.labels = labels;
-        if (selected !== undefined) this.selected = selected;
-        if (onSelect !== undefined) this.onSelect = onSelect;
-        if (style !== undefined) this.style = style;
-        if (tabBuilder !== undefined) this.tabBuilder = tabBuilder;
         if (this.selected === undefined) this.selected = 0;
         this.labels = labels;
         this.selected = selected;
@@ -42,7 +37,7 @@ export class Tabs extends StatelessComponent {
             cell.add(new Flexible(labelRow));
             cell.add(new Box(new BoxStyle({ width: SizeValue.fill, height: indicator, padding: EdgeInsets.symmetric(slot?.indicatorInset ?? 16, 0) }), isActive ? new Box(new BoxStyle({ width: SizeValue.fill, height: indicator, background: primary.base, cornerRadius: new CornerRadii(slot?.indicatorRadius ?? 2, slot?.indicatorRadius ?? 2, 0, 0) })) : null));
             let surface = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, pressed: new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }) }), cell);
-            row.add(new Flexible(new Pressable(surface, this.onSelect == null ? null : () => this.onSelect!(index), { label: $eq.collections.item(this.labels, i), role: 'tab', selected: isActive })));
+            row.add(new Flexible(new Pressable(surface, this.onSelect == null ? null : () => this.onSelect!(index), $eq.collections.item(this.labels, i), isActive, false, null, 'tab')));
         }
         if (this.onSelect == null || $eq.collections.count(this.labels) === 0) return row;
         let count = $eq.collections.count(this.labels);

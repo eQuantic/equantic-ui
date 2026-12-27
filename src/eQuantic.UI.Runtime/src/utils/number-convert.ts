@@ -12,12 +12,13 @@
  */
 import { boolConvert } from './boolean-text';
 import { unboxed } from './box';
-import { DateTime, timeTypeOf } from './datetime';
-import { Decimal } from './decimal';
+import type { Decimal } from './decimal';
 import { round } from './dotnet-math';
 import { exception } from './exceptions';
 import { intConvert, realConvert, type IntegerType, type LongType, type RealType } from './number-parse';
 import { singleFromLong } from './overflow';
+import { typeOf } from './protocols';
+import { heldType } from './unboxing';
 
 type NarrowType = Exclude<IntegerType, LongType>;
 
@@ -70,13 +71,17 @@ function arithmeticOverflow(): Error {
   return exception('System.OverflowException', 'Arithmetic operation resulted in an overflow.');
 }
 
+/** Whether the value is a decimal, by what it says of itself: naming the class would bring it to every conversion. */
+function isDecimal(value: unknown): value is Decimal {
+  return typeOf(value) === 'System.Decimal';
+}
+
 /** What converting a value of no convertible type throws: a date's own conversions all refuse. */
 function refused(value: object, to: keyof typeof NAMED): Error {
-  if (value instanceof DateTime) {
+  if (typeOf(value) === 'System.DateTime') {
     return exception('System.InvalidCastException', `Invalid cast from 'DateTime' to '${NAMED[to]}'.`);
   }
-  const name = timeTypeOf(value) ?? value.constructor?.name ?? 'Object';
-  return exception('System.InvalidCastException', `Unable to cast object of type '${name}' to type 'System.IConvertible'.`);
+  return exception('System.InvalidCastException', `Unable to cast object of type '${heldType(value)}' to type 'System.IConvertible'.`);
 }
 
 /** An integer inside its type's range, held as the type is, or .NET's overflow. */
@@ -162,7 +167,7 @@ export function integerFromObject(value: unknown, type: IntegerType, invariant =
   if (typeof value === 'number') {
     return Number.isInteger(value) ? ranged(BigInt(value), type) : integerFromDouble(value, type);
   }
-  if (value instanceof Decimal) return integerFromDecimal(value, type);
+  if (isDecimal(value)) return integerFromDecimal(value, type);
   throw refused(value as object, type);
 }
 
@@ -176,7 +181,7 @@ export function realFromObject(value: unknown, type: RealType, invariant = false
   if (typeof value === 'boolean') number = value ? 1 : 0;
   else if (typeof value === 'number') number = value;
   else if (typeof value === 'bigint') number = Number(value);
-  else if (value instanceof Decimal) number = value.toNumber();
+  else if (isDecimal(value)) number = value.toNumber();
   else throw refused(value as object, type);
   return type === 'single' ? Math.fround(number) : number;
 }
@@ -190,7 +195,7 @@ export function booleanFromObject(value: unknown): boolean {
   if (typeof value === 'boolean') return value;
   if (typeof value === 'number') return value !== 0;
   if (typeof value === 'bigint') return value !== 0n;
-  if (value instanceof Decimal) return value.mantissa !== 0n;
+  if (isDecimal(value)) return value.mantissa !== 0n;
   throw refused(value as object, 'bool');
 }
 
@@ -218,7 +223,7 @@ export function charFromObject(value: unknown): string {
   if (value == null) return '\0';
   if (typeof value === 'string') return charFromText(value);
   if (typeof value === 'bigint' || (typeof value === 'number' && Number.isInteger(value))) return charFrom(value);
-  const from = typeof value === 'boolean' ? 'Boolean' : typeof value === 'number' ? 'Double' : value instanceof Decimal ? 'Decimal' : null;
+  const from = typeof value === 'boolean' ? 'Boolean' : typeof value === 'number' ? 'Double' : isDecimal(value) ? 'Decimal' : null;
   if (from === null) throw refused(value as object, 'char');
   throw exception('System.InvalidCastException', `Invalid cast from '${from}' to 'Char'.`);
 }

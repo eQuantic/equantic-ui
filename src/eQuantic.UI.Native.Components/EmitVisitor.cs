@@ -151,8 +151,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
 
     /// <summary>
     /// The press and focus reads every node makes before its own door runs: a Pressable arms its
-    /// focus ring, which the first descendant Box draws, and lends its press and focus to every box
-    /// of its subtree, so this cannot live in any one door. A pressed FILL is no part of it: it is the
+    /// focus ring, which a Box that fills it draws, or this once its subtree is drawn, and lends its press and
+    /// focus to every box of its subtree, so this cannot live in any one door. A pressed FILL is no part of it: it is the
     /// <c>Pressed</c> diff of the box it fills, laid over that box's style like any state (#616).
     /// </summary>
     private void Dispatch(in EmitState s)
@@ -164,21 +164,25 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // reaches it. The host tracks a press and a focus BY POSITION, so a control that rebuilt as
         // disabled while held is still tracked here, and the CURRENT node is what decides (#508).
         var disabledControl = node.Source is Pressable { Disabled: true };
-        var focusTracked = !disabledControl && press.IsFocused(node.Element, node.Source);
+        // A code surface and a sheet draw their own focus, the caret and the active cell, and no ring, as on the web.
+        var focusTracked = !disabledControl && node.Source is not (CodeSurface or SheetSurface)
+            && (press.Focused is not null || press.FocusedId != 0)
+            && press.IsFocused(node.Element, node.Source);
         // A control nested in another under a picture is not the one pictured, and draws no ring.
         var nestedInPicture = press.InControl && node.Source is Pressable { Disabled: false };
-        if (focusTracked)
-            press.PendingFocusRing = true;
-        else if ((press.Simulated & SimulatedState.Focused) != 0 && node.Source is Pressable { Disabled: false }
-            && !nestedInPicture)
-            press.PendingFocusRing = true;
+        var pictured = (press.Simulated & SimulatedState.Focused) != 0 && node.Source is Pressable { Disabled: false }
+            && !nestedInPicture;
+        var ring = focusTracked || pictured
+            ? new PendingRing(node.Bounds, focusTracked ? s.RoomHere() : null)
+            : null;
 
         // The control's press, focus and hover reach EVERY box inside it, for as long as its subtree is drawn (#508):
         // entered around its own visit, which draws the subtree, and left after. The control is an enabled Pressable, as
         // the web's is the element carrying eq-pressable; anything else that takes focus (a Link) still draws its ring,
         // and lends its subtree no state.
         var before = press.Enter(node.Element, node.Source);
-        node.Source.Accept(this, s);
+        node.Source.Accept(this, ring is null ? s : s with { Ring = ring });
+        if (ring is not null) EndRing(s, ring);
         press.Leave(before);
     }
 
@@ -258,7 +262,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// </summary>
     private static void DeferFixed(EmitState s) =>
         (s.Press.Fixed ??= []).Add(new FixedChrome(
-            s with { Input = s.Input.AtTheWindow(), UnderTransform = false },
+            s with { Input = s.Input.AtTheWindow(), UnderTransform = false, Ring = null, Room = null },
             s.Press.SurfaceScrolled, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Input.PlaceInDocument));
 
     /// <summary>Paints the layer's fixed chrome, in the order it was written, each returning its stops, shortcuts and
@@ -371,9 +375,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // (#614); a box that states none hands down the one it was given. Its look descends beside
         // it, laid over the look around it (#1577), and is not a state's: a diff changes no look.
         var inner = style.Foreground is { } foreground ? s with { Foreground = foreground } : s;
-        var content = ContentStyle.Merge(s.Content, node.Style.Content);
+        var content = s.Node.Handed ?? ContentStyle.Merge(s.Content, node.Style.Content);
         if (!ReferenceEquals(content, s.Content)) inner = inner with { Content = content };
-        if (node.Style.Clip) EmitClippedBox(style.CornerRadius, inner); else Descend(inner);
+        // A box cut to the room its panel has (#2696) shows its content through itself, inside its border.
+        if (node.Style.Clip || s.Node.ScrollRange > 0) EmitClippedBox(node, style.CornerRadius, inner); else Descend(inner);
         // A border over the box, or centred on its edge or outside it, is drawn after its content and past its clip, as CSS
         // paints an outline (#712).
         if (over is { } border) PaintBorder(s, s.Node.Bounds, style.CornerRadius, border);
@@ -421,6 +426,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     private Nothing FlexThenChildren(FlexNode node, EmitState s)
     {
         if (node.Background is not null) EmitFlexBackground(node, s);
+        // With a corner and no fill it has that corner all the same, which a browser's ring follows.
+        if (node.Background is not null || !node.CornerRadius.IsZero) PlaceRing(s, node.CornerRadius);
         Descend(s);
         return Nothing.Value;
     }
@@ -580,8 +587,13 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// <summary>Resolved into geometry: in-flow is where the child already is.</summary>
     public Nothing Visit(InFlow node, EmitState s) { Descend(s); return Nothing.Value; }
 
-    /// <summary>Resolved into geometry: a contract with a Stack, settled before paint.</summary>
-    public Nothing Visit(Positioned node, EmitState s) { Descend(s); return Nothing.Value; }
+    /// <summary>Resolved into geometry: a contract with a Stack, settled before paint. But a panel with no box of its own,
+    /// cut to the room it has (#2696), shows through the node that places it.</summary>
+    public Nothing Visit(Positioned node, EmitState s)
+    {
+        if (s.Node.ScrollRange > 0) EmitThrough(new RRect(s.Node.Bounds), s); else Descend(s);
+        return Nothing.Value;
+    }
 
     /// <summary>Resolved into geometry: the insets are already in the child's bounds.</summary>
     public Nothing Visit(SafeArea node, EmitState s) { Descend(s); return Nothing.Value; }
