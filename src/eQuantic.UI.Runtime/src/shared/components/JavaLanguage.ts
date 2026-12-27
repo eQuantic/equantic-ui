@@ -55,8 +55,8 @@ export class JavaLanguage extends CurlyBraceLanguage {
         return CurlyBraceLanguage.quotesAt(line, index) >= 3 ? new CodeStringStart(index + 3 | 0, CurlyBraceLanguage.stateMultilineString) : super.stringAt(line, index);
     }
 
-    stringEnd(line: string, from: number, state: number) {
-        return state === CurlyBraceLanguage.stateMultilineString ? CurlyBraceLanguage.scanTripleQuoted(line, from) : super.stringEnd(line, from, state);
+    stringEnd(line: string, from: number, state: number, depth: number) {
+        return state === CurlyBraceLanguage.stateMultilineString ? CurlyBraceLanguage.scanTripleQuoted(line, from) : super.stringEnd(line, from, state, depth);
     }
 
     wordKind(word: string, line: string, afterIndex: number) {

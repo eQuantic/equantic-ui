@@ -94,15 +94,15 @@ public sealed class PhpLanguage : CurlyBraceLanguage
     /// for one nothing is read in.</summary>
     protected override CodeStringStart? StringAt(string line, int index)
     {
-        if (line[index] != '<' || !line[index..].StartsWith("<<<", StringComparison.Ordinal)) return base.StringAt(line, index);
+        if (CountOf(line, index, '<') < 3) return base.StringAt(line, index);
         var word = line[(index + 3)..].Trim().Trim('"', '\'');
         if (word.Length == 0 || WordCharsEnd(word, 0) < word.Length) return null;
         return new CodeStringStart(line.Length, StateRawString + CodeDelimiter.KeyOf(word));
     }
 
-    protected override int StringEnd(string line, int from, int state)
+    protected override int StringEnd(string line, int from, int state, int depth)
     {
-        if (state < StateRawString) return base.StringEnd(line, from, state);
+        if (state < StateRawString) return base.StringEnd(line, from, state, depth);
         // The line that opens one holds nothing of it.
         if (from > 0) return -1;
         var start = 0;
@@ -111,8 +111,13 @@ public sealed class PhpLanguage : CurlyBraceLanguage
         return end > start && StateRawString + CodeDelimiter.KeyOf(line[start..end]) == state ? end : -1;
     }
 
+    /// <summary>A string between double quotes holds expressions: <c>"{$row["name"]}"</c>.</summary>
+    protected override int ExpressionEnd(string line, int index, char quote, int depth) =>
+        quote == '"' && line[index] == '{' && index + 1 < line.Length && line[index + 1] == '$'
+            ? BalancedEnd(line, index + 1, '{', '}', depth) : index;
+
     /// <summary>Every string goes on over its lines.</summary>
-    protected override bool SpansLines(int state) => true;
+    protected override bool SpansLines(string line, int state) => true;
 
     /// <summary>A variable is a word, its mark included.</summary>
     protected override int WordEnd(string line, int index)

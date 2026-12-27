@@ -119,6 +119,36 @@ public class CodeLanguagesTests
         editor.Document.Text.Should().Be("// let a = null;");
     }
 
+    /// <summary>A string inside the expression of a string inside another, as deep as anyone writes them: a page that draws
+    /// what a visitor sent has one stack to read it with.</summary>
+    [Theory]
+    [InlineData("swift", "\"\\(", ")\"")]
+    [InlineData("kotlin", "\"${", "}\"")]
+    [InlineData("typescript", "`${", "}`")]
+    [InlineData("php", "\"{$a.", "}\"")]
+    public void StringsNestedPastWhatIsRead_AreStillColoured(string name, string open, string close)
+    {
+        foreach (var line in new[] { Repeated(open, 30_000), Repeated(open, 30_000) + Repeated(close, 30_000) })
+        {
+            var tokens = new List<CodeToken>();
+            CodeLanguages.For(name).Tokenize(line, 0, tokens);
+            tokens.Should().NotBeEmpty().And.OnlyContain(token => token.End <= line.Length);
+        }
+    }
+
+    /// <summary>What stands before a <c>&lt;</c> says whether it opens a header, and a line of any length is asked at each.</summary>
+    [Fact]
+    public void ALongLineOfC_IsNotCopiedAtEachOfItsAngleBrackets()
+    {
+        var line = Repeated("a < b; ", 10_000);
+        var tokens = new List<CodeToken>(100_000);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        CodeLanguages.C.Tokenize(line, 0, tokens);
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(50_000_000, "copying the line at each of them takes 700 million characters");
+    }
+
+    private static string Repeated(string text, int times) => string.Concat(Enumerable.Repeat(text, times));
+
     [Fact]
     public void ACompletion_OffersEveryWordOfALanguage_TheSoftOnesToo()
     {

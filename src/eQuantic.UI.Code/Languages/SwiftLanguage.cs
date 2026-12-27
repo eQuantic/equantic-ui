@@ -13,31 +13,41 @@ public sealed class SwiftLanguage : CurlyBraceLanguage
 
     /// <summary>
     /// A string opens with any number of hashes and a quote, or three for one that goes on over lines, and closes with the
-    /// same. The state counts the hashes and says which of the two it is.
+    /// same. The state counts the hashes and says which of the two it is. Nothing follows three on their line, so
+    /// <c>#"""#</c> is one quote between hashes.
     /// </summary>
     protected override CodeStringStart? StringAt(string line, int index)
     {
         var quote = index + CountOf(line, index, '#');
         if (quote >= line.Length || line[quote] != '"') return null;
-        var several = QuotesAt(line, quote) >= 3;
+        var several = QuotesAt(line, quote) >= 3 && (quote == index || NextNonSpace(line, quote + 3) == '\0');
         return new CodeStringStart(quote + (several ? 3 : 1), StateRawString + (quote - index) * 2 + (several ? 1 : 0));
     }
 
-    protected override int StringEnd(string line, int from, int state)
+    protected override int StringEnd(string line, int from, int state, int depth)
     {
         var hashes = (state - StateRawString) / 2;
-        var quotes = SpansLines(state) ? 3 : 1;
+        var quotes = SpansLines(line, state) ? 3 : 1;
         for (var i = from; i < line.Length; i++)
         {
             // Between hashes a backslash escapes only with as many of them after it.
-            if (line[i] == '\\' && CountOf(line, i + 1, '#') >= hashes) { i += hashes + 1; continue; }
+            if (line[i] == '\\' && CountOf(line, i + 1, '#') >= hashes)
+            {
+                i += hashes + 1;
+                // \(…) holds an expression, and the strings in it are its own.
+                if (depth >= MostNested || i >= line.Length || line[i] != '(') continue;
+                var past = BalancedEnd(line, i + 1, '(', ')', depth);
+                if (past < 0) return -1;
+                i = past - 1;
+                continue;
+            }
             if (line[i] == '"' && QuotesAt(line, i) >= quotes && CountOf(line, i + quotes, '#') >= hashes)
                 return i + quotes + hashes;
         }
         return -1;
     }
 
-    protected override bool SpansLines(int state) => state >= StateRawString && (state - StateRawString) % 2 == 1;
+    protected override bool SpansLines(string line, int state) => state >= StateRawString && (state - StateRawString) % 2 == 1;
 
     /// <summary>A name between backticks, and what a hash opens: <c>#if</c>, <c>#available</c>, <c>#Preview</c>.</summary>
     protected override int WordEnd(string line, int index)
@@ -49,7 +59,7 @@ public sealed class SwiftLanguage : CurlyBraceLanguage
     }
 
     protected override CodeTokenKind WordKind(string word, string line, int afterIndex) =>
-        word[0] == '#' ? CodeTokenKind.Keyword : base.WordKind(word, line, afterIndex);
+        word[0] == '#' || word == "init" ? CodeTokenKind.Keyword : base.WordKind(word, line, afterIndex);
 
     public override CodeLanguageRules Rules { get; } = SharedRules with { Quotes = ['"'] };
 

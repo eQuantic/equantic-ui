@@ -81,16 +81,20 @@ export class SwiftLanguage extends CurlyBraceLanguage {
     stringAt(line: string, index: number) {
         let quote = index + CurlyBraceLanguage.countOf(line, index, '#') | 0;
         if (quote >= line.length || line[quote] !== '"') return null;
-        let several = CurlyBraceLanguage.quotesAt(line, quote) >= 3;
+        let several = CurlyBraceLanguage.quotesAt(line, quote) >= 3 && (quote === index || CurlyBraceLanguage.nextNonSpace(line, quote + 3 | 0) === '\u0000');
         return new CodeStringStart(quote + (several ? 3 : 1) | 0, (CurlyBraceLanguage.stateRawString + Math.imul((quote - index | 0), 2) | 0) + (several ? 1 : 0) | 0);
     }
 
-    stringEnd(line: string, from: number, state: number) {
+    stringEnd(line: string, from: number, state: number, depth: number) {
         let hashes = Math.trunc((state - CurlyBraceLanguage.stateRawString | 0) / 2);
-        let quotes = this.spansLines(state) ? 3 : 1;
+        let quotes = this.spansLines(line, state) ? 3 : 1;
         for (let i = from; i < line.length; i = i + 1 | 0) {
             if (line[i] === '\\' && CurlyBraceLanguage.countOf(line, i + 1 | 0, '#') >= hashes) {
                 i = i + (hashes + 1 | 0) | 0;
+                if (depth >= CurlyBraceLanguage.mostNested || i >= line.length || line[i] !== '(') continue;
+                let past = this.balancedEnd(line, i + 1 | 0, '(', ')', depth);
+                if (past < 0) return -1;
+                i = past - 1 | 0;
                 continue;
             }
             if (line[i] === '"' && CurlyBraceLanguage.quotesAt(line, i) >= quotes && CurlyBraceLanguage.countOf(line, i + quotes | 0, '#') >= hashes) return (i + quotes | 0) + hashes | 0;
@@ -98,7 +102,7 @@ export class SwiftLanguage extends CurlyBraceLanguage {
         return -1;
     }
 
-    spansLines(state: number) {
+    spansLines(_line: string, state: number) {
         return state >= CurlyBraceLanguage.stateRawString && (state - CurlyBraceLanguage.stateRawString | 0) % 2 === 1;
     }
 
@@ -110,7 +114,7 @@ export class SwiftLanguage extends CurlyBraceLanguage {
     }
 
     wordKind(word: string, line: string, afterIndex: number) {
-        return word[0] === '#' ? 'keyword' : super.wordKind(word, line, afterIndex);
+        return word[0] === '#' || word === 'init' ? 'keyword' : super.wordKind(word, line, afterIndex);
     }
 
     toJSON() {

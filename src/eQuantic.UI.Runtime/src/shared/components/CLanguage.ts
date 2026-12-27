@@ -58,16 +58,15 @@ export class CLanguage extends CurlyBraceLanguage {
         return quote < line.length && (($0) => ($0 === '"' || $0 === '\''))(line[quote]) ? super.stringAt(line, quote) : null;
     }
 
-    stringEnd(line: string, from: number, state: number) {
-        if (state !== CLanguage.stateHeader) return super.stringEnd(line, from, state);
+    stringEnd(line: string, from: number, state: number, depth: number) {
+        if (state !== CLanguage.stateHeader) return super.stringEnd(line, from, state, depth);
         let close = $eq.text.indexOfChar(line, '>', from);
         return close < 0 ? -1 : close + 1 | 0;
     }
 
     wordEnd(line: string, index: number) {
         if (line[index] !== '#' || !CurlyBraceLanguage.isLineHead(line, index)) return super.wordEnd(line, index);
-        let name = index + 1 | 0;
-        while (name < line.length && $eq.text.isWhiteSpace(line[name])) name = name + 1 | 0;
+        let name = CLanguage.pastSpace(line, index + 1 | 0);
         let end = CurlyBraceLanguage.wordCharsEnd(line, name);
         return end > name ? end : index;
     }
@@ -87,9 +86,21 @@ export class CLanguage extends CurlyBraceLanguage {
         return (index + 1 | 0) < line.length && line[index + 1 | 0] === '8' ? index + 2 | 0 : index + 1 | 0;
     }
 
+    spansLines(line: string, state: number) {
+        return (state === CurlyBraceLanguage.stateQuoted || state === CurlyBraceLanguage.stateSingleQuoted) && line.endsWith('\\') || super.spansLines(line, state);
+    }
+
     static isInclude(line: string, index: number) {
-        let before = $eq.text.trim(line.slice(0, index));
-        return before.startsWith('#') && (($0) => (($0 === 'include' || $0 === 'include_next') || $0 === 'import'))($eq.text.trimStart(before.slice(1)));
+        let mark = CLanguage.pastSpace(line, 0);
+        if (line[mark] !== '#') return false;
+        let name = CLanguage.pastSpace(line, mark + 1 | 0);
+        let end = CurlyBraceLanguage.wordCharsEnd(line, name);
+        return CLanguage.pastSpace(line, end) === index && (($0) => (($0 === 'include' || $0 === 'include_next') || $0 === 'import'))(line.slice(name, end));
+    }
+
+    static pastSpace(line: string, index: number) {
+        while (index < line.length && $eq.text.isWhiteSpace(line[index])) index = index + 1 | 0;
+        return index;
     }
 
     toJSON() {

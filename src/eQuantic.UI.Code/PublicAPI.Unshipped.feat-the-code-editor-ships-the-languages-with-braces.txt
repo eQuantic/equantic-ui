@@ -4,7 +4,6 @@
 *REMOVED*virtual eQuantic.UI.Code.CurlyBraceLanguage.CloseMultilineString(string! line) -> int
 override eQuantic.UI.Code.CLanguage.DigitSeparator.get -> char
 override eQuantic.UI.Code.CLanguage.StringAt(string! line, int index) -> eQuantic.UI.Code.CodeStringStart?
-override eQuantic.UI.Code.CLanguage.StringEnd(string! line, int from, int state) -> int
 override eQuantic.UI.Code.CLanguage.WordEnd(string! line, int index) -> int
 override eQuantic.UI.Code.CLanguage.AttributeEnd(string! line, int index) -> int
 override eQuantic.UI.Code.CLanguage.WordKind(string! word, string! line, int afterIndex) -> eQuantic.UI.Primitives.CodeTokenKind
@@ -41,8 +40,6 @@ eQuantic.UI.Code.CppLanguage
 eQuantic.UI.Code.CppLanguage.CppLanguage() -> void
 override eQuantic.UI.Code.CppLanguage.Name.get -> string!
 virtual eQuantic.UI.Code.CurlyBraceLanguage.StringAt(string! line, int index) -> eQuantic.UI.Code.CodeStringStart?
-virtual eQuantic.UI.Code.CurlyBraceLanguage.StringEnd(string! line, int from, int state) -> int
-virtual eQuantic.UI.Code.CurlyBraceLanguage.SpansLines(int state) -> bool
 virtual eQuantic.UI.Code.CurlyBraceLanguage.LeavesAt(string! line, int index) -> bool
 virtual eQuantic.UI.Code.CurlyBraceLanguage.OpensLineComment(string! line, int index) -> bool
 virtual eQuantic.UI.Code.CurlyBraceLanguage.LineCommentEnd(string! line, int index) -> int
@@ -54,7 +51,6 @@ const eQuantic.UI.Code.CurlyBraceLanguage.StateQuoted = 3 -> int
 const eQuantic.UI.Code.CurlyBraceLanguage.StateSingleQuoted = 4 -> int
 static eQuantic.UI.Code.CurlyBraceLanguage.Add(System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into, int start, int length, eQuantic.UI.Primitives.CodeTokenKind kind) -> void
 static eQuantic.UI.Code.CurlyBraceLanguage.QuotesAt(string! line, int index) -> int
-static eQuantic.UI.Code.CurlyBraceLanguage.CloseRaw(string! line, int from, int quotes) -> int
 eQuantic.UI.Code.CurlyBraceLanguage.ScanNumber(string! line, int from) -> int
 static eQuantic.UI.Code.CurlyBraceLanguage.ScanTripleQuoted(string! line, int from) -> int
 static eQuantic.UI.Code.CurlyBraceLanguage.QuotedNameEnd(string! line, int index) -> int
@@ -91,3 +87,13 @@ virtual eQuantic.UI.Code.CurlyBraceLanguage.SoftWords.get -> System.Collections.
 static eQuantic.UI.Code.CurlyBraceLanguage.CountOf(string! line, int index, char mark) -> int
 static readonly eQuantic.UI.Code.CurlyBraceLanguage.SharedRules -> eQuantic.UI.Code.CodeLanguageRules!
 virtual eQuantic.UI.Code.CurlyBraceLanguage.ConstantWords.get -> System.Collections.Generic.IReadOnlySet<string!>!
+*REMOVED*static eQuantic.UI.Code.CurlyBraceLanguage.ScanQuoted(string! line, int from, char quote) -> int
+override eQuantic.UI.Code.CLanguage.StringEnd(string! line, int from, int state, int depth) -> int
+override eQuantic.UI.Code.CLanguage.SpansLines(string! line, int state) -> bool
+virtual eQuantic.UI.Code.CurlyBraceLanguage.StringEnd(string! line, int from, int state, int depth) -> int
+virtual eQuantic.UI.Code.CurlyBraceLanguage.ExpressionEnd(string! line, int index, char quote, int depth) -> int
+virtual eQuantic.UI.Code.CurlyBraceLanguage.SpansLines(string! line, int state) -> bool
+eQuantic.UI.Code.CurlyBraceLanguage.BalancedEnd(string! line, int from, char open, char close, int depth) -> int
+eQuantic.UI.Code.CurlyBraceLanguage.ScanQuoted(string! line, int from, char quote, int depth) -> int
+const eQuantic.UI.Code.CurlyBraceLanguage.MostNested = 16 -> int
+eQuantic.UI.Code.CurlyBraceLanguage.CloseRaw(string! line, int from, int quotes, int depth) -> int

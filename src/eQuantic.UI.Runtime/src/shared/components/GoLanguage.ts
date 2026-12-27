@@ -63,8 +63,8 @@ export class GoLanguage extends CurlyBraceLanguage {
         return line[index] === '`' ? new CodeStringStart(index + 1 | 0, CurlyBraceLanguage.stateMultilineString) : super.stringAt(line, index);
     }
 
-    stringEnd(line: string, from: number, state: number) {
-        if (state !== CurlyBraceLanguage.stateMultilineString) return super.stringEnd(line, from, state);
+    stringEnd(line: string, from: number, state: number, depth: number) {
+        if (state !== CurlyBraceLanguage.stateMultilineString) return super.stringEnd(line, from, state, depth);
         let close = $eq.text.indexOfChar(line, '`', from);
         return close < 0 ? -1 : close + 1 | 0;
     }

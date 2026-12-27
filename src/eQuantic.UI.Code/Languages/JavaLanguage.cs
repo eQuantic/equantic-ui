@@ -13,8 +13,8 @@ public sealed class JavaLanguage : CurlyBraceLanguage
     protected override CodeStringStart? StringAt(string line, int index) =>
         QuotesAt(line, index) >= 3 ? new CodeStringStart(index + 3, StateMultilineString) : base.StringAt(line, index);
 
-    protected override int StringEnd(string line, int from, int state) =>
-        state == StateMultilineString ? ScanTripleQuoted(line, from) : base.StringEnd(line, from, state);
+    protected override int StringEnd(string line, int from, int state, int depth) =>
+        state == StateMultilineString ? ScanTripleQuoted(line, from) : base.StringEnd(line, from, state, depth);
 
     /// <summary><c>@interface</c> declares an annotation, and is not one.</summary>
     protected override CodeTokenKind WordKind(string word, string line, int afterIndex) =>

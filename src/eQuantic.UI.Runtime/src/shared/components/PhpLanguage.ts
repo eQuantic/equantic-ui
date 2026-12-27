@@ -110,14 +110,14 @@ export class PhpLanguage extends CurlyBraceLanguage {
     }
 
     stringAt(line: string, index: number) {
-        if (line[index] !== '<' || !$eq.text.startsWith(line.slice(index), '<<<', 'ordinal')) return super.stringAt(line, index);
+        if (CurlyBraceLanguage.countOf(line, index, '<') < 3) return super.stringAt(line, index);
         let word = $eq.text.trim($eq.text.trim(line.slice(index + 3 | 0)), ['"', '\'']);
         if (word.length === 0 || CurlyBraceLanguage.wordCharsEnd(word, 0) < word.length) return null;
         return new CodeStringStart(line.length, CurlyBraceLanguage.stateRawString + CodeDelimiter$keyOf(word) | 0);
     }
 
-    stringEnd(line: string, from: number, state: number) {
-        if (state < CurlyBraceLanguage.stateRawString) return super.stringEnd(line, from, state);
+    stringEnd(line: string, from: number, state: number, depth: number) {
+        if (state < CurlyBraceLanguage.stateRawString) return super.stringEnd(line, from, state, depth);
         if (from > 0) return -1;
         let start = 0;
         while (start < line.length && $eq.text.isWhiteSpace(line[start])) start = start + 1 | 0;
@@ -125,7 +125,11 @@ export class PhpLanguage extends CurlyBraceLanguage {
         return end > start && (CurlyBraceLanguage.stateRawString + CodeDelimiter$keyOf(line.slice(start, end)) | 0) === state ? end : -1;
     }
 
-    spansLines(_state: number) {
+    expressionEnd(line: string, index: number, quote: string, depth: number) {
+        return quote === '"' && line[index] === '{' && (index + 1 | 0) < line.length && line[index + 1 | 0] === '$' ? this.balancedEnd(line, index + 1 | 0, '{', '}', depth) : index;
+    }
+
+    spansLines(_line: string, _state: number) {
         return true;
     }
 

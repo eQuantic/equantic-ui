@@ -59,6 +59,10 @@ export class KotlinLanguage extends CurlyBraceLanguage {
         return CurlyBraceLanguage.quotesAt(line, index) >= 3 ? new CodeStringStart(index + 3 | 0, CurlyBraceLanguage.stateRawString + 3) : super.stringAt(line, index);
     }
 
+    expressionEnd(line: string, index: number, quote: string, depth: number) {
+        return quote === '"' && line[index] === '$' && (index + 1 | 0) < line.length && line[index + 1 | 0] === '{' ? this.balancedEnd(line, index + 2 | 0, '{', '}', depth) : index;
+    }
+
     wordEnd(line: string, index: number) {
         return line[index] === '`' ? CurlyBraceLanguage.quotedNameEnd(line, index) : super.wordEnd(line, index);
     }

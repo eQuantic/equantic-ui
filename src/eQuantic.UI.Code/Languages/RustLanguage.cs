@@ -28,9 +28,9 @@ public sealed class RustLanguage : CurlyBraceLanguage
         return base.StringAt(line, i);
     }
 
-    protected override int StringEnd(string line, int from, int state)
+    protected override int StringEnd(string line, int from, int state, int depth)
     {
-        if (state < StateRawString) return base.StringEnd(line, from, state);
+        if (state < StateRawString) return base.StringEnd(line, from, state, depth);
         var hashes = state - StateRawString;
         for (var i = from; i < line.Length; i++)
             if (line[i] == '"' && CountOf(line, i + 1, '#') >= hashes) return i + 1 + hashes;
@@ -38,7 +38,7 @@ public sealed class RustLanguage : CurlyBraceLanguage
     }
 
     /// <summary>A plain string goes on over its lines too.</summary>
-    protected override bool SpansLines(int state) => state == StateQuoted || base.SpansLines(state);
+    protected override bool SpansLines(string line, int state) => state == StateQuoted || base.SpansLines(line, state);
 
     /// <summary>A lifetime (<c>'a</c>) and a raw name (<c>r#type</c>) are words.</summary>
     protected override int WordEnd(string line, int index)

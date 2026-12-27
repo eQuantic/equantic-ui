@@ -52,6 +52,12 @@ its indentation, which the editor's commands follow.
 - **WHEN** a raw string of Rust, C++ or Swift holds a quote, or a close with another delimiter
 - **THEN** it goes on, over as many lines as it takes, to the close its own delimiter makes
 
+#### Scenario: A quote in an expression of a string
+
+- **WHEN** a string of Swift, Kotlin, PHP or a template of TypeScript holds an expression, and the expression a string of its own
+- **THEN** the string around it goes on to its own closing quote
+- **AND** a line that nests them past what is read is coloured as text, with no failure
+
 #### Scenario: A lifetime
 
 - **WHEN** a line of Rust holds `&'a str` and `'a'`

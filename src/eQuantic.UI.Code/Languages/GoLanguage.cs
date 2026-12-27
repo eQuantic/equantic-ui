@@ -9,9 +9,9 @@ public sealed class GoLanguage : CurlyBraceLanguage
     protected override CodeStringStart? StringAt(string line, int index) =>
         line[index] == '`' ? new CodeStringStart(index + 1, StateMultilineString) : base.StringAt(line, index);
 
-    protected override int StringEnd(string line, int from, int state)
+    protected override int StringEnd(string line, int from, int state, int depth)
     {
-        if (state != StateMultilineString) return base.StringEnd(line, from, state);
+        if (state != StateMultilineString) return base.StringEnd(line, from, state, depth);
         var close = line.IndexOf('`', from);
         return close < 0 ? -1 : close + 1;
     }

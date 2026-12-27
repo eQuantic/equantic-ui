@@ -12,6 +12,11 @@ public sealed class KotlinLanguage : CurlyBraceLanguage
     protected override CodeStringStart? StringAt(string line, int index) =>
         QuotesAt(line, index) >= 3 ? new CodeStringStart(index + 3, StateRawString + 3) : base.StringAt(line, index);
 
+    /// <summary>A string holds expressions: <c>"${names.joinToString(", ")}"</c>.</summary>
+    protected override int ExpressionEnd(string line, int index, char quote, int depth) =>
+        quote == '"' && line[index] == '$' && index + 1 < line.Length && line[index + 1] == '{'
+            ? BalancedEnd(line, index + 2, '{', '}', depth) : index;
+
     protected override int WordEnd(string line, int index) =>
         line[index] == '`' ? QuotedNameEnd(line, index) : base.WordEnd(line, index);
 

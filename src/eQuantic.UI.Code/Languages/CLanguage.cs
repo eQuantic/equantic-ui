@@ -21,9 +21,9 @@ public class CLanguage : CurlyBraceLanguage
         return quote < line.Length && line[quote] is '"' or '\'' ? base.StringAt(line, quote) : null;
     }
 
-    protected override int StringEnd(string line, int from, int state)
+    protected override int StringEnd(string line, int from, int state, int depth)
     {
-        if (state != StateHeader) return base.StringEnd(line, from, state);
+        if (state != StateHeader) return base.StringEnd(line, from, state, depth);
         var close = line.IndexOf('>', from);
         return close < 0 ? -1 : close + 1;
     }
@@ -32,8 +32,7 @@ public class CLanguage : CurlyBraceLanguage
     protected override int WordEnd(string line, int index)
     {
         if (line[index] != '#' || !IsLineHead(line, index)) return base.WordEnd(line, index);
-        var name = index + 1;
-        while (name < line.Length && char.IsWhiteSpace(line[name])) name++;
+        var name = PastSpace(line, index + 1);
         var end = WordCharsEnd(line, name);
         return end > name ? end : index;
     }
@@ -54,11 +53,25 @@ public class CLanguage : CurlyBraceLanguage
         return index + 1 < line.Length && line[index + 1] == '8' ? index + 2 : index + 1;
     }
 
-    /// <summary>Whether what stands before <paramref name="index"/> is an <c>#include</c> alone.</summary>
+    /// <summary>A string goes on into the next line after a backslash that ends this one.</summary>
+    protected override bool SpansLines(string line, int state) =>
+        (state is StateQuoted or StateSingleQuoted && line.EndsWith('\\')) || base.SpansLines(line, state);
+
+    /// <summary>Whether what stands before <paramref name="index"/> is an <c>#include</c> alone. It is asked of every
+    /// <c>&lt;</c>, so a line that opens with no directive is answered at its first character.</summary>
     private static bool IsInclude(string line, int index)
     {
-        var before = line[..index].Trim();
-        return before.StartsWith('#') && before[1..].TrimStart() is "include" or "include_next" or "import";
+        var mark = PastSpace(line, 0);
+        if (line[mark] != '#') return false;
+        var name = PastSpace(line, mark + 1);
+        var end = WordCharsEnd(line, name);
+        return PastSpace(line, end) == index && line[name..end] is "include" or "include_next" or "import";
+    }
+
+    private static int PastSpace(string line, int index)
+    {
+        while (index < line.Length && char.IsWhiteSpace(line[index])) index++;
+        return index;
     }
 
     protected override IReadOnlySet<string> ReservedWords { get; } = new HashSet<string>

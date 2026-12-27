@@ -56,8 +56,8 @@ export class CppLanguage extends CLanguage {
         return open < 0 ? super.stringAt(line, index) : new CodeStringStart(open + 1 | 0, CurlyBraceLanguage.stateRawString + CodeDelimiter$keyOf(line.slice(raw + 2 | 0, open)) | 0);
     }
 
-    stringEnd(line: string, from: number, state: number) {
-        if (state < CurlyBraceLanguage.stateRawString) return super.stringEnd(line, from, state);
+    stringEnd(line: string, from: number, state: number, depth: number) {
+        if (state < CurlyBraceLanguage.stateRawString) return super.stringEnd(line, from, state, depth);
         for (let i = from; i < line.length; i = i + 1 | 0) {
             if (line[i] !== ')') continue;
             let quote = CppLanguage.delimiterEnd(line, i + 1 | 0, '"');

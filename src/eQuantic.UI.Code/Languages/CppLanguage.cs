@@ -18,9 +18,9 @@ public sealed class CppLanguage : CLanguage
             : new CodeStringStart(open + 1, StateRawString + CodeDelimiter.KeyOf(line[(raw + 2)..open]));
     }
 
-    protected override int StringEnd(string line, int from, int state)
+    protected override int StringEnd(string line, int from, int state, int depth)
     {
-        if (state < StateRawString) return base.StringEnd(line, from, state);
+        if (state < StateRawString) return base.StringEnd(line, from, state, depth);
         for (var i = from; i < line.Length; i++)
         {
             if (line[i] != ')') continue;

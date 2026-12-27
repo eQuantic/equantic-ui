@@ -22,6 +22,12 @@ ninth language adds a class and changes nothing in the scan. The rules of editin
 `StringEnd` where a string in that state ends. The scan asks the same `StringEnd` for the line a string opens on and for the ones it
 goes on over, so a language says each shape once. A flag for each shape would have been five more, and each one read in two places.
 
+**An expression in a string is skipped whole.** `ExpressionEnd` says where Kotlin's `${…}`, PHP's `{$…}` and a template's end, and the
+strings inside are read by the same scan, so `"${names.joinToString(", ")}"` is one string. The scan goes sixteen strings deep and
+reads what is deeper as text. A line that nests thousands of them would otherwise take the stack of the server that draws it. An
+expression the line does not close leaves its string open to the end of the line. Reading it again as text would take twice the time
+for each one nested.
+
 **What the family shares is the base's.** The comments, the pairs and the three constants were written in each language, and an app's
 own language that left them out had no comment command. They are the default now, and `SharedRules with { … }` changes one of them.
 

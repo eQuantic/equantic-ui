@@ -86,15 +86,15 @@ export class RustLanguage extends CurlyBraceLanguage {
         return super.stringAt(line, i);
     }
 
-    stringEnd(line: string, from: number, state: number) {
-        if (state < CurlyBraceLanguage.stateRawString) return super.stringEnd(line, from, state);
+    stringEnd(line: string, from: number, state: number, depth: number) {
+        if (state < CurlyBraceLanguage.stateRawString) return super.stringEnd(line, from, state, depth);
         let hashes = state - CurlyBraceLanguage.stateRawString | 0;
         for (let i = from; i < line.length; i = i + 1 | 0) if (line[i] === '"' && CurlyBraceLanguage.countOf(line, i + 1 | 0, '#') >= hashes) return (i + 1 | 0) + hashes | 0;
         return -1;
     }
 
-    spansLines(state: number) {
-        return state === CurlyBraceLanguage.stateQuoted || super.spansLines(state);
+    spansLines(line: string, state: number) {
+        return state === CurlyBraceLanguage.stateQuoted || super.spansLines(line, state);
     }
 
     wordEnd(line: string, index: number) {
