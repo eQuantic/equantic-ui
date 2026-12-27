@@ -300,10 +300,8 @@ public sealed class ShellLanguage : CurlyBraceLanguage, ICodeLanguage
     /// with the one after its pattern.</summary>
     public bool OpensBlock(string before)
     {
-        var tokens = new List<CodeToken>();
         before = before.TrimEnd().TrimEnd('\\');
-        Tokenize(before, CodeState.Start, tokens);
-        if (tokens.Count > 0 && tokens[^1].Kind == CodeTokenKind.Comment) tokens.RemoveAt(tokens.Count - 1);
+        var tokens = Written(before);
         if (tokens.Count == 0) return false;
         var last = before[tokens[^1].Start..tokens[^1].End];
         if (tokens[^1].Kind == CodeTokenKind.Keyword) return last is "then" or "do" or "else" or "in";
@@ -318,6 +316,31 @@ public sealed class ShellLanguage : CurlyBraceLanguage, ICodeLanguage
         return after[0] is '}' or ')' || word is "fi" or "done" or "esac" or "else" or "elif";
     }
 
-    /// <summary><c>;;</c> ends a branch of <c>case</c>.</summary>
-    public bool EndsBlock(string before) => before.TrimEnd().EndsWith(";;", StringComparison.Ordinal);
+    /// <summary><c>;;</c> ends a branch of <c>case</c>, one that opened on a line before.</summary>
+    public bool EndsBlock(string before)
+    {
+        if (!before.Contains(";;", StringComparison.Ordinal)) return false;
+        var tokens = Written(before);
+        if (tokens.Count == 0 || !before[..tokens[^1].End].EndsWith(";;", StringComparison.Ordinal)) return false;
+        var open = 0;
+        foreach (var token in tokens)
+        {
+            if (token.Kind != CodeTokenKind.Punctuation) continue;
+            for (var i = token.Start; i < token.End; i++)
+            {
+                if (before[i] == '(') open++;
+                else if (before[i] == ')' && --open < 0) return false;
+            }
+        }
+        return true;
+    }
+
+    /// <summary>What a line says, with no comment at its end.</summary>
+    private List<CodeToken> Written(string line)
+    {
+        var tokens = new List<CodeToken>();
+        Tokenize(line, CodeState.Start, tokens);
+        if (tokens.Count > 0 && tokens[^1].Kind == CodeTokenKind.Comment) tokens.RemoveAt(tokens.Count - 1);
+        return tokens;
+    }
 }

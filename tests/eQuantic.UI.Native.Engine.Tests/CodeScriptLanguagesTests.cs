@@ -29,7 +29,10 @@ public class CodeScriptLanguagesTests
     [Theory]
     [InlineData("sh", "if a; then^", "\nb\nfi\n", "if a; then\n  b\nfi\n^")]
     [InlineData("sh", "for f in *; do # each^", "\ncat $f\ndone\n", "for f in *; do # each\n  cat $f\ndone\n^")]
-    [InlineData("sh", "case $1 in^", "\na) b ;;\n*)\nc\n;;\nesac\n", "case $1 in\n  a) b ;;\n  *)\n    c\n    ;;\n  esac\n^")]
+    [InlineData("sh", "case $1 in^", "\na) b ;;\n*)\nc\n;;\nesac\n", "case $1 in\n  a) b ;;\n  *)\n    c\n    ;;\nesac\n^")]
+    [InlineData("sh", "  a) b \"$(c)\" ;; # d^", "\n", "  a) b \"$(c)\" ;; # d\n  ^")]
+    [InlineData("sh", "    b $(c) ;; # d^", "\n", "    b $(c) ;; # d\n  ^")]
+    [InlineData("sh", "    b ';;'^", "\n", "    b ';;'\n    ^")]
     [InlineData("sh", "while true; do \\^", "\n", "while true; do \\\n  ^")]
     [InlineData("sql", "select^", "\na\nfrom\nb", "select\n  a\nfrom\n  b^")]
     [InlineData("sql", "BEGIN^", "\nx;\nEND\n", "BEGIN\n  x;\nEND\n^")]
@@ -43,13 +46,13 @@ public class CodeScriptLanguagesTests
     public void Enter_FollowsTheWordsThatOpenAndCloseABlock(string language, string text, string keys, string said) =>
         Typed(language, text, keys).Should().Be(said);
 
-    /// <summary>A word that closes a block may be the start of another one until Enter leaves it, and a line that stands where it
-    /// belongs stays there.</summary>
+    /// <summary>A word that closes a block may be the start of another one until Enter leaves it, and one that stands where it
+    /// belongs stays there, as one with more of its line after the caret does.</summary>
     [Theory]
     [InlineData("  if a; then\n    ^\n", "file=1\n", "  if a; then\n    file=1\n    ^\n")]
     [InlineData("  if a; then\n    b\n  fi^", "\n", "  if a; then\n    b\n  fi\n  ^")]
     [InlineData("  a\n  fi^", "\n", "  a\nfi\n^")]
-    [InlineData("  if a; then\n    fi^ # b", "\n", "  if a; then\n    fi\n    ^# b")]
+    [InlineData("  if a; then\n    fi^ # b", "\n", "  if a; then\n    fi\n    ^ # b")]
     public void AWordThatClosesABlock_StepsBackWhenEnterLeavesIt(string text, string keys, string said) =>
         Typed("sh", text, keys).Should().Be(said);
 

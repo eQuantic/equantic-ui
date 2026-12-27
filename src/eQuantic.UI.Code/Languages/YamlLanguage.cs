@@ -168,9 +168,8 @@ public sealed class YamlLanguage : ICodeLanguage
         if (i == before.Length) return null;
         var tokens = new List<CodeToken>();
         var after = Tokenize(before, CodeState.Start, tokens);
-        if (after.Value % Shapes == InBlock) return "";
-        var mapped = tokens.Any(token => token.Start == i && token.Kind == CodeTokenKind.Property);
-        return mapped ? new string(' ', i - start) : new string(' ', last - start) + before[last..i];
+        if (tokens.Any(token => token.Start == i && token.Kind == CodeTokenKind.Property)) return new string(' ', i - start);
+        return after.Value % Shapes == InBlock ? "" : new string(' ', last - start) + before[last..i];
     }
 
     /// <summary>Whether a document starts or ends at <paramref name="line"/>: <c>---</c>, <c>...</c>.</summary>
