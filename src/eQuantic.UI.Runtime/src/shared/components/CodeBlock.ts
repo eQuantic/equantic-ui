@@ -9,6 +9,7 @@ import { CodeLanguages } from "./CodeLanguages";
 import { CodeLineCells } from "./CodeLineCells";
 import { CodeRange } from "./CodeRange";
 import { CodeRow } from "./CodeRow";
+import { CodeToken } from "./CodeToken";
 import { ControlMetrics$labelSize } from "./ControlMetrics$labelSize";
 import { IconButton } from "./IconButton";
 import { Memo } from "./Memo";
@@ -297,10 +298,10 @@ export class CodeBlock extends StatelessComponent {
         let label = (number = numberOf) != null ? number(shown) : isLine ? $eq.text.format((this.firstLineNumber + shown.line | 0), null, undefined, undefined, 'int32') : null;
         let mark = isLine ? this.markerFor(shown.line) : null;
         let active = isLine && this.activeLines.includes(shown.line);
-        let slots = $eq.collections.count(this.folds) > 0 || this.onFoldPressed != null;
+        let slots = $eq.collections.count(this.folds) > 0 || !(this.onFoldPressed == null);
         let fold = isLine ? this.foldAt(shown.line) : null;
-        let folded = fold != null && this.isFolded(shown.line);
-        return new Memo([shown, label, mark, [active, slots], [fold, folded, fold == null ? null : this.onFoldPressed], isLine ? this.onGutterPressed : null, [metrics, this.inverse, this.firstLineNumber, this.fillerColor]], () => this.gutterCellAt(shown, label, mark, active, slots, fold, metrics, theme), { key: CodeBlock.keyOf(row) });
+        let folded = !(fold == null) && this.isFolded(shown.line);
+        return new Memo([...[shown, label, mark, [active, slots], [fold, folded, fold == null ? null : this.onFoldPressed], isLine ? this.onGutterPressed : null, [metrics, this.inverse, this.firstLineNumber, this.fillerColor]]], () => this.gutterCellAt(shown, label, mark, active, slots, fold, metrics, theme), { key: CodeBlock.keyOf(row) });
     }
 
     gutterCellAt(shown: CodeRow, label: any, marker: any, active: boolean, slots: boolean, fold: any, metrics: CodeBlock$CodeMetrics, theme: any) {
@@ -411,10 +412,10 @@ export class CodeBlock extends StatelessComponent {
         let tokens = highlighter.tokensFor(document, index);
         let [inkAt, inks] = this.inksOn(selectable ? this.decorations : this.fillerDecorations, selectable, index, text.length, ink, theme);
         let fold = selectable && this.isFolded(index) ? this.foldAt(index) : null;
-        return new Memo([text, tokens, [inkAt, inkAt == null ? null : inks], [fold, fold == null ? null : this.onFoldPressed, this.firstLineNumber], [metrics, ink, this.inverse, this.tabSize]], () => this.lineRowAt(text, tokens, selectable ? this.cellsOf(index) : this.fillerCellsOf(index), metrics, ink, theme, inkAt, inks, fold), { key: key });
+        return new Memo([...[text, tokens, [inkAt, inkAt == null ? null : inks], [fold, fold == null ? null : this.onFoldPressed, this.firstLineNumber], [metrics, ink, this.inverse, this.tabSize]]], () => this.lineRowAt(text, tokens, selectable ? this.cellsOf(index) : this.fillerCellsOf(index), metrics, ink, theme, inkAt, inks, fold), { key: key });
     }
 
-    lineRowAt(text: string, tokens: any, cells: CodeLineCells, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any, inkAt: any, inks: any, fold: any) {
+    lineRowAt(text: string, tokens: CodeToken[], cells: CodeLineCells, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any, inkAt: any, inks: ColorToken[], fold: any) {
         let style = metrics.style;
         let lineHeight = metrics.lineHeight;
         let columnWidth = metrics.columnWidth;
