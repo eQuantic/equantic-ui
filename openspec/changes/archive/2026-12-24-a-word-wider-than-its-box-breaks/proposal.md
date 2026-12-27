@@ -44,8 +44,10 @@ In a horizontal scroller, Flutter's `SingleChildScrollView` lays its child out w
   is anywhere else, so a control in it keeps its own width. In a view it fills it is as tall as the view and no
   taller, so a list that scrolls down inside it still has a height to scroll in. A `Canvas`, a `Drawing` or a `WebFrame` that
   fills gives the room no width: a browser counts 300 pixels for one, and a narrower view scrolled for nothing, so each carries
-  a class that one rule finds inside a room. Where a picture stands in what is as wide as what it holds, a card in a row, it
-  keeps the 300, since nothing else gives it a width to be seen by.
+  a class that the theme's rules find inside a room. They follow the width down from the room, through what is as wide as its
+  place, and a picture anywhere else, in a card of a row say, keeps the 300, since nothing gives it a width to be seen by. The
+  first rules listed instead what is as wide as what it holds, and a container left out of that list drew the picture with no
+  width at all. One left out of this list draws it wider than its place, where it is seen.
 - **A control or a heading around a `Canvas`, a `WebFrame` or a `Grid` that fills is as wide as the place it stands in**, on
   the server and in the browser. The list a wrapper reads its child by knew a drawing and not those three, so a pressable
   around a chart was 300 pixels wide on the web, in a sideways view and out of one. A test asks every node with a width.

@@ -111,8 +111,21 @@ public class ScrollViewRealizerTests
 
         Named(room).Should().Be("eq-own-room");
         Named(room.Children[0]).Should().Be(classes);
-        ThemeStylesheet.Generate(PhotonTheme.Instance).Should().Contain(".eq-own-room { --eq-fills: inline-size; }")
+        ThemeStylesheet.Generate(PhotonTheme.Instance).Should().Contain(":where(.eq-own-room) { --eq-fills: inline-size; }")
             .And.Contain(".eq-fill-w { contain: var(--eq-fills, none); }");
+    }
+
+    /// <summary>The theme's rule reads a share by what every share writes, so an item of a row that takes none says so, at any
+    /// shrink and basis: a picture in it has no other width than its own (#2938). CROSS-PIN with the TS twin.</summary>
+    [Theory]
+    [InlineData(0, 0, 1, true)]
+    [InlineData(0, 0, 2, true)]
+    [InlineData(0, 120, 1, true)]
+    [InlineData(1, 0, 1, false)]
+    public void AnItemOfARowThatTakesNoShare_SaysSo(int flex, float basis, int shrink, bool own)
+    {
+        Render(new Row { new Flexible(new Text("x"), flex, basis, shrink) }).Children[0].Attributes["class"]!.Split(' ').Contains("eq-own-width").Should().Be(own);
+        Render(new Column { new Flexible(new Text("x"), flex, basis, shrink) }).Children[0].Attributes["class"]!.Split(' ').Should().NotContain("eq-own-width");
     }
 
     public static TheoryData<VisualNode, string?> PicturesAndFrames() => new()

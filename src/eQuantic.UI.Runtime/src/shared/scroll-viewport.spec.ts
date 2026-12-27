@@ -13,7 +13,7 @@ import { photonTheme } from './design-system.generated';
 import { effectiveStyle } from './style-atomizer';
 import type { HtmlNode } from '../core/types';
 import { positionsOf, rendersOfOnePage } from './test-positions';
-import { AdaptiveNode, Drawing, Text } from './vocabulary';
+import { AdaptiveNode, Column, Drawing, Flexible, Row, Text } from './vocabulary';
 import { Canvas } from './canvas-node';
 import { WebFrame } from './web-frame-node';
 import { SizeValue, WebContent } from './value-types';
@@ -672,6 +672,23 @@ describe('a scroll view that fills its viewport', () => {
 
     expect(named(room)).toBe('eq-own-room');
     expect(named(room.children[0])).toBe(classes);
+  });
+
+  // The theme's rule reads a share by what every share writes, so an item of a row that takes none says so, at any shrink and basis:
+  // a picture in it has no other width than its own (#2938). CROSS-PIN with ScrollViewRealizerTests.
+  it.each([
+    [0, 0, 1, true],
+    [0, 0, 2, true],
+    [0, 120, 1, true],
+    [1, 0, 1, false],
+  ])('says that an item of a row takes no share: flex %s, basis %s, shrink %s', (flex, basis, shrink, own) => {
+    const says = (line: Row | Column) => {
+      line.add(new Flexible(new Text('x', 'bodyM') as never, flex, basis, shrink) as never);
+      return (lowerVisualNode(line as never, context())!.children[0].attributes['class'] ?? '').split(' ').includes('eq-own-width');
+    };
+
+    expect(says(new Row())).toBe(own);
+    expect(says(new Column())).toBe(false);
   });
 
   it('leaves the width a horizontal view\'s child states, and the most it may be', () => {

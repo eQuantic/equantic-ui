@@ -984,6 +984,7 @@ export function lowerFlexible(
     'min-width': horizontalAxis !== false ? '0' : undefined,
     'min-height': horizontalAxis === false ? '0' : undefined,
   });
+  if (flexible.flex === 0 && horizontalAxis !== false) prependClass(node, OWN_WIDTH);
   const child = lowerNode(flexible.child, context, horizontalAxis, path + '/0');
   if (child) node.children.push(child);
   return node;
@@ -1541,17 +1542,10 @@ export function lowerGrid(grid: GridNode, context: LoweringContext, path: string
   });
   const item = (child: VisualNodeValue, childPath: string) =>
     lowerGridItem(child, context, childPath);
-  const columns = Math.max(1, grid.columns.length);
-  let column = 0;
+  if (grid.columns.length === 0 || grid.columns.some((track) => track.kind === 'hug')) prependClass(result, OWN_WIDTH);
   for (let i = 0; i < grid.children.length; i++) {
     const lowered = placeChild(grid.children[i], path + '/' + i, context, item);
-    if (!lowered) continue;
-    // A cell in columns as wide as what they hold is as wide as what it holds, and only its place among the columns says so.
-    const span = Math.min(Math.max(grid.children[i].gridSpan ?? 1, 1), columns);
-    if (column + span > columns) column = 0;
-    if (grid.columns.slice(column, column + span).every((track) => track.kind === 'hug')) prependClass(lowered, OWN_WIDTH);
-    column = (column + span) % columns;
-    result.children.push(lowered);
+    if (lowered) result.children.push(lowered);
   }
   return result;
 }

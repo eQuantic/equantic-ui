@@ -1637,7 +1637,8 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement? Arm(VisualNode arm, Func<VisualNode, HtmlElement?> place, int index) =>
         At(LoweringPath.Item(index), () => place(arm));
 
-    /// <summary>The class of a grid's cell that is as wide as what it holds, as its column is (TS twin: <c>OWN_WIDTH</c>).</summary>
+    /// <summary>The class of a grid with a column as wide as what it holds, and of an item of a row that takes no share of it
+    /// (TS twin: <c>OWN_WIDTH</c>).</summary>
     internal const string OwnWidth = "eq-own-width";
 
     /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(min, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
@@ -1660,6 +1661,7 @@ internal sealed partial class WebLoweringVisitor
         var rowGap = grid.RowGap ?? grid.Gap;
         var element = new RealizedElement("div")
         {
+            ClassName = grid.Columns.Count == 0 || grid.Columns.Any(track => track.Kind == SizeKind.Hug) ? OwnWidth : null,
             Style = new HtmlStyle
             {
                 BoxSizing = "border-box",
@@ -1676,20 +1678,10 @@ internal sealed partial class WebLoweringVisitor
                 PaddingInline = TokenCss.PaddingInline(grid.Padding),
             },
         };
-        var columns = Math.Max(1, grid.Columns.Count);
-        var column = 0;
         for (var index = 0; index < grid.Children.Count; index++)
         {
             var child = grid.Children[index];
-            if (At(LoweringPath.Item(index), () => Place(child, LowerGridItem)) is not { } lowered) continue;
-            // A cell in columns as wide as what they hold is as wide as what it holds, and only its place among the columns
-            // says so: CSS flows the cells as Photon does, to the next row where a span does not fit in this one.
-            var span = Math.Clamp(child.GridSpan, 1, columns);
-            if (column + span > columns) column = 0;
-            if (grid.Columns.Skip(column).Take(span).All(track => track.Kind == SizeKind.Hug))
-                lowered.ClassName = lowered.ClassName is { } named ? $"{OwnWidth} {named}" : OwnWidth;
-            column = (column + span) % columns;
-            element.Children.Add(lowered);
+            if (At(LoweringPath.Item(index), () => Place(child, LowerGridItem)) is { } lowered) element.Children.Add(lowered);
         }
         return element;
     }
@@ -1752,6 +1744,7 @@ internal sealed partial class WebLoweringVisitor
             : "0%";
         var element = new RealizedElement("div")
         {
+            ClassName = flexible.Flex == 0 && horizontalAxis is not false ? OwnWidth : null,
             Style = new HtmlStyle
             {
                 // Spec B14 value transitions: weight changes animate Base/standard; the component
