@@ -32,7 +32,7 @@ EQ2018 eQuantic.UI.Compiler/CodeGen/ClosedStatics.cs
 EQ2019 eQuantic.UI.Compiler/Services/ServerMarksOnAccessors.cs
 EQ2020 eQuantic.UI.Compiler/CodeGen/Strategies/Invocation/ThemeValueReadStrategy.cs
 EQ2021 eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs
-EQ2022 eQuantic.UI.Compiler/CodeGen/TypeParameterZeros.cs
+EQ2024 eQuantic.UI.Compiler/CodeGen/TypeParameterZeros.cs
 EQ2100 eQuantic.UI.Compiler/CodeGen/Strategies/Primitives/StringStaticStrategy.cs
 EQ2101 eQuantic.UI.Compiler/CodeGen/Strategies/Primitives/StringStaticStrategy.cs
 EQ2102 eQuantic.UI.Compiler/CodeGen/Extensions/ServerPlatform.cs

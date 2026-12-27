@@ -7,7 +7,7 @@ namespace eQuantic.UI.Compiler.Tests;
 
 /// <summary>
 /// The zero of a type parameter is its argument's (#2961), handed by the code that knows the argument, and refused with the line
-/// (EQ2022) where nothing does. What it answers is <c>TypeParameterZeroConformanceTests</c> and <c>GenericTypeZeroConformanceTests</c>.
+/// (EQ2024) where nothing does. What it answers is <c>TypeParameterZeroConformanceTests</c> and <c>GenericTypeZeroConformanceTests</c>.
 /// </summary>
 public class TypeParameterZeroTests
 {
@@ -76,7 +76,7 @@ public class TypeParameterZeroTests
         var errors = Errors(Tally + "public sealed class Kit\n{\n    " + member + "\n}\n");
 
         if (!refused) errors.Should().BeEmpty();
-        else errors.Should().ContainSingle().Which.Should().StartWith("8: EQ2022 'NS.Tally<T>.Last' starts from the default of its type parameter");
+        else errors.Should().ContainSingle().Which.Should().StartWith("8: EQ2024 'NS.Tally<T>.Last' starts from the default of its type parameter");
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class TypeParameterZeroTests
     {
         var errors = Errors(Tally + "public sealed class Kit\n{\n    private T Of<T>() => Tally<T>.Last;\n    public int Read() => Of<int>();\n    public string Text() => Of<string>();\n}\n");
 
-        errors.Should().ContainSingle().Which.Should().StartWith("9: EQ2022");
+        errors.Should().ContainSingle().Which.Should().StartWith("9: EQ2024");
     }
 
     private const string Home = """
@@ -115,7 +115,7 @@ public class TypeParameterZeroTests
         using var solution = Of("public interface IGive { T Give<T>(); }\npublic abstract class Giver { public abstract T Give<T>(); }", kit, isAPackage);
         var built = solution.Build();
 
-        if (isAPackage) built.Errors.Should().Contain("Home.cs(8").And.Contain("EQ2022").And.Contain("which answers for a method of a referenced assembly");
+        if (isAPackage) built.Errors.Should().Contain("Home.cs(8").And.Contain("EQ2024").And.Contain("which answers for a method of a referenced assembly");
         else
         {
             built.Errors.Should().NotContain("error EQ");
@@ -136,7 +136,7 @@ public class TypeParameterZeroTests
             + "public sealed class Kit : Giver, IGive { public string Read() => ((IGive)this).Give(\"a\") + Give(\"b\"); }");
         var built = solution.Build();
 
-        if (refused) built.Errors.Should().Contain("Home.cs(9").And.Contain("EQ2022").And.Contain("'Kit' implements 'App.Screens.IGive.Give<T>(T)' with 'Common.Giver.Give<T>(T)'");
+        if (refused) built.Errors.Should().Contain("Home.cs(9").And.Contain("EQ2024").And.Contain("'Kit' implements 'App.Screens.IGive.Give<T>(T)' with 'Common.Giver.Give<T>(T)'");
         else built.Errors.Should().NotContain("error EQ");
     }
 
@@ -150,6 +150,29 @@ public class TypeParameterZeroTests
         built.Errors.Should().NotContain("error EQ");
         built.Module("Kit").Should().Contain("$eq.closed(Slot, 'int', { $zeroOfSlotT: () => 0 })").And.Contain("Slot.row(() => 0, 2)");
         built.Module("Slot").Should().Contain("static row($zeroOfT: () => any, n: number)");
+    }
+
+    [Fact]
+    public void AValueThatCrosses_SaysTheZerosOfItsClosedType()
+    {
+        using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files: [("Screens/Home.cs", """
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+            namespace App.Screens;
+            public sealed class Slot<T> { public T Held { get; set; } = default!; public T Zero() => default!; }
+            public sealed class Home : StatefulComponent
+            {
+                private Slot<int>? _slot;
+                [ServerAction] public Task<Slot<int>> Load() => Task.FromResult(new Slot<int> { Held = 3 });
+                private async Task Fill() { var slot = await Load(); SetState(() => _slot = slot); }
+                public override VisualNode Build(ComponentContext context) =>
+                    Column(children: [Button("Load", onPressed: () => _ = Fill()), Text($"{_slot?.Zero()}", TypeRole.BodyM, null, maxLines: 1)]);
+            }
+            """)]);
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Home").Should().Contain("closed: 'int', zeros: { $zeroOfSlotT: () => 0 }");
     }
 
     /// <summary>The SDK's own twins are called by an app that has the SDK's assemblies and not its source, which hands them no zero.</summary>

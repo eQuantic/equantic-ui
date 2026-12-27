@@ -16,7 +16,7 @@ public class ConversionContext
     public required SemanticHelper SemanticHelper { get; set; }
 
     /// <summary>
-    /// The expression the dispatcher is converting, innermost first: where a fence deep inside a
+    /// The expression or the statement the dispatcher is converting, innermost first: where a fence deep inside a
     /// helper reports, a twin's zero or an operator's home among them, which are handed no node of
     /// their own.
     /// </summary>

@@ -16,7 +16,7 @@ public class TypeParameterZeroConformanceTests
         using System.Linq;
         public enum Tone { Calm, Loud }
         public struct Cell { public int Value; public string Name; public void Up() => Value++; }
-        public struct Pair<T> { public T First; public int Count; }
+        public struct Pair<T> { public T First; public int Count; public T Blank() => default!; }
         public class Node { public int Id; }
         public class Lister<T> { public List<T> All = new(); }
         public static class Zeros
@@ -61,8 +61,28 @@ public class TypeParameterZeroConformanceTests
             public static T[,] Grid<T>(int n) => new T[n, n];
             public static T Peeked<T>(Queue<T> all) { all.TryDequeue(out var one); return one!; }
             public static T Valued<T>(T? value) where T : struct => value.GetValueOrDefault();
+            public static T Padded<T>(List<T> all) => all.DefaultIfEmpty().Single()!;
+            public static T Removed<T>(Dictionary<string, T> all) { all.Remove("no", out var it); return it!; }
+            public static T Sectioned<T>(int n, T one) { switch (n) { case 1: T kept; kept = one; return kept; case 2: T other = one; return other; default: return one; } }
+            public static void Same<T>(T from, out T it) => it = from;
+            public static T Passed<T>(T one) { Same(one, out T it); return it; }
+            public static int Held<T>(T one) { Pair<T> held; held.First = one; held.Count = 4; return held.Count; }
+            public static T HeldBlank<T>(T one) { Pair<T> held; held.First = one; held.Count = 4; return held.Blank(); }
+            public static T HeldInASwitch<T>(int n, T one) { switch (n) { case 1: Pair<T> held; held.First = one; held.Count = 4; return held.Blank(); case 2: held.First = one; held.Count = 2; return held.Blank(); default: return one; } }
+            public static string Parted<T>(Lister<T> from) { var (one, two) = from; return $"[{one}] [{two}]"; }
+            public static string PartedEach<T>(List<Lister<T>> all) { var said = ""; foreach (var (one, two) in all) said += $"[{one}] [{two}]"; return said; }
+            public static Pair<T> Made<T>() => new Pair<T>();
+            public static int Tagged<T>() { var made = new Marked<T>(); return made.Up() + new Marked<T>().N; }
+            public static string Matched<T>(Lister<T> from) => from is (var one, var two) ? $"[{one}] [{two}]" : "none";
         }
 
+        public struct Marked<T> { public int N; public static string Name => "marked"; public int Up() => N + 1; }
+        public static partial class Halves
+        {
+            public static partial T Of<T>(int n);
+            public static partial T Of<T>(int n) => n > 0 ? default! : throw new ArgumentException("n");
+            public static T Through<T>() => Of<T>(1);
+        }
         public static class Kit { public static void Bump(ref Cell one) { one.Up(); one.Value += 2; } }
         public static class More
         {
@@ -73,6 +93,7 @@ public class TypeParameterZeroConformanceTests
                 public U Other<U>() => default!;
                 public static T Blank() => default!;
                 public static T Nil => default!;
+                public T this[int at] => at < from.All.Count ? from.All[at] : default!;
             }
             public static void Deconstruct<T>(this Lister<T> from, out T one, out T two) { one = default!; two = from.All.Count > 0 ? from.All[0] : default!; }
         }
@@ -128,6 +149,9 @@ public class TypeParameterZeroConformanceTests
             ("block property", "return $\"[{new Lister<int>().Tail}] [{new Lister<bool>().Tail}]\";"),
             ("block, a parameter of its own", "return $\"[{new Lister<string>().Other<string, int>()}]\";"),
             ("block, static", "return $\"[{Lister<int>.Blank()}] [{Lister<bool>.Nil}]\";"),
+            ("block indexer", "return $\"[{new Lister<int>()[2]}] [{new Lister<int> { All = { 3 } }[0]}]\";"),
+            ("a partial method", "return $\"[{Halves.Of<int>(1)}] [{Halves.Through<bool>()}]\";"),
+            ("a struct made in place", "return $\"[{Zeros.Made<int>().First}] [{Zeros.Made<bool>().First}] {Zeros.Tagged<int>()}\";"),
             ("block group", "Func<int> f = new Lister<int>().Head; return $\"[{f()}]\";"),
             ("deconstruct", "var (a, b) = new Lister<int>(); return $\"[{a}] [{b}]\";"),
             ("local, a parameter of its own", "return $\"[{Zeros.LocalOwn<int>()}]\";"),
@@ -135,6 +159,12 @@ public class TypeParameterZeroConformanceTests
             ("a grid", "return $\"[{Zeros.Grid<int>(2)[1, 1]}]\";"),
             ("a queue", "return $\"[{Zeros.Peeked(new Queue<int>())}]\";"),
             ("a nullable's value", "return $\"[{Zeros.Valued<int>(null)}]\";"),
+            ("an empty one padded", "return $\"[{Zeros.Padded(new List<int>())}] [{Zeros.Padded(new List<int> { 4 })}]\";"),
+            ("removed", "return $\"[{Zeros.Removed(new Dictionary<string, int>())}]\";"),
+            ("a local of a switch", "return $\"[{Zeros.Sectioned(1, 5)}] [{Zeros.Sectioned(2, 6)}]\";"),
+            ("an out its function fills", "return $\"[{Zeros.Passed(5)}]\";"),
+            ("a struct filled by its fields", "return $\"[{Zeros.Held(5)}] [{Zeros.HeldBlank(5)}] [{Zeros.HeldInASwitch(1, 5)}] [{Zeros.HeldInASwitch(2, 5)}] [{Zeros.HeldInASwitch(3, 5)}]\";"),
+            ("taken apart", "return Zeros.Parted(new Lister<int>()) + Zeros.PartedEach(new List<Lister<bool>> { new() }) + Zeros.Matched(new Lister<int> { All = { 3 } });"),
             ("grown", "return string.Join(\",\", Zeros.Grown(new[] { 1 }, 3));"),
             ("cleared", "return string.Join(\",\", Zeros.Cleared(new[] { 1, 2 }));"),
             ("left out, over an interface", "IAsked a = new Asked(); return $\"[{a.Ask<int>()}] [{a.Ask(4)}] {a.Say<bool>()}\";"),

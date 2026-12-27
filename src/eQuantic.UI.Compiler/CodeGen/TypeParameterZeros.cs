@@ -51,11 +51,7 @@ internal static class TypeParameterZeros
         var given = GivenTo(declared).Where(MayBeAValue).ToList();
         if (given.Count == 0) return [];
         var zeros = Read.GetValue(compilation, static c => new Zeros(c));
-        if (declared is IMethodSymbol function)
-        {
-            if (zeros.AnswersForOutside(function)) return [];
-            if (zeros.AnswersForAnother(function)) return given;
-        }
+        if (declared is IMethodSymbol function && zeros.AnswersForOutside(function)) return [];
         return [.. given.Where(parameter => zeros.Asks(declared, parameter))];
     }
 
@@ -73,9 +69,12 @@ internal static class TypeParameterZeros
     /// but null.</summary>
     public static string? At(ITypeParameterSymbol parameter, ConversionContext context)
     {
-        if (!MayBeAValue(parameter) || context.Converting is not { } converting) return null;
-        var at = context.SemanticHelper.Original(converting);
+        if (!MayBeAValue(parameter)) return null;
         var asked = parameter.OriginalDefinition;
+        // Whoever asks says where. One that did not would answer a null in silence.
+        if (context.Converting is not { } converting)
+            return asked.ReadDeclarations() is [var declared, ..] ? Unforeseen(asked, declared.GetSyntax(), context) : null;
+        var at = context.SemanticHelper.Original(converting);
         if (asked.DeclaringMethod is { } method) return Taken(method, asked, at, context);
         if (Around(at, context) is not { } around) return null;
         if (GivenTo(around.Member).Contains(asked, SymbolEqualityComparer.Default))
@@ -157,7 +156,7 @@ internal static class TypeParameterZeros
 
     /// <summary>
     /// Refuses, at <paramref name="at"/>, a generic method <paramref name="type"/> implements an interface's with and has from
-    /// a type of another assembly, where the two take different zeros (EQ2022): that assembly's own build wrote the method, and
+    /// a type of another assembly, where the two take different zeros (EQ2024): that assembly's own build wrote the method, and
     /// knew nothing of the interface, whose callers would hand it a zero for its first argument.
     /// </summary>
     public static void RefuseMismatch(INamedTypeSymbol type, SyntaxNode at, CSharpToJsConverter converter)
@@ -167,7 +166,7 @@ internal static class TypeParameterZeros
             if (type.FindImplementationForInterfaceMember(member) is IMethodSymbol implementation
                 && !SymbolEqualityComparer.Default.Equals(implementation.ContainingAssembly, type.ContainingAssembly)
                 && !Taken(member).SequenceEqual(Taken(implementation)))
-                converter.Report(at, ConversionSeverity.Error, "EQ2022",
+                converter.Report(at, ConversionSeverity.Error, "EQ2024",
                     $"'{type.Name}' implements '{member.ToDisplayString()}' with '{implementation.ToDisplayString()}', which it has from another assembly. "
                     + "A call through the interface tells the browser the default of its type argument, and that method was built without it. "
                     + $"Implement the method in '{type.Name}', or have the type that declares it implement the interface.");
@@ -181,7 +180,7 @@ internal static class TypeParameterZeros
 
     /// <summary>
     /// Refuses <paramref name="expression"/> where it reads or writes a static of a generic type that starts from a type argument's
-    /// zero, through an argument that is a value (EQ2022): the static is one for every closed type on the twin, and it read null
+    /// zero, through an argument that is a value (EQ2024): the static is one for every closed type on the twin, and it read null
     /// where C# has the value's zero.
     /// </summary>
     public static bool Refuse(ExpressionSyntax expression, ConversionContext context) =>
@@ -199,7 +198,7 @@ internal static class TypeParameterZeros
             || argument.IsNullableValue() || context.Converting is not { } at || context.Converter.Compilation is not { } compilation
             || Read.GetValue(compilation, static c => new Zeros(c)).StaticBehind(asker, parameter) is not { } held)
             return false;
-        context.Report(context.SemanticHelper.Original(at), ConversionSeverity.Error, "EQ2022",
+        context.Report(context.SemanticHelper.Original(at), ConversionSeverity.Error, "EQ2024",
             $"'{held.ToDisplayString()}' starts from the default of its type parameter, which here is '{argument.ToDisplayString()}'. A static of a "
             + "generic type is one for every closed type in the browser, so it cannot start from this one's. Make it a static method, "
             + "which is told the type argument by its call, or a static of a static generic class, which has one for each closed type.");
@@ -228,7 +227,7 @@ internal static class TypeParameterZeros
         if (own is null && member is IMethodSymbol outside && context.Converter.Compilation is { } compilation
             && Read.GetValue(compilation, static c => new Zeros(c)).AnswersForOutside(outside))
         {
-            context.Report(at, ConversionSeverity.Error, "EQ2022",
+            context.Report(at, ConversionSeverity.Error, "EQ2024",
                 $"The default of the type parameter '{parameter.Name}' is asked for in '{member.ToDisplayString()}', which answers for a method of a "
                 + "referenced assembly. That assembly's calls do not say the type argument, which the browser carries no trace of. "
                 + "Pass the default in, or ask for it where the type is known.");
@@ -242,10 +241,16 @@ internal static class TypeParameterZeros
     private static bool Foreseen(IReadOnlyList<ITypeParameterSymbol> asked, ITypeParameterSymbol parameter, SyntaxNode at, ConversionContext context)
     {
         if (asked.Contains(parameter, Declarations.Same)) return true;
-        context.Report(at, ConversionSeverity.Error, "EQ2022",
+        Unforeseen(parameter, at, context);
+        return false;
+    }
+
+    private static string? Unforeseen(ITypeParameterSymbol parameter, SyntaxNode at, ConversionContext context)
+    {
+        context.Report(at, ConversionSeverity.Error, "EQ2024",
             $"The default of the type parameter '{parameter.Name}' is asked for here, and the compiler did not foresee it, so nothing hands it to "
             + "this code. Write the default with `default`, or pass it in, and report this: it is a defect of the compiler.");
-        return false;
+        return null;
     }
 
     /// <summary>The name a function takes the zero of <paramref name="parameter"/> by.</summary>
@@ -465,12 +470,16 @@ internal static class TypeParameterZeros
                     passes.Add((own, new Question(to, parameter)));
             }
             void Write(ITypeSymbol? type) => writes.UnionWith(MadeFrom(type));
-            void Walk(IOperation operation)
+            // A variable declared with no value holds a struct whose fields are filled one by one. C# proves a T is assigned before it is read.
+            void Unset(ITypeSymbol? type) => Write(type is ITypeParameterSymbol ? null : type);
+            void Walk(IOperation operation, SemanticModel model)
             {
                 foreach (var each in operation.DescendantsAndSelf())
                     switch (each)
                     {
                         case IDefaultValueOperation: Write(each.Type); break;
+                        case IVariableDeclaratorOperation { Parent: IVariableDeclarationOperation { Initializer: null }, Initializer: null } held: Unset(held.Symbol.Type); break;
+                        case IArgumentOperation { Parameter.RefKind: RefKind.Out } filled: Unset(filled.Value.Type); break;
                         case IArrayCreationOperation { Initializer: null, Type: IArrayTypeSymbol made }: Write(made.ElementType); break;
                         case IInvocationOperation call:
                             Called(call.TargetMethod);
@@ -485,6 +494,13 @@ internal static class TypeParameterZeros
                         case IIncrementOrDecrementOperation { OperatorMethod: { } applied }: Called(applied); break;
                         case ICompoundAssignmentOperation { OperatorMethod: { } applied }: Called(applied); break;
                         case IConversionOperation { OperatorMethod: { } applied }: Called(applied); break;
+                        // The bound tree names no method where a value is taken apart: the model does.
+                        case IDeconstructionAssignmentOperation { Syntax: AssignmentExpressionSyntax parts }: TakenApart(model.GetDeconstructionInfo(parts)); break;
+                        case IForEachLoopOperation { Syntax: ForEachVariableStatementSyntax parts }: TakenApart(model.GetDeconstructionInfo(parts)); break;
+                        case IRecursivePatternOperation { DeconstructSymbol: IMethodSymbol applied }:
+                            Called(applied);
+                            foreach (var part in applied.Parameters.Where(part => part.RefKind == RefKind.Out)) Unset(part.Type);
+                            break;
                         case IObjectCreationOperation { Type: INamedTypeSymbol { IsGenericType: true } made }:
                             // A struct's `new S()` is its zero, made from its arguments'.
                             Write(made);
@@ -498,18 +514,28 @@ internal static class TypeParameterZeros
                             break;
                     }
             }
+            void TakenApart(DeconstructionInfo info)
+            {
+                if (info.Method is { } applied) Called(applied);
+                foreach (var part in info.Method?.Parameters.Where(part => part.RefKind == RefKind.Out) ?? []) Unset(part.Type);
+                foreach (var part in info.Nested) TakenApart(part);
+            }
             void Called(IMethodSymbol called)
             {
                 var declared = Declared(called);
-                if (declared.DeclaringSyntaxReferences.Length > 0) Pass(declared, called, GivenTo(declared));
-                else if (AnswersAZero(declared.Name))
+                if (declared.DeclaringSyntaxReferences.Length > 0)
                 {
-                    // What a miss leaves, by the methods whose lowering writes it: in the answer, in an out, and in a slot of the array handed.
+                    Pass(declared, called, GivenTo(declared));
+                    return;
+                }
+                // What a miss of .NET's leaves in an out, whatever the method is named.
+                foreach (var parameter in called.Parameters.Where(parameter => parameter.RefKind == RefKind.Out)) Write(parameter.Type);
+                if (AnswersAZero(declared.Name))
+                {
+                    // And in the answer and in a slot of the array handed, by the methods whose lowering writes it.
                     Write(called.ReturnType);
-                    foreach (var parameter in called.Parameters.Where(parameter => parameter.RefKind == RefKind.Out)) Write(parameter.Type);
                     foreach (var argument in called.TypeArguments.Concat(called.Parameters.Select(parameter => (parameter.Type as IArrayTypeSymbol)?.ElementType)))
                         Write(argument);
-                    foreach (var item in ((called.ReturnType as INamedTypeSymbol)?.TypeArguments ?? []).Where(_ => declared.Name == "DefaultIfEmpty")) Write(item);
                 }
             }
 
@@ -528,10 +554,10 @@ internal static class TypeParameterZeros
                     else if (asker is IFieldSymbol or IPropertySymbol && node == declaration && Declaring(node) is { } own) Unassigned(own, model);
                     if (model.GetOperation(node) is { } operation)
                     {
-                        Walk(operation);
+                        Walk(operation, model);
                         // A body's operation holds no default of a parameter, its own or a local function's.
                         foreach (var optional in node.DescendantNodes().OfType<ParameterSyntax>())
-                            if (optional.Default is { } value && model.GetOperation(value) is { } initial) Walk(initial);
+                            if (optional.Default is { } value && model.GetOperation(value) is { } initial) Walk(initial, model);
                     }
                     else foreach (var child in node.ChildNodes()) Visit(child);
                 }

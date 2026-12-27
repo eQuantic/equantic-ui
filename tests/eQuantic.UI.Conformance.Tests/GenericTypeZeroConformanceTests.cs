@@ -29,6 +29,12 @@ public class GenericTypeZeroConformanceTests
         public abstract class Shape { public abstract T Of<T>(); public virtual T Or<T>(T one) => one; }
         public class Square : Shape { public override T Of<T>() => default!; public override T Or<T>(T one) => default!; }
         public class Round : Shape { public override T Of<T>() => base.Or<T>(default!); }
+        public static class Through { public static T Of<T>(Shape shape) => shape.Of<T>(); public static T Or<T>(IChoose way, T one) => way.Or(one); }
+        public interface IChoose { T Or<T>(T one); }
+        public class Echo : IChoose { public T Or<T>(T one) => one; }
+        public class Blank : IChoose { public T Or<T>(T one) => default!; }
+        public class Same<T> : Slot<T> { public int N = 1; }
+        public class Automatic<T> { public T Value { get; set; } }
         public interface IHolds<T> { T Get(); T Blank() => default!; T Named => default!; }
         public class Holds<T> : IHolds<T> { public T Get() => default!; }
         public class HoldsInt : IHolds<int> { public int Get() => 5; }
@@ -36,6 +42,7 @@ public class GenericTypeZeroConformanceTests
         public record Box<T>(T One) { public T More { get; init; } public T Zero() => default!; }
         public record struct Tag<T>(T One, int N);
         public static class Cache<T> { public static T Last; public static int Hits; public static T Zero => default!; public static T Get() { Hits++; return Last; } public static readonly T Start = default!; }
+        public static class Lone<T> { public static T Last; }
         public class Stat<T> { public static T Zero() => default!; public static int Count; public static Slot<T> New() => new Slot<T>(); }
         public class Factory { public static Slot<T> New<T>() => new Slot<T>(); public static Box<T> Boxed<T>(T one) => new Box<T>(one); public static Pairing<A, B> Two<A, B>() => new Pairing<A, B>(); }
         public class Pairing<A, B> { public A First; public B Second; public Pairing<B, A> Flip() => new Pairing<B, A>(); }
@@ -64,6 +71,9 @@ public class GenericTypeZeroConformanceTests
             ("interface method", "IMaker m = new Maker(); IMaker h = new Hidden(); return $\"[{m.Make<int>()}] [{new Maker().Make<bool>()}] [{h.Make<int>()}]\";"),
             ("interface default", "IMaker m = new Plain(); return $\"[{m.Made<int>()}]\";"),
             ("virtual", "Shape s = new Square(); Shape r = new Round(); return $\"[{s.Of<int>()}] [{s.Or(4)}] [{r.Of<int>()}] [{r.Or(4)}]\";"),
+            ("through a generic body", "return $\"[{Through.Of<int>(new Square())}] [{Through.Of<int>(new Round())}] [{Through.Or(new Echo(), 4)}] [{Through.Or(new Blank(), 4)}] [{new Echo().Or(5)}]\";"),
+            ("a base's alone", "var s = new Same<int>(); return $\"[{s.Held}] [{s.Zero}] {s.N}\";"),
+            ("an automatic property alone", "return $\"[{new Automatic<int>().Value}] [{new Automatic<Tone>().Value}]\";"),
             ("generic interface", "IHolds<int> h = new Holds<int>(); IHolds<int> n = new HoldsInt(); return $\"[{h.Get()}] [{h.Blank()}] [{h.Named}] [{n.Get()}] [{n.Blank()}] [{n.Named}]\";"),
             ("operators", "Money<int> m = 3; var n = m + 4; return $\"{m.N} [{m.Amount}] {n.N} [{n.Amount}] [{default(Money<bool>).Zero()}] [{new Money<int>(2).Amount}] [{new Money<int>().Amount}]\";"),
             ("struct copies", "var a = new Money<int>(2); var b = a; b.N++; return $\"{a.N} {b.N} [{b.Zero()}] {a.Equals(b)} {a.Equals(new Money<int>(2))}\";"),
@@ -71,6 +81,7 @@ public class GenericTypeZeroConformanceTests
             ("record", "var b = new Box<int>(1); var c = b with { One = 2 }; return $\"{b} {c} [{c.Zero()}] {b == new Box<int>(1)} {b.Equals(c)} {b.GetHashCode() == new Box<int>(1).GetHashCode()}\";"),
             ("record struct", "var t = default(Tag<int>); var u = new Tag<bool>(true, 2) with { N = 3 }; return $\"{t} {u} {t == new Tag<int>(0, 0)}\";"),
             ("statics", "var a = Cache<int>.Get(); Cache<int>.Last = 4; return $\"[{a}] [{Cache<int>.Get()}] [{Cache<bool>.Get()}] {Cache<int>.Hits} {Cache<bool>.Hits} [{Cache<int>.Zero}] [{Cache<int>.Start}] [{Cache<Tone>.Start}]\";"),
+            ("a static alone", "var before = Lone<int>.Last; Lone<int>.Last = 4; return $\"[{before}] [{Lone<int>.Last}] [{Lone<bool>.Last}]\";"),
             ("static of a class", "Stat<int>.Count++; return $\"[{Stat<int>.Zero()}] [{Stat<int>.New().Held}]\";"),
             ("factory", "var p = Factory.Two<int, bool>(); var f = p.Flip(); return $\"[{Factory.New<int>().Held}] [{p.First}] [{p.Second}] [{f.First}] [{f.Second}]\";"),
             ("members", "var l = new Lazy2<int>(); return $\"[{l.It}] [{l.Auto}] [{l.Row[1]}] [{l.F()}]\";"),

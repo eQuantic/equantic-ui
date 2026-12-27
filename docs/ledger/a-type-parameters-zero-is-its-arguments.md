@@ -7,5 +7,5 @@
   so a constructor and an initializer read it too. Who asks is a fixed point over the bound calls, so what asks for
   nothing is written as it was and no twin of the SDK changes. A value rebuilt from the wire is made of the same class.
   Where nothing can tell it, a static of a generic class that is not static and a generic method that answers for one a
-  package compiled, the build refuses the line with EQ2022, over a value alone (`transpiler-expressions`,
+  package compiled, the build refuses the line with EQ2024, over a value alone (`transpiler-expressions`,
   `transpiler-classes`, `transpiler-bcl`).

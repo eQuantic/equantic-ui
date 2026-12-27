@@ -16,7 +16,7 @@ leaves out and for the elements `Array.Resize` adds.
   it. The class is the twin with the zeros on its prototype, made once for each closed type.
 - The statics of a static generic class, which are already one set for each closed type, hold their closed type's zeros.
 - What the server sends of a closed type says the zeros too, so a value rebuilt from the wire answers them.
-- EQ2022 refuses what nothing can tell, at the line and only over a value: a static of a generic type that is not static, a
+- EQ2024 refuses what nothing can tell, at the line and only over a value: a static of a generic type that is not static, a
   method that answers for one a referenced assembly declares, and a method of another assembly that implements an interface's.
 
 ## Impact
@@ -26,7 +26,7 @@ leaves out and for the elements `Array.Resize` adds.
   method group, `new` and a deconstruction, `RecordTypeEmitter`, `TypeScriptEmitter`, `HydrationSpec`, and the runtime's
   `closures.ts` and `hydrate.ts`.
 - **BREAKING** for an app that reads a static of a generic class, which is not static, through a value's closed type: it read
-  null in the browser and the build now refuses it with EQ2022.
+  null in the browser and the build now refuses it with EQ2024.
 - The served runtime grows by 264 bytes gzipped.
 - No twin of the SDK's own takes a zero: an app calls them through the SDK's assemblies, which say nothing of it.
 - Not covered: `new T()` stays EQ2003, and a test against a type parameter EQ2016.

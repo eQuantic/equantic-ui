@@ -2192,7 +2192,7 @@ values. A method that may run in another's place, a virtual one, an override, an
 take the same zeros as the one a call names. A function that asks for none, and a type parameter constrained to a class,
 SHALL take nothing.
 
-Where nothing can tell the zero, the build SHALL refuse the line with EQ2022, naming the type parameter and what to write
+Where nothing can tell the zero, the build SHALL refuse the line with EQ2024, naming the type parameter and what to write
 instead, and only where the argument is a value's: a static field or property of a generic type that is not static, one for
 every closed type in the browser, read or written through a value's closed type; a generic method that answers for one a
 referenced assembly declares and asks for its own parameter's zero; and a method a type has from another assembly and
@@ -2213,6 +2213,13 @@ implements an interface's with, where the two take different zeros.
 - **WHEN** `T Through<T>() => Lit<T>();` runs over `int`, and `Func<int> f = Lit<int>;` is called
 - **THEN** both answer 0
 
+#### Scenario: A value taken apart, and a struct filled one field at a time
+
+- **WHEN** a generic body writes `foreach (var (one, two) in all)`, `var (one, two) = from` or `from is (var one, var two)` over
+  an extension's `Deconstruct<T>` that hands `default`, and `Pair<T> held; held.First = one; held.Count = 4;` before it calls a
+  method of `held` that answers `default(T)`
+- **THEN** each answers the zero of the argument, as in .NET
+
 #### Scenario: A method that runs in another's place
 
 - **WHEN** `IMaker m = new Maker(); m.Make<int>()` runs over `T Make<T>() => default;`, and `m.Made<int>()` over the default
@@ -2227,4 +2234,4 @@ implements an interface's with, where the two take different zeros.
 #### Scenario: A static nothing tells the type argument of
 
 - **WHEN** a class reads `Tally<int>.Last` over `class Tally<T> { public static T Last; }`
-- **THEN** the build fails with EQ2022 at that line, and `Tally<string>.Last` builds
+- **THEN** the build fails with EQ2024 at that line, and `Tally<string>.Last` builds

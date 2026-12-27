@@ -35,7 +35,7 @@ internal static class SwitchBlock
         var shared = Statements(block).OfType<LocalDeclarationStatementSyntax>()
             .SelectMany(statement => statement.Declaration.Variables)
             .Where(local => IsShared(local, context))
-            .Select(local => $"{Name(local)}{any} = {DefaultValue.Of((context.SemanticHelper.GetDeclaredSymbol(local) as ILocalSymbol)?.Type, context, _ => TypeParameterZeros.Null)}")
+            .Select(local => $"{Name(local)}{any} = {Start((context.SemanticHelper.GetDeclaredSymbol(local) as ILocalSymbol)?.Type)}")
             .ToList();
         if (shared.Count > 0) declarations.Add(JsStatement.Raw($"let {string.Join(", ", shared)};"));
         context.Depth++;
@@ -49,6 +49,9 @@ internal static class SwitchBlock
             context.Depth--;
         }
         return declarations;
+
+        // Its type's zero, whose fields C# may fill one at a time. C# proves a T is assigned before it is read, so nobody is asked its zero.
+        string Start(ITypeSymbol? type) => DefaultValue.Of(type, context, type is ITypeParameterSymbol ? _ => TypeParameterZeros.Null : null);
     }
 
     /// <summary>The statements a section writes: all of its own but the constants and the functions the block declares.</summary>

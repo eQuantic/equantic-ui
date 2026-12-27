@@ -960,8 +960,10 @@ public class CSharpToJsConverter
         var strategy = _statementRegistry.FindStrategy(stmt, _context);
         if (strategy != null)
         {
-            if (stmt.Parent is LabeledStatementSyntax) return Marked(strategy.Convert(stmt, _context));
-            var (converted, bound) = _context.Temporaries.In(() => strategy.Convert(stmt, _context));
+            // What a statement writes of its own, a loop's element or the zero of a local, is asked where the statement is.
+            JsStatement Convert() => _context.ConvertingAt(stmt, () => strategy.Convert(stmt, _context));
+            if (stmt.Parent is LabeledStatementSyntax) return Marked(Convert());
+            var (converted, bound) = _context.Temporaries.In(Convert);
             converted = Marked(converted);
             return bound.Count == 0
                 ? converted
