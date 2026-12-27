@@ -55,7 +55,7 @@ internal sealed partial class StyleCoverageBaseline
     {
         if (!entry.EndsWith(".*", StringComparison.Ordinal)) return entry == path;
         var stem = entry[..^2];
-        return path.Length > stem.Length && path.StartsWith(stem, StringComparison.Ordinal) && path[stem.Length] is '.' or '=' or '[';
+        return path.Length > stem.Length && path.StartsWith(stem, StringComparison.Ordinal) && path[stem.Length] is '.' or '=' or '[' or ':';
     }
 
     /// <summary>The kind a reason opens with (<c>fence</c>, <c>ladder</c> or <c>unprobed</c>), or null when it opens with

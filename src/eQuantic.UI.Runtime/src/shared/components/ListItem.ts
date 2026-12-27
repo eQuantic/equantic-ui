@@ -1,4 +1,4 @@
-import { Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Flexible, Icon, ListTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, EdgeInsets, Flexible, Icon, ListTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
 import { Avatar } from "./Avatar";
 
 export class ListItem extends StatelessComponent {
@@ -49,7 +49,7 @@ export class ListItem extends StatelessComponent {
         row.add(new Flexible(content));
         let trailing: any; 
         if ((trailing = this.trailing) != null) row.add(trailing);
-        let body = new Box(new BoxStyle({ width: SizeValue.fill, minHeight: this.minHeight(slot), background: this.selected ? theme.colors('primary').subtle : null, hover: this.onPressed == null || this.selected ? null : new StyleDiff({ background: quietFill }), pressed: this.onPressed == null || this.selected ? null : new StyleDiff({ background: quietFill }) }), row);
+        let body = new Box(new BoxStyle({ width: SizeValue.fill, minHeight: this.minHeight(slot), background: this.selected ? Brush.fromColorToken(theme.colors('primary').subtle) : null, hover: this.onPressed == null || this.selected ? null : new StyleDiff({ background: quietFill }), pressed: this.onPressed == null || this.selected ? null : new StyleDiff({ background: quietFill }) }), row);
         let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
         return this.onPressed == null ? body : new Pressable(($n0 = body, $n1 = this.disabled ? null : this.onPressed, $n2 = this.disabled, $n3 = this.selected ? 'destination' : 'button', $n4 = this.selected ? true : null, $n0), $n1, null, $n4, $n2, null, $n3);
     }

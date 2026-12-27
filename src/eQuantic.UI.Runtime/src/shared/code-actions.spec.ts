@@ -10,6 +10,8 @@ import { Reconciler } from '../dom/reconciler';
 import { resetShortcuts } from '../dom/shortcuts';
 import { CodeAction } from './components/CodeAction';
 import { CodeActionRequest } from './components/CodeActionRequest';
+import { CodeCompletionItem } from './components/CodeCompletionItem';
+import { CodeCompletionList } from './components/CodeCompletionList';
 import { CodeDocumentEdit } from './components/CodeDocumentEdit';
 import { CodeEditor } from './components/CodeEditor';
 import { CodeFormattingRequest } from './components/CodeFormattingRequest';
@@ -248,7 +250,89 @@ describe('the list', () => {
   });
 });
 
+describe('an action that writes nothing here', () => {
+  it('leaves the bulb there again, the caret where it was', async () => {
+    let ran = 0;
+    const action = new CodeAction('Run the tests');
+    action.run = () => ran++;
+    const provider = offers(action);
+    const page = new Page('total = 1;', (editor) => (editor.actionProviders = [provider]));
+    await page.focus(0, 2);
+    await page.press(page.bulb!);
+    await page.press(page.rows[0]);
+    expect(ran).toBe(1);
+    expect(provider.asked).toEqual(['automatic', 'automatic']);
+    expect(page.bulb).not.toBeNull();
+    expect(page.rows).toEqual([]);
+  });
+});
+
+describe('a completion the app opens', () => {
+  it('takes the place of the list, and has the keys', async () => {
+    let ran = 0;
+    const action = new CodeAction('Run the tests');
+    action.run = () => ran++;
+    const page = new Page('total = to;', (editor) => {
+      editor.actionProviders = [offers(action)];
+      editor.completions = [
+        {
+          triggerCharacters: [],
+          completeAsync: async () => new CodeCompletionList([new CodeCompletionItem('total')]),
+        },
+      ];
+    });
+    await page.focus(0, 10);
+    await page.key('.', control);
+    expect(page.rows).toHaveLength(1);
+
+    expect(page.editor.editor.completion.invoke()).toBe(true);
+    await page.settle();
+    expect(page.editor.editor.actions.isOpen).toBe(false);
+    expect(page.rows).toHaveLength(1);
+    expect(await page.key('Enter')).toBe(true);
+    expect(page.text).toBe('total = total;');
+    expect(ran).toBe(0);
+  });
+});
+
 describe('the formatting', () => {
+  it('writes a line once for two selections in it, asking again about the two as one', async () => {
+    const asked: string[] = [];
+    const failed: string[] = [];
+    const page = new Page('a = b\nc', (editor) => {
+      editor.formattingProviders = [
+        {
+          async formatAsync({ document, range }: CodeFormattingRequest): Promise<CodeTextEdit[]> {
+            const { start, end } = range!;
+            asked.push(`${start.line}:${start.column}-${end.line}:${end.column}`);
+            const edits: CodeTextEdit[] = [];
+            for (let line = start.line; line <= end.line; line++)
+              edits.push(
+                new CodeTextEdit(
+                  on(line, 0, document.line(line).length),
+                  `  ${document.line(line)}`,
+                ),
+              );
+            return edits;
+          },
+        },
+      ];
+    });
+    const code = page.editor.editor;
+    code.formatting.failed = (error: Error) => failed.push(error.message);
+    await page.focus(0, 0);
+    code.selections = [on(0, 0, 1), on(0, 4, 5)];
+    expect(await page.key('k', control)).toBe(true);
+    expect(await page.key('f', control)).toBe(true);
+    expect(code.find.isOpen, 'the find bar takes its key only on its own').toBe(false);
+    expect(failed).toEqual([]);
+    expect(code.document.line(0)).toBe('  a = b');
+    expect(code.document.line(1)).toBe('c');
+    expect(asked).toEqual(['0:0-0:1', '0:4-0:5', '0:0-0:5']);
+    code.undo();
+    expect(page.text).toBe('a = b\nc');
+  });
+
   it('writes only what differs, and the app hears it once', async () => {
     const heard: string[] = [];
     const asked: string[] = [];

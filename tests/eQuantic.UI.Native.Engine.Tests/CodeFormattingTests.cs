@@ -9,6 +9,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// The formatting of the code editor's engine, with no screen (#1122): which provider answers, that an answer is one undo
 /// step written as small as what it changes, and that the carets and the view stay on their code.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeFormattingTests : IDisposable
 {
     private const string Text = "class A\n{\nint  total=1;\n  int other = 2;\n}";
@@ -203,6 +204,81 @@ public class CodeFormattingTests : IDisposable
         FormatSelection(editor);
         provider.Asked.Should().ContainSingle();
         editor.Document.Line(0).Should().Be("    abc def");
+    }
+
+    /// <summary>A formatter that answers at once, as one that runs in the app does, is asked about the selection after the
+    /// one before is over and not inside it: a caret on each of a few thousand lines ran out of the thread's stack.</summary>
+    [Fact]
+    public void ManySelections_AnsweredAtOnce_AreAskedFromTheSameDepth()
+    {
+        var depths = new List<int>();
+        var provider = new Provider(request =>
+        {
+            depths.Add(new StackTrace().FrameCount);
+            var line = request.Range!.Value.Start.Line;
+            return [new CodeTextEdit(On(line, 0, 0), " ")];
+        });
+        var editor = Editor(string.Join("\n", Enumerable.Repeat("a", 60)), provider);
+        editor.Selections = [.. Enumerable.Range(0, 60).Select(line => new CodeRange(new CodePosition(line, 1)))];
+        FormatSelection(editor).Should().BeTrue();
+        editor.Document.Text.Should().Be(string.Join("\n", Enumerable.Repeat(" a", 60)));
+        depths.Should().HaveCount(60);
+        depths[^1].Should().BeLessThan(depths[0] + 10);
+    }
+
+    /// <summary>A formatter that answers whole lines, whatever part of them it is asked about.</summary>
+    private static Provider Lines() => new(request =>
+    {
+        var edits = new List<CodeTextEdit>();
+        for (var line = request.Range!.Value.Start.Line; line <= request.Range.Value.End.Line; line++)
+        {
+            var text = request.Document.Line(line);
+            edits.Add(new CodeTextEdit(On(line, 0, text.Length), "    " + text.Trim()));
+        }
+        return edits;
+    });
+
+    /// <summary>Two selections of one line are answered with that line twice, and it is written once.</summary>
+    [Fact]
+    public void SelectionsWhoseAnswersMeet_AreAskedAboutAgain_AsTheRangeTheySpan()
+    {
+        var provider = Lines();
+        var failed = new List<string>();
+        var editor = Editor("a = b\nc\nd", provider);
+        editor.Formatting.Failed += error => failed.Add(error.Message);
+        editor.Selections = [On(0, 0, 1), On(0, 4, 5), On(2, 0, 1)];
+        FormatSelection(editor).Should().BeTrue();
+        failed.Should().BeEmpty();
+        editor.Document.Text.Should().Be("    a = b\nc\n    d");
+        provider.Asked.Select(asked => asked.Range).Should().Equal(On(0, 0, 1), On(0, 4, 5), On(0, 0, 5), On(2, 0, 1));
+        editor.Undo();
+        editor.Document.Text.Should().Be("a = b\nc\nd");
+    }
+
+    /// <summary>The range two selections span may meet the answer of one before them, which it is joined to as well.</summary>
+    [Fact]
+    public void ARangeJoined_IsJoinedAgain_WhereItsAnswerMeetsAnother()
+    {
+        // The whole text again for a range of two lines, and the line alone for a range in one.
+        var lines = Lines();
+        var provider = new Provider(request => request.Range!.Value is var range && range.Start.Line != range.End.Line
+            ? [new CodeTextEdit(new CodeRange(CodePosition.Start, request.Document.End), "all")]
+            : lines.FormatAsync(request, default).Result);
+        var editor = Editor("a\nb\nc d\ne", provider);
+        editor.Selections = [On(0, 0, 1), new CodeRange(new CodePosition(1, 0), new CodePosition(2, 1)), On(2, 2, 3)];
+        FormatSelection(editor);
+        editor.Document.Text.Should().Be("all");
+        provider.Asked.Select(asked => asked.Range!.Value.Start.Line).Should().Equal(0, 1, 0, 2, 0);
+    }
+
+    /// <summary>Two answers that insert at one place would both be written there: a line would be indented twice.</summary>
+    [Fact]
+    public void AnswersThatWriteAtOnePlace_WriteThereOnce()
+    {
+        var editor = Editor("abc def", Ranges());
+        editor.Selections = [On(0, 0, 3), On(0, 4, 7)];
+        FormatSelection(editor);
+        editor.Document.Text.Should().Be("    abc def");
     }
 
     // ---- where the carets and the view stay -----------------------------------------------------------------
@@ -401,6 +477,31 @@ public class CodeFormattingTests : IDisposable
         clock.Stop();
         editor.Document.Text.Should().Be(formatted);
         editor.Caret.Should().Be(new CodePosition(40_001, 6));
+        clock.ElapsedMilliseconds.Should().BeLessThan(3_000);
+    }
+
+    /// <summary>A caret on each line of a file that is indented whole, by the document's key and by the selection's, which
+    /// asks about each line. Each caret carried through each of the edits took seven seconds for half as many
+    /// (#1122).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFileWithACaretOnEachLine_IsFormattedInOneBreath(bool selections)
+    {
+        const int lines = 10_000;
+        var editor = Editor(string.Join("\n", Enumerable.Repeat("a b", lines)), new Provider(request =>
+        {
+            var first = request.Range?.Start.Line ?? 0;
+            var last = request.Range?.End.Line ?? request.Document.LineCount - 1;
+            return [.. Enumerable.Range(first, last - first + 1).Select(line => new CodeTextEdit(On(line, 0, 0), "    "))];
+        }));
+        editor.Selections = [.. Enumerable.Range(0, lines).Select(line => new CodeRange(new CodePosition(line, 1)))];
+        var clock = Stopwatch.StartNew();
+        (selections ? FormatSelection(editor) : Format(editor)).Should().BeTrue();
+        clock.Stop();
+        editor.Document.Line(lines - 1).Should().Be("    a b");
+        editor.Selections.Should().HaveCount(lines);
+        editor.Selections.Select(caret => caret.Focus.Column).Distinct().Should().Equal(5);
         clock.ElapsedMilliseconds.Should().BeLessThan(3_000);
     }
 }

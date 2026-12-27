@@ -20,14 +20,14 @@ internal static partial class ChangeGrowth
     private const string Server = "src/eQuantic.UI.Server/eQuantic.UI.Server.csproj";
 
     /// <summary>
-    /// The commit a change is measured from: <c>EQ_RUNTIME_BASE</c>; on a named branch, where it leaves
+    /// The commit a change is measured from: the one <paramref name="variable"/> names; on a named branch, where it leaves
     /// <c>origin/main</c>; anywhere else, the checkout's first parent, which is <c>main</c> in a pull request's
     /// merge ref, what the queue already holds in a merge queue's run, and the commit before on <c>main</c>. Null
     /// where none can be read, a checkout of one commit with no parent (CI's test job fetches two).
     /// </summary>
-    public static string? Base(string root)
+    public static string? Base(string root, string variable = "EQ_RUNTIME_BASE")
     {
-        if (Environment.GetEnvironmentVariable("EQ_RUNTIME_BASE") is { Length: > 0 } given) return Commit(root, given);
+        if (Environment.GetEnvironmentVariable(variable) is { Length: > 0 } given) return Commit(root, given);
         if (ChangeDelta.ChangeName(root) is not null && Git(root, "merge-base", "HEAD", "origin/main") is { } forked)
             return forked;
         return Commit(root, "HEAD^1");

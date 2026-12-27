@@ -9,6 +9,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// caret, the pointer, the selection, the clipboard and an edit pass it by, driven by keys and presses. On a grid of cells
 /// 10 by 20, so a cell reads off a coordinate.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeInlayHintsTests : IDisposable
 {
     private readonly IUiDispatcher? _outer = UiDispatcher.Current;

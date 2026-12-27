@@ -129,6 +129,7 @@ export {
   ColorRoleExtensions,
   PartDiff,
   PartStyle,
+  ThemeBrush,
   ThemeColor,
   VariantStyles,
   AppThemeExtensions,
@@ -154,8 +155,8 @@ export {
 // Primitives types route to @equantic/runtime implicitly, so a page reading its route needs this
 // name to resolve here or it dies at hydration on an unresolvable import.
 export { RouteValues } from './route-values';
-// Same promise, same failure shape: a page writing BoxStyle.Transform / .Pattern / .Glow names
-// these, and eqc routes every Primitives name here.
+// Same promise, same failure shape: a page writing BoxStyle.Transform or one of these values names
+// it, and eqc routes every Primitives name here.
 export {
   BoxConstraints,
   ContextRequest,
@@ -203,6 +204,12 @@ export {
   Simulated,
   Theme,
   TileLength,
+  Brush,
+  Gradient,
+  GradientLine,
+  GradientStop,
+  LayeredBrush,
+  SolidBrush,
 } from './vocabulary';
 export { VisualNodeExtensions } from './visual-node-extensions';
 // The Primitives VALUE types a page can name — same implicit promise, see primitive-values.ts.
