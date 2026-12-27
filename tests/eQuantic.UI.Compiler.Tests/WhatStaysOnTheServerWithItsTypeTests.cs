@@ -341,17 +341,20 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         }
     }
 
-    /// <summary>A property is a contract as a method is: a type that walks by itself and counts by the kept interface alone.</summary>
-    [Fact]
-    public void ATypeThatLeavesAPropertyOnTheServer_IsRefused()
+    /// <summary>One member is enough, a property as a method, and one the generic walk does not answer as well: a type that walks by
+    /// itself and counts by the kept interface alone, and a cursor of its own that moves by it.</summary>
+    [Theory]
+    [InlineData("IReadOnlyCollection<int> { int IReadOnlyCollection<int>.Count => 1; }", "Collections.Generic.IReadOnlyCollection<int>.Count",
+        "public IEnumerator<int> GetEnumerator() => new List<int>().GetEnumerator(); System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();")]
+    [InlineData("IEnumerator<int> { bool System.Collections.IEnumerator.MoveNext() => false; }", "Collections.IEnumerator.MoveNext",
+        "public int Current => 1; object System.Collections.IEnumerator.Current => 1; public void Reset() { } public void Dispose() { }")]
+    public void ATypeThatLeavesOneMemberOnTheServer_IsRefusedForIt(string contract, string asked, string own)
     {
         using var solution = new Solution();
 
-        var built = BuildUse(solution, "public interface IA : IReadOnlyCollection<int> { int IReadOnlyCollection<int>.Count => 1; }",
-            "public class T : Vault.IA { public IEnumerator<int> GetEnumerator() => new List<int>().GetEnumerator(); System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }",
-            "int U() { var n = 0; foreach (var one in new T()) n += one; return n; }", inAProject: false);
+        var built = BuildUse(solution, $"public interface IA : {contract}", $"public class T : Vault.IA {{ {own} }}", "object U() => new T();", inAProject: false);
 
-        OneRefusal(built, "Home.cs(8,").Should().Contain("'Shared.Model.T' has 'System.Collections.Generic.IReadOnlyCollection<int>.Count' only from 'Shared.Model.Vault.IA'");
+        OneRefusal(built, "Home.cs(8,").Should().Contain($"'Shared.Model.T' has 'System.{asked}' only from 'Shared.Model.Vault.IA'");
     }
 
     /// <summary>A contract of the SDK's is its runtime's to call.</summary>
@@ -396,6 +399,7 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
     [InlineData("public record struct T(int N) : Vault.IA { }", "object U() => new T(1);", "Takers.cs(6,33)")]
     [InlineData("public class T<X> : Vault.IA { }", "object U() => new T<int>();", "Home.cs(8,")]
     [InlineData("public class T : StatelessComponent, Vault.IA { public override VisualNode Build(ComponentContext context) => Text(\"x\"); }", "", "Takers.cs(6,38)")]
+    [InlineData("public interface IB : Vault.IA { } public record T(int N) : IB { }", Received, "Takers.cs(6,61)")]
     public void EachKindOfTypeThatLeavesOnTheServerWhatTheBrowserCalls_IsRefusedOnce(string takers, string use, string at)
     {
         using var solution = new Solution();
@@ -448,17 +452,42 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         }
     }
 
-    /// <summary>The browser never asks for the non-generic walk of a type that has the generic one, so a kept interface that writes
-    /// the usual line for it leaves nothing on the server.</summary>
-    [Fact]
-    public void TheNonGenericWalkOfATypeThatHasItsOwn_IsNoContractTheBrowserCalls()
+    /// <summary>What the browser never calls for itself is no contract a type leaves on the server: the non-generic walk of a type that
+    /// has the generic one, whose usual line a kept interface writes, and a static member, which only a type parameter reaches.</summary>
+    [Theory]
+    [InlineData("IEnumerable<int> { System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }",
+        "public IEnumerator<int> GetEnumerator() { yield return 1; }", "int U() => new T().Sum();")]
+    [InlineData("IEnumerator<int> { object System.Collections.IEnumerator.Current => Current; }",
+        "public int Current => 1; public bool MoveNext() => false; public void Reset() { } public void Dispose() { }", "bool U() => new T().MoveNext();")]
+    [InlineData("IParsable<T> { static T IParsable<T>.Parse(string s, IFormatProvider? by) => new(); static bool IParsable<T>.TryParse(string? s, IFormatProvider? by, out T read) { read = new(); return true; } }",
+        "public int N => 1;", "int U() => new T().N;")]
+    public void WhatTheBrowserNeverCallsForItself_IsNotLeft(string contract, string own, string use)
     {
         using var solution = new Solution();
 
-        var built = BuildUse(solution, "public interface IA : IEnumerable<int> { System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }",
-            "public class T : Vault.IA { public IEnumerator<int> GetEnumerator() { yield return 1; } }", "int U() => new T().Sum();", inAProject: false);
+        var built = BuildUse(solution, $"public interface IA : {contract}", $"public class T : Vault.IA {{ {own} }}", use, inAProject: false);
 
         built.Errors.Should().NotContain("EQ2010");
+    }
+
+    /// <summary>An interface the app writes in a namespace of .NET's is the app's: its members are asked where client code calls them.</summary>
+    [Theory]
+    [InlineData("object U() => new T();", false)]
+    [InlineData("void U(IMine t) => t.Go();", true)]
+    public void AnInterfaceTheAppWritesInSystem_IsNoneOfDotNets(string use, bool refused)
+    {
+        using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
+        [
+            ("Model/Mine.cs", "namespace System;\npublic interface IMine { void Go(); }\n"),
+            ("Model/Kept.cs", $"{Head}[ServerOnly] public class Vault {{ public interface IA : IMine {{ void IMine.Go() {{ }} }} }}\n"),
+            ("Model/Takers.cs", $"{Head}public class T : Vault.IA {{ }}\n"),
+            ("Screens/Home.cs", Page("Text(\"x\")", use)),
+        ]);
+
+        var built = solution.Build();
+
+        if (!refused) built.Failed.Should().BeFalse(built.Errors);
+        else OneRefusal(built, "Home.cs(8,").Should().Contain("'System.IMine.Go' may reach 'Shared.Model.Vault.IA.Go'");
     }
 
     /// <summary>A partial record says what it stands on in any of its declarations, one that holds nothing else among them, which
@@ -589,6 +618,19 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         using var solution = new Solution();
 
         var built = BuildUse(solution, kept, record, "int U(T t) => t.C;", inAProject: false);
+
+        built.Modules.Should().NotContain(module => built.Module(module)!.Contains("way-a-stays"));
+        OneRefusal(built, "Takers.cs(6,").Should().Contain("Vault.Base'").And.Contain("never reaches the browser");
+    }
+
+    /// <summary>A component over one a type keeps is refused once, where it is declared.</summary>
+    [Fact]
+    public void AComponentOverOneATypeKeeps_IsRefusedOnce()
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, "public abstract class Base : StatelessComponent { public string Go() => \"way-a-stays\"; }",
+            "public class T : Vault.Base { public override VisualNode Build(ComponentContext context) => Text(\"x\"); }", "VisualNode U() => new T();", inAProject: false);
 
         built.Modules.Should().NotContain(module => built.Module(module)!.Contains("way-a-stays"));
         OneRefusal(built, "Takers.cs(6,").Should().Contain("Vault.Base'").And.Contain("never reaches the browser");
