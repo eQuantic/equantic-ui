@@ -3569,10 +3569,11 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     internal bool Rewrite(IReadOnlyList<CodeTextEdit> rewrites, bool everyCaret = false)
     {
         if (ReadOnly || rewrites.Count == 0) return false;
-        var kept = Carried(_selection, rewrites);
+        var shifts = new CodeShifts(rewrites);
+        var kept = Carried(_selection, shifts);
         var others = new List<CodeRange>();
         if (everyCaret)
-            foreach (var other in _others) others.Add(Carried(other.Selection, rewrites));
+            foreach (var other in _others) others.Add(Carried(other.Selection, shifts));
         bool Written() => AsOneStep(() =>
         {
             var any = false;
@@ -3592,17 +3593,12 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         return everyCaret ? Folding.Keeping(rewrites, Written) : Written();
     }
 
-    /// <summary>Where <paramref name="selection"/> goes as every one of <paramref name="rewrites"/> is written.</summary>
-    private static CodeRange Carried(CodeRange selection, IReadOnlyList<CodeTextEdit> rewrites)
+    /// <summary>Where <paramref name="selection"/> goes through <paramref name="shifts"/>. A caret inside a match stays a
+    /// caret, after what was written: carried as a range, it selected it.</summary>
+    private static CodeRange Carried(CodeRange selection, CodeShifts shifts)
     {
-        // Last first, so each is made where it was found: nothing before it has moved.
-        for (var i = rewrites.Count - 1; i >= 0; i--)
-        {
-            var carried = new CodeEdit(rewrites[i].Range, "", rewrites[i].Text, selection, selection, false).Carry(selection);
-            // A caret inside a match stays a caret, after what was written: carried as a range, it selected it.
-            selection = selection.IsEmpty ? new CodeRange(carried.End) : carried;
-        }
-        return selection;
+        var carried = shifts.Carry(selection);
+        return selection.IsEmpty ? new CodeRange(carried.End) : carried;
     }
 
     /// <summary>Has the bar look for <paramref name="search"/>. False with the bar closed, whose toggles no key

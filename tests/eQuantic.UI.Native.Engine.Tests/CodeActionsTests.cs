@@ -398,6 +398,29 @@ public class CodeActionsTests : IDisposable
         Titles(editor).Should().Equal("Change to 'total'");
     }
 
+    /// <summary>What the list kept from being asked, and what was out as it opened, is asked once it closes: the bulb would
+    /// go on listing what was offered before the caret moved, or before the problems there changed.</summary>
+    [Fact]
+    public void AfterTheListCloses_TheBulbIsForWhereTheCaretIs()
+    {
+        var (provider, late) = Slow();
+        var editor = Editor(provider);
+        Caret(editor, 1, 14);
+        late[^1].SetResult([Spelling]);
+        Caret(editor, 1, 15);
+        editor.Actions.Open().Should().BeTrue();
+        editor.Diagnostics.Report([new CodeDiagnostic(On(1, 12, 16), "The name 'totl' does not exist.")]);
+        var asked = late.Count;
+        Press(editor, "Escape").Should().BeTrue();
+        late.Should().HaveCount(asked + 1);
+        provider.Asked[^1].Range.Start.Should().Be(new CodePosition(1, 15));
+        provider.Asked[^1].Problems.Should().ContainSingle();
+        late[^1].SetResult([Fix("Another")]);
+        editor.Actions.IsOpen.Should().BeFalse();
+        editor.Actions.Open().Should().BeTrue();
+        Titles(editor).Should().Equal("Another");
+    }
+
     /// <summary>A completion that waits to be asked for, and answers at once.</summary>
     private sealed class Words : ICodeCompletionProvider
     {
@@ -510,6 +533,55 @@ public class CodeActionsTests : IDisposable
         Ask(editor);
         Press(editor, "Enter");
         told.Should().Equal("Payment.cs after ''", "ran");
+    }
+
+    /// <summary>The selection goes where it would with the edits written one after another, the last first
+    /// (<see cref="CodeEdit.Carry"/>): over seeded edits that add and take lines, touch each other and stand around, inside
+    /// and at the ends of what is selected.</summary>
+    [Fact]
+    public void TheSelectionGoes_WhereOneEditAfterAnotherTakesIt()
+    {
+        const string text = "abc\n\nde f\ng\nhij klm\n\nno";
+        for (var seed = 0; seed < 3_000; seed++)
+        {
+            var random = new Random(seed);
+            var document = CodeDocument.FromText(text);
+            CodePosition At(int offset)
+            {
+                var before = text[..offset];
+                return new CodePosition(before.Count(c => c == '\n'), offset - (before.LastIndexOf('\n') + 1));
+            }
+            var edits = new List<CodeTextEdit>();
+            var from = random.Next(4);
+            while (from <= text.Length && edits.Count < 6)
+            {
+                var to = Math.Min(text.Length, from + random.Next(5));
+                edits.Add(new CodeTextEdit(new CodeRange(At(from), At(to)), new[] { "", "x", "yz\n", "\n", "\nw\nv" }[random.Next(5)]));
+                from = Math.Max(from + 1, to) + (random.Next(2) == 0 ? 0 : random.Next(6));
+            }
+            var picked = new CodeRange(At(random.Next(text.Length + 1)), At(random.Next(text.Length + 1)));
+            if (random.Next(2) == 0) picked = new CodeRange(picked.Start);
+
+            var expected = picked;
+            var expectedText = document;
+            foreach (var edit in edits.AsEnumerable().Reverse())
+            {
+                var carried = new CodeEdit(edit.Range, "", edit.Text, expected, expected, false).Carry(expected);
+                expected = expected.IsEmpty ? new CodeRange(carried.End) : carried;
+                expectedText = expectedText.Replace(edit.Range, edit.Text, out _);
+            }
+
+            var editor = new CodeEditorController(text, CodeLanguages.PlainText);
+            editor.Actions.Providers.Add(new Provider(Fix("Rewrite", [.. edits])));
+            editor.Actions.Enabled = true;
+            editor.Selection = picked;
+            var asked = editor.Selection;
+            Ask(editor).Should().BeTrue();
+            Press(editor, "Enter").Should().BeTrue();
+            editor.Document.Text.Should().Be(expectedText.Text, $"seed {seed}");
+            var written = expectedText.Text != text;
+            editor.Selection.Should().Be(written ? expected : asked, $"seed {seed}, {picked} through {string.Join(", ", edits)}");
+        }
     }
 
     [Fact]

@@ -401,6 +401,36 @@ public class CodeActionViewTests : IDisposable
         screen.Text.Should().Be("next;\ntotal = 1;");
     }
 
+    /// <summary>An app's own chord wins over the code's, on every shell and in a browser: with the key offered to the code
+    /// before the text input, one the app bound around the editor would be the code's on a Mac alone.</summary>
+    [Fact]
+    public void AChordOfTheAppsWithOption_IsTheAppsBeforeItIsTheCodes()
+    {
+        var log = new List<string>();
+        var editor = new CodeEditor("one;\ntwo;", "csharp")
+        {
+            ShowLineNumbers = false,
+            FormattingProviders = [new Tidy("ONE;\ntwo;")],
+        };
+        VisualNode tree = new Shortcut(editor, new KeyChord("ArrowDown", KeyModifiers.Alt), () => log.Add("down"));
+        tree = new Shortcut(tree, new KeyChord("f", KeyModifiers.Shift | KeyModifiers.Alt), () => log.Add("format"));
+        var host = new PhotonHost(tree, PhotonTheme.Instance, TestSettings.Light, 400, 300)
+        {
+            TextRasterizer = new FixedWidthRasterizer(),
+            KeyboardConvention = KeyboardConvention.Apple,
+        };
+        var code = host.RenderFrame(new DisplayListBuilder()).CodeRegions.Single().Bounds;
+        host.PressDown(code.X + 1, code.Y + 4);
+        host.PressUp(code.X + 1, code.Y + 4);
+        host.RenderFrame(new DisplayListBuilder());
+
+        host.KeyBeforeText("ArrowDown", KeyModifiers.Alt).Should().BeTrue();
+        host.KeyBeforeText("Ï", KeyModifiers.Shift | KeyModifiers.Alt, "f").Should().BeTrue();
+        log.Should().Equal("down", "format");
+        editor.Editor.Document.Text.Should().Be("one;\ntwo;");
+        host.KeyBeforeText("ArrowRight", KeyModifiers.Alt).Should().BeTrue("the app bound nothing to it, and it is the code's");
+    }
+
     /// <summary>Other providers take the place of the ones handed before, and one the app put on the session itself
     /// stays.</summary>
     [Fact]

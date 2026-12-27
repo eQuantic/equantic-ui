@@ -467,11 +467,7 @@ public sealed class CodeFolding
     /// and never overlap, is written.</summary>
     private void CarryThrough(IReadOnlyList<CodeTextEdit> rewrites)
     {
-        // How many lines the rewrites before each one add: a file of regions is carried through thousands of them.
-        var added = new List<int> { 0 };
-        foreach (var rewrite in rewrites)
-            added.Add(added[added.Count - 1] + CodeDocument.FromText(rewrite.Text).LineCount - 1
-                - (rewrite.Range.End.Line - rewrite.Range.Start.Line));
+        var shifts = new CodeShifts(rewrites);
         var carried = new List<CodeFold>();
         _carriedFolded = [];
         for (var i = 0; i < _regions.Count; i++)
@@ -479,34 +475,15 @@ public sealed class CodeFolding
             var region = _regions[i];
             var header = _editor.Document.Line(region.StartLine);
             var last = _editor.Document.Line(region.EndLine);
-            var from = LineOf(new CodePosition(region.StartLine, header.Length - header.TrimStart().Length), rewrites, added, end: false);
+            var from = shifts.StartOf(new CodePosition(region.StartLine, header.Length - header.TrimStart().Length)).Line;
             carried.Add(region with
             {
                 StartLine = from,
-                EndLine = LineOf(new CodePosition(region.EndLine, last.TrimEnd().Length), rewrites, added, end: true),
+                EndLine = shifts.EndOf(new CodePosition(region.EndLine, last.TrimEnd().Length)).Line,
             });
             if (_folded[i]) _carriedFolded.Add(from);
         }
         _carried = carried;
-    }
-
-    /// <summary>The line <paramref name="position"/>, where a region's text starts or, with <paramref name="end"/>, ends,
-    /// is on once <paramref name="rewrites"/> are written. Inside one, it is where that one starts, or ends.</summary>
-    private static int LineOf(CodePosition position, IReadOnlyList<CodeTextEdit> rewrites, List<int> added, bool end)
-    {
-        // The first rewrite that is not all before the position. Text put right where a region ends is after it.
-        var low = 0;
-        var high = rewrites.Count;
-        while (low < high)
-        {
-            var middle = low + (high - low) / 2;
-            var range = rewrites[middle].Range;
-            if (range.End < position || (range.End == position && !(end && range.IsEmpty))) low = middle + 1;
-            else high = middle;
-        }
-        if (low == rewrites.Count || rewrites[low].Range.Start >= position) return position.Line + added[low];
-        var over = rewrites[low].Range;
-        return end ? over.End.Line + added[low + 1] : over.Start.Line + added[low];
     }
 
     /// <summary>The selection moved: a line a selection ends on that is hidden is shown, every caret's of several,

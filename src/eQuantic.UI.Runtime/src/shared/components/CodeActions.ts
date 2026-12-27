@@ -76,7 +76,7 @@ export class CodeActions {
 
     show() {
         if (!this.canShow) return false;
-        this.close();
+        this.hide();
         this.unsay();
         this._editor.goTo.dismiss();
         this._editor.completion.dismiss();
@@ -122,6 +122,12 @@ export class CodeActions {
     }
 
     close() {
+        if (!this.hide()) return false;
+        this.askSoon();
+        return true;
+    }
+
+    hide() {
         if (!this.isOpen) return false;
         this.isOpen = false;
         this.selected = -1;
@@ -186,7 +192,7 @@ export class CodeActions {
 
     moved() {
         this.unsay();
-        this.close();
+        this.hide();
         this.forget();
         if (this._editor.caret.line !== this._line) this.offer([]);
         this.askSoon();

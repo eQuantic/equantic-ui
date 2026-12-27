@@ -9,6 +9,7 @@ import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeRows } from "./CodeRows";
 import { CodeShift } from "./CodeShift";
+import { CodeShifts } from "./CodeShifts";
 import { CodeTextEdit } from "./CodeTextEdit";
 import { IndentationFoldProvider } from "./IndentationFoldProvider";
 import { ProviderQuestion } from "./ProviderQuestion";
@@ -355,32 +356,18 @@ export class CodeFolding {
     }
 
     carryThrough(rewrites: CodeTextEdit[]) {
-        let added = [0];
-        for (const rewrite of $eq.collections.sequenceWalk(rewrites)) $eq.collections.listAdd(added, ((added[added.length - 1 | 0] + CodeDocument.fromText(rewrite.text).lineCount | 0) - 1 | 0) - (rewrite.range.end.line - rewrite.range.start.line | 0) | 0);
+        let shifts = new CodeShifts(rewrites);
         let carried: CodeFold[] = [];
         this._carriedFolded = [];
         for (let i = 0; i < this._regions.length; i = i + 1 | 0) {
             let region = this._regions[i];
             let header = this._editor.document.line(region.startLine);
             let last = this._editor.document.line(region.endLine);
-            let from = CodeFolding.lineOf(new CodePosition(region.startLine, header.length - $eq.text.trimStart(header).length | 0), rewrites, added, false);
-            $eq.collections.listAdd(carried, $eq.withPatch(region, { startLine: from, endLine: CodeFolding.lineOf(new CodePosition(region.endLine, $eq.text.trimEnd(last).length), rewrites, added, true) }));
+            let from = shifts.startOf(new CodePosition(region.startLine, header.length - $eq.text.trimStart(header).length | 0)).line;
+            $eq.collections.listAdd(carried, $eq.withPatch(region, { startLine: from, endLine: shifts.endOf(new CodePosition(region.endLine, $eq.text.trimEnd(last).length)).line }));
             if (this._folded[i]) $eq.collections.listAdd(this._carriedFolded, from);
         }
         this._carried = carried;
-    }
-
-    static lineOf(position: CodePosition, rewrites: CodeTextEdit[], added: number[], end: boolean) {
-        let low = 0;
-        let high = $eq.collections.count(rewrites);
-        while (low < high) {
-            let middle = low + Math.trunc((high - low | 0) / 2) | 0;
-            let range = $eq.collections.item(rewrites, middle).range;
-            if (CodePosition.opLessThan(range.end, position) || $eq.equals(range.end, position) && !(end && range.isEmpty)) low = middle + 1 | 0; else high = middle;
-        }
-        if (low === $eq.collections.count(rewrites) || CodePosition.opGreaterOrEqual($eq.collections.item(rewrites, low).range.start, position)) return position.line + added[low] | 0;
-        let over = $eq.collections.item(rewrites, low).range;
-        return end ? over.end.line + added[low + 1 | 0] | 0 : over.start.line + added[low] | 0;
     }
 
     selected(_: CodeRange) {

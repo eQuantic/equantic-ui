@@ -2002,8 +2002,9 @@ public sealed partial class PhotonHost
     /// A key a shell offers BEFORE the platform's text input, while a text target holds the caret and nothing is
     /// being composed (the Apple shells, #984): a spreadsheet under the selection may claim any, since its keymap
     /// reads Shift+Space and its chords at rest, and a code editor may claim one pressed with ⌥, which types a
-    /// character of its own there: ⇧⌥F is "Ï", and it formats (#1122). The app's own shortcuts and the focus keys
-    /// wait for the key the input context leaves, so a character typed into a field is never a binding's.
+    /// character of its own there: ⇧⌥F is "Ï", and it formats (#1122). An app's own chord with ⌥ is heard before
+    /// the code's there, as it is in <see cref="KeyDown"/>. In a field, the app's shortcuts and the focus keys wait for
+    /// the key the input context leaves, so a character typed into one is never a binding's.
     /// </summary>
     /// <param name="key">What the key types, or its name.</param>
     /// <param name="modifiers">The modifiers held.</param>
@@ -2017,7 +2018,10 @@ public sealed partial class PhotonHost
             NeedsRender = true;
             return true;
         }
-        return (modifiers & KeyModifiers.Alt) != 0 && CodeTarget is { } surface && CodeKey(surface, key, modifiers, unmodified);
+        if ((modifiers & KeyModifiers.Alt) == 0 || CodeTarget is not { } surface) return false;
+        return BindingFor(key, modifiers, unmodified) is { } binding
+            ? Fire(binding)
+            : CodeKey(surface, key, modifiers, unmodified);
     }
 
     private bool CodeKey(CodeSurface surface, string key, KeyModifiers modifiers, string? unmodified)
@@ -4197,8 +4201,7 @@ public sealed partial class PhotonHost
 
         // An app's own chord wins: ⌘K is the app's, and a control holding focus has no claim on it. Escape
         // waits for the surface the keyboard is in, while the surface has something of its own to close.
-        var bound = BindingFor(key, modifiers) ?? (unmodified is null ? null : BindingFor(unmodified, modifiers));
-        if (bound is { } binding && !SurfaceTakesFirst(key, modifiers)) return Fire(binding);
+        if (BindingFor(key, modifiers, unmodified) is { } binding && !SurfaceTakesFirst(key, modifiers)) return Fire(binding);
 
         // The menu key or Shift+F10 asks the target around the focus for its menu (#1531).
         if (RequestByKeyboard(key, modifiers)) return true;
@@ -4349,6 +4352,11 @@ public sealed partial class PhotonHost
         NeedsRender = true;
         return true;
     }
+
+    /// <summary>The binding of THIS frame that answers a press: to the character it types, and then to the key it stands
+    /// on, where ⌥ made that another (#2629).</summary>
+    private ShortcutBinding? BindingFor(string key, KeyModifiers modifiers, string? unmodified) =>
+        BindingFor(key, modifiers) ?? (unmodified is null ? null : BindingFor(unmodified, modifiers));
 
     /// <summary>The binding of THIS frame that answers a chord: the last one declared (the dialog on
     /// top wins), skipping a focus-scoped one whose subtree does not hold the focus and one that belongs to the

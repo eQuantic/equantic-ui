@@ -98,34 +98,53 @@ public sealed class CodeFormatting
     /// answered with that line twice. Ranges whose answers meet are asked about again as the one they span, as VS Code asks.
     /// </para>
     /// </summary>
-    private void Ask(int number, IReadOnlyList<ICodeFormattingProvider> providers, List<CodeRange?> ranges,
-        List<IReadOnlyList<CodeTextEdit>> answers)
+    private void Ask(int number, IReadOnlyList<ICodeFormattingProvider> providers, List<CodeRange?> ranges, List<Answer> answers)
     {
         var rules = _editor.Rules;
-        var at = answers.Count;
-        var asked = new CodeFormattingRequest(_editor.Document, ranges[at], rules.IndentWidth, rules.InsertSpaces);
-        _question.First<ICodeFormattingProvider, IReadOnlyList<CodeTextEdit>>(number, providers,
-            (provider, cancellation) => provider.FormatAsync(asked, cancellation), (answer, _) =>
-            {
-                var edits = answer ?? [];
-                var met = answers.FindIndex(before => Meet(before, edits));
-                if (met < 0) answers.Add(edits);
-                else
+        // A formatter that answers at once does so inside its question. The next range is asked about from here then, and
+        // not from inside that answer: thousands of selections nested as many questions, past the end of the stack.
+        var answered = true;
+        while (answered)
+        {
+            answered = false;
+            var asking = true;
+            var asked = new CodeFormattingRequest(_editor.Document, ranges[answers.Count], rules.IndentWidth, rules.InsertSpaces);
+            _question.First<ICodeFormattingProvider, IReadOnlyList<CodeTextEdit>>(number, providers,
+                (provider, cancellation) => provider.FormatAsync(asked, cancellation), (answer, _) =>
                 {
-                    ranges[met] = new CodeRange(ranges[met]!.Value.Start, ranges[at]!.Value.End);
-                    ranges.RemoveRange(met + 1, at - met);
-                    answers.RemoveRange(met, answers.Count - met);
-                }
-                if (answers.Count < ranges.Count)
-                {
-                    Ask(number, providers, ranges, answers);
-                    return;
-                }
-                var all = new List<CodeTextEdit>();
-                foreach (var one in answers) all.AddRange(one);
-                Write(all);
-            });
+                    Take(answer ?? [], ranges, answers);
+                    if (answers.Count == ranges.Count) Write([.. answers.SelectMany(one => one.Edits)]);
+                    else if (asking) answered = true;
+                    else Ask(number, providers, ranges, answers);
+                });
+            asking = false;
+        }
     }
+
+    /// <summary>Takes <paramref name="edits"/> as the answer for the first range with none. Where they meet an answer
+    /// before, the two ranges are one from then on, with no answer yet.</summary>
+    private static void Take(IReadOnlyList<CodeTextEdit> edits, List<CodeRange?> ranges, List<Answer> answers)
+    {
+        var at = answers.Count;
+        var reach = at == 0 ? CodePosition.Start : answers[at - 1].Reach;
+        // The ranges are in document order, so an answer mostly starts past all of those before it, and thousands of them
+        // are not gone through for each.
+        var met = edits.Any(edit => edit.Range.Start <= reach) ? answers.FindIndex(before => Meet(before.Edits, edits)) : -1;
+        if (met < 0)
+        {
+            foreach (var edit in edits)
+                if (edit.Range.End > reach) reach = edit.Range.End;
+            answers.Add(new Answer(edits, reach));
+            return;
+        }
+        ranges[met] = new CodeRange(ranges[met]!.Value.Start, ranges[at]!.Value.End);
+        ranges.RemoveRange(met + 1, at - met);
+        answers.RemoveRange(met, at - met);
+    }
+
+    /// <summary>What a range was answered with, and how far into the document its edits and those of the answers before
+    /// it go.</summary>
+    private sealed record Answer(IReadOnlyList<CodeTextEdit> Edits, CodePosition Reach);
 
     /// <summary>Whether an edit of <paramref name="before"/> and one of <paramref name="after"/> cross or touch: two that
     /// write at one place would both be written there.</summary>

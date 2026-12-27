@@ -1,5 +1,6 @@
 import { $eq } from "../runtime-exports";
 import { CodeEditorController } from "./CodeEditorController";
+import { CodeFormatting$Answer } from "./CodeFormatting$Answer";
 import { CodeFormattingRequest } from "./CodeFormattingRequest";
 import { CodeNarrowing$of } from "./CodeNarrowing$of";
 import { CodePosition } from "./CodePosition";
@@ -74,26 +75,33 @@ export class CodeFormatting {
         return apart;
     }
 
-    ask(number: number, providers: any[], ranges: (CodeRange | null)[], answers: CodeTextEdit[][]) {
+    ask(number: number, providers: any[], ranges: (CodeRange | null)[], answers: CodeFormatting$Answer[]) {
         let rules = this._editor.rules;
+        let answered = true;
+        while (answered) {
+            answered = false;
+            let asking = true;
+            let asked = new CodeFormattingRequest(this._editor.document, ranges[answers.length], rules.indentWidth, rules.insertSpaces);
+            this._question.first(number, providers, (provider, cancellation) => provider.formatAsync(asked, cancellation), (answer, _: number) => {
+                CodeFormatting.take(answer ?? [], ranges, answers);
+                if (answers.length === ranges.length) this.write([...$eq.query.selectMany(answers, (one) => one.edits)]); else if (asking) answered = true; else this.ask(number, providers, ranges, answers);
+            });
+            asking = false;
+        }
+    }
+
+    static take(edits: CodeTextEdit[], ranges: (CodeRange | null)[], answers: CodeFormatting$Answer[]) {
         let at = answers.length;
-        let asked = new CodeFormattingRequest(this._editor.document, ranges[at], rules.indentWidth, rules.insertSpaces);
-        this._question.first(number, providers, (provider, cancellation) => provider.formatAsync(asked, cancellation), (answer, _: number) => {
-            let edits = answer ?? [];
-            let met = answers.findIndex((before) => CodeFormatting.meet(before, edits));
-            if (met < 0) $eq.collections.listAdd(answers, edits); else {
-                $eq.collections.listSet(ranges, met, new CodeRange($eq.nullable.value(ranges[met]!).start, $eq.nullable.value(ranges[at]!).end));
-                $eq.collections.listRemoveRange(ranges, met + 1 | 0, at - met | 0);
-                $eq.collections.listRemoveRange(answers, met, answers.length - met | 0);
-            }
-            if (answers.length < ranges.length) {
-                this.ask(number, providers, ranges, answers);
-                return;
-            }
-            let all: CodeTextEdit[] = [];
-            for (const one of $eq.collections.listWalk(answers)) $eq.collections.addRange(all, one);
-            this.write(all);
-        });
+        let reach = at === 0 ? CodePosition.start : answers[at - 1 | 0].reach;
+        let met = $eq.query.any(edits, (edit) => CodePosition.opLessOrEqual(edit.range.start, reach)) ? answers.findIndex((before) => CodeFormatting.meet(before.edits, edits)) : -1;
+        if (met < 0) {
+            for (const edit of $eq.collections.sequenceWalk(edits)) if (CodePosition.opGreaterThan(edit.range.end, reach)) reach = edit.range.end;
+            $eq.collections.listAdd(answers, new CodeFormatting$Answer(edits, reach));
+            return;
+        }
+        $eq.collections.listSet(ranges, met, new CodeRange($eq.nullable.value(ranges[met]!).start, $eq.nullable.value(ranges[at]!).end));
+        $eq.collections.listRemoveRange(ranges, met + 1 | 0, at - met | 0);
+        $eq.collections.listRemoveRange(answers, met, at - met | 0);
     }
 
     static meet(before: CodeTextEdit[], after: CodeTextEdit[]) {

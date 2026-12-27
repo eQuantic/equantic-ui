@@ -13,7 +13,8 @@ caret, the folds and the view stay on the code they were on.
 edits that format the whole document, with the editor's tab size and whether it indents with spaces, and write those
 of the first that answers as one undo step. The key SHALL be claimed only when the editor can be edited and a
 provider was given. A provider that fails SHALL be reported through `Failed`, and the next one asked. On a Mac, where
-⌥ makes a key type a character of its own, the code SHALL hear the key before the platform's text input does.
+⌥ makes a key type a character of its own, the code SHALL hear the key before the platform's text input does, and an
+app's own chord around the editor before the code.
 
 #### Scenario: One undo
 
@@ -39,6 +40,11 @@ provider was given. A provider that fails SHALL be reported through `Failed`, an
 
 - **WHEN** ⇧⌥F is pressed in a code editor Photon draws on macOS
 - **THEN** the document is formatted, and no "Ï" is typed
+
+#### Scenario: A chord of the app's on a Mac
+
+- **WHEN** an app binds ⇧⌥F around the editor and it is pressed with the caret in the code, in a window on macOS
+- **THEN** the app's action runs and the document is as it was, as in a browser
 
 ### Requirement: ⌘K ⌘F formats the selection
 

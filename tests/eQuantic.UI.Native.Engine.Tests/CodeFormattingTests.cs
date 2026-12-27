@@ -206,6 +206,26 @@ public class CodeFormattingTests : IDisposable
         editor.Document.Line(0).Should().Be("    abc def");
     }
 
+    /// <summary>A formatter that answers at once, as one that runs in the app does, is asked about the selection after the
+    /// one before is over and not inside it: a caret on each of a few thousand lines ran out of the thread's stack.</summary>
+    [Fact]
+    public void ManySelections_AnsweredAtOnce_AreAskedFromTheSameDepth()
+    {
+        var depths = new List<int>();
+        var provider = new Provider(request =>
+        {
+            depths.Add(new StackTrace().FrameCount);
+            var line = request.Range!.Value.Start.Line;
+            return [new CodeTextEdit(On(line, 0, 0), " ")];
+        });
+        var editor = Editor(string.Join("\n", Enumerable.Repeat("a", 60)), provider);
+        editor.Selections = [.. Enumerable.Range(0, 60).Select(line => new CodeRange(new CodePosition(line, 1)))];
+        FormatSelection(editor).Should().BeTrue();
+        editor.Document.Text.Should().Be(string.Join("\n", Enumerable.Repeat(" a", 60)));
+        depths.Should().HaveCount(60);
+        depths[^1].Should().BeLessThan(depths[0] + 10);
+    }
+
     /// <summary>A formatter that answers whole lines, whatever part of them it is asked about.</summary>
     private static Provider Lines() => new(request =>
     {
@@ -457,6 +477,31 @@ public class CodeFormattingTests : IDisposable
         clock.Stop();
         editor.Document.Text.Should().Be(formatted);
         editor.Caret.Should().Be(new CodePosition(40_001, 6));
+        clock.ElapsedMilliseconds.Should().BeLessThan(3_000);
+    }
+
+    /// <summary>A caret on each line of a file that is indented whole, by the document's key and by the selection's, which
+    /// asks about each line. Each caret carried through each of the edits took seven seconds for half as many
+    /// (#1122).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFileWithACaretOnEachLine_IsFormattedInOneBreath(bool selections)
+    {
+        const int lines = 10_000;
+        var editor = Editor(string.Join("\n", Enumerable.Repeat("a b", lines)), new Provider(request =>
+        {
+            var first = request.Range?.Start.Line ?? 0;
+            var last = request.Range?.End.Line ?? request.Document.LineCount - 1;
+            return [.. Enumerable.Range(first, last - first + 1).Select(line => new CodeTextEdit(On(line, 0, 0), "    "))];
+        }));
+        editor.Selections = [.. Enumerable.Range(0, lines).Select(line => new CodeRange(new CodePosition(line, 1)))];
+        var clock = Stopwatch.StartNew();
+        (selections ? FormatSelection(editor) : Format(editor)).Should().BeTrue();
+        clock.Stop();
+        editor.Document.Line(lines - 1).Should().Be("    a b");
+        editor.Selections.Should().HaveCount(lines);
+        editor.Selections.Select(caret => caret.Focus.Column).Distinct().Should().Equal(5);
         clock.ElapsedMilliseconds.Should().BeLessThan(3_000);
     }
 }

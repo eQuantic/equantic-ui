@@ -99,7 +99,7 @@ public sealed class CodeActions
     public bool Show()
     {
         if (!CanShow) return false;
-        Close();
+        Hide();
         Unsay();
         _editor.GoTo.Dismiss();
         _editor.Completion.Dismiss();
@@ -159,8 +159,16 @@ public sealed class CodeActions
         return true;
     }
 
-    /// <summary>Closes the list, and leaves what is offered (Escape). False when it was closed.</summary>
+    /// <summary>Closes the list, and leaves what is offered (Escape), which is asked about again: while the list shows
+    /// nothing is, whatever moved or was reported. False when it was closed.</summary>
     public bool Close()
+    {
+        if (!Hide()) return false;
+        AskSoon();
+        return true;
+    }
+
+    private bool Hide()
     {
         if (!IsOpen) return false;
         IsOpen = false;
@@ -249,7 +257,7 @@ public sealed class CodeActions
     private void Moved()
     {
         Unsay();
-        Close();
+        Hide();
         Forget();
         if (_editor.Caret.Line != _line) Offer([]);
         AskSoon();

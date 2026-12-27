@@ -74,8 +74,9 @@ the person, and list what they answer at the caret, one action alone too. While 
 SHALL move over the actions that can run, Enter SHALL run one, Escape and a press outside SHALL close it, and the
 keyboard SHALL stay in the code, after a press on one that cannot run too. A key that is not the list's, an edit and a
 caret that moves SHALL close it, or drop the question when the list has not come yet, so a list never opens over what
-the person went on to. The answer to a question the editor asked by itself SHALL NOT close an open list. The key
-SHALL be claimed only when the editor can be edited, a provider was given and its host draws the list.
+the person went on to. The answer to a question the editor asked by itself SHALL NOT close an open list, and once the
+list closes what can be done SHALL be asked again. The key SHALL be claimed only when the editor can be edited, a
+provider was given and its host draws the list.
 
 #### Scenario: From the keyboard
 
@@ -97,6 +98,11 @@ SHALL be claimed only when the editor can be edited, a provider was given and it
 
 - **WHEN** ⌘. is pressed, the completion is opened before the provider answers, and then it answers
 - **THEN** the completion stays open and has the keys, and no list of actions opens
+
+#### Scenario: Problems that change under the list
+
+- **WHEN** the list shows, a compiler reports other problems, and Escape closes the list
+- **THEN** the providers are asked about those, with no key pressed
 
 #### Scenario: A completion the app opens
 
