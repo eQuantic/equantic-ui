@@ -22,6 +22,7 @@ that a row it draws from data is the row it drew before.
   the vocabulary, so it works on every target.
 - **A `Table` can be told what its rows are**: `rowKey` says what a row is known by, so a sort moves the rows with what
   they hold, and `rowValue` says what it is drawn from, so an edit of one cell draws one row.
+- **The code editor draws the line a key was typed in**, and no other row and no number. Each is a `Memo` of what it says.
 
-Reaches the runtime, the vocabulary and the `Table`. An app upgrades by building again. The benchmark's grid tells its
+Reaches the runtime, the vocabulary, the `Table` and the code block. An app upgrades by building again. The benchmark's grid tells its
 table its rows. The rules followed are the product principle and "every component is composed" of `docs/PRINCIPLES.md`.

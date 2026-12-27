@@ -16,6 +16,8 @@
 - [x] 2.1 `Memo`, its factory and its twin
 - [x] 2.2 `Table.RowKey` and `Table.RowValue`, and one hairline
 - [x] 2.3 `memo.spec.ts`, `table-rows.spec.ts`, `MemoTests`
+- [x] 2.4 A row of code and its number are memos, a line coloured again has a list of tokens of its own, and
+      `code-rows.spec.ts` counts the rows a key draws
 
 ## 3. Measured and written
 
