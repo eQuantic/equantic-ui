@@ -62,7 +62,8 @@ internal sealed class FrameInput
     /// measured against it, whatever scrollers it is written in (#2161).</summary>
     public Rect Window { get; init; }
 
-    /// <summary>Whether an <see cref="Primitives.InView"/> reports in this frame: only in a tree that
-    /// is drawn again, a frame realized with a live owner (the realizer's <c>InViewState</c>).</summary>
+    /// <summary>Whether an <see cref="Primitives.InView"/> and a <see cref="Primitives.Measured"/> report in
+    /// this frame: only in a tree that is drawn again, a frame realized with a live owner (the
+    /// realizer's <c>InViewState</c>).</summary>
     public bool ReportsInView { get; init; }
 }
