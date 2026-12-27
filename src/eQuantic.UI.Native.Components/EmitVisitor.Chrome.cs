@@ -134,8 +134,7 @@ internal sealed partial class EmitVisitor
             style.Padding, style.BorderSides, style.InsetHighlight);
 
         // Focus double ring (spec §01): 2dp Surface gap + 2dp FocusRing OUTSIDE the control, following the radius of
-        // the box that fills it, a state's
-        // and a glide's included (#2569).
+        // the box that fills it, a state's and a glide's included (#2569).
         if (box is not null) PlaceRing(s, style.CornerRadius);
     }
 
