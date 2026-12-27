@@ -63,13 +63,13 @@ export class CodeDiagnostics {
     }
 
     over(range: CodeRange) {
-        return $eq.linq.toArray($eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((problem) => (($0) => (({ 'hint': 0, 'information': 1, 'warning': 2, 'error': 3 } as Record<string, number>)[$0] ?? $0))(problem.severity)); const $x = $k($a), $y = $k($b); if ($x < $y) return 1; if ($x > $y) return -1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), $eq.query.where(this._items, (problem) => CodePosition.opLessOrEqual(problem.range.start, range.end) && CodePosition.opLessOrEqual(range.start, problem.range.end))));
+        return $eq.linq.toArray($eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((problem: CodeDiagnostic) => (($0) => (({ 'hint': 0, 'information': 1, 'warning': 2, 'error': 3 } as Record<string, number>)[$0] ?? $0))(problem.severity)); const $x = $k($a), $y = $k($b); if ($x < $y) return 1; if ($x > $y) return -1; } { const $k: ($element: typeof $a) => any = ((problem: CodeDiagnostic) => problem.range.start.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem: CodeDiagnostic) => problem.range.start.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), $eq.query.where(this._items, (problem: CodeDiagnostic) => CodePosition.opLessOrEqual(problem.range.start, range.end) && CodePosition.opLessOrEqual(range.start, problem.range.end))));
     }
 
     next(backward: boolean = false) {
         if (this._items.length === 0) return null;
         let caret = this._editor.caret;
-        let next = backward ? (this._items.filter((problem) => CodePosition.opLessThan(problem.range.start, caret)).pop() ?? null) ?? this._items[this._items.length - 1 | 0] : (this._items.find((problem) => CodePosition.opGreaterThan(problem.range.start, caret)) ?? null) ?? this._items[0];
+        let next = backward ? (this._items.filter((problem: CodeDiagnostic) => CodePosition.opLessThan(problem.range.start, caret)).pop() ?? null) ?? this._items[this._items.length - 1 | 0] : (this._items.find((problem: CodeDiagnostic) => CodePosition.opGreaterThan(problem.range.start, caret)) ?? null) ?? this._items[0];
         this._editor.selection = new CodeRange(next.range.start);
         this._editor.hover.showProblems(next.range.start);
         return next;
@@ -102,7 +102,7 @@ export class CodeDiagnostics {
     }
 
     static carried(problems: CodeDiagnostic[], shift: CodeShift) {
-        return $eq.linq.toArray($eq.query.select(problems, (problem) => $eq.withPatch(problem, { range: shift.carryProblem(problem.range) })));
+        return $eq.linq.toArray($eq.query.select(problems, (problem: CodeDiagnostic) => $eq.withPatch(problem, { range: shift.carryProblem(problem.range) })));
     }
 
     async ask(wait: boolean) {
@@ -170,7 +170,7 @@ export class CodeDiagnostics {
 
     placed(problems: CodeDiagnostic[]) {
         let document = this._editor.document;
-        return $eq.linq.toArray($eq.query.select(problems, (problem) => $eq.withPatch(problem, { range: new CodeRange(document.clamp(problem.range.start), document.clamp(problem.range.end)) })));
+        return $eq.linq.toArray($eq.query.select(problems, (problem: CodeDiagnostic) => $eq.withPatch(problem, { range: new CodeRange(document.clamp(problem.range.start), document.clamp(problem.range.end)) })));
     }
 
     gather() {
@@ -178,7 +178,7 @@ export class CodeDiagnostics {
             let provider = this._answered[i][0];
             if (!$eq.query.any(this.providers, (held) => (held === provider))) $eq.collections.listRemoveAt(this._answered, i);
         }
-        let items = $eq.linq.toArray($eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem) => (($0) => (({ 'hint': 0, 'information': 1, 'warning': 2, 'error': 3 } as Record<string, number>)[$0] ?? $0))(problem.severity)); const $x = $k($a), $y = $k($b); if ($x < $y) return 1; if ($x > $y) return -1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.end.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.end.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), $eq.query.concat(this._reported, $eq.query.selectMany(this._answered, (entry) => entry[1]))));
+        let items = $eq.linq.toArray($eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((problem: CodeDiagnostic) => problem.range.start.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem: CodeDiagnostic) => problem.range.start.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem: CodeDiagnostic) => (($0) => (({ 'hint': 0, 'information': 1, 'warning': 2, 'error': 3 } as Record<string, number>)[$0] ?? $0))(problem.severity)); const $x = $k($a), $y = $k($b); if ($x < $y) return 1; if ($x > $y) return -1; } { const $k: ($element: typeof $a) => any = ((problem: CodeDiagnostic) => problem.range.end.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem: CodeDiagnostic) => problem.range.end.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), $eq.query.concat(this._reported, $eq.query.selectMany(this._answered, (entry) => entry[1]))));
         if (CodeDiagnostics.same(items, this._items) && !this._moved) return;
         this._items = items;
         this._moved = false;

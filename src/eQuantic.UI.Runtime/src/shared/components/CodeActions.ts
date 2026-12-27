@@ -2,6 +2,7 @@ import { $CodeActionTriggerValue, $eq, TimeSpan } from "../runtime-exports";
 import { CodeAction } from "./CodeAction";
 import { CodeActionOffer } from "./CodeActionOffer";
 import { CodeActionRequest } from "./CodeActionRequest";
+import { CodeChange } from "./CodeChange";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeEditSet } from "./CodeEditSet";
 import { CodeKeymap } from "./CodeKeymap";
@@ -30,7 +31,7 @@ export class CodeActions {
         this._editor = editor;
         this._question = new ProviderQuestion((error) => this.failed?.(error));
         this._completing = new ProviderQuestion((error) => this.failed?.(error));
-        editor.changed = $eq.delegates.combine(editor.changed, (_) => this.edited());
+        editor.changed = $eq.delegates.combine(editor.changed, (_: CodeChange) => this.edited());
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.moved());
         editor.diagnostics.changed = $eq.delegates.combine(editor.diagnostics.changed, $eq.delegates.bound(this, this.askSoon));
     }
@@ -67,7 +68,7 @@ export class CodeActions {
     }
 
     get isOffering(): boolean {
-        return $eq.query.any(this._items, (action) => action.disabledReason == null);
+        return $eq.query.any(this._items, (action: CodeAction) => action.disabledReason == null);
     }
 
     get canShow(): boolean {
@@ -224,7 +225,7 @@ export class CodeActions {
         this._invoked = false;
         let offers: CodeActionOffer[] = [];
         for (let i = 0; i < $eq.collections.count(providers); i = i + 1 | 0) for (const action of $eq.collections.sequenceWalk($eq.collections.item(answers, i) ?? [])) $eq.collections.listAdd(offers, new CodeActionOffer(action, $eq.collections.item(providers, i)));
-        this.offer($eq.linq.toArray($eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((offer) => offer.action.kind === 'quickFix' ? 0 : 1); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((offer) => offer.action.isPreferred ? 0 : 1); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((offer) => (($0) => (({ 'quickFix': 0, 'extract': 1, 'inline': 2, 'rewrite': 3, 'move': 4, 'surround': 5, 'source': 6, 'other': 7 } as Record<string, number>)[$0] ?? $0))(offer.action.kind)); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), offers)));
+        this.offer($eq.linq.toArray($eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((offer: CodeActionOffer) => offer.action.kind === 'quickFix' ? 0 : 1); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((offer: CodeActionOffer) => offer.action.isPreferred ? 0 : 1); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((offer: CodeActionOffer) => (($0) => (({ 'quickFix': 0, 'extract': 1, 'inline': 2, 'rewrite': 3, 'move': 4, 'surround': 5, 'source': 6, 'other': 7 } as Record<string, number>)[$0] ?? $0))(offer.action.kind)); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), offers)));
         if (trigger !== 'invoked') return;
         if (offers.length > 0) this.list(); else {
             this.nothingAt = this._editor.caret;
@@ -236,7 +237,7 @@ export class CodeActions {
         this._line = this._editor.caret.line;
         if ($eq.collections.count(offers) === 0 && $eq.collections.count(this._offers) === 0) return;
         this._offers = offers;
-        this._items = $eq.linq.toArray($eq.query.select(offers, (offer) => offer.action));
+        this._items = $eq.linq.toArray($eq.query.select(offers, (offer: CodeActionOffer) => offer.action));
         this.isOpen = false;
         this.selected = -1;
         this.changed?.();
@@ -252,7 +253,7 @@ export class CodeActions {
     }
 
     complete(chosen: CodeActionOffer) {
-        return this._completing.start($eq.time.timeSpan.zero, (number: number) => this._completing.first(number, [chosen.provider], (provider, cancellation) => provider.resolveActionAsync(chosen.action, cancellation)!, (action, _: number) => {
+        return this._completing.start($eq.time.timeSpan.zero, (number: number) => this._completing.first(number, [chosen.provider], (provider, cancellation) => provider.resolveActionAsync(chosen.action, cancellation)!, (action: CodeAction | null, _: number) => {
             this._completing.over();
             if (!(action == null)) this.apply(action); else this.askSoon();
         }));

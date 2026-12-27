@@ -79,7 +79,7 @@ export class CodeCompletion {
     }
 
     get isLoading(): boolean {
-        return this._active && $eq.query.any(this._requests, (request) => !request.answered);
+        return this._active && $eq.query.any(this._requests, (request: CodeCompletionRequest) => !request.answered);
     }
 
     get items(): CodeCompletionMatch[] {
@@ -193,13 +193,13 @@ export class CodeCompletion {
     deliver(request: CodeCompletionRequest, answer: CodeCompletionAnswer) {
         if (!this._active || request.answered || $eq.collections.indexOf(this._requests, request, 'item') < 0) return;
         request.answered = true;
-        let known = this._answers.findIndex((held) => (held.provider === answer.provider));
+        let known = this._answers.findIndex((held: CodeCompletionAnswer) => (held.provider === answer.provider));
         if (known >= 0) $eq.collections.listRemoveAt(this._answers, known);
         let rank = this.rankOf(answer.provider);
         let at = 0;
         while (at < this._answers.length && this.rankOf(this._answers[at].provider) <= rank) at = at + 1 | 0;
         $eq.collections.listInsert(this._answers, at, answer);
-        if ($eq.query.all(this._answers, (held) => held.offers.length === 0 && !held.isIncomplete) && !this.isLoading) {
+        if ($eq.query.all(this._answers, (held: CodeCompletionAnswer) => held.offers.length === 0 && !held.isIncomplete) && !this.isLoading) {
             let begun = this._openedBy === 'character' ? this.word() : '';
             this.close(true);
             if (begun.length > 0) this.typed(begun[begun.length - 1 | 0]);
@@ -465,7 +465,7 @@ export class CodeCompletion {
     }
 
     resolve(offer: CodeCompletionOffer, cancellation: CancellationToken) {
-        return ProviderRequest$answer((token) => offer.answer.provider.resolveAsync(offer.item, token)!, cancellation, (error) => this.resolveFailed(offer, error), (resolved) => this.resolvedAs(offer, resolved));
+        return ProviderRequest$answer((token) => offer.answer.provider.resolveAsync(offer.item, token)!, cancellation, (error) => this.resolveFailed(offer, error), (resolved: CodeCompletionItem | null) => this.resolvedAs(offer, resolved));
     }
 
     resolveFailed(offer: CodeCompletionOffer, error: Error) {

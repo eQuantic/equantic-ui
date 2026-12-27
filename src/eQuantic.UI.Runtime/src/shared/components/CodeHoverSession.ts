@@ -1,4 +1,5 @@
 import { $eq, TimeSpan } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
 import { CodeDiagnostic } from "./CodeDiagnostic";
 import { CodeDiagnostics } from "./CodeDiagnostics";
 import { CodeEditorController } from "./CodeEditorController";
@@ -27,7 +28,7 @@ export class CodeHoverSession {
         this._editor = editor;
         this._question = new ProviderQuestion((error) => this.failed?.(error));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.dismiss());
-        editor.changed = $eq.delegates.combine(editor.changed, (_) => this.dismiss());
+        editor.changed = $eq.delegates.combine(editor.changed, (_: CodeChange) => this.dismiss());
         editor.completion.changed = $eq.delegates.combine(editor.completion.changed, $eq.delegates.bound(this, this.completionChanged));
         editor.diagnostics.changed = $eq.delegates.combine(editor.diagnostics.changed, $eq.delegates.bound(this, this.diagnosticsChanged));
     }
@@ -173,7 +174,7 @@ export class CodeHoverSession {
         let showed = this._open;
         this._open = this._problems.length > 0;
         if (this._open || showed) this.changed?.();
-        this._question.each(number, providers, (provider, cancellation) => provider.hoverAsync(document, position, cancellation), (slot: number, answer) => {
+        this._question.each(number, providers, (provider, cancellation) => provider.hoverAsync(document, position, cancellation), (slot: number, answer: CodeHover | null) => {
             if (answer == null) return;
             $eq.collections.listSet(this._answers, slot, answer);
             let shown: CodeHover[] = [];

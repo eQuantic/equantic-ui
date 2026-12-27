@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, CheckboxParts, ContentStyle, Icon, IconGlyph, LabelPart, PartStyle, Pressable, Row, SelectionControlsTheme, StatelessComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, CheckboxParts, CheckboxTheme, ContentStyle, Icon, IconGlyph, LabelPart, PartStyle, Pressable, Row, SelectionControlsTheme, StatelessComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 import { SelectionParts$around } from "./SelectionParts$around";
 import { SelectionParts$lay } from "./SelectionParts$lay";
 import { SelectionParts$layers } from "./SelectionParts$layers";
@@ -34,10 +34,10 @@ export class Checkbox extends StatelessComponent {
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let layers = SelectionParts$layers(theme, this.style, (slot) => slot.checkbox);
+        let layers = SelectionParts$layers(theme, this.style, (slot: SelectionControlsTheme) => slot.checkbox);
         let mixed = this.indeterminate;
         let selected = this.checked && !mixed;
-        let parts = SelectionParts$lay(layers, context.density === 'compact', (set) => set.rest, (set) => set.compact, $eq.delegates.bound(CheckboxParts, CheckboxParts.merge), selected ? (set) => set.selected : null, mixed ? (set) => set.mixed : null, this.error ? (set) => set.error : null, this.error && (selected || mixed) ? (set) => set.selectedError : null);
+        let parts = SelectionParts$lay(layers, context.density === 'compact', (set: CheckboxTheme) => set.rest, (set: CheckboxTheme) => set.compact, $eq.delegates.bound(CheckboxParts, CheckboxParts.merge), selected ? (set: CheckboxTheme) => set.selected : null, mixed ? (set: CheckboxTheme) => set.mixed : null, this.error ? (set: CheckboxTheme) => set.error : null, this.error && (selected || mixed) ? (set: CheckboxTheme) => set.selectedError : null);
         let gap = this.style?.checkbox?.gap ?? (theme.selectionControls?.checkbox?.gap ?? (SelectionControlsTheme.default.checkbox?.gap ?? 0));
         let look = (parts?.box ?? new PartStyle()).applyTo(new BoxStyle(), theme, 'primary', this.disabled);
         let boxContent: VisualNode | null = null;

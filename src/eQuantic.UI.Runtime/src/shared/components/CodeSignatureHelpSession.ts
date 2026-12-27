@@ -133,7 +133,7 @@ export class CodeSignatureHelpSession {
         this._answers = [];
         for (const _ of $eq.collections.listWalk(providers)) $eq.collections.listAdd(this._answers, null);
         this._owed = providers.length;
-        this._question.each(number, providers, (provider, cancellation) => provider.signatureHelpAsync(document, position, context, cancellation), (slot: number, answer) => {
+        this._question.each(number, providers, (provider, cancellation) => provider.signatureHelpAsync(document, position, context, cancellation), (slot: number, answer: CodeSignatureHelp | null) => {
             $eq.collections.listSet(this._answers, slot, (answer != null && answer.signatures != null && $eq.collections.count(answer.signatures) > 0) ? answer : null);
             this._owed = this._owed - 1 | 0;
             this.apply();

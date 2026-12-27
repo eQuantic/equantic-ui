@@ -128,7 +128,7 @@ export class BuildOwner {
             let $slots: any = BuildOwner.$slots = {};
             try {
                 $slots.byDepth = null;
-                $slots.byDepth = ((a, b) => Math.sign(a.depth - b.depth)) satisfies (x: any, y: any) => number;
+                $slots.byDepth = ((a: ComponentElement, b: ComponentElement) => Math.sign(a.depth - b.depth)) satisfies (x: any, y: any) => number;
             } catch ($error) {
                 BuildOwner.$slots = null;
                 throw BuildOwner.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Primitives.BuildOwner', $error);

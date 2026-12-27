@@ -1,4 +1,5 @@
 import { $eq, CancellationToken } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeEditSet } from "./CodeEditSet";
 import { CodePosition } from "./CodePosition";
@@ -29,7 +30,7 @@ export class CodeRename {
         this.failed = null;
         this._editor = editor;
         this._question = new ProviderQuestion((error) => this.failed?.(error));
-        editor.changed = $eq.delegates.combine(editor.changed, (_) => this.moved(true));
+        editor.changed = $eq.delegates.combine(editor.changed, (_: CodeChange) => this.moved(true));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.moved(false));
     }
 
@@ -145,7 +146,7 @@ export class CodeRename {
     }
 
     prepare(number: number) {
-        return this.ask(number, 0, (provider, cancellation) => provider.prepareAsync(this._editor.document, this._at, cancellation), (target) => target.refusal, $eq.delegates.bound(this, this.place));
+        return this.ask(number, 0, (provider, cancellation) => provider.prepareAsync(this._editor.document, this._at, cancellation), (target: CodeRenameTarget) => target.refusal, $eq.delegates.bound(this, this.place));
     }
 
     place(target: CodeRenameTarget | null, by: number) {
@@ -177,7 +178,7 @@ export class CodeRename {
     }
 
     rename(number: number, name: string) {
-        return this.ask(number, this._by, (provider, cancellation) => provider.renameAsync(this._editor.document, this._at, name, cancellation), (edits) => edits.refusal, (edits, _: number) => {
+        return this.ask(number, this._by, (provider, cancellation) => provider.renameAsync(this._editor.document, this._at, name, cancellation), (edits: CodeRenameEdits) => edits.refusal, (edits: CodeRenameEdits | null, _: number) => {
             if (!(edits == null)) this.write(edits); else this.refuse(this._refused);
         });
     }

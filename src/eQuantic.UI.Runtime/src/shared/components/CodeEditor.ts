@@ -1,6 +1,7 @@
 import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Directionality, Flexible, KeyChord, Point, Positioned, Rect, Row, ScrollView, Shortcut, Size, SizeValue, Stack, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
 import { CodeActionView } from "./CodeActionView";
 import { CodeBlock } from "./CodeBlock";
+import { CodeChange } from "./CodeChange";
 import { CodeCompletion } from "./CodeCompletion";
 import { CodeDecoration } from "./CodeDecoration";
 import { CodeDiagnostic } from "./CodeDiagnostic";
@@ -258,7 +259,7 @@ export class CodeEditor extends StatefulComponent {
         let editor = ($n0 = new CodeEditorController(this.initialCode, CodeLanguages.for(this.languageName)), $n0.readOnly = this.readOnly, $n0);
         this._toldDocument = editor.document;
         this._toldSelection = editor.selection;
-        editor.changed = $eq.delegates.combine(editor.changed, (_) => this.setState(() => {}));
+        editor.changed = $eq.delegates.combine(editor.changed, (_: CodeChange) => this.setState(() => {}));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.setState(() => {}));
         editor.completion.changed = $eq.delegates.combine(editor.completion.changed, () => this.setState(() => {}));
         editor.diagnostics.changed = $eq.delegates.combine(editor.diagnostics.changed, () => this.setState(() => {}));
@@ -493,7 +494,7 @@ export class CodeEditor extends StatefulComponent {
         if (worst.size === 0) return this.gutterMarkers;
         let markers: CodeGutterMarker[] = $eq.collections.listCopy(this.gutterMarkers);
         for (const entry of worst) {
-            if ($eq.query.any(markers, (marker) => marker.line === entry.key)) continue;
+            if ($eq.query.any(markers, (marker: CodeGutterMarker) => marker.line === entry.key)) continue;
             $eq.collections.listAdd(markers, new CodeGutterMarker(entry.key, entry.value === 3 ? 'error' : 'warning'));
         }
         return markers;
