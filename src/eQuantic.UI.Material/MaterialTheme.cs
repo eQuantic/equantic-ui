@@ -248,26 +248,8 @@ public sealed class MaterialTheme : IAppTheme
     /// draws what a comfortable one does.</summary>
     public SelectionControlsTheme? SelectionControls { get; }
 
-    /// <summary>
-    /// M3's segmented button (Segmented buttons, Specs): 40dp tall, fully rounded, its label in Label
-    /// large (14), 12dp of padding, flat, with no lip around the selected segment and a 1dp outline
-    /// around the track; its icons are 18dp (<c>OutlinedSegmentedButtonTokens</c>), which the stepper built from this
-    /// slot takes. M3 gives the control one size, so every rung of the ladder is that size, at either density.
-    /// </summary>
-    public SegmentedTheme? Segmented { get; } = new()
-    {
-        Controls = new ControlsTheme
-        {
-            Height = OneSize(40),
-            PaddingX = OneSize(12),
-            // Label large at every size, fully rounded.
-            Container = new SizeStyles { All = new PartStyle { Type = Scale.LabelLarge, Shape = ShapeScale.Full } },
-        },
-        Inset = 0,
-        ThumbElevation = 0,
-        TrackBorderWidth = 1,
-        IconSize = 18,
-    };
+    /// <summary>M3's segmented button, from its token file and Compose (<see cref="MaterialSegments"/>).</summary>
+    public SegmentedTheme? Segmented => MaterialSegments.Slot;
 
     /// <summary>
     /// M3's chips, from their token files (<see cref="MaterialChips"/>): 32dp with a small corner and a label in Label
@@ -365,7 +347,7 @@ public sealed class MaterialTheme : IAppTheme
     /// <summary>A ladder whose every rung, at either density, is <paramref name="value"/>: Material 3
     /// specifies one size for a field, a segmented button and a chip, and does not shrink it for a
     /// dense layout.</summary>
-    private static DensityLadder OneSize(float value)
+    internal static DensityLadder OneSize(float value)
     {
         return Both(Rungs(value, value, value, value, value));
     }
