@@ -86,8 +86,8 @@ public static class Tilework
             Width = SizeValue.Fill,
             AspectRatio = 4f / 3,
             CornerRadius = new CornerRadii(Radius.Lg),
-            Background = new ColorToken(piece.Ground),
-            Patterns = [new DrawingPattern(piece.Tile, TileLength.Fraction(1f / 4), TileLength.Fraction(1f / 3))],
+            Background = Brush.Layered(new ColorToken(piece.Ground),
+                new DrawingPattern(piece.Tile, TileLength.Fraction(1f / 4), TileLength.Fraction(1f / 3))),
         });
 
     /// <summary>What flies to a panel's page: the picture that left, and over it the one that arrives, showing as the
