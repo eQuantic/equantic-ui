@@ -267,8 +267,9 @@ internal sealed class PhotonKeyboard : IDisposable
     /// A key from an attached keyboard. A field keeps the keys UIKit edits it with (arrows,
     /// Backspace, Return), and the host takes Tab, Escape and every ⌘ or ⌃ chord, the app's
     /// shortcuts among them. A surface that takes keys takes every key that types nothing; what
-    /// types goes through UIKit, so it can compose. An edit the host makes to a field goes into the
-    /// proxy at once, so UIKit's next edit starts from it.
+    /// types goes through UIKit, so it can compose, once the surface left it: with ⌥ a key types a
+    /// character of its own, and a code editor's ⇧⌥F formats (#1122). An edit the host makes to a field
+    /// goes into the proxy at once, so UIKit's next edit starts from it.
     /// </summary>
     private bool Key(UIKey key)
     {
@@ -279,7 +280,10 @@ internal sealed class PhotonKeyboard : IDisposable
         var name = chord ? named ?? IosKeys.Typed(key, modifiers)
             : _session.Target == TextInputTarget.Keys || named is "Tab" or "Escape" ? named
             : null;
-        var unmodified = chord && named is null ? IosKeys.Unmodified(key, modifiers) : null;
+        var unmodified = named is null ? IosKeys.Unmodified(key, modifiers) : null;
+        if (!chord && unmodified is not null)
+            return _session.Target == TextInputTarget.Keys && _proxy.MarkedTextRange is null
+                && _host.KeyBeforeText(IosKeys.Typed(key, modifiers), modifiers, unmodified);
         if (name is not { Length: > 0 } || !_host.KeyDown(name, modifiers, unmodified)) return false;
         if (_session.Target == TextInputTarget.Text && _host.EditingValue is { } value) Show(value);
         return true;

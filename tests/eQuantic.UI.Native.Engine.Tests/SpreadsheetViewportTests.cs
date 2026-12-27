@@ -326,7 +326,7 @@ public class SpreadsheetViewportTests
         var (host, _) = Open(50, 8, theme: new SheetSlotTheme(PhotonTheme.Instance, new SheetTheme { Gridline = gridline }));
 
         CellBox(host, 2, 2).Style.BorderColor.Should().Be(gridline);
-        CellBox(host, 2, 2).Style.Background.Should().Be(PhotonTheme.Instance.Surface, "what the slot does not name is the default");
+        CellBox(host, 2, 2).Style.Background.Should().Be(Brush.Solid(PhotonTheme.Instance.Surface), "what the slot does not name is the default");
     }
 
     [Fact]
@@ -359,7 +359,7 @@ public class SpreadsheetViewportTests
         CellBox(host, 2, 2).Style.BorderColor.Should().Be(PhotonTheme.Instance.Border);
         var header = Cells(host).First(c => c.Cell.Row == 0 && c.Cell.Column == 3).Node;
         Walk(header).Select(n => n.Source).OfType<Box>().First().Style.Background
-            .Should().Be(PhotonTheme.Instance.SurfaceSubtle, "the headers in its subtle surface");
+            .Should().Be(Brush.Solid(PhotonTheme.Instance.SurfaceSubtle), "the headers in its subtle surface");
     }
 
     // ---- a finger --------------------------------------------------------------------------------------

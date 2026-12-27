@@ -14,6 +14,7 @@ import { CodeEditorController } from "./CodeEditorController";
 import { CodeFuzzyMatch } from "./CodeFuzzyMatch";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
+import { ProviderRequest$answer } from "./ProviderRequest$answer";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
 
@@ -103,6 +104,7 @@ export class CodeCompletion {
 
     invoke() {
         if (this._editor.readOnly || $eq.collections.count(this.providers) === 0) return false;
+        this._editor.actions.leave();
         this.open(this.wordStart(this._editor.caret), 'invoked', null, this.providers.slice());
         return true;
     }
@@ -462,38 +464,30 @@ export class CodeCompletion {
         this.resolve(offer, this._list.token);
     }
 
-    async resolve(offer: CodeCompletionOffer, cancellation: CancellationToken) {
-        let resolved = null;
-        try {
-            resolved = await offer.answer.provider.resolveAsync(offer.item, cancellation);
-        } catch ($e: any) {
-            let error = $e;
-            if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
-                return;
-            } else {
-                UiThread$run(() => {
-                if (CodeCompletion.isUnwritten(offer)) offer.resolving = false;
-                if ((this._accepted === offer)) this._accepted = null;
-                this.failed?.(error);
-            });
-                return;
-            }
+    resolve(offer: CodeCompletionOffer, cancellation: CancellationToken) {
+        return ProviderRequest$answer((token) => offer.answer.provider.resolveAsync(offer.item, token)!, cancellation, (error) => this.resolveFailed(offer, error), (resolved) => this.resolvedAs(offer, resolved));
+    }
+
+    resolveFailed(offer: CodeCompletionOffer, error: Error) {
+        if (CodeCompletion.isUnwritten(offer)) offer.resolving = false;
+        if ((this._accepted === offer)) this._accepted = null;
+        this.failed?.(error);
+    }
+
+    resolvedAs(offer: CodeCompletionOffer, resolved: CodeCompletionItem | null) {
+        if (resolved == null || !this._active) return;
+        offer.resolved = true;
+        let accepted = (this._accepted === offer);
+        if (!(resolved === offer.item)) {
+            offer.item = resolved;
+            let at = $eq.collections.indexOf(this._shown, offer, 'item');
+            if (at < 0) return;
+            $eq.collections.listSet(this._items, at, $eq.withPatch(this._items[at], { item: resolved }));
+            if (!accepted) this.changed?.();
         }
-        UiThread$run(() => {
-            if (!this._active) return;
-            offer.resolved = true;
-            let accepted = (this._accepted === offer);
-            if (!(resolved === offer.item)) {
-                offer.item = resolved;
-                let at = $eq.collections.indexOf(this._shown, offer, 'item');
-                if (at < 0) return;
-                $eq.collections.listSet(this._items, at, $eq.withPatch(this._items[at], { item: resolved }));
-                if (!accepted) this.changed?.();
-            }
-            if (!accepted) return;
-            this.accept();
-            this.acceptedLate?.();
-        });
+        if (!accepted) return;
+        this.accept();
+        this.acceptedLate?.();
     }
 
     word() {
