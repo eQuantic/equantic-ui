@@ -337,30 +337,40 @@ describe('a listbox anchored around a code surface (#989, C# cross-pin)', () => 
   });
 });
 
-describe('an autofocused field', () => {
-  /**
-   * Its caret goes to the end of what it holds, where Flutter's autofocused TextField and Photon's put it:
-   * the code editor's go-to field opens holding ":", and what is typed went BEFORE it on the web, the
-   * browser's focus leaving the caret at the start (#1083).
-   */
-  it('puts the caret at the end of its text', () => {
-    const field = { nodeKind: 'textEntry', value: ':', label: 'Go to', role: 'bodyL', lines: 1, autofocus: true };
-    type Lowered = { tag: string; events: Record<string, (element: HTMLElement) => void>; children: Lowered[] };
-    const all = (node: Lowered): Lowered[] => [node, ...node.children.flatMap(all)];
-    const lowered = lowerVisualNode(field as unknown as VisualNodeValue, ctx) as unknown as Lowered;
-    const input = all(lowered).find((node) => node.tag === 'input')!;
+// C# cross-pin: AnchoredRealizerTests.APanelsId_…, which writes the same two literals.
+describe("a panel's id (#2913)", () => {
+  const panel = () =>
+    anchored({ panelRole: 'dialog', motion: { channels: StyleChannels.opacity, durationMs: 200 } });
+  const idsIn = (page: { mount(at: HTMLElement): void }): string[] => {
+    const at = document.createElement('div');
+    page.mount(at);
+    return [...at.querySelectorAll('.eq-anchor-panel')].map((drawn) => drawn.id);
+  };
 
-    const element = document.createElement('input');
-    element.value = ':';
-    document.body.append(element);
-    // Where a browser's focus left it: at the start.
-    element.setSelectionRange(0, 0);
-    input.events['eq:mounted'](element);
+  it('is told from the panel at the same place of another bridge of the page', () => {
+    class Host extends HtmlElement {
+      render(): HtmlNode {
+        const bridges = [panel(), panel()].map((node) => new VisualNodeComponent(node as never).render());
+        return { tag: 'div', attributes: {}, events: {}, children: bridges };
+      }
+    }
 
-    expect(document.activeElement).toBe(element);
-    expect(element.selectionStart).toBe(1);
-    expect(element.selectionEnd).toBe(1);
-    element.remove();
+    expect(idsIn(new EscapeHatchPage(new Host()))).toEqual(['eq-panel-ztntfp', 'eq-panel-3f53u4']);
+  });
+
+  it("is the first tree's in a page a component is the whole tree of", () => {
+    class Inner extends StatelessComponent {
+      build(): VisualNodeValue {
+        return panel() as unknown as VisualNodeValue;
+      }
+    }
+    class Page extends StatelessComponent {
+      build(): VisualNodeValue {
+        return new Inner() as unknown as VisualNodeValue;
+      }
+    }
+
+    expect(idsIn(new Page())).toEqual(['eq-panel-ztntfp']);
   });
 });
 

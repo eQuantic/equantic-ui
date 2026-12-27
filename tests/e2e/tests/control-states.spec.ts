@@ -71,8 +71,9 @@ test('a pressed handle grows about its own centre, gliding, and moves nothing ar
 
   await page.mouse.up();
   const pictured = page.getByRole('switch', { name: 'Pictured pressed' }).locator('.eq-slot > .eq-box');
-  // Within half a pixel: Firefox reads the pressed handle 27.983 wide on Linux, the other engines 28 (#2569).
-  expect((await rect(pictured)).width).toBeCloseTo(28, 0);
+  // The click turned it off too: its resting size glides on the slot and its pressed one on the handle, whose sum stays 28
+  // but for the fraction each engine lays a length out in.
+  expect((await rect(pictured)).width).toBeCloseTo(28, 1);
 });
 
 /** The handle's slot and the handle after a change of the resting size, their transitions stopped half way. */
@@ -208,6 +209,12 @@ test('a part follows the control it is part of: hovered and focused with it', as
 
   await label.hover();
   await expect.poll(() => style(box, 'borderTopColor'), 'the pointer on the label hovers the field').not.toBe(border);
+  // The gap the column leaves between the label and the box draws nothing, so the pointer there is on neither.
+  const [above, below] = [await rect(label), await rect(box)];
+  const top = above.y + above.height;
+  expect(below.y).toBeGreaterThan(top);
+  await page.mouse.move(below.x + 4, (top + below.y) / 2);
+  await expect.poll(() => style(box, 'borderTopColor'), 'the pointer between the two hovers neither').toBe(border);
   await page.mouse.move(0, 0);
   await expect.poll(() => style(box, 'borderTopColor')).toBe(border);
 

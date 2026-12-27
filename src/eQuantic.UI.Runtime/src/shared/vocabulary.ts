@@ -1263,7 +1263,6 @@ export class TextEntry extends VisualNode {
   /** The value fails validation — surfaced as aria-invalid, never worded into the name. */
   invalid = false;
   onSubmit: (() => void) | null = null;
-  onFocusChanged: ((focused: boolean) => void) | null = null;
   disabled = false;
   obscure = false;
   /** What the field takes: its keyboard, its autofill, and that a value is no prose. */
@@ -1272,7 +1271,6 @@ export class TextEntry extends VisualNode {
   formatter: ITextInputFormatter | null = null;
   /** The type role it names, else the box's (C# `TextEntry.Role`, #3010). */
   role: string | null = null;
-  autofocus = false;
   selectOnFocus = false;
   lines = 1;
   /** False where the field draws the placeholder itself (C# `TextEntry.DrawsPlaceholder`). */
@@ -1291,11 +1289,9 @@ export class TextEntry extends VisualNode {
     description: string | null = null,
     invalid = false,
     onSubmit: (() => void) | null = null,
-    onFocusChanged: ((focused: boolean) => void) | null = null,
     kind: TextEntryKindValue = 'text',
     formatter: ITextInputFormatter | null = null,
     role: string | null = null,
-    autofocus = false,
     selectOnFocus = false,
     lines = 1,
     drawsPlaceholder = true,
@@ -1312,11 +1308,9 @@ export class TextEntry extends VisualNode {
     this.description = description;
     this.invalid = invalid;
     this.onSubmit = onSubmit;
-    this.onFocusChanged = onFocusChanged;
     this.kind = kind;
     this.formatter = formatter;
     this.role = role;
-    this.autofocus = autofocus;
     this.selectOnFocus = selectOnFocus;
     this.lines = lines;
     this.drawsPlaceholder = drawsPlaceholder;

@@ -183,6 +183,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // the web's is the element carrying eq-pressable; anything else that takes focus (a Link) still draws its ring,
         // and lends its subtree no state.
         var before = press.Enter(node.Element, node.Source);
+        // A Focus whose child drew a control nobody can use now is no stop in its place (#1900).
+        if (disabledControl) s.Input.AddDisabled();
         node.Source.Accept(this, ring is null ? s : s with { Ring = ring });
         if (ring is not null) EndRing(s, ring);
         press.Leave(before);
@@ -265,7 +267,21 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     private static void DeferFixed(EmitState s) =>
         (s.Press.Fixed ??= []).Add(new FixedChrome(
             s with { Input = s.Input.AtTheWindow(), UnderTransform = false, Ring = null, Room = null },
-            s.Press.SurfaceScrolled, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Input.PlaceInDocument));
+            s.Press.SurfaceScrolled, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Input.PlaceInDocument,
+            StatesOfItsControl(s)));
+
+    /// <summary>
+    /// The states a layer written here is drawn in when it is painted, after the page or at the window: its control's,
+    /// where the nearest one around it is a <see cref="Control"/>, whose parts the layer's boxes are wherever they are
+    /// drawn, as they are inside its host's element on the web (#2602). None otherwise: a pressable's hover is read from
+    /// its own box, which the layer is not in.
+    /// </summary>
+    private static ControlScope StatesOfItsControl(in EmitState s)
+    {
+        Element? at = s.Node.Element;
+        while (at is not null && at.Configuration is not (Control or Pressable)) at = at.Parent;
+        return at?.Configuration is Control ? s.Press.Scope : default;
+    }
 
     /// <summary>Paints the layer's fixed chrome, in the order it was written, each returning its stops, shortcuts and
     /// live regions to its place in the document.</summary>
@@ -276,6 +292,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         press.Fixed = null;
         var (surface, scrolled, inHeader, collapse) =
             (press.Surface, press.SurfaceScrolled, press.InScrolledHeader, press.CollapseFraction);
+        var states = press.Scope;
         press.Surface = press.Window;
         for (var i = 0; i < fixedChrome.Count; i++)
         {
@@ -283,6 +300,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             press.SurfaceScrolled = chrome.SurfaceScrolled;
             press.InScrolledHeader = chrome.InScrolledHeader;
             press.CollapseFraction = chrome.CollapseFraction;
+            press.Leave(chrome.States);
             var since = chrome.State.Input.PlaceInDocument;
             Emit(chrome.State);
             var moved = chrome.State.Input.ReturnToDocument(chrome.Place, since);
@@ -292,14 +310,15 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         }
         (press.Surface, press.SurfaceScrolled, press.InScrolledHeader, press.CollapseFraction) =
             (surface, scrolled, inHeader, collapse);
+        press.Leave(states);
     }
 
     /// <summary>Fixed chrome kept for the end of its layer: how it is painted, whether the surface it is written in had
     /// scrolled and whether it stands in a scrolled header, how far the collapsing header it is written in has collapsed
-    /// (the fraction the web's <c>--eq-collapse</c> hands it through the document, #1558), and its place in the
-    /// document.</summary>
+    /// (the fraction the web's <c>--eq-collapse</c> hands it through the document, #1558), its place in the
+    /// document, and the states of the control it is a part of (<see cref="StatesOfItsControl"/>).</summary>
     internal readonly record struct FixedChrome(EmitState State, bool SurfaceScrolled, bool InScrolledHeader,
-        float? CollapseFraction, InputSink.DocumentPlace Place);
+        float? CollapseFraction, InputSink.DocumentPlace Place, ControlScope States);
 
     /// <summary>
     /// Emits the raised children, each returning its stops and shortcuts to its place; a place after it (or at it, for
@@ -530,7 +549,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // walk carries on through it.
     public Nothing Visit(Group node, EmitState s) { Descend(s); return Nothing.Value; }
 
-    public Nothing Visit(Control node, EmitState s) { EmitControl(node, s); return Nothing.Value; }
+    public Nothing Visit(Control node, EmitState s) { EmitControl(s); return Nothing.Value; }
     // The semantics wrappers paint nothing and take no focus either: what they change is what the
     // semantics walk says, and a control inside keeps its press and its Tab stop.
     public Nothing Visit(MergeSemantics node, EmitState s) { Descend(s); return Nothing.Value; }

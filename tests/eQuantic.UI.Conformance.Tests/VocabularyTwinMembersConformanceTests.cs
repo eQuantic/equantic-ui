@@ -83,6 +83,9 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("var v = new ScrollView(new Text(\"a\")); return v.Width.Kind + \"|\" + v.Height.Kind + \"|\" + v.Offset;")]
     [InlineData("var c = new Canvas(null); var h = new Canvas(null) { Width = SizeValue.Hug }; return c.Width.Kind + \"|\" + c.Height.Kind + \"|\" + h.Width.Kind;")]
     [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\"); return f.Width.Kind + \"|\" + f.Height.Kind + \"|\" + f.CornerRadius.IsZero;")]
+    [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: 40, height: SizeValue.Hug); return f.Width.Kind + \"|\" + f.Width.Value + \"|\" + f.Height.Kind;")]
+    [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: SizeValue.WindowMinus(8), height: 12.5f); return f.Width.Kind + \"|\" + f.Width.Value + \"|\" + f.Height.Kind + \"|\" + f.Height.Value;")]
+    [InlineData("SizeValue? none = null; var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: none, height: none); return f.Width.Kind + \"|\" + f.Height.Kind;")]
     [InlineData("return new Image(\"a.png\", 10, 10).CornerRadius.IsZero;")]
     [InlineData("return new SafeArea(new Text(\"a\")).Extra.Horizontal;")]
     [InlineData("return new ShadowSpec(1, 0, 0, 0, default).Color.Light.A;")]
@@ -94,6 +97,7 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("return new BorderSide(0, default).IsNone + \"|\" + new BorderSide(1, default).IsNone + \"|\" + new Border().IsNone + \"|\" + new Border().IsUniform;")]
     [InlineData("var t = new ThemeBorder(1, ColorRole.BorderStrong) { Overlay = true }; var b = t.Resolve(PhotonTheme.Instance); return b.Overlay + \"|\" + b.Start.Width + \"|\" + b.Start.Color.Light.R + \"|\" + t.IsUniform + \"|\" + t.IsNone;")]
     [InlineData("ThemeBorder t = new Border(3, PhotonTheme.Instance.Border, BorderLine.Dotted); return t.Start.Width + \"|\" + t.Top.Line + \"|\" + t.Resolve(PhotonTheme.Instance).Bottom.Color.Light.R;")]
+    [InlineData("var s = new BoxStyle { Width = 12, Height = 8, Pressed = new StyleDiff { Width = 16 } }; return StyleDiff.RequireStatedSize(s) + \"|\" + StyleDiff.RequireStatedSize(new BoxStyle());")]
     [InlineData("var s = new BoxStyle { Width = 12, MaxHeight = 4 }; return s.Width.Kind + \"|\" + s.Width.Value + \"|\" + s.Height.Kind;")]
     // A control's populated state, a state's type and an entry's look (#3010).
     [InlineData("var e = new TextEntry(\"\", _ => { }); return (e.Role == null) + \"|\" + e.DrawsPlaceholder + \"|\" + e.ReadOnly + \"|\" + new Control(new Text(\"a\")).Populated.HasValue + \"|\" + new Control(new Text(\"a\"), populated: true).Populated;")]

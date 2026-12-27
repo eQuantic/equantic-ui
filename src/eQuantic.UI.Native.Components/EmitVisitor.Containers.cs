@@ -112,7 +112,8 @@ internal sealed partial class EmitVisitor
         // What it offers and explains over its grid (#989) is its own, as a code surface's: a press there never reaches
         // the grid.
         var (offered, notes) = OffersOf(s.Node, sheetSurface.Options is not null);
-        s.Input.Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node), Offered: offered, Notes: notes));
+        UnderSurface(s, sheetSurface.Model.FocusNode, sheetSurface.OnChanged)
+            .Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node), Offered: offered, Notes: notes));
         // What the grid says now is announced as a polite live region's text is, recorded here because this
         // walk runs once a frame (#1081, the Visit(LiveRegion) arm says why); the semantics walk makes the
         // surface's field the region a shell marks live. A sheet that arrives says nothing, as on the web: its
@@ -131,7 +132,7 @@ internal sealed partial class EmitVisitor
     private void EmitOverlay(Overlay overlay, EmitState s)
     {
         s.Overlays.Add(new QueuedLayer(overlay, s.Node.Element as NodeElement, s.Press.InScrolledHeader,
-            s.Press.CollapseFraction, s.Content, FocusChain: s.Input.FocusChain));
+            s.Press.CollapseFraction, StatesOfItsControl(s), s.Content, FocusChain: s.Input.FocusChain));
     }
 
     // Wave 3 anchored overlay: the anchor renders in flow; while Open, a SYNTHETIC overlay
@@ -219,7 +220,8 @@ internal sealed partial class EmitVisitor
         // always was, so a component in an open menu keeps its state from frame to frame and one in a
         // closed menu leaves the tree.
         s.Overlays.Add(new QueuedLayer(new Overlay(layer, modal: anchored.PanelRole == AnchorPanelRole.Dialog),
-            s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Content,
+            s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Press.CollapseFraction,
+            StatesOfItsControl(s), s.Content,
             comboField is null ? null : new ComboAnnouncement(PositionOf(s.Node), comboField, s.Node, anchored.ActiveIndex),
             Panel: AnchoredPanel.Of(anchored, panel, place, b), FocusChain: s.Input.FocusChain));
     }

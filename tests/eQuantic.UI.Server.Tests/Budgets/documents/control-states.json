@@ -1,10 +1,12 @@
 {
   "route": "/control-states",
-  "bytes": 82674,
+  "bytes": 83540,
   "holds": [
     "feat-a-fill-is-a-brush",
     "feat-a-state-reaches-every-part-of-its-control",
     "feat-the-code-editor-highlights-and-renames",
+    "feat-the-code-editor-offers-actions-and-formats",
+    "fix-a-press-goes-past-what-a-layer-does-not-draw",
     "fix-a-ring-with-no-room-is-drawn-inside"
   ]
 }
