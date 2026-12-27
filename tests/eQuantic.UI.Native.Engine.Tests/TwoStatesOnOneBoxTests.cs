@@ -59,7 +59,7 @@ public class TwoStatesOnOneBoxTests
         public void Turn(SimulatedState state) => SetState(() => _state = state);
 
         public override VisualNode Build(ComponentContext context) =>
-            new Simulated(_state, new Pressable(new Box(style), () => { }) { Label = "Stage" });
+            new Simulated(_state, new Pressable(new Box(style), () => { }, label: "Stage"));
     }
 
     [Fact]

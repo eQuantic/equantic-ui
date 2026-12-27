@@ -27,7 +27,7 @@ public class ChannelMotionNativeTests
         public void Change(Action mutate) => SetState(mutate);
 
         public override VisualNode Build(ComponentContext context) =>
-            new Simulated(State, new Pressable(new Box(Style), () => { }) { Label = "Stage" });
+            new Simulated(State, new Pressable(new Box(Style), () => { }, label: "Stage"));
     }
 
     private sealed class Run
