@@ -2070,7 +2070,7 @@
       "tag": "img",
       "attrs": {
         "alt": "",
-        "class": "eq-16x7aca eq-1cnz5gh eq-1n0spxf eq-5ew4ww eq-akjizx eq-ink eq-x79fcf",
+        "class": "eq-16x7aca eq-1cnz5gh eq-1n0spxf eq-5ew4ww eq-akjizx eq-fill-w eq-ink eq-x79fcf",
         "src": "/photo.jpg"
       },
       "events": [],
@@ -2106,7 +2106,7 @@
       "tag": "img",
       "attrs": {
         "alt": "",
-        "class": "eq-16x7aca eq-1cnz5gh eq-1qp0bbc eq-1uxs8ty eq-5ew4ww eq-akjizx eq-bo3n4y eq-ink",
+        "class": "eq-16x7aca eq-1cnz5gh eq-1qp0bbc eq-1uxs8ty eq-5ew4ww eq-akjizx eq-bo3n4y eq-fill-w eq-ink",
         "src": "/photo.jpg"
       },
       "events": [],
@@ -2118,7 +2118,7 @@
       "tag": "img",
       "attrs": {
         "alt": "",
-        "class": "eq-161y7g2 eq-16x7aca eq-1cnz5gh eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-ink",
+        "class": "eq-161y7g2 eq-16x7aca eq-1cnz5gh eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-fill-w eq-ink",
         "src": "/a.png"
       },
       "events": [],
@@ -2137,7 +2137,7 @@
           "tag": "img",
           "attrs": {
             "alt": "",
-            "class": "eq-16x7aca eq-18isjz0 eq-19qisgk eq-1cnz5gh eq-1jjc6f6 eq-akjizx eq-ink eq-racph6",
+            "class": "eq-16x7aca eq-18isjz0 eq-19qisgk eq-1cnz5gh eq-1jjc6f6 eq-akjizx eq-fill-w eq-ink eq-racph6",
             "src": "/photo.jpg"
           },
           "events": [],
@@ -2158,7 +2158,7 @@
           "tag": "img",
           "attrs": {
             "alt": "Chart",
-            "class": "eq-16x7aca eq-1cnz5gh eq-1qp0bbc eq-5ew4ww eq-akjizx eq-ink eq-themed-light eq-x79fcf",
+            "class": "eq-16x7aca eq-1cnz5gh eq-1qp0bbc eq-5ew4ww eq-akjizx eq-fill-w eq-ink eq-themed-light eq-x79fcf",
             "src": "/photo.jpg"
           },
           "events": [],
@@ -2168,7 +2168,7 @@
           "tag": "img",
           "attrs": {
             "alt": "Chart",
-            "class": "eq-16x7aca eq-1cnz5gh eq-1qp0bbc eq-5ew4ww eq-akjizx eq-ink eq-themed-dark eq-x79fcf",
+            "class": "eq-16x7aca eq-1cnz5gh eq-1qp0bbc eq-5ew4ww eq-akjizx eq-fill-w eq-ink eq-themed-dark eq-x79fcf",
             "src": "/photo-dark.jpg"
           },
           "events": [],
@@ -2191,7 +2191,7 @@
           "tag": "img",
           "attrs": {
             "alt": "",
-            "class": "eq-16x7aca eq-1cnz5gh eq-1qp0bbc eq-5ew4ww eq-akjizx eq-ink eq-x79fcf",
+            "class": "eq-16x7aca eq-1cnz5gh eq-1qp0bbc eq-5ew4ww eq-akjizx eq-fill-w eq-ink eq-x79fcf",
             "src": "/photo.jpg"
           },
           "events": [],
