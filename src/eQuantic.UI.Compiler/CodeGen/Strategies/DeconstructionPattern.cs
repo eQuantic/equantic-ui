@@ -116,7 +116,7 @@ internal static class DeconstructionPattern
         var names = outs.Select((_, part) => $"$p{part}").ToList();
         var call = Called(called, receiver, at, JsExpr.Identifier("$d"), [.. names.Select(JsExpr.Identifier)], context);
         var parts = string.Join(", ", outs.Select((part, index) =>
-            $"{part.Name.ToJsIdentifier()}: {JsExprWriter.Write(VariableReference.Variable(names[index]))}"));
+            $"{part.Name.ToJsIdentifier()}: {JsExprWriter.Write(VariableReference.Closed(VariableReference.Variable(names[index]), part, context))}"));
         // TypeScript refuses a literal that says more than the pattern around it takes, and one that discards a part takes less.
         var said = context.TypeAnnotations && Parts(at) is { } targets && targets.Any(target => Discards.Is(target, context))
             ? $" as {{ {string.Join("; ", outs.Select(part => $"{part.Name.ToJsIdentifier()}: {VariableReference.TypeOf(part.Type, context)}"))} }}"

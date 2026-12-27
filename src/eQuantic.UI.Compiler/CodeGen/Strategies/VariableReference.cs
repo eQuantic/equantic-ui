@@ -211,6 +211,9 @@ internal static class VariableReference
             return JsExpr.Conditional(context.Converter.ConvertIr(choice.Condition), Of(whenTrue.Expression, parameter, zero, context),
                 Of(whenFalse.Expression, parameter, zero, context));
         var onlyRead = IsOnlyRead(parameter);
+        // What a generic body makes, the code that names its type arguments marks, as it does an answer. A `T` alone it was given.
+        var written = onlyRead || parameter.OriginalDefinition.Type is ITypeParameterSymbol
+            ? "$v" : JsExprWriter.Write(Closed(JsExpr.Identifier("$v"), parameter, context));
         var whole = context.SemanticHelper.GetType(target);
         var held = onlyRead ? [] : Held(target, parameter, context);
         // A body generic over the variable's type cannot copy what it keeps of it, so what it reads is a copy already.
@@ -218,7 +221,7 @@ internal static class VariableReference
         // The member that hands it may run on the very variable, which its `this` then goes on naming.
         var self = !onlyRead && target is not ThisExpressionSyntax && context.SemanticHelper.GetOperation(target) is { } handed ? HeldValues.Around(handed) : null;
         // A parameter that is a reference is handed on as it is.
-        if (held.Count == 0 && self is null && !readsACopy && Is(context.SemanticHelper.GetSymbol(target)) && context.Converter.ConvertIr(target) is JsMember { Target: var reference })
+        if (held.Count == 0 && self is null && !readsACopy && written == "$v" && Is(context.SemanticHelper.GetSymbol(target)) && context.Converter.ConvertIr(target) is JsMember { Target: var reference })
             return onlyRead ? reference : Widened(target, parameter, reference, context);
 
         var names = new List<string>();
@@ -257,8 +260,8 @@ internal static class VariableReference
             : "";
         // `this` has no other value in JavaScript: what is written there is its state.
         var write = target is ThisExpressionSyntax ? $"Object.assign({place}, $v);"
-            : whole is not null && Holds(place, whole) is { Length: > 0 } one ? $"if ({one}) Object.assign({place}, $v); else {{ {copies}{place} = $v; }}"
-            : $"{copies}{place} = $v;";
+            : whole is not null && Holds(place, whole) is { Length: > 0 } one ? $"if ({one}) Object.assign({place}, $v); else {{ {copies}{place} = {written}; }}"
+            : $"{copies}{place} = {written};";
         if (zero is not null && target is not ThisExpressionSyntax)
         {
             (read, write) = ($"$z ?? {read}", $"$z = null; {write}");
@@ -267,6 +270,11 @@ internal static class VariableReference
         }
         return Widened(target, parameter, Taking(names, $"{{ get {Value}() {{ return {read}; }}, set {Value}($v) {{ {write} }} }}", taken), context);
     }
+
+    /// <summary><paramref name="value"/>, which the method wrote into the variable <paramref name="parameter"/> refers to, marked
+    /// with the type arguments the call names (<see cref="Expressions.ObjectCreationStrategy.Closed"/>).</summary>
+    public static JsExpr Closed(JsExpr value, IParameterSymbol parameter, ConversionContext context) =>
+        Expressions.ObjectCreationStrategy.Closed(value, parameter.OriginalDefinition.Type, parameter.Type, context);
 
     /// <summary>The reference <paramref name="text"/> writes, over what the variable is reached through, evaluated here.</summary>
     private static JsExpr Taking(List<string> names, string text, List<JsExpr> taken) =>

@@ -68,6 +68,18 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             ? ArgumentsOf(named)
             : null;
 
+    /// <summary>
+    /// <paramref name="value"/>, which generic code declared as <paramref name="open"/> hands to code that knows it for a
+    /// <paramref name="type"/>, marked with the type arguments only that code knows: a method's answer (#687), and the
+    /// variable its <c>out</c> or its <c>ref</c> writes (#2683).
+    /// </summary>
+    internal static JsExpr Closed(JsExpr value, ITypeSymbol open, ITypeSymbol type, ConversionContext context)
+    {
+        if (!ContainsTypeParameter(open) || ClosureOf(type) is not { } typeArguments) return value;
+        context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier(Eq.Closing), value, JsExpr.Literal($"'{typeArguments}'"));
+    }
+
     /// <summary>The type arguments <paramref name="type"/> is closed over, as the runtime names them, or null where one
     /// is a type parameter, known only at run time.</summary>
     internal static string? ArgumentsOf(INamedTypeSymbol type) =>

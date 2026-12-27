@@ -41,15 +41,8 @@ public class InvocationStrategy : IExpressionIrStrategy
 
     /// <summary>A generic method builds its record where the type arguments are only known at run time, and the value comes
     /// back unmarked to the code that knows them: the call's own type closes it (#687).</summary>
-    private static JsExpr Closed(JsExpr call, IMethodSymbol? symbol, ConversionContext context)
-    {
-        if (symbol is not { OriginalDefinition.ReturnType: var open }
-            || !ObjectCreationStrategy.ContainsTypeParameter(open)
-            || ObjectCreationStrategy.ClosureOf(symbol.ReturnType) is not { } typeArguments)
-            return call;
-        context.UsedHelpers.Add(Eq.Import);
-        return JsExpr.Call(JsExpr.Identifier(Eq.Closing), call, JsExpr.Literal($"'{typeArguments}'"));
-    }
+    private static JsExpr Closed(JsExpr call, IMethodSymbol? symbol, ConversionContext context) =>
+        symbol is null ? call : ObjectCreationStrategy.Closed(call, symbol.OriginalDefinition.ReturnType, symbol.ReturnType, context);
 
     /// <summary>
     /// An explicit call of a record's own <c>Deconstruct</c>, which the C# compiler writes and the twin does not carry: it
@@ -60,8 +53,9 @@ public class InvocationStrategy : IExpressionIrStrategy
     /// <c>(($o, $p1, $p2, $p3, $p4) => ($p3[$p4] = $o.x, $p1[$p2] = $o.y))(p, xs, i++, xs, i++)</c>. A discarded part is
     /// read too, since its getter runs. A value that is a variable is read where it stands, part by part, since the method
     /// runs on the variable itself: <c>turn.Deconstruct(Y: out turn.X, X: out turn.Y)</c> reads the <c>Y</c> its first
-    /// assignment wrote. The fences ask what they ask of any call, and of each member the call reads, which the source does
-    /// not name.
+    /// assignment wrote, and <c>s.Deconstruct(out xs[reset()])</c> what <c>reset</c> left in <c>s</c> (#2685). One whose outs
+    /// all name a local or a parameter has nothing that writes it in between, and is taken as a record is. The fences ask
+    /// what they ask of any call, and of each member the call reads, which the source does not name.
     /// </summary>
     private static JsExpr Deconstructed(InvocationExpressionSyntax invocation, IMethodSymbol deconstruct, ConversionContext context)
     {
@@ -77,7 +71,8 @@ public class InvocationStrategy : IExpressionIrStrategy
         }
         var record = "$o";
         if (called is not null && IsAVariableOfAValue(called, context) && invocation.ArgumentList.Arguments.Any(argument =>
-                context.SemanticHelper.GetOperation(argument) is IArgumentOperation handed && ValueCopies.HoldersOf(handed, context).Count > 0))
+                context.SemanticHelper.GetOperation(argument.Expression.Bare()) is not (ILocalReferenceOperation or IParameterReferenceOperation
+                    or IDeclarationExpressionOperation or IDiscardOperation)))
             record = OutArgument.Place(called, context, Taken);
         else taken.Add((record, called is null ? JsExpr.This : context.Converter.ConvertIr(called)));
         var places = new (ArgumentSyntax Argument, string Target, List<ValueCopies.Holder> Holders)[deconstruct.Parameters.Length];
@@ -110,12 +105,12 @@ public class InvocationStrategy : IExpressionIrStrategy
             ? VariableReference.Given(parameter, JsExpr.Opaque(DefaultValue.Of(parameter.Type, context)))
             : VariableReference.Given(parameter, JsExpr.Opaque(ObjectCreationStrategy.DefaultLiteralFor(parameter, context)));
 
-    /// <summary>Whether <paramref name="expression"/> names a variable that holds a mutable value, which a method called on
-    /// it runs on, rather than a value a call or a property answers.</summary>
+    /// <summary>Whether <paramref name="expression"/> names a variable that holds a value, which a method called on it runs on,
+    /// rather than a value a call or a property answers. A value that no member changes is replaced whole.</summary>
     private static bool IsAVariableOfAValue(ExpressionSyntax expression, ConversionContext context) =>
         context.SemanticHelper.GetOperation(expression) is ILocalReferenceOperation or IParameterReferenceOperation
             or IFieldReferenceOperation or IArrayElementReferenceOperation
-        && ValueCopies.IsMutableValue(context.SemanticHelper.GetType(expression));
+        && context.SemanticHelper.GetType(expression) is { IsValueType: true };
 
     /// <summary>The part of a record's own <c>Deconstruct</c> that <paramref name="argument"/> takes: the one it names,
     /// or the one at its place in the list.</summary>

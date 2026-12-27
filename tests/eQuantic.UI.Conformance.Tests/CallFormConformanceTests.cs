@@ -17,7 +17,13 @@ public class CallFormConformanceTests
         + "public record struct Spot(int At);\n"
         + "public record struct Pair(int X, int Y);\n"
         + "public record Mark(int At);\n"
-        + "public record Box<T>(T Value);\n";
+        + "public record Box<T>(T Value);\n"
+        + "public struct Slot<T> { public T Value; }\n"
+        + "public readonly record struct Still(int At);\n"
+        + "public delegate void Giver<T>(T value, out Box<T> box);\n"
+        + "public record Maker<T> { public void Give(T value, out Box<T> box) { box = new Box<T>(value); } }\n"
+        + "public record Holder { public Box<int>? Held; private void Give<T>(T value, out Box<T>? box) { box = new Box<T>(value); } public void Fill(int value) => Give(value, out Held); }\n"
+        + "public record Two<T>(T First) { public void Deconstruct(out Box<T> a, out int b) { a = new Box<T>(First); b = 2; } }\n";
 
     /// <summary>
     /// The parentheses around the method of a call mean nothing in C#. The strategies look for the receiver where the
@@ -56,6 +62,16 @@ public class CallFormConformanceTests
     [InlineData("Box<T> Make<T>(T value) => new Box<T>(value); object a = Make<int>(1); object b = new Box<double>(1); return a.Equals(b);")] // False
     [InlineData("void Give<T>(T value, out Box<T> box) { box = new Box<T>(value); } Give(1, out var box); object a = box; object b = new Box<double>(1); object c = new Box<int>(1); return a.Equals(b) + \"|\" + a.Equals(c);")] // "False|True"
     [InlineData("bool Give<T>(T value, ref Box<T> box) { box = new Box<T>(value); return true; } var box = new Box<int>(0); Give(1, ref box); object a = box; return a.Equals(new Box<double>(1)) + \"|\" + a.Equals(new Box<int>(1));")] // "False|True"
+    // The variable is an element, a member, a parameter handed on, what a delegate or a deconstruction takes, and one left null.
+    [InlineData("void Give<T>(T value, out Box<T> box) { box = new Box<T>(value); } var all = new Box<int>[2]; var i = 0; Give(1, out all[i++]); return all[0].Equals(new Box<int>(1)) + \"|\" + ((object)all[0]).Equals(new Box<double>(1)) + \"|\" + i;")] // "True|False|1"
+    [InlineData("var h = new Holder(); h.Fill(1); return ((object)h.Held!).Equals(new Box<double>(1)) + \"|\" + ((object)h.Held!).Equals(new Box<int>(1));")] // "False|True"
+    [InlineData("void Give<T>(T value, out Box<T> box) { box = new Box<T>(value); } void On(out Box<int> box) => Give(1, out box); On(out var box); return ((object)box).Equals(new Box<double>(1));")] // False
+    [InlineData("void Give<T>(T value, out Box<T> box) { box = new Box<T>(value); } Giver<int> g = Give; g(1, out var box); return ((object)box).Equals(new Box<double>(1));")] // False
+    [InlineData("var (a, b) = new Two<int>(1); return ((object)a).Equals(new Box<double>(1)) + \"|\" + ((object)a).Equals(new Box<int>(1)) + \"|\" + b;")] // "False|True|2"
+    [InlineData("new Maker<int>().Give(1, out var box); return ((object)box).Equals(new Box<double>(1));")] // False
+    [InlineData("bool Find<T>(T value, out Box<T>? box) { box = null; return false; } var was = Find(1, out var box); return was + \"|\" + (box is null);")] // "False|True"
+    [InlineData("void Give<T>(T value, out Slot<T> slot) { slot = new Slot<T> { Value = value }; } Give(1, out var s); s.Value++; object a = s; return a.Equals(new Slot<double> { Value = 2 }) + \"|\" + a.Equals(new Slot<int> { Value = 2 });")] // "False|True"
+    [InlineData("void Swap<T>(ref T x, ref T y) { (x, y) = (y, x); } var a = new Box<int>(1); var b = new Box<int>(2); Swap(ref a, ref b); return a.Value + \"|\" + b.Value + \"|\" + ((object)a).Equals(new Box<int>(2));")] // "2|1|True"
     public void WhatACallHandsBack_IsWhatItsOutsAre(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
@@ -128,6 +144,9 @@ public class CallFormConformanceTests
     [InlineData("var p = new Pair(1, 2); p.Deconstruct(out var x, out var y); return x + \"|\" + y;")]           // "1|2"
     [InlineData("int made = 0; Pair Make() { made++; return new Pair(3, 4); } Make().Deconstruct(out var x, out var y); return x + \"|\" + y + \"|\" + made;")] // "3|4|1"
     [InlineData("var p = new Pair(1, 2); var q = p; p.Deconstruct(out var x, out _); p.X = 8; return x + \"|\" + q.X;")] // "1|1"
+    [InlineData("var xs = new int[1]; var s = new Still(1); Func<int> reset = () => { s = new Still(9); return 0; }; s.Deconstruct(out xs[reset()]); return xs[0];")] // 9: no member of it is written, and it is replaced whole
+    [InlineData("var xs = new int[1]; void Take(ref Spot s) { Spot Next() => new(9); int Reset(ref Spot at) { at = Next(); return 0; } s.Deconstruct(out xs[Reset(ref s)]); } var s = new Spot(1); Take(ref s); return xs[0] + \"|\" + s.At;")] // "9|9"
+    [InlineData("var all = new[] { new Pair(1, 2) }; all[0].Deconstruct(Y: out var y, X: out var x); return x + \"|\" + y;")] // "1|2"
     public void ARecordStructsParts_AreReadWhereItIsKept(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
