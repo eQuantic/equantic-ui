@@ -9,6 +9,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// The formatting of the code editor's engine, with no screen (#1122): which provider answers, that an answer is one undo
 /// step written as small as what it changes, and that the carets and the view stay on their code.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeFormattingTests : IDisposable
 {
     private const string Text = "class A\n{\nint  total=1;\n  int other = 2;\n}";

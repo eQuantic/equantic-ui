@@ -9,6 +9,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// the answers are listed in, the keys of the list and what choosing an action writes. The bulb's and the list's drawing
 /// have tests of their own.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeActionsTests : IDisposable
 {
     private const string Text = "var total = 1;\n    total = totl + 2;\nreturn;";
