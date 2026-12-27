@@ -97,7 +97,7 @@ internal sealed class PhotonKeyboard : IDisposable
             Resign();
         _proxy.SecureTextEntry = _session.Obscure;
         _proxy.KeyboardType = keyboard;
-        Autofill(_session.Autofill);
+        OfferAutofill(_session.Autofill);
         _proxy.AutocorrectionType = prose ? UITextAutocorrectionType.Default : UITextAutocorrectionType.No;
         _proxy.SpellCheckingType = prose ? UITextSpellCheckingType.Default : UITextSpellCheckingType.No;
         _proxy.SmartQuotesType = prose ? UITextSmartQuotesType.Default : UITextSmartQuotesType.No;
@@ -131,18 +131,45 @@ internal sealed class PhotonKeyboard : IDisposable
     /// UIKit, but the .NET binding declares it non-null and its setter refuses a null handle, so the
     /// binding's setter cannot say "none" (#2047): the Objective-C setter is sent nil itself.
     /// </summary>
-    private void Autofill(TextAutofill autofill)
+    private void OfferAutofill(Autofill autofill)
     {
-        var type = autofill switch
-        {
-            TextAutofill.Email => UITextContentType.EmailAddress,
-            TextAutofill.Phone => UITextContentType.TelephoneNumber,
-            TextAutofill.Url => UITextContentType.Url,
-            _ => null,
-        };
-        if (type is not null) _proxy.TextContentType = type;
+        if (ContentType(autofill) is { } type) _proxy.TextContentType = type;
         else ObjC.SendVoid(_proxy.Handle, ObjC.Sel("setTextContentType:"), IntPtr.Zero);
     }
+
+    /// <summary>UIKit's name for what a field asks to be filled with (#1762), and null for nothing and for what this iOS has
+    /// no name for: a birthday, and all of a payment card but its number, came with iOS 17. No default arm, so a member with
+    /// no name of its own stops the build, as a role does (<see cref="NativeRole"/>).</summary>
+#pragma warning disable CS8524 // The UNNAMED value, which only a cast makes. CS8509, a named member with no arm, stays an error.
+    private static NSString? ContentType(Autofill autofill) => autofill switch
+    {
+        Autofill.None => null,
+        Autofill.Name => UITextContentType.Name,
+        Autofill.GivenName => UITextContentType.GivenName,
+        Autofill.FamilyName => UITextContentType.FamilyName,
+        Autofill.Organization => UITextContentType.OrganizationName,
+        Autofill.JobTitle => UITextContentType.JobTitle,
+        Autofill.Email => UITextContentType.EmailAddress,
+        Autofill.Phone => UITextContentType.TelephoneNumber,
+        Autofill.Url => UITextContentType.Url,
+        Autofill.Username => UITextContentType.Username,
+        Autofill.CurrentPassword => UITextContentType.Password,
+        Autofill.NewPassword => UITextContentType.NewPassword,
+        Autofill.OneTimeCode => UITextContentType.OneTimeCode,
+        Autofill.StreetAddress => UITextContentType.FullStreetAddress,
+        Autofill.StreetAddressLine1 => UITextContentType.StreetAddressLine1,
+        Autofill.StreetAddressLine2 => UITextContentType.StreetAddressLine2,
+        Autofill.City => UITextContentType.AddressCity,
+        Autofill.Region => UITextContentType.AddressState,
+        Autofill.PostalCode => UITextContentType.PostalCode,
+        Autofill.Country => UITextContentType.CountryName,
+        Autofill.CreditCardName => OperatingSystem.IsIOSVersionAtLeast(17) ? UITextContentType.CreditCardName : null,
+        Autofill.CreditCardNumber => UITextContentType.CreditCardNumber,
+        Autofill.CreditCardExpiration => OperatingSystem.IsIOSVersionAtLeast(17) ? UITextContentType.CreditCardExpiration : null,
+        Autofill.CreditCardSecurityCode => OperatingSystem.IsIOSVersionAtLeast(17) ? UITextContentType.CreditCardSecurityCode : null,
+        Autofill.Birthday => OperatingSystem.IsIOSVersionAtLeast(17) ? UITextContentType.Birthdate : null,
+    };
+#pragma warning restore CS8524
 
     /// <summary>Puts a state into the proxy. Its notifications are then the shell's, not the
     /// keyboard's, and go nowhere.</summary>

@@ -108,6 +108,80 @@ public class TextEntryKindRealizerTests
         area.Attributes.Should().NotContainKeys("type", "inputmode", "autocomplete", "spellcheck");
     }
 
+    /// <summary>What a field names is asked for in HTML's own words (#1762), and none is asked for as <c>off</c>.</summary>
+    public static TheoryData<Autofill, string> Words => new()
+    {
+        { Autofill.None, "off" },
+        { Autofill.Name, "name" },
+        { Autofill.GivenName, "given-name" },
+        { Autofill.FamilyName, "family-name" },
+        { Autofill.Organization, "organization" },
+        { Autofill.JobTitle, "organization-title" },
+        { Autofill.Email, "email" },
+        { Autofill.Phone, "tel" },
+        { Autofill.Url, "url" },
+        { Autofill.Username, "username" },
+        { Autofill.CurrentPassword, "current-password" },
+        { Autofill.NewPassword, "new-password" },
+        { Autofill.OneTimeCode, "one-time-code" },
+        { Autofill.StreetAddress, "street-address" },
+        { Autofill.StreetAddressLine1, "address-line1" },
+        { Autofill.StreetAddressLine2, "address-line2" },
+        { Autofill.City, "address-level2" },
+        { Autofill.Region, "address-level1" },
+        { Autofill.PostalCode, "postal-code" },
+        { Autofill.Country, "country-name" },
+        { Autofill.CreditCardName, "cc-name" },
+        { Autofill.CreditCardNumber, "cc-number" },
+        { Autofill.CreditCardExpiration, "cc-exp" },
+        { Autofill.CreditCardSecurityCode, "cc-csc" },
+        { Autofill.Birthday, "bday" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Words))]
+    public void AnAutofillAFieldNames_IsAskedInHtmlsWord_AndChangesNothingElse(Autofill autofill, string word)
+    {
+        var named = Input(new TextEntry("", autofill: autofill)).Attributes;
+
+        named["autocomplete"].Should().Be(word);
+        named.Where(a => a.Key != "autocomplete").Should().BeEquivalentTo(Input(new TextEntry("")).Attributes,
+            "the keyboard and the spelling stay the kind's");
+    }
+
+    [Fact]
+    public void EveryAutofill_IsInTheTable() =>
+        Words.Select(row => row.Data.Item1).Should().BeEquivalentTo(Enum.GetValues<Autofill>());
+
+    /// <summary>What a field names wins over what its kind implies, and stands where a kind implies nothing: in a field that
+    /// hides what is typed, and in one of several lines.</summary>
+    [Fact]
+    public void WhatAFieldNames_WinsOverItsKind_AndStandsWhereAKindImpliesNothing()
+    {
+        Input(new TextEntry("", kind: TextEntryKind.Email, autofill: Autofill.Username)).Attributes
+            .Should().Contain("autocomplete", "username").And.Contain("inputmode", "email");
+        Input(new TextEntry("", kind: TextEntryKind.Email, autofill: Autofill.None)).Attributes["autocomplete"].Should().Be("off");
+        Input(new TextEntry("", obscure: true, autofill: Autofill.CurrentPassword)).Attributes
+            .Should().Contain("type", "password").And.Contain("autocomplete", "current-password");
+
+        var area = Input(new TextEntry("", lines: 3, autofill: Autofill.StreetAddress));
+        area.Tag.Should().Be("textarea");
+        area.Attributes["autocomplete"].Should().Be("street-address");
+        area.Attributes.Should().NotContainKeys("inputmode", "spellcheck");
+    }
+
+    [Fact]
+    public void ATextInput_AndAFormInput_HandTheirAutofillToTheEntry()
+    {
+        foreach (var field in new VisualNode[]
+        {
+            new TextInput("", null, semanticLabel: "Name", autofill: Autofill.Name),
+            new FormInput("Name", autofill: Autofill.Name),
+        })
+            Walk(WebRealizer.Lower(field, Theme).Render()).Single(n => n.Tag == "input").Attributes["autocomplete"]
+                .Should().Be("name", "{0} names it", field.GetType().Name);
+    }
+
     [Fact]
     public void ATextInput_HandsItsKindToTheEntry()
     {

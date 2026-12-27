@@ -5,6 +5,7 @@ using Android.Database;
 using Android.Graphics;
 using Android.Runtime;
 using Android.Views;
+using Android.Views.Autofill;
 using Android.Views.InputMethods;
 using System.Runtime.Versioning;
 using eQuantic.UI.Native.Components;
@@ -394,6 +395,9 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         _keyboard = GetSystemService(InputMethodService)?.JavaCast<InputMethodManager>();
         _input = new TextInputSession(_host);
         if (_keyboard is not null) _view.Editing = (_host, _input, _keyboard);
+        // And the system's autofill the fields: the class is the service's name, which has no constant.
+        if (GetSystemService(Java.Lang.Class.FromType(typeof(AutofillManager))) is AutofillManager autofill)
+            _view.Autofilling = new PhotonAutofill(_view, new AutofillSession(_host), autofill);
 
         Choreographer.Instance!.PostFrameCallback(this);
     }
@@ -576,6 +580,9 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
 
         // And whether the keyboard has to open, start over, close or hear a new value.
         SyncKeyboard();
+
+        // And whether the system has a field to offer something for, or a form to save.
+        _view.Autofilling?.FrameRendered();
 
         if (forced == true && FramesPresented >= Application!.Options.MaxFrames)
         {

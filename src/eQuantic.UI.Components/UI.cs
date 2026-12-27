@@ -162,9 +162,9 @@ public static class UI
         string? placeholder = null, bool disabled = false, bool obscure = false, string? description = null,
         bool invalid = false, Action? onSubmit = null, TextEntryKind kind = TextEntryKind.Text,
         ITextInputFormatter? formatter = null, TypeRole role = TypeRole.BodyL, bool selectOnFocus = false, int lines = 1,
-        string? key = null) =>
+        Autofill? autofill = null, string? key = null) =>
         new TextEntry(value, onChanged, label, placeholder, disabled, obscure, description, invalid, onSubmit,
-            kind, formatter, role, selectOnFocus, lines) { Key = key };
+            kind, formatter, role, selectOnFocus, lines, autofill) { Key = key };
 
     /// <summary>Press surface with the §08 hit contract; the child owns all visuals. The optional
     /// tail is the SEMANTIC surface a standalone button needs — the accessible name, the
@@ -802,16 +802,17 @@ public static class UI
     /// <paramref name="titleHidden"/> draws no title, for a form that lays its own, and
     /// <paramref name="semanticLabel"/> names the field then (#1780, #1609). <paramref name="focusNode"/> holds its
     /// focus (#1900): <c>email.RequestFocus()</c> puts the keyboard in it. <paramref name="lines"/> above one is a field
-    /// that many lines tall, where Enter writes a line (#2836).</summary>
+    /// that many lines tall, where Enter writes a line (#2836). <paramref name="autofill"/> is what the browser or the
+    /// platform offers to fill it with, when its kind does not say (#1762).</summary>
     public static TextInput TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
         VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
         bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null, int lines = 1,
-        bool titleHidden = false, string? key = null) =>
+        Autofill? autofill = null, bool titleHidden = false, string? key = null) =>
         new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel, disabled, autofocus, obscure, focusNode, formatter, lines)
+            style, semanticLabel, disabled, autofocus, obscure, focusNode, formatter, lines, autofill)
         {
             TitleHidden = titleHidden, Key = key,
         };

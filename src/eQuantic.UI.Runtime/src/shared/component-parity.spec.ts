@@ -1050,6 +1050,12 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new Icon(IconGlyph.fromIcons('info')), 'text', 'to', 'all', null, null, false, false, false, null, null, 4,
       ),
     ),
+    'text-input-autofill': still(
+      new TextInput(
+        '', null, new Text('Password'), null, null, null, null, 'large', null, 'text', null, null, null, null, false, false,
+        true, null, null, 1, 'newPassword',
+      ),
+    ),
     'text-input-typed': still(new TextInput('value', () => {}, new Text('Label'), null, new Text('Typed into'))),
     'money-input': still(new MoneyInput(123450n, null, new Text('Price'), Currency.euro, null, null, null, new Text('VAT included'))),
     'number-input': still(new NumberInput(3, null, new Text('Lead time'), 'days', 1, 30, null, new Text('Working days'))),

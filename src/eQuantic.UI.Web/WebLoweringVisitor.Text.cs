@@ -56,7 +56,9 @@ internal sealed partial class WebLoweringVisitor
                 },
         };
         if (multiline) element.InnerHtml = entry.Value;
-        else WriteKind(element.RawAttributes, entry);
+        else if (Keyboard(entry.Kind) is { } mode) element.RawAttributes["inputmode"] = mode;
+        if (entry.Autofill is { } autofill) element.RawAttributes["autocomplete"] = AutocompleteToken(autofill);
+        if (!multiline && entry.Kind != TextEntryKind.Text) WriteNoProse(element.RawAttributes);
         if (entry.Placeholder is { } placeholder) element.RawAttributes["placeholder"] = placeholder;
         // The accessible NAME — a placeholder vanishes under text, so it never substitutes for one.
         if (entry.Label is { Length: > 0 } accessibleName) element.RawAttributes["aria-label"] = accessibleName;
@@ -95,38 +97,71 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>
-    /// What a single-line entry's <see cref="TextEntry.Kind"/> says to the browser: the keyboard a phone
-    /// opens (<c>inputmode</c>), the autofill offered (<c>autocomplete</c>) and that a value is not prose: no
-    /// spelling (<c>spellcheck</c>), no capitals (<c>autocapitalize</c>) and no autocorrection
-    /// (<c>autocorrect</c>), which Safari applies, and offers words for in its bar, until it reads
-    /// <c>off</c>, as iOS's <c>UITextAutocorrectionType.No</c> and Android's no-suggestions flag do on Photon.
+    /// The keyboard a phone opens for a single-line entry's <see cref="TextEntry.Kind"/> (<c>inputmode</c>), null for prose.
     /// <c>inputmode</c> and not <c>type</c>, but for the telephone: <c>type="email"</c> and
     /// <c>type="number"</c> refuse the selection API the client calls to place an autofocused entry's caret,
     /// and a number input writes only the invariant decimal point. A signed number asks for the text keyboard,
     /// <c>inputmode="text"</c>: no <c>inputmode</c> opens a pad with a minus on an iPhone (the digits and the
     /// decimal pads have none, and a phone's pad would offer the telephone's autofill), and the text keyboard's
-    /// numbers page has the minus on iOS and Android alike. An obscured entry keeps its keyboard and offers no
-    /// autofill of the kind. Written in the order the client twin writes it (lowering/text.ts).
+    /// numbers page has the minus on iOS and Android alike. An obscured entry keeps its keyboard. The client twin
+    /// writes the same, in the same order (lowering/text.ts).
     /// </summary>
-    private static void WriteKind(Dictionary<string, string> attributes, TextEntry entry)
+    private static string? Keyboard(TextEntryKind kind) => kind switch
     {
-        (string? mode, string? autofill) = entry.Kind switch
-        {
-            TextEntryKind.Email => ("email", "email"),
-            TextEntryKind.Phone => ("tel", "tel"),
-            TextEntryKind.Url => ("url", "url"),
-            TextEntryKind.Number => ("numeric", null),
-            TextEntryKind.Decimal => ("decimal", null),
-            TextEntryKind.SignedNumber or TextEntryKind.SignedDecimal => ("text", null),
-            _ => (null, null),
-        };
-        if (mode is null) return;
-        attributes["inputmode"] = mode;
-        if (autofill is not null && !entry.Obscure) attributes["autocomplete"] = autofill;
+        TextEntryKind.Email => "email",
+        TextEntryKind.Phone => "tel",
+        TextEntryKind.Url => "url",
+        TextEntryKind.Number => "numeric",
+        TextEntryKind.Decimal => "decimal",
+        TextEntryKind.SignedNumber or TextEntryKind.SignedDecimal => "text",
+        _ => null,
+    };
+
+    /// <summary>
+    /// A value is not prose: no spelling (<c>spellcheck</c>), no capitals (<c>autocapitalize</c>) and no autocorrection
+    /// (<c>autocorrect</c>), which Safari applies, and offers words for in its bar, until it reads
+    /// <c>off</c>, as iOS's <c>UITextAutocorrectionType.No</c> and Android's no-suggestions flag do on Photon.
+    /// </summary>
+    private static void WriteNoProse(Dictionary<string, string> attributes)
+    {
         attributes["spellcheck"] = "false";
         attributes["autocapitalize"] = "none";
         attributes["autocorrect"] = "off";
     }
+
+    /// <summary>The word of HTML's <c>autocomplete</c> for what a field asks to be filled with (#1762). Every member has
+    /// one and there is no default arm, so a member added without its own stops the build.</summary>
+#pragma warning disable CS8524 // The UNNAMED value, which only a cast makes. CS8509, a named member with no arm, stays an error.
+    private static string AutocompleteToken(Autofill autofill) => autofill switch
+    {
+        Autofill.None => "off",
+        Autofill.Name => "name",
+        Autofill.GivenName => "given-name",
+        Autofill.FamilyName => "family-name",
+        Autofill.Organization => "organization",
+        Autofill.JobTitle => "organization-title",
+        Autofill.Email => "email",
+        Autofill.Phone => "tel",
+        Autofill.Url => "url",
+        Autofill.Username => "username",
+        Autofill.CurrentPassword => "current-password",
+        Autofill.NewPassword => "new-password",
+        Autofill.OneTimeCode => "one-time-code",
+        Autofill.StreetAddress => "street-address",
+        Autofill.StreetAddressLine1 => "address-line1",
+        Autofill.StreetAddressLine2 => "address-line2",
+        Autofill.City => "address-level2",
+        Autofill.Region => "address-level1",
+        Autofill.PostalCode => "postal-code",
+        Autofill.Country => "country-name",
+        Autofill.CreditCardName => "cc-name",
+        Autofill.CreditCardNumber => "cc-number",
+        Autofill.CreditCardExpiration => "cc-exp",
+        Autofill.CreditCardSecurityCode => "cc-csc",
+        Autofill.Birthday => "bday",
+    };
+#pragma warning restore CS8524
+
     /// <summary>
     /// The sheet's SKELETON, server-side. It rendered as an empty span to anything that does not run
     /// scripts — no arm here, so `_ => null` caught it, from the day it shipped (d8be2bd6).

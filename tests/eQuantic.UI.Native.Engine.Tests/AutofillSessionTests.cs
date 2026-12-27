@@ -1,0 +1,219 @@
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+using Xunit;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// What a platform's autofill is told of a screen, and what it fills (#1762), driven as the Android shell drives it: the
+/// fields when it asks for them, a poll after each frame, and the values the person chose.
+/// </summary>
+public class AutofillSessionTests
+{
+    private sealed class SignIn : Primitives.StatefulComponent
+    {
+        public string User = "";
+        public string Password = "";
+        public string Notes = "";
+        public bool Sent;
+        public Autofill Asked = Autofill.CurrentPassword;
+
+        public void Send() => SetState(() => Sent = true);
+
+        public void Rewrite(string user) => SetState(() => User = user);
+
+        public void Ask(Autofill autofill) => SetState(() => Asked = autofill);
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            if (Sent)
+            {
+                column.Add(new Text("Welcome", TypeRole.BodyL, context.Theme.TextPrimary));
+                return column;
+            }
+
+            column.Add(new TextEntry(User, v => SetState(() => User = v), "User", autofill: Autofill.Username));
+            column.Add(new TextEntry(Password, v => SetState(() => Password = v), placeholder: "Password", obscure: true,
+                autofill: Asked));
+            column.Add(new TextEntry(Notes, v => SetState(() => Notes = v), "Notes"));
+            column.Add(new TextEntry("", _ => { }, "Somebody else's", kind: TextEntryKind.Email, autofill: Autofill.None));
+            column.Add(new TextEntry("k@l", _ => { }, "Locked", disabled: true, autofill: Autofill.Email));
+            column.Add(new TextEntry("fixed", null, "Read only", autofill: Autofill.Name));
+            return column;
+        }
+    }
+
+    private float _time;
+
+    private (PhotonHost Host, SignIn Form, AutofillSession Session) Open()
+    {
+        var form = new SignIn();
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        return (host, form, new AutofillSession(host));
+    }
+
+    private RealizeResult Frame(PhotonHost host) => host.RenderFrame(new DisplayListBuilder(), _time += 16);
+
+    private void Tap(PhotonHost host, int field)
+    {
+        var at = host.LastFrame!.TextRegions[field].Bounds.Center;
+        host.PressDown(at.X, at.Y);
+        host.PressUp(at.X, at.Y, PointerKind.Touch);
+        Frame(host);
+    }
+
+    /// <summary>Every field that asks, the one being edited or not: a service that sees the name and the password fills
+    /// both at one touch. One that asks for nothing, and one that takes no input, are nobody's to fill.</summary>
+    [Fact]
+    public void ThePlatformIsToldOfEveryFieldThatAsks()
+    {
+        var (host, _, session) = Open();
+        Tap(host, 1);
+
+        var fields = session.Fields();
+
+        fields.Select(f => (f.Autofill, f.Name, f.Text, f.Obscure, f.Editing)).Should().Equal(
+            (Autofill.Username, "User", "", false, false),
+            (Autofill.CurrentPassword, "Password", "", true, true),
+            (Autofill.Name, "Read only", "fixed", false, false));
+        fields.Select(f => f.Id).Should().OnlyHaveUniqueItems();
+        fields.Should().OnlyContain(f => f.Bounds.Width > 100 && f.Bounds.Height > 10);
+        fields[1].Bounds.Top.Should().BeGreaterThan(fields[0].Bounds.Top);
+    }
+
+    [Fact]
+    public void TheCaret_EntersAField_AndLeavesIt_EachSaidOnce()
+    {
+        var (host, _, session) = Open();
+        session.Poll().IsNone.Should().BeTrue("nothing is being edited");
+
+        Tap(host, 0);
+        var first = session.Poll();
+        first.Left.Should().BeNull();
+        first.Entered!.Value.Autofill.Should().Be(Autofill.Username);
+        session.Poll().IsNone.Should().BeTrue("the platform has heard");
+
+        Tap(host, 1);
+        var second = session.Poll();
+        second.Left.Should().Be(first.Entered.Value.Id);
+        second.Entered!.Value.Autofill.Should().Be(Autofill.CurrentPassword);
+
+        // A field that asks for nothing takes the caret: the one before it is left, and none is entered.
+        Tap(host, 2);
+        var third = session.Poll();
+        third.Left.Should().Be(second.Entered.Value.Id);
+        third.Entered.Should().BeNull();
+    }
+
+    [Fact]
+    public void AFieldThatAsksForSomethingElse_IsLeftAndEnteredAgain()
+    {
+        var (host, form, session) = Open();
+        Tap(host, 1);
+        var id = session.Poll().Entered!.Value.Id;
+
+        form.Ask(Autofill.NewPassword);
+        Frame(host);
+
+        var change = session.Poll();
+        change.Left.Should().Be(id);
+        change.Entered!.Value.Should().Match<AutofillField>(f => f.Id == id && f.Autofill == Autofill.NewPassword);
+    }
+
+    /// <summary>The name and the password at once, with the caret in one of them: each handler runs once, and the field
+    /// being edited takes it as an edit, with its caret after the text.</summary>
+    [Fact]
+    public void WhatThePersonChose_FillsEveryField()
+    {
+        var (host, form, session) = Open();
+        Tap(host, 0);
+        session.Poll();
+        var fields = session.Fields();
+
+        session.Fill(fields[0].Id, "ada").Should().BeTrue();
+        session.Fill(fields[1].Id, "s3cret\n").Should().BeTrue();
+        Frame(host);
+
+        form.User.Should().Be("ada");
+        form.Password.Should().Be("s3cret", "a single line holds no line break");
+        host.EditingValue.Should().Be(TextEditingValue.Collapsed("ada", 3));
+        session.Fields().Take(2).Select(f => f.Text).Should().Equal("ada", "s3cret");
+    }
+
+    [Fact]
+    public void AFieldThatCannotBeFilled_IsLeftAlone()
+    {
+        var (host, form, session) = Open();
+        var fields = session.Fields();
+        // A field with no handler is read only: the platform reads it, and what it would write is refused.
+        session.Fill(fields[2].Id, "other").Should().BeFalse();
+
+        var notes = host.LastFrame!.FocusStops.Single(s => s.Entry?.Label == "Notes").Id;
+        session.Fill(notes, "other").Should().BeFalse("it asked for nothing");
+        session.Fill(-7, "other").Should().BeFalse("no field has that id");
+        form.Notes.Should().BeEmpty();
+    }
+
+    /// <summary>The service keeps a copy of every field it was told of, which is what it saves: it hears each change, once,
+    /// and nothing before it asked for the fields.</summary>
+    [Fact]
+    public void AFieldThatChanged_IsTold_OnlyAfterThePlatformAsked()
+    {
+        var (host, form, session) = Open();
+        form.Rewrite("before");
+        Frame(host);
+        session.Poll().Changed.Should().BeEmpty("the platform was told of no field yet");
+
+        session.Fields();
+        form.Rewrite("after");
+        Frame(host);
+
+        session.Poll().Changed.Select(f => f.Text).Should().Equal("after");
+        session.Poll().IsNone.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AFormThatLeavesTheScreen_IsFinished_Once()
+    {
+        var (host, form, session) = Open();
+        Tap(host, 1);
+        var id = session.Poll().Entered!.Value.Id;
+        session.Fields();
+
+        form.Send();
+        Frame(host);
+
+        var change = session.Poll();
+        change.Finished.Should().BeTrue();
+        change.Left.Should().Be(id);
+        session.Poll().IsNone.Should().BeTrue("the form is over");
+    }
+
+    [Fact]
+    public void AFormThePlatformNeverHeardOf_IsNotFinished()
+    {
+        var (host, form, session) = Open();
+
+        form.Send();
+        Frame(host);
+
+        session.Poll().Finished.Should().BeFalse();
+    }
+
+    // ---- the names Android knows them by -----------------------------------------------------------
+
+    /// <summary>Derived from the enum, never listed: every autofill but none has a hint, and no two are asked for in the
+    /// same words.</summary>
+    [Fact]
+    public void EveryAutofill_HasAHintOfItsOwn_OnAndroid()
+    {
+        NativeAutofill.AndroidHints(Autofill.None).Should().BeEmpty();
+        var asked = Enum.GetValues<Autofill>().Where(a => a != Autofill.None).ToList();
+        foreach (var autofill in asked) NativeAutofill.AndroidHints(autofill).Should().NotBeEmpty("{0} asks for something", autofill);
+        asked.Select(a => string.Join('|', NativeAutofill.AndroidHints(a))).Should().OnlyHaveUniqueItems();
+    }
+}
