@@ -26,13 +26,13 @@ export class CodeBracketLayer {
         while (this._brackets.length <= line) {
             let index = this._brackets.length;
             let found: CodeToken[] = [];
-            $eq.collections.listAdd(this._open, CodeBracketLayer.read(document.line(index), highlighter.grammarFor(document, index), pairs, index === 0 ? '' : this._open[index - 1 | 0], found));
+            $eq.collections.listAdd(this._open, CodeBracketLayer.read(document.line(index), highlighter.grammarFor(document, index), (($as: any) => $as instanceof CurlyBraceLanguage ? $as : null)(highlighter.language), pairs, index === 0 ? '' : this._open[index - 1 | 0], found));
             $eq.collections.listAdd(this._brackets, found);
         }
         return this._brackets[line];
     }
 
-    static read(text: string, grammar: CodeToken[], pairs: [string, string][], open: string, found: CodeToken[]) {
+    static read(text: string, grammar: CodeToken[], family: CurlyBraceLanguage | null, pairs: [string, string][], open: string, found: CodeToken[]) {
         let next = 0;
         for (let column = 0; column < text.length; column = column + 1 | 0) {
             while (next < $eq.collections.count(grammar) && $eq.collections.item(grammar, next).end <= column) next = next + 1 | 0;
@@ -41,10 +41,12 @@ export class CodeBracketLayer {
                     column = $eq.collections.item(grammar, next).end - 1 | 0;
                     continue;
                 }
-                if ($eq.collections.item(grammar, next).kind === 'attribute' && (text[column] === '"' || text[column] === '\'')) {
-                    let end = CurlyBraceLanguage.literalEnd(text, column);
-                    column = (end < 0 ? $eq.collections.item(grammar, next).end : Math.min(end, $eq.collections.item(grammar, next).end)) - 1 | 0;
-                    continue;
+                if ($eq.collections.item(grammar, next).kind === 'attribute' && !(family == null)) {
+                    let end = Math.min(family.literalEnd(text, column), $eq.collections.item(grammar, next).end);
+                    if (end > column) {
+                        column = end - 1 | 0;
+                        continue;
+                    }
                 }
             }
             for (const [opens, closes] of $eq.collections.sequenceWalk(pairs)) {

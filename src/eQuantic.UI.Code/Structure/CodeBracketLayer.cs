@@ -28,11 +28,13 @@ internal sealed class CodeBracketLayer
         if (line < 0 || line >= document.LineCount) return [];
         var pairs = highlighter.Language.Rules.ColoredBrackets ?? highlighter.Language.Rules.Brackets;
         if (pairs.Count == 0) return [];
+        // A language that is none of the family says nothing of its strings, and what its attributes hold is read as C#'s.
+        var literals = highlighter.Language as CurlyBraceLanguage ?? (CurlyBraceLanguage)CodeLanguages.CSharp;
         while (_brackets.Count <= line)
         {
             var index = _brackets.Count;
             var found = new List<CodeToken>();
-            _open.Add(Read(document.Line(index), highlighter.GrammarFor(document, index), highlighter.Language as CurlyBraceLanguage, pairs,
+            _open.Add(Read(document.Line(index), highlighter.GrammarFor(document, index), literals, pairs,
                 index == 0 ? "" : _open[index - 1], found));
             _brackets.Add(found);
         }
@@ -41,7 +43,7 @@ internal sealed class CodeBracketLayer
 
     /// <summary>Reads the brackets of <paramref name="text"/> into <paramref name="found"/>, <paramref name="open"/> being
     /// the ones open before it, and answers the ones open after it. What the grammar calls a string or a comment has none.</summary>
-    private static string Read(string text, IReadOnlyList<CodeToken> grammar, CurlyBraceLanguage? family,
+    private static string Read(string text, IReadOnlyList<CodeToken> grammar, CurlyBraceLanguage literals,
         IReadOnlyList<(char Open, char Close)> pairs, string open, List<CodeToken> found)
     {
         var next = 0;
@@ -57,9 +59,9 @@ internal sealed class CodeBracketLayer
                     continue;
                 }
                 // An attribute is one token, the strings and the characters it is given included.
-                if (grammar[next].Kind == CodeTokenKind.Attribute && family is not null)
+                if (grammar[next].Kind == CodeTokenKind.Attribute)
                 {
-                    var end = Math.Min(family.LiteralEnd(text, column), grammar[next].End);
+                    var end = Math.Min(literals.LiteralEnd(text, column), grammar[next].End);
                     if (end > column)
                     {
                         column = end - 1;
