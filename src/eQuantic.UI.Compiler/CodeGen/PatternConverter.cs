@@ -890,7 +890,7 @@ public static class PatternConverter
         });
         // Spliced as it is, the receiver of the next member of a path among other places: written as one.
         var written = JsExprWriter.WriteIn(context.Converter.ConvertIr(access), JsPrecedence.Call);
-        return IsReadOnce(member, context) ? context.MatchParts.Member(at, member!, written) : written;
+        return IsReadOnce(member, context) ? context.MatchParts.Member(at, member, name.Identifier.ValueText, written) : written;
     }
 
     /// <summary>Whether the operation reads <paramref name="member"/> once for all its patterns, by a name of its own, because

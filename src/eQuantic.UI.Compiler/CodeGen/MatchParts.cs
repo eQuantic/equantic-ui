@@ -82,9 +82,10 @@ internal sealed class MatchParts
     /// <summary>
     /// The name the operation being converted reads <paramref name="member"/> by, off the value at
     /// <paramref name="access"/>: the same one for every pattern of the operation that reads it. The operation writes
-    /// <paramref name="read"/>, the member access as JavaScript, where the name stands.
+    /// <paramref name="read"/>, the member access as JavaScript, where the name stands. One the model does not bind, as an
+    /// internal member of a library that the SDK's own twins read from its assembly, is known by <paramref name="name"/>.
     /// </summary>
-    public string Member(string access, ISymbol member, string read) => Current.NameOf(access, member, read);
+    public string Member(string access, ISymbol? member, string name, string read) => Current.NameOf(access, member ?? (object)name, read);
 
     /// <summary>
     /// The name the operation being converted reads the value of <paramref name="type"/> at <paramref name="access"/> by, a
@@ -128,8 +129,8 @@ internal sealed class MatchParts
             "A pattern names what it reads inside a pattern-matching operation, which declares the temporary "
             + "it is held in: convert it through MatchParts.In.");
 
-    /// <summary>What an operation reads of one value, under the name its text reads it by: a member's or a type's symbol, the
-    /// <see cref="Position"/> of an element or a <see cref="Stretch"/>. <paramref name="Member"/> is the access or the value's
+    /// <summary>What an operation reads of one value, under the name its text reads it by: a member's or a type's symbol, a
+    /// member's name where the model binds none, the <see cref="Position"/> of an element or a <see cref="Stretch"/>. <paramref name="Member"/> is the access or the value's
     /// copy as JavaScript, which the operation writes where the name stands, and null for a <c>Deconstruct</c>'s parts, which
     /// the pattern assigns to the name itself.</summary>
     private sealed record Part(string Access, object Read, string Name, string? Member);

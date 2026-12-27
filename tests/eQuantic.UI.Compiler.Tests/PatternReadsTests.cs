@@ -39,6 +39,20 @@ public class PatternReadsTests
         else written.Should().NotContain("$p", because);
     }
 
+    /// <summary>The SDK's own twins read an internal member of a library their compilation holds as an assembly, which the model
+    /// binds to nothing: the runtime's maps were not written, and its build stopped (#3062).</summary>
+    [Fact]
+    public void AMemberTheModelBindsToNothing_IsKnownByItsName()
+    {
+        var results = new ComponentCompiler { SymbolsAreAuthoritative = false }.CompileSource(Types
+            + "public class Kit { public int Of(Gate g) => g switch { { Hidden: 1, Other: 2 } when g.Move() => 10, { Hidden: 1 } => 20, _ => 30 }; }\n", "Probe.cs").ToList();
+
+        results.SelectMany(result => result.Errors).Should().BeEmpty();
+        var written = results.Single(result => result.ComponentName == "Kit").TypeScript;
+        written.Split(".hidden").Should().HaveCount(2, "the operation reads it once, before the guard writes");
+        written.Split(".other").Should().HaveCount(2, "it is another member of the same value");
+    }
+
     [Fact]
     public void AnIndexerOfTheApps_IsAskedOnceForAnElementTwoTestsRead() =>
         Method("r is [2 or 1, ..] ? 1 : 0").Should().Contain("$p", "running the app's own code again costs what it costs").And.Contain(".item(0)");
