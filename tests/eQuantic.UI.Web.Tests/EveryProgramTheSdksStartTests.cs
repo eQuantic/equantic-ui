@@ -96,6 +96,8 @@ public class EveryProgramTheSdksStartTests
         environment["XDG_CACHE_HOME"] = Path.Combine(home, ".cache");
         Directory.CreateDirectory(Path.Combine(directory, "Assets $a"));
         File.WriteAllText(Path.Combine(directory, "Assets $a", "mark.svg"), "<svg/>");
+        Directory.CreateDirectory(Path.Combine(directory, "wwwroot", "img $i"));
+        File.WriteAllText(Path.Combine(directory, "wwwroot", "img $i", "hero.png"), "");
         try
         {
             var probe = Path.Combine(directory, "probe.proj");
@@ -118,9 +120,13 @@ public class EveryProgramTheSdksStartTests
                     ("EqAssetsDir", "$(MSBuildProjectDirectory)/Assets $a"),
                     ("EqVectorsFile", "Vectors.g.cs"),
                     ("EqVectorsNamespace", "App.Vectors"),
+                    ("_EqImagesFile", "Images.g.cs"),
+                    ("EqImagesNamespace", "App.Images"),
                     ("EqAppIconSource", "$(MSBuildProjectDirectory)/icon `i`.png"),
                     ("ApplicationTitle", Title)),
                 new XElement("ItemGroup",
+                    // As the web SDK lists it: a picture outside the project's content is not published, and has no member.
+                    new XElement("Content", new XAttribute("Include", "wwwroot/**")),
                     new XElement("BunPackage", new XAttribute("Include", "dayjs"), new XAttribute("Version", "1.11.13")),
                     new XElement("BunPackage", new XAttribute("Include", "@scope/odd"), new XAttribute("Version", "2.0.0")),
                     // The app's usings, which reach its icon (#1240): one plain, one static, one aliased.
@@ -136,6 +142,8 @@ public class EveryProgramTheSdksStartTests
                 Target(shipped, "InstallBunPackages"),
                 Target(shipped, "_EqVectorInputs"),
                 Target(shipped, "EqVectors"),
+                Target(shipped, "_EqImageInputs"),
+                Target(shipped, "EqImages"),
                 Target(shipped, "_EqAppIconInputs"),
                 Target(shipped, "EqWebAppIcon"),
                 Target(shipped, "_EqCompilerArguments"),
@@ -153,6 +161,9 @@ public class EveryProgramTheSdksStartTests
                 Call(Bun, "add", "@scope/odd@2.0.0"),
                 Call("dotnet", directory + "/tools $x/eqicon.dll", "vectors", "--assets", directory + "/Assets $a",
                     "--out", directory + "/Vectors.g.cs", "--namespace", "App.Vectors"),
+                Call("dotnet", directory + "/tools $x/eqicon.dll", "images", "--web-root", directory + "/wwwroot",
+                    "--base", "/", "--unpublished", directory + "/obj/equantic.images.unpublished.txt",
+                    "--out", directory + "/Images.g.cs", "--namespace", "App.Images"),
                 Call("dotnet", directory + "/tools $x/eqc.dll", "@" + directory + "/obj/equantic.eqc.rsp"),
             ]);
             output.Should().Contain("@ v1.2.3-4-gabcdef12", "what git answers is read back, as Exec read it");
