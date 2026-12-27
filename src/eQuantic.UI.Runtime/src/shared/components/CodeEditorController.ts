@@ -46,6 +46,7 @@ import { CodeSnippetStop } from "./CodeSnippetStop";
 import { CodeStep } from "./CodeStep";
 import { CodeSymbols } from "./CodeSymbols";
 import { CodeTextEdit } from "./CodeTextEdit";
+import { FocusNode } from "./FocusNode";
 
 export class CodeEditorController {
     constructor(text: string = '', language: any = null) {
@@ -100,7 +101,7 @@ export class CodeEditorController {
         this._dragging = false;
         this._linkPress = -1;
         this._revealVersion = 0;
-        this._focusVersion = 0;
+        this.focusNode = new FocusNode();
         this._composition = null;
         this._compositionReplaced = '';
         this._compositionSelection = CodeRange.$zero();
@@ -137,6 +138,7 @@ export class CodeEditorController {
         this.semanticTokens = new CodeSemanticTokens(this);
         this.inlayHints = new CodeInlayHints(this);
         this.folding.check();
+        this.focusNode.changed = $eq.delegates.combine(this.focusNode.changed, $eq.delegates.bound(this, this.keyboardMoved));
     }
 
     _document!: CodeDocument;
@@ -190,7 +192,7 @@ export class CodeEditorController {
     _dragging!: boolean;
     _linkPress!: number;
     _revealVersion!: number;
-    _focusVersion!: number;
+    focusNode!: FocusNode;
     _composition!: CodeRange | null;
     _compositionReplaced!: string;
     _compositionSelection!: CodeRange;
@@ -330,10 +332,6 @@ export class CodeEditorController {
 
     get revealVersion(): number {
         return this._revealVersion;
-    }
-
-    get focusVersion(): number {
-        return this._focusVersion;
     }
 
     get reading(): TextReading {
@@ -671,10 +669,6 @@ export class CodeEditorController {
             let width = this.grid.measure == null ? Math.fround(Math.fround(toAdvance - fromAdvance) * this.grid.cell.width) : Math.fround(toAdvance - fromAdvance);
             $eq.collections.listAdd(bands, new Rect(this.xAtAdvance(fromAdvance), this.topOf(line), width, this.grid.cell.height));
         }
-    }
-
-    requestFocus() {
-        return (($old) => (this._focusVersion = $old + 1 | 0, $old))(this._focusVersion);
     }
 
     leaveCode() {
@@ -1079,12 +1073,22 @@ export class CodeEditorController {
         return new CodeRange(ordered.start, caret);
     }
 
-    focusChanged(focused: boolean) {
+    keyboardMoved() {
+        if (!this.focusNode.hasFocus) {
+            this.keyboardLeft();
+            return;
+        }
         this.history.break();
         this.tabMovesFocus = false;
-        this.rename.codeFocusChanged(focused);
-        this.actions.codeFocusChanged(focused);
-        if (focused) return;
+        this.rename.codeFocusChanged(true);
+        this.actions.codeFocusChanged(true);
+    }
+
+    keyboardLeft() {
+        this.history.break();
+        this.tabMovesFocus = false;
+        this.rename.codeFocusChanged(false);
+        this.actions.codeFocusChanged(false);
         this.completion.dismiss();
         this.hover.dismiss();
         this.signatureHelp.dismiss();
