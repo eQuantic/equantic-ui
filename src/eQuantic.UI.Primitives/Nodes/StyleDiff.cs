@@ -90,7 +90,7 @@ public sealed record StyleDiff
     /// </summary>
     /// <returns>Whether a state of the box states a size.</returns>
     /// <exception cref="InvalidOperationException">A state states a size and the box does not state both sides.</exception>
-    public static bool RequireStatedSize(in BoxStyle style)
+    public static bool RequireStatedSize(BoxStyle style)
     {
         var member = SizeMember(style.Hover) ?? SizeMember(style.Focus) ?? SizeMember(style.Pressed)
             ?? SizeMember(style.Scrolled);
