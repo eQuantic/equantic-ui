@@ -1,6 +1,5 @@
 using eQuantic.UI.Code;
 using eQuantic.UI.Primitives;
-using eQuantic.UI.Tests;
 using FluentAssertions;
 using Xunit;
 

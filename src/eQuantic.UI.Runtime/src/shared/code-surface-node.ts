@@ -24,7 +24,7 @@ export class CodeSurface extends OfferingSurface {
   constructor(
     child: VisualChild,
     model: unknown,
-    config?: SingleChildNodeConfig & ConfigOf<CodeSurfaceNode, 'child' | 'model'>,
+    config?: SingleChildNodeConfig & ConfigOf<CodeSurfaceNode, 'child'>,
   ) {
     super(child, model);
     if (config) Object.assign(this, config);

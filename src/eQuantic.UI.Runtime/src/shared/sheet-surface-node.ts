@@ -22,7 +22,7 @@ export class SheetSurface extends OfferingSurface {
   constructor(
     child: VisualChild,
     model: unknown,
-    config?: SingleChildNodeConfig & ConfigOf<SheetSurfaceNode, 'child' | 'model'>,
+    config?: SingleChildNodeConfig & ConfigOf<SheetSurfaceNode, 'child'>,
   ) {
     super(child, model);
     if (config) Object.assign(this, config);
