@@ -207,6 +207,12 @@ test('a part follows the control it is part of: hovered and focused with it', as
 
   await label.hover();
   await expect.poll(() => style(box, 'borderTopColor'), 'the pointer on the label hovers the field').not.toBe(border);
+  // The gap the column leaves between the label and the box draws nothing, so the pointer there is on neither.
+  const [above, below] = [await rect(label), await rect(box)];
+  const top = above.y + above.height;
+  expect(below.y).toBeGreaterThan(top);
+  await page.mouse.move(below.x + 4, (top + below.y) / 2);
+  await expect.poll(() => style(box, 'borderTopColor'), 'the pointer between the two hovers neither').toBe(border);
   await page.mouse.move(0, 0);
   await expect.poll(() => style(box, 'borderTopColor')).toBe(border);
 
