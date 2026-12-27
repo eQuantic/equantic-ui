@@ -11,7 +11,7 @@
  * `aria-describedby`, after any it already lists, so the browser computes the name from what the parts say.
  */
 import type { HtmlNode } from '../core/types';
-import { openRecord, reachedFrom, type LoweredRecord } from './lowered-records';
+import { openRecord, ownIn, reachedFrom, type LoweredRecord, type OpenControl } from './lowered-records';
 
 /**
  * A part that reached nothing yet, and the component whose lowering it was lowered in (`within`). A part that has
@@ -30,11 +30,12 @@ interface Pending {
  * A nameable control the walk met, whether a nearer part already reached it, whether it carries a label of its own, and
  * the component it was lowered in.
  */
-interface Candidate {
-  readonly target: HtmlNode;
-  readonly within: LoweredRecord | null;
+interface Candidate extends OpenControl {
+  target: HtmlNode;
   claimed: boolean;
-  readonly named: boolean;
+  /** The root of the component it was met in, when that component stood: what a part writes on the control, it writes on
+   * a node of this render's own (`ownIn`). */
+  readonly stoodIn: HtmlNode | null;
 }
 
 /** Where a node's subtree starts in the two lists. */
@@ -93,6 +94,16 @@ export function leftOpen(at: PartsMark): string {
   return `${parts.join()}|${met.join()}`;
 }
 
+/** The controls past the mark, as they are now: what a component that stands leaves again (`leaveAgain`). */
+export function controlsLeft(at: PartsMark): readonly OpenControl[] {
+  return controls.slice(at.controls).map(({ target, within, claimed, named }) => ({ target, within, claimed, named }));
+}
+
+/** A component that stood leaves the controls it left when it was lowered. */
+export function leaveAgain(record: LoweredRecord): void {
+  for (const control of record.controls) controls.push({ ...control, stoodIn: record.root });
+}
+
 /**
  * A part lowered to `host`: it waits for the nameable it reaches. A part inside it is already among its words, so it
  * waits no more, and a control inside it is no candidate. A part that names a container only (`containerOnly`, the
@@ -121,7 +132,7 @@ export function controlLowered(at: PartsMark, target: HtmlNode, named: boolean):
   const claimed = pending.length > at.parts;
   reach(at, target, null);
   controls.length = at.controls;
-  controls.push({ target, within: openRecord(), claimed, named });
+  controls.push({ target, within: openRecord(), claimed, named, stoodIn: null });
 }
 
 /** A layer that is no dialog: a part inside it names nothing, and what it holds is no candidate outside it. */
@@ -179,17 +190,19 @@ function reach(at: PartsMark, target: HtmlNode, only: Candidate | null, describe
   const reacher = openRecord();
   const kept: Pending[] = [];
   let reached = false;
+  let written = target;
   for (let i = at.parts; i < pending.length; i++) {
     const part = pending[i];
     if (only && (part.containerOnly || (describesOnly && !part.describes))) {
       kept.push(part);
       continue;
     }
+    if (!reached && only) written = only.target = ownIn(only.stoodIn, target);
     part.host.attributes['id'] = part.id;
     reachedFrom(part.within, reacher);
     const attribute = part.describes ? 'aria-describedby' : 'aria-labelledby';
-    const listed = target.attributes[attribute];
-    target.attributes[attribute] = listed ? `${listed} ${part.id}` : part.id;
+    const listed = written.attributes[attribute];
+    written.attributes[attribute] = listed ? `${listed} ${part.id}` : part.id;
     reached = true;
   }
   if (only && reached) reachedFrom(only.within, reacher);

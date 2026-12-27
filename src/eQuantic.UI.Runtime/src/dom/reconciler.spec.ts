@@ -57,6 +57,38 @@ describe('Reconciler Keyed Diffing', () => {
     expect(rootEl.childNodes[1]).toBe(nodeA);
   });
 
+  it('reads nothing of a node, or of children, that are the very ones it had (#2288)', () => {
+    let reads = 0;
+    /** A node that counts how many times its tag is read, which comparing it with another does before anything else. */
+    const counted = (key: string): HtmlNode =>
+      Object.defineProperty(h('span', key), 'tag', { get: () => (reads++, 'span') });
+    const kept = [counted('A'), counted('B')];
+    const oldV = h('div', 'root', kept);
+    reconciler.reconcile(parent, null, oldV);
+
+    reads = 0;
+    reconciler.reconcile(parent, oldV, oldV, 0);
+    reconciler.reconcile(parent, oldV, h('div', 'root', kept), 0);
+    expect(reads).toBe(0);
+
+    // The same markup in a list of its own is read, so it is the sameness that spares it.
+    reconciler.reconcile(parent, oldV, h('div', 'root', kept.slice()), 0);
+    expect(reads).toBeGreaterThan(0);
+  });
+
+  it('writes nothing of a node that is the very one it had (#2288)', () => {
+    const stood = h('span', 'A');
+    const oldV = h('div', 'root', [stood]);
+    reconciler.reconcile(parent, null, oldV);
+    let reads = 0;
+    Object.defineProperty(stood, 'attributes', { get: () => (reads++, {}) });
+
+    reconciler.reconcile(parent, oldV, h('div', 'root', [stood]), 0);
+    expect(reads).toBe(0);
+    reconciler.reconcile(parent, oldV, h('div', 'root', [h('span', 'A')]), 0);
+    expect(reads).toBeGreaterThan(0);
+  });
+
   it('keeps its children before what someone else put after them', () => {
     // #2841: a carry's live region stands last in the modal dialog its list is in, which this tree did not draw.
     const after = (from: string[], to: string[]): string[] => {

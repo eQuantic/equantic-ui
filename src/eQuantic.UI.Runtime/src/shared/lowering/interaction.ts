@@ -25,7 +25,7 @@ import { Motion } from '../design-system.generated';
 import { motionTime } from '../css-values';
 import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
-import { reachedInto, writeByRule } from '../lowered-records';
+import { reachedInto, writeByRule, writesInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, gradientExtentName, gradientFraction, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
@@ -288,6 +288,7 @@ const LOOP_KEYFRAMES: Readonly<Record<string, string>> = { slideX: 'eq-slide-x',
  */
 function liftThroughBoxlessWrappers(child: HtmlNode): void {
   if (!drawsNoBox(child)) return;
+  writesInto(child);
   for (const inner of child.children) {
     if (drawsNoBox(inner)) liftThroughBoxlessWrappers(inner);
     else prependClass(inner, 'eq-lift');
@@ -348,8 +349,12 @@ export function lowerPressable(
   // pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button holding a
   // button is two controls nested, which axe calls nested-interactive and a reader meets as two stops for one thing. One
   // that may not take the keyboard lends itself too: the control answers for the keyboard (#2646).
-  const lent =
-    wrapping && child && (pressable.role ?? 'button') === 'button' && !disabled ? controlAtRoot(child) : null;
+  const lends = wrapping && (pressable.role ?? 'button') === 'button' && !disabled;
+  let lent = lends && child ? controlAtRoot(child) : null;
+  if (lent && child && lent !== child) {
+    writesInto(child);
+    lent = controlAtRoot(child);
+  }
   // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its keyboard
   // is the tree's (the C# twin decides the same).
   const treeItem = pressable.role === 'treeItem';
@@ -1001,6 +1006,7 @@ export function writeGroupWhereUnsaid(child: HtmlNode, label: string): void {
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerPressable`.
  */
 export const pressableStrategy: LoweringStrategy<'pressable'> = {
+  stands: true,
   lower: (node, context, _horizontalAxis, path) => lowerPressable(node, context, path),
   settle: (node, lowered, mark) => {
     const role = node.role;
@@ -1012,7 +1018,7 @@ export const pressableStrategy: LoweringStrategy<'pressable'> = {
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerLink`.
  */
-export const linkStrategy: LoweringStrategy<'link'> = { lower: (node, context, _horizontalAxis, path) => lowerLink(node, context, path) };
+export const linkStrategy: LoweringStrategy<'link'> = { stands: true, lower: (node, context, _horizontalAxis, path) => lowerLink(node, context, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerHoverable`.
@@ -1044,7 +1050,7 @@ export const adjustableStrategy: LoweringStrategy<'adjustable'> = {
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerProgress`.
  */
-export const progressStrategy: LoweringStrategy<'progress'> = { lower: (node, context, _horizontalAxis, path) => lowerProgress(node, context, path) };
+export const progressStrategy: LoweringStrategy<'progress'> = { stands: true, lower: (node, context, _horizontalAxis, path) => lowerProgress(node, context, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerLiveRegion`.
