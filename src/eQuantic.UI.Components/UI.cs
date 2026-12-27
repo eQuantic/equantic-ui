@@ -145,7 +145,7 @@ public static class UI
     public static Text Text(string content, TypeRole? role = null, ColorToken? color = null,
         int? maxLines = null, TextAlignment? align = null, bool mono = false,
         bool tabular = false, TypeStyle? styleOverride = null, int headingLevel = 0, bool italic = false,
-        bool excludeFromSemantics = false, IReadOnlyList<TextRun>? spans = null, LinearGradient? gradient = null,
+        bool excludeFromSemantics = false, IReadOnlyList<TextRun>? spans = null, Gradient? gradient = null,
         TransitionSpec? transition = null, string? key = null) =>
         new Text(content, role, color, maxLines, align, mono, tabular, styleOverride, headingLevel, italic,
             excludeFromSemantics, spans, gradient, transition) { Key = key };

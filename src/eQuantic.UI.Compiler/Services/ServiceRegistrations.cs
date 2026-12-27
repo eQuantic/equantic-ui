@@ -1,4 +1,5 @@
 using eQuantic.UI.Compiler.CodeGen;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -17,10 +18,10 @@ namespace eQuantic.UI.Compiler.Services;
 /// the browser.
 /// </para>
 /// <para>
-/// Only an app's OWN interfaces, declared in the app's source or a referenced project's, and those that say no host
-/// provides them (<c>[NotAService]</c>, <c>ITextInputFormatter</c> among the SDK's). The SDK's
-/// capabilities (<c>IClock</c>, <c>ICamera</c>) are the runtime's to provide in the browser, and an
-/// interface from a package names nothing the browser could build.
+/// An app's OWN interfaces, declared in the app's source or a referenced project's, and those that say no host
+/// provides them (<c>[NotAService]</c>, <c>ITextInputFormatter</c> among the SDK's). What the app registers for the
+/// SDK's capabilities (<c>IClock</c>, <c>IAppStorage</c>) is read apart (<see cref="Capabilities"/>, #2967), since the
+/// browser has an answer of its own for each. An interface from a package names nothing the browser could build.
 /// </para>
 /// <para>
 /// And the pages the container builds, routed by <c>app.MapPage&lt;T&gt;(…)</c> in the same sources (<see cref="PageRoutes"/>).
@@ -29,7 +30,8 @@ namespace eQuantic.UI.Compiler.Services;
 internal sealed class ServiceRegistrations
 {
     /// <summary>A build that read no registration: a source compiled alone, the playground's.</summary>
-    public static readonly ServiceRegistrations None = new(new Dictionary<string, List<ServiceRegistration>>(), [], _ => false);
+    public static readonly ServiceRegistrations None =
+        new(new Dictionary<string, List<ServiceRegistration>>(), CapabilityRegistrations.None, [], _ => false);
 
     private const string ServiceCollectionExtensions = "Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions";
     private const string DescriptorExtensions = "Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions";
@@ -38,12 +40,17 @@ internal sealed class ServiceRegistrations
     private readonly HashSet<string> _routed;
     private readonly Func<string, bool> _isSourceOfTheBuild;
 
-    private ServiceRegistrations(Dictionary<string, List<ServiceRegistration>> byKey, HashSet<string> routed, Func<string, bool> isSourceOfTheBuild)
+    private ServiceRegistrations(Dictionary<string, List<ServiceRegistration>> byKey, CapabilityRegistrations capabilities,
+        HashSet<string> routed, Func<string, bool> isSourceOfTheBuild)
     {
         _byKey = byKey;
+        Capabilities = capabilities;
         _routed = routed;
         _isSourceOfTheBuild = isSourceOfTheBuild;
     }
+
+    /// <summary>What the app registers for the SDK's own capabilities, and which of it answers in the browser.</summary>
+    public CapabilityRegistrations Capabilities { get; }
 
     /// <summary>
     /// The registrations written in <paramref name="compilations"/>' files that
@@ -54,6 +61,7 @@ internal sealed class ServiceRegistrations
     public static ServiceRegistrations Read(IEnumerable<Compilation> compilations, Func<string, bool> isSourceOfTheBuild)
     {
         var byKey = new Dictionary<string, List<ServiceRegistration>>(StringComparer.Ordinal);
+        var capabilities = new CapabilityRegistrations.Reader();
         var sources = new List<(Compilation Compilation, SyntaxTree Tree)>();
         var read = new HashSet<SyntaxTree>();
         foreach (var compilation in compilations)
@@ -67,16 +75,30 @@ internal sealed class ServiceRegistrations
                 {
                     // The name first, which costs nothing: a model is asked only about a call that
                     // could be a registration.
-                    if (LifetimeOf(PageRoutes.NameOf(invocation)) is null) continue;
+                    var called = PageRoutes.NameOf(invocation);
+                    if (called != CapabilityRegistrations.AddUI && LifetimeOf(called) is null) continue;
                     model ??= compilation.GetSemanticModel(tree);
-                    if (Of(invocation, model, isSourceOfTheBuild) is not { } registration) continue;
+                    if (model.GetSymbolInfo(invocation).Symbol is not IMethodSymbol method) continue;
+                    if (called == CapabilityRegistrations.AddUI)
+                    {
+                        if (method.ContainingType?.ToDisplayString() == CapabilityRegistrations.AddUIHome) capabilities.Sdk(invocation);
+                        continue;
+                    }
+                    if (Of(invocation, method, model, isSourceOfTheBuild) is not { } written) continue;
+                    var (registration, handsOut) = written;
+                    if (!IsTheAppsToRegister(registration.Service, isSourceOfTheBuild))
+                    {
+                        if (registration.Service is { TypeKind: TypeKind.Interface, ContainingAssembly: { } home } && home.IsSdk())
+                            capabilities.Add(registration, handsOut, invocation);
+                        continue;
+                    }
                     var key = registration.Service.Name;
                     if (!byKey.TryGetValue(key, out var registrations)) byKey[key] = registrations = [];
                     registrations.Add(registration);
                 }
             }
         }
-        return new ServiceRegistrations(byKey, PageRoutes.Read(sources), isSourceOfTheBuild);
+        return new ServiceRegistrations(byKey, capabilities.Read(), PageRoutes.Read(sources), isSourceOfTheBuild);
     }
 
     /// <summary>
@@ -118,6 +140,7 @@ internal sealed class ServiceRegistrations
         .OrderBy(pair => pair.Key, StringComparer.Ordinal)
         .SelectMany(pair => pair.Value.Select(registration =>
             $"{pair.Key}|{registration.Service.ToDisplayString()}|{registration.Implementation?.ToDisplayString()}|{registration.Lifetime}|{registration.OnlyIfAbsent}"))
+        .Concat(Capabilities.Fingerprint)
         .Concat(_routed.Order(StringComparer.Ordinal).Select(page => $"page|{page}")));
 
     /// <summary>Every registration of the service whose key is <paramref name="key"/>.</summary>
@@ -165,10 +188,14 @@ internal sealed class ServiceRegistrations
     /// <summary>Whether <paramref name="service"/> is the app's to register, so that one nobody registers is a mistake:
     /// an interface declared in source the build reads as the app's or a referenced project's, or one that says no host
     /// provides it (<c>[NotAService]</c>).</summary>
-    public bool IsTheAppsToRegister(ITypeSymbol service) =>
-        CapabilityRule.IsAValue(service)
-        || service.OriginalDefinition.ReadDeclarations().Any(reference =>
-            !string.IsNullOrEmpty(reference.SyntaxTree.FilePath) && _isSourceOfTheBuild(reference.SyntaxTree.FilePath));
+    public bool IsTheAppsToRegister(ITypeSymbol service) => IsTheAppsToRegister(service, _isSourceOfTheBuild);
+
+    private static bool IsTheAppsToRegister(ITypeSymbol service, Func<string, bool> isSourceOfTheBuild) =>
+        CapabilityRule.IsAValue(service) || IsDeclaredIn(service, isSourceOfTheBuild);
+
+    private static bool IsDeclaredIn(ITypeSymbol type, Func<string, bool> isSourceOfTheBuild) =>
+        type.OriginalDefinition.ReadDeclarations().Any(reference =>
+            !string.IsNullOrEmpty(reference.SyntaxTree.FilePath) && isSourceOfTheBuild(reference.SyntaxTree.FilePath));
 
     /// <summary>The registry's word for the lifetime a registration method names, or null for a
     /// method that registers nothing.</summary>
@@ -181,13 +208,12 @@ internal sealed class ServiceRegistrations
     };
 
     /// <summary>
-    /// The registration a call writes, or null for a call that writes none the browser could repeat:
-    /// one of another method, one that registers a class under itself, or one keyed by an interface
-    /// that is neither the app's own nor a value's.
+    /// The registration a call writes, with the class it hands out where its code says one, or null for a call that writes
+    /// none: one of another method, or one that registers a class under another.
     /// </summary>
-    private static ServiceRegistration? Of(InvocationExpressionSyntax invocation, SemanticModel model, Func<string, bool> isSourceOfTheBuild)
+    private static (ServiceRegistration Registration, INamedTypeSymbol? HandsOut)? Of(InvocationExpressionSyntax invocation,
+        IMethodSymbol method, SemanticModel model, Func<string, bool> isSourceOfTheBuild)
     {
-        if (model.GetSymbolInfo(invocation).Symbol is not IMethodSymbol method) return null;
         var owner = (method.ReducedFrom ?? method).ContainingType?.ToDisplayString();
         if (owner is not (ServiceCollectionExtensions or DescriptorExtensions)) return null;
         var lifetime = LifetimeOf(method.Name)!;
@@ -200,6 +226,8 @@ internal sealed class ServiceRegistrations
 
         ITypeSymbol? service;
         ITypeSymbol? implementation;
+        // The class a factory or an instance hands out, which the browser cannot run and the build can still name.
+        ITypeSymbol? handed = null;
         if (method.TypeArguments.Length > 0)
         {
             service = method.TypeArguments[0];
@@ -208,6 +236,8 @@ internal sealed class ServiceRegistrations
             implementation = parameters.Count == 0
                 ? method.TypeArguments[^1]
                 : null;
+            if (parameters.Count > 0)
+                handed = method.TypeArguments is [_, { TypeKind: TypeKind.Class } second] ? second : HandedOut(arguments.LastOrDefault(), model);
         }
         else
         {
@@ -218,29 +248,56 @@ internal sealed class ServiceRegistrations
                 ? TypeOf(arguments.ElementAtOrDefault(1), model)
                 : null;
             if (parameters.Count == 1) implementation = service;
+            else if (implementation is null) handed = HandedOut(arguments.ElementAtOrDefault(1), model);
         }
 
         // Keyed by an interface, or a class registered under itself (`AddSingleton<LedgerOptions>()`),
         // which the container builds as its own implementation.
         if (service is not INamedTypeSymbol { IsUnboundGenericType: false } named
             || !(CapabilityRule.IsCapability(named)
-                 || (named.TypeKind == TypeKind.Class && SymbolEqualityComparer.Default.Equals(named, implementation)))
-            || !(CapabilityRule.IsAValue(named)
-                 || named.OriginalDefinition.ReadDeclarations().Any(reference =>
-                     !string.IsNullOrEmpty(reference.SyntaxTree.FilePath) && isSourceOfTheBuild(reference.SyntaxTree.FilePath))))
+                 || (named.TypeKind == TypeKind.Class && SymbolEqualityComparer.Default.Equals(named, implementation))))
             return null;
 
-        // A class the browser can build: declared in source the build reads, or the SDK's own with a twin the runtime
-        // carries (`AddSingleton<ICodeLanguage, JsonLanguage>()`), and not abstract.
-        var buildable = implementation is INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: false, IsUnboundGenericType: false } type
-            && (type.IsRuntimeProvided() && type.HasTwin()
-                || type.OriginalDefinition.ReadDeclarations().Any(reference =>
-                    !string.IsNullOrEmpty(reference.SyntaxTree.FilePath) && isSourceOfTheBuild(reference.SyntaxTree.FilePath)))
-            ? type
+        var buildable = Buildable(implementation, isSourceOfTheBuild);
+        return (new ServiceRegistration(named, buildable, lifetime, method.Name.StartsWith("Try", StringComparison.Ordinal),
+            invocation.GetLocation()), buildable ?? Buildable(handed, isSourceOfTheBuild));
+    }
+
+    /// <summary><paramref name="type"/> as a class the browser can build: declared in source the build reads, or the SDK's own
+    /// with a twin the runtime carries (<c>AddSingleton&lt;ICodeLanguage, JsonLanguage&gt;()</c>), and not abstract. Null for
+    /// any other.</summary>
+    private static INamedTypeSymbol? Buildable(ITypeSymbol? type, Func<string, bool> isSourceOfTheBuild) =>
+        type is INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: false, IsUnboundGenericType: false } named
+        && (named.IsRuntimeProvided() && named.HasTwin() || IsDeclaredIn(named, isSourceOfTheBuild))
+            ? named
             : null;
 
-        return new ServiceRegistration(named, buildable, lifetime, method.Name.StartsWith("Try", StringComparison.Ordinal),
-            invocation.GetLocation());
+    /// <summary>
+    /// The class a factory or an instance hands the container, as far as its code says: the type of the instance, of what a
+    /// lambda returns, or of what a method group does. A factory that returns more than one says none.
+    /// </summary>
+    private static ITypeSymbol? HandedOut(ArgumentSyntax? argument, SemanticModel model)
+    {
+        IReadOnlyList<ExpressionSyntax> returned = argument?.Expression switch
+        {
+            null => [],
+            AnonymousFunctionExpressionSyntax { ExpressionBody: { } body } => [body],
+            AnonymousFunctionExpressionSyntax { Block: { } block } => block
+                .DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+                .OfType<ReturnStatementSyntax>().Select(statement => statement.Expression).OfType<ExpressionSyntax>().ToList(),
+            var instance => [instance],
+        };
+        var types = returned.Select(expression => Written(expression, model))
+            .Distinct(SymbolEqualityComparer.Default).ToList();
+        return types is [ITypeSymbol only] ? only : null;
+    }
+
+    /// <summary>The type an expression has before the interface it is handed as converts it, or the one a method group returns.</summary>
+    private static ITypeSymbol? Written(ExpressionSyntax expression, SemanticModel model)
+    {
+        while (expression is ParenthesizedExpressionSyntax or CastExpressionSyntax)
+            expression = expression is CastExpressionSyntax cast ? cast.Expression : ((ParenthesizedExpressionSyntax)expression).Expression;
+        return model.GetTypeInfo(expression).Type ?? (model.GetSymbolInfo(expression).Symbol as IMethodSymbol)?.ReturnType;
     }
 
     private static bool IsSystemType(ITypeSymbol type) => type.ToDisplayString() == "System.Type";

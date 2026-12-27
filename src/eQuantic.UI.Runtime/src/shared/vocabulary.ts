@@ -21,6 +21,7 @@ import type { NodeKind } from './node-kinds.generated';
 import type {
   AnimationRepeatValue,
   BoxAreaValue,
+  GradientDirectionValue,
   ImageFitValue,
   KeyboardConventionValue,
   LoopEffectValue,
@@ -62,6 +63,7 @@ import { lowerVisualNode } from './lowering';
 import { ambientLoweringContext, registerDirectionalityNode, registerThemeNode } from './photon-context';
 import {
   artworkAspect,
+  ColorToken,
   Color,
   CornerRadii,
   EdgeInsets,
@@ -79,6 +81,8 @@ import type { ContentStyle } from './content-style';
 import { requireIconSize } from './icon-size';
 import type { MotionSpec } from './primitive-values';
 import { hashesByValue } from '../utils/hash';
+import { hydrate, type HydrationSpec } from '../utils/hydrate';
+import { twinJson } from '../utils/twin-json';
 
 export { ShadowSpec, StyleChannels } from './value-types';
 
@@ -161,15 +165,15 @@ export type VisualChild = VisualNode;
 
 /** Mirror of the C# `StyleDiff` record (spec S5): a partial style applied over the base while
  * an interaction state is active — only the set members override. */
-export class StyleDiff {
-  background?: StyleDiffValue['background'];
+export class StyleDiff implements Settled {
+  /** The fill while active, replacing the base's whole (C# `StyleDiff.Background`). */
+  background?: Brush | null;
   /** The foreground while active (C# `StyleDiff.Foreground`, #614). */
   foreground?: StyleDiffValue['foreground'];
   borderColor?: StyleDiffValue['borderColor'];
   borderWidth?: StyleDiffValue['borderWidth'];
   elevation?: StyleDiffValue['elevation'];
   opacity?: StyleDiffValue['opacity'];
-  gradient?: StyleDiffValue['gradient'];
   backdropBlur?: StyleDiffValue['backdropBlur'];
   /** The transform while active, replacing the base's (C# `StyleDiff.Transform`). */
   transform?: StyleDiffValue['transform'];
@@ -177,7 +181,12 @@ export class StyleDiff {
   shadows?: StyleDiffValue['shadows'];
 
   constructor(config?: StyleDiffValue) {
-    if (config) Object.assign(this, config);
+    if (config) initialize(this, config);
+  }
+
+  /** A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused. */
+  $settle(): void {
+    if (this.background !== undefined) this.background = sized(Brush.from(this.background));
   }
 
   /** Whether the state changes nothing (C# `StyleDiff.IsEmpty`): every member is null. */
@@ -249,7 +258,8 @@ type ConfigOf<Wire extends VisualNodeValue, Taken extends keyof Wire = never> = 
  * written from the class, as `ConfigOf` is from a wire shape, so a member is declared ONCE and the two cannot disagree
  * on it.
  */
-type BoxStyleConfig = Partial<Omit<BoxStyle, 'width' | 'height' | 'maxWidth' | 'maxHeight'>> & {
+type BoxStyleConfig = Partial<Omit<BoxStyle, 'width' | 'height' | 'maxWidth' | 'maxHeight' | 'background'>> & {
+  background?: Brush | ColorTokenValue | null;
   width?: SizeValue | number;
   height?: SizeValue | number;
   /** A SizeValue in C# (a cap can be the window less an inset), or the number its implicit float
@@ -270,7 +280,8 @@ export class BoxStyle implements Settled {
   maxWidth: SizeValue = SizeValue.hug;
   maxHeight: SizeValue = SizeValue.hug;
   padding: EdgeInsetsValue = new EdgeInsets();
-  background?: ColorTokenValue | null;
+  /** What the box is filled with (C# `BoxStyle.Background`): null paints nothing. */
+  background?: Brush | null;
   /** What the text and icons inside that name no colour inherit (C# `BoxStyle.Foreground`, #614). */
   foreground?: ColorTokenValue | null;
   /** What the text and icons inside that name no role, line limit, alignment or size take (C# `BoxStyle.Content`, #1577). */
@@ -282,11 +293,6 @@ export class BoxStyle implements Settled {
   borderSides = 15;
   elevation = 0;
   clip = false;
-  gradient: LinearGradient | null = null;
-  /** The repeating artwork behind the content, painted in order, the last on top (C# `BoxStyle.Patterns`, #1937). */
-  patterns: (GridPattern | DrawingPattern | ImagePattern)[] | null = null;
-  /** The elliptical spotlight glow (null = none). */
-  glow: RadialGradient | null = null;
   /** Spec S1 group opacity (null = opaque). */
   opacity?: number | null;
   /** Spec S1 static transform (the Transform2D wire shape). */
@@ -325,25 +331,21 @@ export class BoxStyle implements Settled {
     this.height = SizeValue.from(this.height);
     this.maxWidth = SizeValue.from(this.maxWidth);
     this.maxHeight = SizeValue.from(this.maxHeight);
-    // The C# `Collapsed` init accessor's refusals: a gradient does not interpolate, and a border width moves layout.
-    if (this.collapsed?.gradient != null) {
-      throw invalidArgument('A collapsed look cannot set Gradient: a gradient does not interpolate between two looks.', 'Collapsed');
+    // A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused.
+    if (this.background !== undefined) this.background = sized(Brush.from(this.background));
+    // The C# `Collapsed` init accessor's refusals: only one plain colour interpolates, and a border width moves layout.
+    const collapsed = this.collapsed?.background;
+    if (collapsed != null && !(collapsed.brushKind === 'solid' && collapsed.area === 'border' && collapsed.clipTo === 'border')) {
+      throw invalidArgument(
+        "A collapsed look's Background is one plain colour: a gradient or artwork does not interpolate between two looks, and neither does where a fill is laid or clipped.",
+        'Background',
+      );
     }
     if (this.collapsed?.borderWidth != null) {
       throw invalidArgument(
         "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint.",
         'Collapsed',
       );
-    }
-    // The C# `Patterns` init accessor's refusals: a tile's fit is set after its constructor, so a tile
-    // sized by neither is refused where it enters a box, the first place both are known.
-    for (const pattern of this.patterns ?? []) {
-      if (pattern == null) {
-        throw exception('System.ArgumentNullException', 'A pattern of the list is null.', { paramName: 'Patterns' });
-      }
-      if (pattern instanceof ArtworkPattern && !pattern.isSized) {
-        throw exception('System.ArgumentOutOfRangeException', UNSIZED_TILE, { paramName: 'Fit', actualValue: pattern });
-      }
     }
   }
 }
@@ -386,7 +388,7 @@ interface FlexConfig extends VisualNodeConfig {
   padding?: EdgeInsetsValue;
   width?: SizeValue | number;
   height?: SizeValue | number;
-  background?: ColorTokenValue | null;
+  background?: Brush | ColorTokenValue | null;
   cornerRadius?: CornerRadii;
 }
 
@@ -429,7 +431,7 @@ abstract class FlexNode extends ContainerNode {
   padding: EdgeInsetsValue = new EdgeInsets();
   width: SizeValue = SizeValue.hug;
   height: SizeValue = SizeValue.hug;
-  background?: ColorTokenValue | null;
+  background?: Brush | null;
   cornerRadius: CornerRadii = new CornerRadii();
 
   protected constructor(gap: number, defaultCross: CrossAlignValue, config?: FlexConfig) {
@@ -437,6 +439,8 @@ abstract class FlexNode extends ContainerNode {
     this.gap = gap;
     this.cross = defaultCross;
     assignSized(this, config);
+    // A bare token passed through C#'s conversion is the solid C# made.
+    if (this.background !== undefined) this.background = sized(Brush.from(this.background));
   }
 }
 
@@ -819,7 +823,7 @@ export class Text extends VisualNode implements Settled {
   /** Null takes the box's line limit, and none where none states one. */
   maxLines: number | null;
   styleOverride: TypeStyleValue | null = null;
-  gradient: LinearGradient | null = null;
+  gradient: Gradient | null = null;
   /** Null takes the box's alignment, and the start where none states one. */
   align: string | null = null;
   mono = false;
@@ -857,7 +861,7 @@ export class Text extends VisualNode implements Settled {
     italic?: boolean,
     excludeFromSemantics?: boolean,
     spans?: import('./nodes').TextRunValue[] | null,
-    gradient?: LinearGradient | null,
+    gradient?: Gradient | null,
     transition?: TransitionSpec | null,
     config?: TextConfig,
   ) {
@@ -1343,26 +1347,6 @@ export class Shortcut extends VisualNode {
   }
 }
 
-/** Mirror of the C# `LinearGradient` record: two token stops on a straight axis (engine fence),
- * plus the optional `via` midpoint (the design system's from/via/to triple). */
-export class LinearGradient {
-  from: ColorTokenValue;
-  to: ColorTokenValue;
-  direction: string;
-  via: ColorTokenValue | null = null;
-  viaPosition = 0.5;
-
-  constructor(
-    from: ColorTokenValue,
-    to: ColorTokenValue,
-    direction = 'toRight',
-  ) {
-    this.from = from;
-    this.to = to;
-    this.direction = direction;
-  }
-}
-
 /**
  * C# twin of `CuratedIcons` (Primitives): the curated glyph set behind the `Icons` enum. An enum
  * member lowers to its camelCase name, so resolving one is a lookup in the generated catalogue.
@@ -1407,52 +1391,425 @@ export class TransitionSpec {
   }
 }
 
-/** Mirror of the C# `RadialGradient`: two-stop elliptical spotlight; center in box fractions. */
-export class RadialGradient {
-  constructor(
-    readonly from: ColorTokenValue,
-    readonly to: ColorTokenValue,
-    readonly centerX: number,
-    readonly centerY: number,
-    readonly radiusX: number,
-    readonly radiusY: number,
-  ) {}
+/** Which kind a brush is (the C# `BrushKind`, written by EqJson): what the lowering switches on, with an exhaustive
+ * check, so a kind added to the set fails the type check until it is drawn, as the C# visitor fails the build. */
+type BrushKindName = 'solid' | 'linear' | 'radial' | 'grid' | 'drawing' | 'image' | 'layered';
+
+/** A copy of `brush`, of its own class, with `patch` written through it: what `with` does to a C# brush. */
+function patched<T extends Brush>(brush: T, patch: object): T {
+  return Object.assign(Object.create(Object.getPrototypeOf(brush)) as T, brush, patch);
 }
 
 /**
- * Mirror of the C# `Pattern` (#1937): repeating artwork a box paints behind its content, one layer of
- * `BoxStyle.patterns`. A CLOSED set — a grid, a drawing tile and an image tile — told apart by
- * `patternKind`, on which the lowering switches with an exhaustive check, so a kind added here fails
- * the type check until it is drawn, as the C# visitor fails the build.
+ * Mirror of the C# `Brush` (#2528): what a box, a flex container or a text is filled with — a colour, a gradient,
+ * repeating artwork, or several over one another. A CLOSED set, told apart by `brushKind`.
+ *
+ * A colour is a brush: C#'s conversion from a `ColorToken` passes through into the construction of a twin, so
+ * `BoxStyle`, `StyleDiff` and `FlexNode` take what they are handed through {@link Brush.from}, which makes a bare token
+ * a solid. `area` and `clipTo` are accessors over `$` stores, so a layered brush can set them on its layers.
  */
-export abstract class Pattern {
-  abstract readonly patternKind: 'grid' | 'drawing' | 'image';
+export abstract class Brush {
+  abstract readonly brushKind: BrushKindName;
+
+  protected $area: BoxAreaValue = 'border';
+  protected $clipTo: BoxAreaValue = 'border';
+
+  /** Where the brush is placed: the whole box by default, the padding area for a pattern. */
+  get area(): BoxAreaValue {
+    return this.$area;
+  }
+
+  set area(value: BoxAreaValue) {
+    this.$area = value;
+  }
+
+  /** Where the brush is clipped: the whole box by default. */
+  get clipTo(): BoxAreaValue {
+    return this.$clipTo;
+  }
+
+  set clipTo(value: BoxAreaValue) {
+    this.$clipTo = value;
+  }
 
   /**
-   * Which twin a payload is, from the kind it carries as data (the C# `PatternKind`, written by EqJson): a pattern in
-   * a component's state or a Server Action's result is rebuilt as its own kind, never on this abstract base (#1938).
+   * What the browser sends a server action (C# `EqJson`): the members under their names, the areas among them, which the
+   * twin keeps in stores behind accessors so a layered brush can set them on its layers.
    */
-  static $kindOf(
-    value: Readonly<Record<string, unknown>>,
-  ): typeof GridPattern | typeof DrawingPattern | typeof ImagePattern | undefined {
-    switch (value.patternKind) {
+  toJSON(): Record<string, unknown> {
+    return twinJson(this);
+  }
+
+  /**
+   * Every colour the brush paints with, in its own order (C# `Brush.Colors`): the one a solid and a grid hold in `color`,
+   * and none for an image. A kind that holds its colours elsewhere answers for itself.
+   */
+  get colors(): ColorToken[] {
+    // By the member and not by its value: `default(ColorToken)` is a colour the brush paints with, and crosses as undefined.
+    return 'color' in this ? [this.color as ColorToken] : [];
+  }
+
+  /** The same brush painting with `colors`, given in {@link colors}' order, everything else kept. */
+  withColors(colors: readonly ColorToken[]): Brush {
+    throwIfNull(colors, 'colors');
+    const painted = this.colors.length;
+    if (colors.length !== painted) {
+      throw invalidArgument(`This brush paints with ${painted} colour(s), and ${colors.length} were given.`, 'colors');
+    }
+    return this.repaint(colors);
+  }
+
+  /** The kind's half of {@link withColors}, handed as many colours as it paints with. */
+  protected repaint(colors: readonly ColorToken[]): Brush {
+    return colors.length === 0 ? this : patched(this, { color: colors[0] });
+  }
+
+  /** The brush with every colour's alpha scaled by `opacity` (C# `Brush.WithOpacity`). */
+  withOpacity(opacity: number): Brush {
+    return this.repaint(this.colors.map((color) => color.withOpacity(opacity)));
+  }
+
+  /** A value where a brush is taken: a brush as it is, a bare token as a solid, and nothing as nothing. */
+  static from(value: Brush | ColorTokenValue | null | undefined): Brush | null | undefined {
+    if (value == null) return value;
+    return value instanceof Brush ? value : new SolidBrush(value as ColorToken);
+  }
+
+  /** C#'s conversion from a `ColorToken` and from a `ColorToken?`, which eqc calls wherever no twin takes the token. */
+  static fromColorToken(color: ColorToken | null): SolidBrush | null {
+    return color == null ? null : new SolidBrush(color);
+  }
+
+  /** C# `Brush.Solid`. */
+  static solid(color: ColorToken): SolidBrush {
+    return new SolidBrush(color);
+  }
+
+  /** C# `Brush.Linear`. */
+  static linear(line: GradientLine, ...stops: GradientStop[]): LinearGradient {
+    return new LinearGradient(line, stops);
+  }
+
+  /** C# `Brush.Radial`, both of them: with a centre and an extent, or the middle out to the farthest corner. */
+  static radial(first?: Point | GradientStop, second?: RadialExtent | GradientStop, ...rest: GradientStop[]): RadialGradient {
+    if (first instanceof Point) return new RadialGradient(first, second as RadialExtent, rest);
+    const stops = [first, second as GradientStop | undefined, ...rest].filter((stop): stop is GradientStop => stop !== undefined);
+    return new RadialGradient(new Point(0.5, 0.5), RadialExtent.farthestCorner, stops);
+  }
+
+  /** C# `Brush.Layered`. */
+  static layered(...layers: Brush[]): LayeredBrush {
+    return new LayeredBrush(layers);
+  }
+
+  /** Which twin a payload is, from the kind it carries as data (#1938, #2528). */
+  static $kindOf(value: Readonly<Record<string, unknown>>) {
+    switch (value.brushKind) {
+      case 'solid':
+        return SolidBrush;
+      case 'linear':
+        return LinearGradient;
+      case 'radial':
+        return RadialGradient;
       case 'grid':
         return GridPattern;
       case 'drawing':
         return DrawingPattern;
       case 'image':
         return ImagePattern;
+      case 'layered':
+        return LayeredBrush;
       default:
         return undefined;
     }
   }
 
-  /** Where the pattern is placed: the padding area by default. */
-  area: BoxAreaValue = 'padding';
-  /** Where the pattern is clipped: the whole box by default. */
-  clipTo: BoxAreaValue = 'border';
+  /**
+   * A payload that is no kind's object: a solid, which crosses as the token it holds, so the bytes of a fill written
+   * before a fill was a brush did not change. Undefined for a payload that names its kind.
+   */
+  static $revive(value: unknown): SolidBrush | undefined {
+    if (typeof value !== 'object' || value === null || 'brushKind' in value) return undefined;
+    return new SolidBrush(hydrate(value, ColorToken) as ColorToken);
+  }
+}
+
+/** A point of a brush as it comes back from the wire: its coordinates the singles C# holds. */
+function pointSpec(): HydrationSpec {
+  return { members: { x: 'single', y: 'single' }, of: Point };
+}
+
+/** Mirror of the C# `SolidBrush`: one colour. */
+export class SolidBrush extends Brush {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { color: ColorToken };
+  }
+
+  readonly brushKind = 'solid' as const;
+  readonly color: ColorToken;
+
+  constructor(color: ColorToken) {
+    super();
+    this.color = color;
+  }
+}
+
+/** Mirror of the C# `GradientStop`: a colour, and where along the gradient it stands, or null for CSS's place. */
+export class GradientStop {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { color: ColorToken, offset: 'single' };
+  }
+
+  readonly color: ColorToken;
+  readonly offset: number | null;
+
+  constructor(color: ColorToken = new ColorToken({ r: 0, g: 0, b: 0, a: 0 }), offset: number | null = null) {
+    this.color = color;
+    this.offset = offset == null ? null : Math.fround(offset);
+  }
+
+  /** C#'s conversion from a colour: a stop with no offset of its own. */
+  static fromColorToken(color: ColorToken): GradientStop {
+    return new GradientStop(color);
+  }
+}
+
+/** Mirror of the C# `GradientLine`: toward a side or corner (the default, toward right), at an angle, or between two
+ * points of the box. */
+export class GradientLine {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { degrees: 'single', start: pointSpec(), end: pointSpec() };
+  }
+
+  readonly kind: 'direction' | 'angle' | 'between' = 'direction';
+  readonly direction: GradientDirectionValue = 'toRight';
+  readonly degrees: number = 0;
+  readonly start: Point = new Point(0, 0);
+  readonly end: Point = new Point(0, 0);
+
+  constructor(config?: EqConfig) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `GradientLine.Angle`: degrees clockwise from toward the top. */
+  static angle(degrees: number): GradientLine {
+    const single = Math.fround(degrees);
+    if (!OpacityGradient.holds(single)) {
+      throw refusedSingle('degrees', single, "A gradient's angle is a finite number of degrees, clockwise from toward the top, at most a million either way.");
+    }
+    return new GradientLine({ kind: 'angle', degrees: single });
+  }
+
+  /** C# `GradientLine.Between`: from one point of the box to another, as fractions of it. */
+  static between(start: Point, end: Point): GradientLine {
+    for (const [point, name] of [[start, 'start'], [end, 'end']] as const) {
+      if (!(OpacityGradient.holds(point.x) && OpacityGradient.holds(point.y))) {
+        throw refusedPoint(name, point, "A gradient's point is a finite fraction of the box on each axis, at most a million either way.");
+      }
+    }
+    if (start.x === end.x && start.y === end.y) {
+      throw refusedPoint('end', end, "A gradient's line needs two different points: between one point and itself there is no direction to change along.");
+    }
+    return new GradientLine({ kind: 'between', start, end });
+  }
+
+  /** C#'s conversion from a side or corner. */
+  static fromGradientDirection(direction: GradientDirectionValue): GradientLine {
+    return new GradientLine({ direction });
+  }
+}
+
+/** Mirror of the C# `Gradient`: a brush whose colour changes along a list of stops. */
+export abstract class Gradient extends Brush {
+  /** The stops as they were written. */
+  readonly stops: GradientStop[];
+
+  protected constructor(stops: readonly GradientStop[]) {
+    super();
+    throwIfNull(stops, 'stops');
+    if (stops.length === 0) {
+      throw exception('System.ArgumentOutOfRangeException', 'A gradient needs at least one stop: with none there is no colour to give any point.', {
+        paramName: 'stops',
+        actualValue: stops,
+      });
+    }
+    for (const { offset } of stops) {
+      if (offset != null && !OpacityGradient.holds(offset)) {
+        throw refusedSingle('stops', offset, "A gradient's stop sits at a finite offset along the gradient, at most a million either way.");
+      }
+    }
+    this.stops = [...stops];
+  }
+
+  /**
+   * The stops after CSS's fix-up, each with its offset (C# `Gradient.Resolved`, in the same float arithmetic): the
+   * ends at 0 and 1, nothing before what came earlier, and the runs with no offset spread between the placed stops.
+   * Derived from `stops`, so a gradient rebuilt from the wire answers it from the stops it was given.
+   */
+  get resolved(): GradientStop[] {
+    const offsets: (number | null)[] = this.stops.map((stop) => stop.offset);
+    const last = offsets.length - 1;
+    offsets[0] ??= 0;
+    offsets[last] ??= 1;
+    let floor = Number.NEGATIVE_INFINITY;
+    for (let i = 0; i <= last; i++) {
+      const offset = offsets[i];
+      if (offset == null) continue;
+      floor = Math.max(floor, offset);
+      offsets[i] = floor;
+    }
+    let placed = 0;
+    for (let i = 1; i <= last; i++) {
+      const next = offsets[i];
+      if (next == null) continue;
+      const from = offsets[placed]!;
+      const steps = i - placed;
+      for (let j = 1; j < steps; j++) {
+        offsets[placed + j] = Math.fround(from + Math.fround(Math.fround(Math.fround(next - from) * j) / steps));
+      }
+      placed = i;
+    }
+    return this.stops.map((stop, i) => new GradientStop(stop.color, offsets[i]));
+  }
+
+  override get colors(): ColorToken[] {
+    return this.stops.map((stop) => stop.color);
+  }
+
+  protected override repaint(colors: readonly ColorToken[]): Brush {
+    return patched(this, { stops: this.stops.map((stop, i) => new GradientStop(colors[i], stop.offset)) });
+  }
+}
+
+/** Mirror of the C# `LinearGradient`: a gradient along a straight line. */
+export class LinearGradient extends Gradient {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { line: GradientLine, stops: [GradientStop] };
+  }
+
+  readonly brushKind = 'linear' as const;
+  readonly line: GradientLine;
+
+  constructor(line: GradientLine, stops: readonly GradientStop[]) {
+    super(stops);
+    this.line = line;
+  }
+}
+
+/** Mirror of the C# `RadialGradient`: a gradient out from a centre, given as fractions of the box, along an ellipse. */
+export class RadialGradient extends Gradient {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { center: pointSpec(), extent: RadialExtent, stops: [GradientStop] };
+  }
+
+  readonly brushKind = 'radial' as const;
+  readonly center: Point;
+  readonly extent: RadialExtent;
+
+  constructor(center: Point, extent: RadialExtent, stops: readonly GradientStop[]) {
+    super(stops);
+    if (!(OpacityGradient.holds(center.x) && OpacityGradient.holds(center.y))) {
+      throw refusedPoint(
+        'center',
+        center,
+        "A radial gradient's centre is a finite fraction of the box on each axis, at most a million either way: (0.5, 0.5) is its middle.",
+      );
+    }
+    this.center = center;
+    this.extent = extent;
+  }
+}
+
+/**
+ * Mirror of the C# `LayeredBrush`: brushes over one another, the last on top, one level deep. An `area` or a `clipTo`
+ * set on it is set on every layer. The setters push only where the field already holds a value, which a brush built by
+ * its constructor or copied does: one rebuilt from the wire adopts its members onto an empty object, and its layers
+ * arrive with their own.
+ */
+export class LayeredBrush extends Brush {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { layers: [Brush] };
+  }
+
+  readonly brushKind = 'layered' as const;
+  readonly layers: Brush[];
+
+  constructor(layers: readonly Brush[]) {
+    super();
+    throwIfNull(layers, 'layers');
+    const flat: Brush[] = [];
+    for (const layer of layers) {
+      if (layer == null) {
+        throw exception('System.ArgumentNullException', 'A layer of a layered brush is null.', { paramName: 'layers' });
+      }
+      if (layer instanceof LayeredBrush) flat.push(...layer.layers);
+      else flat.push(sized(Brush.from(layer))!);
+    }
+    if (flat.length === 0) {
+      throw exception('System.ArgumentOutOfRangeException', 'A layered brush needs at least one layer: with none there is nothing to paint.', {
+        paramName: 'layers',
+        actualValue: layers,
+      });
+    }
+    this.layers = flat;
+  }
+
+  override get area(): BoxAreaValue {
+    return this.$area;
+  }
+
+  override set area(value: BoxAreaValue) {
+    const push = this.$area !== undefined && this.layers !== undefined;
+    this.$area = value;
+    if (push) this.placeLayers({ area: value });
+  }
+
+  override get clipTo(): BoxAreaValue {
+    return this.$clipTo;
+  }
+
+  override set clipTo(value: BoxAreaValue) {
+    const push = this.$clipTo !== undefined && this.layers !== undefined;
+    this.$clipTo = value;
+    if (push) this.placeLayers({ clipTo: value });
+  }
+
+  private placeLayers(placement: { area?: BoxAreaValue; clipTo?: BoxAreaValue }): void {
+    (this as { layers: Brush[] }).layers = this.layers.map((layer) => patched(layer, placement));
+  }
+
+  override get colors(): ColorToken[] {
+    return this.layers.flatMap((layer) => layer.colors);
+  }
+
+  override withOpacity(opacity: number): Brush {
+    return patched(this, { layers: this.layers.map((layer) => layer.withOpacity(opacity)) });
+  }
+
+  protected override repaint(colors: readonly ColorToken[]): Brush {
+    let taken = 0;
+    const layers = this.layers.map((layer) => {
+      const count = layer.colors.length;
+      const painted = layer.withColors(colors.slice(taken, taken + count));
+      taken += count;
+      return painted;
+    });
+    return patched(this, { layers });
+  }
+}
+
+/**
+ * Mirror of the C# `Pattern` (#1937): a brush of repeating artwork, placed in the padding area by default, as CSS
+ * places a background image.
+ */
+export abstract class Pattern extends Brush {
   /** What the pattern is placed against: its box by default, or the window. */
   attachment: TileAttachmentValue = 'box';
+
+  constructor() {
+    super();
+    this.$area = 'padding';
+  }
 }
 
 /**
@@ -1460,12 +1817,16 @@ export abstract class Pattern {
  * init accessors' refusals run once the config is applied, word for word.
  */
 export class GridPattern extends Pattern implements Settled {
-  readonly patternKind = 'grid' as const;
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { cell: 'single', color: ColorToken, lineWidth: 'single' };
+  }
+
+  readonly brushKind = 'grid' as const;
   cell: number;
-  color: ColorTokenValue;
+  color: ColorToken;
   lineWidth: number;
 
-  constructor(cell: number, color: ColorTokenValue, lineWidth = 1) {
+  constructor(cell: number, color: ColorToken, lineWidth = 1) {
     super();
     this.cell = cell;
     this.color = color;
@@ -1489,6 +1850,10 @@ export class GridPattern extends Pattern implements Settled {
  * `TileLength.from` normalizes it here, refusing what the conversion refuses.
  */
 export class TileLength {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { value: 'single' };
+  }
+
   readonly value: number = 0;
   readonly isFraction: boolean = false;
   /**
@@ -1547,6 +1912,15 @@ const EMPTY_SOURCE = "A tile's image source names the image it repeats, so it is
 const UNSIZED_TILE =
   "A tile needs a width, a height or a Fit: it is never sized by its artwork's own pixels, which are not dp.";
 
+/** A fill about to be kept (C# `Brush.Sized`): a tile sized by neither a length nor a fit is refused where it enters a
+ * box, a flex or a layered brush, the first place both are known. */
+function sized<T extends Brush | null | undefined>(brush: T): T {
+  if (brush instanceof ArtworkPattern && !brush.isSized) {
+    throw exception('System.ArgumentOutOfRangeException', UNSIZED_TILE, { paramName: 'Fit', actualValue: brush });
+  }
+  return brush;
+}
+
 /**
  * Mirror of the C# `ArtworkPattern` (#1937): what a drawing tile and an image tile share — the size,
  * the repetition per axis and the position. The C# init accessors' refusals run once the config is
@@ -1588,16 +1962,28 @@ export abstract class ArtworkPattern extends Pattern implements Settled {
 
 /** Mirror of the C# `DrawingPattern` (#1937): a vector drawing repeated behind a box. */
 export class DrawingPattern extends ArtworkPattern {
-  readonly patternKind = 'drawing' as const;
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return {
+      artwork: VectorDrawing,
+      tint: ColorToken,
+      opacity: 'single',
+      width: TileLength,
+      height: TileLength,
+      anchor: pointSpec(),
+      offset: pointSpec(),
+    };
+  }
+
+  readonly brushKind = 'drawing' as const;
   artwork: VectorDrawing;
-  tint: ColorTokenValue | null;
+  tint: ColorToken | null;
   opacity = 1;
 
   constructor(
     artwork: VectorDrawing,
     width?: TileLength | number | null,
     height?: TileLength | number | null,
-    tint: ColorTokenValue | null = null,
+    tint: ColorToken | null = null,
   ) {
     super(width, height);
     throwIfNull(artwork, 'artwork');
@@ -1612,11 +1998,28 @@ export class DrawingPattern extends ArtworkPattern {
       throw refusedSingle('Opacity', this.opacity, "A tile's opacity is a fraction from 0 (nothing shows) to 1 (fully opaque).");
     }
   }
+
+  override get colors(): ColorToken[] {
+    return this.tint == null ? [] : [this.tint];
+  }
+
+  /** The tile fades as a whole (C# `DrawingPattern.WithOpacity`). */
+  override withOpacity(opacity: number): Brush {
+    return patched(this, { opacity: Math.min(Math.max(Math.fround(this.opacity * Math.fround(opacity)), 0), 1) });
+  }
+
+  protected override repaint(colors: readonly ColorToken[]): Brush {
+    return this.tint == null ? this : patched(this, { tint: colors[0] });
+  }
 }
 
 /** Mirror of the C# `ImagePattern` (#1937): a raster image repeated behind a box, with its dark pair. */
 export class ImagePattern extends ArtworkPattern {
-  readonly patternKind = 'image' as const;
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { width: TileLength, height: TileLength, anchor: pointSpec(), offset: pointSpec() };
+  }
+
+  readonly brushKind = 'image' as const;
   source: string;
   darkSource: string | null = null;
 
@@ -1654,6 +2057,10 @@ export class OpacityStop {
  * C# `default(RadialExtent)` is, and a bare `new RadialExtent()` is it.
  */
 export class RadialExtent {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { x: 'single', y: 'single' };
+  }
+
   readonly kind: RadialExtentKindValue = 'farthestCorner';
   readonly x: number = 0;
   readonly y: number = 0;
@@ -1697,6 +2104,26 @@ export class RadialExtent {
   /** The ellipse that reaches the farthest corner, in the proportions of the farthest side: the default. */
   static get farthestCorner(): RadialExtent {
     return RadialExtent.of('farthestCorner', 0, 0);
+  }
+
+  /** The circle that reaches the closest side. */
+  static get closestSideCircle(): RadialExtent {
+    return RadialExtent.of('closestSideCircle', 0, 0);
+  }
+
+  /** The circle that reaches the farthest side. */
+  static get farthestSideCircle(): RadialExtent {
+    return RadialExtent.of('farthestSideCircle', 0, 0);
+  }
+
+  /** The circle that reaches the closest corner. */
+  static get closestCornerCircle(): RadialExtent {
+    return RadialExtent.of('closestCornerCircle', 0, 0);
+  }
+
+  /** The circle that reaches the farthest corner. */
+  static get farthestCornerCircle(): RadialExtent {
+    return RadialExtent.of('farthestCornerCircle', 0, 0);
   }
 
   /** Radii that are fractions of the box's width and height, refused unless each is a finite number above 0. */
@@ -2483,11 +2910,12 @@ export class VectorShape implements Settled {
     // The C# `Hover` init's refusal, word for word, so a diff a path cannot apply fails the same way
     // on both targets.
     const diff = this.hover;
-    if (diff && (diff.elevation != null || diff.gradient != null || diff.backdropBlur != null
+    const hoverFill = Brush.from(diff?.background);
+    if (diff && (diff.elevation != null || (hoverFill != null && hoverFill.brushKind !== 'solid') || diff.backdropBlur != null
       || diff.transform != null || diff.shadows != null))
       throw invalidArgument(
-        "A shape's hover can change its fill (Background), its stroke (BorderColor, BorderWidth) "
-          + 'and its opacity, and nothing else: a path has no elevation, gradient layer, backdrop, '
+        "A shape's hover can change its fill (Background, one colour), its stroke (BorderColor, BorderWidth) "
+          + 'and its opacity, and nothing else: a path has no elevation, gradient fill, backdrop, '
           + 'transform or shadow list.',
         'Hover');
   }
@@ -2771,9 +3199,13 @@ hashesByValue(
   BoxStyle,
   GridTrack,
   KeyChord,
+  SolidBrush,
+  GradientStop,
+  GradientLine,
   LinearGradient,
-  TransitionSpec,
   RadialGradient,
+  LayeredBrush,
+  TransitionSpec,
   GridPattern,
   DrawingPattern,
   ImagePattern,
@@ -2792,4 +3224,4 @@ hashesByValue(
 );
 
 /** A part look builds boxes and diffs, and cannot import this module (it is imported by the design system it is part of). */
-bindStyleClasses({ BoxStyle, StyleDiff });
+bindStyleClasses({ BoxStyle, StyleDiff, Brush, SolidBrush });

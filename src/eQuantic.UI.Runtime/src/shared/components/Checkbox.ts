@@ -1,4 +1,4 @@
-import { Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, LabelPart, Pressable, Row, SelectionControlsTheme, Sizing, StatelessComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { Box, BoxStyle, Brush, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, LabelPart, Pressable, Row, SelectionControlsTheme, Sizing, StatelessComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 import { ControlMetrics$atDensity } from "./ControlMetrics$atDensity";
 
 export class Checkbox extends StatelessComponent {
@@ -38,7 +38,7 @@ export class Checkbox extends StatelessComponent {
         let filled = this.checked || this.indeterminate;
         let glyph: VisualNode | null = this.indeterminate ? new Icon(IconGlyph.fromIcons('minus'), 16, primary.onBase) : this.checked ? new Icon(IconGlyph.fromIcons('check'), 16, primary.onBase) : null;
         let boxContent = (glyph == null ? null : VisualNodeExtensions.centered(glyph));
-        let box = new Box(new BoxStyle({ width: side, height: side, background: filled ? primary.base : null, cornerRadius: new CornerRadii(slot?.checkboxRadius ?? theme.shape('extraSmall')), borderWidth: filled ? 0 : slot?.borderWidth ?? 2, borderColor: borderColor }), boxContent);
+        let box = new Box(new BoxStyle({ width: side, height: side, background: filled ? Brush.fromColorToken(primary.base) : null, cornerRadius: new CornerRadii(slot?.checkboxRadius ?? theme.shape('extraSmall')), borderWidth: filled ? 0 : slot?.borderWidth ?? 2, borderColor: borderColor }), boxContent);
         let row = new Row(slot?.labelGap ?? 12, 'start', 'center', false, null, null, { cross: 'center' });
         row.add(box);
         let content: VisualNode = row;
