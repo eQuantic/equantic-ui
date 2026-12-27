@@ -42,11 +42,13 @@ public sealed class SheetController : ISheetSurfaceModel
         // A formula's names complete and its calls are hinted by the assist of the calculator the document holds when
         // each is asked (#989), which answers nothing for a text it does not claim, so a plain entry types as it always
         // did, and a calculator set later, taken away or replaced is the one that helps. The two sessions answer later
-        // than the key that asked, and every view builds again when they do.
+        // than the key that asked, as a definition provider an app adds to the entry does (#2640), and every view builds
+        // again when they do.
         Entry.Completion.Providers.Add(new SheetEntryCompletion(Document));
         Entry.SignatureHelp.Providers.Add(new SheetEntrySignatures(Document));
         Entry.Completion.Changed += Refresh;
         Entry.SignatureHelp.Changed += Refresh;
+        Entry.GoTo.Changed += Refresh;
         FormulaBar = new SheetFormulaBar(this);
         NameBox = new SheetNameBox(this);
         FocusNode.Changed += KeyboardMoved;

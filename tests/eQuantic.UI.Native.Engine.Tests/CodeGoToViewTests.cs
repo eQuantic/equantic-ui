@@ -237,4 +237,39 @@ public class CodeGoToViewTests : IDisposable
         editor.Editor.VerticalScroll!.Offset.Should().Be(view.Y, "the view stands where it stood when the field opened");
         editor.Editor.Selection.Should().Be(new CodeRange(new CodePosition(0, 0)));
     }
+
+    // ---- a host that draws no field (#2640) -------------------------------------------------------------
+
+    /// <summary>
+    /// A diff draws no go-to field, so its chords are not the diff's, and what is typed next is the code's. Every controller
+    /// answered them: the field opened where nobody saw it, and it took the text until Escape.
+    /// </summary>
+    [Theory]
+    [InlineData(KeyboardConvention.Apple)]
+    [InlineData(KeyboardConvention.Standard)]
+    public void ADiff_IsTypedInAfterAGoToChord(KeyboardConvention convention)
+    {
+        var line = convention == KeyboardConvention.Apple ? KeyModifiers.Control : KeyModifiers.Command;
+        var diff = new CodeDiff("one two", "one two", "plaintext");
+        var host = new PhotonHost(diff, PhotonTheme.Instance, TestSettings.Light, 700, 400)
+        {
+            TextRasterizer = new FixedWidthRasterizer(),
+            KeyboardConvention = convention,
+        };
+        var frame = host.RenderFrame(new DisplayListBuilder(), 0);
+        var region = frame.CodeRegions.Single(r => ReferenceEquals(r.Surface.Model, diff.Editor));
+        host.PressDown(region.Bounds.X + 60, region.Bounds.Y + 6);
+        host.PressUp(region.Bounds.X + 60, region.Bounds.Y + 6);
+        host.RenderFrame(new DisplayListBuilder(), 1100);
+        host.CodeTarget!.Model.Should().BeSameAs(diff.Editor);
+        diff.Editor.Selection = new CodeRange(new CodePosition(0, 0));
+
+        host.KeyDown("g", line).Should().BeFalse("the chord is whatever is around the diff's");
+        host.TextInput("1");
+        host.KeyDown("o", KeyModifiers.Shift | KeyModifiers.Command).Should().BeFalse();
+        host.TextInput("2");
+
+        diff.Editor.GoTo.IsOpen.Should().BeFalse();
+        diff.Editor.Document.Text.Should().Be("12one two");
+    }
 }

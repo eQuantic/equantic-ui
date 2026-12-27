@@ -715,52 +715,38 @@ public sealed class CodeCompletion
         var offer = _shown[_selected];
         if (offer.Resolving) return;
         offer.Resolving = true;
-        _ = Resolve(offer, _list.Token);
+        Resolve(offer, _list.Token);
     }
 
-    private async Task Resolve(CodeCompletionOffer offer, CancellationToken cancellation)
-    {
-        CodeCompletionItem resolved;
-        try
-        {
-            resolved = await offer.Answer.Provider.ResolveAsync(offer.Item, cancellation);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            // The list it was resolving for closed. Thrown with the list still open, it is the
-            // provider's failure, and goes on to the clause below.
-            return;
-        }
-        catch (Exception error)
-        {
-            UiThread.Run(() =>
-            {
-                // What it writes is still to be said, so accepting it again asks again.
-                if (IsUnwritten(offer)) offer.Resolving = false;
-                if (ReferenceEquals(_accepted, offer)) _accepted = null;
-                Failed?.Invoke(error);
-            });
-            return;
-        }
+    private void Resolve(CodeCompletionOffer offer, CancellationToken cancellation) =>
+        _ = ProviderRequest.Answer<CodeCompletionItem>(token => offer.Answer.Provider.ResolveAsync(offer.Item, token)!,
+            cancellation, error => ResolveFailed(offer, error), resolved => ResolvedAs(offer, resolved));
 
-        UiThread.Run(() =>
+    private void ResolveFailed(CodeCompletionOffer offer, Exception error)
+    {
+        // What it writes is still to be said, so accepting it again asks again.
+        if (IsUnwritten(offer)) offer.Resolving = false;
+        if (ReferenceEquals(_accepted, offer)) _accepted = null;
+        Failed?.Invoke(error);
+    }
+
+    private void ResolvedAs(CodeCompletionOffer offer, CodeCompletionItem? resolved)
+    {
+        // The provider may have failed, which was said, and the list it was resolved for may be gone.
+        if (resolved is null || !_active) return;
+        offer.Resolved = true;
+        var accepted = ReferenceEquals(_accepted, offer);
+        if (!ReferenceEquals(resolved, offer.Item))
         {
-            // The list it was resolved for may be gone, and the provider may have had nothing to add.
-            if (!_active) return;
-            offer.Resolved = true;
-            var accepted = ReferenceEquals(_accepted, offer);
-            if (!ReferenceEquals(resolved, offer.Item))
-            {
-                offer.Item = resolved;
-                var at = _shown.IndexOf(offer);
-                if (at < 0) return;
-                _items[at] = _items[at] with { Item = resolved };
-                if (!accepted) Changed?.Invoke();
-            }
-            if (!accepted) return;
-            Accept();
-            AcceptedLate?.Invoke();
-        });
+            offer.Item = resolved;
+            var at = _shown.IndexOf(offer);
+            if (at < 0) return;
+            _items[at] = _items[at] with { Item = resolved };
+            if (!accepted) Changed?.Invoke();
+        }
+        if (!accepted) return;
+        Accept();
+        AcceptedLate?.Invoke();
     }
 
     // ---- what the word is -------------------------------------------------------------------------

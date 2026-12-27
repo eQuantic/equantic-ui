@@ -1,0 +1,25 @@
+{
+  "deltaBytes": 88,
+  "routes": {
+    "/404": 97,
+    "/azulejo": 196,
+    "/board": 97,
+    "/charts": 97,
+    "/colors": 97,
+    "/declarative": 97,
+    "/desk": 97,
+    "/field-guide": 97,
+    "/files": 97,
+    "/focus": 97,
+    "/focus/layers": 97,
+    "/gestures": 97,
+    "/header": 97,
+    "/identity": 97,
+    "/map": 97,
+    "/rows": 97,
+    "/server-data": 97,
+    "/specimen-wall": 97,
+    "/week": 97
+  },
+  "bought": "Brushes: the stops of the theme's and the page's gradients in the markup and the theme's JSON"
+}

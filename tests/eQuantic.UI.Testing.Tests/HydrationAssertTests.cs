@@ -31,6 +31,18 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         report.Differences.Should().BeEmpty();
     }
 
+    /// <summary>The site registered its own class for the consent, and the browser went on answering with its own: the page
+    /// said "Unknown" where the server said "Denied", and the banner's page drew the banner the server had not (#2967).</summary>
+    [Theory]
+    [InlineData("/consent/asked")]
+    [InlineData("/consent/drawn")]
+    public async Task ACapabilityTheSiteAnswersItself_IsAnsweredTheSameInTheBrowser(string route)
+    {
+        var report = await HydrationAssert.PageAsync(site, route);
+
+        report.Passed.Should().BeTrue(report.ToString());
+    }
+
     [Fact]
     public async Task ALabelTheBrowserDrawsBlank_IsNamedWithBothTexts()
     {

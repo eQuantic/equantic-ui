@@ -46,8 +46,13 @@ public sealed record ImagePattern : ArtworkPattern
     private const string EmptySource = "A tile's image source names the image it repeats, so it is never empty.";
 
     /// <inheritdoc/>
-    public override PatternKind PatternKind => PatternKind.Image;
+    public override BrushKind BrushKind => BrushKind.Image;
 
-    private protected override TResult Dispatch<TState, TResult>(IPatternVisitor<TState, TResult> visitor, TState state) =>
+    /// <summary>None: a raster tile carries its own colours and alpha.</summary>
+    public override IReadOnlyList<ColorToken> Colors => [];
+
+    private protected override Brush Repaint(IReadOnlyList<ColorToken> colors) => this;
+
+    private protected override TResult Dispatch<TState, TResult>(IBrushVisitor<TState, TResult> visitor, TState state) =>
         visitor.Visit(this, state);
 }

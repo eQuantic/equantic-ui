@@ -27,6 +27,8 @@ public class CodeNavigationTests : IDisposable
         {
             Grid = new CodeGrid(Point.Zero, new Size(8, 20)),
         };
+        // The ready-made editor draws the go-to field, and these are its keys.
+        editor.GoTo.HasField = true;
         editor.Selection = selection ?? Caret(2, 0);
         editor.View = new Rect(0, 0, 400, 300);
         return editor;
@@ -112,6 +114,37 @@ public class CodeNavigationTests : IDisposable
         editor.GoTo.Accept().Should().BeTrue();
         editor.Selection.Should().Be(Caret(39, 1), "the fifth visible column is the x after the tab");
         editor.GoTo.IsOpen.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Where the host draws no field (a diff's side, a cell being edited), neither chord opens one: each goes on to the
+    /// app or the browser, and what is typed next is the code's. A command answers what
+    /// <see cref="CodeEditorController.CanExecute"/> said it would (#2640).
+    /// </summary>
+    [Theory]
+    [InlineData(KeyboardConvention.Apple, false)]
+    [InlineData(KeyboardConvention.Standard, false)]
+    [InlineData(KeyboardConvention.Apple, true)]
+    [InlineData(KeyboardConvention.Standard, true)]
+    public void TheGoToChords_AreTheEditors_OnlyWhereItsFieldIsDrawn(KeyboardConvention convention, bool drawn)
+    {
+        var line = convention == KeyboardConvention.Apple ? KeyModifiers.Control : KeyModifiers.Command;
+        foreach (var (key, modifiers, command) in new[]
+                 {
+                     ("g", line, CodeCommand.GoToLine),
+                     ("o", KeyModifiers.Shift | KeyModifiers.Command, CodeCommand.GoToSymbol),
+                 })
+        {
+            var editor = WithSymbols();
+            editor.GoTo.HasField = drawn;
+
+            editor.CanExecute(command).Should().Be(drawn, $"{command}");
+            editor.HandleKey(key, modifiers, convention, null).Should().Be(drawn, $"{command}");
+            editor.GoTo.IsOpen.Should().Be(drawn);
+
+            editor.HandleText("7").Should().BeTrue();
+            editor.Document.Line(2).Should().Be(drawn ? "line 3" : "7line 3", "what is typed next goes where the person sees it go");
+        }
     }
 
     [Theory]

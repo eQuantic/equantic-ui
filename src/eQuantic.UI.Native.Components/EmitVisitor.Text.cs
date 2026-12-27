@@ -143,14 +143,11 @@ internal sealed partial class EmitVisitor
                     raster.Texture.Width / drawn, raster.Texture.Height / drawn);
                 if (text.Gradient is { } g)
                 {
-                    // Gradient text: the glyph coverage is tinted by a PAINT. The axis spans the
-                    // text's own box on the declared direction, matching what `background-clip:text`
-                    // does on web (the gradient box is the element): a CSS gradient's line, whose
-                    // corners run through the other two (#1955), with its stops premultiplied (#1956).
-                    var (start, end) = GradientLine.Across(rect with { Width = raster.TextWidth / drawn }, g.Direction);
-                    builder.Glyphs(rect,
-                        Paint.Linear(start, end, g.From.Resolve(mode, contrast), g.To.Resolve(mode, contrast),
-                            GradientInterpolation.Premultiplied),
+                    // Gradient text: the glyph coverage is tinted by the gradient's paint, laid over the text's own
+                    // box, as `background-clip: text` lays it on the web: the gradient box is the element. A line that
+                    // draws its own tracking has a bitmap wider than its text, and the box is the text's.
+                    var box = rect with { Width = raster.TextWidth / drawn };
+                    builder.Glyphs(rect, g.Accept(GradientPaint.Shared, new GradientPlacing(box, mode, contrast)),
                         raster.Texture);
                     return;
                 }
