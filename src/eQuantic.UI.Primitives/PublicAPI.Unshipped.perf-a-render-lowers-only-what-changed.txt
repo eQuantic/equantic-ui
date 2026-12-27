@@ -1,0 +1,6 @@
+#nullable enable
+eQuantic.UI.Primitives.Memo
+eQuantic.UI.Primitives.Memo.Memo(object? value, System.Func<eQuantic.UI.Primitives.VisualNode!>! builder) -> void
+eQuantic.UI.Primitives.Memo.Value.get -> object?
+override eQuantic.UI.Primitives.Memo.AdoptConfig(eQuantic.UI.Primitives.UiComponent! next) -> void
+override eQuantic.UI.Primitives.Memo.Build(eQuantic.UI.Primitives.ComponentContext! context) -> eQuantic.UI.Primitives.VisualNode!

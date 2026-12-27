@@ -21,7 +21,7 @@ import { ContentStyle } from '../content-style';
 import { NO_COLOR } from '../value-types';
 import { LAYOUT_BOX } from '../layout-box';
 import { positionOf } from '../node-states';
-import { reachedInto } from '../lowered-records';
+import { reachedInto, writesInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, solidColor, stateFills, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
 import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
@@ -1057,6 +1057,8 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
   let listName: string | undefined;
   const anchor = lowerNode(node.anchor, context, null, path + '/0');
   if (anchor) {
+    // What is written below lands on the control inside, whichever component drew it.
+    if (describedBy || panelId) writesInto(anchor);
     // C# twin: a painted scrim dims the page, never its own anchor. Motion panels keep the class
     // in BOTH states — the scrim is still fading out after close.
     if (node.scrimStyle && node.onDismiss && (node.open === true || node.motion))
@@ -1165,6 +1167,7 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
       panelRole === 'listbox' ? 'listbox' : panelRole === 'dialog' ? 'dialog' : 'menu';
     openPanel.attributes['id'] = panelId;
     if (listName) openPanel.attributes['aria-label'] = listName;
+    writesInto(openPanel);
     // Number the item rows in TREE ORDER — the ids aria-activedescendant points at (C# twin).
     numberItemRows(openPanel, panelId, { next: 0 });
   }
@@ -1174,7 +1177,6 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
 
 /** Walks the lowered panel and ids every menuitem/option row — the C# NumberItemRows twin. */
 export function numberItemRows(node: HtmlNode, panelId: string, counter: { next: number }): void {
-  reachedInto(node);
   const role = node.attributes['role'];
   if (role === 'menuitem' || role === 'option') {
     node.attributes['id'] = `${panelId}-${counter.next}`;
@@ -1595,23 +1597,24 @@ export function lowerSpacer(spacer: SpacerNode, horizontalAxis: boolean | null):
 
 /** One strategy for both kinds of flex node: a row and a column differ only in the node's own `nodeKind`. */
 export const flexStrategy: LoweringStrategy<'row' | 'column'> = {
+  stands: true,
   lower: (node, context, _horizontalAxis, path) => lowerFlex(node, context, path),
 };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerBox`.
  */
-export const boxStrategy: LoweringStrategy<'box'> = { lower: (node, context, _horizontalAxis, path) => lowerBox(node, context, path) };
+export const boxStrategy: LoweringStrategy<'box'> = { stands: true, lower: (node, context, _horizontalAxis, path) => lowerBox(node, context, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerStack`.
  */
-export const stackStrategy: LoweringStrategy<'stack'> = { lower: (node, context, _horizontalAxis, path) => lowerStack(node, context, path) };
+export const stackStrategy: LoweringStrategy<'stack'> = { stands: true, lower: (node, context, _horizontalAxis, path) => lowerStack(node, context, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerGrid`.
  */
-export const gridStrategy: LoweringStrategy<'grid'> = { lower: (node, context, _horizontalAxis, path) => lowerGrid(node, context, path) };
+export const gridStrategy: LoweringStrategy<'grid'> = { stands: true, lower: (node, context, _horizontalAxis, path) => lowerGrid(node, context, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerAdaptive`.
@@ -1663,20 +1666,20 @@ export const scrollViewStrategy: LoweringStrategy<'scrollView'> = { lower: (node
  * Outside a Stack there is no anchor frame — degrade to the child (parity with the realizers).
  * C# twin: `WebLoweringVisitor.cs`, `Visit(Positioned)`.
  */
-export const positionedStrategy: LoweringStrategy<'positioned'> = { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') };
+export const positionedStrategy: LoweringStrategy<'positioned'> = { stands: true, lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerFlexible`.
  */
-export const flexibleStrategy: LoweringStrategy<'flexible'> = { lower: (node, context, horizontalAxis, path) => lowerFlexible(node, context, horizontalAxis, path) };
+export const flexibleStrategy: LoweringStrategy<'flexible'> = { stands: true, lower: (node, context, horizontalAxis, path) => lowerFlexible(node, context, horizontalAxis, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerSpacer`.
  */
-export const spacerStrategy: LoweringStrategy<'spacer'> = { lower: (node, _context, horizontalAxis) => lowerSpacer(node, horizontalAxis) };
+export const spacerStrategy: LoweringStrategy<'spacer'> = { stands: true, lower: (node, _context, horizontalAxis) => lowerSpacer(node, horizontalAxis) };
 
 /**
  * Outside a custom layout an id says nothing, and the node is its child's.
  * C# twin: `WebLoweringVisitor.cs`, `Visit(LayoutId)`.
  */
-export const layoutIdStrategy: LoweringStrategy<'layoutId'> = { lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') };
+export const layoutIdStrategy: LoweringStrategy<'layoutId'> = { stands: true, lower: (node, context, horizontalAxis, path) => lowerNode(node.child, context, horizontalAxis, path + '/0') };

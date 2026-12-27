@@ -1,0 +1,741 @@
+/**
+ * A component nothing built in since it was lowered STANDS (#2288): a render that lowers the page whole takes the markup
+ * it has and lowers nothing of it, and the reconciler passes over it. Lowerings are COUNTED, since what the change moves
+ * is how much of a page a gesture lowers, and every page is compared with the one a render that builds every position
+ * leaves, since what must not move is what it draws.
+ */
+
+import { beforeEach, describe, expect, it } from 'vitest';
+import { StatefulComponent, StatelessComponent } from '../core/component';
+import type { HtmlNode } from '../core/types';
+import { activeShortcuts } from '../dom/shortcuts';
+import './sheet-surface-node';
+import { componentLowerings } from './lowered-records';
+import { SheetController } from './components/SheetController';
+import { photonTheme } from './design-system.generated';
+import type { VisualNodeValue } from './nodes';
+import { FontFamily, type AppTheme } from './value-types';
+import { ContentStyle } from './content-style';
+import {
+  Anchored,
+  Box,
+  BoxStyle,
+  Column,
+  GlobalKey,
+  Image,
+  LabelPart,
+  MergeSemantics,
+  Pressable,
+  Row,
+  Shortcut,
+  Simulated,
+  Spacer,
+  StyleDiff,
+  Text,
+  Theme,
+} from './vocabulary';
+
+const nextFrame = () =>
+  new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+  );
+
+const text = (words: string) => new Text(words, 'label');
+const unnamed = (onPressed: () => void) =>
+  new Pressable(new Box() as never, onPressed, null, null, false, null, 'checkbox');
+
+function filled<T extends { add(child: never): void }>(node: T, children: readonly unknown[]): T {
+  for (const child of children) node.add(child as never);
+  return node;
+}
+const column = (...children: unknown[]) =>
+  filled(new Column(0), children) as unknown as VisualNodeValue;
+const row = (...children: unknown[]) => filled(new Row(0), children) as unknown as VisualNodeValue;
+
+const enabled = (is: boolean, child: unknown) =>
+  new Pressable(child as never, () => {}, 'press', null, !is);
+
+/** A line of a page, which counts its builds and its presses. */
+class Line extends StatelessComponent {
+  builds = 0;
+  presses = 0;
+
+  constructor(
+    readonly words: string,
+    readonly draws: (line: Line) => unknown = (line) => text(line.words),
+    key?: string,
+  ) {
+    super();
+    if (key) (this as unknown as { key: string }).key = key;
+  }
+
+  build(): VisualNodeValue {
+    this.builds++;
+    return this.draws(this) as VisualNodeValue;
+  }
+}
+
+/** A component that keeps what it built while what it was built from is the same. */
+class Kept extends StatefulComponent {
+  private built: VisualNodeValue | null = null;
+
+  constructor(
+    public words: string,
+    private readonly draws: (words: string) => unknown = text,
+  ) {
+    super();
+  }
+
+  adoptConfig(next: Kept): void {
+    if (next.words !== this.words) this.built = null;
+    this.words = next.words;
+  }
+
+  build(): VisualNodeValue {
+    return (this.built ??= this.draws(this.words) as VisualNodeValue);
+  }
+}
+
+class Counter extends StatefulComponent {
+  count = 0;
+
+  constructor(readonly name: string) {
+    super();
+  }
+
+  bump(): void {
+    this.setState(() => this.count++);
+  }
+
+  build(): VisualNodeValue {
+    return new Pressable(
+      text(`${this.name}: ${this.count}`),
+      () => this.bump(),
+      this.name,
+    ) as unknown as VisualNodeValue;
+  }
+}
+
+class Page extends StatefulComponent {
+  constructor(private readonly tree: () => unknown) {
+    super();
+  }
+
+  build(): VisualNodeValue {
+    return this.tree() as VisualNodeValue;
+  }
+
+  /** The page's own state changes: how many components were lowered for it. */
+  async change(): Promise<number> {
+    const before = componentLowerings();
+    this.setState(() => {});
+    await nextFrame();
+    return componentLowerings() - before;
+  }
+
+  /** Something no build is told of changes, so every position builds and lowers. */
+  async whole(): Promise<number> {
+    const before = componentLowerings();
+    this._scheduleRender();
+    await nextFrame();
+    return componentLowerings() - before;
+  }
+}
+
+function mount(tree: () => unknown): { page: Page; container: HTMLElement } {
+  const page = new Page(tree);
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  page.mount(container);
+  return { page, container };
+}
+
+/** The markup a page's last render made, which its element is written from and the next render is compared with. What an
+ * ancestor wrote twice shows here and not in the element, which nobody writes while its node is the one it had. */
+function markup(page: Page): string {
+  const of = (node: HtmlNode): unknown => [
+    node.tag,
+    node.key,
+    node.textContent,
+    node.attributes,
+    node.children.map(of),
+  ];
+  return JSON.stringify(of(page.getCurrentTree()!), null, 1);
+}
+
+/** The page's own change leaves what a render of every position leaves, and answers how many components it lowered. */
+async function changed(page: Page, container: HTMLElement): Promise<number> {
+  const lowered = await page.change();
+  const drawn = [container.innerHTML, markup(page)];
+  await page.whole();
+  expect(drawn, 'what a render that builds every position draws').toEqual([
+    container.innerHTML,
+    markup(page),
+  ]);
+  return lowered;
+}
+
+beforeEach(() => {
+  document.body.innerHTML = '';
+});
+
+describe('a component nothing built in since it was lowered', () => {
+  it('is not lowered again by the state of its page, and one the page made anew is', async () => {
+    const lines = ['one', 'two', 'three'].map((words) => new Line(words));
+    const { page, container } = mount(() => column(...lines));
+    const second = container.querySelectorAll('span, p')[1];
+    lines[1] = new Line('two again');
+
+    expect(await page.change()).toBe(1);
+    expect(container.textContent).toBe('onetwo againthree');
+    expect(container.querySelectorAll('span, p')[1], 'its element is written, not made again').toBe(
+      second,
+    );
+    expect([lines[0].builds, lines[1].builds]).toEqual([1, 1]);
+  });
+
+  it('is lowered again by a render that builds every position', async () => {
+    const lines = ['one', 'two'].map((words) => new Line(words));
+    const { page } = mount(() => column(...lines));
+
+    expect(await page.whole()).toBe(2);
+  });
+
+  it('keeps answering a press', async () => {
+    const line = new Line(
+      'press me',
+      (self) => new Pressable(text(self.words), () => self.presses++, 'press'),
+    );
+    const { page, container } = mount(() => column(text('above'), line));
+    await page.change();
+    await page.change();
+    container.querySelector('button')!.click();
+
+    expect(line.presses).toBe(1);
+  });
+
+  it('is lowered with what is inside it once something there built', async () => {
+    const counter = new Counter('a');
+    const holder = new Line('holder', () => row(text('holds'), counter));
+    const other = new Line('other');
+    const { page, container } = mount(() => column(holder, other));
+    counter.bump();
+    await nextFrame();
+    expect(container.textContent).toBe('holdsa: 1other');
+
+    expect(await page.change(), 'the holder alone: its counter was lowered when it built').toBe(1);
+    expect(container.textContent).toBe('holdsa: 1other');
+    expect(await page.change(), 'all of them stand from then on').toBe(0);
+  });
+
+  it('shows the state that changed in the frame its page changed in', async () => {
+    const counter = new Counter('a');
+    const holder = new Line('holder', () => row(text('holds'), counter));
+    const { page, container } = mount(() => column(holder));
+    counter.bump();
+
+    expect(await page.change()).toBe(2);
+    expect(container.textContent).toBe('holdsa: 1');
+  });
+
+  it('stands where its siblings moved it, and with a component inside it is lowered at its new place', async () => {
+    const plain = new Line('plain', undefined, 'plain');
+    const holder = new Line('holder', () => row(new Line('inner')), 'holder');
+    let lines: unknown[] = [plain, holder];
+    const { page, container } = mount(() => column(...lines));
+    const drawn = container.firstElementChild!.children[0];
+    lines = [text('new'), plain, holder];
+
+    expect(
+      await page.change(),
+      'the holder, since the one inside keeps the path it was lowered at',
+    ).toBe(1);
+    expect(container.firstElementChild!.children[1]).toBe(drawn);
+  });
+
+  it('is lowered alone where it stands now, and not where it was lowered', async () => {
+    let open = false;
+    class Panel extends StatefulComponent {
+      show(): void {
+        this.setState(() => (open = true));
+      }
+
+      build(): VisualNodeValue {
+        if (!open) return text('closed') as unknown as VisualNodeValue;
+        const trigger = new Pressable(text('open') as never, () => {}, 'open');
+        return new Anchored(
+          trigger as never,
+          text('panel') as never,
+          'bottomStart',
+          null,
+          4,
+          true,
+          null,
+          false,
+          false,
+          'dialog',
+        ) as unknown as VisualNodeValue;
+      }
+    }
+    const keyed = new Panel();
+    (keyed as unknown as { key: string }).key = 'panel';
+    let lines: unknown[] = [keyed];
+    const { page, container } = mount(() => column(...lines));
+    lines = [text('new'), keyed];
+    expect(await page.change()).toBe(0);
+    keyed.show();
+    await nextFrame();
+    const alone = container.innerHTML;
+    await page.whole();
+
+    expect(alone).toBe(container.innerHTML);
+  });
+
+  it('is patched alone afterwards, where the component whose build it is shares its root', async () => {
+    const counter = new Counter('a');
+    const alone = new Line('alone', () => counter);
+    const { page, container } = mount(() => column(new Line('other'), alone));
+    await page.change();
+    await page.change();
+    const before = componentLowerings();
+    counter.bump();
+    await nextFrame();
+
+    expect(componentLowerings() - before).toBe(1);
+    expect(container.textContent).toBe('othera: 1');
+  });
+
+  const words = () => new Line('words', () => new Text('words'));
+  const styled = () =>
+    new Line(
+      'styled',
+      () =>
+        new Box(
+          new BoxStyle({
+            width: 40,
+            hover: new StyleDiff({ opacity: 0.5 }),
+            pressed: new StyleDiff({ opacity: 0.4 }),
+          } as never),
+          text('styled') as never,
+        ),
+    );
+  it.each<[string, () => Line, (child: Line) => unknown, (child: Line) => unknown]>([
+    [
+      'the look of a box',
+      words,
+      (child) =>
+        new Box(
+          new BoxStyle({ content: new ContentStyle({ role: 'label' } as never) } as never),
+          child as never,
+        ),
+      (child) =>
+        new Box(
+          new BoxStyle({
+            content: new ContentStyle({ role: 'title', weight: 'bold' } as never),
+          } as never),
+          child as never,
+        ),
+    ],
+    [
+      'a control that is not enabled any more',
+      styled,
+      (child) => enabled(true, enabled(true, child)),
+      (child) => enabled(false, enabled(true, child)),
+    ],
+    [
+      'a control inside one that is not enabled',
+      styled,
+      (child) => enabled(false, enabled(true, child)),
+      (child) => enabled(false, enabled(false, child)),
+    ],
+    [
+      'a picture of a control being pressed',
+      styled,
+      (child) => new Simulated(0 as never, child as never),
+      (child) => new Simulated(1 as never, child as never),
+    ],
+  ])('is lowered again where what is around it changed: %s', async (_, make, first, then) => {
+    const line = make();
+    let around = first;
+    const { page, container } = mount(() => column(around(line)));
+    const before = container.innerHTML;
+    expect(await page.change()).toBe(0);
+    around = then;
+
+    expect(await changed(page, container)).toBe(1);
+    expect(container.innerHTML).not.toBe(before);
+  });
+
+  const pressed = (child: unknown) => new Simulated(1 as never, child as never);
+  const press = (child: unknown) => new Pressable(child as never, () => {}, 'press');
+  it.each<
+    [string, (line: Line) => unknown, (child: unknown) => unknown, (child: unknown) => unknown]
+  >([
+    [
+      'from a row to a column',
+      () => new Spacer(12 as never),
+      (child) => row(child, text('beside')),
+      (child) => column(child, text('beside')),
+    ],
+    [
+      'into a control, in a picture of one being pressed',
+      () =>
+        new Pressable(
+          new Box(
+            new BoxStyle({ width: 40, pressed: new StyleDiff({ opacity: 0.4 }) } as never),
+            text('styled') as never,
+          ) as never,
+          () => {},
+        ),
+      (child) => press(pressed(row(child))),
+      (child) => press(pressed(press(child))),
+    ],
+  ])('is lowered again where its global key carried it %s', async (_, draws, first, then) => {
+    const line = new Line('carried', draws);
+    (line as unknown as { globalKey: GlobalKey }).globalKey = new GlobalKey('carried');
+    let around = first;
+    const { page, container } = mount(() => around(line));
+    around = then;
+
+    expect(await changed(page, container)).toBe(1);
+  });
+
+  it('comes back without what an ancestor wrote on it, once the ancestor writes it no more', async () => {
+    const line = new Line('words');
+    let enabled = true;
+    const shortcut = () => {
+      const made = new Shortcut(line as never, { key: 'k', modifiers: 4 } as never, () => {});
+      (made as unknown as { enabled: boolean }).enabled = enabled;
+      return made;
+    };
+    const { page, container } = mount(() => column(shortcut()));
+    expect(container.querySelector('[data-eq-shortcut]')).not.toBeNull();
+    enabled = false;
+
+    expect(await changed(page, container)).toBe(0);
+    expect(container.querySelector('[data-eq-shortcut]')).toBeNull();
+  });
+
+  it.each<[string, (line: Line) => unknown]>([
+    [
+      'a shortcut',
+      (line) =>
+        new Shortcut(text(line.words), { key: 'k', modifiers: 4 } as never, () => line.presses++),
+    ],
+    [
+      'a panel',
+      (line) =>
+        new Anchored(
+          new Pressable(text(line.words), () => {}, 'open') as never,
+          text('panel') as never,
+          'bottomStart',
+          null,
+          4,
+          true,
+        ),
+    ],
+    ['a part of a name', (line) => new LabelPart(text(line.words) as never)],
+  ])(
+    'does not stand with %s in it, however deep, which its lowering says beyond its element',
+    async (_, draws) => {
+      const line = new Line('outer', () => row(new Line('words', draws)));
+      const { page, container } = mount(() => column(line));
+      const shortcuts = activeShortcuts().length;
+
+      expect(await changed(page, container)).toBe(2);
+      expect(activeShortcuts()).toHaveLength(shortcuts);
+    },
+  );
+});
+
+describe('what an ancestor writes inside a component that stood', () => {
+  const sheet = new SheetController(5, 5);
+  it('names the control inside by a part that came to stand beside it', async () => {
+    const line = new Line('check', () => row(new Box(undefined, unnamed(() => {}) as never)));
+    let label: unknown = text('Agree');
+    const { page, container } = mount(() => row(label, line));
+    expect(await page.change()).toBe(0);
+    label = new LabelPart(text('Agree') as never);
+    await changed(page, container);
+    const named = container.querySelector('[role=checkbox]')!.getAttribute('aria-labelledby');
+    expect(document.getElementById(named!)?.textContent).toBe('Agree');
+    label = text('Agree');
+    await changed(page, container);
+
+    expect(container.querySelector('[aria-labelledby]')).toBeNull();
+  });
+
+  const hugged = () =>
+    new Line(
+      'hugged',
+      () => new Pressable(new Pressable(text('go') as never, () => {}) as never, () => {}),
+    );
+  const boxed = () =>
+    new Line(
+      'boxed',
+      () => new Box(undefined, new Pressable(text('go') as never, () => {}) as never),
+    );
+  const picture = () =>
+    new Line('picture', () =>
+      Object.assign(new Image('/light.png', 40, 40, 'cover', 'logo'), { darkSource: '/dark.png' }),
+    );
+  const option = () =>
+    new Line('option', () =>
+      row(new Pressable(text('Cut') as never, () => {}, null, null, false, null, 'menuItem')),
+    );
+  /** A surface takes a number at each lowering, which its list's names begin with. */
+  const unnumbered = (html: string) => html.replace(/(eq-sheet"?[=:] ?"|eq-options-)\d+/g, '$1n');
+  const entry = (label: string) =>
+    new Pressable(text(label) as never, () => {}, label, null, false, null, 'option');
+  /** A sheet whose surface offers `options`, as a formula being written in one of its cells offers functions. */
+  const offering = (...options: unknown[]) => ({
+    nodeKind: 'sheetSurface',
+    child: column(),
+    model: sheet,
+    label: 'Sheet',
+    onChanged: () => {},
+    options: column(...options),
+    optionsOrigin: { x: 0, y: 0 },
+    highlightedOption: 0,
+    notes: [],
+  });
+  it.each<[string, () => Line, (child: Line, now: boolean) => unknown, string]>([
+    [
+      'a merge that stays',
+      () => new Line('merged', () => row(text('one'), text('two'))),
+      (child) => new MergeSemantics(child as never),
+      '[aria-hidden]',
+    ],
+    [
+      'a press around it that comes to lend itself',
+      boxed,
+      (child, now) =>
+        new Pressable(
+          child as never,
+          () => {},
+          'around',
+          null,
+          false,
+          null,
+          now ? 'button' : 'checkbox',
+        ),
+      'button[aria-label=around]',
+    ],
+    [
+      'a press around it that comes to have an area of its own',
+      picture,
+      (child, now) => enabled(now, child),
+      'img.eq-lift',
+    ],
+    [
+      'a trigger that comes to open a dialog',
+      hugged,
+      (child, now) =>
+        new Anchored(
+          child as never,
+          text('panel') as never,
+          'bottomStart',
+          null,
+          4,
+          true,
+          null,
+          false,
+          false,
+          now ? 'dialog' : 'none',
+        ),
+      'button[aria-haspopup=dialog]',
+    ],
+    [
+      'a panel that comes to be a menu',
+      option,
+      (child, now) =>
+        new Anchored(
+          new Pressable(text('open') as never, () => {}) as never,
+          column(child) as never,
+          'bottomStart',
+          null,
+          4,
+          true,
+          null,
+          false,
+          false,
+          now ? 'menu' : 'none',
+        ),
+      '[role=menuitem][id]',
+    ],
+    [
+      'an option another comes to stand before',
+      () => new Line('option', () => row(entry('SUMIF'))),
+      (child, now) => offering(now ? entry('SUM') : text('Functions'), child),
+      '[role=option][id$="-1"]',
+    ],
+  ])(
+    'is written there and not on what the render before it drew: %s',
+    async (_, make, around, written) => {
+      const line = make();
+      let now = false;
+      const { page, container } = mount(() => column(around(line, now)));
+      // The same page, which builds every position in every render.
+      const other = make();
+      const builds = mount(() => column(around(other, now)));
+      for (const turn of [false, true, false, true]) {
+        now = turn;
+        // Twice, so the change that writes meets a component that stood.
+        await page.change();
+        await page.change();
+        await builds.page.whole();
+        expect(unnumbered(container.innerHTML), `written: ${turn}`).toBe(
+          unnumbered(builds.container.innerHTML),
+        );
+        expect(unnumbered(markup(page)), `written: ${turn}`).toBe(unnumbered(markup(builds.page)));
+        if (turn) expect(container.querySelector(written)).not.toBeNull();
+      }
+    },
+  );
+
+  it('reads the parts inside as one, and lets them go', async () => {
+    const line = new Line('merged', () => row(text('one'), text('two')));
+    let around = (child: unknown): unknown => child;
+    const { page, container } = mount(() => column(around(line)));
+    around = (child) => new MergeSemantics(child as never);
+    await changed(page, container);
+    expect(container.querySelectorAll('[aria-hidden]').length).toBeGreaterThan(0);
+    around = (child) => child;
+    await changed(page, container);
+
+    expect(container.querySelectorAll('[aria-hidden]')).toHaveLength(0);
+  });
+
+  it('stands when its build answers the node it answered before', async () => {
+    let words = 'one';
+    const { page, container } = mount(() => column(new Kept(words), new Kept('other')));
+    expect(await page.change()).toBe(0);
+    expect(container.textContent).toBe('oneother');
+    words = 'two';
+    expect(await page.change()).toBe(1);
+    expect(container.textContent).toBe('twoother');
+  });
+
+  it('is lowered again under the name of a new configuration, the node it built being the same', async () => {
+    let name = 'first';
+    const { page, container } = mount(() =>
+      column(Object.assign(new Kept('one'), { bookmark: name })),
+    );
+    name = 'second';
+    await page.change();
+    expect(container.querySelector('#second')?.textContent).toBe('one');
+    expect(container.querySelector('#first')).toBeNull();
+  });
+
+  it('is lowered again when what it holds builds, the node it built being the same', async () => {
+    const counter = new Counter('inside');
+    const { page, container } = mount(() => column(new Kept('one', () => column(counter))));
+    await page.change();
+    container.querySelector<HTMLElement>('[aria-label="inside"]')!.click();
+    await nextFrame();
+    expect(container.textContent).toBe('inside: 1');
+    await page.change();
+    expect(container.textContent).toBe('inside: 1');
+  });
+
+  it('is lowered again by a render that builds every position', async () => {
+    const { page } = mount(() => column(new Kept('one'), new Kept('other')));
+    expect(await page.whole()).toBe(2);
+  });
+});
+
+describe('a page whose rows change by chance', () => {
+  /** A generator of its own, so a page that differs is the same page in the next run. */
+  const chance = (seed: number) => () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+
+  it.each([1, 2, 3, 4, 5, 6])(
+    'draws what a render of every position draws, after every change (seed %i)',
+    async (seed) => {
+      const next = chance(seed);
+      const pick = <T>(from: readonly T[]): T => from[Math.floor(next() * from.length)];
+      const counters: Counter[] = [];
+      const kinds: ((line: Line) => unknown)[] = [
+        (line) => text(line.words),
+        (line) =>
+          row(
+            text(line.words),
+            unnamed(() => line.presses++),
+          ),
+        (line) => row(text(line.words), new Line(`${line.words} inner`)),
+        () => {
+          const counter = new Counter(`c${counters.length}`);
+          counters.push(counter);
+          return row(counter, text('beside'));
+        },
+        (line) => new Pressable(row(text(line.words)) as never, () => line.presses++, line.words),
+        (line) =>
+          new Shortcut(
+            text(line.words) as never,
+            { key: 'k', modifiers: 4 } as never,
+            () => line.presses++,
+          ),
+        (line) => new Line(`${line.words} alone`),
+      ];
+      const arounds: ((child: unknown) => unknown)[] = [
+        (child) => child,
+        (child) => new Box(new BoxStyle({ width: 40 } as never), child as never),
+        (child) => new MergeSemantics(child as never),
+        (child) => row(new LabelPart(text('Label') as never), child),
+        (child) => new Pressable(child as never, () => {}, 'around'),
+        (child) =>
+          new Theme(
+            { ...photonTheme, textFamily: new FontFamily('Fraunces') } as AppTheme,
+            child as never,
+          ),
+        (child) =>
+          new Anchored(
+            child as never,
+            text('panel') as never,
+            'bottomStart',
+            null,
+            4,
+            true,
+            null,
+            false,
+            false,
+            'dialog',
+          ),
+      ];
+      let made = 0;
+      const fresh = () => {
+        const key = `k${made++}`;
+        return {
+          line: new Line(key, pick(kinds), next() < 0.5 ? key : undefined),
+          around: arounds[0],
+        };
+      };
+      const rows = [fresh(), fresh(), fresh(), fresh()];
+      const { page, container } = mount(() =>
+        column(...rows.map(({ line, around }) => around(line))),
+      );
+
+      for (let step = 0; step < 60; step++) {
+        const at = Math.floor(next() * rows.length);
+        const what = next();
+        if (what < 0.2) rows[at] = fresh();
+        else if (what < 0.35) rows.splice(at, 0, fresh());
+        else if (what < 0.45 && rows.length > 2) rows.splice(at, 1);
+        else if (what < 0.6) rows.push(...rows.splice(at, 1));
+        else if (what < 0.85) rows[at] = { ...rows[at], around: pick(arounds) };
+        else if (counters.length > 0) {
+          pick(counters).bump();
+          if (next() < 0.5) await nextFrame();
+        }
+        await page.change();
+        const drawn = [container.innerHTML, markup(page)];
+        // Compared one time in three, so what stands goes on standing through several changes between.
+        if (step % 3 !== 2) continue;
+        await page.whole();
+        expect(drawn, `step ${step}`).toEqual([container.innerHTML, markup(page)]);
+      }
+    },
+  );
+});
