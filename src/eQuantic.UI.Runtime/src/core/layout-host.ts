@@ -49,8 +49,11 @@ export class PageSlot extends StatelessComponent {
   }
 }
 
-/** A layout's class: a component whose one constructor parameter is the page. */
-export type LayoutClass = new (body: VisualNodeValue) => UiComponent;
+/**
+ * A layout's class: a component a constructor of which takes the page alone. Its twin has one constructor, the widest, and
+ * says how the page is handed to it (`$aroundPage`, which eqc writes) where that one takes a service first.
+ */
+export type LayoutClass = (new (body: VisualNodeValue) => UiComponent) & { $aroundPage?(page: VisualNodeValue): UiComponent };
 
 export class LayoutHost {
   private readonly renderManager = new RenderManager();
@@ -67,7 +70,11 @@ export class LayoutHost {
 
   constructor(Layout: LayoutClass, page: UiComponent) {
     this.slot = new PageSlot(page);
-    this.layout = new Layout(this.slot as unknown as VisualNodeValue);
+    const body = this.slot as unknown as VisualNodeValue;
+    // Its own alone: one that extends another layout is not built by its base's.
+    this.layout = Object.prototype.hasOwnProperty.call(Layout, '$aroundPage')
+      ? Layout.$aroundPage!(body)
+      : new Layout(body);
   }
 
   /** The page the slot shows. */

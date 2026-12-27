@@ -271,7 +271,7 @@ unless a host registers it or an app does.
 #### Scenario: An interface of the app's, beside a service
 
 - **WHEN** `[NotAService] interface IMark` is declared and a component takes `(string label, IClock? clock, IMark mark)`
-- **THEN** the twin takes `label` and `mark`, and resolves the clock
+- **THEN** the twin takes the three in C#'s order, and asks the container for the clock where nobody hands it one
 
 #### Scenario: A page the router builds
 
