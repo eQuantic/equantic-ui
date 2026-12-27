@@ -46,6 +46,9 @@ public class ARecordHeldAsItsBaseTests
     [InlineData("return new Text($\"{_shapes.Distinct().Count()}\");")]
     [InlineData("return new Text($\"{_shapes.IndexOf(new Shape(\"c\"))}\");")]
     [InlineData("return new Text($\"{_shapes.GroupBy(shape => shape).Count()}\");")]
+    [InlineData("return new Text($\"{_shapes.DistinctBy(shape => shape).Count()}\");")]
+    [InlineData("return new Text($\"{_shapes.ExceptBy([new Shape(\"c\")], shape => shape).Count()}\");")]
+    [InlineData("return new Text($\"{_shapes.ToHashSet().Count}\");")]
     public void WhereTheBrowserAsksWhichItIs_ThePrefetchIsRefused(string build) =>
         Refused(Held, Loaded, build).Should().ContainSingle().Which.Should().Contain(NothingSays);
 
@@ -59,12 +62,33 @@ public class ARecordHeldAsItsBaseTests
     [InlineData("return new Text(_shapes.FirstOrDefault() is { } first ? first.Name : \"none\");")]
     [InlineData("return new Text(_shapes.OrderBy(shape => shape.Name).First().Name);")]
     [InlineData("return new Text($\"{_shapes.GroupBy(shape => shape.Name).Count()}\");")]
+    [InlineData("return new Text($\"{_shapes.DistinctBy(shape => shape.Name).Count()}\");")]
+    [InlineData("return new Text(_shapes.MinBy(shape => shape.Name)!.Name);")]
     [InlineData("return new Text($\"{_shapes.ToDictionary(shape => shape.Name).Count}\");")]
     [InlineData("return new Text(_shapes.Max(shape => shape.Name) ?? \"\");")]
     [InlineData("var shapes = _shapes.ToList(); shapes.Sort((one, other) => string.CompareOrdinal(one.Name, other.Name)); return new Text(shapes[0].Name);")]
     [InlineData("return new Text((_shapes[0] with { Name = \"d\" }).Name);")]
     [InlineData("object other = _team; return new Text(other.ToString() + _shapes[0].Name);")]
     public void WhereItDoesNot_ItBuilds(string build) => Refused(Held, Loaded, build).Should().BeEmpty();
+
+    /// <summary>A set finds its items by asking them, and a dictionary its keys, whatever the call that looks for one is named.</summary>
+    [Theory]
+    [InlineData("HashSet<Shape> _kept = [];", "_kept.Add(new Circle(2));", "return new Text(_kept.Contains(new Shape(\"c\")) ? \"in\" : \"out\");")]
+    [InlineData("HashSet<Shape> _kept = [];", "_kept.Add(new Circle(2));", "return new Text(_kept.Add(new Shape(\"c\")) ? \"new\" : \"there\");")]
+    [InlineData("Dictionary<Shape, int> _kept = [];", "_kept[new Circle(2)] = 1;", "return new Text(_kept.ContainsKey(new Shape(\"c\")) ? \"in\" : \"out\");")]
+    [InlineData("Dictionary<Shape, int> _kept = [];", "_kept[new Circle(2)] = 1;", "return new Text($\"{_kept[new Shape(\"c\")]}\");")]
+    [InlineData("Dictionary<Shape, int> _kept = [];", "_kept = new() { [new Circle(2)] = 1 };", "return new Text(_kept.ContainsKey(new Shape(\"c\")) ? \"in\" : \"out\");")]
+    [InlineData("Dictionary<Shape, int> _kept = [];", "_kept = new() { { new Circle(2), 1 } };", "return new Text(_kept.ContainsKey(new Shape(\"c\")) ? \"in\" : \"out\");")]
+    public void OneASetOrADictionaryFinds_IsRefused(string member, string prefetch, string build) =>
+        Refused(member, prefetch, build).Should().ContainSingle().Which.Should().Contain(NothingSays);
+
+    /// <summary>A key made as the record the dictionary says is found by the browser, and so is one of a type that holds no record.</summary>
+    [Theory]
+    [InlineData("Dictionary<Shape, int> _kept = [];", "_kept[new Shape(\"a\")] = 1;", "return new Text(_kept.ContainsKey(new Shape(\"a\")) ? \"in\" : \"out\");")]
+    [InlineData("Dictionary<string, Shape> _kept = [];", "var name = _team; _kept[name] = new Shape(\"a\");", "return new Text($\"{_kept[\"a\"] == new Shape(\"a\")}\");")]
+    [InlineData("List<Shape> _kept = [new(\"a\")];", "var at = 0; _kept[at] = new Shape(\"b\");", "return new Text($\"{_kept[0]}\");")]
+    public void OneKeptUnderAKeyThatSaysAllOfIt_Builds(string member, string prefetch, string build) =>
+        Refused(member, prefetch, build).Should().BeEmpty();
 
     /// <summary>One the prefetch makes as the record its member says is no other, and the browser's own is what the page's
     /// code left.</summary>

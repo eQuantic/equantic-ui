@@ -373,7 +373,7 @@ internal sealed class BrowserCode
         if (method.Name is "Contains" or "IndexOf" or "LastIndexOf" or "Remove" or "Equals" or "SequenceEqual" or "Distinct" or "Union"
                 or "Except" or "Intersect" or "GroupBy" or "ToLookup" or "ToDictionary" or "ToHashSet" or "Join" or "CountBy"
                 or "Sort" or "Order" or "OrderDescending" or "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending"
-                or "Min" or "Max" or "BinarySearch" or "Compare")
+                or "Min" or "Max" or "MinBy" or "MaxBy" or "DistinctBy" or "UnionBy" or "ExceptBy" or "IntersectBy" or "BinarySearch" or "Compare")
             foreach (var type in ComparedBy(method, held)) Compare(type);
     }
 
