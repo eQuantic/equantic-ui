@@ -84,6 +84,17 @@ public class ComponentParityFixtureTests
         ("least-height-arms-that-hug", new Box(new BoxStyle { MinHeight = 60, MaxHeight = 120 }, new AdaptiveNode(
             new Row(gap: 0), new Box(new BoxStyle { Clip = true }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        ("capped-arms", new Box(new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), BorderWidth = 1 }, new AdaptiveNode(
+            new Link("/one", new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+            new Box(new BoxStyle { Clip = true, MaxHeight = 300 }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        ("capped-arms-of-the-window", new Box(new BoxStyle { MaxHeight = SizeValue.WindowMinus(88) }, new AdaptiveNode(
+            new Box(new BoxStyle { Height = SizeValue.WindowMinus(0) }), new Overlay(new Text("Saved", TypeRole.BodyM, Theme.TextPrimary)),
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        ("filling-box-arms", new Box(new BoxStyle { Height = SizeValue.Fill, MinHeight = 60 }, new AdaptiveNode(
+            new Link("/one", new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+            new Box(new BoxStyle { Clip = true }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
         ("capped-box-that-is-filled", new Box(new BoxStyle { MaxHeight = 120 }, new Box(new BoxStyle { Height = SizeValue.Fill },
             new ScrollView(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
         // Content that FILLS its viewport (#1143), sideways inside a vertical one as a bounded code editor

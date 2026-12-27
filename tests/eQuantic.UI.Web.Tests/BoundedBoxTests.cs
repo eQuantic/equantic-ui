@@ -109,6 +109,55 @@ public class BoundedBoxTests
             .BeNull("no arm fills the box");
     }
 
+    private static HtmlStyle BesideOneThatFills(BoxStyle box, VisualNode arm) =>
+        HeldIn(new Box(box, new AdaptiveNode(arm, Filling())))[0] ?? new HtmlStyle();
+
+    private static Box Clipped(SizeValue cap = default) =>
+        new(new BoxStyle { Clip = true, MaxHeight = cap }, new Text("line", TypeRole.BodyM));
+
+    /// <summary>Alone, an arm that does not fill is laid out by the flex column a capped box is, which stretches it over the
+    /// box's width and shrinks what states a height or cuts what it holds. Beside one that fills it was laid out as in a block,
+    /// so a link was as wide as its words until the page hydrated, and what the window's height is of stood past the cap.</summary>
+    [Fact]
+    public void AnArmThatDoesNotFill_IsLaidOutAsInAColumn_UnderACap()
+    {
+        var capped = new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), BorderWidth = 1 };
+
+        BesideOneThatFills(capped, new Link("/one", new Text("line", TypeRole.BodyM))).JustifySelf.Should()
+            .BeNull("a column stretches it");
+        BesideOneThatFills(capped, new Box(new BoxStyle { Height = SizeValue.WindowMinus(0) })).MaxHeight.Should().Be("100%");
+        BesideOneThatFills(capped, new Box(new BoxStyle { Height = 300 })).MaxHeight.Should().BeNull("a fixed size does not shrink");
+        BesideOneThatFills(capped, Clipped()).MaxHeight.Should().Be("100%");
+        BesideOneThatFills(capped, Clipped(300)).MaxHeight.Should().Be("min(300px, 120px - 18px)", "its own cap, and the box's");
+        BesideOneThatFills(new BoxStyle { MaxHeight = SizeValue.WindowMinus(88) }, Clipped(300)).MaxHeight.Should()
+            .Be("min(300px, calc(100vh - 88px))");
+    }
+
+    /// <summary>A box that states a height, or a least one alone, is a block around an arm that does not fill: a control is as
+    /// wide as what it holds, and nothing is cut at the box's height.</summary>
+    [Fact]
+    public void AnArmThatDoesNotFill_IsLaidOutAsInABlock_WhereNothingCapsIt()
+    {
+        foreach (var box in (BoxStyle[])[new() { MinHeight = 60 }, new() { Height = SizeValue.Fill, MinHeight = 60 }])
+        {
+            BesideOneThatFills(box, new Link("/one", new Text("line", TypeRole.BodyM))).JustifySelf.Should().Be("start");
+            BesideOneThatFills(box, Clipped()).MaxHeight.Should().BeNull();
+            BesideOneThatFills(box, Clipped(300)).MaxHeight.Should().Be("300px");
+        }
+    }
+
+    /// <summary>An overlay's layer is as large as the window because its four edges are the window's, and an alignment of its
+    /// own made it as tall as what it holds: the page showed under the scrim until it hydrated.</summary>
+    [Fact]
+    public void AnOverlaysLayer_IsNoItemOfTheRow()
+    {
+        var layer = new Overlay(new Text("Saved", TypeRole.BodyM));
+
+        foreach (var box in (BoxStyle[])[new() { MinHeight = 60 }, new() { MaxHeight = 120 }])
+            BesideOneThatFills(box, layer).Should().Match<HtmlStyle>(style =>
+                style.AlignSelf == null && style.JustifySelf == null && style.MaxHeight == null);
+    }
+
     [Fact]
     public void ACapOverWhatAsksForNoHeight_LaysItOutAsAColumn()
     {

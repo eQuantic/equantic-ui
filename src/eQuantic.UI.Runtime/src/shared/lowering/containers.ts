@@ -437,7 +437,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   const inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
   const child = box.child ? lowerNode(box.child, inside, null, path + '/0') : null;
   const filled = child && boundsItsHeight(style) && anArmFillsTheHeight(child) ? FILLED_BOUNDS : null;
-  if (child && filled) keepItsOwnSize(child);
+  if (child && filled) keepItsOwnSize(child, capsItsChild(box) ? roomUnderItsCap(style) : undefined);
   // A CAP with no decided height bounds the child (the C# twin, CapsItsChild): as a flex column, a
   // child that may shrink takes the capped height, and any other keeps the content height a block gave it.
   const caps = !filled && capsItsChild(box);
@@ -615,17 +615,38 @@ function anArmFillsTheHeight(node: HtmlNode): boolean {
 }
 
 /**
- * The C# `KeepItsOwnSize`: a grid stretches an item over its column and its row, where a block leaves a button or a link as
- * wide as what it holds, and what states no height as tall as that. What cuts what it holds is no taller than the row. Said
- * by each element that draws a box, so each arm of an adaptive node answers for its own size.
+ * The C# `KeepItsOwnSize`: gives an item of the grid the size the box gives it when it holds it alone. What fills is laid out
+ * by this grid then too, and it stretches over the column, where a block leaves a button or a link as wide as what it holds.
+ * What does not fill is laid out by a block, or by the column a capped box is (`room` says the height that box leaves it): it
+ * is as tall as what it holds, and a column stretches it over its width and shrinks what states a height or cuts what it
+ * holds. A layer is held to the window, so none of this is said to it.
  */
-function keepItsOwnSize(node: HtmlNode): void {
-  if (drawsNoBox(node)) return elementsIn(node).forEach(keepItsOwnSize);
-  const says = (prop: string) => atomicDeclaration(node, prop) !== undefined;
-  if (!says('width') && !takesTheWidthItIsGiven(node)) mergeAtomicDeclaration(node, 'justify-self', 'start');
-  if (says('height')) return;
-  mergeAtomicDeclaration(node, 'align-self', 'start');
-  if (says('overflow') && !says('flex-shrink') && !says('max-height')) mergeAtomicDeclaration(node, 'max-height', '100%');
+function keepItsOwnSize(node: HtmlNode, room: string | undefined): void {
+  if (drawsNoBox(node)) return elementsIn(node).forEach((inner) => keepItsOwnSize(inner, room));
+  if (standsOutOfTheFlow(node)) return;
+  const says = (prop: string) => atomicDeclaration(node, prop);
+  const height = says('height');
+  const inAColumn = room !== undefined && height !== '100%';
+  if (!inAColumn && !says('width') && !takesTheWidthItIsGiven(node)) mergeAtomicDeclaration(node, 'justify-self', 'start');
+  if (!height) mergeAtomicDeclaration(node, 'align-self', 'start');
+  if (!inAColumn || says('flex-shrink') || !(height ?? says('overflow'))) return;
+  const own = says('max-height');
+  replaceAtomicDeclaration(node, 'max-height', own ? `min(${own}, ${room})` : '100%');
+}
+
+/** The C# `StandsOutOfTheFlow`: an overlay's layer, whose class holds it to the window, or what states its position. */
+function standsOutOfTheFlow(node: HtmlNode): boolean {
+  const position = atomicDeclaration(node, 'position');
+  return position === 'fixed' || position === 'absolute' || (node.attributes['class'] ?? '').split(' ').includes('eq-overlay');
+}
+
+/** The C# `RoomUnderItsCap`: the height a capped box leaves what it holds, as a term of a CSS sum. */
+function roomUnderItsCap(style: BoxStyleValue): string {
+  const sides = style.borderSides ?? BORDER_ALL;
+  const borders = (sides & 1 ? 1 : 0) + (sides & 4 ? 1 : 0);
+  const edges = (style.padding?.top ?? 0) + (style.padding?.bottom ?? 0) + borders * (style.borderWidth ?? 0);
+  const cap = sizeValue(asSize(style.maxHeight), true)!;
+  return edges > 0 && cap !== '100%' ? `${cap} - ${px(edges)}` : cap;
 }
 
 /** The elements a node holds, its texts left out. */
