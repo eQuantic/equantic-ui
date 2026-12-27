@@ -130,4 +130,205 @@ public class ImageRenderTests
         frame.Root.Children[0].Bounds.Width.Should().Be(240, "explicit sizes hug under Stretch");
         frame.Root.Children[0].Bounds.Height.Should().Be(160);
     }
+
+    // -- The box, measured in the room it is given (#682) ---------------------------------------------
+
+    /// <summary>The picture of design.md's cases: 1200 by 900.</summary>
+    private static ImageSource Wide => new("wide.png", 1200, 900);
+
+    private static Image Filling(float ratio = 4f / 5) => new(Wide, SizeValue.Fill, aspectRatio: ratio);
+
+    /// <summary>The frame's bounds of <paramref name="root"/>, measured with no loader anywhere.</summary>
+    private static LayoutNode Measure(VisualNode root) =>
+        LayoutEngine.Layout(root, 1000, 2000, new LayoutContext(PhotonTheme.Instance, ApproximateTextMeasurer.Instance));
+
+    /// <summary>The node of the one image under <paramref name="node"/>.</summary>
+    private static LayoutNode ImageIn(LayoutNode node) =>
+        Find(node) ?? throw new InvalidOperationException("no image laid out");
+
+    private static LayoutNode? Find(LayoutNode node) =>
+        node.Source is Image ? node : node.Children.Select(Find).FirstOrDefault(found => found is not null);
+
+    private static (float Width, float Height) SizeOf(LayoutNode node) => (node.Bounds.Width, node.Bounds.Height);
+
+    private static Box Column600(params VisualNode[] children) => new(new BoxStyle { Width = 600 }, ColumnOf(children));
+
+    private static Column ColumnOf(params VisualNode[] children) => ColumnOf(CrossAlign.Stretch, children);
+
+    private static Column ColumnOf(CrossAlign cross, params VisualNode[] children)
+    {
+        var column = new Column(gap: 0) { Cross = cross };
+        foreach (var child in children) column.Add(child);
+        return column;
+    }
+
+    private static Row RowOf(params VisualNode[] children) => RowOf(CrossAlign.Center, children);
+
+    private static Row RowOf(CrossAlign cross, params VisualNode[] children)
+    {
+        var row = new Row(gap: 0) { Cross = cross };
+        foreach (var child in children) row.Add(child);
+        return row;
+    }
+
+    public static TheoryData<string, Image, float, float> Boxes => new()
+    {
+        { "both given", new Image(Wide, 320, 200), 320, 200 },
+        { "a width, the source's aspect", new Image(new ImageSource("a.png", 1080, 1447), 540), 540, 540 / (1080f / 1447) },
+        { "a height, the source's aspect", new Image(new ImageSource("logo.png", 132, 35), height: 35), 132, 35 },
+        { "neither", new Image(new ImageSource("a.png", 240, 160)), 240, 160 },
+        { "a fill in a column", Filling(), 600, 750 },
+        { "a fill on both, the column hugs the height", new Image(Wide, SizeValue.Fill, SizeValue.Fill), 600, 450 },
+        { "the window less an inset", new Image(Wide, SizeValue.WindowMinus(400), aspectRatio: 4f / 5), 600, 750 },
+    };
+
+    [Theory]
+    [MemberData(nameof(Boxes))]
+    public void TheBox_FollowsFromItsSizesAndItsAspect(string _, Image image, float width, float height)
+    {
+        var box = ImageIn(Measure(Column600(image)));
+
+        box.Bounds.Width.Should().BeApproximately(width, 0.01f);
+        box.Bounds.Height.Should().BeApproximately(height, 0.01f);
+    }
+
+    [Fact]
+    public void AFillOnBothAxes_InABoxOfBothSizes_IsTheBox() =>
+        SizeOf(ImageIn(Measure(new Box(new BoxStyle { Width = 600, Height = 400 },
+            new Image(Wide, SizeValue.Fill, SizeValue.Fill))))).Should().Be((600f, 400f));
+
+    [Fact]
+    public void AFillWithNothingToFill_AndNoAspect_HasNoExtentThere() =>
+        SizeOf(ImageIn(Measure(Column600(new Image("a.png", SizeValue.Fill, SizeValue.Fill))))).Should().Be((600f, 0f));
+
+    [Fact]
+    public void AFill_BesideAFixedSibling_TakesWhatIsLeft()
+    {
+        var row = new Box(new BoxStyle { Width = 600 }, RowOf(Filling(), new Box(new BoxStyle { Width = 200, Height = 100 })));
+
+        SizeOf(ImageIn(Measure(row))).Should().Be((400f, 500f));
+    }
+
+    /// <summary>A number holds an image rigid on the line's axis alone (the web's <c>flex-shrink: 0</c>): in a row, a
+    /// height that is a number leaves a filling width free to give room back.</summary>
+    [Fact]
+    public void AFill_BesideAFixedSibling_GivesRoomBack_WhateverItsOtherSide()
+    {
+        var sibling = () => new Box(new BoxStyle { Width = 200, Height = 10 });
+
+        SizeOf(ImageIn(Measure(new Box(new BoxStyle { Width = 600 }, RowOf(new Image(Wide, SizeValue.Fill, 200), sibling())))))
+            .Should().Be((400f, 200f));
+        SizeOf(ImageIn(Measure(new Box(new BoxStyle { Width = 600, Height = 400 },
+            RowOf(new Image(Wide, SizeValue.Fill, SizeValue.Fill), sibling()))))).Should().Be((400f, 400f));
+    }
+
+    /// <summary>The same down a column: a width that is a number leaves a filling height free to give room back, and a
+    /// height that is a number keeps a filling width's image as tall as it says.</summary>
+    [Fact]
+    public void InAColumn_AFilledHeightGivesRoomBack_AndAStatedOneDoesNot()
+    {
+        var below = () => new Box(new BoxStyle { Width = 10, Height = 200 });
+        var frame = (Image image) => new Box(new BoxStyle { Width = 600, Height = 600 },
+            ColumnOf(CrossAlign.Start, image, below()));
+
+        SizeOf(ImageIn(Measure(frame(new Image(Wide, 200, SizeValue.Fill))))).Should().Be((200f, 400f));
+        SizeOf(ImageIn(Measure(frame(new Image(Wide, SizeValue.Fill, 500))))).Should().Be((600f, 500f));
+    }
+
+    [Fact]
+    public void ALineThatStretches_DoesNotStretchTheDerivedAxis()
+    {
+        var row = new Box(new BoxStyle { Width = 600 }, RowOf(CrossAlign.Stretch, Filling(), new Box(new BoxStyle { Width = 200, Height = 900 })));
+
+        SizeOf(ImageIn(Measure(row))).Should().Be((400f, 500f));
+    }
+
+    [Fact]
+    public void AStretchingColumn_DoesNotStretchAHeightAlone()
+    {
+        var column = new Box(new BoxStyle { Width = 600 }, ColumnOf(CrossAlign.Stretch, new Image(new ImageSource("logo.png", 132, 35), height: 35)));
+
+        SizeOf(ImageIn(Measure(column))).Should().Be((132f, 35f));
+    }
+
+    [Fact]
+    public void AHeightThatFills_TakesItsWidthFromTheAspect()
+    {
+        var row = new Box(new BoxStyle { Width = 600, Height = 400 }, RowOf(CrossAlign.Stretch,
+            new Image(Wide, height: SizeValue.Fill)));
+
+        var box = ImageIn(Measure(row));
+        box.Bounds.Width.Should().BeApproximately(533.33f, 0.01f);
+        box.Bounds.Height.Should().Be(400);
+    }
+
+    /// <summary>A height that fills a column that takes its height from its content has nothing to fill: the box is the
+    /// source's own size, which the web states in the picture's place (<c>contain-intrinsic-size</c>), and none where the
+    /// source states none.</summary>
+    [Fact]
+    public void AHeightThatFillsNothing_IsTheSourcesOwnSize_OrNothing()
+    {
+        SizeOf(ImageIn(Measure(Column600(ColumnOf(CrossAlign.Start, new Image(Wide, height: SizeValue.Fill))))))
+            .Should().Be((1200f, 900f));
+        SizeOf(ImageIn(Measure(Column600(ColumnOf(CrossAlign.Start,
+            new Image(Wide, height: SizeValue.Fill, aspectRatio: 4f / 5)))))).Should().Be((1200f, 1500f));
+        SizeOf(ImageIn(Measure(Column600(ColumnOf(CrossAlign.Start,
+            new Image("a.png", height: SizeValue.Fill, aspectRatio: 4f / 5)))))).Should().Be((0f, 0f));
+    }
+
+    [Fact]
+    public void AFill_InAVerticalScroller_KeepsItsAspectAndScrolls()
+    {
+        var scroller = new Box(new BoxStyle { Width = 600, Height = 300 }, new ScrollView(Filling()));
+
+        SizeOf(ImageIn(Measure(scroller))).Should().Be((600f, 750f));
+    }
+
+    [Fact]
+    public void InAHorizontalScroller_AHeightGivesTheWidth_AndAFillDerivesFromTheSource()
+    {
+        var bounded = new Box(new BoxStyle { Width = 600 }, new ScrollView(
+            new Image(Wide, height: 200, aspectRatio: 4f / 5), ScrollAxis.Horizontal));
+        SizeOf(ImageIn(Measure(bounded))).Should().Be((160f, 200f));
+
+        var unbounded = new Box(new BoxStyle { Width = 600 }, new ScrollView(
+            new Image(new ImageSource("a.png", 240, 160), SizeValue.Fill, aspectRatio: 2), ScrollAxis.Horizontal));
+        SizeOf(ImageIn(Measure(unbounded))).Should().Be((240f, 120f), "a fill with nothing to fill derives");
+    }
+
+    [Fact]
+    public void ACapAroundAFillingImage_CapsTheBox_NotTheImage()
+    {
+        var capped = Measure(new Box(new BoxStyle { Width = 600, MaxHeight = 300 }, Filling()));
+
+        SizeOf(ImageIn(capped)).Should().Be((600f, 750f));
+        capped.Bounds.Height.Should().Be(300);
+    }
+
+    [Fact]
+    public void AFixedImage_InAnOverflowingRow_KeepsItsSize()
+    {
+        var row = new Box(new BoxStyle { Width = 300 }, RowOf(new Image(Wide, 200, 100), new Box(new BoxStyle { Width = 200, Height = 10 })));
+
+        SizeOf(ImageIn(Measure(row))).Should().Be((200f, 100f));
+    }
+
+    [Fact]
+    public void ADerivedWidth_InAnOverflowingRow_IsKept()
+    {
+        var row = new Box(new BoxStyle { Width = 300 }, RowOf(new Image(Wide, height: 150), new Box(new BoxStyle { Width = 200, Height = 10 })));
+
+        SizeOf(ImageIn(Measure(row))).Should().Be((200f, 150f));
+    }
+
+    [Fact]
+    public void AFillingImage_WithNoLoader_DrawsThePlaceholderInItsAspectsBox()
+    {
+        var host = new PhotonHost(Column600(Filling()), PhotonTheme.Instance, TestSettings.Light, 800, 900);
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder);
+
+        builder.Build().Commands.ToArray().Should().Contain(command =>
+            command.Kind == DrawCommandKind.FillRRect && command.Shape.Rect.Width == 600 && command.Shape.Rect.Height == 750);
+    }
 }

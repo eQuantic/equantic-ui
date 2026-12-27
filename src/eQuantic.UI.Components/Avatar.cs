@@ -25,7 +25,7 @@ public sealed class Avatar : StatelessComponent
     ];
 
     public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
-        BadgeTheme? style = null, string? imageSource = null, PresenceStatus status = PresenceStatus.None)
+        BadgeTheme? style = null, ImageSource? imageSource = null, PresenceStatus status = PresenceStatus.None)
     {
         ImageSource = imageSource;
         Status = status;
@@ -46,7 +46,7 @@ public sealed class Avatar : StatelessComponent
     public VisualNode? Child { get; init; }
 
     /// <summary>Photo tier (top of the B6 fallback chain) — center-crop cover, circle-clipped.</summary>
-    public string? ImageSource { get; }
+    public ImageSource? ImageSource { get; }
 
     public SizeVariant Size { get; init; }
 

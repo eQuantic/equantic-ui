@@ -70,6 +70,7 @@ import {
   Color,
   CornerRadii,
   EdgeInsets,
+  ImageSource,
   Point,
   ScrollRequest,
   ShadowSpec,
@@ -2348,29 +2349,32 @@ export class ScrollView extends VisualNode {
 
 export class Image extends VisualNode {
   readonly nodeKind = 'image';
-  source: string;
-  width: number;
-  height: number;
+  source: ImageSource;
+  width: SizeValue;
+  height: SizeValue;
   fit: string;
   label: string;
   cornerRadius: CornerRadii = new CornerRadii();
-  darkSource?: string | null;
+  darkSource: ImageSource | null;
   /** C# `Image.FocalPoint` (#1785): fractions of the picture, 0..1 on each axis; the centre by default. */
   focalPoint: Point = new Point(0.5, 0.5);
   /** C# `Image.Zoom` (#1785): 1, the fit, or closer. */
   zoom = 1;
+  /** C# `Image.AspectRatio` (#682): width over height, 0 when the source's own decides. */
+  aspectRatio: number;
 
   constructor(
-    source: string,
-    width: number,
-    height: number,
+    source: ImageSource | string,
+    width?: SizeValue | number | null,
+    height?: SizeValue | number | null,
     fit = 'cover',
     label = '',
     // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2147).
-    darkSource: string | null = null,
+    darkSource: ImageSource | string | null = null,
     cornerRadius?: CornerRadii | null,
     focalPoint: Point | null = null,
     zoom = 1,
+    aspectRatio = 0,
     config?: VisualNodeConfig & {
       // Also constructor parameters: an initializer that sets one reaches the config (#1823).
       fit?: string;
@@ -2378,25 +2382,94 @@ export class Image extends VisualNode {
     },
   ) {
     super();
-    this.source = source;
-    this.width = width;
-    this.height = height;
+    throwIfNull(source, 'source');
+    this.source = ImageSource.from(source)!;
+    this.width = sizedInDp(width, 'width');
+    this.height = sizedInDp(height, 'height');
     this.fit = fit;
     this.label = label;
-    this.darkSource = darkSource;
+    this.darkSource = ImageSource.from(darkSource);
     if (cornerRadius) this.cornerRadius = cornerRadius;
-    if (focalPoint) this.focalPoint = focalPoint;
-    this.zoom = zoom;
-    if (config) Object.assign(this, config);
-    // The C# constructor's rules, so a page refuses in the browser what it refuses on the server.
-    const { x, y } = this.focalPoint;
-    if (!(x >= 0 && x <= 1) || !(y >= 0 && y <= 1)) {
-      throw refusedPoint('focalPoint', this.focalPoint, 'A focal point is a fraction of the picture on each axis, from 0 to 1.');
+    // The C# constructor's rules, in its order, so a page refuses in the browser what it refuses on the server.
+    const ratio = Math.fround(aspectRatio);
+    if (!(ratio >= 0) || ratio === Infinity) {
+      throw refusedSingle('aspectRatio', ratio, 'An aspect ratio is a width over a height, zero or more and finite; 0 declares none.');
     }
-    if (!(this.zoom >= 1) || !Number.isFinite(this.zoom)) {
-      throw refusedSingle('zoom', this.zoom, 'A zoom draws the picture at its fit (1) or closer, never farther.');
+    this.aspectRatio = ratio;
+    const focal = focalPoint ?? this.focalPoint;
+    if (!(focal.x >= 0 && focal.x <= 1) || !(focal.y >= 0 && focal.y <= 1)) {
+      throw refusedPoint('focalPoint', focal, 'A focal point is a fraction of the picture on each axis, from 0 to 1.');
+    }
+    if (!(zoom >= 1) || !Number.isFinite(zoom)) {
+      throw refusedSingle('zoom', zoom, 'A zoom draws the picture at its fit (1) or closer, never farther.');
+    }
+    this.focalPoint = focal;
+    this.zoom = zoom;
+    this.requireABox();
+    this.requireOneShape();
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `Image.Aspect`: the ratio an axis derives with, declared or the source's own, else 0. */
+  get aspect(): number {
+    return this.aspectRatio > 0 ? this.aspectRatio : this.source.aspect;
+  }
+
+  /** C# `Image.HeightAt`: the given number, or the aspect's at that width, and 0 where no aspect is known. */
+  heightAt(width: number): number {
+    if (this.height.kind === 'fixed') return this.height.value;
+    return this.aspect > 0 ? Math.fround(width / this.aspect) : 0;
+  }
+
+  /** C# `Image.WidthAt`: the given number, or the aspect's at that height, and 0 where no aspect is known. */
+  widthAt(height: number): number {
+    return this.width.kind === 'fixed' ? this.width.value : Math.fround(height * this.aspect);
+  }
+
+  private requireABox(): void {
+    const widthLeftOut = this.width.kind === 'hug';
+    const heightLeftOut = this.height.kind === 'hug';
+    const location = this.source.location;
+    if (widthLeftOut && heightLeftOut && this.source.width <= 0) {
+      throw invalidArgument(
+        `The image "${location}" has neither a width nor a height, and its source states no size. ` +
+          'Give it a width or a height, or a source that states its size: a member of Images, or ' +
+          'new ImageSource(location, width, height).',
+        'width',
+      );
+    }
+    if ((widthLeftOut || heightLeftOut) && this.aspect <= 0) {
+      const axis = widthLeftOut ? 'width' : 'height';
+      throw invalidArgument(
+        `The image "${location}" leaves its ${axis} out, and nothing states its aspect. ` +
+          `Declare an aspectRatio, give the ${axis}, or hand it a source that states its size: a member of Images, ` +
+          'or new ImageSource(location, width, height).',
+        'aspectRatio',
+      );
     }
   }
+
+  private requireOneShape(): void {
+    const { source, darkSource: dark } = this;
+    if (this.aspectRatio > 0 || (this.width.kind !== 'hug' && this.height.kind !== 'hug')) return;
+    if (!dark || source.aspect <= 0 || dark.aspect <= 0) return;
+    if (Math.abs(Math.fround(dark.aspect - source.aspect)) <= Math.fround(source.aspect / 100)) return;
+    throw invalidArgument(
+      `The dark artwork of "${source.location}" is ${singleText(dark.width)} by ${singleText(dark.height)}, and the light one is ` +
+        `${singleText(source.width)} by ${singleText(source.height)}: one box cannot hold both without cropping one of them. ` +
+        'Export the two at one shape, or declare an aspectRatio.',
+      'darkSource',
+    );
+  }
+}
+
+/** A box's size on one axis, as C#'s constructor takes it: a number in dp is zero or more, and finite. */
+function sizedInDp(value: SizeValue | number | null | undefined, paramName: string): SizeValue {
+  const size = SizeValue.from(typeof value === 'number' ? Math.fround(value) : value);
+  if (size.kind === 'fixed' && (!(size.value >= 0) || size.value === Infinity)) {
+    throw refusedSingle(paramName, size.value, 'A size in dp is zero or more, and finite.');
+  }
+  return size;
 }
 
 /**
