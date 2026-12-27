@@ -242,8 +242,7 @@ internal static class ElementEquality
         {
             INamedTypeSymbol { IsTupleType: true } tuple => tuple.TupleElements.Select(element => element.Type),
             INamedTypeSymbol { IsAnonymousType: true } anonymous => MembersOf(anonymous).Select(member => member.Type),
-            INamedTypeSymbol { Name: "KeyValuePair", TypeArguments: [var key, var held] } pair
-                when pair.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic" => [key, held],
+            INamedTypeSymbol pair when BoundaryShape.IsPair(pair) => pair.TypeArguments,
             _ => null,
         };
         if (parts is not null) return parts.Select(part => Refuses(part, true, at, context, visited)).ToList().Contains(true);
@@ -315,8 +314,7 @@ internal static class ElementEquality
                     parts => $"{Eq.TupleEquality}({string.Join(", ", parts)})");
             case INamedTypeSymbol { IsAnonymousType: true } anonymous:
                 return Composite(MembersOf(anonymous).Select(member => member.Type), parts => MemberEquality(anonymous, parts));
-            case INamedTypeSymbol { Name: "KeyValuePair", TypeArguments.Length: 2 } pair
-                when pair.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic":
+            case INamedTypeSymbol pair when BoundaryShape.IsPair(pair):
                 return Composite(pair.TypeArguments, parts => $"{Eq.PairComparer}({string.Join(", ", parts)})");
         }
 

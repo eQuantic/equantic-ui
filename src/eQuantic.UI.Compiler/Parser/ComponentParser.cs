@@ -410,7 +410,8 @@ public class ComponentParser
     
     private void ParseServerActions(ClassDeclarationSyntax classDecl, ComponentDefinition definition)
     {
-        var methods = classDecl.DescendantNodes().OfType<MethodDeclarationSyntax>();
+        // Its own alone: a component declared inside it is parsed as itself, and its actions are its own.
+        var methods = classDecl.Members.OfType<MethodDeclarationSyntax>();
         var model = TryGetSemanticModel(classDecl.SyntaxTree);
 
         foreach (var method in methods)

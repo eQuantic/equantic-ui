@@ -5,6 +5,7 @@ using eQuantic.UI.Compiler.Models;
 using eQuantic.UI.Compiler.Services;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace eQuantic.UI.Compiler;
 
@@ -448,6 +449,38 @@ public class ComponentCompiler
                 });
             }
 
+            // An answer carries the action's result alone, a value, so what an action leaves in a ref or an out parameter has
+            // no way back to the page, nor has the place a result returned by reference is kept in, and the server refuses such
+            // a call (#3027). An in or a ref readonly parameter is only read, so its value is sent as any other.
+            foreach (var action in component.ServerActions)
+            {
+                foreach (var parameter in action.Parameters.Select(p => p.Node).OfType<ParameterSyntax>().Where(GivesBack))
+                    RefuseAReference(parameter, $"'{Named(action)}' is a [ServerAction] that takes '{Written(parameter)}'. "
+                        + "An answer carries the action's result alone, so what the action leaves in that parameter never reaches "
+                        + "the page, and the server refuses the call. Answer a value that holds both, a record or a tuple, or take "
+                        + "the parameter by value where the action only reads it.");
+                if (action.SyntaxNode?.ReturnType is RefTypeSyntax reference)
+                    RefuseAReference(reference, $"'{Named(action)}' is a [ServerAction] that answers '{OnOneLine(reference)}'. "
+                        + "An answer carries a value, never the place it is kept in. Answer the value itself.");
+            }
+
+            // The component by its C# name: a nested one's twin is named `Outer$Inner`.
+            string Named(ServerActionInfo action) => $"{component.Name.Replace('$', '.')}.{action.MethodName}";
+
+            void RefuseAReference(SyntaxNode at, string message)
+            {
+                var span = at.GetLocation().GetLineSpan();
+                result.Success = false;
+                result.Errors.Add(new CompilationError
+                {
+                    Code = "EQ2022",
+                    SourcePath = string.IsNullOrEmpty(span.Path) ? component.SourcePath : span.Path,
+                    Line = span.StartLinePosition.Line + 1,
+                    Column = span.StartLinePosition.Character + 1,
+                    Message = message,
+                });
+            }
+
             yield return result;
         }
     }
@@ -458,6 +491,21 @@ public class ComponentCompiler
 
     /// <summary>Whether <paramref name="seconds"/> is a wait the stub can hand the browser: 0 (the default) up to <see cref="LongestServerActionTimeout"/>.</summary>
     private static bool Honoured(int? seconds) => seconds is >= 0 and <= LongestServerActionTimeout;
+
+    /// <summary>Whether <paramref name="parameter"/> gives a value back to its caller: an <c>out</c> or a <c>ref</c> one, and
+    /// no <c>ref readonly</c>, which is only read.</summary>
+    private static bool GivesBack(ParameterSyntax parameter) =>
+        parameter.Modifiers.Any(SyntaxKind.OutKeyword)
+        || parameter.Modifiers.Any(SyntaxKind.RefKeyword) && !parameter.Modifiers.Any(SyntaxKind.ReadOnlyKeyword);
+
+    /// <summary>A parameter as a message names it: how it is passed, its type and its name, on one line, with none of its
+    /// attributes and no default.</summary>
+    private static string Written(ParameterSyntax parameter) =>
+        OnOneLine(parameter.WithAttributeLists(default).WithDefault(null));
+
+    /// <summary>A piece of the app's C# on one line, with none of the comments written in it.</summary>
+    private static string OnOneLine(SyntaxNode node) =>
+        node.ReplaceTrivia(node.DescendantTrivia(), (_, _) => SyntaxFactory.Space).NormalizeWhitespace(eol: " ").ToString().Trim();
     
     /// <summary>
     /// Compile from source code

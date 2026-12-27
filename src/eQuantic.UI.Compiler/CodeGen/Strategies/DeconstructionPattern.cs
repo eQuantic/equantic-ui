@@ -205,9 +205,7 @@ internal static class DeconstructionPattern
 
     /// <summary>A tuple, and a dictionary's pair, whose runtime value is iterable as its parts.</summary>
     private static bool Positional(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { IsTupleType: true }
-        || type is INamedTypeSymbol { MetadataName: "KeyValuePair`2" } pair
-            && pair.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic";
+        type is INamedTypeSymbol { IsTupleType: true } || BoundaryShape.IsPair(type);
 
     /// <summary>A <c>Deconstruct</c> the app wrote, which its twin carries as a method, or a host-only
     /// one that must be refused. A record's own is the compiler's and has none, nor has a BCL type's.</summary>
@@ -246,7 +244,7 @@ internal static class DeconstructionPattern
     {
         INamedTypeSymbol { IsTupleType: true } tuple when index < tuple.TupleElements.Length =>
             tuple.TupleElements[index].Type,
-        INamedTypeSymbol { MetadataName: "KeyValuePair`2" } pair when index < pair.TypeArguments.Length =>
+        INamedTypeSymbol pair when BoundaryShape.IsPair(pair) && index < pair.TypeArguments.Length =>
             pair.TypeArguments[index],
         _ => null,
     };
