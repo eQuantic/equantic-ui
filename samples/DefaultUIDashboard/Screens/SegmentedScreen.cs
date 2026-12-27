@@ -38,7 +38,12 @@ public sealed class SegmentedScreen : StatefulComponent
         ]);
     }
 
-    private static SegmentedTheme Wrapping => new() { Overflow = SegmentedOverflow.Wrap };
+    // The small size fits three of the filters on a line of 390.
+    private static SegmentedTheme Wrapping => new()
+    {
+        Overflow = SegmentedOverflow.Wrap,
+        Controls = new ControlsTheme { DefaultSize = SizeVariant.Small },
+    };
 
     private static SegmentedTheme Joined => new()
     {
