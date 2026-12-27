@@ -47,11 +47,13 @@ browser and merge as every slot member does.
 
 ### Requirement: A segmented control states what it does when its segments do not fit
 
-`SegmentedTheme.Overflow` SHALL be `Truncate` or `Wrap`, and `Truncate` when none is stated. Under `Truncate` the
+`SegmentedTheme.Overflow` SHALL be `Truncate`, `Wrap` or `BreakLabel`, and `Truncate` when none is stated. Under `Truncate` the
 control SHALL be one row no wider than what holds it, each label one line cut with an ellipsis where it does not fit
 its segment. Under `Wrap` every label SHALL be drawn whole on one line, the segments SHALL flow onto as many lines as
-they need inside the same track, `RunGap` apart, and the track SHALL grow by lines. A control whose segments fit
-SHALL be drawn alike under both.
+they need inside the same track, `RunGap` apart, and the track SHALL grow by lines. Under `BreakLabel` a label that
+does not fit its segment SHALL break onto lines inside it, never cut, its segment SHALL grow, and the others SHALL
+keep their height, centred against it. A control whose segments fit SHALL be drawn alike under `Truncate` and `Wrap`,
+and a control that does not stretch SHALL be no wider than what holds it.
 
 #### Scenario: Five filters on a phone
 
@@ -66,8 +68,14 @@ SHALL be drawn alike under both.
 
 #### Scenario: Segments that fit
 
-- **WHEN** a control of "Day", "Week" and "Month" is drawn 390 wide under each
+- **WHEN** a control of "Day", "Week" and "Month" is drawn 390 wide under `Truncate` and under `Wrap`
 - **THEN** the two are drawn alike
+
+#### Scenario: A label too long for its segment
+
+- **WHEN** the second of three segments of `MaterialTheme` states a label that does not fit a third of 390
+- **THEN** it is drawn whole on two lines or more, its segment is taller than 40, and the other two are 40 high,
+  centred against it
 
 ### Requirement: A selected segment shows the mark its theme states
 

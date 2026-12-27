@@ -32,8 +32,13 @@ cut the label with an ellipsis.
 ## What Changes
 
 - **A segmented control states what it does when its segments do not fit.** `SegmentedTheme.Overflow` is `Truncate`
-  (today's: one row, each label cut to its share) or `Wrap` (every label whole, the segments on as many lines as they
-  need inside the same track). The arrows move through every segment in order, whatever line it is on.
+  (today's: one row, each label cut to its share), `Wrap` (every label whole, the segments on as many lines as they
+  need inside the same track) or `BreakLabel` (a label breaks onto lines inside its segment, which grows alone,
+  Material's by Compose's source). The arrows move through every segment in order, whatever line it is on.
+- **A `Flexible` can keep its content** (`KeepsContent`, CSS `min-width: max-content`), so the wrapped segments of a
+  line share its room and none is cut.
+- **A corner is stated from the start** (`CornerRadii.TopStart`, `TopEnd`, `BottomEnd`, `BottomStart`), and the web
+  mirrors the corners that differ across, without which a joined control cannot be drawn right to left (G2).
 - **Every part's look is the theme's**: `Track`, `Segment`, and the looks laid over a segment: `Selected`, and
   `First`, `Last` and `Only` by its place. Hover, focus, press and disabled are each part's diffs.
 - **How the selected segment is marked is those values.** A thumb over a track (Photon's, Ant's), joined segments
@@ -45,8 +50,9 @@ cut the label with an ellipsis.
 - **A selected segment shows a mark where its language has one.** `SegmentedTheme.SelectedGlyph`, with the part
   `SelectedMark`: Material's check.
 - **`Stepper`'s parts are the theme's**: its container, its two buttons and its value, in `SegmentedTheme.Stepper`.
-- **`PhotonTheme` states what the controls drew**, with `Overflow = Truncate`. **`MaterialTheme` states Material's
-  segmented button** from its token file, with `Truncate`.
+- **`PhotonTheme` states what the controls drew**, with `Overflow = Truncate`, and a disabled control dims each part
+  where it dimmed itself whole. **`MaterialTheme` states Material's segmented button** from its token file, with
+  `BreakLabel`.
 - **The migration**, one line each: `TrackFill = c` is `Track = new PartStyle { Background = c }`; `Inset = n` is
   the track's `Padding`; `TrackBorderWidth` and `TrackBorderColor` are the track's `Border`; `ThumbFill` and
   `ThumbElevation` are `Selected`'s `Background` and `Elevation`; `BorderWidth`, `BorderColor` and `IconSize` are
@@ -61,11 +67,12 @@ disabled control dims its labels to 0.38 and its outline to 0.12.
 
 ### New Capabilities
 
-None.
+- `corner-radii`: a corner is stated from the start of the line.
 
 ### Modified Capabilities
 
 - `theme-slots`: the segmented slot as parts, an overflow and looks by place; Material's segmented button.
+- `transpiler-vocabulary-values`: the corners' names in an example.
 - `flex-layout`: a gap below zero overlaps a flex's children.
 - `adjustable-keyboard`: the arrows reach every segment of a wrapped control.
 - `catalog-look`: the family's baseline holds only kept entries for the two components.
@@ -75,9 +82,12 @@ None.
 - **Public surface** (`eQuantic.UI.Primitives`): arrive `SegmentedOverflow`, `SegmentedTheme.Overflow`, `.Track`,
   `.Segment`, `.Selected`, `.First`, `.Last`, `.Only`, `.Gap`, `.RunGap`, `.SelectedGlyph`, `.SelectedMark`,
   `.Stepper`, `StepperParts`. `*REMOVED*`: `SegmentedTheme.Inset`, `.TrackFill`, `.ThumbFill`, `.ThumbElevation`,
-  `.TrackBorderWidth`, `.TrackBorderColor`, `.BorderWidth`, `.BorderColor`, `.IconSize`.
-- **Realizers**: a negative gap in the web realizer, its TypeScript twin and Photon's flex layout, where task 1.3
-  finds it is not drawn today. Nothing else: a part look becomes a `BoxStyle`, and a row wraps already.
+  `.TrackBorderWidth`, `.TrackBorderColor`, `.BorderWidth`, `.BorderColor`, `.IconSize`. `Flexible` gains a
+  constructor parameter and `KeepsContent`, and its factory the parameter. `CornerRadii`'s four members are renamed
+  from the start.
+- **Realizers**: a negative gap in the web realizer and its TypeScript twin (Photon drew it already);
+  `KeepsContent` in the web realizer, its twin and Photon's flex layout; the corners' mirroring in the web realizer
+  and its twin. The theme bridge writes an `IconGlyph`.
 - **The developer surface outside C#**: nothing.
 - **Pins**: under `PhotonTheme` no pinned cell moves. `ThemeBridgeTests`' and `ThemeSlotsTests`' pins move by the
   slot's new shape; `docs/design/tokens.json` gains the recipes.
