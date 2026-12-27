@@ -1,4 +1,5 @@
 #nullable enable
+*REMOVED*eQuantic.UI.Primitives.Flexible.Flexible(eQuantic.UI.Primitives.VisualNode! child, int flex = 1, float basis = 0, int shrink = 1) -> void
 *REMOVED*eQuantic.UI.Primitives.CornerRadii.BottomLeft.get -> float
 *REMOVED*eQuantic.UI.Primitives.CornerRadii.BottomLeft.init -> void
 *REMOVED*eQuantic.UI.Primitives.CornerRadii.BottomRight.get -> float
@@ -19,3 +20,6 @@ eQuantic.UI.Primitives.CornerRadii.BottomEnd.get -> float
 eQuantic.UI.Primitives.CornerRadii.BottomEnd.init -> void
 eQuantic.UI.Primitives.CornerRadii.BottomStart.get -> float
 eQuantic.UI.Primitives.CornerRadii.BottomStart.init -> void
+eQuantic.UI.Primitives.Flexible.KeepsContent.get -> bool
+eQuantic.UI.Primitives.Flexible.KeepsContent.init -> void
+eQuantic.UI.Primitives.Flexible.Flexible(eQuantic.UI.Primitives.VisualNode! child, int flex = 1, float basis = 0, int shrink = 1, bool keepsContent = false) -> void

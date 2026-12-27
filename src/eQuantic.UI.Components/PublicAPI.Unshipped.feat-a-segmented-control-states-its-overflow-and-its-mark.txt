@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*static eQuantic.UI.Components.UI.Flexible(eQuantic.UI.Primitives.VisualNode! child, int flex = 1, float basis = 0, int shrink = 1, string? key = null) -> eQuantic.UI.Primitives.Flexible!
+static eQuantic.UI.Components.UI.Flexible(eQuantic.UI.Primitives.VisualNode! child, int flex = 1, float basis = 0, int shrink = 1, bool keepsContent = false, string? key = null) -> eQuantic.UI.Primitives.Flexible!
