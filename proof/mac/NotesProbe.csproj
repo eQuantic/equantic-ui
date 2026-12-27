@@ -1,0 +1,14 @@
+<Project>
+    <!-- A window of the macOS shell, for a throwaway proof of #1024: it lives at proof/mac of the proof's branch. -->
+    <PropertyGroup><EqTree Condition="'$(EqTree)' == ''">$(MSBuildThisFileDirectory)../..</EqTree></PropertyGroup>
+    <Import Project="$(EqTree)/src/eQuantic.UI.Sdk.Native/Sdk/Sdk.props" />
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <OutputType>Exe</OutputType>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <RootNamespace>NotesProbe</RootNamespace>
+        <ApplicationTitle>Notes probe</ApplicationTitle>
+    </PropertyGroup>
+    <Import Project="$(EqTree)/src/eQuantic.UI.Sdk.Native/Sdk/Sdk.targets" />
+</Project>
