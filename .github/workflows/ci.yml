@@ -1516,7 +1516,7 @@ jobs:
   # say, and the Chrome the `test` job opens only draws pictures to compare with Photon's.
   #
   # One Linux job, in the merge queue alone, as the Mac's are: a pull request's own run skips it, and one that
-  # changes what a page draws can ask for it on its branch (`gh workflow run ci.yml --ref <branch>`). It takes 14
+  # changes what a page draws can ask for it on its branch (`gh workflow run ci.yml --ref <branch>`). It takes 12
   # to 17 minutes of a runner, where the queue's longest job takes 24, so no group waits for it.
   # The hot reload's cases run after the rest: they edit the sample's sources, whose modules the others are served.
   browser:

@@ -33,14 +33,15 @@ On one `ubuntu-24.04` runner of four cores, on 2026-12-26, the dashboard's cases
 The suite has 523 cases a day later, in 8 to 12 minutes with four files at once, by the runner that takes them. The job's own
 steps, run whole on 2026-12-27, took 17 min 23 s: 2 min 46 s to build both sites, 33 s for npm and the two browsers, 12 min 10 s
 for the dashboard's cases, 24 s for the hydration site's and 1 min 7 s for the hot reload's. On a quicker runner, with the 437
-cases, it was 14 minutes. The longest job of a merge group today takes 24 (`samples, ask 1`), and the Windows groups take 17 to
-21, so a group waits for none of this.
+cases, it was 14 minutes. Later that day, over the `main` it was merged with and its 545 cases,
+it took 12 min 9 s. The longest job of a merge group today takes 24 (`samples, ask 1`), and the Windows groups take 17 to 21, so a
+group waits for none of this.
 
 ## Decisions
 
 ### One job, in the queue alone
 
-The job takes a runner for 14 to 17 minutes. On every push of every pull request that is a runner the test groups wait for, and most
+The job takes a runner for 12 to 17 minutes. On every push of every pull request that is a runner the test groups wait for, and most
 pushes change nothing a page draws. In the queue it runs once per group, beside jobs that take longer. A pull request that
 wants the answer earlier asks for the pipeline on its branch, as one that changes the Apple track already does.
 
