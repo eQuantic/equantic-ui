@@ -123,7 +123,7 @@ public class MergeAndExcludeSemanticsTests
     [Fact]
     public void AControlAPartNames_KeepsItsNameInsideAMerge()
     {
-        static Pressable Check() => new(new Row(), () => { }) { Role = PressableRole.Checkbox, Selected = true };
+        static Pressable Check() => new(new Row(), () => { }, selected: true, role: PressableRole.Checkbox);
 
         static (SemanticRole, string?)[] Photons(VisualNode root) => [.. Photon(root).Semantics().Select(stop => (stop.Role, stop.Label))];
 

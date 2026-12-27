@@ -34,7 +34,7 @@ public class AMergeSaysEachWordOnceTests
     private static MergeSemantics Merged(params VisualNode[] children) => new(Line(children));
 
     private static Pressable Check(VisualNode? content = null) =>
-        new(content ?? new Row(), () => { }) { Role = PressableRole.Checkbox, Selected = true };
+        new(content ?? new Row(), () => { }, selected: true, role: PressableRole.Checkbox);
 
     private static VisualNode Cells(params VisualNode[] cells) =>
         new TableView(new UniformTableSpans(cells.Length, 40), new UniformTableSpans(1, 300), (row, _) => cells[row])

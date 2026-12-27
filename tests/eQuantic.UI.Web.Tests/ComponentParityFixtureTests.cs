@@ -1181,7 +1181,7 @@ public class ComponentParityFixtureTests
 
     private static Text Body(string words) => new(words, TypeRole.BodyM, Theme.TextPrimary);
 
-    private static Pressable Ticked() => new(Line(false), () => { }) { Role = PressableRole.Checkbox, Selected = true };
+    private static Pressable Ticked() => new(Line(false), () => { }, selected: true, role: PressableRole.Checkbox);
 
     private static VisualNode Setting() =>
         Line(false, new LabelPart(Body("Wi-Fi")), new DescriptionPart(Body("Connects by itself")), Ticked());
