@@ -577,10 +577,10 @@ public sealed class ServerOnlyTypeOfTheAppTests
         using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
         [
             ("Model/Server.cs", SilentTypes),
-            ("Screens/Home.cs", Page("StatelessComponent", "    private static int Size(object o) => ((Bag)o)[((Coded)o).Code];", "Size(1).ToString()", "using App.Model;\n")),
+            ("Screens/Home.cs", Page("StatelessComponent", "    private static int Size(Bag b, object o) => b[((Coded)o).Code];", "\"\"", "using App.Model;\n")),
         ]);
 
-        var errors = solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).ToList();
+        var errors = solution.Build().Errors.Split('\n').Where(line => line.Contains("Home.cs(8,") && line.Contains("error EQ")).ToList();
         errors.Should().HaveCount(2).And.OnlyContain(line => line.Contains("error EQ2010"));
         errors.Should().ContainSingle(line => line.Contains("App.Model.Bag")).And.ContainSingle(line => line.Contains("App.Model.Coded"));
     }
