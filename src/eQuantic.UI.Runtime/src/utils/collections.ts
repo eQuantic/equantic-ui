@@ -9,18 +9,14 @@
  * hydration builds with, from an array it already holds.
  */
 
-import {
-  collectionModified,
-  collectionModifiedAfterInstantiation,
-  Dictionary as RuntimeDictionary,
-} from './dictionary';
+import { collectionModified, collectionModifiedAfterInstantiation } from './dictionary';
 import { equals } from './equals';
 import { exception } from './exceptions';
 import { refusedCapacity, refusedInt32, throwIfNegativeCount } from './guards';
 import { HashSet } from './hash-set';
 import { sameBy, sameItem, type KeyEquality } from './key-equality';
+import { ADD, answers } from './protocols';
 import { collectionCount } from './slots';
-import { SortedMap } from './sorted';
 import { changed } from './list-version';
 import { refuseAChangeOf, refuseAResize } from './view';
 
@@ -438,6 +434,11 @@ export class LinkedList<T> implements Iterable<T> {
     return node;
   }
 
+  /** `ICollection<T>.Add`, which adds last. */
+  [ADD](item: unknown): void {
+    this.addLast(item as T);
+  }
+
   /** `AddFirst(node)`: a node of no list, put at the front. */
   addNodeFirst(node: LinkedListNode<T> | null): void {
     this.insertBefore(this.head, this.unattached(node));
@@ -747,11 +748,8 @@ export function add<T>(collection: unknown, item: T): void {
     collection.push(item);
     changed(collection);
   }
-  else if (collection instanceof LinkedList) collection.addLast(item);
-  else if (collection instanceof RuntimeDictionary || collection instanceof SortedMap) {
-    const { key, value } = item as { key: unknown; value: unknown };
-    collection.add(key, value);
-  } else (collection as { add(item: T): unknown }).add(item);
+  else if (answers(collection, ADD)) collection[ADD](item);
+  else (collection as { add(item: T): unknown }).add(item);
 }
 
 /**
