@@ -136,7 +136,7 @@ export class SqlLanguage extends CurlyBraceLanguage {
 
     static dollarsEnd(line: string, index: number) {
         let end = CurlyBraceLanguage.wordCharsEnd(line, index + 1 | 0);
-        return end < line.length && line[end] === '$' && !(end > (index + 1 | 0) && (/^\p{Nd}$/u.test(line[index + 1 | 0]))) ? end + 1 | 0 : -1;
+        return end < line.length && line[end] === '$' ? end + 1 | 0 : -1;
     }
 
     spansLines(_line: string, _state: number) {

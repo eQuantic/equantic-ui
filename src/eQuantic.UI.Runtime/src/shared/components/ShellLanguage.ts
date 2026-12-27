@@ -112,9 +112,10 @@ export class ShellLanguage extends CurlyBraceLanguage {
         let first = into.length;
         let goesOn = (($0) => ($0 === ShellLanguage.stateContinued || $0 === ShellLanguage.stateList))(state.value);
         let after = super.tokenize(line, goesOn ? CurlyBraceLanguage.in(state, CurlyBraceLanguage.stateNormal) : state, into);
-        let opened = ShellLanguage.commands(line, into, first, state);
+        let [opened, starts] = ShellLanguage.commands(line, into, first, state);
         if (after.value !== CurlyBraceLanguage.stateNormal) return after;
         if (opened !== CurlyBraceLanguage.stateNormal) return CurlyBraceLanguage.in(after, opened);
+        if (starts) return after;
         let ends = into.length > first ? into[into.length - 1] : CodeToken.$zero();
         return ends.kind === 'operator' && line[ends.end - 1 | 0] === '\\' && ends.end === line.length ? CurlyBraceLanguage.in(after, ShellLanguage.stateContinued) : after;
     }
@@ -197,7 +198,7 @@ export class ShellLanguage extends CurlyBraceLanguage {
         return word[0] === '$' ? 'parameter' : 'plain';
     }
 
-    static commands(line: string, into: CodeToken[], first: number, state: CodeState) {
+    static commands(line: string, into: CodeToken[], first: number, state: CodeState): [number, boolean] {
         let document = CurlyBraceLanguage.stateNormal;
         let opened: boolean[] = [];
         if (state.value === ShellLanguage.stateList) $eq.collections.listAdd(opened, true);
@@ -217,7 +218,7 @@ export class ShellLanguage extends CurlyBraceLanguage {
                     let next = (i + 1 | 0) < line.length ? line[i + 1 | 0] : ' ';
                     if (c === '(') {
                         if (before === '(' && opened.length > 0) $eq.collections.listSet(opened, opened.length - 1, true);
-                        inValue = (before === '(' || before === '=') || before !== '$' && opened.length > 0 && opened[opened.length - 1];
+                        inValue = before === '=' || before !== '$' && opened.length > 0 && opened[opened.length - 1];
                         $eq.collections.listAdd(opened, inValue);
                         command = !inValue;
                         file = false;
@@ -260,8 +261,8 @@ export class ShellLanguage extends CurlyBraceLanguage {
             named = runs && (word === 'for' || word === 'select');
             command = runs && !(((((((word === 'fi' || word === 'done') || word === 'esac') || word === 'for') || word === 'case') || word === 'select') || word === 'in'));
         }
-        if (document !== CurlyBraceLanguage.stateNormal) return document;
-        return opened.length > 0 && opened[0] ? ShellLanguage.stateList : CurlyBraceLanguage.stateNormal;
+        if (document === CurlyBraceLanguage.stateNormal && opened.length > 0 && opened[0]) document = ShellLanguage.stateList;
+        return [document, command];
     }
 
     static startsAWord(line: string, start: number) {

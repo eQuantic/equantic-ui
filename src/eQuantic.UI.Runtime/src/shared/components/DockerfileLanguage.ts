@@ -5,7 +5,6 @@ import { CodeLineScan$pastSpace } from "./CodeLineScan$pastSpace";
 import { CodeState } from "./CodeState";
 import { CodeToken } from "./CodeToken";
 import { CodeTokenLayer$add } from "./CodeTokenLayer$add";
-import { JsonLanguage } from "./JsonLanguage";
 
 export class DockerfileLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
@@ -28,7 +27,7 @@ export class DockerfileLanguage {
         let held: any; 
         if ((held = state.inside) != null) {
             let inner = state.inner ?? CodeState.start;
-            let between = held instanceof JsonLanguage || inner.value === 5;
+            let between = $eq.equals(inner, CodeState.start) || inner.value === 5;
             if (between && (i === line.length || line[i] === '#')) {
                 CodeTokenLayer$add(into, i, line.length - i | 0, 'comment');
                 return state;

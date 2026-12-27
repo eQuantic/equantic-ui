@@ -36,6 +36,7 @@ public class CodeScriptLanguagesTests
     [InlineData("sh", "while true; do \\^", "\n", "while true; do \\\n  ^")]
     [InlineData("sql", "select^", "\na\nfrom\nb", "select\n  a\nfrom\n  b^")]
     [InlineData("sql", "BEGIN^", "\nx;\nEND\n", "BEGIN\n  x;\nEND\n^")]
+    [InlineData("sql", "  (\n    select^", "\nb", "  (\n    select\n      b^")]
     [InlineData("sql", "case when a then^", "\nb\nelse\nc\nend\n", "case when a then\n  b\nelse\n  c\nend\n^")]
     [InlineData("dockerfile", "RUN a \\^", "\nb \\\nc", "RUN a \\\n    b \\\n    c^")]
     [InlineData("yaml", "a: # b^", "\nc: 1\n", "a: # b\n  c: 1\n  ^")]
@@ -79,6 +80,7 @@ public class CodeScriptLanguagesTests
     [Theory]
     [InlineData("yaml", "on:\n- push\n- pull\njobs:\n  a:\n  - b: 1\n    c: 2\n  - d", "0-2 3-7 4-7 5-6")]
     [InlineData("toml", "a = 1\n[b]\nc = [\n  1,\n]\n\n# d\n[e]\n[f]\ng = 1\n\n", "1-6 2-3 8-9")]
+    [InlineData("toml", "[a]\n  b = 1\n[c]", "0-1")]
     [InlineData("ini", "[a]\nb = 1\n  c = 2\n\n[d]\n[e]\nf = 1", "0-2 5-6")]
     public async Task WhatALanguageFoldsBy_IsItsOwn(string language, string text, string regions)
     {

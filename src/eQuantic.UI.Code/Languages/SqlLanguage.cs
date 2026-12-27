@@ -59,12 +59,11 @@ public sealed class SqlLanguage : CurlyBraceLanguage, ICodeLanguage
 
     private static int BetweenDollars(string mark) => StateRawString + CodeDelimiter.KeyOf(mark);
 
-    /// <summary>Where the mark of a string between dollars that starts at <paramref name="index"/> ends, or -1 when none does: a parameter,
-    /// <c>$1</c>, is none.</summary>
+    /// <summary>Where the mark of a string between dollars that starts at <paramref name="index"/> ends, or -1 when none does.</summary>
     private static int DollarsEnd(string line, int index)
     {
         var end = WordCharsEnd(line, index + 1);
-        return end < line.Length && line[end] == '$' && !(end > index + 1 && char.IsDigit(line[index + 1])) ? end + 1 : -1;
+        return end < line.Length && line[end] == '$' ? end + 1 : -1;
     }
 
     /// <summary>A string goes on over lines.</summary>

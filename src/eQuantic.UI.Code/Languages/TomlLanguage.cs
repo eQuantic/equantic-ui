@@ -148,7 +148,7 @@ public sealed class TomlLanguage : ICodeLanguage
             if (marks == 1) return (i + 1, true);
             // Two more quotes may stand right before what closes: """a""""".
             end = i;
-            while (end < line.Length && end < i + 5 && line[end] == quote) end++;
+            while (end < line.Length && line[end] == quote) end++;
             if (end - i >= marks) return (end, true);
         }
         return (line.Length, false);

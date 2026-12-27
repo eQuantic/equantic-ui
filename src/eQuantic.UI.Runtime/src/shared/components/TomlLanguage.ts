@@ -122,7 +122,7 @@ export class TomlLanguage {
         for (let i = CodeLineScan$nextQuote(line, from, quote); i < line.length; i = CodeLineScan$nextQuote(line, end, quote)) {
             if (marks === 1) return [i + 1 | 0, true];
             end = i;
-            while (end < line.length && end < (i + 5 | 0) && line[end] === quote) end = end + 1 | 0;
+            while (end < line.length && line[end] === quote) end = end + 1 | 0;
             if ((end - i | 0) >= marks) return [end, true];
         }
         return [line.length, false];

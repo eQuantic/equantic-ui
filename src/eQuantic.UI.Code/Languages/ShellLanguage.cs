@@ -8,7 +8,7 @@ namespace eQuantic.UI.Code;
 /// </summary>
 public sealed class ShellLanguage : CurlyBraceLanguage, ICodeLanguage
 {
-    /// <summary>After a line that ends with a backslash: the next one goes on with its command.</summary>
+    /// <summary>After a line that ends with a backslash in the middle of a command: the next one goes on with its words.</summary>
     internal const int StateContinued = 5;
 
     /// <summary>Inside <c>$'…'</c>, where a backslash escapes.</summary>
@@ -37,9 +37,11 @@ public sealed class ShellLanguage : CurlyBraceLanguage, ICodeLanguage
         var first = into.Count;
         var goesOn = state.Value is StateContinued or StateList;
         var after = base.Tokenize(line, goesOn ? In(state, StateNormal) : state, into);
-        var opened = Commands(line, into, first, state);
+        var (opened, starts) = Commands(line, into, first, state);
         if (after.Value != StateNormal) return after;
         if (opened != StateNormal) return In(after, opened);
+        // The next line starts a command, whatever ends this one: a && \
+        if (starts) return after;
         var ends = into.Count > first ? into[^1] : default;
         return ends.Kind == CodeTokenKind.Operator && line[ends.End - 1] == '\\' && ends.End == line.Length ? In(after, StateContinued) : after;
     }
@@ -143,9 +145,9 @@ public sealed class ShellLanguage : CurlyBraceLanguage, ICodeLanguage
     /// <summary>
     /// Says what each word of the line is, from the token <paramref name="first"/> on: a word of the shell, a command, an option, a name
     /// that is set. <paramref name="state"/> is the one the line started in. Answers the state of the here-document or of the list the line
-    /// leaves open, or 0.
+    /// leaves open, or 0, and whether a command may start where it ends.
     /// </summary>
-    private static int Commands(string line, List<CodeToken> into, int first, CodeState state)
+    private static (int Opened, bool Starts) Commands(string line, List<CodeToken> into, int first, CodeState state)
     {
         var document = StateNormal;
         // The brackets open on the line, true where what stands in them is a value and no command: $((a + 1)), names=(a b).
@@ -172,7 +174,7 @@ public sealed class ShellLanguage : CurlyBraceLanguage, ICodeLanguage
                     if (c == '(')
                     {
                         if (before == '(' && opened.Count > 0) opened[^1] = true;
-                        inValue = before is '(' or '=' || (before != '$' && opened.Count > 0 && opened[^1]);
+                        inValue = before == '=' || (before != '$' && opened.Count > 0 && opened[^1]);
                         opened.Add(inValue);
                         command = !inValue;
                         file = false;
@@ -238,8 +240,8 @@ public sealed class ShellLanguage : CurlyBraceLanguage, ICodeLanguage
             named = runs && word is ("for" or "select");
             command = runs && word is not ("fi" or "done" or "esac" or "for" or "case" or "select" or "in");
         }
-        if (document != StateNormal) return document;
-        return opened.Count > 0 && opened[0] ? StateList : StateNormal;
+        if (document == StateNormal && opened.Count > 0 && opened[0]) document = StateList;
+        return (document, command);
     }
 
     /// <summary>Whether a word starts at <paramref name="start"/>, right after a mark that ends the one before.</summary>

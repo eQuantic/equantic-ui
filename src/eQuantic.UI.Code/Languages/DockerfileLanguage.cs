@@ -27,7 +27,7 @@ public sealed class DockerfileLanguage : ICodeLanguage
         if (state.Inside is { } held)
         {
             var inner = state.Inner ?? CodeState.Start;
-            var between = held is JsonLanguage || inner.Value == ShellLanguage.StateContinued;
+            var between = inner == CodeState.Start || inner.Value == ShellLanguage.StateContinued;
             // Between the lines of an instruction an empty one says nothing, and one that starts with a hash is a comment.
             if (between && (i == line.Length || line[i] == '#'))
             {
