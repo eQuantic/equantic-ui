@@ -60,8 +60,11 @@ public sealed class ThePhotonRendererIsFoundTests : IDisposable
     {
         using var probe = new ProbeProject();
         var missing = Path.Combine(_app, "eqphoton.dll");
-        var session = new DesignSession(Microsoft.Extensions.Options.Options.Create(
-            new DesignEngineOptions { AllowAnyPath = true, PhotonRenderer = missing }));
+        var session = Sessions.With(options =>
+        {
+            options.AllowAnyPath = true;
+            options.PhotonRenderer = missing;
+        });
         session.Initialize(probe.Directory, probe.RefsFile, generatedDir: null);
 
         var frame = session.RenderNative(probe.Page, ProbeProject.Source, 100, 100, density: null);
