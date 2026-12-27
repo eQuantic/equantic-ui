@@ -707,12 +707,12 @@ export class CodeBlock extends StatelessComponent {
         for (const hint of $eq.collections.sequenceWalk(cells.hints)) {
             let column = hint.position.column;
             if (column < from || column >= to) continue;
-            if (column > at) CodeBlock.addSpans(code, cells, at, column, color, metrics.style, metrics.columnWidth, inkAt, inks);
+            if (column > at) this.addSpans(code, cells, at, column, color, metrics.style, metrics.columnWidth, inkAt, inks);
             let ink = !(inkAt == null) && column > 0 && inkAt[column - 1 | 0] === inkAt[column] ? inkAt[column] : 0;
             code.add(this.hintView(hint, metrics, theme, ink === 0 ? null : inks[ink]));
             at = column;
         }
-        CodeBlock.addSpans(code, cells, at, to, color, metrics.style, metrics.columnWidth, inkAt, inks);
+        this.addSpans(code, cells, at, to, color, metrics.style, metrics.columnWidth, inkAt, inks);
     }
 
     hintView(hint: CodeInlayHint, metrics: CodeBlock$CodeMetrics, theme: any, ink: any) {
