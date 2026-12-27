@@ -123,6 +123,20 @@ public sealed class PhotonTheme : IAppTheme
         };
     }
 
+    // ---- Code ------------------------------------------------------------------------------------
+    // A function and a parameter in hues of their own. The palette gives a function the tertiary accent, which is Info
+    // here and so a type's colour, and what tells the three apart (#1123) would show nothing.
+    private static readonly ColorToken FunctionInk = Token(0x6B3FA0, 0xC4A7F5, 0x55288A, 0xD9C4FB);
+    private static readonly ColorToken ParameterInk = Token(0x94306B, 0xF0A6CB, 0x7A1F54, 0xF7C3DD);
+
+    /// <inheritdoc/>
+    public ColorToken Code(CodeTokenKind kind) => kind switch
+    {
+        CodeTokenKind.Function => FunctionInk,
+        CodeTokenKind.Parameter => ParameterInk,
+        _ => CodeInk.Of(this, kind),
+    };
+
     // ---- Type scale (§02) ------------------------------------------------------------------------
     public TypeStyle Type(TypeRole role) => role switch
     {

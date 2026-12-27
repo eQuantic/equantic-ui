@@ -22,7 +22,7 @@ public class AChangedWordReadsInEveryThemeTests
     public static TheoryData<string> Themes() => ["Photon", "Material", "Material from a red seed",
         "Material from a green seed", "Material from a violet seed"];
 
-    private static IAppTheme ThemeNamed(string name) => name switch
+    internal static IAppTheme ThemeNamed(string name) => name switch
     {
         "Photon" => PhotonTheme.Instance,
         "Material" => MaterialTheme.Instance,
@@ -39,7 +39,7 @@ public class AChangedWordReadsInEveryThemeTests
 
     private static double Luminance(Color c) => 0.2126 * Linear(c.R) + 0.7152 * Linear(c.G) + 0.0722 * Linear(c.B);
 
-    private static double Contrast(Color a, Color b)
+    internal static double Contrast(Color a, Color b)
     {
         var (la, lb) = (Luminance(a), Luminance(b));
         return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
