@@ -157,7 +157,7 @@ delta's two modified requirements are written on #712's text. No realizer change
       none, so none changed).
 - [ ] 9.3 A ledger entry under `docs/ledger/`, citing #2570; the served runtime's delta under
       `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`.
-- [ ] 9.4 Search `../equantic-web`'s `src/` on its `origin/main` for `SizeVariant`, `LabelSize` and a control's
+- [x] 9.4 Search `../equantic-web`'s `src/` on its `origin/main` for `SizeVariant`, `LabelSize` and a control's
       sizes; the pull request's body says what was found.
-- [ ] 9.5 Proof: `./scripts/check-openspec.sh`; the docs guards against the wiki branch (`EQ_WIKI_DIR`);
+- [x] 9.5 Proof: `./scripts/check-openspec.sh`; the docs guards against the wiki branch (`EQ_WIKI_DIR`);
       `WikiVersionMarkTests` and `DocsSnippetTests` on the new section; archive the change before the merge.

@@ -11,8 +11,8 @@ a hover, a focus and the states that follow them mean the same thing on every ta
 ### Requirement: A hover applies every member of its diff on every target
 
 While a box is hovered, every member its `Hover` diff sets SHALL apply, on the web and on Photon:
-background, border colour and width, elevation, opacity, backdrop blur, transform and
-custom shadows. A member the diff leaves unset SHALL keep the base value.
+background, border, elevation, opacity, backdrop blur, transform and custom
+shadows. A member the diff leaves unset SHALL keep the base value.
 
 #### Scenario: A hover that lifts a box
 
@@ -28,20 +28,24 @@ custom shadows. A member the diff leaves unset SHALL keep the base value.
 
 ### Requirement: A state's shadow list composes the way the base's does
 
-While a state is active, the box's shadow list SHALL be the state's elevation (or the base's), then
-the state's custom shadows (or the base's), then the base's inset highlight, so a state that changes
-one keeps the others.
+While a state is active, the box's shadow list SHALL be the state's own shadows (or the base's), then the list of
+the state's elevation (or of the base's), so a state that changes one keeps the other.
 
 #### Scenario: A hover that deepens the elevation of a glowing card
 
-- **WHEN** a box with a custom glow and an inset highlight declares `Hover = new StyleDiff { Elevation = 3 }`
-- **THEN** the web's `:hover` `box-shadow` lists elevation 3's shadow, the glow and the inset highlight,
-  where it listed elevation 3's shadow alone
+- **WHEN** a box with a glow and an inner highlight in its `Shadows` declares `Hover = new StyleDiff { Elevation = 3 }`
+- **THEN** the web's `:hover` `box-shadow` lists the glow, the layers of level 3 and the inner highlight, where a
+  state that wrote its level alone would drop the other two
+
+#### Scenario: A hover that replaces the box's own shadows
+
+- **WHEN** a box at elevation 2 with a glow declares `Hover = new StyleDiff { Shadows = [larger] }`
+- **THEN** both targets draw the larger glow over level 2's layers
 
 #### Scenario: A hover that drops the shadow
 
 - **WHEN** a box whose only shadow is elevation 2 declares `Hover = new StyleDiff { Elevation = 0 }`
-- **THEN** the web's `:hover` writes `box-shadow: none`, so the base's shadow does not show through
+- **THEN** the web's `:hover` writes no layer of its own, so the base's shadow does not show through
 
 ### Requirement: A state's background layers compose the way the base's do
 
@@ -95,12 +99,13 @@ to a solid, which the new style alone decides, still fades the colour under it o
 
 ### Requirement: A shadow with no geometry is not drawn
 
-A shadow whose offset, blur and spread are all zero SHALL draw nothing on either target, and the
-web SHALL leave it out of the `box-shadow` list, on both of its producers.
+A shadow whose two offsets, blur and spread are all zero SHALL draw nothing on either target, inner or outer. The
+web SHALL leave it out of the `box-shadow` list, on both of its producers, except where it stands for a layer
+another of the box's states has, as the blank layer that state glides from.
 
 #### Scenario: A list with a zero shadow in it
 
-- **WHEN** a box declares `Shadows = [new ShadowSpec(0, 0, 0, c), new ShadowSpec(2, 4, 0, c)]`
+- **WHEN** a box declares `Shadows = [new ShadowSpec(0, 0, 0, 0, c), new ShadowSpec(0, 2, 4, 0, c)]`
 - **THEN** the web's `box-shadow` lists the second shadow alone, and Photon draws one shadow
 
 ### Requirement: An element carries each atomic class once
@@ -167,7 +172,7 @@ only while that control is the one focused.
 
 #### Scenario: A focused control
 
-- **WHEN** a `Pressable` over a box with `Focus = new StyleDiff { BorderColor = theme.FocusRing, BorderWidth = 2 }`
+- **WHEN** a `Pressable` over a box with `Focus = new StyleDiff { Border = new Border(2, theme.FocusRing) }`
   takes keyboard focus
 - **THEN** the web writes the border under the focus family's selector for the box's class, and
   Photon draws the box with that border
@@ -191,32 +196,47 @@ hover, member by member, on both targets, whatever order the rules reach the sty
 
 ### Requirement: The focus ring keeps the box's shadows
 
-The focus ring SHALL be drawn beside a focused control's own shadows, its elevation, custom shadows
-and inset highlight, on both targets, and a simulated focus SHALL draw it as a real one does.
+The focus ring SHALL be drawn beside a focused control's own shadows, inner and outer, and its elevation's, on both
+targets, over all of them, and a simulated focus SHALL draw it as a real one does.
 
 #### Scenario: A raised button takes focus on the web
 
 - **WHEN** a `Pressable` over a box at elevation 2 takes keyboard focus
-- **THEN** the box's computed `box-shadow` lists the 2dp Surface gap, the 2dp focus ring and the
-  elevation's shadow
+- **THEN** the box's computed `box-shadow` lists the 2dp Surface gap, the 2dp focus ring and the level's layers
 
-### Requirement: A state's custom shadows glide on Photon
+### Requirement: A change of a box's shadows glides layer by layer
 
-On Photon, a box with a `Transition` over the shadow channel SHALL glide its custom shadows between
-states, position by position, a shadow that appears or leaves gliding from or to a transparent one.
+A box with a `Transition` over the shadow channel SHALL glide its shadow list between states on both targets,
+layer by layer within each kind: the n-th outer layer to the n-th outer layer and the n-th inner to the n-th inner,
+each its offsets, blur, spread and colour, and a layer with no counterpart from or to a transparent one of no
+size. A change of elevation SHALL glide every layer of the level the same way.
 
 #### Scenario: A glow that deepens on hover
 
-- **WHEN** a box with `Transition = new TransitionSpec(StyleChannels.Shadow, 100)` and a custom shadow
-  is hovered and its hover replaces that shadow with a larger one
-- **THEN** the frame 50ms later draws a shadow between the two
+- **WHEN** a box with `Transition = new TransitionSpec(StyleChannels.Shadow, 100)` and a shadow of its own is
+  hovered and its hover replaces that shadow with a larger one
+- **THEN** the frame 50ms later draws a shadow between the two, on Photon, and the computed `box-shadow` halfway
+  holds one, in a browser
+
+#### Scenario: A level that rises under a two-layer theme
+
+- **WHEN** a card under `MaterialTheme` glides from elevation 1 to elevation 3
+- **THEN** halfway its ambient layer and its key layer are each between their two values, on both targets
+
+#### Scenario: A state that adds an outer layer to a box with an inner one
+
+- **WHEN** a box whose `Shadows` hold one outer and one inner shadow is hovered and its hover holds two outer
+  shadows and the same inner one
+- **THEN** halfway the second outer layer is at half its size and alpha and the inner one is unchanged, in a
+  browser and on Photon, where a list written as it stands would jump to its end
 
 ### Requirement: A pinned header's scrolled style applies every member on every target
 
 While the surface a `Pinned` header pins to has scrolled past `Pinned.ScrolledThreshold` (8dp), every
-member of its `ScrolledStyle` SHALL apply over `Pinned.ScrolledBase`, whose border is the hairline
-along the header's bottom edge, on the web and on Photon, under the header's own `Transition`. The
-surface SHALL be the nearest ScrollView around the header, or the page when there is none.
+member of its `ScrolledStyle` SHALL apply, on the web and on Photon, under the header's own `Transition`.
+Its `Border` is the whole border it states, a hairline along the bottom edge as
+`Border.Only(BorderSides.Bottom, 1, line)`, and the header draws none when it states none. The surface SHALL be
+the nearest ScrollView around the header, or the page when there is none.
 
 #### Scenario: The member a developer reaches for first
 
@@ -235,16 +255,41 @@ surface SHALL be the nearest ScrollView around the header, or the page when ther
 - **WHEN** the surface is at 8 and then at 9
 - **THEN** the header is not scrolled at 8 and is at 9, on both targets
 
-### Requirement: A state's border follows the edges its box draws
+### Requirement: A state's border is drawn in place of the box's
 
-A state's `BorderWidth` SHALL draw along the edges the box's `BorderSides` draws, and alone SHALL draw
-in the base's colour, on the web as on Photon.
+While a state is active, the `Border` its diff sets SHALL be drawn in place of the box's, every side of it, on the
+web as on Photon, in the room the box's resting border keeps. A diff that sets none SHALL keep the box's.
+
+#### Scenario: A hover that recolours one side's neighbours
+
+- **WHEN** a box with `Border = new Border(stroke, stroke, stroke, accessible)` declares
+  `Hover = new StyleDiff { Border = new Border(strokeHover, strokeHover, strokeHover, accessibleHover) }`
+- **THEN** under the pointer both targets draw three sides in `strokeHover` and the bottom in `accessibleHover`
 
 #### Scenario: A hover border on a box that draws one edge
 
-- **WHEN** a box with `BorderSides = Bottom` declares `Hover = new StyleDiff { BorderWidth = 2 }`
-- **THEN** the web's hover rule writes `border-width: 0 0 2px 0` in the base's colour, never a
-  shorthand that draws four edges
+- **WHEN** a box with `Border = Border.Only(BorderSides.Bottom, 1, c)` declares
+  `Hover = new StyleDiff { Border = Border.Only(BorderSides.Bottom, 2, c) }`
+- **THEN** the web's hover rule widens the bottom side alone, never a shorthand that draws four edges, and the
+  box's content does not move
+
+#### Scenario: A focus that thickens an overlaid outline
+
+- **WHEN** a box with `Border = new Border(1, outline) { Overlay = true }` declares
+  `Focus = new StyleDiff { Border = new Border(3, primary) { Overlay = true } }` and its control takes focus
+- **THEN** both targets draw 3 units of `primary` inside its edge, and its content does not move
+
+#### Scenario: A focus ring on a box with no room, under a press that raises it
+
+- **WHEN** a box with neither padding nor border declares `Focus = new StyleDiff { Border = new Border(2, ring) }`
+  and `Pressed = new StyleDiff { Elevation = 2 }`, and its control is focused and held down
+- **THEN** both targets draw the ring inside the box's edge and the raised shadow
+
+#### Scenario: A box inside a box, each drawing a state's border with no room
+
+- **WHEN** the pointer is over an outer box and not over the box inside it, and both declare a hover border their
+  padding cannot hold
+- **THEN** the outer box draws its border and the inner one draws none
 
 ### Requirement: A pressed fill is its surface's Pressed diff
 
@@ -490,8 +535,10 @@ control's press, member by member, on both targets, whatever order the rules rea
 ### Requirement: A collapsed look interpolates or is refused
 
 `BoxStyle.Collapsed` SHALL refuse, where it is written, a diff whose `Background` is not one plain colour (a solid
-brush laid and clipped at the border box) or that sets `BorderWidth`, naming the member: only a colour blends between
-two looks, where a fill is laid or clipped does not, and a border width moves layout.
+brush laid and clipped at the border box), or a `Border` whose widths, lines, alignment or overlay differ from the
+box's own, naming the member: only a colour blends between two looks, where a fill is laid or clipped does not, and of
+a border only the colours blend. The box's `Border` and its `Collapsed` SHALL be checked against each other by
+whichever is written second. A collapsed border of the box's own shape SHALL blend each side's colour.
 
 #### Scenario: A gradient in a collapsed look
 
@@ -508,6 +555,18 @@ two looks, where a fill is laid or clipped does not, and a border width moves la
 
 - **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Background = theme.Surface }`
 - **THEN** it is built, and the fill blends toward that colour as the header collapses
+
+#### Scenario: A wider border in a collapsed look
+
+- **WHEN** a `BoxStyle` is written with `Border = new Border(1, c)` and
+  `Collapsed = new StyleDiff { Border = new Border(2, c) }`, in either order
+- **THEN** the construction throws an `ArgumentException` naming `Border`
+
+#### Scenario: A border that fades in
+
+- **WHEN** a box with `Border = Border.Only(BorderSides.Bottom, 1, transparent)` and
+  `Collapsed = new StyleDiff { Border = Border.Only(BorderSides.Bottom, 1, line) }` is in a header half collapsed
+- **THEN** both targets draw its bottom side at half of `line`'s alpha
 
 ### Requirement: A pictured focus rings the control a focus reaches
 
