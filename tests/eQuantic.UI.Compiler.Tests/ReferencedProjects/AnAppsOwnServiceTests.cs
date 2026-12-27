@@ -614,6 +614,30 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         built.Errors.Contains("mark IClockwork with [NotAService]").Should().Be(advised);
     }
 
+    /// <summary>The refusal is the component's, whoever draws it: its twin asks the container where nobody hands it one, and
+    /// the mark is how a component says that somebody always does (#2868).</summary>
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("[NotAService] ", false)]
+    public void ARequiredServiceNobodyRegisters_IsRefused_ThoughItsOneCallerPassesIt(string mark, bool refused)
+    {
+        using var solution = Marked($$"""
+            {{mark}}public interface IClockwork { string Ticks(); }
+            public sealed class Quartz : IClockwork { public string Ticks() => "tick"; }
+            public sealed class Wound(IClockwork clock) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(clock.Ticks(), TypeRole.BodyM);
+            }
+            [Page("/x")] public sealed class Shown : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Wound(new Quartz());
+            }
+            """, "");
+        var built = solution.Build();
+
+        built.Errors.Contains("error EQ2116").Should().Be(refused, built.Errors);
+    }
+
     [Fact]
     public void AServicesImplementation_IsNotToldToMarkWhatItTakes()
     {
