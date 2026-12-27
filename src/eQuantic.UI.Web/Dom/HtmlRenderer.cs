@@ -140,7 +140,7 @@ public static class HtmlRenderer
             if (!string.IsNullOrWhiteSpace(node.TextContent))
             {
                 sb.Append(indentStr);
-                sb.AppendLine(HttpUtility.HtmlEncode(node.TextContent.Trim()));
+                sb.Line(HttpUtility.HtmlEncode(node.TextContent.Trim()));
             }
             return;
         }
@@ -149,7 +149,7 @@ public static class HtmlRenderer
         if (node.Tag == "#raw")
         {
             sb.Append(indentStr);
-            sb.AppendLine(node.TextContent ?? "");
+            sb.Line(node.TextContent ?? "");
             return;
         }
 
@@ -174,7 +174,7 @@ public static class HtmlRenderer
         // Void elements
         if (VoidElements.Contains(node.Tag))
         {
-            sb.AppendLine(" />");
+            sb.Line(" />");
             return;
         }
 
@@ -187,17 +187,17 @@ public static class HtmlRenderer
             sb.Append(HttpUtility.HtmlEncode(node.TextContent));
             sb.Append("</");
             sb.Append(node.Tag);
-            sb.AppendLine(">");
+            sb.Line(">");
             return;
         }
 
-        sb.AppendLine(">");
+        sb.Line(">");
 
         // Render text content if present
         if (node.TextContent != null)
         {
             sb.Append(new string(' ', (indent + 1) * 2));
-            sb.AppendLine(HttpUtility.HtmlEncode(node.TextContent));
+            sb.Line(HttpUtility.HtmlEncode(node.TextContent));
         }
 
         // Render children
@@ -210,7 +210,7 @@ public static class HtmlRenderer
         sb.Append(indentStr);
         sb.Append("</");
         sb.Append(node.Tag);
-        sb.AppendLine(">");
+        sb.Line(">");
     }
 
     private static void RenderAttributes(Dictionary<string, string?> attributes, StringBuilder sb)
