@@ -72,8 +72,10 @@ internal static class ServerOnlyContracts
     internal static IReadOnlyList<Reached> FulfilledOnTheServer(ISymbol contract, Func<ITypeSymbol?> receiver,
         Compilation build)
     {
-        // Only an interface member and a method that can be overridden dispatch to another body.
-        if (contract is { IsVirtual: false, IsAbstract: false, IsOverride: false }) return [];
+        // Only an interface member and a method that can be overridden dispatch to another body. A sealed one of an interface
+        // that stays is the one a call runs, whatever takes the interface.
+        if (contract is { IsVirtual: false, IsAbstract: false, IsOverride: false })
+            return !contract.IsStatic && IsKeptWithItsType(contract.ContainingType) ? [new Reached(NameOf(contract), WithItsType: true)] : [];
         if (Key(contract) is not { } key || !Read.GetValue(build, Of).TryGetValue(key, out var fulfilments)) return [];
         var named = receiver().UnwrapNullable() as INamedTypeSymbol;
         var open = named is { TypeKind: not TypeKind.Error } ? Key(named) : null;
@@ -180,12 +182,28 @@ internal static class ServerOnlyContracts
         return null;
     }
 
+    /// <summary>Whether <paramref name="member"/>, one an interface declares, answers a contract the browser calls for itself, which
+    /// the type that takes it is refused for (<see cref="LeftOnTheServer"/>).</summary>
+    internal static bool AnswersWhatTheBrowserCalls(ISymbol member) => (member switch
+    {
+        IMethodSymbol method => method.ExplicitInterfaceImplementations.Select(contract => contract.ContainingType),
+        IPropertySymbol property => property.ExplicitInterfaceImplementations.Select(contract => contract.ContainingType),
+        _ => [],
+    }).Any(IsCalledByTheBrowser);
+
     /// <summary>Whether the browser calls <paramref name="contract"/>'s members with nothing in the code that says so: one of
     /// .NET's own, which the lowering of a walk, an equality, an order, a text and a disposal ask, and one of the SDK's, which
-    /// its runtime does. The status a page answers with is the server's to read, and a property cannot say so (EQ2019).</summary>
+    /// its runtime does. Any other of .NET's (<c>IProgress&lt;T&gt;</c>, <c>ICloneable</c>) is called where the code says so, and is
+    /// asked there. The status a page answers with is the server's to read, and a property cannot say so (EQ2019).</summary>
     private static bool IsCalledByTheBrowser(INamedTypeSymbol contract) =>
         contract.IsRuntimeProvided() ? contract.Name != "IHandleStatus" : !contract.Locations.Any(location => location.IsInSource)
-            && contract.ContainingNamespace?.ToDisplayString() is "System" or "System.Collections" or "System.Collections.Generic";
+            && contract.ContainingNamespace?.ToDisplayString() switch
+            {
+                "System" => contract.Name is nameof(IDisposable) or nameof(IAsyncDisposable) or nameof(IEquatable<int>) or nameof(IComparable) or nameof(IFormattable),
+                "System.Collections" => contract.Name is not (nameof(System.Collections.IStructuralEquatable) or nameof(System.Collections.IStructuralComparable)),
+                "System.Collections.Generic" => true,
+                _ => false,
+            };
 
     /// <summary>Whether <paramref name="type"/> is, derives from or implements a type that declares a
     /// <c>[ServerOnly]</c> method: no other type can implement an interface through one.</summary>

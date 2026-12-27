@@ -213,10 +213,10 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
 
         """;
 
-    private static Built BuildUse(Solution solution, string kept, string outside, string use, bool inAProject)
+    private static Built BuildUse(Solution solution, string kept, string outside, string use, bool inAProject, string drawn = "Text(\"x\")")
     {
         (string, string)[] types = [("Model/Kept.cs", $"{Head}[ServerOnly] public class Vault {{ {kept} }}\n"), ("Model/Takers.cs", $"{Head}{outside}\n")];
-        var page = ("Screens/Home.cs", Page("Text(\"x\")", use));
+        var page = ("Screens/Home.cs", Page(drawn, use));
         return (inAProject
             ? solution.Library("Shared", globalUsings: SharedLibrary.Factories, files: types)
                 .App("App", references: ["Shared"], globalUsings: SharedLibrary.Factories, files: [page])
@@ -251,6 +251,11 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         { "string this[int i] => \"s\";", Crossing, "string? U(IB? t) => t?[1];", "Shared.Model.Vault.IA.this[]" },
         { "string this[int i] { get => \"s\"; set { } }", Crossing, "void U(IB t) => t[1] = \"x\";", "Shared.Model.Vault.IA.this[]" },
         { "event Action Go { add { } remove { } }", Crossing, "void U(IB t) => t.Go += () => { };", "Shared.Model.Vault.IA.add_Go" },
+        // A sealed one is the interface's own whatever takes it, and no type that crosses can hold it.
+        { "sealed string Go() => \"s\";", Crossing, "string U(IB t) => t.Go();", "Shared.Model.Vault.IA.Go" },
+        { "sealed string Go => \"s\";", Crossing, "string U(IB t) => t.Go;", "Shared.Model.Vault.IA.Go" },
+        { "sealed string this[int i] => \"s\";", Crossing, "string U(IB t) => t[1];", "Shared.Model.Vault.IA.this[]" },
+        { "sealed event Action Go { add { } remove { } }", Crossing, "void U(IB t) => t.Go += () => { };", "Shared.Model.Vault.IA.add_Go" },
         { "void Deconstruct(out int a, out int b) { a = 1; b = 2; }", Crossing, "int U(IB t) { var (a, b) = t; return a + b; }", "Shared.Model.Vault.IA.Deconstruct" },
         // What C# calls for the code where nothing names it: the count and the indexer of `^`, the slice of a range.
         { "int Count => 1; string this[int i] => \"s\";", Crossing, "string U(IB t) => t[^1];", "Shared.Model.Vault.IA.Count" },
@@ -670,6 +675,190 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         built.Modules.Should().NotContain(module => built.Module(module)!.Contains("way-a-stays"));
         if (refused) OneRefusal(built, "Home.cs(8,").Should().Contain("'Shared.Model.Vault' never reaches the browser");
         else built.Failed.Should().BeFalse(built.Errors);
+    }
+
+    /// <summary>A member of a class a type keeps, read off a class over it that a parameter holds: nothing names a class the
+    /// build writes no module for, and the member is what is refused. What the class declares itself is read as any.</summary>
+    [Theory]
+    [InlineData("string U(T t) => t.Go();", "Go")]
+    [InlineData("string U(T t) => t.P;", "P")]
+    [InlineData("void U(T t) => t.P = \"x\";", "P")]
+    [InlineData("int U(T t) => t.F;", "F")]
+    [InlineData("Func<string> U(T t) => t.Go;", "Go")]
+    [InlineData("bool U(T t) => t is { P: \"x\" };", "P")]
+    [InlineData("string U(Under t) => t.Go();", "Go")]
+    [InlineData("int U(T t) => t.N;", null)]
+    public void AMemberOfABaseATypeKeeps_IsRefusedWhereItIsRead(string use, string? member)
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, "public class Base { public string Go() => \"way-a-stays\"; public string P { get; set; } = \"\"; public int F; }",
+            "public class T : Vault.Base { public int N => 1; } public class Under : T { }", use, inAProject: false);
+
+        built.Modules.Should().NotContain(module => built.Module(module)!.Contains("way-a-stays"));
+        if (member is null) built.Failed.Should().BeFalse(built.Errors);
+        else OneRefusal(built, "Home.cs(8,").Should().Contain($"'Shared.Model.Vault.Base.{member}' never reaches the browser");
+    }
+
+    private const string Prefetching = "public sealed class Held : StatefulComponent, IServerPrefetch { @ public Task PrefetchAsync(IServiceProvider services, "
+        + "System.Threading.CancellationToken cancellationToken) { t = new T { N = 1 }; return Task.CompletedTask; } string Use() { # } "
+        + "public override VisualNode Build(ComponentContext context) => Text(Use()); }";
+    private const string Disposed = "public interface IA : IDisposable { void IDisposable.Dispose() { } }";
+
+    /// <summary>
+    /// The browser makes a class of the app's again on what the server sent, where it runs the class's code, and no expression
+    /// names the class then: it is refused at the member that holds it, once however it is used, and not where the value crosses
+    /// as the data it is.
+    /// </summary>
+    [Theory]
+    [InlineData(Disposed, "Vault.IA", "T? t;", "((IDisposable)t!).Dispose(); return \"\";", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
+    [InlineData(Disposed, "Vault.IA", "T? t;", "IDisposable d = t!; d.Dispose(); return \"\";", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
+    [InlineData(Disposed, "Vault.IA", "T? t;", "return t!.Twice().ToString();", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
+    [InlineData(Disposed, "Vault.IA", "T? t { get; set; }", "return t!.Twice().ToString();", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
+    [InlineData(Disposed, "Vault.IA", "T? t; List<T> all = new();", "return all[0].Twice().ToString();", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
+    [InlineData(Disposed, "Vault.IA", "T? t;", "using (t) { } return t!.Twice().ToString();", "'Shared.Model.Vault.IA.Dispose' is declared in a type that stays on the server")]
+    [InlineData("public interface IA : IFormattable { string IFormattable.ToString(string? f, IFormatProvider? p) => \"\"; }", "Vault.IA", "T? t;",
+        "return $\"{t:x}\";", "has 'System.IFormattable.ToString' only from 'Shared.Model.Vault.IA'")]
+    [InlineData("public class Base { }", "Vault.Base", "T? t;", "return t!.Twice().ToString();", "'Shared.Model.T' stands on 'Shared.Model.Vault.Base'")]
+    [InlineData(Disposed, "Vault.IA", "T? t;", "return t!.N.ToString();", null)]
+    [InlineData("public class Base { }", "Vault.Base", "T? t;", "return t!.N.ToString();", null)]
+    public void AClassTheBrowserMakesAgainOnWhatTheServerSent_IsRefusedWhereItIsHeld(string kept, string over, string held, string use, string? refused)
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, kept, $"public class T : {over} {{ public int N {{ get; set; }} public int Twice() => N * 2; }} "
+            + Prefetching.Replace("@", held).Replace("#", use), "", inAProject: false);
+
+        if (refused is null) built.Errors.Should().NotContain("error EQ");
+        else OneRefusal(built, "Takers.cs(6,").Should().Contain(refused);
+    }
+
+    /// <summary>The same of what a Server Action answers, refused at the type it returns.</summary>
+    [Theory]
+    [InlineData(Disposed, "Vault.IA", "Task<T>", "(await Load()).Twice()", "Shared.Model.T' has 'System.IDisposable.Dispose' only from")]
+    [InlineData(Disposed, "Vault.IA", "Task<List<T>>", "(await Load())[0].Twice()", "Shared.Model.T' has 'System.IDisposable.Dispose' only from")]
+    [InlineData("public class Base { }", "Vault.Base", "Task<T>", "(await Load()).Twice()", "'Shared.Model.T' stands on 'Shared.Model.Vault.Base'")]
+    [InlineData(Disposed, "Vault.IA", "Task<T>", "(await Load()).N", null)]
+    public void AClassTheBrowserMakesAgainOnWhatAnActionAnswers_IsRefusedWhereItIsReturned(string kept, string over, string answer, string use, string? refused)
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, kept, $"public class T : {over} {{ public int N {{ get; set; }} public int Twice() => N * 2; }}",
+            $"[ServerAction] public {answer} Load() => throw new Exception(); int n; async void U() => n = {use};", inAProject: false,
+            drawn: "Button(\"x\", onPressed: U)");
+
+        if (refused is null) built.Failed.Should().BeFalse(built.Errors);
+        else OneRefusal(built, "Home.cs(8,").Should().Contain(refused);
+    }
+
+    /// <summary>
+    /// A contract of .NET's the browser never calls for itself is called where the code says so, as one of the app's: a type that
+    /// has it only from a kept interface is made and used freely, and the call that would reach the member is what is refused.
+    /// </summary>
+    [Theory]
+    [InlineData("ICloneable", "object ICloneable.Clone() => 1;", "object U(ICloneable t) => t.Clone();", "System.ICloneable.Clone")]
+    [InlineData("IProgress<int>", "void IProgress<int>.Report(int n) { }", "void U(IProgress<int> t) => t.Report(1);", "System.IProgress<int>.Report")]
+    [InlineData("IObserver<int>", "void IObserver<int>.OnNext(int n) { } void IObserver<int>.OnCompleted() { } void IObserver<int>.OnError(Exception e) { }",
+        "void U(IObserver<int> t) => t.OnNext(1);", "System.IObserver<int>.OnNext")]
+    [InlineData("System.Collections.IStructuralEquatable", "bool System.Collections.IStructuralEquatable.Equals(object? o, System.Collections.IEqualityComparer c) => true; "
+        + "int System.Collections.IStructuralEquatable.GetHashCode(System.Collections.IEqualityComparer c) => 1;",
+        "bool U(System.Collections.IStructuralEquatable t) => t.Equals(1, null!);", "System.Collections.IStructuralEquatable.Equals")]
+    public void AContractTheBrowserNeverCallsForItself_IsAskedWhereTheCodeCallsIt(string contract, string member, string call, string asked)
+    {
+        foreach (var taker in new[] { "public class T : Vault.IA { public int N => 1; }", "public record T(int N = 1) : Vault.IA;" })
+        {
+            using var free = new Solution();
+            using var called = new Solution();
+            var kept = $"public interface IA : {contract} {{ {member} }}";
+
+            var made = BuildUse(free, kept, taker, "int U() => new T().N;", inAProject: false);
+            made.Failed.Should().BeFalse(made.Errors);
+            OneRefusal(BuildUse(called, kept, taker, call, inAProject: false), "Home.cs(8,").Should().Contain($"'{asked}' may reach 'Shared.Model.Vault.IA.");
+        }
+    }
+
+    /// <summary>What a nested component is declared in, which crosses. <c>@</c> is where it stands.</summary>
+    private static readonly Dictionary<string, (string Declared, string Named)> Around = new()
+    {
+        ["a class"] = ("public partial class Outer { @ }", "Outer"),
+        ["a static class"] = ("public static partial class Outer { @ }", "Outer"),
+        ["a record"] = ("public partial record Outer(int N) { @ }", "Outer"),
+        ["an interface"] = ("public partial interface Outer { @ }", "Outer"),
+        ["a component"] = ("public partial class Outer : StatelessComponent { @ public override VisualNode Build(ComponentContext context) => Text(\"x\"); }", "Outer"),
+        ["a type of a type"] = ("public class Out { public partial class Outer { @ } }", "Out.Outer"),
+    };
+
+    private const string Draws = "public override VisualNode Build(ComponentContext context) => Text(\"way-a-stays\");";
+
+    /// <summary>How the component is kept, and what stands beside it.</summary>
+    private static readonly Dictionary<string, (string Declared, string Beside)> KeptInside = new()
+    {
+        ["by nothing"] = ($"public class Inner : StatelessComponent {{ {Draws} }}", ""),
+        ["by the mark"] = ($"[ServerOnly] public class Inner : StatelessComponent {{ {Draws} }}", ""),
+        ["by an alias"] = ($"[Keep] public class Inner : StatelessComponent {{ {Draws} }}", ""),
+        ["by an alias, with state"] = ($"[Keep] public class Inner : StatefulComponent {{ int n; {Draws} }}", ""),
+        ["by an alias, a page"] = ($"[Keep] [Page(\"/inner\")] public class Inner : StatelessComponent {{ {Draws} }}", ""),
+        ["on another declaration"] = ($"[ServerOnly] public partial class Inner {{ }} public partial class Inner : StatelessComponent {{ {Draws} }}", ""),
+        ["by a class it derives from"] = ($"public class Inner : Root {{ {Draws} }}", "[ServerOnly] public abstract class Root : StatelessComponent { } "),
+        ["by an alias, a static class"] = ("[Keep] public static class Inner { public static string Go() => \"way-a-stays\"; }", ""),
+    };
+
+    public static TheoryData<string, string> EachNestedComponent()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var around in Around.Keys)
+            foreach (var kept in KeptInside.Keys) data.Add(around, kept);
+        return data;
+    }
+
+    /// <summary>
+    /// A component, and a static class, declared inside a type that crosses and kept itself, whichever way the mark reaches it: it
+    /// has no module, and client code that names it is refused. Read off the word on the one declaration, one kept by an alias, on
+    /// its other half or through the class it derives from was written whole.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(EachNestedComponent))]
+    public void AComponentInsideATypeThatCrosses_StaysWhenItIsKept(string around, string kept)
+    {
+        var (outer, named) = Around[around];
+        var (inner, beside) = KeptInside[kept];
+        var takers = beside + outer.Replace("@", inner);
+        var use = kept.EndsWith("a static class", StringComparison.Ordinal) ? $"string U() => {named}.Inner.Go();" : $"VisualNode U() => new {named}.Inner();";
+        foreach (var inAProject in new[] { false, true })
+        {
+            using var solution = new Solution();
+
+            var built = BuildUse(solution, "", takers, use, inAProject);
+
+            var held = built.Modules.Any(module => built.Module(module)!.Contains("way-a-stays"));
+            held.Should().Be(kept == "by nothing");
+            if (held) built.Failed.Should().BeFalse(built.Errors);
+            else OneRefusal(built, "Home.cs(8,").Should().Contain($"'Shared.Model.{named}.Inner' never reaches the browser");
+        }
+
+        // Nobody names it: what is written for the app's own components is written for none that stays.
+        using var alone = new Solution();
+        var unnamed = BuildUse(alone, "", takers, "", inAProject: false);
+        unnamed.Errors.Should().NotContain("error EQ");
+        unnamed.Modules.Any(module => unnamed.Module(module)!.Contains("way-a-stays")).Should().Be(kept == "by nothing");
+    }
+
+    /// <summary>The other half that carries the mark may be in a file of its own, where the one the module is written from says
+    /// nothing of it.</summary>
+    [Fact]
+    public void AComponentKeptInAnotherFile_HasNoModule()
+    {
+        using var solution = new Solution();
+
+        var built = solution.App("App", globalUsings: SharedLibrary.Factories, files:
+        [
+            ("Model/One.cs", $"{Head}public partial class Outer {{ public partial class Inner : StatelessComponent {{ {Draws} }} }}\n"),
+            ("Model/Two.cs", $"{Head}public partial class Outer {{ [ServerOnly] public partial class Inner {{ }} }}\n"),
+            ("Screens/Home.cs", Page("Text(\"x\")", "")),
+        ]).Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Modules.Should().NotContain(module => built.Module(module)!.Contains("way-a-stays"));
     }
 
     private static string OneRefusal(Built built, string at)

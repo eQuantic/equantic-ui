@@ -93,7 +93,9 @@ internal static class TwinBase
     internal static bool KeepsOnTheServer(INamedTypeSymbol component) =>
         component.BaseType is { } of && Services.PlainClassModule.IsServerOnly(component) && (HasNone(of) || KeepsOnTheServer(of));
 
-    private static bool IsAskedWhereItIsNamed(INamedTypeSymbol type) => !type.IsRecord && !type.IsValueType && !type.IsUiComponent();
+    /// <summary>Whether what <paramref name="type"/> lacks is said where client code names it, and where the browser makes one again
+    /// on what the server sent. A record, a struct and a component say it where they are declared.</summary>
+    internal static bool IsAskedWhereItIsNamed(INamedTypeSymbol type) => !type.IsRecord && !type.IsValueType && !type.IsUiComponent();
 
     /// <summary>
     /// Whether <paramref name="of"/>, a class of .NET's, gives the class that derives from it nothing but what every object has:

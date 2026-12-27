@@ -16,4 +16,8 @@
   app's, while `t.Dispose()`, `list.Sort(t)` and a value handed on as an `object` said nothing. It is asked of the type now,
   once, as a base that stays is: a class that has `IDisposable` or `IEnumerable<T>` only from an interface that stays is
   refused where client code names it, and the code beside it is free. A record, a struct and a component are refused where
-  they are declared: a page rebuilds with its class a value it only received, and names it nowhere.
+  they are declared: a page rebuilds with its class a value it only received, and names it nowhere. The third review
+  walked past the table once more. A component declared inside a type that crosses was kept by the word on its one declaration,
+  so one kept through an alias, on its other half or by the class it derives from was written whole; a class the browser makes
+  again on what the server sent is named by the spec of the value and by no expression, so nothing refused it; and taking the
+  whole of `System` for what the browser calls refused a type for its `IProgress<T>`. The three are rows of the table now.

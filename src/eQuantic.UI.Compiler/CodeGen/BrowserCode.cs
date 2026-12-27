@@ -159,11 +159,14 @@ internal sealed class BrowserCode
     private static IEnumerable<ISymbol> MembersOf(INamedTypeSymbol type) =>
         (type.TypeKind == TypeKind.Interface ? type.AllInterfaces.Prepend(type) : OwnState.ChainOf(type))
         .SelectMany(at => at.OriginalDefinition.GetMembers())
-        // A class has the code of an interface's default member it writes none for.
+        // A class has the code of an interface's default member it writes none for, one that answers another interface's
+        // member (`void IDisposable.Dispose() { … }`) included.
         .Concat(type.TypeKind == TypeKind.Interface ? [] : type.AllInterfaces.SelectMany(face => face.GetMembers())
-            .Where(member => member is { IsAbstract: false, IsStatic: false }
-                && SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(member), member))
-            .Select(member => member.OriginalDefinition))
+            .Where(contract => !contract.IsStatic)
+            .Select(type.FindImplementationForInterfaceMember)
+            .Where(member => member is { IsAbstract: false, ContainingType.TypeKind: TypeKind.Interface })
+            .Select(member => member!.OriginalDefinition)
+            .Distinct<ISymbol>(SymbolEqualityComparer.Default))
         .Where(member => member is IMethodSymbol { MethodKind: not (MethodKind.Constructor or MethodKind.StaticConstructor), AssociatedSymbol: null }
             or IPropertySymbol or IEventSymbol && !member.IsStatic);
 
@@ -182,7 +185,8 @@ internal sealed class BrowserCode
         {
             // Written into a text, compared, or a dictionary's key: no name in the source says so.
             IMethodSymbol { Name: nameof(ToString), Parameters.Length: 0 } => OwnState.ChainOf(type).Any(at => _asText.Contains(at.OriginalDefinition)),
-            IMethodSymbol { Name: nameof(Equals) or nameof(GetHashCode) or nameof(IComparable.CompareTo) } =>
+            // One that answers the interface alone (`bool IEquatable<Order>.Equals(Order? other)`) is named by it too.
+            IMethodSymbol method when method.Name[(method.Name.LastIndexOf('.') + 1)..] is nameof(Equals) or nameof(GetHashCode) or nameof(IComparable.CompareTo) =>
                 OwnState.ChainOf(type).Any(at => _compared.Contains(at.OriginalDefinition)),
             _ => false,
         };
@@ -430,7 +434,11 @@ internal sealed class BrowserCode
             || expression.Parent is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression } sum
                 && model.GetTypeInfo(sum).Type?.SpecialType == SpecialType.System_String;
         if (isText && model.GetTypeInfo(expression).Type is INamedTypeSymbol { SpecialType: SpecialType.None } written)
+        {
             _asText.Add(written.OriginalDefinition);
+            if (written.AllInterfaces.FirstOrDefault(face => face.ToDisplayString() == "System.IFormattable") is { } formatted) Takes(written, formatted);
+        }
+
         if (expression.Parent is ArgumentSyntax { Parent.Parent: { } call }
             && model.GetTypeInfo(expression) is { Type: INamedTypeSymbol { SpecialType: SpecialType.None } boxed, ConvertedType.SpecialType: SpecialType.System_Object }
             && model.GetSymbolInfo(call).Symbol is IMethodSymbol { Name: not (nameof(ReferenceEquals) or nameof(ArgumentNullException.ThrowIfNull)) } taking
