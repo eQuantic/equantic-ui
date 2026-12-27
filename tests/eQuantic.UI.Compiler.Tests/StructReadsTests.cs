@@ -32,6 +32,7 @@ public class StructReadsTests
             public int Getter() => _board.Next + _board.Next;
             public int Method(int at) => _board.By(at) + _board.By(at + 1);
             public int ReadOnly() => _board.Peek() + _board.Peek();
+            public Board Whole() => _board;
             public int Generic() => Of(_board) + Of(new Board { Value = 1 });
             private static int Of<T>(T board) where T : IRead => board.Next;
             public int Each(Board[] all) { var sum = 0; foreach (var one in all) sum += one[1] + one.Next + one.By(2); return sum; }
@@ -65,6 +66,13 @@ public class StructReadsTests
             public static Cell Last;
             public int Value;
             public Cell(int value) { Value = value; Last.Value += value; Last = new Cell { Value = Last.Value }; }
+        }
+
+        public struct Boxed
+        {
+            public static Boxed Last;
+            public int Value;
+            public object Whole(Boxed next) { Value++; return Last = next; }
         }
 
         public struct Late
@@ -112,6 +120,17 @@ public class StructReadsTests
 
         Assert.Contains("this.$clone()", module, StringComparison.Ordinal);
         Assert.Contains("one.v.$clone()", module, StringComparison.Ordinal);
+        Assert.DoesNotContain("$clone().$clone()", module, StringComparison.Ordinal);
+    }
+
+    /// <summary>What an assignment to <c>this</c> by its name answers leaves as a copy, and a box takes no second one of it
+    /// (#2962).</summary>
+    [Fact]
+    public void AValueAssignedByName_IsBoxedAsOneCopy()
+    {
+        var module = Module("Boxed", typeAnnotations: false);
+
+        Assert.Contains(").$clone()", module, StringComparison.Ordinal);
         Assert.DoesNotContain("$clone().$clone()", module, StringComparison.Ordinal);
     }
 

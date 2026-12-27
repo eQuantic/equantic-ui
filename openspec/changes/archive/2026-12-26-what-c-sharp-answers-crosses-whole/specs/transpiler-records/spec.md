@@ -29,7 +29,8 @@ does, and no other name of its value SHALL be. The receiver of an extension bloc
 primary constructor's that no member keeps, in an initializer or a base's argument. One the instance keeps is tested as a
 copy, and so is `this`. A value matched as an interface or an `object` is a box, one for the whole operation, and what its
 members write SHALL stay in it. A value handed by value to a body that is generic over its type and constrained to an
-interface SHALL be a copy, as a `T`, a `T?` or one of the values a call lists for its `params`. An expression that itself
+interface SHALL be a copy, as a `T`, a `T?`, one of the values a call lists for its `params` or the receiver of a member of
+an extension block, and so SHALL a nullable one that is handed as it is. An expression that itself
 writes a value, a call of a member that does or an assignment, SHALL give each value it writes its own copy first, whoever
 takes what it answers: a pattern, such a body, or a variable that keeps it.
 
@@ -123,7 +124,9 @@ runs on that variable. What the member writes by the variable's own name SHALL b
 to `this` SHALL be read by the name: an assignment of a member or of the whole value, a compound, a step, a deconstruction,
 an `out`, a `ref` and a write behind `?.` alike. Where the name is another variable's, or the member runs on another value of
 that type, each SHALL keep its own. What the member reads by the name and keeps SHALL be a copy, and so SHALL the old value a
-step answers. A member that writes only by the name writes its value, one marked `readonly` included, so every other name of
+step answers and what an assignment by the name answers, taken before a conversion of the type's own runs on it. What code
+outside the member reads of such a variable and keeps, stores or answers SHALL be a copy too, where a member of the type
+writes its variable by name. A member that writes only by the name writes its value, one marked `readonly` included, so every other name of
 the value keeps what it held.
 
 A local function every call of which runs before the member is done is part of it. One handed on, called by a lambda, or that
@@ -134,6 +137,17 @@ is not covered.
 
 - **WHEN** `public void Shared() { Value++; Holder.At.Value += 10; Value++; }` runs as `Holder.At.Shared()` over a `Value` of 1
 - **THEN** `Holder.At.Value` is 13, as in .NET, where the browser answered 12
+
+#### Scenario: What an assignment by the name answers, through the type's own conversion
+
+- **WHEN** `public double Save(Deg next) { return Last = next; }` runs over a struct with an implicit conversion to `double`
+- **THEN** it answers the number `next` converts to, where taking the copy after the conversion threw
+
+#### Scenario: What another method answers of the variable meanwhile
+
+- **WHEN** a method runs `Holder.At = next; var kept = Holder.Current(); Value++;` on `Holder.At`, and `Current()` answers
+  `Holder.At`
+- **THEN** `kept` holds what `next` held, and `Holder.At` one more
 
 #### Scenario: Another value of the type
 

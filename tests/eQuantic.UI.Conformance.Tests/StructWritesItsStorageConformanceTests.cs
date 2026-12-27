@@ -250,4 +250,83 @@ public class StructWritesItsStorageConformanceTests
             ("what its own step in front answers", "Coin.Last = new Coin { Value = 1 }; var kept = Coin.Last.Before(); return kept + \" \" + Coin.Last.Value;"),
             ("what its own step after answers", "Coin.Last = new Coin { Value = 1 }; var kept = Coin.Last.After(); return kept + \" \" + Coin.Last.Value;"),
             ("its own operator over an element from the end", "var coins = new[] { new Coin(), new Coin { Value = 1 } }; coins[1].FromTheEnd(coins); return coins[1].Value;"));
+
+    private const string WhatLeaves = """
+        using System;
+        using System.Collections.Generic;
+
+        public class Told { public double Value; public Told(double value) { Value = value; } }
+        public class Holds { public Deg At; public Holds(Deg at) { At = at; } }
+        public struct Deg
+        {
+            public static Deg Last;
+            public double Value;
+            public static implicit operator double(Deg one) => one.Value;
+            public static implicit operator string(Deg one) => "d" + one.Value;
+            public static implicit operator bool(Deg one) => one.Value > 5;
+            public static explicit operator Told(Deg one) => new Told(one.Value);
+            public static explicit operator Holds(Deg one) => new Holds(one);
+            public static Deg operator ++(Deg one) => new Deg { Value = one.Value + 1 };
+            public double Save(Deg next) { return Last = next; }
+            public double Half(Deg next) => (Last = next) / 2.0;
+            public string Text(Deg next) { string text = Last = next; return text; }
+            public string Written(Deg next) => $"{(double)(Last = next)} {(string)(Last = next)}";
+            public Told Made(Deg next) => (Told)(Last = next);
+            public double Handed(Deg next) => Math.Max(Last = next, 3.0);
+            public void Added(List<double> all, Deg next) => all.Add(Last = next);
+            public double Local(Deg next) { double Run() => Last = next; return Run(); }
+            public int Asked(Deg next) { if (Last = next) return 1; return !(Last = next) ? 2 : 3; }
+            public double Stepped() { double kept = ++Last; Value += 10; return kept; }
+            public double Whole(Deg next) { double kept = this = next; Value += 10; return kept; }
+            public double Held(Deg next) { var kept = (Holds)(Last = next); Value += 10; return kept.At.Value; }
+        }
+        public struct Cell
+        {
+            public int Value;
+            public int ByCall(Cell next) { Holder.At = next; var kept = Holder.Current(); Value++; return kept.Value; }
+            public int ByProperty(Cell next) { Holder.At = next; var kept = Holder.Now; Value++; return kept.Value; }
+            public int ByAnObject(Holder holder, Cell next) { holder.Own = next; var kept = holder.Mine(); Value++; return kept.Value; }
+            public int ByAnElement(Cell[] cells, Cell next) { cells[0] = next; var kept = Holder.First(cells); Value++; return kept.Value; }
+            public int Saved(Cell next) { Holder.At = next; Holder.Save(); Value++; return Holder.Kept.Value; }
+            public int Listed(Cell next) { Holder.At = next; Holder.Log(); Value++; return Holder.All[0].Value; }
+            public int OfOneMember() { Holder.At.Value = 50; Holder.Save(); Value++; return Holder.Kept.Value; }
+            public int ByALambda(Cell next) { Holder.At = next; Func<Cell> read = () => Holder.At; var kept = read(); Value++; return kept.Value; }
+        }
+        public class Holder
+        {
+            public static Cell At; public static Cell Kept; public static List<Cell> All = new(); public Cell Own;
+            public static Cell Current() => At;
+            public static Cell Now => At;
+            public static Cell First(Cell[] cells) => cells[0];
+            public static void Save() { Kept = At; }
+            public static void Log() { All.Clear(); All.Add(At); }
+            public Cell Mine() => Own;
+        }
+        """;
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhatAStructsMethodWroteByName_LeavesItAsAValue(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(WhatLeaves, typeAnnotations,
+            ("returned through its own conversion", "var d = new Deg { Value = 3 }; return d.Save(new Deg { Value = 8 }) + Deg.Last.Value;"),
+            ("returned through its own conversion, by the one it is", "Deg.Last = new Deg { Value = 3 }; return Deg.Last.Save(new Deg { Value = 8 }) + Deg.Last.Value;"),
+            ("added up through its own conversion", "var d = new Deg { Value = 3 }; return d.Half(new Deg { Value = 8 }) + Deg.Last.Value;"),
+            ("a text of it", "var d = new Deg { Value = 3 }; return d.Text(new Deg { Value = 8 }) + Deg.Last.Value;"),
+            ("a text it is written into", "var d = new Deg { Value = 3 }; return d.Written(new Deg { Value = 8 }) + Deg.Last.Value;"),
+            ("an object its own conversion makes", "var d = new Deg { Value = 3 }; return d.Made(new Deg { Value = 8 }).Value + Deg.Last.Value;"),
+            ("handed on through its own conversion", "var d = new Deg { Value = 3 }; return d.Handed(new Deg { Value = 8 }) + Deg.Last.Value;"),
+            ("added to a list through its own conversion", "var d = new Deg { Value = 3 }; var all = new List<double>(); d.Added(all, new Deg { Value = 8 }); return all[0] + Deg.Last.Value;"),
+            ("answered by a local function", "var d = new Deg { Value = 3 }; return d.Local(new Deg { Value = 8 }) + Deg.Last.Value;"),
+            ("asked as a condition", "var d = new Deg { Value = 3 }; return d.Asked(new Deg { Value = 8 }) * 10 + d.Asked(new Deg { Value = 2 });"),
+            ("a step in front, through its own conversion", "Deg.Last = new Deg { Value = 3 }; return Deg.Last.Stepped() * 100 + Deg.Last.Value;"),
+            ("the whole of it, through its own conversion", "var d = new Deg { Value = 3 }; return d.Whole(new Deg { Value = 8 }) * 100 + d.Value;"),
+            ("kept by an object its own conversion makes", "Deg.Last = new Deg { Value = 3 }; return Deg.Last.Held(new Deg { Value = 8 }) * 100 + Deg.Last.Value;"),
+            ("answered by a method outside it", "Holder.At = new Cell { Value = 1 }; var kept = Holder.At.ByCall(new Cell { Value = 50 }); return kept * 100 + Holder.At.Value;"),
+            ("answered by a getter outside it", "Holder.At = new Cell { Value = 1 }; var kept = Holder.At.ByProperty(new Cell { Value = 50 }); return kept * 100 + Holder.At.Value;"),
+            ("answered by the object that holds it", "var h = new Holder(); var kept = h.Own.ByAnObject(h, new Cell { Value = 50 }); return kept * 100 + h.Own.Value;"),
+            ("answered by a method over the array that holds it", "var cells = new[] { new Cell { Value = 1 } }; var kept = cells[0].ByAnElement(cells, new Cell { Value = 50 }); return kept * 100 + cells[0].Value;"),
+            ("stored by a method outside it", "Holder.At = new Cell { Value = 1 }; var kept = Holder.At.Saved(new Cell { Value = 50 }); return kept * 100 + Holder.At.Value;"),
+            ("listed by a method outside it", "Holder.At = new Cell { Value = 1 }; var kept = Holder.At.Listed(new Cell { Value = 50 }); return kept * 100 + Holder.At.Value;"),
+            ("stored once one member was written", "Holder.At = new Cell { Value = 1 }; var kept = Holder.At.OfOneMember(); return kept * 100 + Holder.At.Value;"),
+            ("answered by a lambda of its own", "Holder.At = new Cell { Value = 1 }; var kept = Holder.At.ByALambda(new Cell { Value = 50 }); return kept * 100 + Holder.At.Value;"));
 }

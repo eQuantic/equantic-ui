@@ -19,10 +19,11 @@ Four shapes of ordinary C# answered another value in the browser, or threw there
   value of the type, and every pattern and binding of the operation reads that copy. A local or a parameter it tests by name is
   given its own copy first and is then written, which is what the C# compiler does. `this`, and a primary constructor's
   parameter the instance keeps, are copied, and a value matched as an interface is one box.
-- A value handed by value to a body generic over its type and constrained to an interface is a copy, as a `T`, a `T?` or one
-  of the values a call lists for its `params`.
+- A value handed by value to a body generic over its type and constrained to an interface is a copy, as a `T`, a `T?`, one
+  of the values a call lists for its `params` or an extension block's receiver.
 - A struct's member asks, when it runs, whether the static, the field or the element it names holds the very object it runs
-  on, and writes it in place where it does.
+  on, and writes it in place where it does. Code outside the member that reads such a variable and keeps what it read keeps
+  a copy, since the member goes on writing the one object.
 - A selector of `Sum` that declares a variable is a function of its own.
 - The defining half of a partial method or constructor is written by no emitter, and a call of a partial method nobody
   implements is dropped, as C# drops it. A partial constructor takes the defaults its defining half states, as C# does, and
@@ -39,8 +40,11 @@ Four shapes of ordinary C# answered another value in the browser, or threw there
 - Not covered: what code outside the struct writes to the variable while the struct's method runs; a value inside another that
   the method replaces whole; and a local a tuple literal lists, `(cell, 2) is ((3, 4), 2)`, which C# tests where it is and the
   browser copies. A `switch` statement over a local copies it here, as a Debug build of C# does and a Release one does not.
-- Not covered either, and older than this change: a value a member keeps after it reached it through something that holds it (a
-  `foreach`, a spread, `First()`, a tuple), a lambda that runs at once inside the member, what a body generic over the struct's
-  type does with a value it was handed (`ref`, a second variable, a field), and how many times and in which order a pattern
-  reads a member and takes its bindings, which is #3063's.
+- Not covered: a value a member keeps after it reached it through something that holds it (a `foreach`, a spread, `First()`,
+  a struct that holds it), which goes on naming the object the member writes. Before this change that was so of a member that
+  never writes its variable by name. One that does was right about what it kept and wrong about the variable, and is now
+  right about the variable.
+- Not covered either, and older than this change: a lambda that runs at once inside the member and writes, what a body generic
+  over the struct's type does with a value it was handed (`ref`, a second variable, a field), and how many times and in which
+  order a pattern reads a member and takes its bindings, which is #3063's.
 - The served runtime does not change.

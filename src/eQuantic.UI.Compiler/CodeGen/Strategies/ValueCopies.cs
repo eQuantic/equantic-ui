@@ -45,11 +45,14 @@ internal static class ValueCopies
     /// <summary>
     /// <c>this</c> of a mutable struct, or a value a parameter by reference names, where it leaves the member for somewhere
     /// that keeps it, as a copy: each may be written in place (<see cref="HeldValues"/>), so what holds it would change with
-    /// it. Asked before the conversions around it are written (<see cref="ValueFlow"/>), which take the copy: around one of
-    /// the app's own, <c>int n = this;</c> copied the number.
+    /// it. So may what an assignment to <c>this</c> answers, by whichever name (<c>var kept = this = next;</c>), and what code
+    /// outside the struct reads of a variable its own member writes by name (<see cref="WritesItsVariableByName"/>). Asked before
+    /// the conversions around it are written (<see cref="ValueFlow"/>), which take the copy: around one of the app's own,
+    /// <c>int n = this;</c> copied the number.
     /// </summary>
     public static JsExpr Kept(ExpressionSyntax node, JsExpr translated, ConversionContext context) =>
         node is ThisExpressionSyntax or IdentifierNameSyntax or MemberAccessExpressionSyntax or ElementAccessExpressionSyntax
+            or AssignmentExpressionSyntax or PrefixUnaryExpressionSyntax
         && context.SemanticHelper.GetOperation(node) is { } value && IsKept(value, context)
             ? Copy(value.Type!, translated)
             : translated;
@@ -57,7 +60,8 @@ internal static class ValueCopies
     /// <summary>Whether <paramref name="value"/> leaves the member as a copy (<see cref="Kept"/>).</summary>
     private static bool IsKept(IOperation value, ConversionContext context) => IsMutableValue(value.Type)
         && (value is IInstanceReferenceOperation or IParameterReferenceOperation { Parameter.RefKind: not RefKind.None }
-            || HeldValues.MayBeThis(value, context))
+            || HeldValues.MayBeThis(value, context) || AssignsThis(value, context)
+            || value is IFieldReferenceOperation or IArrayElementReferenceOperation && WritesItsVariableByName(value.Type!, context))
         && FlowsAway(value);
 
     /// <summary>The translation of <paramref name="node"/>, after what its <paramref name="write"/> evaluates first and the
@@ -73,7 +77,9 @@ internal static class ValueCopies
             IReadOnlyList<JsExpr> evaluated = write?.Before ?? [];
             translated = Sequence(write is { TakesItsCopies: true } ? evaluated : [.. evaluated, .. Before(node, context)], translated);
         }
-        if (!IsMutableValue(operation.Type)) return translated;
+        if (!IsMutableValue(operation.Type))
+            return operation.Type?.UnwrapNullable() is { } held && IsMutableValue(held) && IsWrittenByAGeneric(operation, held, context)
+                ? CopyOrNull(translated) : translated;
 
         // A pattern may run a member that writes the value it asks: on the variable itself, which is given its copy first, or
         // on a copy of anything else, `this` among it (#2963). A value just made is nobody else's.
@@ -84,14 +90,8 @@ internal static class ValueCopies
 
     /// <summary>Whether what takes <paramref name="value"/>, a mutable one, keeps or writes a value of its own, which what
     /// JavaScript hands it would share.</summary>
-    private static bool IsTakenAsACopy(IOperation value, ConversionContext context) =>
-        // `var kept = this = next;` keeps a value of its own: an assignment to `this` answers `this`, which JavaScript
-        // writes in place and nothing can replace.
-        AssignsThis(value, context) && FlowsAway(value)
-        // A body generic over the type of what it is handed by value cannot tell a value from an object, so what it runs of the
-        // type's interface would write whatever holds the value: it is handed a copy, as C# hands every one, but of a value
-        // just made and of one copied already.
-        || !IsNew(value) && IsHandedToAGeneric(value) && !IsKept(value, context) && IsWrittenByAnInterface(value.Type, context)
+    private static bool IsTakenAsACopy(IOperation value, ConversionContext context) => !IsKept(value, context) && (
+        IsWrittenByAGeneric(value, value.Type!, context)
         // A boxing makes a box of its own: `object a = p; object b = p;` are two boxes in C#, which
         // ReferenceEquals tells apart, where the twin handed both the one object (found by Copilot's
         // review of #697). A tuple boxed on its way into TEXT is not kept: ValueFlow has already written
@@ -104,11 +104,20 @@ internal static class ValueCopies
         // it makes the delegate: `Action<int> f = p.Move; f(4);` moves the delegate's copy and leaves `p` as
         // it was, where the twin bound the delegate to `p` itself (found by Copilot's second review of #697).
         // An implicit `this` is the identifier's to copy (Captured).
-        || value.Parent is IMethodReferenceOperation { Method.IsStatic: false } reference && ReferenceEquals(reference.Instance, value);
+        || value.Parent is IMethodReferenceOperation { Method.IsStatic: false } reference && ReferenceEquals(reference.Instance, value));
+
+    /// <summary>
+    /// Whether a body generic over <paramref name="type"/>, that of <paramref name="value"/> or of what it holds where it is a
+    /// nullable one, may write it. The body cannot tell a value from an object, so what it runs of the type's interface would
+    /// write whatever holds the value: it is handed a copy, as C# hands every one, but of a value just made.
+    /// </summary>
+    private static bool IsWrittenByAGeneric(IOperation value, ITypeSymbol type, ConversionContext context) =>
+        !IsNew(value) && IsHandedToAGeneric(value) && IsWrittenByAnInterface(type, context);
 
     /// <summary>
     /// Whether <paramref name="value"/> is handed by value to a body of the app's that is generic over its type and constrained:
-    /// as a <c>T</c>, a <c>T?</c>, or one of the values a call lists for a <c>params</c> of them.
+    /// as a <c>T</c>, a <c>T?</c>, one of the values a call lists for a <c>params</c> of them, or the receiver of an extension
+    /// block's member.
     /// </summary>
     private static bool IsHandedToAGeneric(IOperation value)
     {
@@ -116,7 +125,9 @@ internal static class ValueCopies
         while (taker is IConversionOperation { IsImplicit: true, OperatorMethod: null } or IArrayInitializerOperation or IArrayCreationOperation { IsImplicit: true }
                or ICollectionExpressionOperation { IsImplicit: true })
             taker = taker.Parent;
-        if (taker is not IArgumentOperation { Parameter: { RefKind: RefKind.None } parameter } || !parameter.Locations.Any(location => location.IsInSource)) return false;
+        var handed = taker is IArgumentOperation { Parameter: { } listed } ? listed
+            : taker is not null && RunBy(taker) is { Member.ContainingType.ExtensionParameter: { } receiver } ? receiver : null;
+        if (handed is not { RefKind: RefKind.None } parameter || !parameter.Locations.Any(location => location.IsInSource)) return false;
         var taken = parameter.OriginalDefinition.Type;
         if (parameter.IsParams) taken = taken switch
         {
@@ -688,11 +699,11 @@ internal static class ValueCopies
     }
 
     /// <summary>
-    /// Whether each method writes its value, per compilation, with the files whose syntax the answer
-    /// read: a compile that takes an answer another computed notes those files as its own reads (#1281),
+    /// Whether each method writes its value, and each type its variable by name, per compilation, with the files whose syntax
+    /// the answer read: a compile that takes an answer another computed notes those files as its own reads (#1281),
     /// or a save that changed one of them would leave its module stale.
     /// </summary>
-    private static readonly ConditionalWeakTable<Compilation, ConcurrentDictionary<IMethodSymbol, (bool Writes, string[] Read)>> Mutating = new();
+    private static readonly ConditionalWeakTable<Compilation, ConcurrentDictionary<ISymbol, (bool Writes, string[] Read)>> Mutating = new();
 
     /// <summary>
     /// Whether a method writes the state of the value it is called on: an instance method of a mutable
@@ -720,28 +731,46 @@ internal static class ValueCopies
     private static bool WritesThis(IMethodSymbol method, Compilation? compilation)
     {
         if (method.IsStatic || !IsMutableValue(method.ContainingType)) return false;
-        if (compilation is null) return false;
-        var known = Mutating.GetValue(compilation, _ => new ConcurrentDictionary<IMethodSymbol, (bool, string[])>(SymbolEqualityComparer.Default));
-        if (!known.TryGetValue(method, out var answer))
-        {
-            using var reads = SourceReads.Begin();
-            var writes = Writes(method, compilation, []);
-            known[method] = answer = (writes, reads.Files.ToArray());
-        }
-        SourceReads.Note(answer.Read);
-        return answer.Writes;
+        return Known(method, compilation, static (asked, compilation) => Writes((IMethodSymbol)asked, compilation, []));
     }
 
-    private static bool Writes(IMethodSymbol method, Compilation compilation, HashSet<IMethodSymbol> seen)
+    /// <summary>
+    /// Whether a member of <paramref name="type"/> writes the variable it runs on by the variable's own name, as
+    /// <c>void Take(Cell next) { Shared.Cell = next; }</c> does, called on <c>Shared.Cell</c>. The write goes into the object that
+    /// is <c>this</c> (<see cref="HeldValues.MayBeThis(IOperation, ConversionContext)"/>), and the member goes on writing it, so
+    /// code outside that reads the variable meanwhile and keeps what it read keeps a copy.
+    /// </summary>
+    private static bool WritesItsVariableByName(ITypeSymbol type, ConversionContext context) =>
+        IsMutableValue(type) && !type.IsTupleType && Known(type.OriginalDefinition, context.SemanticModel?.Compilation, static (asked, compilation) =>
+            ((INamedTypeSymbol)asked).GetMembers().OfType<IMethodSymbol>().Any(member =>
+                !RunsLater(member) && Writes(member, HeldValues.NamesThis, compilation, [])));
+
+    /// <summary>What <paramref name="answer"/> says of <paramref name="asked"/>, read once for each compilation.</summary>
+    private static bool Known(ISymbol asked, Compilation? compilation, Func<ISymbol, Compilation, bool> answer)
     {
-        if (!seen.Add(method)) return false;
+        if (compilation is null) return false;
+        var known = Mutating.GetValue(compilation, _ => new ConcurrentDictionary<ISymbol, (bool, string[])>(SymbolEqualityComparer.Default));
+        if (!known.TryGetValue(asked, out var told))
+        {
+            using var reads = SourceReads.Begin();
+            var writes = answer(asked, compilation);
+            known[asked] = told = (writes, reads.Files.ToArray());
+        }
+        SourceReads.Note(told.Read);
+        return told.Writes;
+    }
+
+    private static bool Writes(IMethodSymbol method, Compilation compilation, HashSet<IMethodSymbol> seen) =>
+        seen.Add(method) && Writes(method, storage => !method.IsReadOnly && (storage is IInstanceReferenceOperation || IsAParameterOfTheType(storage))
+            || HeldValues.NamesThis(storage), compilation, seen);
+
+    /// <summary>Whether the body of <paramref name="method"/> writes the storage <paramref name="isStorage"/> names.</summary>
+    private static bool Writes(IMethodSymbol method, Func<IOperation, bool> isStorage, Compilation compilation, HashSet<IMethodSymbol> seen)
+    {
         foreach (var reference in method.ReadDeclarations())
         {
             var syntax = reference.GetSyntax();
-            if (compilation.ModelOf(syntax.SyntaxTree)?.GetOperation(syntax) is { } body
-                && Writes(body, storage => !method.IsReadOnly && (storage is IInstanceReferenceOperation || IsAParameterOfTheType(storage))
-                    || HeldValues.NamesThis(storage), compilation, seen))
-                return true;
+            if (compilation.ModelOf(syntax.SyntaxTree)?.GetOperation(syntax) is { } body && Writes(body, isStorage, compilation, seen)) return true;
         }
         return false;
     }

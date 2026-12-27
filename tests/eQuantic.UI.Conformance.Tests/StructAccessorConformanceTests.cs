@@ -52,6 +52,7 @@ public class StructAccessorConformanceTests
 
         public class Box
         {
+            public Cell? Maybe;
             public Cell At;
             public readonly Cell Fixed = new Cell(1);
             public static Cell Shared;
@@ -68,6 +69,12 @@ public class StructAccessorConformanceTests
             public static int Of<T>(T cell) where T : ICounted => cell.Next;
             public static int Asked<T>(this T cell) where T : ICounted => cell.Next;
             public static int Maybe<T>(T? cell) where T : struct, ICounted => cell!.Value.Next;
+            public static int MaybeOf<T>(this T? cell) where T : struct, ICounted => cell is { } held ? held.Next : 0;
+            public static int EveryMaybe<T>(params T?[] cells) where T : struct, ICounted { var n = 0; foreach (var cell in cells) n = n * 10 + (cell is { } held ? held.Next : 0); return n; }
+            public static int Spanned<T>(params ReadOnlySpan<T> cells) where T : ICounted { var n = 0; foreach (var cell in cells) n = n * 10 + cell.Next; return n; }
+            public static int Counted<T>(params IEnumerable<T> cells) where T : ICounted { var n = 0; foreach (var cell in cells) n = n * 10 + cell.Next; return n; }
+            public static int InAList<T>(params List<T> cells) where T : ICounted { var n = 0; foreach (var cell in cells) n = n * 10 + cell.Next; return n; }
+            extension<T>(T cell) where T : struct, ICounted { public int Seen() => cell.Next; public int Shown => cell.Next; }
             public static int Every<T>(params T[] cells) where T : ICounted => cells[0].Next + cells[1].Next;
         }
         public class Tray<T> where T : ICounted { public int Seen; public Tray(T one) { Seen = one.Next; } }
@@ -140,6 +147,21 @@ public class StructAccessorConformanceTests
             ("an assignment handed to a generic body", "var a = new Cell(1); Cell b; var n = Reads.Of(b = a); return $\"{a.Value} {b.Value} {n}\";"),
             ("a property handed to a generic extension", "var box = new Box { Own = new Cell(1) }; var n = box.Own.Asked(); return $\"{box.Own.Value} {n}\";"),
             ("a field handed to a generic body as a nullable", "var box = new Box { At = new Cell(1) }; var n = Reads.Maybe<Cell>(box.At); return $\"{box.At.Value} {n}\";"),
+            ("a nullable handed to a generic body", "Cell? a = new Cell(1); var n = Reads.Maybe(a); var m = Reads.Maybe(a); return $\"{a.Value.Value} {n} {m}\";"),
+            ("a nullable field handed to a generic body", "var box = new Box { Maybe = new Cell(1) }; var n = Reads.Maybe(box.Maybe); return $\"{box.Maybe!.Value.Value} {n}\";"),
+            ("a guarded read handed to a generic body", "Box? box = new Box { At = new Cell(1) }; var n = Reads.Maybe(box?.At); return $\"{box!.At.Value} {n}\";"),
+            ("a choice of a nullable handed to a generic body", "Cell? a = new Cell(1); var n = Reads.MaybeOf(a.HasValue ? a : null) * 10 + Reads.MaybeOf(a.HasValue ? null : a); return $\"{a.Value.Value} {n}\";"),
+            ("a cast to a nullable handed to a generic body", "var a = new Cell(1); var n = Reads.Maybe((Cell?)a); return $\"{a.Value} {n}\";"),
+            ("an unboxed nullable handed to a generic body", "object a = new Cell(1); var n = Reads.Maybe(a as Cell?); return $\"{((Cell)a).Value} {n}\";"),
+            ("a nullable given to a member and handed to a generic body", "var box = new Box { At = new Cell(1) }; var n = Reads.Maybe(box.Maybe = box.At); return $\"{box.At.Value} {box.Maybe!.Value.Value} {n}\";"),
+            ("a list's element, a nullable, handed to a generic body", "var all = new List<Cell> { new Cell(1) }; Cell? a = all[0]; var n = a.MaybeOf(); return $\"{all[0].Value} {n}\";"),
+            ("no value handed to a generic body", "Cell? a = null; return a.MaybeOf();"),
+            ("nullables handed to a generic body in its params", "Cell? a = new Cell(1); var b = new Cell(4); var n = Reads.EveryMaybe(a, null, a, b, b); return $\"{a.Value.Value} {b.Value} {n}\";"),
+            ("values handed to a generic body in a span", "var a = new Cell(1); var n = Reads.Spanned(a, a); return $\"{a.Value} {n}\";"),
+            ("values handed to a generic body in a sequence", "var a = new Cell(1); var n = Reads.Counted(a, a); return $\"{a.Value} {n}\";"),
+            ("values handed to a generic body in a list", "var a = new Cell(1); var n = Reads.InAList(a, a); return $\"{a.Value} {n}\";"),
+            ("a method of a generic extension block", "var a = new Cell(1); var n = a.Seen(); return $\"{a.Value} {n}\";"),
+            ("a getter of a generic extension block", "var a = new Cell(1); var n = a.Shown; return $\"{a.Value} {n}\";"),
             ("a field handed to a generic body twice, in its params", "var box = new Box { At = new Cell(1) }; var n = Reads.Every(box.At, box.At); return $\"{box.At.Value} {n}\";"),
             ("what a method answers that writes a copy, handed to a generic body", "var a = new Pair { Left = new Cell(1) }; var b = a; var n = Reads.Of(b.Left = new Cell(5)); return $\"{a.Left.Value} {b.Left.Value} {n}\";"),
             ("what an operator answers over a copy, handed to a generic constructor", "var a = new Cell(1); var b = a; var tray = new Tray<Cell>(b += 4); return $\"{a.Value} {b.Value} {tray.Seen}\";"));
