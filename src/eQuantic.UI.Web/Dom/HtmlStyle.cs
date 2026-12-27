@@ -41,7 +41,6 @@ public class HtmlStyle
     public string? FlexGrow { get; set; }
     public string? FlexShrink { get; set; }
     public string? AlignSelf { get; set; }
-    public string? JustifySelf { get; set; }
 
     #endregion
 
@@ -53,6 +52,7 @@ public class HtmlStyle
     public string? GridRow { get; set; }
     public GridFlow? GridAutoFlow { get; set; }
     public JustifyContent? JustifyItems { get; set; }
+    public string? JustifySelf { get; set; }
 
     #endregion
 
@@ -309,7 +309,6 @@ public class HtmlStyle
         AddProperty(properties, "flex-grow", FlexGrow);
         AddProperty(properties, "flex-shrink", FlexShrink);
         AddProperty(properties, "align-self", AlignSelf);
-        AddProperty(properties, "justify-self", JustifySelf);
 
         AddProperty(properties, "grid-template-columns", GridTemplateColumns);
         AddProperty(properties, "grid-template-rows", GridTemplateRows);
@@ -317,6 +316,7 @@ public class HtmlStyle
         AddProperty(properties, "grid-row", GridRow);
         AddProperty(properties, "grid-auto-flow", GridAutoFlow);
         AddProperty(properties, "justify-items", JustifyItems);
+        AddProperty(properties, "justify-self", JustifySelf);
 
         AddProperty(properties, "width", Width);
         AddProperty(properties, "height", Height);

@@ -29,6 +29,7 @@ export class HtmlStyle {
   gridRow?: string;
   gridAutoFlow?: string;
   justifyItems?: string;
+  justifySelf?: string;
 
   // Sizing
   width?: string;
@@ -119,6 +120,7 @@ export class HtmlStyle {
       gridRow: 'grid-row',
       gridAutoFlow: 'grid-auto-flow',
       justifyItems: 'justify-items',
+      justifySelf: 'justify-self',
       width: 'width',
       height: 'height',
       minWidth: 'min-width',
