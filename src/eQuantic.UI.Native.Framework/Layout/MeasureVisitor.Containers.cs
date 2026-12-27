@@ -356,28 +356,30 @@ internal sealed partial class MeasureVisitor
         }
         return child;
 
-        static void Pin(LayoutNode node, bool horizontal, float extent)
-        {
-            while (true)
-            {
-                if ((horizontal ? node.Bounds.Width : node.Bounds.Height) < extent)
-                    node.Bounds = horizontal ? node.Bounds with { Width = extent } : node.Bounds with { Height = extent };
-                if (!TakesItsChildSize(node)) return;
-                node = node.Children[0];
-            }
-        }
-
         static bool TextUnder(LayoutNode node)
         {
             while (TakesItsChildSize(node)) node = node.Children[0];
             return node.Source is Text;
         }
-
-        // What SizedBy walks, a component among them, whose node is what it built (#1158): a component that
-        // builds a text is a text to the web's flex line, which lays out the element it built.
-        static bool TakesItsChildSize(LayoutNode node) =>
-            node.Children.Count == 1 && IsSizedByItsChild(node.Source);
     }
+
+    /// <summary>Gives an extent to a node measured at less, and to every one under it that is the size of what it holds,
+    /// down to the one that sizes them: a control around a text is as tall as the row, and so is what answers its press.</summary>
+    private static void Pin(LayoutNode node, bool horizontal, float extent)
+    {
+        while (true)
+        {
+            if ((horizontal ? node.Bounds.Width : node.Bounds.Height) < extent)
+                node.Bounds = horizontal ? node.Bounds with { Width = extent } : node.Bounds with { Height = extent };
+            if (!TakesItsChildSize(node)) return;
+            node = node.Children[0];
+        }
+    }
+
+    /// <summary>What <see cref="SizedBy"/> walks, a component among them, whose node is what it built (#1158): a component
+    /// that builds a text is a text to the web's flex line, which lays out the element it built.</summary>
+    private static bool TakesItsChildSize(LayoutNode node) =>
+        node.Children.Count == 1 && IsSizedByItsChild(node.Source);
 
     /// <summary>
     /// Draws every <see cref="Pinned"/> of the scrolled content where the web's <c>position: sticky</c> draws it
@@ -619,12 +621,15 @@ internal sealed partial class MeasureVisitor
         }
 
         // Spec S1 aspect-ratio (CSS twin): when exactly one axis is author-determined, the other
-        // derives from it; two explicit axes win over the ratio (no constraint fight).
+        // derives from it; two explicit axes win over the ratio (no constraint fight). A box that states
+        // neither takes the width it is given and derives its height, in a grid's cell too, whose row
+        // stretches every other item (#2829): measured in Chromium, Firefox and WebKit.
         if (style.AspectRatio > 0)
         {
             var widthSet = style.Width.Kind != SizeKind.Hug;
             var heightSet = style.Height.Kind != SizeKind.Hug;
-            if (widthSet && !heightSet)
+            var widthGiven = stretchW != StretchKind.None && !inheritedIndeterminateW && !float.IsPositiveInfinity(selfMaxW);
+            if ((widthSet || widthGiven) && !heightSet)
                 height = Clamp(width / style.AspectRatio, style.MinHeight, maxHeightDp);
             else if (heightSet && !widthSet)
                 width = Clamp(height * style.AspectRatio, style.MinWidth, maxWidthDp);
@@ -892,8 +897,7 @@ internal sealed partial class MeasureVisitor
                     ctx, children.At(i));
             // A text is as tall as its lines whatever it is given, and the item is its cell's all the same. A box
             // answered already, its cap and its aspect included.
-            if (SizedBy(laid[i]).Source is not Box)
-                laid[i].Bounds = laid[i].Bounds with { Height = MathF.Max(laid[i].Bounds.Height, rowH) };
+            if (SizedBy(laid[i]).Source is not Box) Pin(laid[i], horizontal: false, rowH);
         }
 
         // Arrange.

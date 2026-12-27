@@ -23,7 +23,7 @@ public sealed class CellsScreen : StatelessComponent
     [
         "cell: a box", "cell: a fixed box", "cell: a box of a width", "cell: a box of a height",
         "cell: a box with a greatest width", "cell: a box with a greatest height", "cell: a box with an aspect",
-        "cell: a box that fills", "cell: a column of a box that fills its width", "cell: a column of shares",
+        "cell: a box of an aspect alone", "cell: a box that fills", "cell: a column of a box that fills its width", "cell: a column of shares",
         "cell: a row", "cell: a stack at the centre", "cell: a grid", "cell: a scroller",
         "cell: a component", "cell: a box over two columns", "cell: a bar as tall as the tallest item",
         "own row: a pressable", "own row: a link", "own row: a pressable around a fixed box",
@@ -85,6 +85,7 @@ public sealed class CellsScreen : StatelessComponent
         "a box with a greatest width" => Painted(context, new BoxStyle { MaxWidth = 80 }),
         "a box with a greatest height" => Painted(context, new BoxStyle { MaxHeight = 60 }),
         "a box with an aspect" => Painted(context, new BoxStyle { Width = SizeValue.Fill, AspectRatio = 2 }),
+        "a box of an aspect alone" => Painted(context, new BoxStyle { AspectRatio = 2 }),
         "a box that fills" => Painted(context, new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }),
         "a column of a box that fills its width" => Column(children:
             [Painted(context, new BoxStyle { Width = SizeValue.Fill, Height = 24 })]),

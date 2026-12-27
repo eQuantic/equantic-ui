@@ -98,6 +98,62 @@ public class AGridsItemFillsItsCellTests
     }
 
     /// <summary>
+    /// A control around a text is as tall as its row however many components and wrappers are around it: a text sizes itself
+    /// to its lines, and the control under a component kept them, so a press under the words reached nothing.
+    /// </summary>
+    [Theory]
+    [InlineData("alone")]
+    [InlineData("in a component")]
+    [InlineData("in a component in a hoverable")]
+    public void AControlAroundAText_AnswersOverItsWholeRow(string where)
+    {
+        var press = new Pressable(new Text("Ana", TypeRole.BodyM), () => { });
+        VisualNode item = where switch
+        {
+            "in a component" => new Held(press),
+            "in a component in a hoverable" => new Hoverable(new Held(press), _ => { }),
+            _ => press,
+        };
+        var grid = Cells(new Box(new BoxStyle { Width = 40, Height = 100 }), item);
+
+        var laid = Lay(grid, ApproximateTextMeasurer.Instance);
+
+        Descendants(laid).Single(node => node.Source is Pressable).Bounds.Height.Should().Be(100f);
+    }
+
+    private sealed class Held(VisualNode child) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => child;
+    }
+
+    /// <summary>
+    /// A box of an aspect that states no size is as wide as it is given and derives its height, in a column and in a box as in
+    /// a cell, and it makes its row as tall as it comes out.
+    /// </summary>
+    [Theory]
+    [InlineData("a column", 240f, 120f)]
+    [InlineData("a box", 240f, 120f)]
+    [InlineData("a cell beside a shorter item", 120f, 60f)]
+    public void ABoxOfAnAspectAlone_DerivesItsHeightFromTheWidthItIsGiven(string where, float width, float height)
+    {
+        var ratio = new Box(new BoxStyle { AspectRatio = 2 }, new Box(new BoxStyle { Width = 60, Height = 24 }));
+        var column = new Column { Width = SizeValue.Fill };
+        if (where == "a column") column.Add(ratio);
+        VisualNode root = where switch
+        {
+            "a column" => column,
+            "a box" => new Box(new BoxStyle { Width = SizeValue.Fill }, ratio),
+            _ => Cells(new Box(new BoxStyle { Width = 40, Height = 40 }), ratio),
+        };
+
+        var laid = Lay(root, ApproximateTextMeasurer.Instance);
+
+        var box = Descendants(laid).Single(node => node.Source == ratio);
+        (box.Bounds.Width, box.Bounds.Height).Should().Be((width, height));
+        laid.Bounds.Height.Should().Be(height);
+    }
+
+    /// <summary>
     /// The rows of a <see cref="Navigable"/>, a calendar's weeks, are as tall as they come out in a cell taller than they
     /// are: the height is the group's, and each of them would take the whole of it.
     /// </summary>

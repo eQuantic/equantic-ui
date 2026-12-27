@@ -8,6 +8,7 @@
     "cell: a box with a greatest width": ["120 0 80 100"],
     "cell: a box with a greatest height": ["120 0 120 60"],
     "cell: a box with an aspect": ["120 0 120 60"],
+    "cell: a box of an aspect alone": ["120 0 120 60"],
     "cell: a box that fills": ["120 0 120 100"],
     "cell: a column of a box that fills its width": ["120 0 120 24"],
     "cell: a column of shares": ["120 0 120 75", "120 75 120 25"],
