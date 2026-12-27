@@ -101,6 +101,28 @@ for (const [browser, moves] of [['insertBefore, as Safari has', false], ['a move
     });
   });
 
+describe('a heading written at another level', () => {
+  it('leaves what it holds scrolled as it was', () => {
+    document.body.innerHTML = '';
+    followScrolls();
+    const heading = (tag: string): HtmlNode => ({ tag, attributes: {}, events: {}, children: [view('title')] });
+    const reconciler = new Reconciler();
+    reconciler.reconcile(document.body, null, heading('h1'));
+    scroll('title-view', 60, 0);
+
+    const append = proto.append;
+    vi.spyOn(proto, 'append').mockImplementation(function (this: Element, ...nodes: (Node | string)[]) {
+      for (const node of nodes) if (node instanceof Element) node.scrollLeft = 0;
+      return append.apply(this, nodes);
+    });
+    reconciler.reconcile(document.body, heading('h1'), heading('h2'));
+    vi.restoreAllMocks();
+
+    expect(at('title-view').parentElement!.tagName).toBe('H2');
+    expect(at('title-view').scrollLeft).toBe(60);
+  });
+});
+
 describe('a layer that leaves', () => {
   it('fades out at the end of the page scrolled as it was', () => {
     document.body.innerHTML = '';

@@ -32,8 +32,9 @@ from what the runtime knows, never from a size.
 - **Both ways of moving are covered by the same code**, `moveBefore` included: Firefox has it and forgets. A write that finds
   the offset already there is not made, so Chromium pays the reads alone, and only for a list something in was scrolled.
 
-It is asked in two places, the keyed reorder and the layer that leaves, which are the two that put an element of the page
-somewhere else in it.
+It is asked in the three places that put an element of the page somewhere else in it: the keyed reorder, a heading written
+at another level, and the layer that leaves. The write is `scrollTo` with `behavior: 'instant'`, since an app's own CSS can
+say `scroll-behavior: smooth`, and the view would glide back from its start.
 
 ## What a view is owed
 

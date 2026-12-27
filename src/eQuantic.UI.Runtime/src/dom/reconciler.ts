@@ -325,10 +325,12 @@ export class Reconciler {
    */
   private writeAtLevel(parentElement: Element, heading: Element, oldNode: HtmlNode, newNode: HtmlNode): void {
     const held = focusedIn(heading);
+    const kept = scrolledIn(heading);
     const written = this.createDomElement({ ...newNode, children: [] }, parentElement) as HTMLElement;
     written.append(...Array.from(heading.childNodes));
     this.cleanupEventListeners(heading);
     parentElement.replaceChild(written, heading);
+    standAgain(kept);
     (held === heading ? written : held)?.focus({ preventScroll: true });
     this.reconcileChildren(written, oldNode.children || [], newNode.children || []);
   }

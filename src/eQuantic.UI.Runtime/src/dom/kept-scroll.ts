@@ -1,6 +1,6 @@
 /**
- * How far the scrollers in what the runtime moves were scrolled (#2853): the items of a list that is reordered, and a layer
- * that leaves, which fades out at the end of the page. A browser forgets how far a scroller is when the scroller, or anything
+ * How far the scrollers in what the runtime moves were scrolled (#2853): the items of a list that is reordered, what a
+ * heading written at another level held, and a layer that leaves, which fades out at the end of the page. A browser forgets how far a scroller is when the scroller, or anything
  * around it, is taken out of its place and put in another: every one of them after an `insertBefore`, and Firefox after a
  * `moveBefore` too, which keeps the focus and forgets the offsets. No scroll event says so, so a windowed list went on
  * holding the rows of an offset it no longer stood at, and drew nothing.
@@ -41,12 +41,12 @@ export function scrolledIn(parent: Element): Kept[] {
   return kept;
 }
 
-/** Puts each scroller back where it was, once everything stands in its new place. */
+/** Puts each scroller back where it was, once everything stands in its new place, and at once: one the app's own CSS scrolls
+ * smoothly would glide there from its start. */
 export function standAgain(kept: readonly Kept[]): void {
-  for (const [scroller, left, top] of kept) {
-    if (scroller.scrollLeft !== left) scroller.scrollLeft = left;
-    if (scroller.scrollTop !== top) scroller.scrollTop = top;
-  }
+  for (const [scroller, left, top] of kept)
+    if (scroller.scrollLeft !== left || scroller.scrollTop !== top)
+      scroller.scrollTo({ left, top, behavior: 'instant' });
 }
 
 let installed = false;
