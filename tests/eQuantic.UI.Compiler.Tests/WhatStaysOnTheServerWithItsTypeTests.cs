@@ -341,6 +341,19 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         }
     }
 
+    /// <summary>A property is a contract as a method is: a type that walks by itself and counts by the kept interface alone.</summary>
+    [Fact]
+    public void ATypeThatLeavesAPropertyOnTheServer_IsRefused()
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, "public interface IA : IReadOnlyCollection<int> { int IReadOnlyCollection<int>.Count => 1; }",
+            "public class T : Vault.IA { public IEnumerator<int> GetEnumerator() => new List<int>().GetEnumerator(); System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }",
+            "int U() { var n = 0; foreach (var one in new T()) n += one; return n; }", inAProject: false);
+
+        OneRefusal(built, "Home.cs(8,").Should().Contain("'Shared.Model.T' has 'System.Collections.Generic.IReadOnlyCollection<int>.Count' only from 'Shared.Model.Vault.IA'");
+    }
+
     /// <summary>A contract of the SDK's is its runtime's to call.</summary>
     [Fact]
     public void ATypeThatLeavesOnTheServerWhatTheRuntimeCalls_IsRefused()

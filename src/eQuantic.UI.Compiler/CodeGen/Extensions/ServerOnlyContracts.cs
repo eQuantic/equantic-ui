@@ -173,7 +173,7 @@ internal static class ServerOnlyContracts
     {
         if (!type.AllInterfaces.Any(IsKeptWithItsType)) return null;
         foreach (var contract in type.AllInterfaces.Where(IsCalledByTheBrowser).SelectMany(face => face.GetMembers()))
-            if (contract is { IsStatic: false } and (IPropertySymbol or IEventSymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary })
+            if (contract is { IsStatic: false } and (IPropertySymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary })
                 && type.FindImplementationForInterfaceMember(contract) is { } kept && IsKeptWithItsType(kept.ContainingType)
                 && !Services.PlainClassModule.IsServerOnly(kept) && !IterableTwin.AnswersWithTheGenericOne(type, contract))
                 return (contract, kept);
