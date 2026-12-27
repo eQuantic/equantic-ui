@@ -218,7 +218,7 @@ public class UiaTextTests
     public void ACaretMovingDownALongDocument_ChangesNoText_AndASpanAReaderHoldsKeepsItsOwn()
     {
         var controller = new eQuantic.UI.Code.CodeEditorController(Numbered(40), eQuantic.UI.Code.CodeLanguages.PlainText);
-        var host = Open(new CodeSurface(new Text("lines", TypeRole.BodyM), controller) { Label = "Code", Autofocus = true });
+        var host = Open(new Focus(new CodeSurface(new Text("lines", TypeRole.BodyM), controller) { Label = "Code" }, autofocus: true));
         var tree = new UiaTree(host, () => new UiaScreen(0, 0, 1));
         tree.Read();
         var code = tree.Find(Field(host, "Code").Id)!;

@@ -608,7 +608,7 @@ public sealed class Spreadsheet : SheetView
     {
         var marks = new List<TableViewCell>();
         var selection = Controller.Selection;
-        var focused = Controller.HasKeyboard;
+        var focused = Controller.FocusNode.HasFocus;
         var fill = focused ? palette.RangeFill : palette.DimmedRangeFill;
         var outline = focused ? palette.RangeOutline : palette.DimmedOutline;
         var ranges = Controller.Ranges;

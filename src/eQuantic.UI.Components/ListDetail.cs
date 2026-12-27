@@ -43,9 +43,8 @@ namespace eQuantic.UI.Components;
 /// screen and there is nowhere to go back to, Escape is left to whatever else wants it.
 /// </para>
 /// <para>
-/// v1 fence: keyboard focus stays where it was rather than moving into the pane that just arrived
-/// (the vocabulary has no target-neutral "focus this subtree" yet — <c>Autofocus</c> is a field's
-/// property).
+/// v1 fence: the keyboard stays where it was rather than moving into the pane that just arrived, unless
+/// the pane says where it goes, with a <see cref="Focus"/> that has <c>autofocus</c>.
 /// </para>
 /// </summary>
 public sealed class ListDetail : StatelessComponent
