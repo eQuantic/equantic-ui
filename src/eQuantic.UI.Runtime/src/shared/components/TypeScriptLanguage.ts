@@ -1,5 +1,6 @@
 import { $eq } from "../runtime-exports";
 import { CodeLanguageRules } from "./CodeLanguageRules";
+import { CodeStringStart } from "./CodeStringStart";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class TypeScriptLanguage extends CurlyBraceLanguage {
@@ -24,10 +25,6 @@ export class TypeScriptLanguage extends CurlyBraceLanguage {
 
     get name(): string {
         return 'TypeScript';
-    }
-
-    get hasTemplateStrings(): boolean {
-        return true;
     }
 
     get hasAtDecorators(): boolean {
@@ -70,8 +67,16 @@ export class TypeScriptLanguage extends CurlyBraceLanguage {
         this.$constantWords$TypeScriptLanguage = value;
     }
 
-    expressionEnd(line: string, index: number, quote: string, depth: number) {
-        return quote === '`' && line[index] === '$' && (index + 1 | 0) < line.length && line[index + 1 | 0] === '{' ? this.balancedEnd(line, index + 2 | 0, '{', '}', depth) : index;
+    stringAt(line: string, index: number) {
+        return line[index] === '`' ? new CodeStringStart(index + 1 | 0, CurlyBraceLanguage.stateMultilineString) : super.stringAt(line, index);
+    }
+
+    stringStop(line: string, from: number, state: number, expressions: boolean) {
+        return state === CurlyBraceLanguage.stateMultilineString ? this.scanQuoted(line, from, '`', state, expressions) : super.stringStop(line, from, state, expressions);
+    }
+
+    expressionStart(line: string, index: number, state: number) {
+        return state === CurlyBraceLanguage.stateMultilineString && line[index] === '$' && CurlyBraceLanguage.repeats(line, index + 1 | 0, '{', 1) ? index + 2 | 0 : index;
     }
 
     toJSON() {

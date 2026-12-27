@@ -25,6 +25,7 @@ public sealed class PhpLanguage : CurlyBraceLanguage
         // an attribute, a string of either.
         var text = new List<string>();
         var known = new List<CodeToken>();
+        var written = new List<CodeToken>();
         var shown = outside;
         var looks = true;
         var at = 0;
@@ -45,6 +46,7 @@ public sealed class PhpLanguage : CurlyBraceLanguage
             else
             {
                 (at, code, looks) = Scan(line, at, code, looks, known);
+                Add(written, from, at - from, CodeTokenKind.Plain);
                 if (at < line.Length)
                 {
                     Add(known, at, 2, CodeTokenKind.Attribute);
@@ -64,7 +66,8 @@ public sealed class PhpLanguage : CurlyBraceLanguage
         {
             var markup = new List<CodeToken>();
             page = CodeLanguages.Html.Tokenize(string.Concat(text), page, markup);
-            into.AddRange(CodeTokenLayer.Over(markup, known));
+            // Nothing the page is in, a comment or a string, colours the space between two words of the code.
+            into.AddRange(CodeTokenLayer.Over(CodeTokenLayer.Over(markup, written), known));
         }
         else into.AddRange(known);
         return outside
@@ -139,10 +142,12 @@ public sealed class PhpLanguage : CurlyBraceLanguage
         return null;
     }
 
-    /// <summary>A string between double quotes and a here-document hold expressions: <c>"{$row["name"]}"</c>.</summary>
+    /// <summary>A string between double quotes and a here-document hold expressions, each from the brace before a variable:
+    /// <c>"{$row["name"]}"</c>.</summary>
     protected override int ExpressionStart(string line, int index, int state) =>
         (state == StateQuoted || (state >= StateRawString && (state - StateRawString) % 2 == 0))
-            && line[index] == '{' && Repeats(line, index + 1, '$', 1) ? index + 1 : index;
+            && line[index] == '{' && index + 2 < line.Length && line[index + 1] == '$'
+            && (line[index + 2] is '$' or '{' || WordCharsEnd(line, index + 2) > index + 2) ? index + 1 : index;
 
     /// <summary>Every string goes on over its lines.</summary>
     protected override bool SpansLines(string line, int state) => true;

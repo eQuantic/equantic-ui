@@ -33,7 +33,7 @@ public class CodeHeldLanguagesTwinTests
     private static string After(string language, string text, CodePosition at, Action<CodeEditorController> does)
     {
         var editor = new CodeEditorController(text, CodeLanguages.For(language));
-        editor.Select(new CodeRange(at));
+        editor.Selection = new CodeRange(at);
         does(editor);
         return Said(editor);
     }

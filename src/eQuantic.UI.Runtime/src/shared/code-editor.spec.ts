@@ -1119,7 +1119,7 @@ describe('the tokenizers, running in the browser', () => {
 
   it('colour C# the same way they colour it natively', () => {
     const tokens: unknown[] = [];
-    CodeLanguages.cSharp.tokenize('public static string Name() => "hi";', 0, tokens as never);
+    CodeLanguages.cSharp.tokenize('public static string Name() => "hi";', CodeState.start, tokens as never);
 
     const kinds = tokens as { start: number; end: number; kind: string }[];
     expect(kinds.find((t) => t.start === 0)!.kind).toBe('keyword');
@@ -1163,7 +1163,6 @@ describe('the tokenizers, running in the browser', () => {
 
   it.each([
     ['json', '"name"', ':', 'property', 'string'],
-    ['xml', 'name', '=', 'property', 'plain'],
     ['python', 'name', '(', 'function', 'plain'],
     ['csharp', 'name', '(', 'function', 'function'],
   ])('read a name in %s past its own white space alone', (name, word, follower, own, other) => {
@@ -1176,6 +1175,17 @@ describe('the tokenizers, running in the browser', () => {
     expect(kindOf(' \t')).toBe(own);
     expect(kindOf('\u00A0')).toBe(other);
     expect(kindOf('\u0085')).toBe(other);
+  });
+
+  // An attribute is one inside its tag: in the text of a page, `name = 1` is text.
+  it.each([
+    ['<a name \t=', 'property'],
+    ['<a name\u00A0=', undefined],
+    ['name \t=', undefined],
+  ])('read the name of %j in xml', (line, kind) => {
+    const tokens: { start: number; kind: string }[] = [];
+    CodeLanguages.xml.tokenize(line, CodeState.start, tokens as never);
+    expect(tokens.find((t) => t.start === line.indexOf('name') && t.kind !== 'plain')?.kind).toBe(kind);
   });
 
   it('normalise whatever line endings were pasted', () => {

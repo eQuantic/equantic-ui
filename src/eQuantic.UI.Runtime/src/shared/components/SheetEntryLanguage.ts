@@ -1,5 +1,6 @@
 import { $eq } from "../runtime-exports";
 import { CodeLanguageRules } from "./CodeLanguageRules";
+import { CodeState } from "./CodeState";
 import { CodeToken } from "./CodeToken";
 
 export class SheetEntryLanguage {
@@ -41,13 +42,30 @@ export class SheetEntryLanguage {
         SheetEntryLanguage.$init().nothingPaired = value;
     }
 
-    tokenize(line: string, _state: number, into: CodeToken[]) {
+    tokenize(line: string, _state: CodeState, into: CodeToken[]) {
         if (line.length > 0) $eq.collections.listAdd(into, new CodeToken(0, line.length, 'plain'));
-        return 0;
+        return CodeState.fromInt(0);
     }
 
     get keywords(): string[] {
         return [];
+    }
+
+    get folds(): any {
+        return null;
+    }
+
+    opensBlock(before: string) {
+        let text = $eq.text.trimEnd(before);
+        return text.length > 0 && this.rules.indentAfter.includes(text[text.length - 1]);
+    }
+
+    closesBlock(after: string) {
+        return after.length > 0 && this.rules.outdentOn.includes(after[0]);
+    }
+
+    continues(_before: string) {
+        return '';
     }
 
     toString(): string {

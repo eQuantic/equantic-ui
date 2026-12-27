@@ -32,7 +32,21 @@ public sealed record CodeState(int Value)
     public CodeState? Inner { get; init; }
 
     /// <summary>The innermost language held, or null when none is.</summary>
-    internal ICodeLanguage? Innermost => Inside is null ? null : Inner?.Innermost ?? Inside;
+    internal ICodeLanguage? Innermost
+    {
+        get
+        {
+            if (Inside is null) return null;
+            var held = Inside;
+            var state = Inner;
+            while (state is not null && state.Inside is { } deeper)
+            {
+                held = deeper;
+                state = state.Inner;
+            }
+            return held;
+        }
+    }
 
     public static implicit operator CodeState(int value) => value >= 0 && value < 32 ? Small[value] : new CodeState(value);
 }
