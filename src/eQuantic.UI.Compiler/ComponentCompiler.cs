@@ -578,6 +578,7 @@ public class ComponentCompiler
         result.Written = null;
         if (result.Success)
         {
+            result.Base = written.Base;
             result.ReferencedTypes = referenced.ImportedBy(result.TypeScript, written);
             if (_referencedModules is { } projects && projects.ProjectOf(component.SourcePath) is not null)
                 result.TypesOfTheApp = written.DeclaredOutside(file => projects.ProjectOf(file) is not null);
@@ -1045,6 +1046,14 @@ public class CompilationResult
     /// writers registered what they wrote.
     /// </summary>
     public IReadOnlyList<string> WrittenUnimported { get; set; } = [];
+
+    /// <summary>
+    /// The module of the class this one's class extends, when a build writes one: null for a class with no base in the
+    /// browser and for one over a class of the runtime's. An <c>extends</c> reads its base as the module is evaluated, where
+    /// every other name a module writes is read when its code runs, so this is what the order of evaluation has to answer for
+    /// (<see cref="Services.ModuleFiles"/>, #2915).
+    /// </summary>
+    public string? Base { get; set; }
 
     /// <summary>Each twin a record's writers wrote, by its symbol (#830), handed from the record's own converter to the
     /// compile that reads it, which clears it: a module read after it holds none.</summary>

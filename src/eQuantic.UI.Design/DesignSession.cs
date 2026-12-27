@@ -2166,7 +2166,9 @@ public sealed class DesignSession
     private string Bundle(IReadOnlyList<CompilationResult> modules, CompilationResult component)
     {
         var runtimeImports = new SortedSet<string>(StringComparer.Ordinal);
-        var bodies = new List<string>();
+        var bodies = new Dictionary<string, string>(StringComparer.Ordinal);
+        var bases = new Dictionary<string, string?>(StringComparer.Ordinal);
+        var taken = new List<string>();
         var emitted = new HashSet<string>(StringComparer.Ordinal);
 
         void Take(CompilationResult module, int depth)
@@ -2198,7 +2200,9 @@ public sealed class DesignSession
                 body.Add(line);
             }
 
-            bodies.Add(string.Join("\n", body).Trim());
+            taken.Add(module.ComponentName);
+            bodies[module.ComponentName] = string.Join("\n", body).Trim();
+            bases[module.ComponentName] = module.Base;
         }
 
         foreach (var module in modules.Where(m => !ReferenceEquals(m, component))) Take(module, 0);
@@ -2207,7 +2211,9 @@ public sealed class DesignSession
         var header = runtimeImports.Count > 0
             ? $"import {{ {string.Join(", ", runtimeImports)} }} from \"@equantic/runtime\";\n\n"
             : "";
-        return header + string.Join("\n\n", bodies) + "\n";
+        // A base whose own code makes a class that extends it was reached first and took that class ahead of itself, so what a
+        // class extends is put before it, as the app's build puts it (#2915).
+        return header + string.Join("\n\n", ModuleFiles.BasesFirst(taken, name => bases[name]).Select(name => bodies[name])) + "\n";
     }
 
     private const int MaxDependencyDepth = 8;
