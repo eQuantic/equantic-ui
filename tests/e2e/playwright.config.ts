@@ -7,8 +7,8 @@ const port = process.env.E2E_PORT ?? '5200';
 
 const config = defineConfig({
   testDir: './tests',
-  // These read pages of the hydration site, not the dashboard: playwright.space.config.ts runs them (#2448, #2922, #3013, #2967).
-  testIgnore: /(space-scope|held-objects|customer-search|own-capability)\.spec\.ts/,
+  // These read pages of the hydration site, not the dashboard: playwright.space.config.ts runs them (#2448, #2922, #3013, #2967, #3145).
+  testIgnore: /(space-scope|held-objects|customer-search|own-capability|part-of-a-page)\.spec\.ts/,
   fullyParallel: false, // Run tests sequentially for better control
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -37,7 +37,7 @@ const config = defineConfig({
     // and so is whether a layer that opens with a motion takes the focus: each computes its own transitions (#2913).
     {
       name: 'firefox',
-      testMatch: /(azulejo|brushes|field-guide-collapse|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
+      testMatch: /(azulejo|brushes|code-wide-letters|field-guide-collapse|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

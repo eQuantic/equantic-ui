@@ -1,12 +1,11 @@
 import { $eq, CancellationToken } from "../runtime-exports";
-import { CodeDocumentEdit } from "./CodeDocumentEdit";
 import { CodeEditorController } from "./CodeEditorController";
+import { CodeEditSet } from "./CodeEditSet";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeRenameEdits } from "./CodeRenameEdits";
 import { CodeRenameRefusal } from "./CodeRenameRefusal";
 import { CodeRenameTarget } from "./CodeRenameTarget";
-import { CodeTextEdit } from "./CodeTextEdit";
 import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeRename {
@@ -85,7 +84,7 @@ export class CodeRename {
         if (!this.isOpen) return false;
         if (this._editor.readOnly || this._text === this.name || (!$eq.text.hasNonWhiteSpace(this._text))) return this.close();
         this.isOpen = false;
-        this._editor.requestFocus();
+        this._editor.focusNode.requestFocus();
         let name = this._text;
         this._question.start($eq.time.timeSpan.zero, (number: number) => {
             this.changed?.();
@@ -97,7 +96,7 @@ export class CodeRename {
     close() {
         if (!this.isOpen) return false;
         this.end();
-        this._editor.requestFocus();
+        this._editor.focusNode.requestFocus();
         return true;
     }
 
@@ -184,23 +183,15 @@ export class CodeRename {
     }
 
     write(edits: CodeRenameEdits) {
-        let here: CodeTextEdit[] = [];
-        let elsewhere: CodeDocumentEdit[] = [];
-        for (const document of $eq.collections.sequenceWalk(edits.documents)) {
-            if (document.document == null) $eq.collections.addRange(here, document.edits); else if ($eq.collections.count(document.edits) > 0) $eq.collections.listAdd(elsewhere, document);
-        }
-        let ordered: any; 
-        if (!((ordered = CodeTextEdit.inOrder(here, this._editor.document)) != null)) {
+        let set: any; 
+        if (!((set = CodeEditSet.of(edits.documents, this._editor.document)) != null)) {
             this.refuse(null);
             this.failed?.($eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A rename answered edits that overlap, or that stand outside the document.'));
             return;
         }
         this._question.over();
         this.end();
-        if (this._editor.readOnly) return;
-        this._editor.rewrite(ordered);
-        this.changed?.();
-        if (elsewhere.length > 0) this._editor.requestEdits(elsewhere);
+        this._editor.write(set, () => this.changed?.());
     }
 
     static said(before: string | null, reason: string | null) {

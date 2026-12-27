@@ -8,6 +8,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// The rename of the code editor's engine, with no screen (#1121): F2 asks, the field opens with the name, and Enter
 /// writes the answer as one undo step. The field's own tests press its keys.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeRenameTests : IDisposable
 {
     private const string Text = "var total = 1;\ntotal = total + 2;\nreturn;";
@@ -218,15 +219,16 @@ public class CodeRenameTests : IDisposable
     public void TheCodeTakingTheKeyboard_ClosesOnlyAFieldThatHadIt()
     {
         var editor = Editor(new Provider());
-        editor.FocusChanged(false);
+        var keyboard = TestKeyboard.On(editor.FocusNode);
+        keyboard.Leaves();
         editor.Execute(CodeCommand.Rename);
-        editor.FocusChanged(true);
+        keyboard.MovesTo(editor.FocusNode);
         editor.Rename.IsOpen.Should().BeTrue();
 
-        editor.FocusChanged(false);
+        keyboard.Leaves();
         editor.Rename.FieldFocusChanged(true);
         editor.Rename.FieldFocusChanged(false);
-        editor.FocusChanged(true);
+        keyboard.MovesTo(editor.FocusNode);
         editor.Rename.IsOpen.Should().BeFalse();
     }
 
@@ -236,11 +238,12 @@ public class CodeRenameTests : IDisposable
     public void ARenameAskedForWithTheKeyboardElsewhere_EndsAsTheCodeTakesIt()
     {
         var editor = Editor(new Provider());
-        editor.FocusChanged(false);
+        var keyboard = TestKeyboard.On(editor.FocusNode);
+        keyboard.Leaves();
         editor.Execute(CodeCommand.Rename);
         editor.Rename.FieldFocusChanged(true);
         editor.Rename.FieldFocusChanged(false);
-        editor.FocusChanged(true);
+        keyboard.MovesTo(editor.FocusNode);
         editor.Rename.IsOpen.Should().BeFalse();
     }
 
@@ -252,16 +255,16 @@ public class CodeRenameTests : IDisposable
     public void ACaretThatLeavesTheName_GivesTheCodeTheKeyboard_OnlyWhenTheFieldHadIt(bool inField)
     {
         var editor = Editor(new Provider());
+        var keyboard = TestKeyboard.On(editor.FocusNode);
         F2(editor);
-        editor.FocusChanged(false);
+        keyboard.Leaves();
         editor.Rename.FieldFocusChanged(true);
         if (!inField) editor.Rename.FieldFocusChanged(false);
-        var asked = ((ICodeSurfaceModel)editor).FocusVersion;
 
         Caret(editor, 2, 0);
 
         editor.Rename.IsOpen.Should().BeFalse();
-        ((ICodeSurfaceModel)editor).FocusVersion.Should().Be(inField ? asked + 1 : asked);
+        keyboard.AskedFor().Should().Be(inField ? editor.FocusNode : null);
     }
 
     /// <summary>A rename asked for again from its own field opens on a field that has the keyboard already, and hears no
@@ -270,12 +273,13 @@ public class CodeRenameTests : IDisposable
     public void ARenameAskedForAgainFromItsField_StillEndsAsTheCodeTakesTheKeyboard()
     {
         var editor = Editor(new Provider());
+        var keyboard = TestKeyboard.On(editor.FocusNode);
         F2(editor);
-        editor.FocusChanged(false);
+        keyboard.Leaves();
         editor.Rename.FieldFocusChanged(true);
         editor.Execute(CodeCommand.Rename);
         editor.Rename.IsOpen.Should().BeTrue();
-        editor.FocusChanged(true);
+        keyboard.MovesTo(editor.FocusNode);
         editor.Rename.IsOpen.Should().BeFalse();
     }
 
@@ -353,11 +357,12 @@ public class CodeRenameTests : IDisposable
     public void EscapeClosesTheField_AndGivesTheCodeTheKeyboardBack()
     {
         var editor = Editor(new Provider());
+        var keyboard = TestKeyboard.On(editor.FocusNode);
         F2(editor);
+        keyboard.Leaves();
         editor.Rename.Text = "sum";
-        var asked = ((ICodeSurfaceModel)editor).FocusVersion;
         editor.Rename.Close().Should().BeTrue();
-        ((ICodeSurfaceModel)editor).FocusVersion.Should().Be(asked + 1);
+        keyboard.AskedFor().Should().BeSameAs(editor.FocusNode);
         editor.Document.Text.Should().Be(Text);
         editor.Rename.Close().Should().BeFalse();
     }
@@ -366,12 +371,13 @@ public class CodeRenameTests : IDisposable
     public void TheKeyboardGoingToTheFieldKeepsIt_AndComingBackToTheCodeClosesIt()
     {
         var editor = Editor(new Provider());
+        var keyboard = TestKeyboard.On(editor.FocusNode);
         F2(editor);
-        editor.FocusChanged(false);
+        keyboard.Leaves();
         editor.Rename.FieldFocusChanged(true);
         editor.Rename.IsOpen.Should().BeTrue();
         editor.Rename.FieldFocusChanged(false);
-        editor.FocusChanged(true);
+        keyboard.MovesTo(editor.FocusNode);
         editor.Rename.IsOpen.Should().BeFalse();
     }
 
@@ -380,8 +386,9 @@ public class CodeRenameTests : IDisposable
     {
         var late = new TaskCompletionSource<CodeRenameTarget?>();
         var editor = Editor(new Provider { Prepares = _ => late.Task });
+        var keyboard = TestKeyboard.On(editor.FocusNode);
         F2(editor);
-        editor.FocusChanged(false);
+        keyboard.Leaves();
         late.SetResult(new CodeRenameTarget(On(0, 4, 9)));
         editor.Rename.IsOpen.Should().BeFalse();
     }

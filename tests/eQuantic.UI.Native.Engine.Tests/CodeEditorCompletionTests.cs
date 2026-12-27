@@ -20,6 +20,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// a target under a finger or a pointer, and a press on it is that row's under both (#630).
 /// </para>
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeEditorCompletionTests
 {
     /// <summary>Answers when the test says so, as a language server answers after the keystroke.</summary>
@@ -841,7 +842,12 @@ public class CodeEditorCompletionTests
 
         // A parent's next build: the retained editor adopts the fresh one's configuration, a new
         // list around the same provider, and builds again with it.
-        parent.Hand(new CodeEditor(Lines(20), "csharp") { Completions = [provider] });
+        parent.Hand(new CodeEditor(Lines(20), "csharp")
+        {
+            ShowLineNumbers = false,
+            Height = SizeValue.Fill,
+            Completions = [provider],
+        });
         Settle(host);
 
         editor.Editor.Completion.IsOpen.Should().BeTrue();

@@ -47,7 +47,7 @@ export class CodeFindBar {
         let fieldWidth = narrow ? Math.max(CodeFindBar.leastFieldWidth, Math.min(CodeFindBar.fieldWidth, Math.fround(available - CodeFindBar.besideField))) : CodeFindBar.fieldWidth;
         let row = new Row(4, 'start', 'center', false, null, null, { cross: 'center' });
         if (!editor.readOnly) row.add(CodeFindBar.press(replacing ? 'chevronDown' : 'chevronRight', SdkStrings.toggleReplace, () => act(() => find.isReplacing = !replacing)));
-        row.add(new Shortcut(new Focus(new Box(new BoxStyle({ width: fieldWidth }), new TextEntry(find.search.text, (typed: string) => act(() => find.search = $eq.withPatch(find.search, { text: typed })), SdkStrings.find, SdkStrings.find, false, false, find.error, !(find.error == null), () => act(() => find.next()), null, 'text', null, 'bodyL', true, true)), field), new KeyChord('Enter', 1), () => act(() => find.previous()), true));
+        row.add(new Shortcut(new Focus(new Box(new BoxStyle({ width: fieldWidth }), new TextEntry(find.search.text, (typed: string) => act(() => find.search = $eq.withPatch(find.search, { text: typed })), SdkStrings.find, SdkStrings.find, false, false, find.error, !(find.error == null), () => act(() => find.next()), 'text', null, 'bodyL', true)), field, true), new KeyChord('Enter', 1), () => act(() => find.previous()), true));
         let choices = new Row(4, 'start', 'center', false, null, null, { cross: 'center' });
         choices.add(CodeFindBar.choice('Aa', SdkStrings.matchCase, find.search.matchCase, () => act(() => find.search = $eq.withPatch(find.search, { matchCase: !find.search.matchCase }))));
         choices.add(CodeFindBar.choice('ab', SdkStrings.wholeWord, find.search.wholeWord, () => act(() => find.search = $eq.withPatch(find.search, { wholeWord: !find.search.wholeWord }))));
@@ -75,7 +75,8 @@ export class CodeFindBar {
         for (const convention of CodeFindBar.conventions) {
             for (const binding of $eq.collections.sequenceWalk(CodeKeymap.bindings(editor, convention))) {
                 if (!(binding.first == null) || !which(binding.command)) continue;
-                keyed = new Shortcut(keyed, binding.chord, () => act(() => editor.execute(binding.command)), true, editor.canExecute(binding.command), convention);
+                let chord = binding.chord;
+                keyed = new Shortcut(keyed, chord, () => act(() => CodeKeymap.handle(editor, chord.key, chord.modifiers, convention)), true, editor.canExecute(binding.command), convention);
             }
         }
         return keyed;

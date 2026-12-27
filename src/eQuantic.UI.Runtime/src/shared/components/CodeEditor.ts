@@ -1,4 +1,5 @@
 import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Directionality, Flexible, KeyChord, Point, Positioned, Rect, Row, ScrollView, Shortcut, Size, SizeValue, Stack, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { CodeActionView } from "./CodeActionView";
 import { CodeBlock } from "./CodeBlock";
 import { CodeCompletion } from "./CodeCompletion";
 import { CodeDecoration } from "./CodeDecoration";
@@ -23,6 +24,7 @@ import { CodeWordCompletionProvider } from "./CodeWordCompletionProvider";
 import { FocusNode } from "./FocusNode";
 import { SdkStrings } from "./SdkStrings";
 import { CodeSurface } from "../code-surface-node";
+import { Focus } from "../focus-nodes";
 
 export class CodeEditor extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeEditor';
@@ -31,9 +33,11 @@ export class CodeEditor extends StatefulComponent {
     _renameField!: FocusNode;
     _offset: number = 0;
     _viewport: number = 0;
+    _viewportStands: boolean = false;
     _viewportWidth: number = 0;
     _scrollX: number = 0;
     _offers!: CodeOffers;
+    _fromBulb: boolean = false;
     _goToTop: number = 0;
     _handed: any = null;
     _handedAny: boolean = false;
@@ -48,6 +52,9 @@ export class CodeEditor extends StatefulComponent {
     _folders!: any[];
     _finders!: any[];
     _renamers!: any[];
+    _advisers!: any[];
+    _formatters!: any[];
+    _namers!: any[];
     _bindings!: CodeKeyBinding[];
     _toldDocument: any = null;
     _toldSelection: CodeRange = CodeRange.$zero();
@@ -84,6 +91,9 @@ export class CodeEditor extends StatefulComponent {
     declare highlightOccurrences: boolean;
     declare occurrenceProviders: any[];
     declare renameProviders: any[];
+    declare actionProviders: any[];
+    declare formattingProviders: any[];
+    declare semanticTokenProviders: any[];
     declare onEditRequested: ((value: CodeDocumentEdit[]) => void) | null;
     declare onOpenRequested: ((codeLocation: CodeLocation) => void) | null;
     declare keyBindings: CodeKeyBinding[];
@@ -110,6 +120,9 @@ export class CodeEditor extends StatefulComponent {
         this.foldProviders = [];
         this.occurrenceProviders = [];
         this.renameProviders = [];
+        this.actionProviders = [];
+        this.formattingProviders = [];
+        this.semanticTokenProviders = [];
         this.keyBindings = [];
         this._put = [];
         this._diagnosers = [];
@@ -121,6 +134,9 @@ export class CodeEditor extends StatefulComponent {
         this._folders = [];
         this._finders = [];
         this._renamers = [];
+        this._advisers = [];
+        this._formatters = [];
+        this._namers = [];
         this._bindings = [];
         this._matches = [];
         if (this.showLineNumbers === undefined) this.showLineNumbers = true;
@@ -145,46 +161,49 @@ export class CodeEditor extends StatefulComponent {
         this.handKeyBindings(editor);
         let highlighter = editor.highlighter;
         let metrics = CodeBlock.metricsFor(context, this.size, this.showLineNumbers, (this.firstLineNumber + editor.document.lineCount | 0) - 1 | 0);
-        let folds = editor.folding.regions;
         if (this.showLineNumbers) metrics = metrics.with({ gutterWidth: Math.fround(metrics.gutterWidth + 20) });
         editor.grid = new CodeGrid(new Point(metrics.contentLeft, metrics.contentTop), new Size(metrics.columnWidth, metrics.lineHeight));
         let bounded = this.height.kind !== 'hug';
         let windowed = bounded || this.maxHeight > 0;
         if (!windowed) {
-            this._offset = 0;
-            this._viewport = 0;
-        }
+            this.forgetViewport();
+        } else { let asked: any; if (!this._viewportStands && (asked = editor.verticalScroll) != null) this._offset = asked.offset; }
         let shown = editor.grid.rows;
         let rowCount = shown?.rowCount ?? editor.document.lineCount;
-        let [firstRow, lastRow] = CodeBlock.windowOf(rowCount, metrics.lineHeight, this._offset, this._viewport);
+        let viewportHeight = windowed ? CodeBlock.viewportOf(this._viewport, this.height, this.maxHeight) : 0;
+        let [firstRow, lastRow] = CodeBlock.windowOf(rowCount, metrics.lineHeight, this._offset, viewportHeight);
         let [first, last] = shown?.linesIn(firstRow, lastRow) ?? [firstRow, lastRow];
         let matches = this.marked(editor);
-        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: folds, foldedLines: CodeEditor.foldedLines(editor, folds), onFoldPressed: (line: number) => editor.folding.toggle(line), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine });
+        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: [...editor.folding.regionsIn(first, last), ...editor.folding.foldedRegions], foldedLines: CodeEditor.headersOf(editor.folding.foldedRegions), onFoldPressed: (line: number) => editor.folding.toggle(line), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine });
         let codeHeight = Math.fround(Math.fround(2 * metrics.contentTop) + Math.fround(Math.fround(rowCount) * metrics.lineHeight));
         let surfaceHeight = bounded ? Math.max(codeHeight, this._viewport) : codeHeight;
         let viewTop = windowed ? this._offset : 0;
         let viewBottom = windowed && this._viewport > 0 ? Math.min(Math.fround(this._offset + this._viewport), surfaceHeight) : surfaceHeight;
         this.reportView(editor, windowed);
-        let offers = this._offers.build(context, editor, metrics, viewTop, viewBottom, this._scrollX, this._viewportWidth, true, false, null, null, (index: number) => this.pick(editor, index));
-        let surface: VisualNode = new CodeSurface(block, editor, { autofocus: this.autofocus, label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3] });
+        let bulb = editor.actions.isOffering ? CodeActionView.bulbAt(editor, metrics, new Rect(this._scrollX, viewTop, this._viewportWidth, Math.fround(viewBottom - viewTop))) : null;
+        if (!editor.actions.isOpen) this._fromBulb = false;
+        let offers = this._offers.build(context, editor, metrics, viewTop, viewBottom, this._scrollX, this._viewportWidth, true, false, null, null, (index: number) => this.pick(editor, index), this._fromBulb ? bulb : null);
+        let surface: VisualNode = new CodeSurface(block, editor, { label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3] });
         let viewport: VisualNode = new ScrollView(surface, 'horizontal', { width: SizeValue.fill, fillViewport: true, onViewportChanged: (viewport) => {
             if (Math.abs(Math.fround(viewport.width - this._viewportWidth)) < 1) return;
             this.setState(() => this._viewportWidth = viewport.width);
         }, onScrolled: (offset: number) => {
             if (Math.abs(Math.fround(offset - this._scrollX)) < 1) return;
-            if (editor.completion.isOpen || editor.hover.isOpen || editor.signatureHelp.isOpen || editor.rename.isOpen) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
+            if (editor.completion.isOpen || editor.hover.isOpen || editor.signatureHelp.isOpen || editor.rename.isOpen || editor.actions.isOffering || editor.actions.isOpen) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
             this.reportView(editor, windowed);
         }, request: editor.horizontalScroll });
         let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'stretch' });
         if (this.showLineNumbers) row.add(block.gutter(context));
-        row.add(new Flexible(viewport));
+        row.add(new Flexible(new Focus(viewport, null, this.autofocus)));
         viewport = row;
         if (windowed) {
             viewport = new Box(new BoxStyle({ width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, maxHeight: !bounded && this.maxHeight > 0 ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), new ScrollView(viewport, 'vertical', { width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, fillViewport: true, onScrolled: (offset: number) => {
+                this._viewportStands = true;
                 if (Math.abs(Math.fround(offset - this._offset)) < 1) return;
                 this.setState(() => this._offset = offset);
                 this.reportView(editor, windowed);
             }, request: editor.verticalScroll, onViewportChanged: (viewport) => {
+                this._viewportStands = true;
                 if (Math.abs(Math.fround(viewport.height - this._viewport)) < 1) return;
                 this.setState(() => this._viewport = viewport.height);
             } }));
@@ -196,6 +215,11 @@ export class CodeEditor extends StatefulComponent {
         let corner: any; 
         if ((corner = CodeBlock.corner(this.caption, null, this.inverse, context.theme)) != null) layers.add(corner);
         if (editor.find.isOpen) layers.add(new Positioned(CodeFindBar.build(context, editor, this._viewportWidth, this._findField, $eq.delegates.bound(this, this.act)), 8, 8));
+        let lit: any; 
+        if ((lit = bulb) != null) layers.add(new Positioned(CodeActionView.button(context.theme, metrics, () => this.act(() => {
+            if (editor.actions.close()) return;
+            this._fromBulb = editor.actions.open();
+        })), Math.fround(lit.y - viewTop), null, null, Math.fround(Math.fround((this.showLineNumbers ? metrics.gutterWidth : 0) + lit.x) - this._scrollX)));
         let renamed: any; 
         if ((renamed = editor.rename.range) != null && editor.rename.isOpen) {
             let name = editor.caretRect(renamed.start);
@@ -239,6 +263,8 @@ export class CodeEditor extends StatefulComponent {
         let editor = ($n0 = new CodeEditorController(this.initialCode, CodeLanguages.for(this.languageName)), $n0.readOnly = this.readOnly, $n0);
         this._toldDocument = editor.document;
         this._toldSelection = editor.selection;
+        editor.changed = $eq.delegates.combine(editor.changed, (_) => this.setState(() => {}));
+        editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.setState(() => {}));
         editor.completion.changed = $eq.delegates.combine(editor.completion.changed, () => this.setState(() => {}));
         editor.diagnostics.changed = $eq.delegates.combine(editor.diagnostics.changed, () => this.setState(() => {}));
         editor.hover.changed = $eq.delegates.combine(editor.hover.changed, () => this.setState(() => {}));
@@ -256,6 +282,10 @@ export class CodeEditor extends StatefulComponent {
         editor.rename.hasField = true;
         editor.rename.changed = $eq.delegates.combine(editor.rename.changed, () => this.setState(() => this.notify(editor)));
         editor.rename.opened = $eq.delegates.combine(editor.rename.opened, () => this._renameField.requestFocus());
+        editor.actions.enabled = true;
+        editor.actions.changed = $eq.delegates.combine(editor.actions.changed, () => this.setState(() => this.notify(editor)));
+        editor.formatting.changed = $eq.delegates.combine(editor.formatting.changed, () => this.setState(() => this.notify(editor)));
+        editor.semanticTokens.changed = $eq.delegates.combine(editor.semanticTokens.changed, () => this.setState(() => {}));
         editor.pasted = $eq.delegates.combine(editor.pasted, () => this.setState(() => this.notify(editor)));
         editor.completion.acceptedLate = $eq.delegates.combine(editor.completion.acceptedLate, () => this.setState(() => this.notify(editor)));
         editor.openRequested = $eq.delegates.combine(editor.openRequested, $eq.delegates.bound(this, this.opened));
@@ -327,6 +357,23 @@ export class CodeEditor extends StatefulComponent {
             CodeEditor.takeOut(editor.rename.providers, this._renamers, (at: number) => $eq.collections.listRemoveAt(editor.rename.providers, at));
             this._renamers = [...this.renameProviders];
             for (const provider of $eq.collections.listWalk(this._renamers)) $eq.collections.add(editor.rename.providers, provider);
+        }
+        if (!CodeEditor.sameProviders(this.actionProviders, this._advisers)) {
+            CodeEditor.takeOut(editor.actions.providers, this._advisers, (at: number) => $eq.collections.listRemoveAt(editor.actions.providers, at));
+            this._advisers = [...this.actionProviders];
+            for (const provider of $eq.collections.listWalk(this._advisers)) $eq.collections.add(editor.actions.providers, provider);
+            editor.actions.check();
+        }
+        if (!CodeEditor.sameProviders(this.formattingProviders, this._formatters)) {
+            CodeEditor.takeOut(editor.formatting.providers, this._formatters, (at: number) => $eq.collections.listRemoveAt(editor.formatting.providers, at));
+            this._formatters = [...this.formattingProviders];
+            for (const provider of $eq.collections.listWalk(this._formatters)) $eq.collections.add(editor.formatting.providers, provider);
+        }
+        if (!CodeEditor.sameProviders(this.semanticTokenProviders, this._namers)) {
+            CodeEditor.takeOut(editor.semanticTokens.providers, this._namers, (at: number) => $eq.collections.listRemoveAt(editor.semanticTokens.providers, at));
+            this._namers = [...this.semanticTokenProviders];
+            for (const provider of $eq.collections.listWalk(this._namers)) $eq.collections.add(editor.semanticTokens.providers, provider);
+            editor.semanticTokens.check();
         }
     }
 
@@ -418,7 +465,7 @@ export class CodeEditor extends StatefulComponent {
 
     pick(editor: CodeEditorController, index: number) {
         return this.setState(() => {
-            if (editor.completion.select(index)) editor.completion.accept();
+            if (editor.completion.select(index)) editor.completion.accept(); else if (editor.actions.select(index)) editor.actions.accept();
             this.notify(editor);
         });
     }
@@ -431,10 +478,10 @@ export class CodeEditor extends StatefulComponent {
         this.tellSelection(editor);
     }
 
-    static foldedLines(editor: CodeEditorController, folds: CodeFold[]) {
-        let folded: number[] = [];
-        for (const fold of $eq.collections.sequenceWalk(folds)) if (editor.folding.isFolded(fold.startLine)) $eq.collections.listAdd(folded, fold.startLine);
-        return folded;
+    static headersOf(folds: CodeFold[]) {
+        let headers: number[] = [];
+        for (const fold of $eq.collections.sequenceWalk(folds)) $eq.collections.listAdd(headers, fold.startLine);
+        return headers;
     }
 
     tellSelection(editor: CodeEditorController) {
@@ -541,6 +588,9 @@ export class CodeEditor extends StatefulComponent {
         this.highlightOccurrences = fresh.highlightOccurrences;
         this.occurrenceProviders = fresh.occurrenceProviders;
         this.renameProviders = fresh.renameProviders;
+        this.actionProviders = fresh.actionProviders;
+        this.formattingProviders = fresh.formattingProviders;
+        this.semanticTokenProviders = fresh.semanticTokenProviders;
         this.onEditRequested = fresh.onEditRequested;
         this.onOpenRequested = fresh.onOpenRequested;
         this.keyBindings = fresh.keyBindings;
@@ -570,6 +620,18 @@ export class CodeEditor extends StatefulComponent {
 
     goToKey(child: VisualNode, key: string, open: boolean, act: () => boolean) {
         return new Shortcut(child, new KeyChord(key, 0), () => this.setState(() => act()), true, open);
+    }
+
+    onUnmount() {
+        this.forgetViewport();
+        this._viewportWidth = 0;
+        this._scrollX = 0;
+    }
+
+    forgetViewport() {
+        this._offset = 0;
+        this._viewport = 0;
+        this._viewportStands = false;
     }
 
     reportView(editor: CodeEditorController, windowed: boolean) {

@@ -21,8 +21,11 @@ public enum CodeTokenKind : byte
     Function = 8,
     /// <summary>A C# attribute, a decorator, an annotation.</summary>
     Attribute = 9,
-    /// <summary>A JSON/XML key or attribute name — the left side of a pair.</summary>
+    /// <summary>A JSON/XML key or attribute name — the left side of a pair — and a property or a field, where a language
+    /// service says which names are.</summary>
     Property = 10,
     /// <summary>Language constants: true/false/null/None/undefined.</summary>
     Constant = 11,
+    /// <summary>A parameter, which only a language service tells from any other name.</summary>
+    Parameter = 12,
 }

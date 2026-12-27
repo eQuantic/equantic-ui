@@ -4,6 +4,7 @@ import { Memo } from "./Memo";
 
 export class Table extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Table';
+    static _hairline: Divider = new Divider();
     declare columns: string[];
     declare rows: string[][];
     declare headerBuilder: ((value: number) => VisualNode) | null;
@@ -11,31 +12,6 @@ export class Table extends StatelessComponent {
     declare style: any;
     declare rowKey: ((value: number) => string) | null;
     declare rowValue: ((value: number) => any) | null;
-    static $slots: any = null;
-    static $failure: any = null;
-
-    static $init(): any {
-        if (Table.$slots === null) {
-            if (Table.$failure !== null) throw Table.$failure;
-            let $slots: any = Table.$slots = {};
-            try {
-                $slots.hairline = null;
-                $slots.hairline = new Divider();
-            } catch ($error) {
-                Table.$slots = null;
-                throw Table.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Components.Table', $error);
-            }
-        }
-        return Table.$slots;
-    }
-
-    static get hairline(): Divider {
-        return Table.$init().hairline;
-    }
-
-    static set hairline(value: Divider) {
-        Table.$init().hairline = value;
-    }
 
     constructor(columns?: any, rows?: any, headerBuilder: any = null, cellBuilder: any = null, style: any = null, rowKey: any = null, rowValue: any = null, props?: any) {
         super();
@@ -61,29 +37,29 @@ export class Table extends StatelessComponent {
             header.add((heading = this.headerBuilder) != null ? new Box(new BoxStyle({ foreground: headerColor, content: new ContentStyle({ role: 'label', maxLines: 1 }) }), heading(c)) : new Text($eq.collections.item(this.columns, c), 'label', headerColor, 1));
         }
         let table = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        table.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: Table.cellPadding(slot), borderWidth: 0 }), header));
-        table.add(Table.hairline);
+        table.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: this.cellPadding(slot), borderWidth: 0 }), header));
+        table.add(Table._hairline);
         for (let r = 0; r < $eq.collections.count(this.rows); r = r + 1 | 0) {
             let at = r;
-            let key = (this.rowKey?.(at) ?? null);
+            let key = this.rowKey?.(at) ?? null;
             let value: any; 
-            table.add((value = this.rowValue) != null ? new Memo([...[value(at), $eq.collections.count(this.columns), this.style]], () => this.rowAt(at, null, theme, slot), { key: key }) : this.rowAt(at, key, theme, slot));
-            if (r < ($eq.collections.count(this.rows) - 1 | 0)) table.add(Table.hairline);
+            table.add((value = this.rowValue) != null ? new Memo([value(at), $eq.collections.count(this.columns), this.style], () => this.rowAt(at, null, theme, slot), { key: key }) : this.rowAt(at, key, theme, slot));
+            if (r < ($eq.collections.count(this.rows) - 1 | 0)) table.add(Table._hairline);
         }
         return table;
     }
 
-    rowAt(r: number, key: any, theme: any, slot: any) {
+    rowAt(r: number, key: string | null, theme: any, slot: any) {
         let row = new Grid(GridTrack.repeat($eq.collections.count(this.columns), GridTrack.flex()), slot?.columnGap ?? 12, null, { width: SizeValue.fill });
         let cells = $eq.collections.item(this.rows, r);
         for (let c = 0; c < $eq.collections.count(this.columns); c = c + 1 | 0) {
             let cell: any; 
             row.add((cell = this.cellBuilder) != null ? new Box(new BoxStyle({ content: new ContentStyle({ role: 'bodyM', maxLines: 1 }) }), cell(r, c)) : new Text(c < $eq.collections.count(cells) ? $eq.collections.item(cells, c) : '', 'bodyM', null, 1));
         }
-        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.rowMinHeight ?? 44, padding: Table.cellPadding(slot), hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }) }), row, { key: key });
+        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.rowMinHeight ?? 44, padding: this.cellPadding(slot), hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }) }), row, { key: key } as any);
     }
 
-    static cellPadding(slot: any) {
+    cellPadding(slot: any) {
         return EdgeInsets.symmetric(slot?.cellPaddingX ?? 12, slot?.cellPaddingY ?? 8);
     }
 }

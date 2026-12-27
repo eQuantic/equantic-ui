@@ -110,21 +110,31 @@ public sealed class CrossingTwins : IDisposable
     /// What a page's twin draws once <paramref name="handler"/> has run in it, a method of its own that asks the server: every
     /// request it makes is answered <paramref name="answer"/>, the bytes the server's endpoint wrote.
     /// </summary>
-    public string DrawAfter(string page, string handler, string answer)
+    public string DrawAfter(string page, string handler, string answer) => Asked(page, handler, answer).Drawn;
+
+    /// <summary><see cref="DrawAfter"/>, and the arguments the page's first request carries, as the browser writes them.</summary>
+    public (string Arguments, string Drawn) Asked(string page, string handler, string answer)
     {
         var program = $$"""
             import { {{page}} } from '{{new Uri(Path.Combine(_folder, page + ".ts")).AbsoluteUri}}';
             globalThis.window = globalThis;
             globalThis.location = new URL('https://app.test/');
-            globalThis.fetch = async () => new Response({{JsonSerializer.Serialize(answer)}}, { headers: { 'content-type': 'application/json' } });
+            globalThis.fetch = async (_, request) => {
+              console.log('>' + request.body);
+              return new Response({{JsonSerializer.Serialize(answer)}}, { headers: { 'content-type': 'application/json' } });
+            };
             {{TextsAndLinks}}
             const made = new {{page}}();
             await made.{{handler}}();
             console.log('=' + draw(made.render(), []).join(' | '));
             """;
         var output = JsExecutor.Run(program, timeoutMs: 120_000).Split('\n');
-        return output.SingleOrDefault(line => line.StartsWith('='))?.TrimEnd('\r')[1..]
+        var drawn = output.SingleOrDefault(line => line.StartsWith('='))?.TrimEnd('\r')[1..]
             ?? throw new InvalidOperationException($"The twin drew nothing:\n{string.Join('\n', output)}");
+        var asked = output.FirstOrDefault(line => line.StartsWith('>'))?.TrimEnd('\r')[1..]
+            ?? throw new InvalidOperationException($"The twin asked nothing:\n{string.Join('\n', output)}");
+        using var request = JsonDocument.Parse(asked);
+        return (request.RootElement.GetProperty("arguments").GetRawText(), drawn);
     }
 
     /// <summary>
