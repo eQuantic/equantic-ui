@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace eQuantic.UI.Web.Tests;
 
 /// <summary>
-/// The runtime's HAND-WRITTEN mirrors of the vocabulary: the four core files, and the module of every node class
+/// The runtime's HAND-WRITTEN mirrors of the vocabulary: the core files, and the module of every node class
 /// whose lowering rides it (#2197). The second set is read from the lowering's table, where each deferred kind names
 /// its owner (<c>deferredTo('shared/code-surface-node')</c>), never listed here: a kind deferred tomorrow is read by
 /// every guard that reads the mirrors, with no list to remember. The transpiled modules are not mirrors: they are
@@ -11,7 +11,7 @@ namespace eQuantic.UI.Web.Tests;
 /// </summary>
 internal static class HandWrittenMirrors
 {
-    private static readonly string[] Core = ["vocabulary.ts", "value-types.ts", "primitive-values.ts", "route-values.ts"];
+    private static readonly string[] Core = ["vocabulary.ts", "icon-glyph.ts", "value-types.ts", "primitive-values.ts", "route-values.ts"];
 
     private static readonly Regex Owner = new(@"deferredTo\('shared/(?<module>[a-z0-9-]+)'\)", RegexOptions.Compiled);
 

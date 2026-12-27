@@ -39,7 +39,7 @@ import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue
 import { ContentStyle } from './content-style';
 import { SheetTheme } from './sheet-theme';
 import type { BoxStyle, Brush, SolidBrush } from './vocabulary';
-import { IconGlyph } from './vocabulary';
+import { IconGlyph } from './icon-glyph';
 import type {
   ChipKindValue,
   ColorRoleValue,

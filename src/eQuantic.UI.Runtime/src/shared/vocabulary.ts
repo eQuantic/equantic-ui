@@ -33,7 +33,7 @@ import type {
 } from './enums.generated';
 import type { HtmlNode } from '../core/types';
 import type { AppTheme, ContextRequest, Size } from './value-types';
-import { iconPaths, iconsMatchingTextDirection } from './icons.generated';
+import { CuratedIcons, IconGlyph } from './icon-glyph';
 import { exception, receiver } from '../utils/exceptions';
 import {
   invalidArgument,
@@ -59,6 +59,7 @@ import type {
 import { CanvasPointer } from './canvas-pointer';
 import type { PickedFile } from './picked-file';
 export { CanvasPointer };
+export { CuratedIcons, IconGlyph };
 import { floatText } from './css-values';
 import { initialize, type Settled } from '../utils/initializer';
 import { listAdd, listWalk } from '../utils/list-version';
@@ -1332,16 +1333,6 @@ export class Shortcut extends VisualNode {
     if (config) Object.assign(this, config);
   }
 }
-
-/**
- * C# twin of `CuratedIcons` (Primitives): the curated glyph set behind the `Icons` enum. An enum
- * member lowers to its camelCase name, so resolving one is a lookup in the generated catalogue.
- */
-export const CuratedIcons = {
-  resolve(glyph: string): IconGlyph {
-    return new IconGlyph(glyph, iconPaths[glyph] ?? '', 'fill', '0 0 24 24', 2, false, iconsMatchingTextDirection.has(glyph));
-  },
-};
 
 /** Mirror of the C# `TransitionSpec` record struct (spec S6): which channels glide, for how long,
  * along which bezier. `easing` is the curve's own data, as the generated `Curve` exports a preset. */
@@ -2684,45 +2675,6 @@ export class Navigable extends VisualNode {
     this.activeCell = activeCell;
     this.onTextSearch = onTextSearch;
     if (config) Object.assign(this, config);
-  }
-}
-
-/** Mirror of the C# `IconGlyph` record: target-neutral glyph data (write-once icon packs). */
-export class IconGlyph {
-  name: string;
-  path: string;
-  style: string;
-  viewBox: string;
-  strokeWidth: number;
-  /** The fill's rule: even-odd where true, nonzero otherwise, as SVG's `fill-rule` (#1210). */
-  evenOdd: boolean;
-  /** C# `IconGlyph.MatchTextDirection` (Flutter's `IconData.matchTextDirection`): drawn mirrored where
-   * its element reads right to left. */
-  matchTextDirection: boolean;
-
-  constructor(
-    name: string,
-    path: string,
-    style = 'fill',
-    viewBox = '0 0 24 24',
-    strokeWidth = 2,
-    evenOdd = false,
-    matchTextDirection = false,
-  ) {
-    this.name = name;
-    this.path = path;
-    this.style = style;
-    this.viewBox = viewBox;
-    this.strokeWidth = strokeWidth;
-    this.evenOdd = evenOdd;
-    this.matchTextDirection = matchTextDirection;
-  }
-
-  /** C# `implicit operator IconGlyph(Icons glyph)` — a curated glyph IS a glyph. eqc calls this
-   * wherever the conversion applies (`Icon(Icons.Search)`), so every twin receives an `IconGlyph`
-   * and no constructor has to guess what a string was meant to be. */
-  static fromIcons(glyph: string): IconGlyph {
-    return CuratedIcons.resolve(glyph);
   }
 }
 
