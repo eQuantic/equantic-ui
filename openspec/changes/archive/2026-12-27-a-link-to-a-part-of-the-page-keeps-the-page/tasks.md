@@ -12,13 +12,13 @@
 ## 2. In a browser
 
 - [x] 2.1 `/parts` and `/parts/opened` in the hydration site, and `tests/e2e/tests/part-of-a-page.spec.ts` over them
-- [ ] 2.2 The cases pass in Chromium, Firefox and WebKit, and fail with the router of `main`
+- [x] 2.2 The cases pass in Chromium, Firefox and WebKit, and fail with the router of `main`
 
 ## 3. What goes with it
 
-- [ ] 3.1 The served runtime's delta
+- [x] 3.1 The served runtime's delta
 - [x] 3.2 The wiki's Routes and Navigation page in its five languages, and Upgrading in its two
 - [x] 3.3 The ledger's entry
 - [x] 3.4 The company site searched for what it says of a link within a page
 - [x] 3.5 What .NET MAUI's Shell does with a fragment, and what Photon does with one, read in the source and said in the design
-- [ ] 3.6 The change archived
+- [x] 3.6 The change archived
