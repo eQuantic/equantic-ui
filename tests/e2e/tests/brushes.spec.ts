@@ -2,6 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { photograph, type Picture } from '../support/png';
 import { hydration, open } from '../support/pages';
 
+// Firefox too: what a mask, a gradient and a blur held in a page's state look like is each engine's own drawing (#1938).
+
 /**
  * A box's fill is a brush (#2528), over the served page at /brushes.
  *
