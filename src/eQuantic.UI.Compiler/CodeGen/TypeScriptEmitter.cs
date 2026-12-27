@@ -2011,7 +2011,7 @@ public class TypeScriptEmitter
                         if (prop.IsStatic)
                             EmitStaticStore(node, c, slots, () => StaticInitial(component, prop), () => DeclarationType(component, prop.Type));
                         else
-                            c.Field(slot, Recorded(DeclarationType(component, prop.Type), (node as BasePropertyDeclarationSyntax)?.Type), null, node, isDeclare: true);
+                            c.Field(slot, Recorded(PropertyStore.TypeOf(node, DeclarationType(component, prop.Type), ModelFor(node)), node.Type), null, node, isDeclare: true);
                         if (!getterHasBody && getter != null)
                             c.Member(JsClassMember.Getter(stat, name, "", JsStatement.Return(JsExpr.ThisMember(slot))), getter);
                     }
@@ -2090,7 +2090,8 @@ public class TypeScriptEmitter
         var slot = Strategies.Expressions.FieldExpressionStrategy.BackingSlot(property);
         if (slots.Contains(slot)) return;
         var value = start() ?? "null";
-        c.Field(slot, Recorded(value == "null" ? OrNullOf(type()) : type(), property.Type), value, property, isStatic: true);
+        c.Field(slot, Recorded(value == "null" ? OrNullOf(type()) : PropertyStore.TypeOf(property, type(), ModelFor(property)), property.Type), value, property,
+            isStatic: true);
     }
 
     /// <summary>What a class's static property starts at: its initializer, or its type's zero.</summary>
@@ -2796,7 +2797,7 @@ public class TypeScriptEmitter
                         state.Add(new(variable.Identifier.ValueText.ToCamelCase(), DeclaredType(handler.Declaration.Type), variable));
                     break;
                 case PropertyDeclarationSyntax property when PropertyStore.SlotOf(property) is { } slot:
-                    state.Add(new(slot, DeclaredType(property.Type), property, PropertyStore.KeepsAnOverridesStore(property)));
+                    state.Add(new(slot, PropertyStore.TypeOf(property, DeclaredType(property.Type), model), property, PropertyStore.KeepsAnOverridesStore(property)));
                     break;
             }
         }
@@ -3408,7 +3409,7 @@ public class TypeScriptEmitter
                     || _dependencyResolver is null && ModulesFor(semanticModel)?.IsModule(ct) == true
                     || Referenced.IsModule(ct)))
                 imports.Add(new JsImport([ct], $"./{ct}"));
-            else if (!Referenced.IsModule(ct)) ReportIfKeptOut(ct, member);
+            else if (NamedIn(emitted, ct) && !Referenced.IsModule(ct)) ReportIfKeptOut(ct, member);
         }
         var module = Answering(new JsModule(imports, builder.ToString()), name, member);
         builder.ShiftMappings(JsModuleWriter.BodyLine(module));
@@ -3636,7 +3637,9 @@ public class TypeScriptEmitter
                 || _dependencyResolver is null && ModulesFor(semanticModel)?.IsModule(ct) == true && NamedIn(emitted, ct)
                 || Referenced.IsModule(ct) && NamedIn(emitted, ct))
                 imports.Add(new JsImport([ct], $"./{ct}"));
-            else if (!Referenced.IsModule(ct)) ReportIfKeptOut(ct, cls);
+            // The net asks what the module names, as a component's and a record's do: a constant of a class the build keeps
+            // on the server is written as its value, and the walk over the syntax names the class all the same (#3026).
+            else if (NamedIn(emitted, ct) && !Referenced.IsModule(ct)) ReportIfKeptOut(ct, cls);
         }
         var erased = ErasedTypeParameters(cls, emitted);
         var module = Answering(new JsModule(imports, erased.Length == 0 ? builder.ToString() : builder.ToString().TrimEnd('\n') + "\n\n" + erased), name, cls);

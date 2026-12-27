@@ -148,7 +148,7 @@ internal static class TypeInitializer
     /// </summary>
     public static IReadOnlyList<Ordered> Collect(TypeDeclarationSyntax type, Func<SyntaxNode, SemanticModel?> modelFor,
         Func<TypeSyntax, string> annotation, Func<TypeSyntax, string> zero, Func<EqualsValueClauseSyntax, TypeSyntax, string> value) =>
-        Stores(type, modelFor).Select(store => new Ordered(store.Name, () => annotation(store.Type), zero(store.Type),
+        Stores(type, modelFor).Select(store => new Ordered(store.Name, () => PropertyStore.TypeOf(store.Declaration, annotation(store.Type), modelFor(store.Declaration)), zero(store.Type),
             store.Initializer is { } initializer ? value(initializer, store.Type) : null, store.Declaration,
             store.Initializer?.Value is AnonymousFunctionExpressionSyntax)).ToList();
 

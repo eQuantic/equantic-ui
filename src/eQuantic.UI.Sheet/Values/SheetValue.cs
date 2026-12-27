@@ -36,7 +36,7 @@ public readonly record struct SheetValue
         get => field ?? "";
         // The browser fills a value the server loaded by the names it shows, so the text needs a setter to come back
         // through: kept in a field of its own, it arrived and nothing took it (#3001).
-        private init => field = string.IsNullOrEmpty(value) ? null! : value;
+        private init => field = string.IsNullOrEmpty(value) ? null : value;
     }
 
     /// <summary>An error's code; <see cref="SheetError.None"/> for the other kinds.</summary>

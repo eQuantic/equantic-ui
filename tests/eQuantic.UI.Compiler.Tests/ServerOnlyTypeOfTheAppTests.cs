@@ -441,6 +441,58 @@ public sealed class ServerOnlyTypeOfTheAppTests
         built.Module("Home").Should().Contain("50").And.NotContain("Vault").And.NotContain(".most");
     }
 
+    /// <summary>What reads the constant and is no component: a class, a record, a struct, and a static class with and without
+    /// a state of its own.</summary>
+    public static TheoryData<string, string, string, bool, bool> Readers()
+    {
+        var data = new TheoryData<string, string, string, bool, bool>();
+        foreach (var (inALibrary, besideIt) in new[] { (false, true), (true, false), (true, true) })
+        {
+            data.Add("a class", "public sealed class Shelf { public int Size() => Vault.Most; }", "new Shelf().Size()", inALibrary, besideIt);
+            data.Add("a class, in what it holds and takes", "public sealed class Shelf { public int Room = NS.Vault.Most; public int Size(int most = Vault.Most) => most; }",
+                "new Shelf().Size()", inALibrary, besideIt);
+            data.Add("a class, in a case", "public sealed class Shelf { public int Size(int n) => n switch { Vault.Most => 1, _ => 2 }; }", "new Shelf().Size(3)", inALibrary, besideIt);
+            data.Add("a record", "public sealed record Shelf(int N) { public int Size() => Vault.Most; }", "new Shelf(1).Size()", inALibrary, besideIt);
+            data.Add("a struct", "public struct Shelf { public int N; public int Size() => Vault.Most; }", "new Shelf().Size()", inALibrary, besideIt);
+            data.Add("a static class", "public static class Shelf { public static int Size() => Vault.Most; }", "Shelf.Size()", inALibrary, besideIt);
+            data.Add("a static class with a state", "public static class Shelf { private static int _n = Vault.Most; public static int Size() => _n; }", "Shelf.Size()", inALibrary, besideIt);
+        }
+        return data;
+    }
+
+    /// <summary>The same outside a component, in the app and in the project that declares it: the module of a class named
+    /// nothing kept out, and was refused for the name its syntax holds (#3026).</summary>
+    [Theory]
+    [MemberData(nameof(Readers))]
+    public void AConstantOfAKeptOutType_IsItsValue_OutsideAComponent(string what, string reader, string shown, bool inALibrary, bool besideIt)
+    {
+        var space = inALibrary ? "Common" : "App.Model";
+        var (project, home) = inALibrary && besideIt ? ("Common", "Common") : ("App", "App.Model");
+        using var solution = Of(inALibrary, "StatelessComponent", "", shown + ".ToString()", home == space ? "" : $"using {home};");
+        solution.Write(project, "Model/Shelf.cs", $"using {space};\n\nnamespace {home};\n\n{reader.Replace("NS", space)}\n");
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse($"{what} reads a value:\n{built.Errors}");
+        var written = built.Modules.Single(module => module.StartsWith("Shelf", StringComparison.Ordinal));
+        built.Module(written).Should().Contain("50").And.NotContain("Vault").And.NotContain(".most");
+    }
+
+    /// <summary>What a class or a function names in an annotation alone, which no fence sees and its module's import net does.</summary>
+    [Theory]
+    [InlineData("public static class Shelf { public static int Size(Ledger? held) => 1; }", "Shelf.Size(null)")]
+    [InlineData("public static class Shelf { public static int Size(Ledger? held) { Ledger? other = held; return other is null ? 1 : 2; } }", "Shelf.Size(null)")]
+    [InlineData("public static class Shelf { private static int _n = 1; public static int Size(Ledger? held) => _n; }", "Shelf.Size(null)")]
+    [InlineData("public sealed class Shelf { public int Size(Ledger? held) => 1; }", "new Shelf().Size(null)")]
+    [InlineData("public sealed class Shelf { public Ledger? Held = null; }", "(new Shelf().Held is null)")]
+    public void AKeptOutTypeNamedInAnAnnotationAlone_IsRefused_OutsideAComponent(string reader, string shown)
+    {
+        using var solution = Of(inALibrary: false, "StatelessComponent", "", shown + ".ToString()");
+        solution.Write("App", "Model/Shelf.cs", $"namespace App.Model;\n\n{reader}\n");
+        var built = solution.Build();
+
+        built.Errors.Should().Contain("Shelf.cs(3").And.Contain("EQ2010").And.Contain("Ledger");
+    }
+
     /// <summary>A component crosses whatever it is marked, as <c>[ServerOnly]</c>'s own doc says: the
     /// parser writes its module, so a page that places it names a twin that exists.</summary>
     [Fact]

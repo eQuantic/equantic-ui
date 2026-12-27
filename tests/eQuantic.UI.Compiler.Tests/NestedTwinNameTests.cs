@@ -239,6 +239,17 @@ public class NestedTwinNameTests
         client.TypeScript.Should().NotContain("from \"./Vault$", "no module of Vault's is written");
     }
 
+    /// <summary>The same in a static class, where nothing but an annotation names the nested type.</summary>
+    [Theory]
+    [InlineData("public static bool Has() { Vault.Key held = null; return held == null; }")]
+    [InlineData("public static int Count(Vault.Key key) => 1;")]
+    [InlineData("public static Vault.Key Kept = null;")]
+    public void AStaticClassThatNamesAKeptOutNestedType_IsRefused(string member)
+    {
+        var client = CompileScanned(KeptOutPrelude + "\npublic static class Client { " + member + " }", "Client");
+        client.Errors.Select(error => error.Code).Should().Contain("EQ2010");
+    }
+
     /// <summary>A record's member of a nested type whose owner never crosses is refused where it is
     /// declared, as a class's is: the record's zero for it named a twin nothing writes.</summary>
     [Fact]

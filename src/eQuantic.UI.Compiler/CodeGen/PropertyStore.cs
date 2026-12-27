@@ -179,6 +179,30 @@ internal static class PropertyStore
                 JsStatement.Expression(JsExpr.Binary(inherited, "=", JsExpr.Identifier("value"))));
     }
 
+    /// <summary>
+    /// Whether the store the property <paramref name="declaration"/> is keeps may hold null where the property's type
+    /// admits none. C# infers the backing field's nullability from the getter: one that answers for a null field
+    /// (<c>get => field ?? "";</c>) makes it nullable, and the property's own code writes null into it with no warning.
+    /// </summary>
+    public static bool MayHoldNull(SyntaxNode declaration, SemanticModel? model) =>
+        declaration is PropertyDeclarationSyntax property && model is not null
+        && property.DescendantNodes().OfType<FieldExpressionSyntax>().Any(field => MayBeNull(field, model));
+
+    /// <summary>
+    /// The TypeScript type of what <paramref name="declaration"/> keeps, whose own is <paramref name="declared"/>: with the
+    /// null C# gives a store (<see cref="MayHoldNull"/>). Declared with the property's type alone, the store refused in the
+    /// runtime's <c>tsc</c> a null C# writes (#3028).
+    /// </summary>
+    public static string TypeOf(SyntaxNode declaration, string declared, SemanticModel? model) =>
+        MayHoldNull(declaration, model) ? TypeScriptEmitter.OrNullOf(declared) : declared;
+
+    /// <summary>Whether C# takes <paramref name="field"/> for one that may be null: inferred, which its flow analysis says of a
+    /// read and of a write alike, or declared, by an attribute on the field. A value type's own type says it.</summary>
+    private static bool MayBeNull(FieldExpressionSyntax field, SemanticModel model) =>
+        model.GetTypeInfo(field) is { Type.IsValueType: false, Nullability.Annotation: NullableAnnotation.Annotated }
+        || model.GetSymbolInfo(field).Symbol is IFieldSymbol { Type.IsValueType: false } kept
+            && kept.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "MaybeNullAttribute" or "AllowNullAttribute");
+
     /// <summary>Whether <paramref name="property"/> or a property it overrides answers <paramref name="has"/>.</summary>
     private static bool Along(IPropertySymbol property, Func<IPropertySymbol, bool> has)
     {

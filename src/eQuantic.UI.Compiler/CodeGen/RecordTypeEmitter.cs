@@ -302,15 +302,13 @@ public class RecordTypeEmitter
     /// The annotation of a static that STARTS as null, in the TypeScript emission: its declared type
     /// with the null, which TypeScript cannot infer from the null alone. Unannotated, <c>static _score
     /// = null</c> was a field of type null, and the assignment that grows it was refused (the code
-    /// engine's search tables, #296). A static that starts as a value is inferred from it, as it
-    /// always was.
+    /// engine's search tables, #296). A store its property writes null into later is annotated so
+    /// too (#3028). Any other static that starts as a value is inferred from it, as it always was.
     /// </summary>
-    private string NullStartAnnotation(string value, TypeSyntax type)
-    {
-        if (!_annotations || value != "null") return "";
-        var ts = TsTypeOf(type);
-        return $": {TypeScriptEmitter.OrNullOf(ts)}";
-    }
+    private string NullAnnotation(string value, TypeInitializer.Store store) =>
+        _annotations && (value == "null" || PropertyStore.MayHoldNull(store.Declaration, ModelFor(store.Declaration)))
+            ? $": {TypeScriptEmitter.OrNullOf(TsTypeOf(store.Type))}"
+            : "";
 
     /// <summary>The type a member's declaration declares: a positional parameter's, a property's or a field's.</summary>
     private ITypeSymbol? DeclaredTypeOf(SyntaxNode declaration) => ModelFor(declaration)?.GetDeclaredSymbol(declaration) switch
@@ -697,7 +695,7 @@ public class RecordTypeEmitter
                 foreach (var store in TypeInitializer.StoresOf(member, ModelFor))
                 {
                     var value = store.Initializer is { } init ? StaticValue(init, store.Type) : DefaultOf(store.Type);
-                    sb.Append($"static {store.Name}{NullStartAnnotation(value, store.Type)} = {value}; ");
+                    sb.Append($"static {store.Name}{NullAnnotation(value, store)} = {value}; ");
                 }
         }
         if (ordered)

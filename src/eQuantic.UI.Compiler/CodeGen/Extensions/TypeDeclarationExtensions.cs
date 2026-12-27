@@ -84,7 +84,7 @@ public static class TypeDeclarationExtensions
                 // read NaN while it was taken for a computed one (#615).
                 case PropertyDeclarationSyntax prop when PropertyStore.SlotOf(prop) is { } slot:
                     members.Add(new ValueMember(prop.Identifier.ValueText, prop.Identifier.ValueText.ToCamelCase(), slot,
-                        TsTypeFor(prop.Type, model), prop));
+                        PropertyStore.TypeOf(prop, TsTypeFor(prop.Type, model), model), prop));
                     break;
 
                 // Instance fields, whatever their accessibility: C# compares a record's private field

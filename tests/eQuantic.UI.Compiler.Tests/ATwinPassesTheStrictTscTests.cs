@@ -151,6 +151,39 @@ public sealed class ATwinPassesTheStrictTscTests
     public void ANullIsWhatTheFunctionReturns(string members, string head) =>
         Compile(members).Should().Contain(head);
 
+    /// <summary>A property's store is of the type C# gives the backing field: with a null where the getter answers for one, which
+    /// the property's own code writes with no warning, and the property's own type everywhere else (#3028).</summary>
+    [Theory]
+    [InlineData("public string Text { get => field ?? \"\"; set => field = value.Length == 0 ? null : value; } = \"\";", "$text!: string | null;")]
+    [InlineData("public string Text => field ??= \"a\";", "$text!: string | null;")]
+    [InlineData("public string Text { get { if (field is null) return \"\"; return field; } set; } = \"\";", "$text!: string | null;")]
+    [InlineData("public Func<int> Text { get => field ?? (() => 0); set => field = value() == 0 ? null : value; } = () => 1;", "$text!: (() => number) | null;")]
+    [InlineData("[field: System.Diagnostics.CodeAnalysis.AllowNull, System.Diagnostics.CodeAnalysis.MaybeNull] public string Text { get => field!; set => field = null; }", "$text!: string | null;")]
+    [InlineData("public string Text { get => field; set => field = value.Trim(); } = \"\";", "$text!: string;")]
+    [InlineData("public string Text { get; set => field = value.Trim(); } = \"\";", "$text!: string;")]
+    [InlineData("public string? Text { get => field; set => field = value?.Trim(); }", "$text!: string | null;")]
+    [InlineData("public int Text { get => field; set => field = value + 1; }", "$text!: number;")]
+    [InlineData("public int? Text { get => field ?? 1; set => field = value; }", "$text!: number | null;")]
+    [InlineData("public static string Text { get => field ?? \"\"; set => field = value.Length == 0 ? null : value; } = \"a\";", "static get $text(): string | null {")]
+    [InlineData("public static string Text { get => field; set => field = value.Trim(); } = \"a\";", "static get $text(): string {")]
+    [InlineData("public static string Text { get => field ?? \"\"; set => field = value.Length == 0 ? null : value; }", "static get $text(): string | null {")]
+    public void AStoreIsOfTheTypeCSharpGivesTheField(string property, string store) =>
+        Compile(property).Should().Contain(store);
+
+    /// <summary>The same of a record's, whose twin writes its members' types itself, and of a component's.</summary>
+    [Theory]
+    [InlineData("public record Kept(int N) { PROPERTY }", "$text: string | null;")]
+    [InlineData("public struct Kept { public int N; PROPERTY }", "$text: string | null;")]
+    [InlineData("public class Kept : eQuantic.UI.Primitives.StatelessComponent { PROPERTY public override eQuantic.UI.Primitives.VisualNode Build(eQuantic.UI.Primitives.ComponentContext context) => null!; }", "$text: string | null;")]
+    [InlineData("public record Kept(int N) { static PROPERTY }", "static get $text(): string | null {")]
+    [InlineData("public sealed record Kept(int N) { static PROPERTY }", "static $text: string | null = 'a';")]
+    [InlineData("public static class Kept { static PROPERTY }", "static $text: string | null = 'a';")]
+    public void AStoreOfARecordOrAComponent_IsToo(string type, string store) =>
+        new ComponentCompiler().CompileSource("#nullable enable\n" + type
+                .Replace("static PROPERTY", "public static string Text { get => field ?? \"\"; set => field = value.Length == 0 ? null : value; } = \"a\";")
+                .Replace("PROPERTY", "public string Text { get => field ?? \"\"; set => field = value.Length == 0 ? null : value; }"))
+            .Single(result => result.ComponentName == "Kept").TypeScript.Should().Contain(store);
+
     [Fact]
     public void AMethodThatDoesNotReachItself_LeavesItsReturnToInference() =>
         Compile("public int Twice(int n) => n * 2;").Should().Contain("twice(n: number) {");
