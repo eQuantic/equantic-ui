@@ -424,6 +424,36 @@ public class CodeActionsTests : IDisposable
         editor.Actions.IsOffering.Should().BeTrue("the editor asked again by itself, for the bulb");
     }
 
+    /// <summary>An app opens the completion from a button of its own, with no key and no press in the code: the list of
+    /// actions would keep the arrows and Enter under it.</summary>
+    [Fact]
+    public void ACompletionTheAppOpens_ClosesTheList_AndDropsOneAskedFor()
+    {
+        var ran = 0;
+        var editor = Editor(new Provider(new CodeAction("Run") { Run = () => ran++ }));
+        editor.Completion.Providers.Add(new Words());
+        Caret(editor, 1, 14);
+        Ask(editor);
+        editor.Actions.IsOpen.Should().BeTrue();
+        editor.Completion.Invoke().Should().BeTrue();
+        editor.Completion.IsOpen.Should().BeTrue();
+        editor.Actions.IsOpen.Should().BeFalse();
+        editor.Actions.IsOffering.Should().BeTrue("the bulb stays, as it does when the list is closed");
+        Press(editor, "Enter").Should().BeTrue();
+        ran.Should().Be(0);
+        editor.Document.Text.Should().NotBe(Text, "Enter took the word that is listed");
+
+        var (provider, late) = Slow();
+        var waiting = Editor(provider);
+        waiting.Completion.Providers.Add(new Words());
+        Caret(waiting, 1, 14);
+        Ask(waiting);
+        waiting.Completion.Invoke();
+        foreach (var one in late) one.TrySetResult([Spelling]);
+        waiting.Actions.IsOpen.Should().BeFalse();
+        waiting.Completion.IsOpen.Should().BeTrue();
+    }
+
     [Fact]
     public void AListAskedFor_IsDroppedByEscape_AndByAPressWhereTheCaretIs()
     {
@@ -529,6 +559,52 @@ public class CodeActionsTests : IDisposable
         Press(editor, "Enter");
         editor.Document.Text.Should().Be(Text);
         told.Should().Equal(nameof(InvalidOperationException));
+    }
+
+    /// <summary>What an action does in the app, in another document, or not at all leaves the line as it was, with as much
+    /// to offer: the bulb that went as the action was chosen is there again, the caret where it was.</summary>
+    [Fact]
+    public void AnActionThatWritesNothingHere_LeavesTheBulbWhereItWas()
+    {
+        var elsewhere = new CodeDocumentEdit([new CodeTextEdit(On(0, 0, 0), "c")]) { Document = "Other.cs" };
+        var overlapping = new CodeDocumentEdit([new CodeTextEdit(On(0, 0, 5), "a"), new CodeTextEdit(On(0, 3, 8), "b")]);
+        foreach (var action in new[]
+                 {
+                     new CodeAction("Runs") { Run = () => { } },
+                     new CodeAction("Writes elsewhere") { Edits = [elsewhere] },
+                     new CodeAction("Is refused") { Edits = [overlapping] },
+                     new CodeAction("Is completed with nothing"),
+                 })
+        {
+            var provider = new Provider(action);
+            var editor = Editor(provider);
+            Caret(editor, 1, 14);
+            Ask(editor);
+            var asked = provider.Asked.Count;
+            Press(editor, "Enter").Should().BeTrue();
+            editor.Document.Text.Should().Be(Text);
+            provider.Asked.Should().HaveCount(asked + 1, action.Title);
+            provider.Asked[^1].Trigger.Should().Be(CodeActionTrigger.Automatic);
+            editor.Actions.IsOffering.Should().BeTrue(action.Title);
+            editor.Actions.IsOpen.Should().BeFalse();
+        }
+    }
+
+    /// <summary>An edit asks by itself, so an action that writes here is followed by what the edit alone is.</summary>
+    [Fact]
+    public void AnActionThatWritesHere_IsFollowedByNoQuestionOfItsOwn()
+    {
+        CodeEditorController editor = null!;
+        var provider = new Provider(new CodeAction("Writes by itself") { Run = () => editor.Insert("x") });
+        editor = Editor(provider);
+        var asked = provider.Asked.Count;
+        editor.Insert("y");
+        var byAnEdit = provider.Asked.Count - asked;
+        Ask(editor);
+        asked = provider.Asked.Count;
+        Press(editor, "Enter");
+        editor.Document.Line(0).Should().StartWith("yx");
+        provider.Asked.Should().HaveCount(asked + byAnEdit);
     }
 
     [Fact]

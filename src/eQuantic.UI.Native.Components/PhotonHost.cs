@@ -2000,14 +2000,31 @@ public sealed partial class PhotonHost
     /// </summary>
     /// <summary>
     /// A key a shell offers BEFORE the platform's text input, while a text target holds the caret and nothing is
-    /// being composed (the macOS shell, #984): only a spreadsheet under the selection may claim it, since its
-    /// keymap reads Shift+Space and its chords at rest. The app's own shortcuts and the focus keys wait for the
-    /// key the input context leaves, so a character typed into a field or a code editor is never a binding's.
+    /// being composed (the Apple shells, #984): a spreadsheet under the selection may claim any, since its keymap
+    /// reads Shift+Space and its chords at rest, and a code editor may claim one pressed with ⌥, which types a
+    /// character of its own there: ⇧⌥F is "Ï", and it formats (#1122). The app's own shortcuts and the focus keys
+    /// wait for the key the input context leaves, so a character typed into a field is never a binding's.
     /// </summary>
-    public bool KeyBeforeText(string key, KeyModifiers modifiers)
+    /// <param name="key">What the key types, or its name.</param>
+    /// <param name="modifiers">The modifiers held.</param>
+    /// <param name="unmodified">The key it stands on, where ⌥ made it type another character, as
+    /// <see cref="KeyDown"/> takes it.</param>
+    public bool KeyBeforeText(string key, KeyModifiers modifiers, string? unmodified = null)
     {
-        if (SheetTarget is not { } sheetSurface || !SheetKey(sheetSurface, key, modifiers)) return false;
-        NeedsRender = true;
+        if (SheetTarget is { } sheetSurface)
+        {
+            if (!SheetKey(sheetSurface, key, modifiers)) return false;
+            NeedsRender = true;
+            return true;
+        }
+        return (modifiers & KeyModifiers.Alt) != 0 && CodeTarget is { } surface && CodeKey(surface, key, modifiers, unmodified);
+    }
+
+    private bool CodeKey(CodeSurface surface, string key, KeyModifiers modifiers, string? unmodified)
+    {
+        if (!surface.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard, unmodified)) return false;
+        RestartBlink();
+        SurfaceChanged(surface.OnChanged);
         return true;
     }
 
@@ -4201,12 +4218,7 @@ public sealed partial class PhotonHost
         // function the web half calls, so the two never drift on what ⌥← or ⇧Tab mean.
         if (CodeTarget is { } surface)
         {
-            if (surface.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard, unmodified))
-            {
-                RestartBlink();
-                SurfaceChanged(surface.OnChanged);
-                return true;
-            }
+            if (CodeKey(surface, key, modifiers, unmodified)) return true;
             // Escape LEAVES the editor rather than being swallowed: an editor that traps Escape is
             // an editor you cannot get out of without a mouse.
             if (key == "Escape") { EndEditing(); return true; }

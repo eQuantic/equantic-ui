@@ -205,6 +205,61 @@ public class CodeFormattingTests : IDisposable
         editor.Document.Line(0).Should().Be("    abc def");
     }
 
+    /// <summary>A formatter that answers whole lines, whatever part of them it is asked about.</summary>
+    private static Provider Lines() => new(request =>
+    {
+        var edits = new List<CodeTextEdit>();
+        for (var line = request.Range!.Value.Start.Line; line <= request.Range.Value.End.Line; line++)
+        {
+            var text = request.Document.Line(line);
+            edits.Add(new CodeTextEdit(On(line, 0, text.Length), "    " + text.Trim()));
+        }
+        return edits;
+    });
+
+    /// <summary>Two selections of one line are answered with that line twice, and it is written once.</summary>
+    [Fact]
+    public void SelectionsWhoseAnswersMeet_AreAskedAboutAgain_AsTheRangeTheySpan()
+    {
+        var provider = Lines();
+        var failed = new List<string>();
+        var editor = Editor("a = b\nc\nd", provider);
+        editor.Formatting.Failed += error => failed.Add(error.Message);
+        editor.Selections = [On(0, 0, 1), On(0, 4, 5), On(2, 0, 1)];
+        FormatSelection(editor).Should().BeTrue();
+        failed.Should().BeEmpty();
+        editor.Document.Text.Should().Be("    a = b\nc\n    d");
+        provider.Asked.Select(asked => asked.Range).Should().Equal(On(0, 0, 1), On(0, 4, 5), On(0, 0, 5), On(2, 0, 1));
+        editor.Undo();
+        editor.Document.Text.Should().Be("a = b\nc\nd");
+    }
+
+    /// <summary>The range two selections span may meet the answer of one before them, which it is joined to as well.</summary>
+    [Fact]
+    public void ARangeJoined_IsJoinedAgain_WhereItsAnswerMeetsAnother()
+    {
+        // The whole text again for a range of two lines, and the line alone for a range in one.
+        var lines = Lines();
+        var provider = new Provider(request => request.Range!.Value is var range && range.Start.Line != range.End.Line
+            ? [new CodeTextEdit(new CodeRange(CodePosition.Start, request.Document.End), "all")]
+            : lines.FormatAsync(request, default).Result);
+        var editor = Editor("a\nb\nc d\ne", provider);
+        editor.Selections = [On(0, 0, 1), new CodeRange(new CodePosition(1, 0), new CodePosition(2, 1)), On(2, 2, 3)];
+        FormatSelection(editor);
+        editor.Document.Text.Should().Be("all");
+        provider.Asked.Select(asked => asked.Range!.Value.Start.Line).Should().Equal(0, 1, 0, 2, 0);
+    }
+
+    /// <summary>Two answers that insert at one place would both be written there: a line would be indented twice.</summary>
+    [Fact]
+    public void AnswersThatWriteAtOnePlace_WriteThereOnce()
+    {
+        var editor = Editor("abc def", Ranges());
+        editor.Selections = [On(0, 0, 3), On(0, 4, 7)];
+        FormatSelection(editor);
+        editor.Document.Text.Should().Be("    abc def");
+    }
+
     // ---- where the carets and the view stay -----------------------------------------------------------------
 
     [Theory]

@@ -44,7 +44,7 @@ public class CodeActionViewTests : IDisposable
         private float _now;
 
         public Screen(string text, ICodeActionProvider provider, float width = 700, float height = 400, bool numbers = false,
-            float? tall = null)
+            float? tall = null, KeyboardConvention convention = KeyboardConvention.Standard)
         {
             Editor = new CodeEditor(text, "csharp")
             {
@@ -57,7 +57,7 @@ public class CodeActionViewTests : IDisposable
             Host = new PhotonHost(Editor, PhotonTheme.Instance, TestSettings.Light, width, height)
             {
                 TextRasterizer = new FixedWidthRasterizer(),
-                KeyboardConvention = KeyboardConvention.Standard,
+                KeyboardConvention = convention,
                 SmoothScroll = false,
             };
             Draw();
@@ -354,6 +354,51 @@ public class CodeActionViewTests : IDisposable
         screen.Key("F", KeyModifiers.Shift | KeyModifiers.Alt).Should().BeTrue();
         screen.Text.Should().Be("total = 1;");
         screen.Changes.Should().Equal("total = 1;");
+    }
+
+    /// <summary>⌘F opens the find bar from anywhere in the editor, and after ⌘K it is the other half of the chord that
+    /// formats what is selected, which the bar's own shortcut took.</summary>
+    [Theory]
+    [InlineData(KeyboardConvention.Standard)]
+    [InlineData(KeyboardConvention.Apple)]
+    public void ASelectionFormattedByItsTwoKeys_OpensNoFindBar(KeyboardConvention convention)
+    {
+        var screen = new Screen("total=1;", new Offers(), convention: convention);
+        screen.Editor.FormattingProviders = [new Tidy("total = 1;")];
+        screen.Editor.Build(new ComponentContext(PhotonTheme.Instance));
+        screen.Click(0, 2);
+        screen.Editor.Editor.Selection = new CodeRange(CodePosition.Start, new CodePosition(0, 8));
+        screen.Draw();
+
+        screen.Key("k", KeyModifiers.Command).Should().BeTrue();
+        screen.Key("f", KeyModifiers.Command).Should().BeTrue();
+        screen.Text.Should().Be("total = 1;");
+        screen.Changes.Should().Equal("total = 1;");
+        screen.Editor.Editor.Find.IsOpen.Should().BeFalse();
+
+        screen.Key("f", KeyModifiers.Command).Should().BeTrue();
+        screen.Editor.Editor.Find.IsOpen.Should().BeTrue("alone, the key is the bar's");
+    }
+
+    /// <summary>⌥ makes a key type a character of its own, which an Apple shell hands the text input: the code is offered
+    /// the key before it, and takes the ones its keymap names.</summary>
+    [Fact]
+    public void AKeyPressedWithOption_IsTheCodesBeforeItIsText()
+    {
+        var screen = new Screen("total=1;\nnext;", new Offers(), convention: KeyboardConvention.Apple);
+        screen.Editor.FormattingProviders = [new Tidy("total = 1;\nnext;")];
+        screen.Editor.Build(new ComponentContext(PhotonTheme.Instance));
+        screen.Click(0, 2);
+
+        screen.Host.KeyBeforeText("Ï", KeyModifiers.Shift | KeyModifiers.Alt, "f").Should().BeTrue();
+        screen.Text.Should().Be("total = 1;\nnext;");
+        screen.Changes.Should().Equal("total = 1;\nnext;");
+        screen.Host.KeyBeforeText("ArrowDown", KeyModifiers.Alt).Should().BeTrue("⌥↓ moves the line");
+        screen.Text.Should().Be("next;\ntotal = 1;");
+
+        screen.Host.KeyBeforeText("å", KeyModifiers.Alt, "a").Should().BeFalse("nothing is bound to it, and the input context types it");
+        screen.Host.KeyBeforeText("Enter", KeyModifiers.None).Should().BeFalse("with no ⌥ the input context hears it first");
+        screen.Text.Should().Be("next;\ntotal = 1;");
     }
 
     /// <summary>Other providers take the place of the ones handed before, and one the app put on the session itself

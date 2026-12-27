@@ -343,11 +343,21 @@ public sealed class CodeActions
             {
                 _completing.Over();
                 if (action is not null) Apply(action);
+                else AskSoon();
             }));
+
+    /// <summary>Does <paramref name="action"/>, and asks again what can be done where the caret stands: an edit asks by
+    /// itself, and an action that writes nothing here leaves the line as it was, with as much to offer.</summary>
+    private void Apply(CodeAction action)
+    {
+        var document = _editor.Document;
+        Perform(action);
+        if (ReferenceEquals(_editor.Document, document)) AskSoon();
+    }
 
     /// <summary>Writes the edits of <paramref name="action"/>, and then runs what the app gave it. Edits that cannot be
     /// written together write nothing and run nothing.</summary>
-    private void Apply(CodeAction action)
+    private void Perform(CodeAction action)
     {
         if (CodeEditSet.Of(action.Edits, _editor.Document) is not { } edits)
         {

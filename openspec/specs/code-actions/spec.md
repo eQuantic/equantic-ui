@@ -105,12 +105,18 @@ SHALL be claimed only when the editor can be edited, a provider was given and it
 - **WHEN** ⌘. is pressed, the completion is opened before the provider answers, and then it answers
 - **THEN** the completion stays open and has the keys, and no list of actions opens
 
+#### Scenario: A completion the app opens
+
+- **WHEN** the list shows, and the app opens the completion from a button of its own
+- **THEN** the list closes, and the arrows and Enter are the completion's
+
 ### Requirement: An action is one undo step
 
 Choosing an action SHALL write its edits of the editor's document as one undo step, hand those of other documents to
 the app through `OnEditRequested` in one call, and then run what the app gave it to run. An action with neither SHALL
 be completed by its provider first, and dropped if the text changed meanwhile. Edits that overlap or fall outside the
-document SHALL write nothing and run nothing, in any document, and be reported through `Failed`.
+document SHALL write nothing and run nothing, in any document, and be reported through `Failed`. After an action that
+wrote nothing in the editor's document, what can be done at the caret SHALL be asked again, with no key pressed.
 
 #### Scenario: One undo
 
@@ -126,3 +132,8 @@ document SHALL write nothing and run nothing, in any document, and be reported t
 
 - **WHEN** an action edits the editor's document and `Payment.cs`, and carries something to run
 - **THEN** the editor's edits are written, `OnEditRequested` receives those of `Payment.cs`, and then it runs
+
+#### Scenario: Nothing written here
+
+- **WHEN** an action that only runs something of the app's is chosen, and the caret stays where it is
+- **THEN** the bulb is there again once the providers have answered

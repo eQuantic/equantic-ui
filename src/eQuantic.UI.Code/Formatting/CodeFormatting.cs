@@ -56,7 +56,7 @@ public sealed class CodeFormatting
         _question.Start(TimeSpan.Zero, number =>
         {
             Changed?.Invoke();
-            Ask(number, [.. Providers], ranges, 0, []);
+            Ask(number, [.. Providers], [.. ranges], []);
         });
         return true;
     }
@@ -90,20 +90,51 @@ public sealed class CodeFormatting
         return apart;
     }
 
-    /// <summary>Has the range at <paramref name="at"/> formatted by the first provider that says it is its own, and then each
-    /// after it. After the last range, what they answered is written.</summary>
-    private void Ask(int number, IReadOnlyList<ICodeFormattingProvider> providers, IReadOnlyList<CodeRange?> ranges, int at,
-        List<CodeTextEdit> edits)
+    /// <summary>
+    /// Has the first range with no answer yet formatted by the first provider that says it is its own, and then each after
+    /// it. After the last one, what they answered is written.
+    /// <para>
+    /// A formatter may write past the range it is asked about, and most write whole lines, so two selections of one line are
+    /// answered with that line twice. Ranges whose answers meet are asked about again as the one they span, as VS Code asks.
+    /// </para>
+    /// </summary>
+    private void Ask(int number, IReadOnlyList<ICodeFormattingProvider> providers, List<CodeRange?> ranges,
+        List<IReadOnlyList<CodeTextEdit>> answers)
     {
         var rules = _editor.Rules;
+        var at = answers.Count;
         var asked = new CodeFormattingRequest(_editor.Document, ranges[at], rules.IndentWidth, rules.InsertSpaces);
         _question.First<ICodeFormattingProvider, IReadOnlyList<CodeTextEdit>>(number, providers,
             (provider, cancellation) => provider.FormatAsync(asked, cancellation), (answer, _) =>
             {
-                if (answer is not null) edits.AddRange(answer);
-                if (at + 1 < ranges.Count) Ask(number, providers, ranges, at + 1, edits);
-                else Write(edits);
+                var edits = answer ?? [];
+                var met = answers.FindIndex(before => Meet(before, edits));
+                if (met < 0) answers.Add(edits);
+                else
+                {
+                    ranges[met] = new CodeRange(ranges[met]!.Value.Start, ranges[at]!.Value.End);
+                    ranges.RemoveRange(met + 1, at - met);
+                    answers.RemoveRange(met, answers.Count - met);
+                }
+                if (answers.Count < ranges.Count)
+                {
+                    Ask(number, providers, ranges, answers);
+                    return;
+                }
+                var all = new List<CodeTextEdit>();
+                foreach (var one in answers) all.AddRange(one);
+                Write(all);
             });
+    }
+
+    /// <summary>Whether an edit of <paramref name="before"/> and one of <paramref name="after"/> cross or touch: two that
+    /// write at one place would both be written there.</summary>
+    private static bool Meet(IReadOnlyList<CodeTextEdit> before, IReadOnlyList<CodeTextEdit> after)
+    {
+        foreach (var one in before)
+            foreach (var other in after)
+                if (one.Range.Start <= other.Range.End && other.Range.Start <= one.Range.End) return true;
+        return false;
     }
 
     /// <summary>Writes what differs, the carets on their text and the primary one's line where it stood in the

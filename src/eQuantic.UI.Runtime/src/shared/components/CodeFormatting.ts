@@ -47,7 +47,7 @@ export class CodeFormatting {
         this.drop();
         this._question.start($eq.time.timeSpan.zero, (number: number) => {
             this.changed?.();
-            this.ask(number, [...this.providers], ranges, 0, []);
+            this.ask(number, [...this.providers], [...ranges], []);
         });
         return true;
     }
@@ -74,13 +74,31 @@ export class CodeFormatting {
         return apart;
     }
 
-    ask(number: number, providers: any[], ranges: (CodeRange | null)[], at: number, edits: CodeTextEdit[]) {
+    ask(number: number, providers: any[], ranges: (CodeRange | null)[], answers: CodeTextEdit[][]) {
         let rules = this._editor.rules;
-        let asked = new CodeFormattingRequest(this._editor.document, $eq.collections.item(ranges, at), rules.indentWidth, rules.insertSpaces);
+        let at = answers.length;
+        let asked = new CodeFormattingRequest(this._editor.document, ranges[at], rules.indentWidth, rules.insertSpaces);
         this._question.first(number, providers, (provider, cancellation) => provider.formatAsync(asked, cancellation), (answer, _: number) => {
-            if (!(answer == null)) $eq.collections.addRange(edits, answer);
-            if ((at + 1 | 0) < $eq.collections.count(ranges)) this.ask(number, providers, ranges, at + 1 | 0, edits); else this.write(edits);
+            let edits = answer ?? [];
+            let met = answers.findIndex((before) => CodeFormatting.meet(before, edits));
+            if (met < 0) $eq.collections.listAdd(answers, edits); else {
+                $eq.collections.listSet(ranges, met, new CodeRange($eq.nullable.value(ranges[met]!).start, $eq.nullable.value(ranges[at]!).end));
+                $eq.collections.listRemoveRange(ranges, met + 1 | 0, at - met | 0);
+                $eq.collections.listRemoveRange(answers, met, answers.length - met | 0);
+            }
+            if (answers.length < ranges.length) {
+                this.ask(number, providers, ranges, answers);
+                return;
+            }
+            let all: CodeTextEdit[] = [];
+            for (const one of $eq.collections.listWalk(answers)) $eq.collections.addRange(all, one);
+            this.write(all);
         });
+    }
+
+    static meet(before: CodeTextEdit[], after: CodeTextEdit[]) {
+        for (const one of $eq.collections.sequenceWalk(before)) for (const other of $eq.collections.sequenceWalk(after)) if (CodePosition.opLessOrEqual(one.range.start, other.range.end) && CodePosition.opLessOrEqual(other.range.start, one.range.end)) return true;
+        return false;
     }
 
     write(edits: CodeTextEdit[]) {

@@ -248,11 +248,17 @@ export class CodeActions {
     complete(chosen: CodeActionOffer) {
         return this._completing.start($eq.time.timeSpan.zero, (number: number) => this._completing.first(number, [chosen.provider], (provider, cancellation) => provider.resolveActionAsync(chosen.action, cancellation)!, (action, _: number) => {
             this._completing.over();
-            if (!(action == null)) this.apply(action);
+            if (!(action == null)) this.apply(action); else this.askSoon();
         }));
     }
 
     apply(action: CodeAction) {
+        let document = this._editor.document;
+        this.perform(action);
+        if ((this._editor.document === document)) this.askSoon();
+    }
+
+    perform(action: CodeAction) {
         let edits: any; 
         if (!((edits = CodeEditSet.of(action.edits, this._editor.document)) != null)) {
             this.failed?.($eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A code action answered edits that overlap, or that stand outside the document.'));
