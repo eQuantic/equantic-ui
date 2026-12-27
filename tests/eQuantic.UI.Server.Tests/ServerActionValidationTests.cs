@@ -64,6 +64,9 @@ public class ServerActionValidationTests
         public List<Untouchable> Many { get => throw new InvalidOperationException("the walk read a graph that holds no rule"); set { } }
     }
 
+    /// <summary>A dictionary class of the app's.</summary>
+    public sealed class Shelf : Dictionary<string, Item>;
+
     public sealed class Untouchable
     {
         public string Text { get; set; } = "";
@@ -155,6 +158,8 @@ public class ServerActionValidationTests
         public void Book(Booking booking) { }
         public void Link(Node node) { }
         public void Untouched(string note, Patient? patient) { }
+        public void Move((Item What, int To) asked, List<(int, KeyValuePair<string, Item>)> rest) { }
+        public void Tally((Untouchable, int) one, Dictionary<string, Item> named, Shelf kept) { }
     }
 
     /// <summary>The models of this assembly, as the middleware names the app's: a class or a struct that is no
@@ -275,6 +280,17 @@ public class ServerActionValidationTests
             .Keys.Should().Equal("groups[1][0].Name");
         Validate(nameof(Actions.Lay), new Grid { Rows = [[new Item { Name = "pen" }, new Item { Name = "" }]] })
             .Keys.Should().Equal("Rows[0][1].Name");
+    }
+
+    /// <summary>What a tuple or a pair holds is checked as what a list does, each item by the name .NET gives it (#3110).</summary>
+    [Fact]
+    public void ATupleAndAPair_AreWalkedItemByItem()
+    {
+        Validate(nameof(Actions.Move), (new Item { Name = "" }, 2), new List<(int, KeyValuePair<string, Item>)>
+            { (1, new("a", new Item { Name = "pen" })), (2, new("b", new Item { Name = "" })) })
+            .Keys.Should().BeEquivalentTo(["Item1.Name", "rest[1].Item2.Value.Name"]);
+        Validate(nameof(Actions.Tally), (new Untouchable(), 1), new Dictionary<string, Item> { ["a"] = new() { Name = "" } }, new Shelf { ["b"] = new() { Name = "" } })
+            .Should().BeEmpty("a tuple that holds no rule is not entered, and a dictionary never is");
     }
 
     [Fact]
