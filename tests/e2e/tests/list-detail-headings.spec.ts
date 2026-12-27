@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { hydration, limitFor, nextFrames, open } from '../support/pages';
+import { hydration, limitFor, mounted, nextFrames, open } from '../support/pages';
 
 /**
  * A screen has one level-1 heading, whichever shape of a `ListDetail` the window shows (#2675).
@@ -9,7 +9,7 @@ import { hydration, limitFor, nextFrames, open } from '../support/pages';
  * displayed has no part.
  */
 async function headings(page: Page, level?: number): Promise<string[]> {
-  await page.evaluate(async (level) => {
+  await mounted(page, async (level) => {
     const { StatefulComponent, Text } = (await import('@equantic/runtime')) as Record<string, any>;
     const { ListDetail } = (await import('@equantic/runtime/ListDetail.js' as string)) as Record<string, any>;
     class Probe extends StatefulComponent {
@@ -44,7 +44,7 @@ test('a title that goes one level under keeps the link in it, and the focus on i
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async () => {
+  await mounted(page, async () => {
     const { Column, Pressable, Stack, StatefulComponent, Text, TextRun } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const { ListDetail } = (await import('@equantic/runtime/ListDetail.js' as string)) as Record<string, any>;

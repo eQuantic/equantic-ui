@@ -37,6 +37,7 @@ export const STRATEGIES = {
   tableViewport: deferredTo('shared/table-nodes'),
   tableViewCell: deferredTo('shared/table-nodes'),
   loopMotion: loopMotionStrategy,
+  measured: deferredTo('shared/measured-node'),
   presence: presenceStrategy,
   dragDismiss: dragDismissStrategy,
   draggable: draggableStrategy,

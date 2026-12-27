@@ -42,6 +42,7 @@ public class WrapperLayoutTransparencyTests
     {
         { "Pressable", new Pressable(CappedCard(), () => { }) },
         { "Hoverable", new Hoverable(CappedCard(), _ => { }) },
+        { "Measured", new Measured(CappedCard(), _ => { }) },
         { "DropTarget", new DropTarget(CappedCard(), _ => { }) },
         { "ContextTarget", new ContextTarget(CappedCard(), _ => { }) },
         { "Listener", new Listener(CappedCard()) },
@@ -116,6 +117,7 @@ public class WrapperLayoutTransparencyTests
     [InlineData("Simulated")]
     [InlineData("InFlow")]
     [InlineData("InView")]
+    [InlineData("Measured")]
     public void TheWholeWidthContractReachesThroughAWrapperTheSweepDoesNotList(string inner)
     {
         var fill = new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 320 }, new Text("x"));
@@ -123,6 +125,7 @@ public class WrapperLayoutTransparencyTests
         {
             "Simulated" => new Simulated(new SimulatedState(), fill),
             "InFlow" => new InFlow(fill),
+            "Measured" => new Measured(fill, _ => { }),
             _ => new InView(fill, _ => { }),
         };
 

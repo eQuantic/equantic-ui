@@ -52,6 +52,7 @@ public class HtmlStyle
     public string? GridRow { get; set; }
     public GridFlow? GridAutoFlow { get; set; }
     public JustifyContent? JustifyItems { get; set; }
+    public string? JustifySelf { get; set; }
 
     #endregion
 
@@ -334,6 +335,7 @@ public class HtmlStyle
         AddProperty(properties, "grid-row", GridRow);
         AddProperty(properties, "grid-auto-flow", GridAutoFlow);
         AddProperty(properties, "justify-items", JustifyItems);
+        AddProperty(properties, "justify-self", JustifySelf);
 
         AddProperty(properties, "width", Width);
         AddProperty(properties, "height", Height);

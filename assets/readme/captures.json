@@ -22,15 +22,15 @@
       "target": "web",
       "sources": {
         "samples/DefaultUIDashboard/Program.cs": "46c5774188b257b75897f6c260dcc2a5ea1af1a52a8faa7a8637589eddcc0a0f",
-        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "1aafbaa6c79da9589834c657eea33b6e405e00eb5c8a4035f4c57d8e75852b90",
-        "samples/DefaultUIDashboard/Screens/ChartsScreen.cs": "991dc99192c2e18b181424fbe3e260262387b8e02ed84d50cb120aeef8ad01c3"
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "be795c6affab3d0a60132cdaf365d6835a94cb79906c60160a7bee06a47d79a8",
+        "samples/DefaultUIDashboard/Screens/ChartsScreen.cs": "00b80999aa390b34a5835df50e8bce17e739a9dfd7cb153595b11d030b88a024"
       }
     },
     "web-code-diff.png": {
       "target": "web",
       "sources": {
         "samples/DefaultUIDashboard/Program.cs": "46c5774188b257b75897f6c260dcc2a5ea1af1a52a8faa7a8637589eddcc0a0f",
-        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "1aafbaa6c79da9589834c657eea33b6e405e00eb5c8a4035f4c57d8e75852b90",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "be795c6affab3d0a60132cdaf365d6835a94cb79906c60160a7bee06a47d79a8",
         "samples/DefaultUIDashboard/Screens/DiffScreen.cs": "8ee387b084e99ddb898598abc65794f79642dcf15b5cc255e3bdc162a4805afe"
       }
     },
@@ -38,24 +38,24 @@
       "target": "web",
       "sources": {
         "samples/DefaultUIDashboard/Program.cs": "46c5774188b257b75897f6c260dcc2a5ea1af1a52a8faa7a8637589eddcc0a0f",
-        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "1aafbaa6c79da9589834c657eea33b6e405e00eb5c8a4035f4c57d8e75852b90",
-        "samples/DefaultUIDashboard/Screens/FormScreen.cs": "a8313813b8c968fe7d138d3bd038fe6a2d33ceec1b0909a5c2669c9eafcf4ee9"
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "be795c6affab3d0a60132cdaf365d6835a94cb79906c60160a7bee06a47d79a8",
+        "samples/DefaultUIDashboard/Screens/FormScreen.cs": "e76deb7987f6983136fd84920e850c41b31d2a5343f96b113f07e237e24697e1"
       }
     },
     "desktop-gallery.png": {
       "target": "desktop",
       "sources": {
         "samples/PhotonDesktop/Program.cs": "cb026fc59326f1b351c7498e9dec66af207c76b3bf9a8942f5027810f854e977",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "703ae6b01f2a285cebacdc9f3bc726fc391fa17ee782aba0c21b9a5866dd85c1",
-        "samples/PhotonDesktop/Studio/Gallery.cs": "1adba64a9f5abb4d6f17d1289f897e3130536e7a6d9da258b538105b31cb5711"
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "9a3104f7a9f2c3541fde6abdd0fa25ef04dde4e0b282d46c6a5c01ee00cc72a5",
+        "samples/PhotonDesktop/Studio/Gallery.cs": "8100fd736a68f26ce736fb1e9c2dc73a687b7d60dc559ac7bcefd879b2e3786c"
       }
     },
     "desktop-gallery-light.png": {
       "target": "desktop",
       "sources": {
         "samples/PhotonDesktop/Program.cs": "cb026fc59326f1b351c7498e9dec66af207c76b3bf9a8942f5027810f854e977",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "703ae6b01f2a285cebacdc9f3bc726fc391fa17ee782aba0c21b9a5866dd85c1",
-        "samples/PhotonDesktop/Studio/Gallery.cs": "1adba64a9f5abb4d6f17d1289f897e3130536e7a6d9da258b538105b31cb5711"
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "9a3104f7a9f2c3541fde6abdd0fa25ef04dde4e0b282d46c6a5c01ee00cc72a5",
+        "samples/PhotonDesktop/Studio/Gallery.cs": "8100fd736a68f26ce736fb1e9c2dc73a687b7d60dc559ac7bcefd879b2e3786c"
       }
     },
     "ios-home.png": {
@@ -99,7 +99,7 @@
       "still": "hero.png",
       "sources": {
         "samples/DefaultUIDashboard/Program.cs": "46c5774188b257b75897f6c260dcc2a5ea1af1a52a8faa7a8637589eddcc0a0f",
-        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "1aafbaa6c79da9589834c657eea33b6e405e00eb5c8a4035f4c57d8e75852b90",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "e4d52917b4b093244c19010b67fda31550062dec7306b93054831ae5c044ee1c",
         "samples/DefaultUIDashboard/Screens/ConsoleData.cs": "abcb0a957c3823167118ea3f6ea2f100dc9e0aab969910388f3e3d4c4c91403e",
         "samples/DefaultUIDashboard/Screens/PaymentsPage.cs": "5e9d59fe23cb7dd467c8e2b1fa35dc6d43e8c535d6a447f7b6a603e74ca063c2",
         "samples/DefaultUIDashboard/Screens/ChartsScreen.cs": "991dc99192c2e18b181424fbe3e260262387b8e02ed84d50cb120aeef8ad01c3",
