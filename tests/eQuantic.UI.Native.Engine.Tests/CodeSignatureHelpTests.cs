@@ -251,6 +251,25 @@ public class CodeSignatureHelpTests : IDisposable
     }
 
     [Fact]
+    public void ARequestMadeWhileAnotherIsBeingAsked_AsksEachProviderOnceMore_AndNotTheRestOfTheOlderOne()
+    {
+        var late = new LateProvider();
+        var editor = Editor("var c = ", ColumnOnly(), late);
+        var heard = 0;
+        // The first provider answers at once, so the panel opens before the second is asked.
+        editor.SignatureHelp.Changed += () =>
+        {
+            if (++heard == 1) editor.SignatureHelp.Invoke();
+        };
+
+        Type(editor, "Column(");
+
+        late.Count.Should().Be(1, "the request the app made asked it, and what was left of the one it replaced did not");
+        late.Tokens[0].IsCancellationRequested.Should().BeFalse("it was asked for the request that is out");
+        editor.SignatureHelp.IsOpen.Should().BeTrue();
+    }
+
+    [Fact]
     public void ASlowFirstProvider_HoldsBackNoOther_AndItsAnswerTakesItsPlace()
     {
         var slow = new LateProvider();

@@ -39,6 +39,10 @@ public class CodeFindBarTests : IDisposable
                 OnSelectionChanged = Told.Add,
                 OnChanged = Changes.Add,
             };
+            // What the editor asks once a step rests, the places of the name at the caret and the regions of an edited
+            // text, is asked and drawn within that step, and not into the next one on a slow machine.
+            Editor.Editor.Occurrences.Delay = TimeSpan.Zero;
+            Editor.Editor.Folding.Delay = TimeSpan.Zero;
             Host = new PhotonHost(Editor, PhotonTheme.Instance, TestSettings.Light, width, 400)
             {
                 TextRasterizer = new FixedWidthRasterizer(),
