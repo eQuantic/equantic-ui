@@ -1,0 +1,257 @@
+{
+ "suites": [
+  [
+   "Compiler",
+   "FullyQualifiedName~WhatStaysOnTheServer|FullyQualifiedName~ServerOnly|FullyQualifiedName~DefaultInterfaceMember|FullyQualifiedName~InlinedConstant|FullyQualifiedName~AGlyph|FullyQualifiedName~RangeIndexer|FullyQualifiedName~IndexerPlace|FullyQualifiedName~NestedTwin|FullyQualifiedName~ABaseOfDotNets|FullyQualifiedName~HostOnly|FullyQualifiedName~Held|FullyQualifiedName~Hydration|FullyQualifiedName~ServerValue|FullyQualifiedName~Prefetch"
+  ]
+ ],
+ "without": [
+  "src/eQuantic.UI.Compiler/CodeGen/BrowserCode.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/DefaultInterfaceMembers.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Extensions/HostOnlySymbolExtensions.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/IterableTwin.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/InlinedConstantStrategy.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectInitializer.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/RangeIndexerStrategy.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ResourceAccessorStrategy.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Place.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs",
+  "src/eQuantic.UI.Compiler/Parser/ComponentParser.cs",
+  "src/eQuantic.UI.Compiler/Services/ComponentDependencyResolver.cs",
+  "src/eQuantic.UI.Compiler/Services/PlainClassModule.cs",
+  "src/eQuantic.UI.Primitives/Contracts/ServerOnlyAttribute.cs"
+ ],
+ "versions": [
+  [
+   "a static one is left",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "if (contract is { IsStatic: false } and (",
+   "if (contract is ("
+  ],
+  [
+   "one the app writes in System is .NET's",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "!contract.Locations.Any(location => location.IsInSource)\n            && ",
+   "true\n            && "
+  ],
+  [
+   "the names of the walk are not compared",
+   "src/eQuantic.UI.Compiler/CodeGen/IterableTwin.cs",
+   "} is [var generic, ..] && !generic.GetMembers(contract.Name).IsEmpty;",
+   "} is [var generic, ..];"
+  ],
+  [
+   "a cursor is asked its old Current",
+   "src/eQuantic.UI.Compiler/CodeGen/IterableTwin.cs",
+   "            SpecialType.System_Collections_IEnumerator => Over(type, SpecialType.System_Collections_Generic_IEnumerator_T),\n",
+   ""
+  ],
+  [
+   "a component says it twice",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "var keptOut = declared.IsRecord && of.IsKeptOut()",
+   "var keptOut = of.IsKeptOut()"
+  ],
+  [
+   "told at the interface it names alone",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "named.AllInterfaces.Prepend(named).Contains(kept.ContainingType, SymbolEqualityComparer.Default)",
+   "SymbolEqualityComparer.Default.Equals(named, kept.ContainingType)"
+  ],
+  [
+   "a record and a component are never asked",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "        if (ServerOnlyContracts.LeftOnTheServer(declared) is var (contract, kept))",
+   "        if (ServerOnlyContracts.LeftOnTheServer(declared) is var (contract, kept) && declared.Name.Length == 0)"
+  ],
+  [
+   "a base that stays is a base",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "            if (of.IsKeptOut())",
+   "            if (of.IsKeptOut() && of.Name.Length == 0)"
+  ],
+  [
+   "a record says nothing of its base",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "var keptOut = declared.IsRecord && of.IsKeptOut() && ",
+   "var keptOut = declared.IsRecord && of.IsKeptOut() && of.Name.Length == 0 && "
+  ],
+  [
+   "a nested component by the word and its owner",
+   "src/eQuantic.UI.Compiler/Services/PlainClassModule.cs",
+   "!(symbol is not null && NeverCrosses(symbol));",
+   "!(symbol is not null && OwnerKeptOut(symbol));"
+  ],
+  [
+   "the parser asks the word",
+   "src/eQuantic.UI.Compiler/Parser/ComponentParser.cs",
+   "PlainClassModule.CrossesWithItsOwner(c, model?.GetDeclaredSymbol(c) as INamedTypeSymbol);",
+   "PlainClassModule.OwnersCross(c) && !PlainClassModule.IsServerOnlyDeclaration(c) && !(model?.GetDeclaredSymbol(c) is INamedTypeSymbol nested && PlainClassModule.OwnerKeptOut(nested));"
+  ],
+  [
+   "the resolver asks the word of a component",
+   "src/eQuantic.UI.Compiler/Services/ComponentDependencyResolver.cs",
+   ": PlainClassModule.CrossesWithItsOwner(classDecl, SymbolOf(classDecl)))",
+   ": PlainClassModule.OwnersCross(classDecl) && !PlainClassModule.IsServerOnlyDeclaration(classDecl) && !(SymbolOf(classDecl) is { } nested && PlainClassModule.OwnerKeptOut(nested)))"
+  ],
+  [
+   "the resolver asks the word of a static class",
+   "src/eQuantic.UI.Compiler/Services/ComponentDependencyResolver.cs",
+   "if (PlainClassModule.CrossesWithItsOwner(classDecl, SymbolOf(classDecl)))",
+   "if (PlainClassModule.OwnersCross(classDecl) && !PlainClassModule.IsServerOnlyDeclaration(classDecl))"
+  ],
+  [
+   "what is made again is not asked",
+   "src/eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs",
+   "if (at is not null) _madeAgain.Add((made, at));",
+   ""
+  ],
+  [
+   "what is made again is told where it was told",
+   "src/eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs",
+   "if (!RefusedTwins.Contains(type.TwinReference()))\n            ((INamedTypeSymbol)",
+   "((INamedTypeSymbol)"
+  ],
+  [
+   "what is made again is told at the component",
+   "src/eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs",
+   "PropertyDeclarationSyntax property => property.Type,\n            ParameterSyntax",
+   "PropertyDeclarationSyntax => component.ClassSyntax,\n            ParameterSyntax"
+  ],
+  [
+   "what is made again is told at the class",
+   "src/eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs",
+   "VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax field } => field.Type,",
+   "VariableDeclaratorSyntax => component.ClassSyntax,"
+  ],
+  [
+   "an action's answer is not asked",
+   "src/eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs",
+   "isHeld: false, action.SyntaxNode?.ReturnType);",
+   "isHeld: false, null);"
+  ],
+  [
+   "an explicit default is not the class's code",
+   "src/eQuantic.UI.Compiler/CodeGen/BrowserCode.cs",
+   ".Where(contract => !contract.IsStatic)\n",
+   ".Where(contract => contract is { IsStatic: false, IsAbstract: false })\n"
+  ],
+  [
+   "an explicit equality is not its equality",
+   "src/eQuantic.UI.Compiler/CodeGen/BrowserCode.cs",
+   "method.Name[(method.Name.LastIndexOf('.') + 1)..] is",
+   "method.Name is"
+  ],
+  [
+   "a text asks no format",
+   "src/eQuantic.UI.Compiler/CodeGen/BrowserCode.cs",
+   "            if (written.AllInterfaces.FirstOrDefault(face => face.ToDisplayString() == \"System.IFormattable\") is { } formatted) Takes(written, formatted);\n",
+   ""
+  ],
+  [
+   "a using disposes nothing",
+   "src/eQuantic.UI.Compiler/CodeGen/BrowserCode.cs",
+   "if (DisposedBy(node, model) is INamedTypeSymbol owned)",
+   "if (DisposedBy(node, model) is INamedTypeSymbol owned && false)"
+  ],
+  [
+   "a using is its statement alone",
+   "src/eQuantic.UI.Compiler/CodeGen/BrowserCode.cs",
+   "        LocalDeclarationStatementSyntax { UsingKeyword.RawKind: not 0 } local => model.GetTypeInfo(local.Declaration.Type).Type,\n",
+   ""
+  ],
+  [
+   "the whole of System is the browser's",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "\"System\" => contract.Name is nameof(IDisposable) or nameof(IAsyncDisposable) or nameof(IEquatable<int>) or nameof(IComparable) or nameof(IFormattable),",
+   "\"System\" => true,"
+  ],
+  [
+   "an asynchronous disposal is not",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "or nameof(IAsyncDisposable) ",
+   ""
+  ],
+  [
+   "an order is not",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "or nameof(IComparable) ",
+   ""
+  ],
+  [
+   "a format is not",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   " or nameof(IFormattable),",
+   ","
+  ],
+  [
+   "the old collections are not",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "\"System.Collections\" => contract.Name is not (nameof(System.Collections.IStructuralEquatable) or nameof(System.Collections.IStructuralComparable)),",
+   "\"System.Collections\" => false,"
+  ],
+  [
+   "the generic collections are not",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "\"System.Collections.Generic\" => true,",
+   "\"System.Collections.Generic\" => false,"
+  ],
+  [
+   "a disposal is not",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "nameof(IDisposable) or ",
+   ""
+  ],
+  [
+   "an equality is not",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "or nameof(IEquatable<int>) ",
+   ""
+  ],
+  [
+   "the structural contracts are",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "contract.Name is not (nameof(System.Collections.IStructuralEquatable) or nameof(System.Collections.IStructuralComparable)),",
+   "true,"
+  ],
+  [
+   "a sealed member is free",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "&& IsKeptWithItsType(contract.ContainingType) ? [new Reached(NameOf(contract), WithItsType: true)] : [];",
+   "&& IsKeptWithItsType(contract.ContainingType) ? [] : [];"
+  ],
+  [
+   "one that answers another interface is asked at the call",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "!contract.IsStatic && contract is not (IMethodSymbol { ExplicitInterfaceImplementations.Length: > 0 } or IPropertySymbol { ExplicitInterfaceImplementations.Length: > 0 })\n",
+   "!contract.IsStatic\n"
+  ],
+  [
+   "a member of a kept base is free",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/HostOnlySymbolExtensions.cs",
+   "isOverOneThatStays = declaring.TypeKind == TypeKind.Class &&",
+   "isOverOneThatStays = false && declaring.TypeKind == TypeKind.Class &&"
+  ],
+  [
+   "a property of a kept base is refused",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/HostOnlySymbolExtensions.cs",
+   " && !WireMember.IsWritten(symbol) && TwinBase",
+   " && TwinBase"
+  ],
+  [
+   "a member of a kept base is refused off a record",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/HostOnlySymbolExtensions.cs",
+   "!WireMember.IsWritten(symbol) && TwinBase.RefusalOf(receiverType) is not null;",
+   "!WireMember.IsWritten(symbol);"
+  ],
+  [
+   "a member of a kept base is told again at the value",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/HostOnlySymbolExtensions.cs",
+   "if (isOverOneThatStays) context.RefusedTwins.Add(((INamedTypeSymbol)through!).TwinReference());",
+   ""
+  ]
+ ]
+}
