@@ -11,6 +11,9 @@ public sealed class EditorDocuments(ulong seed)
     /// <summary>The names <c>?doc=</c> takes, in the order the report lists them.</summary>
     public static readonly string[] Names = ["1000", "20000", "100000", "long-line", "chinese"];
 
+    /// <summary>How long the long line is: under the 10,000 characters where Monaco stops drawing a line as it ships.</summary>
+    private const int LongLine = 9_900;
+
     private static readonly string[] Nouns =
         ["account", "batch", "cursor", "entry", "folder", "ledger", "order", "packet", "record", "session", "token", "window"];
 
@@ -45,6 +48,9 @@ public sealed class EditorDocuments(ulong seed)
         }
 
         lines.RemoveRange(count, lines.Count - count);
+        // What is typed goes to the middle line, which is blank: a new line there starts at the first column, so no
+        // editor's own indenting is part of what is compared.
+        lines[count / 2] = "";
         // The last line is one a jump can be seen to reach.
         lines[count - 1] = $"LAST_LINE = {count}";
         return string.Join('\n', lines);
@@ -89,10 +95,9 @@ public sealed class EditorDocuments(ulong seed)
         var lines = Python(200, Nouns, Verbs, "the").Split('\n');
         var random = new SeededRandom(seed);
         var row = new StringBuilder("VALUES = [");
-        while (row.Length < 9_990) row.Append(random.Next(900) + 100).Append(", ");
-        row.Append('0');
-        while (row.Length < 9_999) row.Append('0');
-        lines[99] = row.Append(']').ToString();
+        while (row.Length < LongLine - 10) row.Append(random.Next(900) + 100).Append(", ");
+        while (row.Length < LongLine - 1) row.Append('1');
+        lines[lines.Length / 2] = row.Append(']').ToString();
         return string.Join('\n', lines);
     }
 }

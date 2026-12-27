@@ -10,9 +10,9 @@ keyboard.
 
 | `doc` | what it is |
 |---|---|
-| `1000`, `20000`, `100000` | Python with that many lines: classes, methods, comments and strings, 34 characters a line on average |
-| `long-line` | 200 lines of the same, whose line 100 is a list of 10,000 characters |
-| `chinese` | 1,000 lines with Chinese in the names, the comments and the strings |
+| `1000`, `20000`, `100000` | Python with that many lines: classes, methods, comments and strings, 34 characters a line on average. The middle line is blank, and what is typed goes there |
+| `long-line` | 200 lines of the same, whose middle line is a list of 9,900 characters. Monaco as it ships stops drawing a line at 10,000 |
+| `chinese` | 1,000 lines with Chinese in the names, the comments and the strings, and the same blank middle line |
 
 ## The page
 
@@ -29,7 +29,7 @@ A button each, so that no editor is driven by another's shortcut. Each does it t
 |---|---|
 | `middle` | the caret at the end of the middle line, which is brought into view, and the keyboard in the editor |
 | `end` | the same for the last line |
-| `carets` | 100 carets, one at the end of each line from the middle one on |
+| `carets` | 100 carets, one at the start of each line from the middle one on, the last the main one |
 | `replace` | every whole word `value` becomes `amount` |
 | `undo` | one step back |
 | `close` | the editor leaves the page, and everything of it is let go |

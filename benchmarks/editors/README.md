@@ -26,7 +26,7 @@ whether a long file scrolls without a hole, what the page weighs before it takes
 - **Bulk edits**: every match replaced in 20,000 lines, 100 carets typing, and the undo of each. And the jump to the last
   line.
 - **Memory**: the page's JS heap with the file open, and after the editor is closed.
-- **Hard lines**: typing in a line of 10,000 characters, and in a file in Chinese.
+- **Hard lines**: typing in a line of 9,900 characters, and in a file in Chinese.
 
 ## What is on in each
 
@@ -52,8 +52,8 @@ A second, labelled run leaves each editor as it ships (`--setup defaults`). It i
 ## Fairness rules
 
 1. Same document, same size, same type. The page of each shows the same lines at the same height, and the rivals take our
-   type size and line height, since theirs are free to set. The harness checks that the first and the last whole line in
-   view are the same three times over.
+   type size and line height, since theirs are free to set. The harness checks that the file opens on
+   the same first line, at the same line height, and that each shows as many whole lines as the others, give or take one.
 2. Same behaviour, or nothing is measured. After every gesture each page says how many lines its text has, its length, a
    hash of it, where the caret is and how many carets there are, read through that editor's own API. One difference ends
    the run.

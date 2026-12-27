@@ -2,13 +2,13 @@
 
 ## 1. The rules, before any number
 
-- [ ] 1.1 `benchmarks/editors/README.md`: what is compared, the versions, what is on in each, the rules, the limits
-- [ ] 1.2 `benchmarks/editors/CONTRACT.md`: the ids each page exposes and what each gesture does through each editor's API
-- [ ] 1.3 Committed on its own, before the harness measures anything
+- [x] 1.1 `benchmarks/editors/README.md`: what is compared, the versions, what is on in each, the rules, the limits
+- [x] 1.2 `benchmarks/editors/CONTRACT.md`: the ids each page exposes and what each gesture does through each editor's API
+- [x] 1.3 Committed on its own, before the harness measures anything
 
 ## 2. The document and the three pages
 
-- [ ] 2.1 The generated documents, seeded: Python of 1,000, 20,000 and 100,000 lines, one with a line of 10,000 characters and one in Chinese
+- [ ] 2.1 The generated documents, seeded: Python of 1,000, 20,000 and 100,000 lines, one with a line of 9,900 characters and one in Chinese
 - [ ] 2.2 The eQuantic.UI page, in C#
 - [ ] 2.3 Monaco's and CodeMirror's pages, pinned by a lockfile, bundled and minified, served by one ASP.NET Core host
 - [ ] 2.4 Proof: the three open side by side in a browser, with the same first and last line in view

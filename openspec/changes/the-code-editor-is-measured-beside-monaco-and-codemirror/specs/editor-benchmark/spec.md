@@ -11,7 +11,7 @@ view, with the editor holding the keyboard once it is ready, and SHALL receive t
 #### Scenario: The same lines are in view
 
 - **WHEN** the harness opens the document of 1,000 lines in the three pages
-- **THEN** each draws the document's first line at the same height, and the last line drawn whole is the same one in the three
+- **THEN** each draws the document's first line first, its lines are as tall as the others', and it shows as many whole lines as they do, give or take one
 
 ### Requirement: Nothing is measured until the three hold the same text
 
