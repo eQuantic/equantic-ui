@@ -61,50 +61,70 @@ internal static class ValueCopies
         && FlowsAway(value);
 
     /// <summary>The translation of <paramref name="node"/>, after what its <paramref name="write"/> evaluates first and the
-    /// copies a write of a value needs.</summary>
+    /// copies a write of a value needs, and as a copy where what takes it keeps a value of its own.</summary>
     public static JsExpr Settle(ExpressionSyntax node, JsExpr translated, StorageWrite? write, ConversionContext context)
     {
         var operation = context.SemanticHelper.GetOperation(node);
         if (operation is null) return translated;
+        // `this` is no storage a write is made ready for. Anything else is, whoever takes what it answers: `holder.Own.Up() is
+        // { Next: 2 }` writes `holder.Own`, and what it answers is tested as a copy.
+        if (operation is not IInstanceReferenceOperation)
+        {
+            IReadOnlyList<JsExpr> evaluated = write?.Before ?? [];
+            translated = Sequence(write is { TakesItsCopies: true } ? evaluated : [.. evaluated, .. Before(node, context)], translated);
+        }
+        if (!IsMutableValue(operation.Type)) return translated;
 
         // A pattern may run a member that writes the value it asks: on the variable itself, which is given its copy first, or
         // on a copy of anything else, `this` among it (#2963). A value just made is nobody else's.
         if (operation.Parent is { } around && IsTestedBy(around, operation) && !IsNew(operation) && IsWrittenByAPattern(operation.Type, around, context))
             return MatchedInPlace(around, context) is null ? Copy(operation.Type!, translated) : Owned(operation.Type!, translated);
-        if (operation is IInstanceReferenceOperation) return translated;
+        return operation is not IInstanceReferenceOperation && IsTakenAsACopy(operation, context) ? Copy(operation.Type!, translated) : translated;
+    }
 
+    /// <summary>Whether what takes <paramref name="value"/>, a mutable one, keeps or writes a value of its own, which what
+    /// JavaScript hands it would share.</summary>
+    private static bool IsTakenAsACopy(IOperation value, ConversionContext context) =>
         // `var kept = this = next;` keeps a value of its own: an assignment to `this` answers `this`, which JavaScript
         // writes in place and nothing can replace.
-        if (AssignsThis(operation, context) && IsMutableValue(operation.Type) && FlowsAway(operation)) return Copy(operation.Type!, translated);
-
+        AssignsThis(value, context) && FlowsAway(value)
         // A body generic over the type of what it is handed by value cannot tell a value from an object, so what it runs of the
         // type's interface would write whatever holds the value: it is handed a copy, as C# hands every one, but of a value
         // just made and of one copied already.
-        if (IsMutableValue(operation.Type) && !IsNew(operation)
-            && operation.Parent is IArgumentOperation { Parameter: { RefKind: RefKind.None, OriginalDefinition: { Type: ITypeParameterSymbol { ConstraintTypes.IsEmpty: false } } taken } }
-            && taken.Locations.Any(location => location.IsInSource) && !IsKept(operation, context) && IsWrittenByAnInterface(operation.Type, context))
-            return Copy(operation.Type!, translated);
-
+        || !IsNew(value) && IsHandedToAGeneric(value) && !IsKept(value, context) && IsWrittenByAnInterface(value.Type, context)
         // A boxing makes a box of its own: `object a = p; object b = p;` are two boxes in C#, which
         // ReferenceEquals tells apart, where the twin handed both the one object (found by Copilot's
         // review of #697). A tuple boxed on its way into TEXT is not kept: ValueFlow has already written
         // its text from it, which reads the tuple and holds nothing of it, and a copy taken around that
         // text spread the string into its characters, `(,1,,, ,2,)` (#762). An operator of the type's own to a
         // class or a text is no boxing: what arrives is what the operator answered, which has nothing to copy (#2665).
-        if (IsMutableValue(operation.Type) && operation.Parent is IConversionOperation { Type.IsReferenceType: true, OperatorMethod: null } boxing
-            && ReferenceEquals(boxing.Operand, operation) && !ValueFlow.FlowsIntoText(operation))
-            return Copy(operation.Type!, translated);
-
+        || value.Parent is IConversionOperation { Type.IsReferenceType: true, OperatorMethod: null } boxing
+            && ReferenceEquals(boxing.Operand, value) && !ValueFlow.FlowsIntoText(value)
         // A delegate made from a method of a value is made over a copy of it, as C# boxes the receiver when
         // it makes the delegate: `Action<int> f = p.Move; f(4);` moves the delegate's copy and leaves `p` as
         // it was, where the twin bound the delegate to `p` itself (found by Copilot's second review of #697).
         // An implicit `this` is the identifier's to copy (Captured).
-        if (IsMutableValue(operation.Type) && operation.Parent is IMethodReferenceOperation { Method.IsStatic: false } reference
-            && ReferenceEquals(reference.Instance, operation))
-            return Copy(operation.Type!, translated);
+        || value.Parent is IMethodReferenceOperation { Method.IsStatic: false } reference && ReferenceEquals(reference.Instance, value);
 
-        IReadOnlyList<JsExpr> evaluated = write?.Before ?? [];
-        return Sequence(write is { TakesItsCopies: true } ? evaluated : [.. evaluated, .. Before(node, context)], translated);
+    /// <summary>
+    /// Whether <paramref name="value"/> is handed by value to a body of the app's that is generic over its type and constrained:
+    /// as a <c>T</c>, a <c>T?</c>, or one of the values a call lists for a <c>params</c> of them.
+    /// </summary>
+    private static bool IsHandedToAGeneric(IOperation value)
+    {
+        var taker = value.Parent;
+        while (taker is IConversionOperation { IsImplicit: true, OperatorMethod: null } or IArrayInitializerOperation or IArrayCreationOperation { IsImplicit: true }
+               or ICollectionExpressionOperation { IsImplicit: true })
+            taker = taker.Parent;
+        if (taker is not IArgumentOperation { Parameter: { RefKind: RefKind.None } parameter } || !parameter.Locations.Any(location => location.IsInSource)) return false;
+        var taken = parameter.OriginalDefinition.Type;
+        if (parameter.IsParams) taken = taken switch
+        {
+            IArrayTypeSymbol { ElementType: var element } => element,
+            INamedTypeSymbol { TypeArguments: [var element] } => element,
+            _ => taken,
+        };
+        return (taken.UnwrapNullable() ?? taken) is ITypeParameterSymbol { ConstraintTypes.IsEmpty: false };
     }
 
     /// <summary>The copies the write <paramref name="node"/> makes needs, outermost first, each once.</summary>
@@ -695,7 +715,7 @@ internal static class ValueCopies
     /// <summary>The copy of <c>this</c> a body that runs later starts from.</summary>
     internal static JsExpr CopyOfThis(ITypeSymbol type) => Copy(type, JsExpr.This);
 
-    private static bool RunsLater(IMethodSymbol method) => method.WhatRuns() is { IsIterator: true } or { IsAsync: true };
+    private static bool RunsLater(IMethodSymbol method) => method.IsIterator || method.IsAsync;
 
     private static bool WritesThis(IMethodSymbol method, Compilation? compilation)
     {

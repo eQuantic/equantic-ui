@@ -19,19 +19,22 @@ Four shapes of ordinary C# answered another value in the browser, or threw there
   value of the type, and every pattern and binding of the operation reads that copy. A local or a parameter it tests by name is
   given its own copy first and is then written, which is what the C# compiler does. `this`, and a primary constructor's
   parameter the instance keeps, are copied, and a value matched as an interface is one box.
-- A value handed by value to a body generic over its type and constrained to an interface is a copy.
+- A value handed by value to a body generic over its type and constrained to an interface is a copy, as a `T`, a `T?` or one
+  of the values a call lists for its `params`.
 - A struct's member asks, when it runs, whether the static, the field or the element it names holds the very object it runs
   on, and writes it in place where it does.
 - A selector of `Sum` that declares a variable is a function of its own.
 - The defining half of a partial method or constructor is written by no emitter, and a call of a partial method nobody
   implements is dropped, as C# drops it. A partial constructor takes the defaults its defining half states, as C# does, and
-  whoever asks what a partial member does reads the half with the body.
+  whoever asks what a partial member does reads the half with the body: a subscription to a partial event runs the accessors
+  it was given, where it wrote a field nothing reads, and an extension called on its receiver takes its definition's defaults.
 
 ## Impact
 
 - Affected specs: `transpiler-records`, `transpiler-classes`, `transpiler-sequences`.
 - Affected code: `ValueCopies`, `HeldValues`, `Place`, `OutArgument`, `PatternConverter`, `MatchParts`, `PartialMemberExtensions`,
-  `OmittedCallExtensions`, `ParameterSymbolExtensions`, `SymbolSources`, `ComponentParser`, `TwinConstructor`, `SumStrategy`.
+  `OmittedCallExtensions`, `ParameterSymbolExtensions`, `EventAccessors`, `BoundArguments`, `SymbolSources`, `ComponentParser`,
+  `TwinConstructor`, `SumStrategy`.
 - The question is written only in a member of a struct that writes its value and names a variable of its own type.
 - Not covered: what code outside the struct writes to the variable while the struct's method runs; a value inside another that
   the method replaces whole; and a local a tuple literal lists, `(cell, 2) is ((3, 4), 2)`, which C# tests where it is and the

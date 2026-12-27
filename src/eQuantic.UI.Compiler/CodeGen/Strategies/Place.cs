@@ -256,7 +256,7 @@ internal sealed class Place
     {
         if (!_computed) return new(_kind, [.. evaluated, .. _parts.Skip(_evaluated)], _evaluated, _keys, false, _names, _context) { _mayBeThis = _mayBeThis };
         List<JsExpr> held = [.. Enumerable.Range(0, _keys.Count + 1).Select(i => JsExpr.Index(evaluated[0], JsExpr.Literal(i.ToString())))];
-        return new(_kind, held, held.Count, [.. _keys.Select((_, i) => Hole(i + 1))], false, _names, _context) { _mayBeThis = _mayBeThis };
+        return new(_kind, held, held.Count, [.. _keys.Select((_, i) => Hole(i + 1))], false, _names, _context);
     }
 
     /// <summary>

@@ -218,8 +218,9 @@ internal sealed class BoundArguments
             return handed;
         // A reduced extension's receiver is an argument of the method the bound tree calls, and none of the call's.
         var receiver = bound.TargetMethod.Parameters.Length - handed.Length;
-        // Asked of the definition: a generic one, or one of a generic class, is constructed here, and names no other half.
-        var every = method.OriginalDefinition.PartialImplementationPart is not null || RunsWhatItFinds(call, method);
+        // Asked of the definition: a generic one, one of a generic class, or an extension called on its receiver, is constructed
+        // here, and names no other half.
+        var every = (method.ReducedFrom ?? method).OriginalDefinition.PartialImplementationPart is not null || RunsWhatItFinds(call, method);
         foreach (var argument in bound.Arguments)
             if (argument is { ArgumentKind: ArgumentKind.DefaultValue, Parameter: { } parameter } && parameter.Ordinal >= receiver
                 && (every || !IsItsParametersOwn(argument)))

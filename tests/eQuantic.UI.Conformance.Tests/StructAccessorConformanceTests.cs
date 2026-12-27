@@ -67,7 +67,10 @@ public class StructAccessorConformanceTests
             public static int Ref(ref Cell cell) => cell.Next;
             public static int Of<T>(T cell) where T : ICounted => cell.Next;
             public static int Asked<T>(this T cell) where T : ICounted => cell.Next;
+            public static int Maybe<T>(T? cell) where T : struct, ICounted => cell!.Value.Next;
+            public static int Every<T>(params T[] cells) where T : ICounted => cells[0].Next + cells[1].Next;
         }
+        public class Tray<T> where T : ICounted { public int Seen; public Tray(T one) { Seen = one.Next; } }
         public struct Still : ICounted { public int Value; public readonly int Next => Value + 1; }
         """;
 
@@ -135,5 +138,9 @@ public class StructAccessorConformanceTests
             ("a nullable's value handed to a generic body", "Cell? a = new Cell(1); var n = Reads.Of(a.Value); return $\"{a.Value.Value} {n}\";"),
             ("an unboxed value handed to a generic body", "object a = new Cell(1); var n = Reads.Of((Cell)a); return $\"{((Cell)a).Value} {n}\";"),
             ("an assignment handed to a generic body", "var a = new Cell(1); Cell b; var n = Reads.Of(b = a); return $\"{a.Value} {b.Value} {n}\";"),
-            ("a property handed to a generic extension", "var box = new Box { Own = new Cell(1) }; var n = box.Own.Asked(); return $\"{box.Own.Value} {n}\";"));
+            ("a property handed to a generic extension", "var box = new Box { Own = new Cell(1) }; var n = box.Own.Asked(); return $\"{box.Own.Value} {n}\";"),
+            ("a field handed to a generic body as a nullable", "var box = new Box { At = new Cell(1) }; var n = Reads.Maybe<Cell>(box.At); return $\"{box.At.Value} {n}\";"),
+            ("a field handed to a generic body twice, in its params", "var box = new Box { At = new Cell(1) }; var n = Reads.Every(box.At, box.At); return $\"{box.At.Value} {n}\";"),
+            ("what a method answers that writes a copy, handed to a generic body", "var a = new Pair { Left = new Cell(1) }; var b = a; var n = Reads.Of(b.Left = new Cell(5)); return $\"{a.Left.Value} {b.Left.Value} {n}\";"),
+            ("what an operator answers over a copy, handed to a generic constructor", "var a = new Cell(1); var b = a; var tray = new Tray<Cell>(b += 4); return $\"{a.Value} {b.Value} {tray.Seen}\";"));
 }

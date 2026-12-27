@@ -152,9 +152,13 @@ public class StructWritesItsStorageConformanceTests
             public void LocalGeneric() { Value++; void Add<T>(T n) { Zero.Value += 10; } Add(1); Add<string>("a"); Value++; }
             public void HandedGeneric() { Value++; void Add<T>() { Zero.Value += 10; } Holder.Then = Add<int>; Value++; }
             public void HandedByALambda() { Value++; void Add() { Zero.Value += 10; } Holder.Then = () => Add(); Value++; }
+            public void HandedGenericByALambda() { Value++; void Add<T>(T n) { Zero.Value += 10; } Holder.Then = () => Add(1); Value++; }
             public void HandedByAnother() { Value++; void Add() { Zero.Value += 10; } void Run() { Add(); } Holder.Then = Run; Value++; }
             public void LocalByAnIterator() { Value++; void Add() { Zero.Value += 10; } IEnumerable<int> Run() { Add(); yield return 1; } foreach (var one in Run()) Value += one; }
             public void ByRef() { Value++; Add(ref Holder.Both.Left.Value); Value++; }
+            public int KeptInside(Holder holder) { Value++; var kept = holder.Two.Left = new Cell { Value = 50 }; Value++; return kept.Value; }
+            public Cell AnsweredInside(Holder holder) => holder.Two.Left = new Cell { Value = 50 };
+            public int KeptAlong(Pair[] all) { var at = 0; Value++; var kept = all[at++].Left = new Cell { Value = 50 }; Value++; return kept.Value * 10 + at; }
             public void ByRefWhole() { Value++; Give(ref Holder.Both.Left); Value++; }
             private static void Add(ref int value) { value += 10; }
             private static void Give(ref Cell cell) { cell = new Cell { Value = 50 }; }
@@ -180,7 +184,7 @@ public class StructWritesItsStorageConformanceTests
         }
         public static class Slots { public static Slot<int> Ints; }
         public struct Pair { public Cell Left; public Cell Right; }
-        public class Holder { public static Pair Both; public static Action? Then; public Cell Own; }
+        public class Holder { public static Pair Both; public static Action? Then; public Cell Own; public Pair Two; }
         public static class Reads
         {
             public static int Outer(in Cell cell) => cell.Outer() * 1000 + Cell.Zero.Value;
@@ -234,6 +238,11 @@ public class StructWritesItsStorageConformanceTests
             ("a local function, and a list's method of its name", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.LocalNamesake(new List<int>()); return Cell.Zero.Value;"),
             ("a generic local function", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.LocalGeneric(); return Cell.Zero.Value;"),
             ("a generic local function handed on", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.HandedGeneric(); var kept = Cell.Zero; Holder.Then!(); return kept.Value * 100 + Cell.Zero.Value;"),
+            ("a generic local function a lambda calls later", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.HandedGenericByALambda(); var kept = Cell.Zero; Holder.Then!(); return kept.Value * 100 + Cell.Zero.Value;"),
+            ("a whole value given to a value's member and kept", "var holder = new Holder { Two = new Pair { Left = new Cell { Value = 1 } } }; var other = holder.Two; var own = new Cell { Value = 7 }; var kept = own.KeptInside(holder); return $\"{other.Left.Value} {holder.Two.Left.Value} {own.Value} {kept}\";"),
+            ("a whole value given to a value's member and kept, by the one it is", "var holder = new Holder { Two = new Pair { Left = new Cell { Value = 1 } } }; var other = holder.Two; var kept = holder.Two.Left.KeptInside(holder); return $\"{other.Left.Value} {holder.Two.Left.Value} {kept}\";"),
+            ("a whole value given to a value's member and answered", "var holder = new Holder { Two = new Pair { Left = new Cell { Value = 1 } } }; var other = holder.Two; var own = new Cell { Value = 7 }; var answered = own.AnsweredInside(holder); return $\"{other.Left.Value} {holder.Two.Left.Value} {answered.Value}\";"),
+            ("a whole value given to an element's member and kept, by a step", "var all = new[] { new Pair { Left = new Cell { Value = 1 } } }; var other = all[0]; var own = new Cell { Value = 7 }; var kept = own.KeptAlong(all); return $\"{other.Left.Value} {all[0].Left.Value} {own.Value} {kept}\";"),
             ("a local function a lambda calls later", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.HandedByALambda(); var kept = Cell.Zero; Holder.Then!(); return kept.Value * 100 + Cell.Zero.Value;"),
             ("a local function another, handed on, calls", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.HandedByAnother(); var kept = Cell.Zero; Holder.Then!(); return kept.Value * 100 + Cell.Zero.Value;"),
             ("a local function an iterator calls", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.LocalByAnIterator(); return Cell.Zero.Value;"),

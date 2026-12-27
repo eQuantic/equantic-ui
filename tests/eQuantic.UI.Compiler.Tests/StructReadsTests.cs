@@ -37,6 +37,29 @@ public class StructReadsTests
             public int Each(Board[] all) { var sum = 0; foreach (var one in all) sum += one[1] + one.Next + one.By(2); return sum; }
         }
 
+        public partial struct Count : IRead
+        {
+            public int Value;
+            public int Next { get { Value++; return Value; } }
+            public int Self() => Maker.Of(this);
+            public static int By(in Count one) => Maker.Of(one);
+            public partial System.Collections.Generic.IEnumerable<int> Many();
+            public partial System.Collections.Generic.IEnumerable<int> Many() { Value++; yield return Value; }
+            public partial System.Threading.Tasks.Task Put();
+            public async partial System.Threading.Tasks.Task Put() { Value++; await System.Threading.Tasks.Task.Yield(); }
+        }
+
+        public sealed class Maker
+        {
+            private Count _count;
+            public Maker(int value) { _count = new Count { Value = value }; }
+            public static int Of<T>(T count) where T : IRead => count.Next;
+            public bool Tested() => new Count { Value = 1 } is { Next: 2 };
+            public int Handed() => Of(new Count { Value = 1 });
+            public int Walked() { var sum = 0; foreach (var one in _count.Many()) sum += one; return sum; }
+            public System.Threading.Tasks.Task Put() => _count.Put();
+        }
+
         public struct Cell
         {
             public static Cell Last;
@@ -71,6 +94,25 @@ public class StructReadsTests
         Assert.Contains("indexer(", module, StringComparison.Ordinal);
         Assert.DoesNotContain("$clone", module, StringComparison.Ordinal);
         Assert.Contains("for (const one of", module, StringComparison.Ordinal);
+    }
+
+    /// <summary>A value just made is nobody else's, so a pattern that writes it and a generic body that may are handed the value
+    /// itself, and an iterator and an async method start from a copy they take, whichever half of a partial one a call names
+    /// (#2963, #2969).</summary>
+    [Fact]
+    public void AValueJustMade_IsHandedAsItIs() =>
+        Assert.DoesNotContain("$clone", Module("Maker", typeAnnotations: false), StringComparison.Ordinal);
+
+    /// <summary><c>this</c> and a parameter by reference leave their member as copies, which a generic body they are handed to
+    /// takes no second one of.</summary>
+    [Fact]
+    public void AValueHandedToAGenericBody_IsCopiedOnce()
+    {
+        var module = Module("Count", typeAnnotations: false);
+
+        Assert.Contains("this.$clone()", module, StringComparison.Ordinal);
+        Assert.Contains("one.v.$clone()", module, StringComparison.Ordinal);
+        Assert.DoesNotContain("$clone().$clone()", module, StringComparison.Ordinal);
     }
 
     /// <summary>A constructor runs on a value no variable holds yet, so what it writes by a name is never asked whether it is

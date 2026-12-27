@@ -135,6 +135,26 @@ public class PartialMethodConformanceTests
             public static partial string Joined(this IEnumerable<string> texts, string by) => string.Join(by, texts);
             public static partial int Count(int n) { return n < 1 ? 0 : 1 + Count(n - 1); }
             public static partial int Count(int n);
+            public static partial int Times(this int n, int by = 3);
+            public static partial int Times(this int n, int by) => n * by;
+            public static partial T Marked<T>(this T one, string by = "m");
+            public static partial T Marked<T>(this T one, string by) { Seen.Note(by); return one; }
+        }
+        public partial class Rung
+        {
+            private Action? _on;
+            public partial event Action On;
+            public partial event Action On { add { Seen.Note("+"); _on += value; } remove { Seen.Note("-"); _on -= value; } }
+            public static partial event Action All;
+            public static partial event Action All { add { value(); } remove { } }
+            public void Fire() => _on?.Invoke();
+        }
+        public partial class Added
+        {
+            public int A;
+            public Added(int a) { A = a; }
+            public partial Added(int a, int b, int c = 5);
+            public partial Added(int a, int b, int c) : this(a + b + c) { }
         }
         public partial class Asked
         {
@@ -225,6 +245,11 @@ public class PartialMethodConformanceTests
             ("a struct's own Deconstruct, in a pattern", "var a = new Cell { Value = 1 }; var b = a; var f = b is (3, 4); return $\"{a.Value} {b.Value} {f}\";"),
             ("a struct's own iterator, of a copy", "var a = new Cell { Value = 1 }; var b = a; var n = string.Join(\",\", b.Many()); return $\"{a.Value} {b.Value} {n}\";"),
             ("a constructor's default", "return new Asked().A;"),
+            ("a chained constructor's default", "return new Added(1, 2).A * 100 + new Added(1, 2, 3).A;"),
+            ("an event's accessors", "var rung = new Rung(); Action on = () => Seen.Note(\"on\"); rung.On += on; rung.Fire(); rung.On -= on; rung.Fire(); return Seen.Log;"),
+            ("a static event's accessors", "Rung.All += () => Seen.Note(\"all\"); return Seen.Log;"),
+            ("an extension's default", "return 4.Times() * 100 + 4.Times(2);"),
+            ("a generic extension's default", "var one = \"a\".Marked(); return one + Seen.Log;"),
             ("a constructor's default, by a chain and a base", "return new AskedBy().A * 100 + new AskedBy(\"a\").A;"),
             ("a struct's constructor's default", "return new AskedValue(1).A;"),
             ("a record's constructor's default", "return new AskedRecord(1).A;"),

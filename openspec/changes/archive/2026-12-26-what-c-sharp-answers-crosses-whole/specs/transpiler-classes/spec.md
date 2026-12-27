@@ -11,7 +11,7 @@ neither compared, hashed, printed nor copied as a record's or a struct's state. 
 as its initializer says, whichever half carries it, in the order the initializer stands among the type's
 others. A partial method nobody implements SHALL be in no twin, and a call of it SHALL be dropped with its arguments, as C#
 drops it, behind `?.` and in a lambda's body included. The default an argument left out takes SHALL be the one the defining
-half states, for a constructor as for a method, since C# reads none the implementing half states.
+half states, for a constructor as for a method, an extension called on its receiver included, since C# reads none the implementing half states.
 
 #### Scenario: A partial property's setter
 
@@ -36,7 +36,7 @@ half states, for a constructor as for a method, since C# reads none the implemen
 
 - **WHEN** a class declares `public partial event Action? Rung;` and its implementing half with `add`
   and `remove`
-- **THEN** the twin holds no field named `rung`
+- **THEN** the twin holds no field named `rung`, and `bell.Rung += handler` runs its `add`, as in .NET
 
 #### Scenario: A component's partial method, its defining half first
 

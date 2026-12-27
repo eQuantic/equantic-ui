@@ -29,7 +29,15 @@ does, and no other name of its value SHALL be. The receiver of an extension bloc
 primary constructor's that no member keeps, in an initializer or a base's argument. One the instance keeps is tested as a
 copy, and so is `this`. A value matched as an interface or an `object` is a box, one for the whole operation, and what its
 members write SHALL stay in it. A value handed by value to a body that is generic over its type and constrained to an
-interface SHALL be a copy.
+interface SHALL be a copy, as a `T`, a `T?` or one of the values a call lists for its `params`. An expression that itself
+writes a value, a call of a member that does or an assignment, SHALL give each value it writes its own copy first, whoever
+takes what it answers: a pattern, such a body, or a variable that keeps it.
+
+#### Scenario: A pattern over what a writing method answers
+
+- **WHEN** `var other = holder.Own; holder.Own.Grown() is (13, 14)` runs, where `Grown()` adds 10 to its struct and answers a
+  new one
+- **THEN** `other` keeps its value, `holder.Own` holds 11 where it held 1, and the pattern asks the value `Grown()` answered
 
 #### Scenario: A tuple and a struct assigned to another variable
 

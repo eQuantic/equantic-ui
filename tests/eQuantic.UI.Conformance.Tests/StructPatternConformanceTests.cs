@@ -22,6 +22,7 @@ public class StructPatternConformanceTests
             public int LookSwitch() { switch (this) { case (3, 4): return Value; default: return 9; } }
             public int Next { get { Value++; return Value; } }
             public int Again { get { Value++; return Value; } }
+            public Cell Grown() { Value += 10; return new Cell { Value = Value }; }
             public void Deconstruct(out int value, out int next) { Value += 2; value = Value; next = Value + 1; }
         }
         public struct Kept { public int Value { get; set; } public int Next { get { Value++; return Value; } } }
@@ -135,5 +136,14 @@ public class StructPatternConformanceTests
             ("a nullable matched as its interface", "Cell? c = new Cell { Value = 1 }; var f = c is ICounted { Next: 2 }; return $\"{c.Value.Value} {f}\";"),
             ("two arms over one box", "var c = new Cell { Value = 1 }; var n = c switch { ICounted { Next: 5 } => 1, ICounted { Next: 2 } => 2, _ => 3 }; return $\"{c.Value} {n}\";"),
             ("a local's own getter, then its box's", "var c = new Cell { Value = 1 }; var f = c is { Next: 2 } and ICounted { Next: 3 }; return $\"{c.Value} {f}\";"),
-            ("a box's getter, then what it holds", "var c = new Cell { Value = 1 }; var f = c is ICounted { Next: 2 } and Cell { Value: 1 }; return $\"{c.Value} {f}\";"));
+            ("a box's getter, then what it holds", "var c = new Cell { Value = 1 }; var f = c is ICounted { Next: 2 } and Cell { Value: 1 }; return $\"{c.Value} {f}\";"),
+            ("the first element bound after its getter", "var a = new[] { new Cell { Value = 1 }, new Cell() }; return a is [{ Next: 2 } one, ..] ? $\"{a[0].Value} {one.Value}\" : \"no\";"),
+            ("the last element bound after its getter", "var a = new[] { new Cell(), new Cell { Value = 1 } }; return a is [.., { Next: 2 } one] ? $\"{a[1].Value} {one.Value}\" : \"no\";"),
+            ("what a method answers that writes a field", "var h = new Holder { Own = new Cell { Value = 1 } }; var other = h.Own; var f = h.Own.Grown() is (13, 14); return $\"{other.Value} {h.Own.Value} {f}\";"),
+            ("what a method answers that writes a local", "var c = new Cell { Value = 1 }; var other = c; var f = c.Grown() is { Next: 12 }; return $\"{other.Value} {c.Value} {f}\";"),
+            ("what a method answers that writes an element, by a step", "var a = new[] { new Cell { Value = 1 } }; var other = a[0]; var i = 0; var f = a[i++].Grown() is (13, 14); return $\"{other.Value} {a[0].Value} {i} {f}\";"),
+            ("what a method answers that writes the variable of a loop", "var a = new[] { new Cell { Value = 1 } }; var n = 0; foreach (var c in a) if (c.Grown() is (13, 14)) n = c.Value; return $\"{a[0].Value} {n}\";"),
+            ("what a method answers that writes a local, switched on", "var c = new Cell { Value = 1 }; var other = c; var n = 0; switch (c.Grown()) { case (13, 14): n = 1; break; } return $\"{other.Value} {c.Value} {n}\";"),
+            ("a whole value given to a value's member", "var p = new Pair { Left = new Cell { Value = 1 } }; var other = p; var f = (p.Left = new Cell { Value = 5 }) is (7, 8); return $\"{other.Left.Value} {p.Left.Value} {f}\";"),
+            ("a whole value given to an element's member, by a step", "var a = new[] { new Pair { Left = new Cell { Value = 1 } } }; var other = a[0]; var i = 0; var f = (a[i++].Left = new Cell { Value = 5 }) is (7, 8); return $\"{other.Left.Value} {a[0].Left.Value} {i} {f}\";"));
 }

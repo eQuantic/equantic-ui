@@ -10,4 +10,6 @@
   variable, the one operator written inline that had nowhere to declare it
   ([#2959](https://github.com/eQuantic/equantic-ui/issues/2959)), and a component's partial method was in no twin when its
   defining half came first, because the parser kept the first declaration of a name and that one has no body
-  ([#2969](https://github.com/eQuantic/equantic-ui/issues/2969)).
+  ([#2969](https://github.com/eQuantic/equantic-ui/issues/2969)). The review found two more places that read the defining half:
+  `+=` on a partial event wrote a field nothing reads, and an extension's defaults were lost when it was called on its
+  receiver.
