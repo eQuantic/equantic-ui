@@ -13,8 +13,9 @@ an address that differs from the current one only by its fragment saves the entr
 the callbacks that can hold a navigation back. Going Back over it reaches `Router.cs`, which renders the same route and keeps
 the component it already has, then scrolls to the fragment.
 
-**.NET MAUI**'s Shell reads a fragment out of the address it is given (`ShellUriHandler.cs`, `request.Fragment`), and
-scrolling to an element is the page's own call (`ScrollToAsync`). What Shell does with that fragment is still to be read.
+**.NET MAUI**'s Shell reads a fragment out of the address it is given and carries it on the request (`ShellUriHandler.cs`,
+`ShellNavigationRequest.cs`), and nothing that navigates reads it from there. Scrolling to an element is the page's own call
+(`ScrollToAsync`).
 
 What is taken is their one answer, that a fragment is a place and not a page. Two things differ. Blazor compares the new
 address with the browser's, which has already moved while a page loads, and this router compares it with the page that is on
@@ -51,4 +52,5 @@ screen. And where Blazor scrolls by itself, the move is left to the browser, whi
 ## What it does not change
 
 A link to the address of the page with no fragment is the browser's to load, and `Navigator.Go` to it draws the page again.
-A scroll view inside the page is not given its own offset back by Back, as a browser does not.
+A scroll view inside the page is not given its own offset back by Back, as a browser does not. On Photon a bookmark is
+inert, as the wiki says of it, and a destination is handed to the app's own handler as it was written.

@@ -16,8 +16,8 @@
 ## 3. What goes with it
 
 - [ ] 3.1 The served runtime's delta
-- [ ] 3.2 The wiki's Routes and Navigation page in its five languages, and Upgrading in its two
-- [ ] 3.3 The ledger's entry
-- [ ] 3.4 The company site searched for what it says of a link within a page
-- [ ] 3.5 What .NET MAUI's Shell does with a fragment, and what Photon does with one, read in the source and said in the design
+- [x] 3.2 The wiki's Routes and Navigation page in its five languages, and Upgrading in its two
+- [x] 3.3 The ledger's entry
+- [x] 3.4 The company site searched for what it says of a link within a page
+- [x] 3.5 What .NET MAUI's Shell does with a fragment, and what Photon does with one, read in the source and said in the design
 - [ ] 3.6 The change archived
