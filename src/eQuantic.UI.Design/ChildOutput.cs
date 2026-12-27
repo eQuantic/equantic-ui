@@ -9,6 +9,11 @@ namespace eQuantic.UI.Design;
 /// macOS and Linux, blocked on the full pipe, never exited, and was reported as a page whose Build() does not
 /// return (#997). A stream ends when the last process holding it closes it, so the deadline holds the end of
 /// both streams as well as the exit.
+/// <para>
+/// Nothing here waits for a thread of the process's pool. A server keeps those busy, and so does the compiler this engine
+/// runs: on a Windows runner a frame its process drew in 244 ms was heard 7.6 seconds later, once a read had its turn, and
+/// with ten seconds to be drawn others were refused as pages that hang (#3173).
+/// </para>
 /// </summary>
 internal static class ChildOutput
 {
@@ -18,24 +23,29 @@ internal static class ChildOutput
     /// it prints is not the engine's memory to give.</summary>
     internal static (bool Ended, string Output, string Error) Read(Process child, TimeSpan deadline)
     {
+        var clock = Stopwatch.StartNew();
         var output = Drained(child.StandardOutput);
         var error = Drained(child.StandardError);
-        var ended = Task.WhenAll(output, error, child.WaitForExitAsync()).Wait(deadline);
+        var ended = child.WaitForExit(Left()) && Task.WaitAll([output, error], Left());
         return (ended, Finished(output), Finished(error));
+
+        TimeSpan Left() => clock.Elapsed < deadline ? deadline - clock.Elapsed : TimeSpan.Zero;
     }
 
     /// <summary>The characters kept of each stream: more than any reason or status the renderer writes.</summary>
     internal const int Kept = 1024 * 1024;
 
-    private static async Task<string> Drained(StreamReader stream)
+    /// <summary>Reads on a thread of its own, which ends with the stream: on Windows an asynchronous read of a child's
+    /// pipe is a blocking one on a thread of the pool, held for as long as the child lives.</summary>
+    private static Task<string> Drained(StreamReader stream) => Task.Factory.StartNew(() =>
     {
         var kept = new StringBuilder();
         var buffer = new char[8192];
         int read;
-        while ((read = await stream.ReadAsync(buffer).ConfigureAwait(false)) > 0)
+        while ((read = stream.Read(buffer)) > 0)
             kept.Append(buffer, 0, Math.Min(read, Kept - kept.Length));
         return kept.ToString();
-    }
+    }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
     private static string Finished(Task<string> stream) => stream.IsCompletedSuccessfully ? stream.Result : "";
 }
