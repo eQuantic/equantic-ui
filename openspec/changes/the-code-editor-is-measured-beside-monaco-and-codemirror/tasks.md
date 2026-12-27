@@ -8,27 +8,27 @@
 
 ## 2. The document and the three pages
 
-- [ ] 2.1 The generated documents, seeded: Python of 1,000, 20,000 and 100,000 lines, one with a line of 9,900 characters and one in Chinese
-- [ ] 2.2 The eQuantic.UI page, in C#
-- [ ] 2.3 Monaco's and CodeMirror's pages, pinned by a lockfile, bundled and minified, served by one ASP.NET Core host
+- [x] 2.1 The generated documents, seeded: Python of 1,000, 20,000 and 100,000 lines, one with a line of 9,900 characters and one in Chinese
+- [x] 2.2 The eQuantic.UI page, in C#
+- [x] 2.3 Monaco's and CodeMirror's pages, pinned by a lockfile, bundled and minified, served by one ASP.NET Core host
 - [ ] 2.4 Proof: the three open side by side in a browser, with the same first and last line in view
 
 ## 3. The harness
 
-- [ ] 3.1 The `editors` command: serving, the shuffled rounds, the raw JSON
-- [ ] 3.2 Parity over every gesture, with a test page that differs and one that agrees
-- [ ] 3.3 Opening, the first key that writes, and the bytes until it
-- [ ] 3.4 Typing: to the frame that shows it, and the main thread's time per key, over a test page that answers late
-- [ ] 3.5 Scrolling: the frames and the holes, over a test page whose lines arrive late
-- [ ] 3.6 Replacing every match, 100 carets, the undo of each, the jump to the last line
-- [ ] 3.7 The heap with the file open and after the editor closed
-- [ ] 3.8 The report writer, its JSON and the pending files
+- [x] 3.1 The `editors` command: serving, the shuffled rounds, the raw JSON
+- [x] 3.2 Parity over every gesture, with a test page that differs and one that agrees
+- [x] 3.3 Opening, the first key that writes, and the bytes until it
+- [x] 3.4 Typing: to the frame that shows it, and the main thread's time per key, over a test page that answers late
+- [x] 3.5 Scrolling: the frames and the holes, over a test page whose lines arrive late
+- [x] 3.6 Replacing every match, 100 carets, the undo of each, the jump to the last line
+- [x] 3.7 The heap with the file open and after the editor closed
+- [x] 3.8 The report writer, its JSON and the pending files
 - [ ] 3.9 Proof: a quick run on this machine writes a report with no placeholder and no failed cell
 
 ## 4. Running and publishing
 
-- [ ] 4.1 `run.sh --editors`, and the workflow's input
-- [ ] 4.2 `publish-run.sh` for the second report, with its self-test
+- [x] 4.1 `run.sh --editors`, and the workflow's input
+- [x] 4.2 `publish-run.sh` for the second report, with its self-test
 - [ ] 4.3 Proof: the workflow runs whole on the runner
 
 ## 5. The first run
