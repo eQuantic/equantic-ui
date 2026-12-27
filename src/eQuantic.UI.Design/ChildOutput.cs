@@ -27,6 +27,12 @@ internal static class ChildOutput
         var output = Drained(child.StandardOutput);
         var error = Drained(child.StandardError);
         var ended = child.WaitForExit(Left()) && Task.WaitAll([output, error], Left());
+        // A throwaway measure: how long the wait took, against how long the child itself lived.
+        var waited = clock.ElapsedMilliseconds;
+        var lived = child.HasExited ? (child.ExitTime - child.StartTime).TotalMilliseconds.ToString("F0") : "still alive";
+        if (Environment.GetEnvironmentVariable("EQ_FRAME_LOG") is { } log)
+            lock (typeof(ChildOutput))
+                File.AppendAllText(log, $"pooled={Thread.CurrentThread.IsThreadPoolThread} ended={ended} waited={waited} child={lived} poolThreads={ThreadPool.ThreadCount} poolPending={ThreadPool.PendingWorkItemCount}\n");
         return (ended, Finished(output), Finished(error));
 
         TimeSpan Left() => clock.Elapsed < deadline ? deadline - clock.Elapsed : TimeSpan.Zero;
