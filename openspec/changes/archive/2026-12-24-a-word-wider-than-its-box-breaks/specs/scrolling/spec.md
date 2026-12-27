@@ -10,8 +10,13 @@ the two, as its own requirement says. Content narrower than the view fills it on
 web it does without that too, and there a control as wide as its own content SHALL keep that width. Content of a view that does
 not fill its viewport SHALL keep its own height. What stands around the view SHALL be no wider for what the view holds.
 
-What fills has no width of its own to give the content: a `Canvas`, a `Drawing` or a `WebFrame` that fills SHALL be as wide as
-the view, or as what stands with it where that is wider, and the view SHALL not scroll for it. `Flexible` children of a row
+What fills has no width of its own to give the content: in a view that fills its viewport a `Canvas`, a `Drawing` or a `WebFrame`
+that fills SHALL be as wide as the view, or as what stands with it where that is wider, and the view SHALL not scroll for it. On
+the web it SHALL be so in a view that does not fill its viewport too. Inside what is as wide as what it holds, a card in a row, a
+column in one that starts its children or what a grid holds, such a picture SHALL keep on the web the width the browser gives one,
+so it is seen, and the view SHALL scroll to its end.
+
+`Flexible` children of a row
 SHALL make the content as wide as what they hold takes together, and on the web each takes its share of that width.
 
 #### Scenario: A line longer than the view
@@ -41,6 +46,11 @@ SHALL make the content as wide as what they hold takes together, and on the web 
 - **WHEN** a horizontal scroll view 200 wide that fills its viewport holds a `Canvas`, a `Drawing` or a `WebFrame` that fills,
   alone or in a box or a column that fills
 - **THEN** it is 200 wide, and the view has nothing to scroll
+
+#### Scenario: A picture in a card, in a sideways view
+
+- **WHEN** the same view holds a row of two boxes with padding, each with a picture that fills it, on the web
+- **THEN** each picture is as wide as the browser makes one, and the view scrolls to the end of the second
 
 #### Scenario: Shares in a sideways view
 

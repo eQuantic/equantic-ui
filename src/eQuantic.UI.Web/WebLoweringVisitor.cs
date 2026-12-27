@@ -660,6 +660,7 @@ internal sealed partial class WebLoweringVisitor(
     {
         Box box => (box.Style.Width.Kind == SizeKind.Fill, box.Style.Height.Kind == SizeKind.Fill),
         FlexNode flex => (flex.Width.Kind == SizeKind.Fill, flex.Height.Kind == SizeKind.Fill),
+        Grid grid => (grid.Width.Kind == SizeKind.Fill, grid.Height.Kind == SizeKind.Fill),
         Stack stack => (stack.Width.Kind == SizeKind.Fill, stack.Height.Kind == SizeKind.Fill),
         ScrollView scroll => (scroll.Width.Kind == SizeKind.Fill, scroll.Height.Kind == SizeKind.Fill),
         // A table viewport's hug is a fill: it takes the room it is given unless it says how large.
@@ -667,6 +668,10 @@ internal sealed partial class WebLoweringVisitor(
             table.Height.Kind is not (SizeKind.Fixed or SizeKind.WindowMinus)),
         // A drawing at its parent's width fills across; its height follows from its aspect.
         Drawing drawing => (drawing.Width.Kind == SizeKind.Fill, false),
+        // So does a canvas or a web frame, on each axis it states no size on (#2938): a control around one was as wide as
+        // the browser's own size for a picture, 300, where Photon gives the picture the width it is offered.
+        Canvas canvas => (canvas.Width.Kind != SizeKind.Fixed, canvas.Height.Kind != SizeKind.Fixed),
+        WebFrame frame => (frame.Width.Kind == SizeKind.Fill, frame.Height.Kind == SizeKind.Fill),
         // A builder's box fills on both axes, whatever it built inside it.
         LayoutBuilder => (true, true),
         // A custom layout takes its room as a builder does.
