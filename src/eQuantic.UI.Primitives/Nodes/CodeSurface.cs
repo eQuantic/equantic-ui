@@ -54,9 +54,6 @@ public sealed class CodeSurface : SingleChildNode
     /// description, as a <see cref="TextEntry"/>'s.</summary>
     public bool Invalid { get; init; }
 
-    /// <summary>Takes the caret when it first appears — a panel that opens ready to type.</summary>
-    public bool Autofocus { get; init; }
-
     /// <summary>
     /// The caret's ink, carried HERE rather than decided by each realizer: an editor on an inverse
     /// slab writes with an ink of its own, and a caret painted from the page's theme is invisible on
