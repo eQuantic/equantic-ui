@@ -1,10 +1,4 @@
 {
-  "deltaBytes": 949,
-  "routes": {
-    "/": 1435,
-    "/azulejo": 179,
-    "/i18n": 965,
-    "/server-data": 947
-  },
+  "deltaBytes": 820,
   "bought": "#2807: a focus ring with no room outside its control is drawn inside it, on the web as on Photon"
 }

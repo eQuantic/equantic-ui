@@ -1211,6 +1211,18 @@ public sealed class CodeBlock : StatelessComponent
     public static ColorToken SelectionFor(bool inverse, IAppTheme theme) =>
         inverse ? new ColorToken(theme.Selection.Dark, theme.Selection.Dark) : theme.Selection;
 
+    /// <summary>The wash under a place of the name at the caret (#1121): a neutral one where it is read or only stands,
+    /// and the accent's where it is written. Each is as light as it can be seen, since names are read through it: at
+    /// 12% and 9% of the SDK's own theme a type's ink keeps 4.5 to 1 on the slab and on the caret's line. The dark
+    /// slab takes the dark half in both modes, as the selection does.</summary>
+    internal static ColorToken OccurrenceFor(bool inverse, IAppTheme theme, CodeOccurrenceKind kind)
+    {
+        var wash = kind == CodeOccurrenceKind.Write
+            ? theme.Colors(Variant.Primary).Base.WithOpacity(0.09f)
+            : theme.TextMuted.WithOpacity(0.12f);
+        return inverse ? new ColorToken(wash.Dark, wash.Dark) : wash;
+    }
+
     /// <summary>The slab under the code — asked for by the same editor that asks for the ink, for
     /// the same reason: when the block is bare content the frame is built outside it, and a frame
     /// painted from the page's theme is the wrong colour on exactly the inverse slab.</summary>

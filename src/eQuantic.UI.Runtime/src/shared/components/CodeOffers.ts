@@ -17,6 +17,7 @@ import { CodeHoverCard$message } from "./CodeHoverCard$message";
 import { CodeNoteBuilder } from "./CodeNoteBuilder";
 import { CodePosition } from "./CodePosition";
 import { CodeSignatureCard$build } from "./CodeSignatureCard$build";
+import { SdkStrings } from "./SdkStrings";
 
 export class CodeOffers {
     constructor() {
@@ -69,11 +70,15 @@ export class CodeOffers {
             let at: any; 
             if ((at = CodeNoteBuilder.place(beside(editor.caretRect(hover.range.start)), viewTop, viewBottom, viewLeft, viewWidth, cardWidth, cardHeight, null, notesAbove)) != null) $eq.collections.listAdd(notes, new Positioned(card, at.y, null, null, at.x));
         }
-        let nothing: any; 
-        if ((nothing = editor.goTo.notFound) != null && !hover.isOpen && offered == null) {
-            let [said, saidWidth, saidHeight] = CodeHoverCard$message(context, metrics, CodeGoToView$notFoundText(nothing), viewWidth);
+        let nothing = editor.goTo.notFound;
+        let refused = editor.rename.refusal;
+        let askedAt: any; 
+        if ((askedAt = (nothing?.at ?? (refused?.at ?? null))) != null && !hover.isOpen && offered == null) {
+            let reason: any; 
+            let why = !(nothing == null) ? CodeGoToView$notFoundText(nothing) : (($0) => (($0 != null && $0.length > 0) && (reason = $0, true)))((refused?.reason ?? null)) ? reason : SdkStrings.cannotRename;
+            let [said, saidWidth, saidHeight] = CodeHoverCard$message(context, metrics, why, viewWidth);
             let at: any; 
-            if ((at = CodeNoteBuilder.place(beside(editor.caretRect(nothing.at)), viewTop, viewBottom, viewLeft, viewWidth, saidWidth, saidHeight, null, notesAbove)) != null) $eq.collections.listAdd(notes, new Positioned(said, at.y, null, null, at.x));
+            if ((at = CodeNoteBuilder.place(beside(editor.caretRect(askedAt)), viewTop, viewBottom, viewLeft, viewWidth, saidWidth, saidHeight, null, notesAbove)) != null) $eq.collections.listAdd(notes, new Positioned(said, at.y, null, null, at.x));
         }
         let signatures = editor.signatureHelp;
         if (signatures.isOpen && !(signatures.signature == null) && !hover.isOpen) {
