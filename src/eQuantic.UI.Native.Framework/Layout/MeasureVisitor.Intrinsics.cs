@@ -37,7 +37,8 @@ internal sealed partial class MeasureVisitor
             : BoxMinContent(box, element, ctx),
         Row row => RowMinContent(row, element, ctx),
         Column column => ColumnMinContent(column, element, ctx),
-        Image image => image.Width,
+        // An image's floor is its width when that is a number, nothing when it fills, and the derived one otherwise.
+        Image image => ImageFloor(image, ctx),
         Icon icon => icon.SizeUnder(_content),
         Vector vector => vector.Size,
         // A drawing's floor is its dp width, or nothing when it fills — a canvas's rule.
@@ -70,6 +71,23 @@ internal sealed partial class MeasureVisitor
             : throw new InvalidOperationException(
                 $"The floor of {component.GetType().Name} was asked with no subtree built for it."),
         _ => 0,
+    };
+
+    /// <summary>An image's min-content width: a width given is it (the window less an inset included), a filling one
+    /// has none, and a width left out is what the height and the aspect give it, or the source's own.</summary>
+    private float ImageFloor(Image image, LayoutContext ctx) => image.Width.Kind switch
+    {
+        SizeKind.Fixed => image.Width.Value,
+        SizeKind.WindowMinus => WindowSize(image.Width, ctx.WindowWidth),
+        SizeKind.Fill => 0,
+        _ => image.Height.Kind switch
+        {
+            SizeKind.Fixed => image.WidthAt(image.Height.Value),
+            SizeKind.WindowMinus => image.WidthAt(WindowSize(image.Height, ctx.WindowHeight)),
+            SizeKind.Hug => image.Source.Width,
+            // A width from a filled height is known only once the room is, and such an image never shrinks.
+            _ => 0,
+        },
     };
 
     /// <summary>A box's floor: its child's under the box's look (#1577), as <see cref="MeasureBox"/>
@@ -127,6 +145,9 @@ internal sealed partial class MeasureVisitor
     {
         Text => false,                       // already asked, above
         Spacer => false,
+        // An image gives room back only where it fills the line's axis, whatever its other side says, as the web
+        // writes its `flex-shrink: 0` on a size along the line that is a number or that the ratio derives (#682).
+        Image image => (horizontal ? image.Width : image.Height).Kind == SizeKind.Fill,
         // A Flexible gives space back from its START by its own Shrink, whatever its weight, as
         // `flex: 1 1 540px` and `flex: 0 1 540px` both do in CSS: a zero weight from its basis or its
         // content (#680), a weighted one from its basis, and a weighted one without a basis starts
@@ -180,6 +201,8 @@ internal sealed partial class MeasureVisitor
                 (flex.Padding.Vertical, flex.Padding.Vertical),
             LayoutBuilder => (0, 0),
             CustomMultiChildLayout or CustomSingleChildLayout => (0, 0),
+            // A filling image writes `min-height: 0` on the web, as a filling box does.
+            Image { Height.Kind: SizeKind.Fill } => (0, 0),
             ScrollView { Height.Kind: not (SizeKind.Fixed or SizeKind.WindowMinus) } => (0, 0),
             TableViewport { Height.Kind: not (SizeKind.Fixed or SizeKind.WindowMinus) } => (0, 0),
             _ => null,

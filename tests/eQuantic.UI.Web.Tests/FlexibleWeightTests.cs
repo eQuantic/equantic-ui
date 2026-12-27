@@ -103,6 +103,27 @@ public class FlexibleWeightTests
     }
 
     /// <summary>
+    /// An image fills each axis it was given a fill on and its aspect decides the other (#682), so a button around one takes
+    /// the share's width and stops where the picture does (#2590). TS twin: <c>flex-weight.spec.ts</c>.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false, "start", "start")]
+    [InlineData(true, false, null, "start")]
+    [InlineData(false, true, "start", null)]
+    [InlineData(true, true, null, null)]
+    public void AWrapperAroundAnImage_KeepsTheAxisItsAspectDecides(bool width, bool height, string? justify, string? align)
+    {
+        var image = new Image("/a.png", width ? SizeValue.Fill : 60, height ? SizeValue.Fill : 30, aspectRatio: 2);
+        var row = new Row(gap: 0);
+        row.Add(new Flexible(new Pressable(image, () => { })));
+
+        var style = WebRealizer.Lower(row, PhotonTheme.Instance).Render().Children[0].Children[0].Attributes["style"]!;
+
+        Declared(style, "justify-self").Should().Be(justify);
+        Declared(style, "align-self").Should().Be(align);
+    }
+
+    /// <summary>
     /// The page shows one arm of an <see cref="AdaptiveNode"/>, so a button in an arm is sized by that arm alone, whatever the
     /// arm before it holds, and what wraps the node fills the axes any arm fills (#2590). TS twin: <c>flex-weight.spec.ts</c>.
     /// </summary>

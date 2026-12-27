@@ -5,7 +5,7 @@
 
 import type { HtmlNode } from '../../core/types';
 import { openRecord, reachedFrom, type LoweredRecord } from '../lowered-records';
-import type { VisualNodeValue } from '../nodes';
+import type { ImageNode, VisualNodeValue } from '../nodes';
 import { Scoped } from '../scoped';
 import {
   atomicDeclaration,
@@ -218,7 +218,11 @@ function keptSize(node: VisualNodeValue): { width: boolean; height: boolean } {
       const { width, height } = node as { width?: unknown; height?: unknown };
       return { width: isKept(width), height: isKept(height) };
     }
-    case 'image':
+    case 'image': {
+      // An image fills each axis it was given a fill on; its aspect decides the other, which nothing stretches.
+      const { width, height } = node as unknown as ImageNode;
+      return { width: width.kind !== 'fill', height: height.kind !== 'fill' };
+    }
     case 'icon':
     case 'vector':
     case 'spinner':

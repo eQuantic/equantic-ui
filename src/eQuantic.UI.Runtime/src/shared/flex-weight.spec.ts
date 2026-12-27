@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { Anchored, Box, Flexible, Group, Pinned, Positioned, Pressable, Row, Spacer, Stack, Text } from '../index';
+import { Anchored, Box, Flexible, Group, Image, Pinned, Positioned, Pressable, Row, Spacer, Stack, Text } from '../index';
 import { UI$flexible } from './components/UI$flexible';
 import { UI$spacer } from './components/UI$spacer';
 import { photonTheme } from './design-system.generated';
 import { lowerVisualNode } from './lowering';
 import type { LoweringContext } from './lowering';
 import { effectiveStyle } from './style-atomizer';
+import { SizeValue } from './value-types';
 import { AdaptiveNode, Theme } from './vocabulary';
 import { thrownType } from '../utils/test-thrown-type';
 
@@ -82,6 +83,17 @@ describe('a Flexible of weight zero (C# cross-pin)', () => {
     const pinned = slotOf(new Pinned(new Box()));
     expect(pinned).toContain('align-self: start');
     expect(pinned).not.toContain('justify-self');
+  });
+
+  it('makes a cell of a button around an image, at the start of the axis its aspect decides (#2590, #682)', () => {
+    const fill = SizeValue.fill;
+    const around = (width: unknown, height: unknown) =>
+      slotOf(new Pressable(new Image('/a.png', width as never, height as never, 'cover', '', null, undefined, undefined, 1, 2), () => {}));
+    for (const [width, height] of [[60, 30], [fill, undefined], [fill, 30], [undefined, fill], [60, fill], [fill, fill]]) {
+      const style = around(width, height);
+      expect(style.includes('justify-self: start'), JSON.stringify([width, height])).toBe(width !== fill);
+      expect(style.includes('align-self: start'), JSON.stringify([width, height])).toBe(height !== fill);
+    }
   });
 
   it('sizes what an arm holds by that arm alone, and what wraps the arms by them all (#2590)', () => {

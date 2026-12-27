@@ -98,6 +98,40 @@ public class AFlexiblesChildFillsItsShareTests
         }
     }
 
+    /// <summary>
+    /// An image fills each axis it was given a fill on and its aspect decides the other (#682): in a share of 240 by 160 a
+    /// button around one is as wide as the share and as tall as the picture, and never the whole share.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false, 60, 30)]
+    [InlineData(true, false, 240, 30)]
+    [InlineData(false, true, 60, 160)]
+    [InlineData(true, true, 240, 160)]
+    public void APressable_AroundAnImage_KeepsTheAxisTheImageKeeps(bool fillsWidth, bool fillsHeight, float width, float height)
+    {
+        foreach (FlexNode line in new FlexNode[] { new Row(gap: 0) { Width = 240, Height = 160 }, new Column(gap: 0) { Width = 240, Height = 160 } })
+        {
+            var image = new Image("/a.png", fillsWidth ? SizeValue.Fill : 60, fillsHeight ? SizeValue.Fill : 30, aspectRatio: 2);
+            line.Add(new Flexible(new Pressable(image, () => { })));
+
+            var pressable = LayoutEngine.Layout(line, 400, 400, new LayoutContext(Theme, ApproximateTextMeasurer.Instance)).Children[0].Children[0];
+
+            (pressable.Bounds.Width, pressable.Bounds.Height).Should().Be((width, height), $"in a {line.GetType().Name} of 240 by 160");
+            (pressable.Children[0].Bounds.Width, pressable.Children[0].Bounds.Height).Should().Be((width, height), "the picture fills it");
+        }
+    }
+
+    [Fact]
+    public void AnImageAsWideAsItsShare_IsAsTallAsItsAspect()
+    {
+        var line = new Row(gap: 0) { Width = 240, Height = 160 };
+        line.Add(new Flexible(new Image("/a.png", SizeValue.Fill, aspectRatio: 2)));
+
+        var image = LayoutEngine.Layout(line, 400, 400, new LayoutContext(Theme, ApproximateTextMeasurer.Instance)).Children[0].Children[0];
+
+        (image.Bounds.Width, image.Bounds.Height).Should().Be((240f, 120f));
+    }
+
     [Fact]
     public void TheTable_HoldsEachCaseOnce() =>
         Table.EnumerateObject().Select(entry => entry.Name).Should().Equal(SharesScreen.Cases);

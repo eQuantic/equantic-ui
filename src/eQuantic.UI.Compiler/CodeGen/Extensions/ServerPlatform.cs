@@ -63,6 +63,11 @@ internal static class ServerPlatform
         return true;
     }
 
+    /// <summary>The code and the reason of the API <paramref name="type"/> is of, or null where a page may have it: what a class
+    /// derived from it is refused with (<see cref="TwinBase"/>).</summary>
+    internal static (string Code, string Reason)? ServerPlatformReason(this INamedTypeSymbol type) =>
+        Of(type) is { } api ? (api.Code, api.Reason) : null;
+
     private static Api? Of(INamedTypeSymbol type)
     {
         if (ExceptionTypes.Is(type)) return null;

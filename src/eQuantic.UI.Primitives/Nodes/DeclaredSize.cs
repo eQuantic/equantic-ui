@@ -3,7 +3,7 @@ namespace eQuantic.UI.Primitives;
 /// <summary>
 /// THE ONE STATEMENT of the size a node declares for itself, for every node type of the vocabulary that declares one: a
 /// <see cref="SizeValue"/> it carries (a box's style, a flex container, a grid, a stack, a scroller, a canvas, a web frame,
-/// a drawing's width), or a size its constructor demands (an image, an icon, a vector, a spinner, a camera preview, a
+/// a drawing's width, an image's two), or a size its constructor demands (an icon, a vector, a spinner, a camera preview, a
 /// drawing's height, which follows from its width). Anything else declares nothing of its own, which reads as Hug.
 /// <para>
 /// ONE classifier for both axes and for every realizer. Photon's flex pass asks it of its main axis, whether a
@@ -45,7 +45,10 @@ public static class DeclaredSize
         // A custom layout takes its room as a builder does.
         CustomMultiChildLayout or CustomSingleChildLayout => SizeKind.Fill,
         WebFrame frame => (horizontal ? frame.Width : frame.Height).Kind,
-        Image or Icon or Vector or Spinner or CameraPreview => SizeKind.Fixed,
+        Icon or Vector or Spinner or CameraPreview => SizeKind.Fixed,
+        // An image fills each axis it was given a fill on, and is sized on every other: a stretching line never
+        // stretches the axis its aspect decides (#682).
+        Image image => (horizontal ? image.Width : image.Height).Kind == SizeKind.Fill ? SizeKind.Fill : SizeKind.Fixed,
         // A drawing's width is dp or a fill of what its parent offers; its height always follows
         // from that width, so the drawing is sized on that axis whatever its width is.
         Drawing drawing => horizontal ? drawing.Width.Kind : SizeKind.Fixed,

@@ -108,8 +108,7 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerAnimated(AnimatedBuilder node, bool? horizontalAxis)
     {
-        var built = node.Builder(node.ArrivalValue);
-        var shown = _frame?.Show(node, built) ?? built;
+        var shown = _frame?.ShowBuilt(node) ?? node.Builder(node.ArrivalValue);
         var wrapper = new RealizedElement("div") { Style = new HtmlStyle { Display = Display.Contents } };
         if (Lower(shown, horizontalAxis, LoweringPath.Child) is { } child) wrapper.Children.Add(child);
         return wrapper;
