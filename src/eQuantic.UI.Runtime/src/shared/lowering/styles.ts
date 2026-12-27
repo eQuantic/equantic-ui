@@ -73,7 +73,7 @@ export function radiusValue(radii: CornerRadiiValue): string {
   return cornerList(px(topStart), px(topEnd), px(bottomEnd), px(bottomStart));
 }
 
-/** The four corners as `border-radius` takes them, from the four stated from the start (C# `TokenCss.Corners`): one
+/** The four corners as `border-radius` takes them, from the four stated from the start (C# `TokenCss.CornerList`): one
  * value where the four are alike, and a corner that differs from the one across is read by the direction. */
 export function cornerList(topStart: string, topEnd: string, bottomEnd: string, bottomStart: string): string {
   const [a, b, c, d] = [

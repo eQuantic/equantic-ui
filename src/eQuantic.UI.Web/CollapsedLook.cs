@@ -120,7 +120,7 @@ internal sealed class CollapsedLook
 
     /// <summary>Each corner on its way from the box's own to the collapsed one, one value where the four travel alike,
     /// read from the start by the direction (#2569, #814).</summary>
-    private static string CornerBlend(CornerRadii from, CornerRadii to) => TokenCss.Corners(
+    private static string CornerBlend(CornerRadii from, CornerRadii to) => TokenCss.CornerList(
         Blend(from.TopStart, to.TopStart, "px", TokenCss.Px),
         Blend(from.TopEnd, to.TopEnd, "px", TokenCss.Px),
         Blend(from.BottomEnd, to.BottomEnd, "px", TokenCss.Px),

@@ -1,0 +1,21 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.CornerRadii.BottomLeft.get -> float
+*REMOVED*eQuantic.UI.Primitives.CornerRadii.BottomLeft.init -> void
+*REMOVED*eQuantic.UI.Primitives.CornerRadii.BottomRight.get -> float
+*REMOVED*eQuantic.UI.Primitives.CornerRadii.BottomRight.init -> void
+*REMOVED*eQuantic.UI.Primitives.CornerRadii.CornerRadii(float TopLeft, float TopRight, float BottomRight, float BottomLeft) -> void
+*REMOVED*eQuantic.UI.Primitives.CornerRadii.Deconstruct(out float TopLeft, out float TopRight, out float BottomRight, out float BottomLeft) -> void
+*REMOVED*eQuantic.UI.Primitives.CornerRadii.TopLeft.get -> float
+*REMOVED*eQuantic.UI.Primitives.CornerRadii.TopLeft.init -> void
+*REMOVED*eQuantic.UI.Primitives.CornerRadii.TopRight.get -> float
+*REMOVED*eQuantic.UI.Primitives.CornerRadii.TopRight.init -> void
+eQuantic.UI.Primitives.CornerRadii.CornerRadii(float TopStart, float TopEnd, float BottomEnd, float BottomStart) -> void
+eQuantic.UI.Primitives.CornerRadii.Deconstruct(out float TopStart, out float TopEnd, out float BottomEnd, out float BottomStart) -> void
+eQuantic.UI.Primitives.CornerRadii.TopStart.get -> float
+eQuantic.UI.Primitives.CornerRadii.TopStart.init -> void
+eQuantic.UI.Primitives.CornerRadii.TopEnd.get -> float
+eQuantic.UI.Primitives.CornerRadii.TopEnd.init -> void
+eQuantic.UI.Primitives.CornerRadii.BottomEnd.get -> float
+eQuantic.UI.Primitives.CornerRadii.BottomEnd.init -> void
+eQuantic.UI.Primitives.CornerRadii.BottomStart.get -> float
+eQuantic.UI.Primitives.CornerRadii.BottomStart.init -> void

@@ -168,12 +168,12 @@ public static class TokenCss
     };
 
     public static string Radius(CornerRadii radii) =>
-        Corners(Px(radii.TopStart), Px(radii.TopEnd), Px(radii.BottomEnd), Px(radii.BottomStart));
+        CornerList(Px(radii.TopStart), Px(radii.TopEnd), Px(radii.BottomEnd), Px(radii.BottomStart));
 
     /// <summary>The four corners as <c>border-radius</c> takes them, from the four stated from the start: one value
     /// where the four are alike, and a corner that differs from the one across is read by the direction (#814). The TS
     /// <c>cornerList</c> twin writes the same.</summary>
-    internal static string Corners(string topStart, string topEnd, string bottomEnd, string bottomStart)
+    internal static string CornerList(string topStart, string topEnd, string bottomEnd, string bottomStart)
     {
         var (topLeft, topRight) = (Across(topStart, topEnd), Across(topEnd, topStart));
         var (bottomRight, bottomLeft) = (Across(bottomEnd, bottomStart), Across(bottomStart, bottomEnd));
