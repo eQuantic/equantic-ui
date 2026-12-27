@@ -49,12 +49,18 @@ describe('a page of code', () => {
   const rebuild = (editor: CodeEditor) =>
     (editor as unknown as { setState(change: () => void): void }).setState(() => {});
 
-  /** The components lowered for what `act` does to the page. */
+  /** The components lowered for what `act` does to the page, and not for what the editor asks once it has been left alone
+   * for a moment (the uses of the word under the caret, the regions): a slow run reaches that inside a frame. */
   const loweredFor = async (act: () => void) => {
-    const before = componentLowerings();
-    act();
-    await nextFrame();
-    return componentLowerings() - before;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const before = componentLowerings();
+      act();
+      await nextFrame();
+      return componentLowerings() - before;
+    } finally {
+      vi.useRealTimers();
+    }
   };
 
   /** What the page's rows and their numbers say, the text a person types into left out. */
