@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Web.HtmlStyle.MarginInlineStart.get -> string?
+eQuantic.UI.Web.HtmlStyle.MarginInlineStart.set -> void
