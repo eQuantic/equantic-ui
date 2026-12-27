@@ -20,6 +20,6 @@ internal sealed partial class WebLoweringVisitor
             shown.Add(focus);
         if (!_inDisabledControl && _simulated.HasFlag(SimulatedState.Pressed) && style.Pressed is { IsEmpty: false } pressed)
             shown.Add(pressed);
-        return new CollapsedLook(style, collapsed, shown, _context.Theme);
+        return new CollapsedLook(style, collapsed, shown, _context.Theme, _section);
     }
 }

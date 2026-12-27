@@ -223,7 +223,7 @@ public class SubtreeThemeColoursTests
     [Fact]
     public void APatternThatNamesNoTint_IsDrawnInTheSectionsInk()
     {
-        var box = new Box(new BoxStyle { Width = 40, Height = 40, Patterns = [new DrawingPattern(Square, 20)] });
+        var box = new Box(new BoxStyle { Width = 40, Height = 40, Background = new DrawingPattern(Square, 20) });
         var host = Host(new Theme(Brand, box), TestSettings.Light, 40, 40);
         host.IconRasterizer = new PortableIconRasterizer();
         var builder = new DisplayListBuilder();
