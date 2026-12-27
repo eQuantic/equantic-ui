@@ -36,8 +36,8 @@ internal sealed class MarkdownBulletMatch
 /// </para>
 /// v1 fences, deliberate: emphasis is asterisk-only (<c>_underscores_</c> stay literal — prose
 /// about code is full of identifiers_with_underscores); an image renders as its alt text linking
-/// to the source (an <see cref="Primitives.Image"/> is an explicitly sized slot by spec, and
-/// markdown carries no dimensions); raw HTML never passes through (an injection surface on web,
+/// to the source (an <see cref="Primitives.Image"/>'s box is known before its file is read, and
+/// markdown's source is known only when the code runs and states no size); raw HTML never passes through (an injection surface on web,
 /// meaningless on Photon); fenced code only, no four-space indent blocks. A link's target is kept as
 /// it was written, up to the first <c>)</c>, and is not checked here: the web realizer writes an href
 /// only for a scheme it may carry (<c>http</c>, <c>https</c>, <c>mailto</c>, <c>tel</c> or none), so a
