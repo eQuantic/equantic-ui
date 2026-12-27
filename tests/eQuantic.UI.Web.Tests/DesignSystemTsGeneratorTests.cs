@@ -52,7 +52,7 @@ public class DesignSystemTsGeneratorTests
         // passed. Found in review. The rows below are the spec's medium column, per rung.
         var medium = new (string Rung, string Value)[]
         {
-            ("height", "40"), ("paddingX", "16"), ("gap", "8"),
+            ("height", "40"), ("paddingX", "new Distance('none', 16)"), ("gap", "new Distance('none', 8)"),
             ("labelSize", "15"), ("icon", "20"), ("radius", "10"), ("hitTarget", "48"),
         };
 

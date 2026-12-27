@@ -21,9 +21,9 @@ internal static class ControlMetrics
         ?? RungAt(context.Theme.Controls?.Height, size, context.Density)
         ?? Sizing.Height(size, context.Density);
 
-    public static float PaddingX(ComponentContext context, SizeVariant size, ControlsTheme? family = null) =>
-        RungAt(family?.PaddingX, size, context.Density)
-        ?? RungAt(context.Theme.Controls?.PaddingX, size, context.Density)
+    public static Space PaddingX(ComponentContext context, SizeVariant size, ControlsTheme? family = null) =>
+        SpaceAt(family?.PaddingX, size, context.Density)
+        ?? SpaceAt(context.Theme.Controls?.PaddingX, size, context.Density)
         ?? Sizing.PaddingX(size, context.Density);
 
     public static float LabelSize(ComponentContext context, SizeVariant size, ControlsTheme? family = null) =>
@@ -31,8 +31,8 @@ internal static class ControlMetrics
         ?? RungAt(context.Theme.Controls?.LabelSize, size, context.Density)
         ?? Sizing.LabelSize(size, context.Density);
 
-    public static float Gap(ComponentContext context, SizeVariant size, ControlsTheme? family = null) =>
-        Rung(family?.Gap, size) ?? Rung(context.Theme.Controls?.Gap, size) ?? Sizing.Gap(size);
+    public static Space Gap(ComponentContext context, SizeVariant size, ControlsTheme? family = null) =>
+        SpaceOf(family?.Gap, size) ?? SpaceOf(context.Theme.Controls?.Gap, size) ?? Sizing.Gap(size);
 
     public static float Icon(ComponentContext context, SizeVariant size, ControlsTheme? family = null) =>
         Rung(family?.Icon, size) ?? Rung(context.Theme.Controls?.Icon, size) ?? Sizing.Icon(size);
@@ -44,17 +44,29 @@ internal static class ControlMetrics
         Rung(family?.Radius, size) ?? Rung(context.Theme.Controls?.Radius, size) ?? byDefault ?? Sizing.Radius(size);
 
     /// <summary>The rung of <paramref name="ladder"/> for <paramref name="size"/>, or null for none.</summary>
-    private static float? Rung(SizeLadder? ladder, SizeVariant size) => size switch
-    {
-        SizeVariant.Small => ladder?.Small,
-        SizeVariant.Medium => ladder?.Medium,
-        SizeVariant.Large => ladder?.Large,
-        _ => ladder?.XLarge,
-    };
+    private static float? Rung(SizeLadder? ladder, SizeVariant size) =>
+        Of(size, ladder?.Small, ladder?.Medium, ladder?.Large, ladder?.XLarge);
 
     /// <summary>The rung for <paramref name="size"/> on <paramref name="density"/>'s side of the ladder.</summary>
     private static float? RungAt(DensityLadder? ladder, SizeVariant size, Density density) =>
         Rung(density == Density.Compact ? ladder?.Compact : ladder?.Comfortable, size);
+
+    /// <summary>The distance <paramref name="ladder"/> gives <paramref name="size"/>, or null for none.</summary>
+    private static Space? SpaceOf(SpaceLadder? ladder, SizeVariant size) =>
+        Of(size, ladder?.Small, ladder?.Medium, ladder?.Large, ladder?.XLarge);
+
+    /// <summary>The distance for <paramref name="size"/> on <paramref name="density"/>'s side of the ladder.</summary>
+    private static Space? SpaceAt(SpaceDensityLadder? ladder, SizeVariant size, Density density) =>
+        SpaceOf(density == Density.Compact ? ladder?.Compact : ladder?.Comfortable, size);
+
+    /// <summary>The one of a ladder's four rungs that <paramref name="size"/> names.</summary>
+    private static T? Of<T>(SizeVariant size, T? small, T? medium, T? large, T? extraLarge) where T : struct => size switch
+    {
+        SizeVariant.Small => small,
+        SizeVariant.Medium => medium,
+        SizeVariant.Large => large,
+        _ => extraLarge,
+    };
 
     /// <summary>The rung of a family's own ladder for <paramref name="size"/>, or null for none: a value
     /// a control varies by size on a ladder of its own rather than the theme's (an icon button's glyph).</summary>

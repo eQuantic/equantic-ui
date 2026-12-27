@@ -54,7 +54,7 @@ public sealed class Switch : StatelessComponent
         var width = ControlMetrics.AtDensity(slot?.SwitchWidth, density) ?? Sizing.SwitchWidth(density);
         var height = ControlMetrics.AtDensity(slot?.SwitchHeight, density) ?? Sizing.SwitchHeight(density);
         var knob = ControlMetrics.AtDensity(slot?.SwitchThumb, density) ?? Sizing.SwitchThumb(density);
-        var inset = slot?.SwitchInset ?? Sizing.SwitchInset;
+        var inset = context.Theme.Spacing.Resolve(slot?.SwitchInset ?? Sizing.SwitchInset);
         var travel = width - knob - inset * 2;
 
         var track = new Box(new BoxStyle

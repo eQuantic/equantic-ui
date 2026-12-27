@@ -203,7 +203,7 @@ public sealed class TextInput : StatefulComponent
         var focusBorder = slot?.FocusBorderWidth ?? 2f;
         var borderWidth = _focused ? focusBorder : restBorder;
         // spec: the thicker focus border takes its extra width from the padding, so the text stays put
-        var restPadding = slot?.PaddingX ?? 14f;
+        var restPadding = theme.Spacing.Resolve(slot?.PaddingX ?? 14f);
         var paddingX = _focused ? restPadding - (focusBorder - restBorder) : restPadding;
 
         // The caption is both the VISIBLE helper/error line below and the entry's accessible description, through

@@ -586,6 +586,16 @@ export class EdgeInsets implements Settled {
   static readonly zero = new EdgeInsets();
 }
 
+/**
+ * Each distance `holder` states, as the `Space` its C# member is. Called once a config is laid over it, by a node's twin and by
+ * a slot's: an initializer hands the number a literal crosses as (`[ConversionPassesThrough]`), and a member read back has
+ * to answer the same on both sides.
+ */
+export function distances<T extends object>(holder: T, ...names: (keyof T)[]): void {
+  const held = holder as Record<keyof T, Space | number | null | undefined>;
+  for (const name of names) if (held[name] != null) held[name] = Space.from(held[name]);
+}
+
 /** The rungs a `SpaceScale` states, keyed as the wire and the config bag key them. */
 type SpaceScaleConfig = Partial<Omit<SpaceScale, 'of' | 'resolve' | 'equals'>>;
 

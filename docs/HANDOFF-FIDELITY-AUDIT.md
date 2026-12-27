@@ -2256,7 +2256,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  var inset = slot?.Inset ?? 3f;                    // the track's lip around the thumb
+  SegmentedControl.cs  var inset = theme.Spacing.Resolve(slot?.Inset ?? 3f);   // the track's lip around the thumb
   SegmentedControl.cs  CornerRadius = new CornerRadii(trackRadius - inset),   // 10 - 3 = 7
   ```
 

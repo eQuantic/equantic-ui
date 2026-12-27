@@ -4,7 +4,7 @@ import { photonTheme } from './design-system.generated';
 import * as valueTypes from './value-types';
 import * as themeSlots from './theme-slots';
 import * as vocabulary from './vocabulary';
-import { ColorToken, FontFile, ThemeValues, TypeScaling, TypeStop, TypeStyle, type AppTheme } from './value-types';
+import { ColorToken, FontFile, Space, ThemeValues, TypeScaling, TypeStop, TypeStyle, type AppTheme } from './value-types';
 import type { HydratableConstructor } from '../utils/hydrate';
 import * as interfaceDefaults from './interface-defaults';
 import { ReferenceTones } from './reference-tones';
@@ -295,7 +295,7 @@ describe('theme bridge: the form control slots cross (E6b, #1242)', () => {
   });
 
   it('carries each kind of member: a number, a ladder, a value by density, a colour and an enum', () => {
-    expect(theme.chip?.paddingX).toBe(12);
+    expect(theme.chip?.paddingX).toEqual(new Space('none', 12));
     expect(theme.iconButton?.iconSize?.small).toBe(16);
     expect(theme.selectionControls?.box?.compact).toBe(20);
     expect(theme.input?.labelRole).toBe('label');
@@ -320,7 +320,7 @@ describe('theme bridge: the form control slots cross (E6b, #1242)', () => {
 
   it("answers a member the server's theme names, and leaves a slot it does not answer null", () => {
     const custom = materializeTheme({ ...(photonData as unknown as ThemeData), chip: { paddingX: 20 }, input: undefined });
-    expect(custom.chip?.paddingX).toBe(20);
+    expect(custom.chip?.paddingX).toEqual(new Space('none', 20));
     expect(custom.chip?.gap).toBeNull();
     expect(custom.input).toBeNull();
   });
@@ -369,7 +369,7 @@ describe('theme bridge: the navigation and collection slots and the document\'s 
     );
     expect(replaced.navigation?.tabHeight).toBe(60);
     expect(replaced.navigation?.barHeight).toBe(theme.navigation?.barHeight);
-    expect(replaced.markdown?.blockGap).toBe(30);
+    expect(replaced.markdown?.blockGap).toEqual(new Space('none', 30));
     expect(replaced.markdown?.heading1).toBe(theme.markdown?.heading1);
     for (const family of ['list', 'table', 'badge', 'calendar'] as const) {
       expect(replaced[family], family).toBe(theme[family]);

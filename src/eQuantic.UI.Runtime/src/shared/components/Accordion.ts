@@ -30,20 +30,20 @@ export class Accordion extends StatefulComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let slot = ListTheme.merge(theme.list, this.style);
-        let paddingX = slot?.sectionPaddingX ?? 12;
+        let paddingX = slot?.sectionPaddingX ?? Space.fromFloat(12);
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         for (let i = 0; i < $eq.collections.count(this.items); i = i + 1 | 0) {
             let item = $eq.collections.item(this.items, i);
             let index = i;
             let open = this.isOpen(i);
-            let header = new Row(slot?.headerGap ?? 8, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
+            let header = new Row(slot?.headerGap ?? Space.fromFloat(8), 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
             header.add(new Box(new BoxStyle({ content: new ContentStyle({ role: 'label' }) }), item.title));
             header.add(new Flexible(new Spacer()));
             header.add(new Icon(IconGlyph.fromIcons(open ? 'chevronUp' : 'chevronDown'), slot?.chevronSize ?? 16, slot?.chevronColor ?? theme.textSecondary));
-            column.add(new Pressable(new Box(new BoxStyle({ height: slot?.headerHeight ?? Sizing.height('large'), width: SizeValue.fill, padding: EdgeInsets.symmetric(Space.fromFloat(paddingX), Space.fromFloat(0)), hover: new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }) }), header), () => this.toggle(index), null, null, false, open));
+            column.add(new Pressable(new Box(new BoxStyle({ height: slot?.headerHeight ?? Sizing.height('large'), width: SizeValue.fill, padding: EdgeInsets.symmetric(paddingX, Space.fromFloat(0)), hover: new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }) }), header), () => this.toggle(index), null, null, false, open));
             let content: any; 
             if (open && (content = item.content) != null) {
-                column.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: new EdgeInsets(paddingX, 0, paddingX, slot?.sectionPaddingBottom ?? 12) }), content));
+                column.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: new EdgeInsets(paddingX, 0, paddingX, slot?.sectionPaddingBottom ?? Space.fromFloat(12)) }), content));
             }
             if (i < ($eq.collections.count(this.items) - 1 | 0)) column.add(new Divider('none', 'horizontal', this.style));
         }

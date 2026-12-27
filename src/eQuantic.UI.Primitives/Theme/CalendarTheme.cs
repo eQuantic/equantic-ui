@@ -19,10 +19,10 @@ public sealed record CalendarTheme
     public float? WeekdayHeight { get; init; }
 
     /// <summary>The gap between the month's title and the paging buttons (4).</summary>
-    public float? HeaderGap { get; init; }
+    public Space? HeaderGap { get; init; }
 
     /// <summary>The gap between the header and the grid of days (8).</summary>
-    public float? Gap { get; init; }
+    public Space? Gap { get; init; }
 
     /// <summary>The month title's role (<see cref="TypeRole.TitleSmall"/>).</summary>
     public TypeRole? TitleRole { get; init; }
@@ -68,7 +68,7 @@ public sealed record CalendarTheme
     public int? PanelElevation { get; init; }
 
     /// <summary>The panel's padding (12).</summary>
-    public float? PanelPadding { get; init; }
+    public Space? PanelPadding { get; init; }
 
     /// <summary>The size of the glyph that opens the panel (20), in dp.</summary>
     public float? OpenerIconSize { get; init; }

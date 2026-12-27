@@ -37,7 +37,7 @@ export class SegmentedControl extends StatelessComponent {
         let slot = SegmentedTheme.merge(theme.segmented, this.style);
         let ladder = (slot?.controls ?? null);
         let height = ControlMetrics$height(context, this.size, ladder);
-        let inset = slot?.inset ?? 3;
+        let inset = theme.spacing.resolve(slot?.inset ?? Space.fromFloat(3));
         let trackRadius = ControlMetrics$radius(context, this.size, ladder);
         let row = new Row(0, 'start', 'center', false, null, null, { width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, cross: 'stretch' });
         for (let i = 0; i < $eq.collections.count(this.segments); i = i + 1 | 0) {
@@ -46,7 +46,7 @@ export class SegmentedControl extends StatelessComponent {
             let label = new Row(0, 'start', 'center', false, null, null, { width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, main: 'center', cross: 'center' });
             let builder: any; 
             if ((builder = this.segmentBuilder) != null) label.add(builder(index)); else label.add(new Text($eq.collections.item(this.segments, index), 'label', selected ? theme.textPrimary : theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, TransitionSpec.of(1, Motion.press), { styleOverride: theme.type('label').withSize(ControlMetrics$labelSize(context, this.size, ladder)) }));
-            let segment = new Box(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, padding: this.stretch ? new EdgeInsets() : EdgeInsets.symmetric(Space.fromFloat(ControlMetrics$paddingX(context, this.size, ladder)), Space.fromFloat(0)), background: selected ? Brush.fromColorToken(slot?.thumbFill ?? theme.surface) : null, foreground: selected ? theme.textPrimary : theme.textSecondary, cornerRadius: new CornerRadii(Math.fround(trackRadius - inset)), elevation: selected ? slot?.thumbElevation ?? 1 : 0, transition: TransitionSpec.of(1 | 8, Motion.press) }), label);
+            let segment = new Box(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, padding: this.stretch ? new EdgeInsets() : EdgeInsets.symmetric(ControlMetrics$paddingX(context, this.size, ladder), Space.fromFloat(0)), background: selected ? Brush.fromColorToken(slot?.thumbFill ?? theme.surface) : null, foreground: selected ? theme.textPrimary : theme.textSecondary, cornerRadius: new CornerRadii(Math.fround(trackRadius - inset)), elevation: selected ? slot?.thumbElevation ?? 1 : 0, transition: TransitionSpec.of(1 | 8, Motion.press) }), label);
             let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
             let press = new Pressable(($n1 = segment, $n2 = this.disabled || selected ? null : () => this.onChanged?.(index), $n3 = this.disabled, $n4 = $eq.collections.item(this.segments, index), $n1), $n2, $n4, selected, $n3, null, 'radio');
             row.add(this.stretch ? new Flexible(press, 1) : press);

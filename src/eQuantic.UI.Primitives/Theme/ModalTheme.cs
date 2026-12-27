@@ -26,16 +26,16 @@ public sealed record ModalTheme
     public EdgeInsets? DialogPadding { get; init; }
 
     /// <summary>Between the dialog's words and its actions (20).</summary>
-    public float? DialogGap { get; init; }
+    public Space? DialogGap { get; init; }
 
     /// <summary>Between the dialog's title and its body (8).</summary>
-    public float? DialogTextGap { get; init; }
+    public Space? DialogTextGap { get; init; }
 
     /// <summary>Between the dialog's actions (8).</summary>
-    public float? DialogActionGap { get; init; }
+    public Space? DialogActionGap { get; init; }
 
     /// <summary>The least room the dialog leaves at each side of the screen (24).</summary>
-    public float? DialogGutter { get; init; }
+    public Space? DialogGutter { get; init; }
 
     /// <summary>The sheet's top corners (extra large).</summary>
     public ShapeScale? BottomSheetShape { get; init; }
@@ -47,7 +47,7 @@ public sealed record ModalTheme
     public EdgeInsets? BottomSheetPadding { get; init; }
 
     /// <summary>Between the sheet's handle and its content (12).</summary>
-    public float? BottomSheetGap { get; init; }
+    public Space? BottomSheetGap { get; init; }
 
     /// <summary>The drag handle's width (32).</summary>
     public float? HandleWidth { get; init; }

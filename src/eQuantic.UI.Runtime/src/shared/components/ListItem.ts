@@ -37,13 +37,13 @@ export class ListItem extends StatelessComponent {
         let theme = context.theme;
         let slot = ListTheme.merge(theme.list, this.style);
         let quietFill = slot?.quietFill ?? theme.surfaceSubtle;
-        let content = new Column(slot?.textGap ?? 2);
+        let content = new Column(slot?.textGap ?? Space.fromFloat(2));
         content.add(new Box(new BoxStyle({ foreground: slot?.titleColor ?? theme.textPrimary, content: new ContentStyle({ role: 'bodyM', type: new TypeStyle(slot?.titleSize ?? 15, slot?.titleLineHeight ?? 20, slot?.titleWeight ?? 'medium', 0, TypeScaling.linear(1, Math.fround(1.3))), maxLines: 1 }) }), this.title));
         let subtitle: any; 
         if ((subtitle = this.subtitle) != null) {
             content.add(new Box(new BoxStyle({ foreground: slot?.subtitleColor ?? theme.textSecondary, content: new ContentStyle({ role: 'caption', maxLines: this.subtitleLines >= 2 ? 2 : 1 }) }), subtitle));
         }
-        let row = new Row(slot?.itemGap ?? 12, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center', padding: EdgeInsets.symmetric(Space.fromFloat(slot?.itemPaddingX ?? 16), Space.fromFloat(slot?.itemPaddingY ?? 8)) });
+        let row = new Row(slot?.itemGap ?? Space.fromFloat(12), 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center', padding: EdgeInsets.symmetric(slot?.itemPaddingX ?? Space.fromFloat(16), slot?.itemPaddingY ?? Space.fromFloat(8)) });
         let leading: any; 
         if ((leading = this.leading) != null) row.add(leading);
         row.add(new Flexible(content));
@@ -60,8 +60,8 @@ export class ListItem extends StatelessComponent {
 
     contentInset(theme: any) {
         let slot = ListTheme.merge(theme.list, this.style);
-        let padding = slot?.itemPaddingX ?? 16;
-        return this.leading == null ? padding : Math.fround(Math.fround(padding + ListItem.slotWidth(this.leading, this.leadingWidth, theme)) + (slot?.itemGap ?? 12));
+        let padding = theme.spacing.resolve(slot?.itemPaddingX ?? Space.fromFloat(16));
+        return this.leading == null ? padding : Math.fround(Math.fround(padding + ListItem.slotWidth(this.leading, this.leadingWidth, theme)) + theme.spacing.resolve(slot?.itemGap ?? Space.fromFloat(12)));
     }
 
     static slotWidth(leading: VisualNode, declared: number, theme: any) {

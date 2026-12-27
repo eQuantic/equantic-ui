@@ -34,7 +34,7 @@ public sealed record NoticeTheme
     public float? ToastDot { get; init; }
 
     /// <summary>Between a toast's dot, words and action (12).</summary>
-    public float? ToastGap { get; init; }
+    public Space? ToastGap { get; init; }
 
     /// <summary>The room a toast keeps from the screen's edges (16 at the sides, 24 above and below).</summary>
     public EdgeInsets? ToastMargin { get; init; }
@@ -46,10 +46,10 @@ public sealed record NoticeTheme
     public EdgeInsets? BannerPadding { get; init; }
 
     /// <summary>Between a banner's icon and its words (10).</summary>
-    public float? BannerIconGap { get; init; }
+    public Space? BannerIconGap { get; init; }
 
     /// <summary>Between a banner's title and its body (4).</summary>
-    public float? BannerGap { get; init; }
+    public Space? BannerGap { get; init; }
 
     /// <summary>The size of a banner's words, its title's and its body's (13).</summary>
     /// <remarks>Plain members rather than a <see cref="TypeStyle"/>, as the Button's label is: the

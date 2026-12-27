@@ -76,6 +76,7 @@ import {
   Space,
   StyleChannels,
   TreePlace,
+  distances,
 } from './value-types';
 import { Curve, Motion } from './design-system.generated';
 import { bindStyleClasses } from './theme-slots';
@@ -367,16 +368,6 @@ export class Box extends VisualNode {
     this.child = child;
     if (config) Object.assign(this, config);
   }
-}
-
-/**
- * Each distance of `node` as the `Space` its C# member is, where the node states it. Called once the node's config is laid
- * over it: an initializer hands the number a literal crosses as (`[ConversionPassesThrough]`), and a member read back has
- * to answer the same on both sides.
- */
-export function distances<T extends VisualNode>(node: T, ...names: (keyof T)[]): void {
-  const held = node as Record<keyof T, SpaceLike | null | undefined>;
-  for (const name of names) if (held[name] != null) held[name] = Space.from(held[name]);
 }
 
 /**

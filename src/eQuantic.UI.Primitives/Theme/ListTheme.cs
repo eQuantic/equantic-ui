@@ -33,16 +33,16 @@ public sealed record ListTheme
     public float? ThreeLineItemHeight { get; init; }
 
     /// <summary>A row's horizontal padding, where its text starts when nothing leads it (16).</summary>
-    public float? ItemPaddingX { get; init; }
+    public Space? ItemPaddingX { get; init; }
 
     /// <summary>A row's vertical padding (8).</summary>
-    public float? ItemPaddingY { get; init; }
+    public Space? ItemPaddingY { get; init; }
 
     /// <summary>The gap between a row's leading slot, its text and its trailing slot (12).</summary>
-    public float? ItemGap { get; init; }
+    public Space? ItemGap { get; init; }
 
     /// <summary>The gap between a row's title and its subtitle (2).</summary>
-    public float? TextGap { get; init; }
+    public Space? TextGap { get; init; }
 
     /// <summary>A row title's point size (15).</summary>
     public float? TitleSize { get; init; }
@@ -68,7 +68,7 @@ public sealed record ListTheme
     public ColorToken? DividerColor { get; init; }
 
     /// <summary>How far in a leading or middle divider's line starts (16).</summary>
-    public float? DividerInset { get; init; }
+    public Space? DividerInset { get; init; }
 
     // ---- Accordion --------------------------------------------------------------------------------
 
@@ -76,13 +76,13 @@ public sealed record ListTheme
     public float? HeaderHeight { get; init; }
 
     /// <summary>An accordion section's horizontal padding, its header's and its content's (12).</summary>
-    public float? SectionPaddingX { get; init; }
+    public Space? SectionPaddingX { get; init; }
 
     /// <summary>The padding under an open section's content (12).</summary>
-    public float? SectionPaddingBottom { get; init; }
+    public Space? SectionPaddingBottom { get; init; }
 
     /// <summary>The gap between a header's title and its chevron (8).</summary>
-    public float? HeaderGap { get; init; }
+    public Space? HeaderGap { get; init; }
 
     /// <summary>The chevron's size (16), in dp.</summary>
     public float? ChevronSize { get; init; }
@@ -96,7 +96,7 @@ public sealed record ListTheme
     public float? SwipeActionWidth { get; init; }
 
     /// <summary>The gap between the action's glyph and its label (3).</summary>
-    public float? SwipeActionGap { get; init; }
+    public Space? SwipeActionGap { get; init; }
 
     /// <summary>The action's glyph size (20).</summary>
     public float? SwipeIconSize { get; init; }
@@ -112,13 +112,13 @@ public sealed record ListTheme
     public float? TreeRowHeight { get; init; }
 
     /// <summary>How much further in each level of a tree starts than the one above it (16).</summary>
-    public float? TreeIndent { get; init; }
+    public Space? TreeIndent { get; init; }
 
     /// <summary>A tree row's horizontal padding, where a root's chevron starts (8).</summary>
-    public float? TreePaddingX { get; init; }
+    public Space? TreePaddingX { get; init; }
 
     /// <summary>The gap between a tree row's chevron, its icon and its label (4).</summary>
-    public float? TreeGap { get; init; }
+    public Space? TreeGap { get; init; }
 
     /// <summary>The shape of a tree row's corners, which its selection fill and focus ring take
     /// (<see cref="ShapeScale.Small"/>).</summary>

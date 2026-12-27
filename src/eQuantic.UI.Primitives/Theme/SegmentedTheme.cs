@@ -17,7 +17,7 @@ public sealed record SegmentedTheme
     public ControlsTheme? Controls { get; init; }
 
     /// <summary>The track's lip around the selected segment (3).</summary>
-    public float? Inset { get; init; }
+    public Space? Inset { get; init; }
 
     /// <summary>The track's fill (<see cref="IAppTheme.SurfaceSubtle"/>).</summary>
     public ColorToken? TrackFill { get; init; }

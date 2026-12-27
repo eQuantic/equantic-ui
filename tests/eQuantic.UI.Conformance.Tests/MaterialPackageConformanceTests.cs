@@ -105,7 +105,7 @@ public class MaterialPackageConformanceTests
                 $"\"Type.{role} \" + theme.Type(TypeRole.{role}).Size + \" \" + theme.Type(TypeRole.{role}).LineHeight + \" \" + theme.Type(TypeRole.{role}).Weight"))
             .Append("\"DisabledOpacity \" + theme.DisabledOpacity")
             .Append("\"Button.MinWidth \" + theme.Button?.MinWidth")
-            .Append("\"Button.Gap.Medium \" + theme.Button?.Controls?.Gap?.Medium"));
+            .Append("\"Button.Gap.Medium \" + theme.Button?.Controls?.Gap?.Medium?.Value"));
         // Each variant's look, laid over a box, at rest and disabled; and the elevated button handed to three of them.
         var buttonReads = Lines(Enum.GetNames<Variant>().SelectMany(variant => new[] { "false", "true" }.Select(disabled =>
                 $"Look(\"{variant} {disabled}\", theme.Button!.Container!.Of(Variant.{variant}), theme, Variant.{variant}, {disabled})"))

@@ -301,6 +301,8 @@
   "SortableItem",
   "SortableTheme",
   "Space",
+  "SpaceDensityLadder",
+  "SpaceLadder",
   "SpaceScale",
   "Spacer",
   "Spinner",

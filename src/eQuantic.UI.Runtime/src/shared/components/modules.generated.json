@@ -247,6 +247,8 @@
     "ControlMetrics$radius": "ControlMetrics",
     "ControlMetrics$rung": "ControlMetrics",
     "ControlMetrics$rungAt": "ControlMetrics",
+    "ControlMetrics$spaceAt": "ControlMetrics",
+    "ControlMetrics$spaceOf": "ControlMetrics",
     "CookieConsent": "CookieConsent",
     "Crumb": "Crumb",
     "CultureOption": "CultureOption",

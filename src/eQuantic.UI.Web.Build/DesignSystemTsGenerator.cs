@@ -37,7 +37,8 @@ public static class DesignSystemTsGenerator
         var named = written.Count > 0;
         var shipped = written.Any(face => face!.Files.Count > 0);
         var stops = Enum.GetValues<TypeRole>().Any(role => theme.Type(role).Scaling.Kind == TypeScalingKind.Stops);
-        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}ShadowSpec, SpaceScale, ThemeValues, TypeScaling, {(stops ? "TypeStop, " : "")}TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
+        // The distance's class comes under a name of its own: this module writes the scale's constants as `Space`.
+        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}ShadowSpec, {nameof(Space)} as {Distance}, SpaceScale, ThemeValues, TypeScaling, {(stops ? "TypeStop, " : "")}TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
         ts.AppendLine("import type { AppTheme } from './value-types';");
         ts.AppendLine("import type { ColorValue, CurveValue } from './nodes';");
         ts.AppendLine("import { DataPalette, DivergingScale, StatusScale } from './data-palette';");
@@ -138,7 +139,8 @@ public static class DesignSystemTsGenerator
 
     /// <summary>
     /// The CONTROL LADDER (spec A12) — one method per measurement, each a switch over
-    /// <see cref="SizeVariant"/>, reflected so a new rung never needs a generator edit.
+    /// <see cref="SizeVariant"/>, reflected so a new rung never needs a generator edit. A measurement is a number of
+    /// points, or a distance (<see cref="Space"/>), which the twin answers as C# does.
     /// </summary>
     private static void AppendSizing(CodeWriter ts)
     {
@@ -146,7 +148,7 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("/** The control ladder — every control of a given size measures the same (spec A12). */");
         ts.AppendLine("export const Sizing = {");
         foreach (var method in typeof(Sizing).GetMethods(BindingFlags.Public | BindingFlags.Static)
-                     .Where(m => m.ReturnType == typeof(float)
+                     .Where(m => (m.ReturnType == typeof(float) || m.ReturnType == typeof(Space))
                                  && m.GetParameters() is { Length: 1 or 2 } parameters
                                  && parameters[0].ParameterType == typeof(SizeVariant)
                                  && (parameters.Length == 1
@@ -156,9 +158,10 @@ public static class DesignSystemTsGenerator
             // A rung may be density-aware (two parameters) or not (one) — the generator reads which
             // from the SIGNATURE, so adding density to another rung never needs an edit here.
             var dense = method.GetParameters().Length == 2;
+            var answer = method.ReturnType == typeof(Space) ? Distance : "number";
             ts.AppendLine(dense
-                ? $"  {Camel(method.Name)}(size: string, density = 'comfortable'): number {{"
-                : $"  {Camel(method.Name)}(size: string): number {{");
+                ? $"  {Camel(method.Name)}(size: string, density = 'comfortable'): {answer} {{"
+                : $"  {Camel(method.Name)}(size: string): {answer} {{");
             if (dense)
             {
                 ts.AppendLine("    if (density === 'compact') {");
@@ -194,6 +197,9 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("};");
     }
 
+    /// <summary>What the distance's class is called in the module, whose <c>Space</c> is the table of the scale's constants.</summary>
+    private const string Distance = "Distance";
+
     /// <summary>One switch over the size rungs, at a given density.</summary>
     private static void AppendSizeSwitch(CodeWriter ts, MethodInfo method, Density density, string indent)
     {
@@ -201,7 +207,9 @@ public static class DesignSystemTsGenerator
         foreach (var size in Enum.GetValues<SizeVariant>())
         {
             object?[] args = method.GetParameters().Length == 2 ? [size, density] : [size];
-            var value = Num((float)method.Invoke(null, args)!);
+            var value = method.Invoke(null, args) is Space space
+                ? $"new {Distance}('{Camel(space.Step.ToString())}', {Num(space.Value)})"
+                : Num((float)method.Invoke(null, args)!);
             ts.AppendLine(size == SizeVariant.XLarge
                 ? $"{indent}  default: return {value};"
                 : $"{indent}  case '{Camel(size.ToString())}': return {value};");

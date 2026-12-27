@@ -16,6 +16,7 @@ import { SliverGridDelegateWithMaxCrossAxisExtent } from './components/SliverGri
 import { SliverGridLayout } from './components/SliverGridLayout';
 import { SliverList } from './components/SliverList';
 import { photonTheme } from './design-system.generated';
+import { Space } from './value-types';
 import { Box, BoxStyle, Directionality, Text } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
@@ -111,7 +112,10 @@ const range = (from: number, count: number) => Array.from({ length: count }, (_,
 const flexibleColumns = (template: string): number =>
   /^(1fr|minmax\(0(px)?, 1fr\))( \1)*$/.test(template) ? template.split('1fr').length - 1 : 0;
 
-const maxExtent = () => new SliverGridDelegateWithMaxCrossAxisExtent(200, 10, 10);
+/** A spacing as eqc hands it to a delegate: the conversion C# makes of the number. */
+const dp = (points: number) => Space.fromFloat(points);
+
+const maxExtent = () => new SliverGridDelegateWithMaxCrossAxisExtent(200, dp(10), dp(10));
 
 describe('a SliverGrid in the browser', () => {
   it('builds the rows at its new end when it is made wider there', async () => {
@@ -131,7 +135,7 @@ describe('a SliverGrid in the browser', () => {
     const container = await mount(
       () =>
         new CustomScrollView([
-          new SliverGrid(600, new SliverGridDelegateWithMaxCrossAxisExtent(150, 10, 10, Math.fround(4 / 3)), (i) =>
+          new SliverGrid(600, new SliverGridDelegateWithMaxCrossAxisExtent(150, dp(10), dp(10), Math.fround(4 / 3)), (i) =>
             tile('Tile', i),
           ),
         ]),
@@ -161,7 +165,7 @@ describe('a SliverGrid in the browser', () => {
     const container = await mount(
       () =>
         new CustomScrollView([
-          new SliverGrid(1000, new SliverGridDelegateWithFixedCrossAxisCount(4, 0, 0, 1, 100), (i) => tile('Tile', i)),
+          new SliverGrid(1000, new SliverGridDelegateWithFixedCrossAxisCount(4, dp(0), dp(0), 1, 100), (i) => tile('Tile', i)),
         ]),
     );
 
@@ -215,7 +219,7 @@ describe('a SliverGrid in the browser', () => {
     const container = await mount(
       () =>
         new CustomScrollView([
-          new SliverGrid(1000, new SliverGridDelegateWithFixedCrossAxisCount(4, 0, 0, 1, 100), (i) => {
+          new SliverGrid(1000, new SliverGridDelegateWithFixedCrossAxisCount(4, dp(0), dp(0), 1, 100), (i) => {
             builds++;
             return tile('Tile', i);
           }),
@@ -250,7 +254,7 @@ describe('a SliverGrid in the browser', () => {
         new Directionality(
           'rightToLeft',
           new CustomScrollView([
-            new SliverGrid(8, new SliverGridDelegateWithFixedCrossAxisCount(4, 0, 0, 1, 100), (i) => tile('Tile', i)),
+            new SliverGrid(8, new SliverGridDelegateWithFixedCrossAxisCount(4, dp(0), dp(0), 1, 100), (i) => tile('Tile', i)),
           ]) as never,
         ),
     );
@@ -275,7 +279,7 @@ describe('the grid, transpiled', () => {
     [1000, 180, 16, 6, Math.fround(Math.fround(1000 - 80) / 6)],
     [0, 200, 0, 1, 0],
   ])('counts at %d points, a maximum of %d and a spacing of %d, the columns C# counts', (w, m, s, columns, extent) => {
-    const layout = new SliverGridDelegateWithMaxCrossAxisExtent(Math.fround(m), 0, Math.fround(s)).getLayout(
+    const layout = new SliverGridDelegateWithMaxCrossAxisExtent(Math.fround(m), dp(0), dp(s)).getLayout(
       across(Math.fround(w)),
       context,
     );
@@ -284,8 +288,8 @@ describe('the grid, transpiled', () => {
   });
 
   it('takes a main-axis extent over the aspect ratio', () => {
-    const byRatio = new SliverGridDelegateWithFixedCrossAxisCount(3, 0, 12, Math.fround(0.75)).getLayout(across(600), context);
-    const stated = new SliverGridDelegateWithFixedCrossAxisCount(3, 0, 12, Math.fround(0.75), 120).getLayout(
+    const byRatio = new SliverGridDelegateWithFixedCrossAxisCount(3, dp(0), dp(12), Math.fround(0.75)).getLayout(across(600), context);
+    const stated = new SliverGridDelegateWithFixedCrossAxisCount(3, dp(0), dp(12), Math.fround(0.75), 120).getLayout(
       across(600),
       context,
     );
@@ -295,7 +299,7 @@ describe('the grid, transpiled', () => {
   });
 
   it('answers its rows by arithmetic, and nothing with no width', () => {
-    const grid = new SliverGrid(1000, new SliverGridDelegateWithFixedCrossAxisCount(4, 0, 0, 1, 100), (i) => tile('Tile', i));
+    const grid = new SliverGrid(1000, new SliverGridDelegateWithFixedCrossAxisCount(4, dp(0), dp(0), 1, 100), (i) => tile('Tile', i));
     const window = grid.layout(across(400, 2000), context);
     const unmeasured = new SliverGrid(100, new SliverGridDelegateWithMaxCrossAxisExtent(200), (i) => tile('Tile', i)).layout(
       across(0),
@@ -310,7 +314,7 @@ describe('the grid, transpiled', () => {
     expect(() => new SliverGridDelegateWithFixedCrossAxisCount(0)).toThrow(
       expect.objectContaining({ paramName: 'crossAxisCount' }),
     );
-    expect(() => new SliverGridDelegateWithFixedCrossAxisCount(3, 0, 0, 0)).toThrow(
+    expect(() => new SliverGridDelegateWithFixedCrossAxisCount(3, dp(0), dp(0), 0)).toThrow(
       expect.objectContaining({ paramName: 'childAspectRatio' }),
     );
   });

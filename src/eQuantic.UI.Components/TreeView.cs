@@ -355,7 +355,7 @@ public sealed class TreeView : StatefulComponent
         // The theme's list slot, then the tree's own style over it (#1545).
         var slot = ListTheme.Merge(context.Theme.List, Style);
         _rowHeight = slot?.TreeRowHeight ?? ControlMetrics.Height(context, SizeVariant.Small);
-        _indent = slot?.TreeIndent ?? Space.S4;
+        _indent = context.Theme.Spacing.Resolve(slot?.TreeIndent ?? Space.S4);
         _rows = Flatten();
         // A status item that went away (its load finished) hands the keyboard to the node it stood under,
         // which is where the person was.
@@ -572,8 +572,8 @@ public sealed class TreeView : StatefulComponent
         ColorToken? fill, bool ringed, bool busy, StyleDiff? quiet, ColorToken? marked = null)
     {
         var theme = context.Theme;
-        var padding = slot?.TreePaddingX ?? Space.S2;
-        var indent = slot?.TreeIndent ?? Space.S4;
+        var padding = theme.Spacing.Resolve(slot?.TreePaddingX ?? Space.S2);
+        var indent = theme.Spacing.Resolve(slot?.TreeIndent ?? Space.S4);
         return new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
@@ -969,7 +969,9 @@ public sealed class TreeView : StatefulComponent
     /// indentation of the level the carried node would take: the row's own, or the one its depth chose (#1594).</summary>
     private VisualNode DropLine(ComponentContext context, ListTheme? slot, int level, VisualNode surface, bool after)
     {
-        var start = (slot?.TreePaddingX ?? Space.S2) + (level - 1) * (slot?.TreeIndent ?? Space.S4);
+        var spacing = context.Theme.Spacing;
+        var start = spacing.Resolve(slot?.TreePaddingX ?? Space.S2)
+            + (level - 1) * spacing.Resolve(slot?.TreeIndent ?? Space.S4);
         var line = new Box(new BoxStyle
         {
             Width = SizeValue.Fill,

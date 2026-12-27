@@ -21,8 +21,8 @@ public class SizingLadderTests
         float label, float icon, float radius, float hit)
     {
         Sizing.Height(size).Should().Be(height);
-        Sizing.PaddingX(size).Should().Be(padX);
-        Sizing.Gap(size).Should().Be(gap);
+        Sizing.PaddingX(size).Should().Be((Space)padX);
+        Sizing.Gap(size).Should().Be((Space)gap);
         Sizing.LabelSize(size).Should().Be(label);
         Sizing.Icon(size).Should().Be(icon);
         Sizing.Radius(size).Should().Be(radius);
@@ -42,7 +42,7 @@ public class SizingLadderTests
         for (var i = 1; i < order.Length; i++)
         {
             Sizing.Height(order[i]).Should().BeGreaterThan(Sizing.Height(order[i - 1]));
-            Sizing.PaddingX(order[i]).Should().BeGreaterThan(Sizing.PaddingX(order[i - 1]));
+            SpaceScale.Default.Resolve(Sizing.PaddingX(order[i])).Should().BeGreaterThan(SpaceScale.Default.Resolve(Sizing.PaddingX(order[i - 1])));
             Sizing.Icon(order[i]).Should().BeGreaterThanOrEqualTo(Sizing.Icon(order[i - 1]));
         }
     }

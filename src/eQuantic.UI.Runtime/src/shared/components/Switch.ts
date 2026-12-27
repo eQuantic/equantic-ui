@@ -1,4 +1,4 @@
-import { $DensityValue, Box, BoxStyle, BuildContext, CornerRadii, Draggable, Positioned, Pressable, SelectionControlsTheme, Sizing, Stack, StatelessComponent } from "../runtime-exports";
+import { $DensityValue, Box, BoxStyle, BuildContext, CornerRadii, Draggable, Positioned, Pressable, SelectionControlsTheme, Sizing, Space, Stack, StatelessComponent } from "../runtime-exports";
 import { ControlMetrics$atDensity } from "./ControlMetrics$atDensity";
 
 export class Switch extends StatelessComponent {
@@ -28,7 +28,7 @@ export class Switch extends StatelessComponent {
         let width = ControlMetrics$atDensity((slot?.switchWidth ?? null), density) ?? Sizing.switchWidth(density);
         let height = ControlMetrics$atDensity((slot?.switchHeight ?? null), density) ?? Sizing.switchHeight(density);
         let knob = ControlMetrics$atDensity((slot?.switchThumb ?? null), density) ?? Sizing.switchThumb(density);
-        let inset = slot?.switchInset ?? 3;
+        let inset = context.theme.spacing.resolve(slot?.switchInset ?? Space.fromFloat(3));
         let travel = Math.fround(Math.fround(width - knob) - Math.fround(inset * 2));
         let track = new Box(new BoxStyle({ width: width, height: height, background: trackFill, cornerRadius: new CornerRadii(theme.shape('full')) }));
         let thumb = new Box(new BoxStyle({ width: knob, height: knob, background: slot?.thumbFill ?? theme.surface, cornerRadius: new CornerRadii(theme.shape('full')), elevation: slot?.switchThumbElevation ?? 1 }));

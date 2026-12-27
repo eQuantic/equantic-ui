@@ -179,6 +179,22 @@ public class ThemeSlotsTests
         ThemeBridge.SlotJson(new ModalTheme { DialogPadding = EdgeInsets.Symmetric(24, 8) }).Should().Contain("\"dialogPadding\":[24,8,24,8]");
     }
 
+    /// <summary>
+    /// A slot's own distance crosses as a side of its insets does (#2469), in a slot and in the control ladder.
+    /// <c>theme-slots.spec.ts</c> reads this very text.
+    /// </summary>
+    [Fact]
+    public void ADistanceOfASlot_CrossesALiteralAsItsNumber_AndAStepAsItsRung()
+    {
+        ThemeBridge.SlotJson(new ListTheme { ItemGap = 2 * new Space(SpaceStep.S2, 1), ItemPaddingX = 24 })
+            .Should().Be("""{"itemPaddingX":24,"itemGap":["s2",2]}""");
+        ThemeBridge.SlotJson(new ControlsTheme
+        {
+            Gap = new SpaceLadder { Medium = 8, Large = new Space(SpaceStep.S3, 1) },
+            PaddingX = new SpaceDensityLadder { Compact = new SpaceLadder { Small = new Space(SpaceStep.S2, 1) } },
+        }).Should().Be("""{"paddingX":{"compact":{"small":["s2",1]}},"gap":{"medium":8,"large":["s3",1]}}""");
+    }
+
     private static void Walk(string path, object record, JsonElement written, List<string> missing)
     {
         foreach (var property in SlotMembers(record.GetType()))
@@ -210,6 +226,7 @@ public class ThemeSlotsTests
                 { IsEnum: true } => Enum.GetValues(type).GetValue((seed - 1) % Enum.GetValues(type).Length)!,
                 _ when type == typeof(ColorToken) => new ColorToken(seed == 1 ? Color.Black : Color.FromRgb((byte)seed, 0, 0)),
                 _ when type == typeof(IReadOnlyList<ColorToken>) => new List<ColorToken> { new(Color.FromRgb((byte)seed, 1, 2)) },
+                _ when type == typeof(Space) => new Space(SpaceStep.S4, seed),
                 _ when type == typeof(EdgeInsets) => new EdgeInsets(seed, 2, 3, 4),
                 _ when type == typeof(TypeStyle) => TypeStyle.OfSize(12 + seed, FontWeight.SemiBold, 0f, TypeScaling.Platform),
                 // A colour of a part look: a role, a different one for each seed, so a merge that keeps the wrong one shows.
@@ -495,6 +512,14 @@ public class ThemeSlotsTests
     }
 
     private static float? Rung(SizeLadder? ladder, SizeVariant size) => size switch
+    {
+        SizeVariant.Small => ladder?.Small,
+        SizeVariant.Medium => ladder?.Medium,
+        SizeVariant.Large => ladder?.Large,
+        _ => ladder?.XLarge,
+    };
+
+    private static Space? Rung(SpaceLadder? ladder, SizeVariant size) => size switch
     {
         SizeVariant.Small => ladder?.Small,
         SizeVariant.Medium => ladder?.Medium,

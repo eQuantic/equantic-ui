@@ -53,7 +53,7 @@ public sealed record NavigationTheme
     public float? IndicatorThickness { get; init; }
 
     /// <summary>How far in from each side of its tab the indicator starts (16).</summary>
-    public float? IndicatorInset { get; init; }
+    public Space? IndicatorInset { get; init; }
 
     /// <summary>The radius of the indicator's two top corners (2).</summary>
     public float? IndicatorRadius { get; init; }
@@ -67,7 +67,7 @@ public sealed record NavigationTheme
     public float? PillPressOpacity { get; init; }
 
     /// <summary>The gap between a destination's pill and its label (2).</summary>
-    public float? PillLabelGap { get; init; }
+    public Space? PillLabelGap { get; init; }
 
     /// <summary>The bottom navigation bar's height (56).</summary>
     public float? BarHeight { get; init; }
@@ -97,10 +97,10 @@ public sealed record NavigationTheme
     public float? RailWidth { get; init; }
 
     /// <summary>The rail's padding above and below its destinations (12).</summary>
-    public float? RailPaddingY { get; init; }
+    public Space? RailPaddingY { get; init; }
 
     /// <summary>The gap between the rail's destinations, and below its header (8).</summary>
-    public float? RailGap { get; init; }
+    public Space? RailGap { get; init; }
 
     /// <summary>A rail destination's height (56).</summary>
     public float? RailItemHeight { get; init; }
@@ -135,7 +135,7 @@ public sealed record NavigationTheme
     public float? AppBarHeight { get; init; }
 
     /// <summary>The app bar's horizontal padding (4).</summary>
-    public float? AppBarPaddingX { get; init; }
+    public Space? AppBarPaddingX { get; init; }
 
     /// <summary>The app bar title's point size (20).</summary>
     public float? TitleSize { get; init; }
@@ -150,10 +150,10 @@ public sealed record NavigationTheme
     public ColorToken? TitleColor { get; init; }
 
     /// <summary>The title's inset from the bar's start when nothing leads it (12).</summary>
-    public float? TitleInset { get; init; }
+    public Space? TitleInset { get; init; }
 
     /// <summary>The space between the title and what leads or follows it (8).</summary>
-    public float? TitleGap { get; init; }
+    public Space? TitleGap { get; init; }
 
     /// <summary>A scrolled app bar's elevation level (2).</summary>
     public int? ScrolledElevation { get; init; }
@@ -161,7 +161,7 @@ public sealed record NavigationTheme
     // ---- Breadcrumb -------------------------------------------------------------------------------
 
     /// <summary>The gap between a crumb and a separator (4).</summary>
-    public float? CrumbGap { get; init; }
+    public Space? CrumbGap { get; init; }
 
     /// <summary>An ancestor crumb's colour (<see cref="IAppTheme.TextSecondary"/>).</summary>
     public ColorToken? CrumbColor { get; init; }
@@ -181,10 +181,10 @@ public sealed record NavigationTheme
     public float? PageCellSize { get; init; }
 
     /// <summary>The gap between page numbers (3).</summary>
-    public float? PageGap { get; init; }
+    public Space? PageGap { get; init; }
 
     /// <summary>The gap between the previous and next steps and the numbers (8).</summary>
-    public float? PaginationGap { get; init; }
+    public Space? PaginationGap { get; init; }
 
     /// <summary>A page number cell's corner radius (the theme's small shape).</summary>
     public float? PageRadius { get; init; }
@@ -203,7 +203,7 @@ public sealed record NavigationTheme
     public float? CurrentDotWidth { get; init; }
 
     /// <summary>The gap between the dots (4).</summary>
-    public float? DotGap { get; init; }
+    public Space? DotGap { get; init; }
 
     /// <summary>A dot's corner radius (the theme's full shape).</summary>
     public float? DotRadius { get; init; }

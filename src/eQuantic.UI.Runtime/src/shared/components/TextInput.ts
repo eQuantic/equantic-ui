@@ -78,10 +78,10 @@ export class TextInput extends StatefulComponent {
         let restBorder = slot?.borderWidth ?? 1;
         let focusBorder = slot?.focusBorderWidth ?? 2;
         let borderWidth = this._focused ? focusBorder : restBorder;
-        let restPadding = slot?.paddingX ?? 14;
+        let restPadding = theme.spacing.resolve(slot?.paddingX ?? Space.fromFloat(14));
         let paddingX = this._focused ? Math.fround(restPadding - Math.fround(focusBorder - restBorder)) : restPadding;
         let caption = error ?? (TextInput.drawn(this.helper) ?? new Text(''));
-        let row = new Row(slot?.gap ?? 10, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
+        let row = new Row(slot?.gap ?? Space.fromFloat(10), 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
         let leading: any; 
         if ((leading = this.leading) != null) {
             row.add(new Box(new BoxStyle({ foreground: theme.textMuted, content: new ContentStyle({ iconSize: slot?.iconSize ?? 20 }) }), leading));
@@ -104,12 +104,12 @@ export class TextInput extends StatefulComponent {
         let container = new Box(new BoxStyle({ width: SizeValue.fill, height: height, background: this.disabled ? slot?.disabledFill ?? theme.surfaceSubtle : slot?.fill ?? theme.surface, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('medium')), borderWidth: borderWidth, borderColor: borderColor, padding: EdgeInsets.symmetric(Space.fromFloat(paddingX), Space.fromFloat(0)) }), row);
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         if (!(title == null) && !this.titleHidden) {
-            let drawn = new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: slot?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, slot?.labelGap ?? 6) }), title);
+            let drawn = new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: slot?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, slot?.labelGap ?? Space.fromFloat(6)) }), title);
             column.add(named ? drawn : new LabelPart(drawn));
         }
         column.add(container);
         let captionColor = hasError ? theme.colors('destructive').base : theme.textMuted;
-        column.add(new DescriptionPart(new LiveRegion(new Box(new BoxStyle({ foreground: captionColor, content: new ContentStyle({ role: slot?.captionRole ?? 'caption', maxLines: 1 }), padding: new EdgeInsets(0, slot?.captionGap ?? 5, 0, 0) }), caption))));
+        column.add(new DescriptionPart(new LiveRegion(new Box(new BoxStyle({ foreground: captionColor, content: new ContentStyle({ role: slot?.captionRole ?? 'caption', maxLines: 1 }), padding: new EdgeInsets(0, slot?.captionGap ?? Space.fromFloat(5), 0, 0) }), caption))));
         return column;
     }
 
