@@ -2,6 +2,7 @@ import { $eq } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeHighlighter } from "./CodeHighlighter";
 import { CodeLanguages } from "./CodeLanguages";
+import { CodeOpenBracket } from "./CodeOpenBracket";
 import { CodeToken } from "./CodeToken";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
@@ -12,7 +13,7 @@ export class CodeBracketLayer {
     }
 
     _brackets!: CodeToken[][];
-    _open!: string[];
+    _open!: (CodeOpenBracket | null)[];
 
     trimTo(line: number) {
         if (line >= this._brackets.length) return;
@@ -28,13 +29,13 @@ export class CodeBracketLayer {
         while (this._brackets.length <= line) {
             let index = this._brackets.length;
             let found: CodeToken[] = [];
-            $eq.collections.listAdd(this._open, CodeBracketLayer.read(document.line(index), highlighter.grammarFor(document, index), literals, pairs, index === 0 ? '' : this._open[index - 1 | 0], found));
+            $eq.collections.listAdd(this._open, CodeBracketLayer.read(document.line(index), highlighter.grammarFor(document, index), literals, pairs, index === 0 ? null : this._open[index - 1 | 0], found));
             $eq.collections.listAdd(this._brackets, found);
         }
         return this._brackets[line];
     }
 
-    static read(text: string, grammar: CodeToken[], literals: CurlyBraceLanguage, pairs: [string, string][], open: string, found: CodeToken[]) {
+    static read(text: string, grammar: CodeToken[], literals: CurlyBraceLanguage, pairs: [string, string][], open: CodeOpenBracket | null, found: CodeToken[]) {
         let next = 0;
         for (let column = 0; column < text.length; column = column + 1 | 0) {
             while (next < $eq.collections.count(grammar) && $eq.collections.item(grammar, next).end <= column) next = next + 1 | 0;
@@ -53,14 +54,14 @@ export class CodeBracketLayer {
             }
             for (const [opens, closes] of $eq.collections.sequenceWalk(pairs)) {
                 if (text[column] === opens) {
-                    $eq.collections.listAdd(found, new CodeToken(column, 1, CodeBracketLayer.kindAt(open.length)));
-                    open += opens;
+                    open = new CodeOpenBracket(opens, open);
+                    $eq.collections.listAdd(found, new CodeToken(column, 1, CodeBracketLayer.kindAt(open.depth)));
                     break;
                 }
                 if (text[column] !== closes) continue;
-                let pair = open.lastIndexOf(opens);
-                $eq.collections.listAdd(found, new CodeToken(column, 1, pair < 0 ? 'bracketUnpaired' : CodeBracketLayer.kindAt(pair)));
-                if (pair >= 0) open = open.slice(0, pair);
+                let pair = (open?.last(opens) ?? null);
+                $eq.collections.listAdd(found, new CodeToken(column, 1, pair == null ? 'bracketUnpaired' : CodeBracketLayer.kindAt(pair.depth)));
+                if (!(pair == null)) open = pair.around;
                 break;
             }
         }
