@@ -2574,6 +2574,14 @@ public sealed partial class PhotonHost
                 chainNodes.Add(regions[i].Node);
             }
         }
+        // Every control of several nodes around what the pointer lands on (#2602), as :hover matches each ancestor of
+        // the frontmost element: over a gap between its parts, or over what is in front of it, a control is not hovered.
+        for (var at = LandsOn(new Point(x, y)); at is not null; at = at.Parent)
+        {
+            if (at.Configuration is not Control control) continue;
+            chainAt.Add(at);
+            chainNodes.Add(control);
+        }
 
         var sameChain = chainAt.Count == _hoverAt.Count;
         if (sameChain)
@@ -3483,21 +3491,25 @@ public sealed partial class PhotonHost
     private static float Report(Draggable draggable, float travel, float extent) =>
         draggable.RestOffset + (draggable.Normalized && extent > 0 ? travel / extent : travel);
 
-    // The control a press is in, as the browser finds it (#2602): the nearest Control around what the press lands on,
-    // the frontmost node under the point that drew or answers, so a dialog, or what is stacked in front, takes the press
-    // from a control behind it, and a part that is no pressable presses its own. The frame's pointer targets hold those
-    // nodes in paint order from its first control on (EmitVisitor).
-    private Element? ControlPressedAt(Point point)
+    // What a pointer lands on, as the browser finds it (#2602): the frontmost node under the point that drew or answers,
+    // so a dialog, or what is stacked in front, takes the pointer from a control behind it. The frame's pointer targets
+    // hold those nodes in paint order from its first control on (EmitVisitor); a frame that holds none answers null.
+    private Element? LandsOn(Point point)
     {
         if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return null;
         for (var i = targets.Count - 1; i >= 0; i--)
-        {
-            if (!targets[i].Solid || !targets[i].Visible.Contains(point) || UnderAPanel(targets, i, point)) continue;
-            var at = targets[i].Element;
-            while (at is not null && at.Configuration is not Control) at = at.Parent;
-            return at;
-        }
+            if (targets[i].Solid && targets[i].Visible.Contains(point) && !UnderAPanel(targets, i, point))
+                return targets[i].Element;
         return null;
+    }
+
+    // The control a press is in: the nearest one around what the press lands on, so a part that is no pressable presses
+    // its own.
+    private Element? ControlPressedAt(Point point)
+    {
+        var at = LandsOn(point);
+        while (at is not null && at.Configuration is not Control) at = at.Parent;
+        return at;
     }
 
     private void HoldControl(Element? at)

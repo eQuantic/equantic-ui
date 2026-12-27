@@ -219,6 +219,82 @@ public class ControlNodeNativeTests
         HeldAt(new ControlNode(apart), 30).Should().Be(Of(Rest));
     }
 
+    /// <summary>The fill of the first part with a pointer over <paramref name="y"/> under <paramref name="root"/>.</summary>
+    private static Color HoveredAt(VisualNode root, float y)
+    {
+        var host = Host(root);
+        Frame(host);
+        host.PointerMove(10, y);
+        return At(Frame(host), 0);
+    }
+
+    [Fact]
+    public void APointerWhereAControlDrawsNoPartOfIt_HoversNothing()
+    {
+        var apart = new Column(gap: 20) { Cross = CrossAlign.Start };
+        apart.Add(Part());
+        apart.Add(Part());
+
+        HoveredAt(new ControlNode(apart), 50).Should().Be(Of(Hovered));
+        HoveredAt(new ControlNode(apart), 30).Should().Be(Of(Rest));
+    }
+
+    [Fact]
+    public void APointerOnWhatIsInFrontOfAControl_DoesNotHoverIt()
+    {
+        HoveredAt(Layers(new ControlNode(Part()), Painted(30)), 10).Should().Be(Of(Rest));
+        HoveredAt(Stacked(new ControlNode(Part()), new Overlay(new Box(
+            new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill, Background = Solid(0x91) }))), 10)
+            .Should().Be(Of(Rest));
+    }
+
+    /// <summary>A layer that shows one part at the window's top, above a page whose first 40 are painted.</summary>
+    private static Column WithALayer(VisualNode page) => Stacked(page, new Overlay(Stacked(Part()), modal: false));
+
+    [Fact]
+    public void ALayerInAControl_IsAPartOfIt()
+    {
+        HoveredAt(new ControlNode(WithALayer(Painted(40)), disabled: true), 10).Should().Be(Of(Rest));
+        HoveredAt(new ControlNode(WithALayer(Painted(40))), 30).Should().Be(Of(Hovered));
+
+        var host = Host(new ControlNode(WithALayer(new Pressable(Painted(40), () => { }, label: "Open"))));
+        Frame(host);
+        host.KeyDown("Tab");
+        At(Frame(host), 0).Should().Be(Of(Focused));
+    }
+
+    [Fact]
+    public void AFloatingHeaderInAControl_IsAPartOfIt()
+    {
+        static Column Under() => Stacked(Painted(40), new Pinned(Part()) { Float = true });
+
+        HoveredAt(new ControlNode(Under(), disabled: true), 10).Should().Be(Of(Rest));
+        HoveredAt(new ControlNode(Under()), 30).Should().Be(Of(Hovered));
+        HoveredAt(Under(), 30).Should().Be(Of(Rest));
+    }
+
+    /// <summary>Takes every pointer that goes down on it at once.</summary>
+    private sealed class TakesAtOnce : GestureRecognizer
+    {
+        protected override void AddAllowedPointer(PointerEvent down) => Resolve(GestureDisposition.Accepted);
+        protected override void HandleEvent(PointerEvent ev) { }
+    }
+
+    [Fact]
+    public void APressARecognizerTakes_IsHeldOnNoPartOfTheControl()
+    {
+        var host = Host(new ControlNode(Stacked(Part(),
+            new RawGestureDetector(new Pressable(Part(), () => { }, label: "Drag"),
+                [new GestureRecognizerFactoryWithHandlers<TakesAtOnce>(() => new TakesAtOnce(), _ => { })]))));
+        Frame(host);
+
+        host.PressDown(10, 30);
+        var taken = Frame(host);
+
+        At(taken, 20).Should().NotBe(Of(Pressed));
+        At(taken, 0).Should().NotBe(Of(Pressed));
+    }
+
     [Fact]
     public void APressOrAFocusInADisabledControlInside_IsNotTheOuters()
     {

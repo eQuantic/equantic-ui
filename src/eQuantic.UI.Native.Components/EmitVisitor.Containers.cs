@@ -127,7 +127,7 @@ internal sealed partial class EmitVisitor
     private void EmitOverlay(Overlay overlay, EmitState s)
     {
         s.Overlays.Add(new QueuedLayer(overlay, s.Node.Element as NodeElement, s.Press.InScrolledHeader,
-            s.Press.CollapseFraction, s.Content, FocusChain: s.Input.FocusChain));
+            s.Press.CollapseFraction, StatesOfItsControl(s), s.Content, FocusChain: s.Input.FocusChain));
     }
 
     // Wave 3 anchored overlay: the anchor renders in flow; while Open, a SYNTHETIC overlay
@@ -215,7 +215,8 @@ internal sealed partial class EmitVisitor
         // always was, so a component in an open menu keeps its state from frame to frame and one in a
         // closed menu leaves the tree.
         s.Overlays.Add(new QueuedLayer(new Overlay(layer, modal: anchored.PanelRole == AnchorPanelRole.Dialog),
-            s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Content,
+            s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Press.CollapseFraction,
+            StatesOfItsControl(s), s.Content,
             comboField is null ? null : new ComboAnnouncement(PositionOf(s.Node), comboField, s.Node, anchored.ActiveIndex),
             Panel: AnchoredPanel.Of(anchored, panel, place, b), FocusChain: s.Input.FocusChain));
     }
