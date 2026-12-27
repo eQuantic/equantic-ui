@@ -37,7 +37,9 @@ internal static class EventAccessors
     {
         if (symbol.ContainingType?.TypeKind == TypeKind.Interface || symbol.IsAbstract || symbol.IsVirtual || symbol.IsOverride)
             return Kind.EitherAtRunTime;
-        return symbol.OriginalDefinition.ReadDeclarations().Any(reference => reference.GetSyntax() is EventDeclarationSyntax)
+        // The defining half of a partial event reads as a field-like one, and its other half has the accessors (#2969).
+        var declared = symbol.OriginalDefinition;
+        return (declared.PartialImplementationPart ?? declared).ReadDeclarations().Any(reference => reference.GetSyntax() is EventDeclarationSyntax)
             ? Kind.Declared
             : Kind.FieldLike;
     }

@@ -96,6 +96,7 @@ export class SheetController {
         $eq.collections.add(this.entry.signatureHelp.providers, new SheetEntrySignatures(this.document));
         this.entry.completion.changed = $eq.delegates.combine(this.entry.completion.changed, $eq.delegates.bound(this, this.refresh));
         this.entry.signatureHelp.changed = $eq.delegates.combine(this.entry.signatureHelp.changed, $eq.delegates.bound(this, this.refresh));
+        this.entry.goTo.changed = $eq.delegates.combine(this.entry.goTo.changed, $eq.delegates.bound(this, this.refresh));
         this.formulaBar = new SheetFormulaBar(this);
         this.nameBox = new SheetNameBox(this);
     }

@@ -303,7 +303,8 @@ What the `/sheet` screen's copy puts on the browser's own clipboard, and what a 
 ```
 tests/e2e/
 ├── playwright.config.ts    # Configuração do Playwright
-├── playwright.space.config.ts # The cases served by tests/HydrationSite: the spacing scale's, the cancelled search and the kept objects'
+├── playwright.space.config.ts # The cases served by tests/HydrationSite: the spacing scale's, the cancelled search, the kept objects' and
+│                              # a capability the site answers
 ├── support/
 │   └── pages.ts               # The sample's routes, and the bounded waits for a page to load and hydrate
 ├── tests/

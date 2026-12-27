@@ -152,6 +152,14 @@ public static class SdkStrings
         string.Format(CultureInfo.CurrentCulture, SdkResources.NoReferencesFound, word);
     public static string NoReferences => SdkResources.NoReferences;
 
+    // The rename's field, and what is said when nothing was renamed and no provider said why (#1121).
+    public static string NewName => SdkResources.NewName;
+    public static string CannotRename => SdkResources.CannotRename;
+
+    // The light bulb, and what ⌘. says where nothing can be done (#1122).
+    public static string ShowCodeActions => SdkResources.ShowCodeActions;
+    public static string NoCodeActions => SdkResources.NoCodeActions;
+
     // A region's chevron and a folded header's marker, named by the lines they fold (#1119).
     public static string FoldLines(int from, int to) =>
         string.Format(CultureInfo.CurrentCulture, SdkResources.FoldLines, from, to);
