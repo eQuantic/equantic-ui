@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { hydration } from '../support/pages';
+import { hydration, mounted } from '../support/pages';
 
 /**
  * A pressable around a field (#2819): a row whose cell is edited in place, a list's item with an amount to type. HTML lets no
@@ -11,7 +11,7 @@ import { hydration } from '../support/pages';
 async function row(page: Page, drawn: 'mounted' | 'hydrated'): Promise<void> {
   await page.goto('/');
   await hydration(page);
-  await page.evaluate(async (how) => {
+  await mounted(page, async (how) => {
     const { StatefulComponent, Pressable, TextEntry } = (await import('@equantic/runtime' as string)) as Record<string, any>;
     (window as any).presses = 0;
     class Cell extends StatefulComponent {

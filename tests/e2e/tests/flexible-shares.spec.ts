@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { hydration, nextFrames, open } from '../support/pages';
+import { hydration, mounted, nextFrames, open, settled } from '../support/pages';
+
+// Firefox too: how a stretched item of a grid takes a height of 100% is each engine's own answer (#2590).
 
 /**
  * A `Flexible`'s share is a slot its child fills on both axes unless the child states a size (#2590), measured in a real
@@ -51,8 +53,8 @@ for (const javaScriptEnabled of [false, true]) {
   test(`a share's child fills it unless it states a size, ${javaScriptEnabled ? 'hydrated' : 'as the server wrote it'} (#2590)`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled });
     const page = await context.newPage();
-    await page.goto('/shares');
-    if (javaScriptEnabled) await page.waitForFunction(() => '__EQ_HYDRATION__' in window);
+    await open(page, '/shares');
+    if (javaScriptEnabled) await settled(page);
 
     expect(await painted(page, Object.keys(table.cases))).toEqual(table.cases);
     await context.close();
@@ -63,7 +65,7 @@ for (const javaScriptEnabled of [false, true]) {
 test('keyed shares of a line that reorders move whole, and one that draws again alone stays where it is placed (#2590)', async ({ page }) => {
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async () => {
+  await mounted(page, async () => {
     const { StatefulComponent, Text, SizeValue, Row, Box, BoxStyle, Flexible, Group, Pressable } = (await import('@equantic/runtime')) as Record<string, any>;
     /** A button that counts its presses, as large as the box it holds. */
     class Counting extends StatefulComponent {
