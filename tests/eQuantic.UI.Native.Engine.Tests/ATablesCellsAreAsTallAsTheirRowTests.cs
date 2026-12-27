@@ -10,8 +10,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// A table's row states its least height, and its cells are that tall on Photon, so what they draw stands in the row's
 /// middle (#2824), as <c>tests/e2e/tests/table-cells.spec.ts</c> proves it in a browser. The cells were as tall as the
-/// tallest of them and stood at the row's top. A row whose tallest cell is taller than that least height is the grid's to
-/// stretch, which Photon does not do yet (#2829).
+/// tallest of them and stood at the row's top. In a row whose tallest cell is taller than that least height the grid
+/// stretches the others (#2829).
 /// </summary>
 public class ATablesCellsAreAsTallAsTheirRowTests
 {
@@ -85,7 +85,8 @@ public class ATablesCellsAreAsTallAsTheirRowTests
         target.Center.Y.Should().BeApproximately(cell.Center.Y, 0.01f);
     }
 
-    /// <summary>A control taller than what the row leaves makes its row taller, as before: the least height is a floor.</summary>
+    /// <summary>A control taller than what the row leaves makes its row taller, the least height being a floor, and the row's
+    /// other cells as tall as it, with what they draw in their middle (#2829).</summary>
     [Fact]
     public void ACellTallerThanTheRowsLeastHeight_MakesItsRowTaller()
     {
@@ -96,6 +97,10 @@ public class ATablesCellsAreAsTallAsTheirRowTests
 
         // 80, the cell's inset of 8 on each side and the row's border of 1.
         box.Bounds.Height.Should().BeApproximately(98, 0.01f);
-        grid.Children[1].Bounds.Height.Should().BeApproximately(96, 0.01f);
+        foreach (var cell in grid.Children)
+        {
+            cell.Bounds.Height.Should().BeApproximately(96, 0.01f);
+            cell.Children.Single().Children.Single().Bounds.Center.Y.Should().BeApproximately(box.Bounds.Center.Y, 0.01f);
+        }
     }
 }
