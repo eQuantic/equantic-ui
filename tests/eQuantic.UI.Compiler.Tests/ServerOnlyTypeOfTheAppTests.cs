@@ -541,7 +541,7 @@ public sealed class ServerOnlyTypeOfTheAppTests
     [InlineData("an indexer stepped", "((Bag)o)[1]++; return 1;")]
     [InlineData("a list pattern", "return ((Bag)o) is [1, ..] ? 1 : 2;")]
     [InlineData("a with", "var s = (Pair)o; return s with { V = \"y\" } is null ? 1 : 2;")]
-    [InlineData("a with over one it makes", "return (new Pair(\"a\") with { V = \"y\" }) is null ? 1 : 2;")]
+    [InlineData("a with over one it makes", "return ((new Pair(\"a\")) with { V = \"y\" }) is null ? 1 : 2;")]
     [InlineData("an indexer read off one it makes", "return new Bag()[0];")]
     [InlineData("a type compared with an exception's", "return o is Exception e && e.GetType() == typeof(Coded) ? 1 : 2;")]
     [InlineData("a deconstruction", "var (v, n) = (Pair)o; return n;")]
@@ -568,6 +568,21 @@ public sealed class ServerOnlyTypeOfTheAppTests
         errors.Should().OnlyContain(line => line.Contains("error EQ2010") && line.Contains("never reaches the browser"), what);
         foreach (var file in new[] { "InClass", "InRecord", "InStruct", "InStatic", "Home" })
             errors.Where(line => line.Contains($"{file}.cs(")).Should().ContainSingle($"{what} is one site of {file}:\n{built.Errors}");
+    }
+
+    /// <summary>Two uses of one line are two refusals: what an indexer is read off is asked apart from its key.</summary>
+    [Fact]
+    public void AnIndexerAndItsKey_AreRefusedApart()
+    {
+        using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
+        [
+            ("Model/Server.cs", SilentTypes),
+            ("Screens/Home.cs", Page("StatelessComponent", "    private static int Size(object o) => ((Bag)o)[((Coded)o).Code];", "Size(1).ToString()", "using App.Model;\n")),
+        ]);
+
+        var errors = solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).ToList();
+        errors.Should().HaveCount(2).And.OnlyContain(line => line.Contains("error EQ2010"));
+        errors.Should().ContainSingle(line => line.Contains("App.Model.Bag")).And.ContainSingle(line => line.Contains("App.Model.Coded"));
     }
 
     /// <summary>A member an interface that stays on the server only declares is the one the type that crosses writes, and is
