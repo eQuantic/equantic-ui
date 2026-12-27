@@ -359,7 +359,7 @@ public class SpreadsheetGoldenTests
 
         // The assertion beside the image: nothing gave the sheet the keyboard, and its outline and ring are in
         // the theme's strong border, not its focus ring.
-        sheet.HasKeyboard.Should().BeFalse();
+        sheet.FocusNode.HasFocus.Should().BeFalse();
         var dimmed = ((IAppTheme)PhotonTheme.Instance).BorderStrong;
         MarkBoxes(host).Where(mark => mark.Style.BorderWidth > 0).Should()
             .OnlyContain(mark => mark.Style.BorderColor == dimmed);
