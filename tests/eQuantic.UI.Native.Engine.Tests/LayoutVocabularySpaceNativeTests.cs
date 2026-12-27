@@ -56,7 +56,7 @@ public class LayoutVocabularySpaceNativeTests
         ["BoxStyle.Padding under a pattern of its content"] = (a, b) => new Box(new BoxStyle
         {
             Width = 160, Height = 120, Padding = new EdgeInsets(a, b, 3, a), BorderWidth = 2, BorderColor = Ink, CornerRadius = new CornerRadii(9),
-            Patterns = [new DrawingPattern(Desk, 50) { Area = BoxArea.Content, ClipTo = BoxArea.Content }],
+            Background = new DrawingPattern(Desk, 50) { Area = BoxArea.Content, ClipTo = BoxArea.Content },
         }),
         ["Grid"] = (a, b) => Cells(new Grid([GridTrack.Fixed(40), GridTrack.Flex(1)], gap: a, rowGap: b) { Padding = new EdgeInsets(b, a, 3, 5) },
             Leaf(), Leaf(), Leaf(), Leaf()),
