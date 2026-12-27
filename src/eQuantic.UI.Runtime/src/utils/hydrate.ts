@@ -15,7 +15,7 @@ import {
 import { adoptMember, keepMember } from './adopt-member';
 import { hydrateValue } from './hydrate-value';
 import { closing } from './closures';
-import { Dictionary, type PairParts } from './dictionary';
+import { Dictionary, pair, type PairParts } from './dictionary';
 import { refilled } from './refilled';
 import { SortedMap, SortedSet } from './sorted';
 import { comparerOf, type Ordering } from './ordering';
@@ -43,6 +43,8 @@ import { RectangularArray } from './rectangular-array';
  *    array becomes the runtime's `HashSet` (its elements found as `byValue` says), `SortedSet` (in its
  *    element type's `order`), `Queue`, `Stack` or `LinkedList`, each element hydrated by `of` (null
  *    when elements arrive as they are);
+ *  - `{ tuple }` — a value tuple: each item hydrates by the spec at its place (null when it arrives as it is);
+ *  - `{ pair }` — a `KeyValuePair`: the array of its key and its value becomes the pair a dictionary yields;
  *  - `{ rectangular }` — a rectangular array (`int[,]`): its lengths and its elements become the runtime's
  *    `RectangularArray`, each element hydrated by the inner spec (null when elements arrive as they are);
  *  - `{ dict: spec, key, keyOf, byValue, sorted, order }` — a dictionary: its `[key, value]` pairs (or a
@@ -160,6 +162,7 @@ export type HydrationSpec =
   | DictionarySpec
   | CollectionSpec
   | { readonly tuple: readonly (HydrationSpec | null)[] }
+  | { readonly pair: readonly [HydrationSpec | null, HydrationSpec | null] }
   | { readonly rectangular: HydrationSpec | null }
   | {
       readonly members: Readonly<Record<string, HydrationSpec>>;
@@ -199,9 +202,13 @@ export function hydrate(incoming: unknown, spec: HydrationSpec, held?: unknown, 
   // A TUPLE is positional: element i hydrates by spec i, and a null position passes through.
   if ('tuple' in (spec as { tuple?: readonly (HydrationSpec | null)[] })) {
     const parts = (spec as { tuple: readonly (HydrationSpec | null)[] }).tuple;
+    return Array.isArray(incoming) ? placed(incoming, parts, held, stays) : incoming;
+  }
+  // A PAIR is the array of its key and its value, made the one a dictionary yields, which answers to both names.
+  if ('pair' in (spec as { pair?: readonly (HydrationSpec | null)[] })) {
     if (!Array.isArray(incoming)) return incoming;
-    const items = itemsOf(held);
-    return incoming.map((element, i) => (parts[i] == null ? element : hydrate(element, parts[i]!, items[i], stays)));
+    const [key, value] = placed(incoming, (spec as { pair: readonly (HydrationSpec | null)[] }).pair, held, stays);
+    return pair(key, value);
   }
   // A type from a referenced assembly coerces STRUCTURALLY: a shallow COPY of the plain object
   // with the named members hydrated, everything else verbatim. A copy, not a mutation: the payload
@@ -289,6 +296,12 @@ function heldIn(held: object | undefined, key: string, stores?: Stores): unknown
   if (held === undefined) return undefined;
   const slot = Object.getOwnPropertyDescriptor(held, storeOf(stores, key) ?? key);
   return slot?.get ? slot.get.call(held) : slot?.value;
+}
+
+/** The items of a tuple or of a pair, each hydrated by its place's spec: one with none is as it arrived. */
+function placed(incoming: readonly unknown[], parts: readonly (HydrationSpec | null)[], held: unknown, stays: boolean): unknown[] {
+  const items = itemsOf(held);
+  return incoming.map((element, i) => (parts[i] == null ? element : hydrate(element, parts[i]!, items[i], stays)));
 }
 
 /** What a list, a set or a tuple the browser holds has at each place, in the order the server writes one. */
