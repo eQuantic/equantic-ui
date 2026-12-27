@@ -32,7 +32,10 @@ own scroll takes nothing.
 - What is pinned over a view covers none of the node: the node lands below it.
 - The same decision on every target, written once in C#: the browser and Photon measure and move, and neither decides where.
 
-Nothing that exists changes. The public surface grows by the enum and the method (`eQuantic.UI.Primitives`), and the served runtime by
-what the walk weighs. No developer surface moves.
+- A table around the node scrolls its grid to the cell: `ITableScrollModel` says how far it reaches and takes a place to go to.
+
+The End key of a table reaches its end once a glide has begun, which it missed by what was left of the glide. Nothing else that exists
+changes. The public surface grows by the enum, the method, the two members of `ITableScrollModel` and what the realizers read
+(`eQuantic.UI.Primitives`), and the served runtime by what the walk weighs. No developer surface moves.
 
 It follows `docs/PRINCIPLES.md`'s rule that a doubt starts with how Flutter solves it. It bends none.

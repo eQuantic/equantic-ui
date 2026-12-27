@@ -691,7 +691,8 @@ function listen(view: TableElement): void {
       }
     }
     const band = bandOf(view, target);
-    if (band < 0) return;
+    // A mark is drawn over the cells, and takes the grid nowhere when the focus lands in it.
+    if (band < 0 || band > 3) return;
     const { along, down } = movedIn(band);
     const box = view.getBoundingClientRect();
     const at = target.getBoundingClientRect();

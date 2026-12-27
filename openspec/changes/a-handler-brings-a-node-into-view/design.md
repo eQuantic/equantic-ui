@@ -47,6 +47,16 @@ question. The method is the key's, as `RequestFocus` is the `FocusNode`'s: a han
   in, each covering its offset plus what it keeps of its extent once it has collapsed. The bar that floats over the window counts for the
   outermost view that moves down, which is the page's own scroller or a `ScrollView` that fills the window as an app shell's does.
 - **A view moves only the way a person can scroll it.** One that cuts its content across keeps it cut, since nobody could scroll it back.
+- **A table is a view like the others.** It scrolls a grid through its own model (`ITableScrollModel`), so the walk asks the model where it
+  stands (`Offset`), how far it goes (`Reach`) and to go there (`GoTo`), on both targets. Its pinned rows and columns are what is pinned
+  over a cell, and a cell of one of them moves its table on the other axis alone.
+- **A node in a pinned header moves until the header is pinned.** From there on the header stands at its line however far the view goes,
+  until the end of its section takes it along, and the node with it (`ScrollReveal.HeaderTop`, `UntilPinned`). What stands in a header that
+  floats is fixed to the window, so no view under the header moves for it: only the views inside the header do.
+- **Everything is compared in the view's own space.** A view drawn at another scale scrolls by its own points, so the box on screen, and
+  the end of the floating bar, are taken into its space first.
+- **The room ends above the on-screen keyboard.** Photon lays the page out above it. A browser leaves the page's box as it was and moves
+  the visual viewport, so the page's room is cut to the part of the window the keyboard leaves, while the page is not zoomed.
 - **A node larger than the room**: `Start` shows its start and `End` its end. `Nearest` moves only while there is room left empty.
 - **Start is the reading start**, so it is the right edge of a strip in an Arabic page.
 
@@ -61,9 +71,14 @@ node's edges, the room's, and the alignment. The realizers measure, move, and ca
 
 - **After the next write**, as a `FocusNode`'s ask (#1897). A handler changes the state and asks, in either order, and the node of the new
   state is what it means. With no render on its way there is nothing to wait for, and it goes in the turn that asked.
+- **The asks of one turn are worked out together.** Each starts from where the ones before it leave the views, on paper, and each view sets
+  off once, at the end. Sent one by one, the second would measure a page the first has only begun to move, and end its glide: a form that
+  asks for its step and then for the tab of the step's header would show the tab and never the step.
 - **A later ask ends the glide of an earlier one**, though its node is in view: left to glide, the view would carry it away.
 - **An ask made before the node is in the tree waits for it.** The handler that adds a step asks for a node that no frame has shown.
-- **The later of two asks of one key stands.** Asks of different keys are all answered, in the order they were made.
+- **The later of two asks of one key stands.** Asks of different keys are all answered, in the order they were made. A page can hold more
+  than one tree, and each keeps its own asks, so an ask carries its place among all of them (`RevealRequest.Order`).
+- **A key two trees hold is told to both**, and the first that writes answers. One that lets the key go leaves it with the other.
 - **It follows the focus.** A dialog that closes in the same write gives the focus back first, and a field that takes the keyboard shows its
   caret: the ask comes last, so the call decides where the page stands.
 - **A key at several places** in the browser, where a page is served with every arm of its layout, is shown at the one that is on screen.
@@ -73,7 +88,9 @@ node's edges, the room's, and the alignment. The realizers measure, move, and ca
 
 - The browser glides with its own (`behavior: 'smooth'`), which the wheel and the finger interrupt. The runtime reads
   the person's setting and asks for a jump under it, rather than leave that to each browser.
-- Photon glides as its wheel does, on the same clock (`ScrollClock`), which jumps under Reduce Motion already.
+- Photon glides as its wheel does, on the same clock (`ScrollClock`), which jumps under Reduce Motion already. The notches of a wheel add
+  up to one target, and an ask's target is not one of them: the first notch after it takes the view where it stands, as in the browser.
+  A table's own scroll follows the same rule on both targets.
 - **It answers nothing.** Flutter and MAUI hand back a task that ends with the motion. What an app does after an ask does not wait for it:
   focus goes by its own ask, and the state is set. A task can be added the day something needs the end.
 
