@@ -1,4 +1,6 @@
 using Android.Content;
+using Android.Runtime;
+using Android.Util;
 using Android.Views;
 using Android.Views.Accessibility;
 using Android.Views.InputMethods;
@@ -30,6 +32,9 @@ internal sealed class PhotonSurfaceView : SurfaceView
         // focus highlight drawn over it, and this view is the whole window: the app went a shade
         // darker until it was launched again. What has focus inside the tree is Photon's to show.
         DefaultFocusHighlightEnabled = false;
+        // The fields drawn on it are the ones to fill (#1762). A view that draws no text of its own is passed over
+        // unless it says so.
+        ImportantForAutofill = ImportantForAutofill.Yes;
     }
 
     /// <summary>The semantics bridge, armed once the host exists. Null before that — a view with no
@@ -39,6 +44,10 @@ internal sealed class PhotonSurfaceView : SurfaceView
     /// <summary>The host and its keyboard session, armed with the host. Null before that: nothing
     /// can be edited yet, so the view asks for no keyboard.</summary>
     internal (PhotonHost Host, TextInputSession Session, InputMethodManager Keyboard)? Editing { get; set; }
+
+    /// <summary>The bridge to the system's autofill, armed with the host. Null before that, and on a device that has no
+    /// autofill.</summary>
+    internal PhotonAutofill? Autofilling { get; set; }
 
     /// <summary>The connection the keyboard was last handed, or null when nothing is being edited.
     /// Only this one edits: one the keyboard has moved on from goes nowhere.</summary>
@@ -74,6 +83,20 @@ internal sealed class PhotonSurfaceView : SurfaceView
         Connection = new PhotonInputConnection(this, editing.Host, editing.Session, editing.Keyboard);
         Connection.Describe(outAttrs);
         return Connection;
+    }
+
+    /// <summary>The autofill service asks what may be filled: the fields the screen draws, each a virtual child.</summary>
+    public override void OnProvideAutofillVirtualStructure(ViewStructure? structure, [GeneratedEnum] AutofillFlags flags)
+    {
+        base.OnProvideAutofillVirtualStructure(structure, flags);
+        if (structure is not null) Autofilling?.Describe(structure);
+    }
+
+    /// <summary>The person chose what to fill them with.</summary>
+    public override void Autofill(SparseArray values)
+    {
+        base.Autofill(values);
+        Autofilling?.Fill(values);
     }
 
     public override WindowInsets? OnApplyWindowInsets(WindowInsets? insets)

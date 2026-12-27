@@ -468,6 +468,8 @@ public class ComponentParityFixtureTests
         // A kind and the affixes beside the entry (#1761), and the two fields built on them (#1764).
         ("text-input-kind", new TextInput("a@b", null, "E-mail", helper: "Where the receipt goes",
             kind: TextEntryKind.Email, prefix: "to", suffix: "@work"), NoPresses),
+        // What it asks to be filled with beyond its kind (#1762), its own word on both sides.
+        ("text-input-autofill", new TextInput("", null, "Password", obscure: true, autofill: Autofill.NewPassword), NoPresses),
         // A field that takes text: its input is declared on the server, so the twin must wire it (#1985).
         ("text-input-typed", new TextInput("value", _ => { }, "Label", helper: "Typed into"), NoPresses),
         // A field of several lines (#2836), with something on every side of its text: a leading glyph, both affixes and a

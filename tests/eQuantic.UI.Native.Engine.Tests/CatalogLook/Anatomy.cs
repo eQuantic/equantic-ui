@@ -29,6 +29,7 @@ internal sealed class Anatomy
         new(typeof(AnchorPlacement), null, "anatomy: on which side of its anchor a panel opens"),
         new(typeof(AnchorPanelRole), null, "semantics: what a screen reader says a panel is"),
         new(typeof(TextEntryKind), null, "behaviour: which keyboard and which characters a field takes"),
+        new(typeof(Autofill), null, "behaviour: what the browser or the platform offers to fill a field with"),
         new(typeof(NavigableRole), null, "semantics: what a screen reader says a group of rows is"),
         new(typeof(ScrollAxis), null, "anatomy: which way a view scrolls"),
         new(null, null, "placement: where a positioned node sits in its stack, an offset from an edge or a fraction of the stack", typeof(Positioned)),

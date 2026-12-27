@@ -20,7 +20,7 @@ public sealed class TextFieldKnobsTests
 
         var entry = Components.UI.TextEntry("v", changed, label: "Name", placeholder: "Type", disabled: true, obscure: true,
             description: "Required", invalid: true, onSubmit: submit, kind: TextEntryKind.Email,
-            formatter: formatter, role: TypeRole.BodyM, selectOnFocus: true, lines: 3);
+            formatter: formatter, role: TypeRole.BodyM, selectOnFocus: true, lines: 3, autofill: Autofill.Name);
 
         entry.Value.Should().Be("v");
         entry.OnChanged.Should().BeSameAs(changed);
@@ -36,6 +36,7 @@ public sealed class TextFieldKnobsTests
         entry.Role.Should().Be(TypeRole.BodyM);
         entry.SelectOnFocus.Should().BeTrue();
         entry.Lines.Should().Be(3);
+        entry.Autofill.Should().Be(Autofill.Name);
     }
 
     [Fact]
@@ -56,6 +57,7 @@ public sealed class TextFieldKnobsTests
         entry.Role.Should().Be(TypeRole.BodyL, "an entry rides BodyL unless it names another role");
         entry.SelectOnFocus.Should().BeFalse();
         entry.Lines.Should().Be(1, "an entry is a single line unless it names more");
+        entry.Autofill.Should().BeNull("text implies none");
     }
 
     [Fact]
