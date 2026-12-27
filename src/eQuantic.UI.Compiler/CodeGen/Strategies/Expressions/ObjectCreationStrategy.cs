@@ -72,20 +72,12 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     internal static string? ArgumentsOf(INamedTypeSymbol type) =>
         type.TypeArguments.Any(ContainsTypeParameter) ? null : string.Join(", ", type.TypeArguments.Select(RuntimeName));
 
-    /// <summary>The type arguments <paramref name="method"/> is closed over, those of the types it is declared in first, as the
-    /// runtime names them, or null where one is a type parameter.</summary>
-    internal static string? ArgumentsOf(IMethodSymbol method)
-    {
-        var all = (method.ContainingType is { } type ? TypeParameterZeros.ArgumentsOf(type) : []).Concat(method.TypeArguments).ToList();
-        return all.Any(ContainsTypeParameter) ? null : string.Join(", ", all.Select(RuntimeName));
-    }
-
     /// <summary>
     /// A type as the runtime tells types apart, which is what .NET's closed type compares: a tuple's
     /// element names and <c>dynamic</c> are erased, so <c>Box&lt;(int A, int B)&gt;</c> and
     /// <c>Box&lt;(int, int)&gt;</c> are one type, as are <c>Box&lt;dynamic&gt;</c> and <c>Box&lt;object&gt;</c>.
     /// </summary>
-    private static string RuntimeName(ITypeSymbol type) => type switch
+    internal static string RuntimeName(ITypeSymbol type) => type switch
     {
         { TypeKind: TypeKind.Dynamic } => "object",
         IArrayTypeSymbol array => $"{RuntimeName(array.ElementType)}[{new string(',', array.Rank - 1)}]",

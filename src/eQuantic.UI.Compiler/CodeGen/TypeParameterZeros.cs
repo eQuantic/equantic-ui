@@ -113,7 +113,15 @@ internal static class TypeParameterZeros
         var zeros = Handed(method, context);
         if (zeros.Count == 0) return translated;
         context.UsedHelpers.Add(Eq.Import);
-        return JsExpr.Call(JsExpr.Identifier(Eq.DelegateClosed), [translated, Quoted(Strategies.Expressions.ObjectCreationStrategy.ArgumentsOf(method)), .. zeros]);
+        return JsExpr.Call(JsExpr.Identifier(Eq.DelegateClosed), [translated, Quoted(NamesOf(method)), .. zeros]);
+    }
+
+    /// <summary>The type arguments <paramref name="method"/> is closed over, those of the types it is declared in first, as the
+    /// runtime names them, or null where one is a type parameter.</summary>
+    private static string? NamesOf(IMethodSymbol method)
+    {
+        var all = (method.ContainingType is { } type ? ArgumentsOf(type) : []).Concat(method.TypeArguments).ToList();
+        return all.Any(ObjectCreationStrategy.ContainsTypeParameter) ? null : string.Join(", ", all.Select(ObjectCreationStrategy.RuntimeName));
     }
 
     /// <summary>
