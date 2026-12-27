@@ -164,6 +164,8 @@
     "CodeHoverCard$said": "CodeHoverCard",
     "CodeHoverCard$severityColor": "CodeHoverCard",
     "CodeHoverSession": "eQuantic.UI.Code",
+    "CodeInlayHint": "eQuantic.UI.Code",
+    "CodeInlayHints": "eQuantic.UI.Code",
     "CodeInnerChange": "eQuantic.UI.Code",
     "CodeJumpList": "eQuantic.UI.Code",
     "CodeKeyBinding": "eQuantic.UI.Code",
@@ -326,6 +328,7 @@
     "ICodeFoldProvider": "eQuantic.UI.Code",
     "ICodeFormattingProvider": "eQuantic.UI.Code",
     "ICodeHoverProvider": "eQuantic.UI.Code",
+    "ICodeInlayHintProvider": "eQuantic.UI.Code",
     "ICodeOccurrenceProvider": "eQuantic.UI.Code",
     "ICodeReferenceProvider": "eQuantic.UI.Code",
     "ICodeRenameProvider": "eQuantic.UI.Code",
@@ -374,6 +377,7 @@
     "MaskFormatter": "eQuantic.UI.Masking",
     "MaskHistory": "eQuantic.UI.Masking",
     "MaskedText": "eQuantic.UI.Masking",
+    "Measured": "measured-node",
     "Menu": "Menu",
     "MenuItem": "MenuItem",
     "MenuPanel$build": "MenuPanel",
@@ -531,6 +535,7 @@
     "SliverAppBar": "SliverAppBar",
     "SliverConstraints": "SliverConstraints",
     "SliverContext": "SliverContext",
+    "SliverExtents": "SliverExtents",
     "SliverGeometry": "SliverGeometry",
     "SliverGrid": "SliverGrid",
     "SliverGridDelegate": "SliverGridDelegate",
@@ -542,6 +547,7 @@
     "SliverMainAxisGroup": "SliverMainAxisGroup",
     "SliverPersistentHeader": "SliverPersistentHeader",
     "SliverSequence": "SliverSequence",
+    "SliverToBoxAdapter": "SliverToBoxAdapter",
     "SliverWindow": "SliverWindow",
     "SortPlacement$copyElevation": "SortPlacement",
     "SortPlacement$copyOpacity": "SortPlacement",
@@ -676,6 +682,7 @@
     "UI$liveRegion": "UI",
     "UI$loopMotion": "UI",
     "UI$markdown": "Markdown",
+    "UI$measured": "measured-node",
     "UI$menu": "Menu",
     "UI$mergeSemantics": "UI",
     "UI$mermaid": "Mermaid",
@@ -749,6 +756,7 @@
     "ICodeFoldProvider",
     "ICodeFormattingProvider",
     "ICodeHoverProvider",
+    "ICodeInlayHintProvider",
     "ICodeOccurrenceProvider",
     "ICodeReferenceProvider",
     "ICodeRenameProvider",
@@ -824,6 +832,13 @@
       "entry": "listener-node",
       "exports": [
         "Listener"
+      ]
+    },
+    {
+      "module": "shared/measured-node",
+      "entry": "measured-node",
+      "exports": [
+        "Measured"
       ]
     },
     {

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+// On the hydration site: /customer-search, whose Server Action takes seconds and counts what stopped it.
+
 /**
  * A page that cancels a Server Action's token ends the request, and the server stops the action (#3013). The
  * hydration site's /customer-search asks at each key and cancels the question before it. A word of one letter takes the

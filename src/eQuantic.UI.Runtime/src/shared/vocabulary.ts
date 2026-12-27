@@ -2355,6 +2355,9 @@ export class ScrollView extends VisualNode {
   onViewportChanged: ((viewport: Size) => void) | null = null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport = false;
+  /** What the content before the offset has grown by, as a running total (C# `ScrollView.OffsetCorrection`), or null
+   * for a view that takes none. */
+  offsetCorrection: number | null = null;
 
   constructor(
     child: VisualChild,
@@ -2369,6 +2372,7 @@ export class ScrollView extends VisualNode {
       onScrolled?: ((offset: number) => void) | null;
       onViewportChanged?: ((viewport: Size) => void) | null;
       fillViewport?: boolean;
+      offsetCorrection?: number | null;
     },
   ) {
     super();
