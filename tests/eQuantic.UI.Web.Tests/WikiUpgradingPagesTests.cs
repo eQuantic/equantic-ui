@@ -29,6 +29,20 @@ public class WikiUpgradingPagesTests
 {
     private static readonly TimeSpan Deadline = TimeSpan.FromMinutes(1);
 
+    /// <summary>
+    /// The release every merge below adds to, written above the wiki's own (#3091): what the next release's
+    /// section holds changes by the day, and a test that read it went red on the first entry with no
+    /// <c>###</c> section, for a page nobody had written wrong.
+    /// </summary>
+    private const string NextRelease = "9.0.0-preview.1";
+
+    /// <summary>An entry that breaks nothing, which is a bullet alone.</summary>
+    private const string Bullet = "- **An earlier change:** what got simpler with it.";
+
+    /// <summary>A release that holds an entry with a break: its bullet and its section stand apart.</summary>
+    private static string WithABreak(string page) => WithRelease(page, simpler =>
+        [simpler, Bullet, "", "### An earlier break", "", "Code met an error, and this is what to write."]);
+
     [Fact]
     public void EveryUpgradingPage_InEveryLanguage_HoldsEachReleaseOnce_AndNothingAMergeLeft()
     {
@@ -61,7 +75,7 @@ public class WikiUpgradingPagesTests
     public void TwoBranches_ThatEachAddAnEntryUnderTheNextRelease_MergeWithoutAConflict_EachEntryWhole()
     {
         if (WikiClone.Absent()) return;
-        var root = Seeded(out var pages);
+        var root = Seeded(out var pages, WithABreak);
         try
         {
             Branch(root, "first", pages, "First");
@@ -85,17 +99,20 @@ public class WikiUpgradingPagesTests
         }
     }
 
-    [Fact]
-    public void TwoBranches_ThatEachAddTheFirstEntryOfAReleaseJustOpened_MergeWithoutAConflict_AndTheGuardNamesTheBulletThatMoved()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TwoBranches_ThatEachAddTheFirstBreakOfARelease_MergeWithoutAConflict_AndTheGuardNamesTheBulletThatMoved(bool holdsABullet)
     {
         if (WikiClone.Absent()) return;
-        // The page the day after a release: the next release's heading and its "What got simpler" line with
-        // nothing under it yet. Each entry's bullet and section are then written at one place, and git's merge
-        // today keeps the first entry's both before the second's: the second bullet lands under the first
-        // entry's text. Once a release holds one entry the two places are apart. Whichever way a git aligns
+        // The page the day after a release, with nothing under its "What got simpler" line yet, and the page
+        // while every entry of the release is a bullet alone. No ### section stands between the end of the list
+        // and the end of the release, so each entry's bullet and section are written at one place, and git's
+        // merge today keeps the first entry's both before the second's: the second bullet lands under the first
+        // entry's text. Once a release holds a ### section the two places are apart. Whichever way a git aligns
         // the two, the page is never wrong in silence: it holds both entries in order, or the guard names the
         // bullet.
-        var root = Seeded(out var pages, page => WithRelease(page, "9.0.0-preview.1", bullet: null));
+        var root = Seeded(out var pages, page => WithRelease(page, simpler => holdsABullet ? [simpler, Bullet] : [simpler]));
         try
         {
             Branch(root, "first", pages, "First");
@@ -124,7 +141,7 @@ public class WikiUpgradingPagesTests
     public void InGitsDefaultConflictStyle_TheUnionSharesTheBlankLine_AndTheGuardSaysWhere()
     {
         if (WikiClone.Absent()) return;
-        var root = Seeded(out var pages);
+        var root = Seeded(out var pages, WithABreak);
         try
         {
             Branch(root, "first", pages, "First");
@@ -158,7 +175,7 @@ public class WikiUpgradingPagesTests
             {
                 Git(root, "checkout", "--quiet", "-b", name, "base");
                 foreach (var (path, text) in pages)
-                    Write(root, path, WithRelease(text, "9.0.0-preview.1", bullet: $"- **{name}'s change.**"));
+                    Write(root, path, WithRelease(text, _ => [$"- **{name}'s change.**"]));
                 Commit(root, $"{name} adds the release's heading");
             }
 
@@ -167,7 +184,7 @@ public class WikiUpgradingPagesTests
 
             exitCode.Should().Be(0, $"the union keeps both headings and conflicts on nothing: {error}");
             foreach (var (path, _) in pages)
-                UpgradingPage.Offences(Read(root, path)).Should().Contain(offence => offence.Contains("9.0.0-preview.1")
+                UpgradingPage.Offences(Read(root, path)).Should().Contain(offence => offence.Contains(NextRelease)
                         && offence.Contains("is the heading of line"),
                     $"{path}: two branches that each wrote the heading leave it twice, and the guard says so");
         }
@@ -306,17 +323,17 @@ public class WikiUpgradingPagesTests
     }
 
     /// <summary>
-    /// <paramref name="page"/> with a release's heading above its newest: its "What got simpler" line
-    /// alone, as a release just opened has it, or one <paramref name="bullet"/> where it is given.
+    /// <paramref name="page"/> with <see cref="NextRelease"/>'s section above its newest, holding what
+    /// <paramref name="body"/> writes from the page's own "What got simpler" line.
     /// </summary>
-    private static string WithRelease(string page, string version, string? bullet)
+    private static string WithRelease(string page, Func<string, IEnumerable<string>> body)
     {
         var lines = page.Split('\n').ToList();
         var heading = lines.FindIndex(line => line.StartsWith("## ", StringComparison.Ordinal));
         var word = lines[heading]["## ".Length..].Split(' ')[0];
         var simpler = lines.FindIndex(heading, Simpler);
         simpler.Should().BeGreaterThan(heading, "the newest release's section has its \"What got simpler\" line");
-        lines.InsertRange(heading, [$"## {word} {version}", "", bullet ?? lines[simpler], "", "---", ""]);
+        lines.InsertRange(heading, [$"## {word} {NextRelease}", "", .. body(lines[simpler]), "", "---", ""]);
         return string.Join('\n', lines);
     }
 

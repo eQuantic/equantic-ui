@@ -106,6 +106,28 @@ describe('a Listener, hearing the pointer in the browser', () => {
     expect(heard.every((h) => h.event.kind === 'mouse' && h.event.pointer === 1)).toBe(true);
   });
 
+  it("holds the browser's own drag of a picture while an opaque listener follows the press, and no other listener (#2871)", () => {
+    const dragged = (behavior: string, holds = false): boolean[] => {
+      const picture = document.createElement('img');
+      const l = listener('L', behavior, heard, picture);
+      if (holds) l.setAttribute('data-eq-holds-pointer', 'true');
+      document.body.replaceChildren(l);
+      placeAt(l, 0, 0);
+      under(picture, l);
+      const starts = (): boolean => picture.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }));
+
+      pointer('pointerdown', 10, 10, { buttons: 1 });
+      const pressed = starts();
+      pointer('pointerup', 10, 10);
+      return [pressed, starts()];
+    };
+
+    expect(dragged('opaque'), 'the press is the listener\'s, and after it the picture is the browser\'s').toEqual([false, true]);
+    expect(dragged('defer', true), 'so is one that a listener holds').toEqual([false, true]);
+    expect(dragged('defer'), 'an app may stand one around its whole page').toEqual([true, true]);
+    expect(dragged('translucent')).toEqual([true, true]);
+  });
+
   it('tells each event the time the browser saw it, so two moves 16 ms apart read 16 apart (#1563)', () => {
     const child = filled();
     const l = listener('L', 'defer', heard, child);

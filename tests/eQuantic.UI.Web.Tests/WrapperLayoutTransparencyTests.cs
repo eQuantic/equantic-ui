@@ -297,10 +297,9 @@ public class WrapperLayoutTransparencyTests
     }
 
     /// <summary>
-    /// The browser's <c>isLayoutTransparent</c>, through which a stack tells a layer that paints nothing (#1938) and a
-    /// <see cref="Flexible"/>'s slot reaches its child (#2590), names exactly the wrappers the vocabulary calls
-    /// layout-transparent: one left out kept its cell taking presses in the browser only, and one too many made a cell
-    /// intangible that the server's was not.
+    /// The browser's <c>isLayoutTransparent</c>, through which a <see cref="Flexible"/>'s slot reaches its child (#2590),
+    /// names exactly the wrappers the vocabulary calls layout-transparent: one left out, or one too many, lays its child out
+    /// in two sizes on the two sides of hydration.
     /// </summary>
     [Fact]
     public void TheBrowsersTransparency_IsTheVocabularys()

@@ -2,6 +2,7 @@ import { exception } from './exceptions';
 import { printed, type Printed } from './format';
 import { identityHash } from './hash';
 import { sameBy, type KeyEquality } from './key-equality';
+import { ADD, RESTORE } from './protocols';
 import { collectionCount, getPrime, SlotTable } from './slots';
 import { liveView } from './view';
 // The pairs carry a long key as the BigInt it is, which JSON.stringify writes through the `toJSON`
@@ -268,6 +269,36 @@ export class Dictionary<K, V> implements Iterable<Pair<K, V>> {
   toJSON(): [K | string, V][] {
     return pairsOf(this.table.entries);
   }
+
+  /**
+   * From what the server writes for one, for a field the compiler gave no spec. Nothing here says the key type, so a
+   * key stays as it arrived, the value a pair holds or a property name; every field the compiler types carries its spec
+   * and never reaches this.
+   */
+  [RESTORE](incoming: unknown): unknown {
+    const pairs = pairsWritten(incoming);
+    return pairs === null ? incoming : new Dictionary(pairs, false, this.parts);
+  }
+
+  [ADD](item: unknown): void {
+    addPair(this, item);
+  }
+}
+
+/** `ICollection<KeyValuePair<K, V>>.Add`, a dictionary's and a sorted one's: the pair's key and value. */
+export function addPair<K, V>(to: { add(key: K, value: V): unknown }, item: unknown): void {
+  const { key, value } = item as { key: K; value: V };
+  to.add(key, value);
+}
+
+/**
+ * The pairs in what the server wrote for a dictionary, or null where it is no such form, a dictionary already built
+ * among it: the `[key, value]` arrays of {@link pairsOf}, or a JSON object's names and values.
+ */
+export function pairsWritten<K, V>(incoming: unknown): readonly (readonly [K, V])[] | null {
+  if (Array.isArray(incoming)) return incoming as (readonly [K, V])[];
+  if (typeof incoming !== 'object' || incoming === null || Object.getPrototypeOf(incoming) !== Object.prototype) return null;
+  return Object.entries(incoming) as unknown as (readonly [K, V])[];
 }
 
 /**

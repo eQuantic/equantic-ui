@@ -9,7 +9,7 @@
 <div aria-hidden="true" class="eq-168ghzj">
 </div>
 </div>
-<svg class="eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -75,7 +75,7 @@ Select 0 0 480x40
 <div aria-hidden="true" class="eq-168ghzj">
 </div>
 </div>
-<svg class="eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>

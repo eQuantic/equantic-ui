@@ -10,8 +10,11 @@ namespace eQuantic.UI.Tests;
 /// <item>the style values: every public settable member (init-only and positional, and a constructor's parameter
 /// that sets a member with no setter) of <see cref="BoxStyle"/>, and of every vocabulary value it reaches, to any
 /// depth, a list's element included;</item>
-/// <item>a member whose type is an enum is asked once per value, and a member whose type is an abstract record of
-/// the vocabulary once per concrete kind the assembly holds, whose own members follow by rule 1;</item>
+/// <item>a member whose type is an enum, or a value its factories make in a closed set of forms
+/// (<see cref="StyleSample.Cases"/>), is asked once per value, and a member whose type is an abstract record of the
+/// vocabulary once per concrete kind the assembly holds, whose own members follow by rule 1: a brush's, and a list's
+/// element's. A set a kind holds of its own (a layered brush's layers) is asked as one value, with one of each other
+/// kind, and not descended again;</item>
 /// <item>every concrete node with no child: its optional constructor parameters and its init-only members, each by
 /// name, and the members of a vocabulary value one of them holds, by rule 1.</item>
 /// </list>
@@ -111,6 +114,10 @@ internal sealed class StyleSurface
         return ElementOf(core) is { } element && IsStructural(element);
     }
 
+    private static IEnumerable<Type> KindsOf(Type family) => Vocabulary.GetExportedTypes()
+        .Where(type => !type.IsAbstract && family.IsAssignableFrom(type))
+        .OrderBy(type => type.Name, StringComparer.Ordinal);
+
     private static bool HoldsNoChild(Type node)
     {
         if (typeof(IEnumerable).IsAssignableFrom(node)) return false;
@@ -151,10 +158,18 @@ internal sealed class StyleSurface
     {
         if (depth > 8) throw new InvalidOperationException($"{name}: the style surface nests deeper than any value should.");
         var core = Nullable.GetUnderlyingType(type) ?? type;
-        if (core.IsEnum)
+        if (StyleSample.Cases(core) is { } cases)
         {
-            foreach (var value in Enum.GetValues(core))
-                _paths.Add(new StylePath($"{name}={value}", root, steps, value));
+            foreach (var value in cases)
+                _paths.Add(new StylePath($"{name}={StyleSample.Label(value)}", root, steps, value));
+            return;
+        }
+
+        if (core.IsClass && core.IsAbstract && core.Assembly == Vocabulary)
+        {
+            var member = steps[^1];
+            foreach (var kind in KindsOf(core))
+                Walk(kind, [.. steps.Take(steps.Count - 1), member with { Kind = kind }], $"{name}:{kind.Name}", root, depth);
             return;
         }
 
@@ -163,9 +178,13 @@ internal sealed class StyleSurface
             var last = steps[^1];
             if (element.IsAbstract && element.Assembly == Vocabulary)
             {
-                foreach (var kind in Vocabulary.GetExportedTypes()
-                             .Where(t => !t.IsAbstract && element.IsAssignableFrom(t))
-                             .OrderBy(t => t.Name, StringComparer.Ordinal))
+                if (element.IsAssignableFrom(last.Owner))
+                {
+                    _paths.Add(new StylePath(name, root, steps, null));
+                    return;
+                }
+
+                foreach (var kind in KindsOf(element))
                     Walk(kind, [.. steps.Take(steps.Count - 1), last with { Each = true, Kind = kind }], $"{name}[]:{kind.Name}", root, depth);
                 return;
             }

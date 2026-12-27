@@ -243,17 +243,17 @@ export class BarChart extends StatefulComponent {
             let color = this.seriesColor(theme, b.series);
             if (i === this._hover) color = color.withOpacity(Math.fround(0.8));
             if (!b.dataEnd) {
-                p.fillRect(b.box, color);
+                p.fillRect(b.box, color, 0);
                 continue;
             }
             let radius = Math.min(4, Math.fround(Math.min(b.box.width, b.box.height) / 2));
             p.fillRect(b.box, color, radius);
             if (vertical) {
                 let half = Math.fround(b.box.height / 2);
-                if (b.negative) p.fillRect(new Rect(b.box.x, b.box.y, b.box.width, half), color); else p.fillRect(new Rect(b.box.x, Math.fround(b.box.y + half), b.box.width, half), color);
+                if (b.negative) p.fillRect(new Rect(b.box.x, b.box.y, b.box.width, half), color, 0); else p.fillRect(new Rect(b.box.x, Math.fround(b.box.y + half), b.box.width, half), color, 0);
             } else {
                 let half = Math.fround(b.box.width / 2);
-                if (b.negative) p.fillRect(new Rect(Math.fround(b.box.x + half), b.box.y, half, b.box.height), color); else p.fillRect(new Rect(b.box.x, b.box.y, half, b.box.height), color);
+                if (b.negative) p.fillRect(new Rect(Math.fround(b.box.x + half), b.box.y, half, b.box.height), color, 0); else p.fillRect(new Rect(b.box.x, b.box.y, half, b.box.height), color, 0);
             }
         }
     }

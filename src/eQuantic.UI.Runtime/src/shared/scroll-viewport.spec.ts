@@ -53,6 +53,60 @@ describe('ScrollView web out-channels', () => {
     expect(seen).toEqual([240]);
   });
 
+  /** A scroller for what was lowered, with a box as tall as `clientHeight`. */
+  const scrollerOf = (lowered: unknown, clientHeight: number): HTMLElement => {
+    const el = document.createElement('div');
+    el.setAttribute('data-eq-scroll', (lowered as HtmlNode).attributes['data-eq-scroll']!);
+    Object.defineProperty(el, 'clientHeight', { value: clientHeight, configurable: true });
+    document.body.append(el);
+    return el;
+  };
+
+  it('says where the view stands as it comes on screen, once', () => {
+    const render = keptRenders();
+    const seen: number[] = [];
+    const node = () => scrollNode({ onScrolled: (o) => seen.push(o) });
+    scrollerOf(render(node()), 400);
+    commitScrollViewports();
+    expect(seen).toEqual([0]);
+
+    render(node());
+    commitScrollViewports();
+    expect(seen).toEqual([0]);
+  });
+
+  it('says where a reader had scrolled the view before the code of its page came', () => {
+    const seen: number[] = [];
+    const lowered = keptRenders()(scrollNode({ onScrolled: (o) => seen.push(o) }));
+    scrollerOf(lowered, 400).scrollTop = 3000;
+    commitScrollViewports();
+    expect(seen).toEqual([3000]);
+  });
+
+  it('says where a request took a view just mounted, and not where it was before', () => {
+    const seen: number[] = [];
+    const lowered = keptRenders()(
+      scrollNode({ onScrolled: (o) => seen.push(o), request: { version: 1, offset: 900 } as never }),
+    );
+    scrollerOf(lowered, 400);
+    commitScrollViewports();
+    expect(seen).toEqual([900]);
+  });
+
+  it('says nothing for a view with no box, and speaks once it has one', () => {
+    const render = keptRenders();
+    const seen: number[] = [];
+    const node = () => scrollNode({ onScrolled: (o) => seen.push(o) });
+    const el = scrollerOf(render(node()), 0);
+    commitScrollViewports();
+    expect(seen).toEqual([]);
+
+    Object.defineProperty(el, 'clientHeight', { value: 400, configurable: true });
+    render(node());
+    commitScrollViewports();
+    expect(seen).toEqual([0]);
+  });
+
   it('reports the measured viewport after the pass, only when it changes', () => {
     const render = keptRenders();
     const seen: number[] = [];

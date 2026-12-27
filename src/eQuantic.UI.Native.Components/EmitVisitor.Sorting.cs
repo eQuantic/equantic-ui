@@ -67,12 +67,15 @@ internal sealed partial class EmitVisitor
         var still = s with
         {
             Input = new InputSink(new FrameRegions()),
-            Press = new PressScope(null, null, density: s.Press.Density) { Surface = s.Press.Surface, Window = s.Press.Window },
+            // A picture nobody touches: no press, no focus, no pointer.
+            Press = new PressScope(new FrameInput { Density = s.Press.Density, Window = s.Press.Window }) { Surface = s.Press.Surface },
             Motion = s.Motion.Still(),
             Builder = copy,
             Overlays = [],
             // The copy is drawn again wherever the pointer carries it: a moved picture (#1937).
             UnderTransform = true,
+            Ring = null,
+            Room = null,
         };
         foreach (var child in s.Node)
             Emit(still with { Node = child });

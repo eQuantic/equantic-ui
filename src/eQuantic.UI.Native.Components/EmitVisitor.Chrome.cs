@@ -98,7 +98,8 @@ internal sealed partial class EmitVisitor
         }
 
         // The pressed fill beats the hover's (§10) inside the effective style itself: its Pressed diff
-        // is laid over its hover and its focus, so the fill drawn is the state's (#616).
+        // is laid over its hover and its focus, so the fill drawn is the state's (#616). A state's fill
+        // replaces the whole of the box's (#2528).
         var fill = style.Background;
         var borderColor = style.BorderColor;
         var borderWidth = style.BorderWidth;
@@ -117,23 +118,24 @@ internal sealed partial class EmitVisitor
             // A member the box's collapsed look names follows the scroll without the transition (#1558): the fill and the
             // border are two members of this one channel, and each is left out on its own.
             var collapsed = box?.Style.Collapsed;
-            if (fill is { } solidFill && collapsed?.Background is null)
-                fill = new ColorToken(colorClock.ResolveColor(at, GlideChannel.Background, solidFill.Resolve(s.Mode, s.Contrast), s.Motion.TimeMs, colorSpec, s.Motion.Reduced));
+            // Only a colour glides, to a colour: any other fill swaps at once, as CSS types background-image as
+            // discrete, and forgets the colour it was gliding, so the next colour starts where it is (#2528).
+            if (fill is SolidBrush solid && collapsed?.Background is null)
+                fill = new SolidBrush(new ColorToken(colorClock.ResolveColor(at, GlideChannel.Background,
+                    solid.Color.Resolve(s.Mode, s.Contrast), s.Motion.TimeMs, colorSpec, s.Motion.Reduced)))
+                { Area = solid.Area, ClipTo = solid.ClipTo };
+            else if (fill is not (null or SolidBrush))
+                colorClock.ResolveColor(at, GlideChannel.Background, default, s.Motion.TimeMs, null, s.Motion.Reduced);
             if (collapsed?.BorderColor is null)
                 borderColor = new ColorToken(colorClock.ResolveColor(at, GlideChannel.Border, borderColor.Resolve(s.Mode, s.Contrast), s.Motion.TimeMs, colorSpec, s.Motion.Reduced));
         }
 
         EmitChrome(s, s.Node.Bounds, fill, style.CornerRadius, borderColor, borderWidth,
-            style.Gradient, style.Patterns, style.Padding, style.Glow, style.BorderSides, style.InsetHighlight);
+            style.Padding, style.BorderSides, style.InsetHighlight);
 
-        // Focus double ring (spec §01): 2dp Surface gap + 2dp FocusRing OUTSIDE the control,
-        // following the control's own radius — the first Box under the focused Pressable
-        // carries it (the same convention as the pressed fill swap).
-        if (box is not null && s.Press.PendingFocusRing)
-        {
-            s.Press.PendingFocusRing = false;
-            FocusRing(s, s.Node.Bounds, box.Style.CornerRadius);
-        }
+        // Focus double ring (spec §01): 2dp Surface gap + 2dp FocusRing OUTSIDE the control, following the radius of
+        // the box that fills it.
+        if (box is not null) PlaceRing(s, box.Style.CornerRadius);
     }
 
     /// <summary>
@@ -151,86 +153,84 @@ internal sealed partial class EmitVisitor
         if (!scrolled && pinned.Transition is null) return null;
         var resting = Pinned.ScrolledBase with
         {
-            Background = diff.Background?.WithOpacity(0),
+            // A colour fades in from itself at alpha 0; any other fill swaps in when the surface scrolls (#2528).
+            Background = diff.Background is SolidBrush veil ? veil.WithOpacity(0) : null,
             Transition = pinned.Transition,
         };
         return scrolled ? Over(resting, diff) : resting;
     }
 
+    /// <summary>The pending ring is this node's when the node stands where the ring goes: drawn now, outside it, or kept
+    /// for the end of the control's subtree when the clips around it leave it no room there (#2807).</summary>
+    private static void PlaceRing(in EmitState s, CornerRadii radii)
+    {
+        if (s.Ring is { Placed: false } ring && ring.Around == s.Node.Bounds) PlaceRing(s, ring, radii);
+    }
+
+    private static void PlaceRing(in EmitState s, PendingRing ring, CornerRadii radii)
+    {
+        ring.Placed = true;
+        ring.Under = s.Input.Transform;
+        ring.Inside = ClipRoom.InsideFor(ring.Room, ring.Around, ring.Under, radii);
+        if (ring.Inside is null) FocusRing(s, ring.Around, radii);
+    }
+
+    /// <summary>The focused control's subtree is drawn. One no box fills, a text, an image or a row of them, has its ring
+    /// around what it holds all the same, as the web's is on the control's child (#2830), and one with no room outside has
+    /// it over that, moved as the box it goes in was.</summary>
+    private static void EndRing(in EmitState s, PendingRing ring)
+    {
+        if (!ring.Placed) PlaceRing(s, ring, default);
+        if (ring.Inside is not { } inside || inside.Bounds.IsEmpty) return;
+        var moved = ring.Under != s.Input.Transform;
+        if (moved)
+        {
+            // From the box's own space to the control's: the ones around the control are drawn under already.
+            if ((s.Input.Transform ?? Matrix2D.Identity).Invert() is not { } toControl) return;
+            s.Builder.PushTransform((ring.Under ?? Matrix2D.Identity) * toControl);
+        }
+        var (bounds, radii) = inside;
+        // The middle of a line two wide: of a sliver thinner than that, its own middle.
+        var least = MathF.Min(bounds.Width, bounds.Height);
+        StrokeRing(s, bounds.Inflate(-MathF.Min(1, least / 2)), Grown(radii, -1), s.Theme.FocusRing);
+        // What is left of a sliver has no middle for the second line.
+        if (least > 6) StrokeRing(s, bounds.Inflate(-3), Grown(radii, -3), s.Theme.Surface);
+        if (moved) s.Builder.Pop();
+    }
+
     /// <summary>
     /// The focus ring of spec §01, from ONE place: 2dp of Surface then 2dp of FocusRing outside the
-    /// control, each following its radius. The Box arm draws it for every control that has a box;
-    /// a <see cref="Link"/> has none — it is words — and would otherwise leave the ring pending for
-    /// whatever box the tree emitted next, which is a ring drawn around the wrong control.
+    /// control, each following its radius.
     /// </summary>
     private static void FocusRing(in EmitState s, Rect bounds, CornerRadii radii)
     {
-        s.Builder.StrokeRRect(
-            new RRect(bounds.Inflate(1), new CornerRadii(
-                radii.TopLeft + 1, radii.TopRight + 1, radii.BottomRight + 1, radii.BottomLeft + 1)),
-            2, Paint.Solid(s.Theme.Surface.Resolve(s.Mode, s.Contrast)));
-        s.Builder.StrokeRRect(
-            new RRect(bounds.Inflate(3), new CornerRadii(
-                radii.TopLeft + 3, radii.TopRight + 3, radii.BottomRight + 3, radii.BottomLeft + 3)),
-            2, Paint.Solid(s.Theme.FocusRing.Resolve(s.Mode, s.Contrast)));
+        StrokeRing(s, bounds.Inflate(1), Grown(radii, 1), s.Theme.Surface);
+        StrokeRing(s, bounds.Inflate(3), Grown(radii, 3), s.Theme.FocusRing);
     }
+
+    private static void StrokeRing(in EmitState s, Rect bounds, CornerRadii radii, ColorToken color) =>
+        s.Builder.StrokeRRect(new RRect(bounds, radii), 2, Paint.Solid(color.Resolve(s.Mode, s.Contrast)));
+
+    private static CornerRadii Grown(CornerRadii radii, float by) => new(
+        MathF.Max(0, radii.TopLeft + by), MathF.Max(0, radii.TopRight + by),
+        MathF.Max(0, radii.BottomRight + by), MathF.Max(0, radii.BottomLeft + by));
 
     private void EmitFlexBackground(FlexNode flex, EmitState s)
     {
         EmitChrome(s, s.Node.Bounds, flex.Background, flex.CornerRadius, default, 0);
     }
 
-    private static void EmitChrome(in EmitState s, Rect bounds, ColorToken? background, CornerRadii radius,
+    private static void EmitChrome(in EmitState s, Rect bounds, Brush? fill, CornerRadii radius,
         ColorToken borderColor, float borderWidth,
-        LinearGradient? gradient = null, IReadOnlyList<Pattern>? patterns = null, EdgeInsets padding = default,
-        RadialGradient? glow = null, BorderSides sides = BorderSides.All, ColorToken? insetHighlight = null)
+        EdgeInsets padding = default, BorderSides sides = BorderSides.All, ColorToken? insetHighlight = null)
     {
         if (bounds.IsEmpty) return;
         var (mode, contrast, builder) = (s.Mode, s.Contrast, s.Builder);
 
-        if (background is { } bg)
-        {
-            var color = bg.Resolve(mode, contrast);
-            if (color.A > 0)
-                builder.FillRRect(new RRect(bounds, radius), Paint.Solid(color));
-        }
-
-        // The patterns draw over the solid and UNDER the glow and the gradient, in list order, the
-        // last on top — the reverse of the web realizer's background-image list, where the first is.
-        // Each is placed in one of the box's areas and clipped to another, its rounded corners
-        // included, as CSS places a background layer (#1937, #1939).
-        if (patterns is { Count: > 0 })
-        {
-            var layer = new PatternLayer(s, PatternPlacement.Of(bounds, radius, borderWidth, sides, padding));
-            foreach (var pattern in patterns)
-                pattern.Accept(PatternPainter.Shared, layer);
-        }
-
-        // The spotlight sits above the grid and below the linear gradient — the same stacking the
-        // web realizer's layer list produces (there the FIRST entry is topmost; here the LAST drawn
-        // is). The center is a fraction of the box, so it tracks a resize without recomputation.
-        if (glow is { } g2)
-        {
-            builder.FillRRect(new RRect(bounds, radius), Paint.Radial(
-                new Point(bounds.X + bounds.Width * g2.CenterX, bounds.Y + bounds.Height * g2.CenterY),
-                g2.RadiusX, g2.RadiusY,
-                g2.From.Resolve(mode, contrast), g2.To.Resolve(mode, contrast),
-                // The web's spotlight is a CSS radial-gradient, whose stops mix premultiplied (#1956).
-                GradientInterpolation.Premultiplied));
-        }
-
-        // The gradient draws OVER the solid (CSS background-image/background-color composition):
-        // Paint.Linear across the box bounds on the declared axis, stops resolved per mode.
-        if (gradient is { } g)
-        {
-            // The axis is a pair of points, placed as CSS places a box's gradient line: a corner's
-            // runs through the other two corners at its middle, not corner to corner (#1955). The
-            // stops mix premultiplied, as a CSS gradient's do (#1956).
-            var (start, end) = GradientLine.Across(bounds, g.Direction);
-            builder.FillRRect(new RRect(bounds, radius),
-                Paint.Linear(start, end, g.From.Resolve(mode, contrast), g.To.Resolve(mode, contrast),
-                    GradientInterpolation.Premultiplied));
-        }
+        // The fill, each kind of it placed in the box's areas and clipped to them (BrushPainter): a colour and
+        // gradients over the whole box, a layered brush from its first layer to its last, as the web lays the last
+        // of them first (#2528).
+        fill?.Accept(BrushPainter.Shared, new BrushLayer(s, PatternPlacement.Of(bounds, radius, borderWidth, sides, padding)));
 
         // The inner top highlight draws over every background layer and under the border: CSS paints an inset shadow
         // inside the padding box, above the background (#1036).
@@ -454,7 +454,6 @@ internal sealed partial class EmitVisitor
         BorderWidth = diff.BorderWidth ?? style.BorderWidth,
         Elevation = diff.Elevation ?? style.Elevation,
         Opacity = diff.Opacity ?? style.Opacity,
-        Gradient = diff.Gradient ?? style.Gradient,
         BackdropBlur = diff.BackdropBlur ?? style.BackdropBlur,
         Transform = diff.Transform ?? style.Transform,
         Shadow = diff.Shadows is null ? style.Shadow : null,

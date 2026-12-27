@@ -1,4 +1,0 @@
-{
-  "deltaBytes": 55,
-  "bought": "The runtime's own write of an array's element and its check of a position (`arraySet`, `arrayIndex`), and the shared twins that write an array through them, so a write past the end throws as in C# where it grew the array."
-}

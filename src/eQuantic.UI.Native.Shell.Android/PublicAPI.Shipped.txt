@@ -10,8 +10,8 @@
 [EQX0001]eQuantic.UI.Native.Shell.Android.AndroidPhotonRunner.Run(eQuantic.UI.Native.Hosting.PhotonApplication! app) -> void
 [EQX0001]eQuantic.UI.Native.Shell.Android.AndroidTextService
 [EQX0001]eQuantic.UI.Native.Shell.Android.AndroidTextService.AndroidTextService() -> void
-[EQX0001]eQuantic.UI.Native.Shell.Android.AndroidTextService.Measure(string! content, eQuantic.UI.Primitives.TypeStyle style, float typeScale, float maxWidth, int maxLines) -> eQuantic.UI.Native.Framework.TextMeasurement!
-[EQX0001]eQuantic.UI.Native.Shell.Android.AndroidTextService.Rasterize(string! content, eQuantic.UI.Primitives.TypeStyle style, float typeScale, float maxWidth, int maxLines, float scale, eQuantic.UI.Primitives.TextAlignment align) -> eQuantic.UI.Native.Framework.TextRaster?
+[EQX0001]eQuantic.UI.Native.Shell.Android.AndroidTextService.Measure(string! content, eQuantic.UI.Primitives.TypeStyle style, eQuantic.UI.Primitives.TypeScale! typeScale, float maxWidth, int maxLines) -> eQuantic.UI.Native.Framework.TextMeasurement!
+[EQX0001]eQuantic.UI.Native.Shell.Android.AndroidTextService.Rasterize(string! content, eQuantic.UI.Primitives.TypeStyle style, eQuantic.UI.Primitives.TypeScale! typeScale, float maxWidth, int maxLines, float scale, eQuantic.UI.Primitives.TextAlignment align) -> eQuantic.UI.Native.Framework.TextRaster?
 [EQX0001]eQuantic.UI.Native.Shell.Android.PhotonActivity
 [EQX0001]eQuantic.UI.Native.Shell.Android.PhotonActivity.DoFrame(long frameTimeNanos) -> void
 [EQX0001]eQuantic.UI.Native.Shell.Android.PhotonActivity.FramesPresented.get -> int

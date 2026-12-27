@@ -330,7 +330,9 @@ internal static class ExplicitImplementations
 
     /// <summary>Whether <paramref name="call"/> passes each of <paramref name="member"/>'s parameters, and
     /// only them, in the place of the parameter it binds, as written and by the same kind of reference,
-    /// and its type parameters, in order.</summary>
+    /// and its type parameters, in order. Two defaults that differ are no matter: a call through the interface
+    /// hands the interface's own (<see cref="Strategies.BoundArguments.Completed"/>, #3059), so the method it hands
+    /// off to is handed every argument.</summary>
     private static bool PassesThrough(ISymbol member, IInvocationOperation call, Reading reading)
     {
         var parameters = Parameters(member);
@@ -345,13 +347,18 @@ internal static class ExplicitImplementations
                 || Unconverted(argument.Value, reading) is not IParameterReferenceOperation { Parameter: var passed }
                 || !SymbolEqualityComparer.Default.Equals(passed, parameters[bound.Ordinal])
                 || passed.RefKind != bound.RefKind
-                // A params parameter is a rest parameter on the twin, which takes an array passed to it as
-                // one element: an array handed to one, or a params array to a plain one, is no hand-off.
-                || reading.Exact && (passed.IsParams != bound.IsParams || !Kept(passed.Type, bound.Type, reading)))
+                || reading.Exact && (!HoldsTheSameArray(passed, bound) || !Kept(passed.Type, bound.Type, reading)))
                 return false;
         }
         return true;
     }
+
+    /// <summary>Whether two parameters hold what they are handed alike on the twin, where one of them may be a params
+    /// one: that one is the array it is in C# (#1159), as a plain one is, save on a twin of the SDK's own, where it is a
+    /// rest parameter, which takes an array handed to it as one element
+    /// (<see cref="Strategies.BoundArguments.TakesAnArray"/>).</summary>
+    private static bool HoldsTheSameArray(IParameterSymbol passed, IParameterSymbol bound) =>
+        passed.IsParams == bound.IsParams || Strategies.BoundArguments.TakesAnArray(passed.IsParams ? passed : bound);
 
     /// <summary>The parameters a member takes: a method's, and none for a property.</summary>
     private static ImmutableArray<IParameterSymbol> Parameters(ISymbol member) =>
