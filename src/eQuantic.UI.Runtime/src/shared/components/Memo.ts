@@ -1,34 +1,29 @@
-import { $eq, BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $DensityValue, $eq, BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
 
 export class Memo extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Primitives.Memo';
-    declare _builder: any;
+    _builder: () => VisualNode;
     _built: any = null;
     _builtFrom: any = null;
     _theme: any = null;
-    _density: any = 'comfortable';
+    _density: $DensityValue = 'comfortable';
     _typeScale: any = null;
     declare value: any;
 
     constructor(value?: any, builder?: any, props?: any) {
         super();
+        $eq.guard.throwIfNull(builder, 'builder');
         this.value = value;
         this._builder = builder;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
-    adoptConfig(next: UiComponent) {
-        if (!(next instanceof Memo)) return;
-        this.value = next.value;
-        this._builder = next._builder;
-    }
-
-    build(context: BuildContext): VisualNode {
+    build(context: BuildContext) {
         let theme = context.theme;
-        let density = context.density;
+        let density: $DensityValue = context.density;
         let typeScale = context.typeScale;
-        let kept: any; let at: any;
-        if ((kept = this._built) != null && (at = this.mountedAt) != null && !at.owner.rebuildingAll && $eq.equals(this.value, this._builtFrom) && (theme === this._theme) && density === this._density && typeScale.equals(this._typeScale)) {
+        let kept: any; let at: any; 
+        if ((kept = this._built) != null && (at = this.mountedAt) != null && !at.owner.rebuildingAll && $eq.collections.sameKey(this.value, this._builtFrom) && (theme === this._theme) && density === this._density && $eq.equalsInstance(typeScale, this._typeScale)) {
             return kept;
         }
         let built = this._builder();
@@ -39,4 +34,12 @@ export class Memo extends StatefulComponent {
         this._typeScale = typeScale;
         return built;
     }
+
+    adoptConfig(next: UiComponent) {
+        let fresh: any; 
+        if (!((next instanceof Memo && (fresh = next, true)))) return;
+        this.value = fresh.value;
+        this._builder = fresh._builder;
+    }
 }
+
