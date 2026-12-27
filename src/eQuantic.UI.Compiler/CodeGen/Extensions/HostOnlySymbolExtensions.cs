@@ -223,15 +223,7 @@ internal static class HostOnlySymbolExtensions
         if ((context.ProjectCompilation ?? context.SemanticModel?.Compilation) is not { } build) return false;
         var members = ServerOnlyContracts.FulfilledOnTheServer(symbol, () => through ?? TypeOfThis(node, context), build);
         if (members.Count == 0) return false;
-        var written = WhereWritten(node, context);
-        // A type that lacks what the browser calls for itself is refused for it, and what the code then calls of it is no second
-        // mistake: a record's declaration says it, and a class says it once, here where nothing of it was refused yet.
-        if (through is INamedTypeSymbol taking && ServerOnlyContracts.AnswersWhatTheBrowserCalls(symbol))
-        {
-            if (!TwinBase.IsAskedWhereItIsNamed(taking)) return false;
-            if (!context.RefusedTwins.Add(taking.TwinReference())) return true;
-        }
-        return Refuse(written, "EQ2010",
+        return Refuse(WhereWritten(node, context), "EQ2010",
             FulfilledOnTheServerMessage(ServerOnlyContracts.NameOf(symbol), ServerOnlyContracts.NameOf(symbol.OriginalDefinition), members), context);
     }
 
@@ -246,7 +238,7 @@ internal static class HostOnlySymbolExtensions
     /// <para>
     /// A member reached through a type that crosses is free, as one a host-only base declares is
     /// (<see cref="ReachedThroughAClientVisibleType"/>), unless that type derives from the class that stays, which no module can
-    /// (<see cref="TwinBase.RefusalOf"/>, #3190). So is one whose receiver holds a refusal
+    /// (<see cref="TwinBase.RefusalOf"/>, #3190): what the wire carries is there all the same, and the rest is nowhere. So is one whose receiver holds a refusal
     /// already: <c>new Ledger().Total</c> is told once, at the construction. A static member is reached
     /// through the type's name, which the kept-out rule refuses, and an extension member is no member of
     /// the type.
@@ -260,7 +252,7 @@ internal static class HostOnlySymbolExtensions
         if (through is INamedTypeSymbol receiverType && receiverType.Locations.Any(location => location.IsInSource)
             && !receiverType.IsKeptOut())
         {
-            isOverOneThatStays = declaring.TypeKind == TypeKind.Class && TwinBase.RefusalOf(receiverType) is not null;
+            isOverOneThatStays = declaring.TypeKind == TypeKind.Class && !WireMember.IsWritten(symbol) && TwinBase.RefusalOf(receiverType) is not null;
             if (!isOverOneThatStays) return false;
         }
         if (ReceiverOf(node) is { } receiver && context.RefusedWithin(receiver)) return false;

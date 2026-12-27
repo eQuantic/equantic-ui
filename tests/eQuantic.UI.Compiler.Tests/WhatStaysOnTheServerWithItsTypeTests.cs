@@ -316,6 +316,8 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
     {
         { "IDisposable", "void IDisposable.Dispose() { }", "IDisposable.Dispose", "void U() { using var t = new T(); }" },
         { "IDisposable", "void IDisposable.Dispose() { }", "IDisposable.Dispose", "void U() => V(new T()); void V(IDisposable t) => t.Dispose();" },
+        { "IAsyncDisposable", "ValueTask IAsyncDisposable.DisposeAsync() => default;", "IAsyncDisposable.DisposeAsync", "async Task U() { await using var t = new T(); }" },
+        { "IComparable", "int IComparable.CompareTo(object? o) => 1;", "IComparable.CompareTo", "object U() => new T();" },
         { "IEnumerable<int>", Sequence, "Collections.Generic.IEnumerable<int>.GetEnumerator", "int U() { foreach (var n in new T()) return n; return 0; }" },
         { "IEnumerable<int>", Sequence, "Collections.Generic.IEnumerable<int>.GetEnumerator", "string U(bool b, int[] a) => string.Join(\",\", b ? new T() : a);" },
         { "IEnumerable<int>", Sequence, "Collections.Generic.IEnumerable<int>.GetEnumerator", "int U() => new[] { new T() }.SelectMany(x => x).Sum();" },
@@ -618,11 +620,13 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
     [InlineData("public record Base { public string Go() => \"way-a-stays\"; }", "public record T(int C) : Vault.Base;")]
     [InlineData("public record Base { public string Go() => \"way-a-stays\"; }", "public record T : Vault.Base { public int C { get; init; } }")]
     [InlineData("public record Base(int C) { public string Go() => \"way-a-stays\"; }", "public record T(int C) : Vault.Base(C);")]
-    public void ARecordOverOneATypeKeeps_IsRefusedWhereItIsDeclared(string kept, string record)
+    // What the page then calls of the base is no second mistake.
+    [InlineData("public record Base { public string Go() => \"way-a-stays\"; }", "public record T(int C) : Vault.Base;", "int U(T t) => t.C + t.Go().Length;")]
+    public void ARecordOverOneATypeKeeps_IsRefusedWhereItIsDeclared(string kept, string record, string use = "int U(T t) => t.C;")
     {
         using var solution = new Solution();
 
-        var built = BuildUse(solution, kept, record, "int U(T t) => t.C;", inAProject: false);
+        var built = BuildUse(solution, kept, record, use, inAProject: false);
 
         built.Modules.Should().NotContain(module => built.Module(module)!.Contains("way-a-stays"));
         OneRefusal(built, "Takers.cs(6,").Should().Contain("Vault.Base'").And.Contain("never reaches the browser");
@@ -678,15 +682,16 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
     }
 
     /// <summary>A member of a class a type keeps, read off a class over it that a parameter holds: nothing names a class the
-    /// build writes no module for, and the member is what is refused. What the class declares itself is read as any.</summary>
+    /// build writes no module for, and the member is what is refused. A property is what the server sent, and is read as any, and so
+    /// is what the class declares itself.</summary>
     [Theory]
     [InlineData("string U(T t) => t.Go();", "Go")]
-    [InlineData("string U(T t) => t.P;", "P")]
-    [InlineData("void U(T t) => t.P = \"x\";", "P")]
     [InlineData("int U(T t) => t.F;", "F")]
     [InlineData("Func<string> U(T t) => t.Go;", "Go")]
-    [InlineData("bool U(T t) => t is { P: \"x\" };", "P")]
     [InlineData("string U(Under t) => t.Go();", "Go")]
+    [InlineData("string U(T t) => t.P;", null)]
+    [InlineData("void U(T t) => t.P = \"x\";", null)]
+    [InlineData("bool U(T t) => t is { P: \"x\" };", null)]
     [InlineData("int U(T t) => t.N;", null)]
     public void AMemberOfABaseATypeKeeps_IsRefusedWhereItIsRead(string use, string? member)
     {
@@ -700,8 +705,8 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         else OneRefusal(built, "Home.cs(8,").Should().Contain($"'Shared.Model.Vault.Base.{member}' never reaches the browser");
     }
 
-    private const string Prefetching = "public sealed class Held : StatefulComponent, IServerPrefetch { @ public Task PrefetchAsync(IServiceProvider services, "
-        + "System.Threading.CancellationToken cancellationToken) { t = new T { N = 1 }; return Task.CompletedTask; } string Use() { # } "
+    private const string Prefetching = "\npublic sealed class Held : StatefulComponent, IServerPrefetch {\n@\npublic Task PrefetchAsync(IServiceProvider services, "
+        + "System.Threading.CancellationToken cancellationToken) { t = new T { N = 1 }; return Task.CompletedTask; }\nstring Use() { # } "
         + "public override VisualNode Build(ComponentContext context) => Text(Use()); }";
     private const string Disposed = "public interface IA : IDisposable { void IDisposable.Dispose() { } }";
 
@@ -716,13 +721,22 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
     [InlineData(Disposed, "Vault.IA", "T? t;", "return t!.Twice().ToString();", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
     [InlineData(Disposed, "Vault.IA", "T? t { get; set; }", "return t!.Twice().ToString();", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
     [InlineData(Disposed, "Vault.IA", "T? t; List<T> all = new();", "return all[0].Twice().ToString();", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
-    [InlineData(Disposed, "Vault.IA", "T? t;", "using (t) { } return t!.Twice().ToString();", "'Shared.Model.Vault.IA.Dispose' is declared in a type that stays on the server")]
+    [InlineData(Disposed, "Vault.IA", "T? t;", "using (t) { } return \"\";", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
+    [InlineData(Disposed, "Vault.IA", "T? t;", "using var d = t; return \"\";", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
+    [InlineData("public interface IA : IEquatable<T> { bool IEquatable<T>.Equals(T? o) => true; }", "Vault.IA", "T? t; List<T> all = new();",
+        "return all.Contains(t!) ? \"a\" : \"b\";", "has 'System.IEquatable<Shared.Model.T>.Equals' only from 'Shared.Model.Vault.IA'")]
+    [InlineData("public interface IA : IEnumerable<int> { IEnumerator<int> IEnumerable<int>.GetEnumerator() { yield return 1; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null!; }",
+        "Vault.IA", "T? t;", "return t!.Sum().ToString() + string.Join(\",\", t!);", null)]
     [InlineData("public interface IA : IFormattable { string IFormattable.ToString(string? f, IFormatProvider? p) => \"\"; }", "Vault.IA", "T? t;",
         "return $\"{t:x}\";", "has 'System.IFormattable.ToString' only from 'Shared.Model.Vault.IA'")]
     [InlineData("public class Base { }", "Vault.Base", "T? t;", "return t!.Twice().ToString();", "'Shared.Model.T' stands on 'Shared.Model.Vault.Base'")]
+    // Where the code says it, the class by its name or the member of the base, it is told there and not again.
+    [InlineData(Disposed, "Vault.IA", "T? t;", "return (new T().N + t!.Twice()).ToString();", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'", 10)]
+    [InlineData("public class Base { public string Go() => \"\"; }", "Vault.Base", "T? t;", "return t!.Go();", "'Shared.Model.Vault.Base.Go' never reaches the browser", 10)]
     [InlineData(Disposed, "Vault.IA", "T? t;", "return t!.N.ToString();", null)]
     [InlineData("public class Base { }", "Vault.Base", "T? t;", "return t!.N.ToString();", null)]
-    public void AClassTheBrowserMakesAgainOnWhatTheServerSent_IsRefusedWhereItIsHeld(string kept, string over, string held, string use, string? refused)
+    [InlineData("public class Base { public int P { get; set; } }", "Vault.Base", "T? t;", "return t!.P.ToString();", null)]
+    public void AClassTheBrowserMakesAgainOnWhatTheServerSent_IsRefusedWhereItIsHeld(string kept, string over, string held, string use, string? refused, int line = 8)
     {
         using var solution = new Solution();
 
@@ -730,7 +744,7 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
             + Prefetching.Replace("@", held).Replace("#", use), "", inAProject: false);
 
         if (refused is null) built.Errors.Should().NotContain("error EQ");
-        else OneRefusal(built, "Takers.cs(6,").Should().Contain(refused);
+        else OneRefusal(built, $"Takers.cs({line},").Should().Contain(refused);
     }
 
     /// <summary>The same of what a Server Action answers, refused at the type it returns.</summary>

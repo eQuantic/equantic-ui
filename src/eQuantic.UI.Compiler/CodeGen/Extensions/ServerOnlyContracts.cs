@@ -73,9 +73,11 @@ internal static class ServerOnlyContracts
         Compilation build)
     {
         // Only an interface member and a method that can be overridden dispatch to another body. A sealed one of an interface
-        // that stays is the one a call runs, whatever takes the interface.
+        // that stays is the one a call runs, whatever takes the interface. One that answers another interface's is called through
+        // that one alone, and is what the type that has it from there is asked for (LeftOnTheServer).
         if (contract is { IsVirtual: false, IsAbstract: false, IsOverride: false })
-            return !contract.IsStatic && IsKeptWithItsType(contract.ContainingType) ? [new Reached(NameOf(contract), WithItsType: true)] : [];
+            return !contract.IsStatic && contract is not (IMethodSymbol { ExplicitInterfaceImplementations.Length: > 0 } or IPropertySymbol { ExplicitInterfaceImplementations.Length: > 0 })
+                && IsKeptWithItsType(contract.ContainingType) ? [new Reached(NameOf(contract), WithItsType: true)] : [];
         if (Key(contract) is not { } key || !Read.GetValue(build, Of).TryGetValue(key, out var fulfilments)) return [];
         var named = receiver().UnwrapNullable() as INamedTypeSymbol;
         var open = named is { TypeKind: not TypeKind.Error } ? Key(named) : null;
@@ -181,15 +183,6 @@ internal static class ServerOnlyContracts
                 return (contract, kept);
         return null;
     }
-
-    /// <summary>Whether <paramref name="member"/>, one an interface declares, answers a contract the browser calls for itself, which
-    /// the type that takes it is refused for (<see cref="LeftOnTheServer"/>).</summary>
-    internal static bool AnswersWhatTheBrowserCalls(ISymbol member) => (member switch
-    {
-        IMethodSymbol method => method.ExplicitInterfaceImplementations.Select(contract => contract.ContainingType),
-        IPropertySymbol property => property.ExplicitInterfaceImplementations.Select(contract => contract.ContainingType),
-        _ => [],
-    }).Any(IsCalledByTheBrowser);
 
     /// <summary>Whether the browser calls <paramref name="contract"/>'s members with nothing in the code that says so: one of
     /// .NET's own, which the lowering of a walk, an equality, an order, a text and a disposal ask, and one of the SDK's, which

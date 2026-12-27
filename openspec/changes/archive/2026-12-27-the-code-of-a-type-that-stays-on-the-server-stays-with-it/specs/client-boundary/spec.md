@@ -35,7 +35,7 @@ A glyph and a resource text a class that stays declares SHALL be refused where c
 catalog the browser reads, and a constant SHALL be read as its value. So SHALL the default value of a parameter, which C# copies to the
 caller, and an enum, which is names and numbers and holds no code, SHALL cross. A plain class that derives from a class
 declared inside a type that stays SHALL be refused with EQ2010 where client code names it, where the browser makes it again and
-where client code reads a member of that base off it, and a record where it is declared.
+where client code calls a method of that base or reads a field of it off a value, a property being what the server sent, and a record where it is declared.
 
 #### Scenario: Every way a body reaches a module, against every way a type is kept
 
@@ -82,7 +82,7 @@ where client code reads a member of that base off it, and a record where it is d
 
 - **WHEN** a page constructs `T : Vault.Base`, or a class derived from `T`, where `[ServerOnly] class Vault` declares `Base`
 - **THEN** the build fails with one EQ2010 at the page naming `Vault.Base`, and a Server Action that constructs it builds, while `record T(int C) : Vault.Base` fails it where the record is declared, with or without arguments for the base
-- **AND** a page that reads `t.Go()` of `Vault.Base` off a parameter fails it there, and one that reads a member `T` declares builds
+- **AND** a page that reads `t.Go()` of `Vault.Base` off a parameter fails it there, and one that reads a member `T` declares, or a property of the base, builds
 
 #### Scenario: A component inside a type that crosses
 

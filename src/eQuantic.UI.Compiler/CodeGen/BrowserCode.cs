@@ -307,10 +307,22 @@ internal sealed class BrowserCode
         if (node is CommonForEachStatementSyntax loop && model.GetForEachStatementInfo(loop).GetEnumeratorMethod is { } enumerator)
             Reach(enumerator, isRead: false);
 
+        // A `using` disposes what it holds, and no name says so.
+        if (DisposedBy(node, model) is INamedTypeSymbol owned)
+            foreach (var face in owned.AllInterfaces.Where(face => face.ToDisplayString() is "System.IDisposable" or "System.IAsyncDisposable")) Takes(owned, face);
+
         if (node is ElementAccessExpressionSyntax element && IsAssigned(element)) Fill(model.GetTypeInfo(element.Expression).Type);
         if (node is ExpressionSyntax expression) Converted(expression, model);
         if (Tested(node, model) is INamedTypeSymbol type) _tested.Add(type.OriginalDefinition);
     }
+
+    private static ITypeSymbol? DisposedBy(SyntaxNode node, SemanticModel model) => node switch
+    {
+        UsingStatementSyntax { Expression: { } held } => model.GetTypeInfo(held).Type,
+        UsingStatementSyntax { Declaration.Type: { } type } => model.GetTypeInfo(type).Type,
+        LocalDeclarationStatementSyntax { UsingKeyword.RawKind: not 0 } local => model.GetTypeInfo(local.Declaration.Type).Type,
+        _ => null,
+    };
 
     /// <summary>The type <paramref name="node"/> asks a value to be of: a pattern's, a <c>case</c>'s, an <c>is</c>'s and an
     /// <c>as</c>'s, and one a base is taken for, by a cast or by a loop that names the type of its items.</summary>
