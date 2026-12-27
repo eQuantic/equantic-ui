@@ -1,4 +1,4 @@
-import { $ScrollAlignmentValue } from "../runtime-exports";
+import { $eq, $ScrollAlignmentValue } from "../runtime-exports";
 import { BuildOwner } from "./BuildOwner";
 import { RevealRequest } from "./RevealRequest";
 
@@ -12,12 +12,13 @@ export class GlobalKey {
 
     label!: string | null;
     asked!: RevealRequest | null;
-    static _asks: number = 0;
     owners!: BuildOwner[];
+    static _asks: number = 0;
 
     ensureVisible(vertical: $ScrollAlignmentValue = 'nearest', horizontal: $ScrollAlignmentValue = 'nearest', animated: boolean = true) {
-        this.asked = new RevealRequest(this, vertical, horizontal, animated, ++GlobalKey._asks);
-        for (const owner of this.owners) owner.askReveal(this);
+        GlobalKey._asks = GlobalKey._asks + 1 | 0;
+        this.asked = new RevealRequest(this, vertical, horizontal, animated, GlobalKey._asks);
+        for (const owner of $eq.collections.listWalk(this.owners)) owner.askReveal(this);
     }
 
     toString() {

@@ -263,23 +263,6 @@ export class TableScroll {
         return true;
     }
 
-    key(key: string, modifiers: number) {
-        let both = (modifiers & (8 | 4)) !== 0;
-        if (key === 'Home') return this.jump(both ? 0 : this._across, 0);
-        if (key === 'End') return this.jump(both ? this.maxAcross : this._across, this.maxDown);
-        let pageDown = Math.max(TableScroll.arrowStep, this._viewport.height - this._pinnedDown);
-        let [across, down] = (() => { const $s = key; if ($s === 'ArrowDown') return [0.0, TableScroll.arrowStep]; if ($s === 'ArrowUp') return [0.0, -TableScroll.arrowStep]; if ($s === 'ArrowRight') return [TableScroll.arrowStep, 0.0]; if ($s === 'ArrowLeft') return [-TableScroll.arrowStep, 0.0]; if ($s === 'PageDown') return [0.0, pageDown]; if ($s === 'PageUp') return [0.0, -pageDown]; return [0.0, 0.0]; })();
-        if (across === 0 && down === 0) return false;
-        let left = this.wheel(across, down, true, 0);
-        return left.across !== across || left.down !== down;
-    }
-
-    jump(across: number, down: number) {
-        if (across === this._across && down === this._down && this._targetAcross == null && this._targetDown == null) return false;
-        this.goTo(new TableOffset(across, down), false);
-        return true;
-    }
-
     goTo(offset: TableOffset, animated: boolean) {
         this.letGo();
         this.stopGliding();
@@ -295,10 +278,21 @@ export class TableScroll {
         this._sent = true;
     }
 
-    stopGliding() {
-        this._targetAcross = null;
-        this._targetDown = null;
-        this._sent = false;
+    key(key: string, modifiers: number) {
+        let both = (modifiers & (8 | 4)) !== 0;
+        if (key === 'Home') return this.jump(both ? 0 : this._across, 0);
+        if (key === 'End') return this.jump(both ? this.maxAcross : this._across, this.maxDown);
+        let pageDown = Math.max(TableScroll.arrowStep, this._viewport.height - this._pinnedDown);
+        let [across, down] = (() => { const $s = key; if ($s === 'ArrowDown') return [0.0, TableScroll.arrowStep]; if ($s === 'ArrowUp') return [0.0, -TableScroll.arrowStep]; if ($s === 'ArrowRight') return [TableScroll.arrowStep, 0.0]; if ($s === 'ArrowLeft') return [-TableScroll.arrowStep, 0.0]; if ($s === 'PageDown') return [0.0, pageDown]; if ($s === 'PageUp') return [0.0, -pageDown]; return [0.0, 0.0]; })();
+        if (across === 0 && down === 0) return false;
+        let left = this.wheel(across, down, true, 0);
+        return left.across !== across || left.down !== down;
+    }
+
+    jump(across: number, down: number) {
+        if (across === this._across && down === this._down && this._targetAcross == null && this._targetDown == null) return false;
+        this.goTo(new TableOffset(across, down), false);
+        return true;
     }
 
     static into(start: number, end: number, from: number, to: number) {
@@ -412,6 +406,12 @@ export class TableScroll {
     glideDown(target: number) {
         if (this._targetAcross == null && this._targetDown == null) this._lastTime = NaN;
         this._targetDown = target;
+        this._sent = false;
+    }
+
+    stopGliding() {
+        this._targetAcross = null;
+        this._targetDown = null;
         this._sent = false;
     }
 

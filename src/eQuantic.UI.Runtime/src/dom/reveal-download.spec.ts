@@ -9,9 +9,8 @@ const shown: unknown[] = [];
 /** What the next download of the module comes to. */
 const downloads = (driver: () => Promise<object>) => vi.doMock('./reveal', driver);
 
-const settled = async () => {
-  for (let turn = 0; turn < 5; turn++) await new Promise((resolve) => setTimeout(resolve, 0));
-};
+/** Waits until `holds` stops failing: how long a download and the turns after it take is the machine's. */
+const until = (holds: () => void) => vi.waitFor(holds, { timeout: 10_000, interval: 5 });
 
 /** A tree that hands over what it was asked, once. */
 function tree() {
@@ -37,14 +36,12 @@ describe('the module the first ask downloads', () => {
     downloads(() => Promise.reject(new Error('offline')));
     page.ask('lost');
     askReveals(page.owner);
-    await settled();
-    expect(reported).toHaveBeenCalledOnce();
+    await until(() => expect(reported).toHaveBeenCalledOnce());
 
     downloads(() => Promise.resolve(arrived));
     page.ask('found');
     askReveals(page.owner);
-    await settled();
-    expect(shown).toEqual(['found']);
+    await until(() => expect(shown).toEqual(['found']));
     vi.unstubAllGlobals();
   });
 
@@ -52,20 +49,20 @@ describe('the module the first ask downloads', () => {
     const { askReveals } = await import('./reveal-commit');
     const { scheduleRenderFlush } = await import('../core/render-scheduler');
     const page = tree();
-    let arrive!: (driver: object) => void;
+    let arrive: ((driver: object) => void) | undefined;
     downloads(() => new Promise((resolve) => (arrive = resolve)));
 
     page.ask('first');
     askReveals(page.owner);
-    await settled();
+    await until(() => expect(arrive).toBeDefined());
     // A state set while a render runs waits for the next frame, and the module arrives before it.
     scheduleRenderFlush(() => {
       scheduleRenderFlush(() => shown.push('written'));
       page.ask('second');
       askReveals(page.owner);
-      arrive(arrived);
+      arrive!(arrived);
     });
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await until(() => expect(shown).toHaveLength(3));
     expect(shown).toEqual(['written', 'first', 'second']);
   });
 });

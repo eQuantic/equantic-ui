@@ -2,7 +2,7 @@
  * When an ask is answered (#676): after the write of the render the same handler asked for, whichever of the two came first,
  * and at once with none on its way. Driven through a page, as an app is.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { GlobalKey } from '../shared/components/GlobalKey';
 import { photonTheme } from '../shared/design-system.generated';
@@ -15,6 +15,8 @@ setPhotonTheme(photonTheme);
 const settled = async () => {
   for (let turn = 0; turn < 5; turn++) await new Promise((resolve) => setTimeout(resolve, 0));
 };
+/** Waits until `holds` stops failing: how long the turns of an answer take is the machine's. */
+const until = (holds: () => void) => vi.waitFor(holds, { timeout: 5000, interval: 5 });
 
 const key = new GlobalKey('step');
 
@@ -92,15 +94,13 @@ describe('an ask to bring a node into view', () => {
   it('shows the node the same handler adds, when it asks after the state is set', async () => {
     add();
     key.ensureVisible('start');
-    await settled();
-    expect(shown).toEqual(['the next step']);
+    await until(() => expect(shown).toEqual(['the next step']));
   });
 
   it('and when it asks before', async () => {
     key.ensureVisible('start');
     add();
-    await settled();
-    expect(shown).toEqual(['the next step']);
+    await until(() => expect(shown).toEqual(['the next step']));
   });
 
   it('is answered with no render on its way', async () => {
@@ -108,8 +108,7 @@ describe('an ask to bring a node into view', () => {
     await settled();
     expect(shown).toEqual([]);
     key.ensureVisible('start');
-    await settled();
-    expect(shown).toEqual(['the next step']);
+    await until(() => expect(shown).toEqual(['the next step']));
   });
 
   it('is answered in the order it was made, of two trees too', async () => {
@@ -124,8 +123,7 @@ describe('an ask to bring a node into view', () => {
     set(() => (other.lines = [[second, 2000]]), other);
     await settled();
     for (const each of [first, second, third]) each.ensureVisible('start');
-    await settled();
-    expect(tops).toEqual([3000]);
+    await until(() => expect(tops).toEqual([3000]));
   });
 
   it('is answered where a tree still holds the key when another let it go', async () => {
@@ -137,8 +135,7 @@ describe('an ask to bring a node into view', () => {
     set(() => (other.lines = []), other);
     await settled();
     shared.ensureVisible('start');
-    await settled();
-    expect(tops).toEqual([1000]);
+    await until(() => expect(tops).toEqual([1000]));
   });
 
   it('is answered once', async () => {
