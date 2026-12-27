@@ -56,7 +56,8 @@ export type CodeCommandValue =
   | 'goToImplementation' | 'findReferences' | 'nextReference' | 'previousReference' | 'fold'
   | 'unfold' | 'foldRecursively' | 'unfoldRecursively' | 'toggleFold' | 'foldAll' | 'unfoldAll'
   | 'find' | 'findReplace' | 'findNext' | 'findPrevious' | 'toggleFindMatchCase'
-  | 'toggleFindWholeWord' | 'toggleFindRegex' | 'replaceOne' | 'replaceAll' | 'selectAllMatches';
+  | 'toggleFindWholeWord' | 'toggleFindRegex' | 'replaceOne' | 'replaceAll' | 'selectAllMatches'
+  | 'rename';
 
 export type CodeCompletionKindValue =
   'text' | 'method' | 'function' | 'constructor' | 'field' | 'variable' | 'class' | 'interface'
@@ -84,6 +85,8 @@ export type CodeGutterKindValue =
 
 export type CodeMotionValue =
   'character' | 'word' | 'line' | 'lineBoundary' | 'documentBoundary' | 'page';
+
+export type CodeOccurrenceKindValue = 'text' | 'read' | 'write';
 
 export type CodePatchLineKindValue = 'context' | 'removed' | 'added';
 
@@ -323,6 +326,7 @@ export type {
     CodeGoToModeValue as $CodeGoToModeValue,
     CodeGutterKindValue as $CodeGutterKindValue,
     CodeMotionValue as $CodeMotionValue,
+    CodeOccurrenceKindValue as $CodeOccurrenceKindValue,
     CodePatchLineKindValue as $CodePatchLineKindValue,
     CodeRowKindValue as $CodeRowKindValue,
     CodeSignatureTriggerValue as $CodeSignatureTriggerValue,
