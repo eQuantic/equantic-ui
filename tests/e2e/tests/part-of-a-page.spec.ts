@@ -15,6 +15,7 @@ async function visit(page: Page): Promise<{ asked: string[]; announced: () => Pr
   await hydration(page);
   await page.evaluate(() => {
     (window as any).announced = 0;
+    addEventListener('click', () => ((window as any).pressed = Math.round(scrollY)), true);
     document.addEventListener('eq:navigate', () => (window as any).announced++);
   });
   const asked: string[] = [];
@@ -41,6 +42,8 @@ async function holds(page: Page, seen: string): Promise<void> {
 
 const top = (page: Page, id: string) => page.evaluate((id) => Math.round(document.getElementById(id)!.getBoundingClientRect().top), id);
 const offset = (page: Page) => page.evaluate(() => Math.round(scrollY));
+/** Where the window stood at the last press: a browser may still bring back into view the field that was typed in. */
+const pressed = (page: Page) => page.evaluate(() => (window as any).pressed as number);
 
 test('a link to a part of the page goes there, and the page keeps what it holds', async ({ page }) => {
   const { asked, announced } = await visit(page);
@@ -68,9 +71,11 @@ test('Back over the link returns the reader where they pressed it, and Forward t
   await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }));
   await page.getByRole('link', { name: 'To the far part' }).click();
   await expect.poll(() => top(page, 'far')).toBeLessThan(2);
+  const from = await pressed(page);
+  expect(from, 'the top is where Back went').toBeGreaterThan(0);
 
   await page.goBack();
-  await expect.poll(() => offset(page)).toBe(300);
+  await expect.poll(() => offset(page)).toBe(from);
   await holds(page, seen);
 
   await page.goForward();
@@ -92,15 +97,14 @@ test('Back over the link returns the reader where they pressed it, and Forward t
 test('code that goes to a part of the page keeps it too', async ({ page }) => {
   const { asked, announced } = await visit(page);
   const seen = await fill(page);
-  await page.getByRole('button', { name: 'Take me there', exact: true }).scrollIntoViewIfNeeded();
-  const before = await offset(page);
 
   await page.getByRole('button', { name: 'Take me there', exact: true }).click();
   await expect.poll(() => top(page, 'far')).toBeLessThan(2);
   await holds(page, seen);
 
+  const from = await pressed(page);
   await page.goBack();
-  await expect.poll(() => offset(page)).toBe(before);
+  await expect.poll(() => offset(page)).toBe(from);
   await holds(page, seen);
   expect(asked).toEqual([]);
   expect(await announced()).toBe(0);
