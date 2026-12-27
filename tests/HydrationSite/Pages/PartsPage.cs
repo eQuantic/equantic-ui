@@ -30,6 +30,7 @@ public sealed class PartsPage : StatefulComponent, IServerPrefetch
         Gap(500),
         Link("#far", Text("To the far part")),
         Button("Take me there", onPressed: () => Navigator.Of(context).Go("#far")),
+        Button("Take me there with nothing asked", onPressed: () => Navigator.Of(context).Go("/parts?#far")),
         Link("/parts?from=5#far", Text("Another visit, at the far part")),
         Link("/parts/opened", Text("A page that opens at a part")),
         Gap(1400),

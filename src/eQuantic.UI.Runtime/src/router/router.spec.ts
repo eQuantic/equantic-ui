@@ -1,6 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
 import { matchRoute, matchPattern, type RouteEntry } from './route-table';
-import { Navigator, Router, getCurrentRoute, type RouteMatch, type NavigationGuard } from '../index';
+import {
+  Navigator,
+  Router,
+  getCurrentRoute,
+  type RouteMatch,
+  type NavigationGuard,
+} from '../index';
 import type { NavigateHandler, PrefetchHandler } from './router';
 
 describe('matchPattern / matchRoute', () => {
@@ -415,10 +421,13 @@ describe('Router (happy-dom)', () => {
       await Promise.resolve();
       await Promise.resolve();
     };
-    const scrolled = (y: number) => Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+    const scrolled = (y: number) =>
+      Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
 
     beforeEach(async () => {
-      scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {}) as unknown as typeof scrollTo;
+      scrollTo = vi
+        .spyOn(window, 'scrollTo')
+        .mockImplementation(() => {}) as unknown as typeof scrollTo;
       const part = document.createElement('div');
       part.id = 'part';
       scrolledTo = vi.fn();
@@ -545,6 +554,72 @@ describe('Router (happy-dom)', () => {
       expect(window.history.state).toEqual({ eqScroll: { x: 0, y: 700 } });
       expect(onNavigate).not.toHaveBeenCalled();
       assign.mockRestore();
+    });
+
+    it('an empty query is the page on screen, which the browser is never asked to load', async () => {
+      const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {});
+
+      expect(await router.navigate('/counter?#part')).toBe(true);
+
+      expect(assign).toHaveBeenCalledExactlyOnceWith('http://localhost:3000/counter#part');
+      assign.mockRestore();
+    });
+
+    it('a move within a page the app asked to draw again goes there, and the page is still drawn', async () => {
+      let asked!: () => boolean;
+      let loaded!: () => void;
+      onNavigate.mockImplementationOnce((_match, _url, isCurrent) => {
+        asked = isCurrent;
+        return new Promise<void>((resolve) => (loaded = resolve));
+      });
+      const redraw = router.navigate('/counter');
+      const kept = vi.spyOn(window.history, 'replaceState');
+      scrolled(700);
+      click(anchor({ href: '#part' }));
+      expect(kept, 'what is on screen is the page of this entry').toHaveBeenCalledExactlyOnceWith(
+        { eqScroll: { x: 0, y: 700 } },
+        '',
+      );
+      kept.mockRestore();
+
+      await reached('/counter#part');
+      expect(scrolledTo).toHaveBeenCalledTimes(1);
+      expect(asked(), 'the load goes on').toBe(true);
+      loaded();
+      await redraw;
+
+      expect(announced).toHaveBeenCalledTimes(1);
+      expect(scrolledTo, 'the page drawn again stands at the part').toHaveBeenCalledTimes(2);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('a page that did not come is asked for again by a move within it', async () => {
+      onNavigate.mockImplementationOnce(() => Promise.resolve(false));
+      await router.navigate('/users/7');
+
+      await reached('/users/7#part');
+      expect(onNavigate).toHaveBeenCalledTimes(2);
+
+      await reached('/users/7');
+      expect(onNavigate, 'it came, and stays').toHaveBeenCalledTimes(2);
+    });
+
+    it('a page that sends the reader on as it mounts stands at its own top while the next one loads', async () => {
+      scrolled(900);
+      onNavigate.mockImplementationOnce(async (_match, _url, _isCurrent, drawing) => {
+        await Promise.resolve();
+        drawing();
+        onNavigate.mockImplementationOnce(() => new Promise<void>(() => {}));
+        void router.navigate('/users/7?all=1');
+      });
+      await router.navigate('/users/7');
+
+      expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+      expect(announced, 'overtaken, it was no page view').not.toHaveBeenCalled();
+
+      await reached('/users/7');
+      expect(onNavigate, 'Back keeps it').toHaveBeenCalledTimes(2);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
     });
 
     describe('a page that goes to a part of itself as it mounts', () => {

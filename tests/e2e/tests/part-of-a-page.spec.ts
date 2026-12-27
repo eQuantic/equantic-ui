@@ -92,10 +92,10 @@ test('Back over the link returns the reader where they pressed it, and Forward t
 test('code that goes to a part of the page keeps it too', async ({ page }) => {
   const { asked, announced } = await visit(page);
   const seen = await fill(page);
-  await page.getByRole('button', { name: 'Take me there' }).scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: 'Take me there', exact: true }).scrollIntoViewIfNeeded();
   const before = await offset(page);
 
-  await page.getByRole('button', { name: 'Take me there' }).click();
+  await page.getByRole('button', { name: 'Take me there', exact: true }).click();
   await expect.poll(() => top(page, 'far')).toBeLessThan(2);
   await holds(page, seen);
 
@@ -104,6 +104,17 @@ test('code that goes to a part of the page keeps it too', async ({ page }) => {
   await holds(page, seen);
   expect(asked).toEqual([]);
   expect(await announced()).toBe(0);
+});
+
+test('code that goes there with an empty query keeps the document', async ({ page }) => {
+  const { asked } = await visit(page);
+  const seen = await fill(page);
+
+  await page.getByRole('button', { name: 'Take me there with nothing asked' }).click();
+  await expect.poll(() => top(page, 'far')).toBeLessThan(2);
+  await holds(page, seen);
+  expect(await page.evaluate(() => 'announced' in window), 'the browser loaded no document').toBe(true);
+  expect(asked).toEqual([]);
 });
 
 test('an address with another query is another page, and Back from it too', async ({ page }) => {
@@ -165,6 +176,18 @@ test('a page let go before it came, whose module then fails, leaves the page on 
   await holds(page, seen);
   await expect(page.getByText('Application error.')).toHaveCount(0);
   expect(await announced()).toBe(0);
+});
+
+test('a page that did not come is asked for again by a move within it', async ({ page }) => {
+  const { asked } = await visit(page);
+  await page.route(/OpenedPartPage\.js/, (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: "throw new Error('broken as it loads');" }));
+
+  await page.getByRole('link', { name: 'A page that opens at a part' }).click();
+  await expect(page.getByText('Application error.')).toHaveCount(1);
+  await page.evaluate(() => (location.hash = '#today'));
+
+  await expect.poll(() => asked).toEqual(['/parts/opened', '/parts/opened']);
 });
 
 test('a page that goes to a part of itself as it mounts is drawn once, at that part', async ({ page }) => {

@@ -6,7 +6,8 @@
 - [x] 1.2 The scroll is written on the entry a link to a part of the page leaves, and `Navigator.Go` to one is the browser's move
 - [x] 1.3 A page still loading is let go when the reader comes back, and the route and the title change hands as a page is drawn
 - [x] 1.4 The boot script says when the next page is on screen
-- [x] 1.5 Cases of `router.spec.ts` that fail with the router of `main`
+- [x] 1.5 An error in a page's place is no page, a page drawn again is let finish, and one that sends the reader on as it mounts lands
+- [x] 1.6 Cases of `router.spec.ts` that fail with the router of `main`
 
 ## 2. In a browser
 

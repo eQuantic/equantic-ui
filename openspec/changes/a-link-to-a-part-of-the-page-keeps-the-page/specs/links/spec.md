@@ -25,6 +25,17 @@ page that is drawn, not by the browser's address, which moves before a page has 
 - **WHEN** the page `/parts` has a link to `/parts?from=5#far`, and the reader presses it
 - **THEN** the page is drawn anew for that query, with its data, and stands at the bookmark
 
+#### Scenario: A page the app asked to draw again
+
+- **WHEN** a page calls `Navigator.Go` with its own address to show new data, and the reader follows a link to a part of it
+  before the data has come
+- **THEN** the page goes to that part, is drawn again with its data, and stands at that part
+
+#### Scenario: A page that did not come
+
+- **WHEN** a page's module fails to load, an error stands in its place, and the reader goes Back to another part of that page
+- **THEN** the page is asked for again
+
 #### Scenario: A page that goes to a part of itself as it mounts
 
 - **WHEN** a page reached by a link calls `Navigator.Go("#today")` in `OnMount`

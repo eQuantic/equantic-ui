@@ -14,13 +14,16 @@ import { setCurrentRouteFrom } from './current-route';
  * `drawing()` is the handler's to call right before it draws the page: from there the page on screen is this
  * one, so what it does as it mounts (going to a part of itself, say) is done within it. A handler that never
  * calls it draws, for the router, when it is done.
+ *
+ * It answers `false` when what it left on screen is not the page (an error in its place): no address is that one's,
+ * so the next move, within the page or not, asks for it again.
  */
 export type NavigateHandler = (
   match: RouteMatch,
   url: URL,
   isCurrent: () => boolean,
   drawing: () => void,
-) => void | Promise<void>;
+) => void | boolean | Promise<void | boolean>;
 
 /**
  * Called to warm a matched route ahead of navigation (hover/focus prefetch). The host loads the page
@@ -89,6 +92,8 @@ const pageAddress = (url: URL | Location): string => url.pathname + url.search;
 
 /** A navigation under way: from the moment it is asked for until its page has scrolled to where it starts. */
 interface Arrival {
+  /** The address it leads to. */
+  to: URL;
   /** Where its page starts. A page that goes to a part of itself as it mounts replaces it. */
   scroll: ScrollTarget;
   /** Whether its page is the one on screen: before that, the page it leaves still is. */
@@ -127,9 +132,9 @@ export class Router {
   /**
    * Where the page ON SCREEN stands, its fragment included. The bar's address is another matter: a forward
    * navigation moves it before its page has loaded, and a traversal before it tells us, so what `location`
-   * says never answers whether the page would change.
+   * says never answers whether the page would change. Null when an error stands in a page's place.
    */
-  private at: URL;
+  private at: URL | null;
   /** The navigation under way, or null when the page on screen is where the reader is. */
   private arrival: Arrival | null = null;
   /** Hrefs already handed to the prefetch handler, so repeated hovers don't reload the same bundle. */
@@ -228,9 +233,11 @@ export class Router {
 
     if (url.href.includes('#') && this.staysOnPage(url)) {
       // The browser's own move, which takes the focus and `:target` along with the scroll, and answers with
-      // the `popstate` a link's click does.
+      // the `popstate` a link's click does. From the address as the browser holds it: `/plans?#prices` is this
+      // page's to the router and another document to the browser, which would load it.
       this.saveScroll();
-      this.win.location.assign(url.href);
+      const [here] = this.win.location.href.split('#', 1);
+      this.win.location.assign(here + url.href.slice(url.href.indexOf('#')));
       return true;
     }
 
@@ -309,10 +316,23 @@ export class Router {
     return true;
   }
 
-  /** Whether the URL is the page on screen's, with no other page on its way there. */
+  /** Whether the URL is the page on screen's, and the browser's address too: no other page is on its way. */
   private staysOnPage(url: URL): boolean {
     const page = pageAddress(url);
-    return page === pageAddress(this.at) && page === pageAddress(this.win.location);
+    return (
+      this.at !== null && page === pageAddress(this.at) && page === pageAddress(this.win.location)
+    );
+  }
+
+  /** Whether the navigation under way draws the page on screen again, asked for by the app, and has not yet. */
+  private redraws(): boolean {
+    const { arrival, at } = this;
+    return (
+      arrival !== null &&
+      !arrival.drawn &&
+      at !== null &&
+      pageAddress(arrival.to) === pageAddress(at)
+    );
   }
 
   /**
@@ -352,18 +372,20 @@ export class Router {
    */
   private stay(url: URL, saved: ScrollTarget | undefined): void {
     const from = this.at;
+    const redrawn = this.redraws();
     this.at = url;
-    if (this.arrival?.drawn) {
-      // The page is mounting, and lands once it has: a part it does not hold leaves it at its top.
+    if (this.arrival && (this.arrival.drawn || redrawn)) {
+      // The page is mounting, or is on its way to be drawn again, which the move does not undo: it lands there once
+      // it has, and a part it does not hold leaves it at its top.
+      this.arrival.to = url;
       this.arrival.scroll = saved ?? startOf(url, 'top');
-      return;
-    }
-    if (this.arrival) {
+      if (!redrawn) return;
+    } else if (this.arrival) {
       // The reader came back before the next page was drawn: its load is let go. What they came back to never
       // left the screen, and stands where they left it, whatever its entry holds.
       this.navToken++;
       this.arrival = null;
-      if (url.href === from.href) return;
+      if (url.href === from?.href) return;
     }
     this.applyScroll(saved ?? startOf(url, 'keep'));
   }
@@ -377,20 +399,24 @@ export class Router {
   private async activate(match: RouteMatch, url: URL, scroll: ScrollTarget): Promise<void> {
     const token = ++this.navToken;
     const isCurrent = () => token === this.navToken;
-    const arrival: Arrival = { scroll, drawn: false };
+    const arrival: Arrival = { to: url, scroll, drawn: false };
     this.arrival = arrival;
     const drawing = () => {
       if (arrival.drawn) return;
       arrival.drawn = true;
-      this.at = url;
+      this.at = arrival.to;
       setCurrentRouteFrom(match, url);
       if (match.title) this.win.document.title = match.title;
     };
-    await Promise.resolve(this.onNavigate(match, url, isCurrent, drawing));
-    if (!isCurrent()) return;
+    const drew = await Promise.resolve(this.onNavigate(match, url, isCurrent, drawing));
+    // A page that sent the reader on as it mounted is what they see while the next one loads: it lands too.
+    const overtaken = !isCurrent();
+    if (overtaken && !(arrival.drawn && this.arrival?.drawn === false)) return;
     drawing();
-    this.arrival = null;
+    if (drew === false) this.at = null;
+    if (!overtaken) this.arrival = null;
     this.applyScroll(arrival.scroll);
+    if (overtaken) return;
     // The one navigation signal the DOCUMENT carries — the extension point for anything that is
     // not the framework (analytics installers, most obviously: a SPA navigation is a page view no
     // tag manager can see on its own). Fired only for the navigation that WON: a stale token is a
@@ -404,10 +430,11 @@ export class Router {
 
   /**
    * Stores the current scroll position on the current History entry, for restoration on back/forward. The entry
-   * of a navigation under way takes none: the window is still where the page before it stood.
+   * of a navigation under way takes none: the window is still where the page before it stood, unless it is the
+   * same page, on its way to be drawn again.
    */
   private saveScroll(): void {
-    if (this.arrival) return;
+    if (this.arrival && !this.redraws()) return;
     const state = (this.win.history.state as HistoryScrollState | null) ?? {};
     this.win.history.replaceState(
       { ...state, eqScroll: { x: this.win.scrollX, y: this.win.scrollY } },
@@ -430,7 +457,8 @@ export class Router {
       const target = bookmarkTarget(scroll.hash, this.win.document);
       if (target) target.scrollIntoView();
       // `#top` with nothing of that name is the top of the document, as the browser reads it.
-      else if (scroll.whenMissing === 'top' || scroll.hash.toLowerCase() === '#top') this.win.scrollTo(0, 0);
+      else if (scroll.whenMissing === 'top' || scroll.hash.toLowerCase() === '#top')
+        this.win.scrollTo(0, 0);
       return;
     }
     this.win.scrollTo(scroll.x, scroll.y);

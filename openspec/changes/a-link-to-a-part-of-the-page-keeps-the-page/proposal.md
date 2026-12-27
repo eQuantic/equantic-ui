@@ -23,6 +23,8 @@ takes the same path, and so does `Navigator.Of(context).Go("#prices")`.
   the navigation began, so what the page drew while the next one loaded was the next one's.
 - A page that goes to a part of itself as it mounts, as a calendar that opens on today does, is drawn once.
 
+- An address that failed to load, an error in its place, is asked for again by any move to it.
+
 Nothing an app writes changes. The change is in the browser's runtime (`router/router.ts`) and its boot script, which says
 when the next page is on screen. No public surface and no developer surface moves, and Photon is not
 touched.

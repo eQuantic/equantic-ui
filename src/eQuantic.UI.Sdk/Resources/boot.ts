@@ -632,6 +632,8 @@ async function loadAndMountPage(
  *
  * The outgoing page stays on screen until the new bundle has loaded and rendered — no "Loading…" flash —
  * which also means we must not blow the root away up front.
+ *
+ * Answers `false` when an error stands in the page's place, or the server is to say what does.
  */
 async function navigateToPage(
   root: HTMLElement,
@@ -641,7 +643,7 @@ async function navigateToPage(
   drawing?: () => void,
   url?: string,
   fragment?: string,
-): Promise<void> {
+): Promise<boolean> {
   let drawn = false;
   try {
     // The bundle and the page's SERVER DATA at the same time — the fetch is not on the critical
@@ -654,16 +656,16 @@ async function navigateToPage(
     layout.catch(() => {});
     const payload = await fetchPageState(url);
     // A newer navigation started while this was loading — don't clobber it.
-    if (isCurrent && !isCurrent()) return;
+    if (isCurrent && !isCurrent()) return true;
     // The page the server resolves for this URL, which the router did not choose, sent its own data
     // (#1778): said in development, where it can still be fixed.
     if (url !== undefined) routerDisagrees(url.split(/[?#]/)[0], payload?.page, pageName, isDev());
     // The server REFUSED this route (#673): the page requires an authorization the visitor does not
     // have, and it is loaded in full instead of rendered (leaveForRefusal says how), fragment and all.
-    if (leaveForRefusal(payload, url === undefined ? undefined : url + (fragment ?? ''))) return;
+    if (leaveForRefusal(payload, url === undefined ? undefined : url + (fragment ?? ''))) return false;
     const ComponentClass = await bundle;
     const Layout = await layout;
-    if (isCurrent && !isCurrent()) return;
+    if (isCurrent && !isCurrent()) return true;
     // Nothing waits from here on: the page this navigation leads to is the one on screen.
     drawn = true;
     drawing?.();
@@ -674,7 +676,7 @@ async function navigateToPage(
     if (!ComponentClass || unframed) {
       render404(root, ComponentClass ? config.layout! : pageName);
       currentComponent = null;
-      return;
+      return false;
     }
 
     // Seeded BEFORE the instance is built: adoptServerState reads this on the first render, which
@@ -715,10 +717,12 @@ async function navigateToPage(
     if (isDev()) {
       console.log(`Navigated: ${pageName}`);
     }
+    return true;
   } catch (error) {
     // A load that was let go, or overtaken, fails for nobody: another page is on screen, and stays.
-    if (!drawn && isCurrent && !isCurrent()) return;
+    if (!drawn && isCurrent && !isCurrent()) return true;
     renderError(root, error as Error);
+    return false;
   }
 }
 

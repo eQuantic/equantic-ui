@@ -41,12 +41,21 @@ screen. And where Blazor scrolls by itself, the move is left to the browser, whi
   whatever its entry holds: an entry reached by Back or Forward holds nothing, since no one can write on it once the browser
   has moved. A module of the page that was let go may still fail, and then draws no error over the one on screen.
 
+- **An error in a page's place has no address.** The boot script answers `false` when it drew one, and the next move, within
+  that page or not, asks for the page again. Held as the page on screen, Back to another part of it kept the error.
+- **A page drawn again is let finish.** `Navigator.Go` to the page's own address asks for it with its new data. A move within
+  the page meanwhile is not the reader coming back from another: it goes there now, and the page drawn again lands there.
+- **A page that sends the reader on as it mounts lands too.** It is what they see while the next one loads, and what they keep
+  if they come back first, so it stands at its own top and not where the page before it was scrolled.
+
 ## The move
 
 - **The browser moves.** A click on a link to a part of the page was already left to it. `Navigator.Go` to one is
   `location.assign`, which adds the entry, scrolls, takes the keyboard's next stop to the target, matches `:target` and fires
   `popstate`, as a click does. Measured in Chromium and Firefox. A `pushState` and a scroll of the router's own would give the
   scroll alone.
+- **From the address as the browser holds it.** `/plans?#prices` is `/plans` to the router, whose query is empty, and another
+  document to the browser. The fragment is put on the browser's own address, so the document is never loaded for it.
 - **The scroll is written on the entry that is left**, before the browser adds the next. The router takes the restoration of
   the scroll from the browser (`history.scrollRestoration = 'manual'`), so an entry with nothing written has nowhere to
   return the reader, and Back went to the top.
