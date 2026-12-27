@@ -19,7 +19,8 @@ today:
 | a grid with a row of `minmax(0, 1fr)` | 60 | 60 | 100, and one box down 100 |
 
 The column is `100%`: an `auto` column grows with a long word, where a block does not. What a block leaves as wide as its content,
-a button or a link, starts at the box's start, since a grid would stretch it.
+a button or a link, starts at the box's start, since a grid would stretch it. The element says it (`justify-self`) and not the box:
+the server's page holds every arm of an adaptive node, and each answers for its own width.
 
 **Only for a child that asks for all the height**, which is read off what the child lowered to, as a pressable's box already is. A
 child that hugs keeps its own height at the top of the box, which is what Photon draws, and a capped box over such a child stays

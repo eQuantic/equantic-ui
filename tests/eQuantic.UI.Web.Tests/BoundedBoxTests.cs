@@ -18,6 +18,15 @@ public class BoundedBoxTests
     private static HtmlStyle? StyleOf(VisualNode node) =>
         WebRealizer.Lower(node, PhotonTheme.Instance).Style;
 
+    /// <summary>What the box holds, through what draws no box: one element, or one for each arm of an adaptive node.</summary>
+    private static List<HtmlStyle?> HeldIn(VisualNode box)
+    {
+        return [.. Drawn(WebRealizer.Lower(box, PhotonTheme.Instance)).Select(element => element.Style)];
+
+        static IEnumerable<HtmlElement> Drawn(HtmlElement around) => around.Children.OfType<HtmlElement>().SelectMany(inner =>
+            inner.Style?.Display == Display.Contents || inner is IAdaptiveGated { AdaptiveGate: not null } ? Drawn(inner) : [inner]);
+    }
+
     private static ScrollView Scroller() => new(new Text("line", TypeRole.BodyM));
 
     private static Row Filling() => new(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
@@ -66,8 +75,22 @@ public class BoundedBoxTests
         var hugs = new Pressable(new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill }), () => { }, "Press");
         var fills = new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }), () => { }, "Press");
 
-        StyleOf(new Box(new BoxStyle { MinHeight = 60 }, hugs))!.JustifyItems.Should().Be(JustifyContent.Start);
-        StyleOf(new Box(new BoxStyle { MinHeight = 60 }, fills))!.JustifyItems.Should().BeNull("it asks for the width itself");
+        HeldIn(new Box(new BoxStyle { MinHeight = 60 }, hugs)).Should().ContainSingle().Which!.JustifySelf.Should().Be("start");
+        HeldIn(new Box(new BoxStyle { MinHeight = 60 }, fills)).Should().ContainSingle().Which!.JustifySelf.Should()
+            .BeNull("it asks for the width itself");
+    }
+
+    /// <summary>The server's page holds every arm, and each keeps the width it would have alone: the box said it for all of
+    /// them, so an arm that states no width was drawn as wide as what it held, beside one that states its own.</summary>
+    [Fact]
+    public void EachArmOfAnAdaptiveNode_AnswersForItsOwnWidth()
+    {
+        var control = new Pressable(new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill }), () => { }, "Press");
+        var auto = new Row(gap: 0) { Height = SizeValue.Fill };
+        var box = new Box(new BoxStyle { MinHeight = 60 }, new AdaptiveNode(Filling(), auto, control));
+
+        StyleOf(box)!.JustifyItems.Should().BeNull("it would be every arm's");
+        HeldIn(box).Select(arm => (arm!.Width, arm.JustifySelf)).Should().Equal(("100%", null), (null, null), (null, "start"));
     }
 
     [Fact]

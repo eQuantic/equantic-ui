@@ -31,3 +31,8 @@ that is as wide as what it holds SHALL stay so.
 
 - **WHEN** the row in the box of 60 states no height
 - **THEN** the row is 24 tall, at the top of the box
+
+#### Scenario: Arms of different widths
+
+- **WHEN** the box holds an adaptive node whose arms fill its height, one that fills the width, one that states none and a link
+- **THEN** the first two are as wide as the box and the link as wide as what it holds, whichever the window shows

@@ -506,6 +506,16 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'least-height-control': still(
       new Box(new BoxStyle({ minHeight: 60 }), new Link('/one', new Box(new BoxStyle({ width: 40, height: SizeValue.fill })))),
     ),
+    'least-height-arms': still(
+      new Box(
+        new BoxStyle({ minHeight: 60 }),
+        new AdaptiveNode(
+          filling(new Text('one', 'bodyM', photonTheme.textPrimary)),
+          new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill }),
+          new Link('/one', new Box(new BoxStyle({ width: 40, height: SizeValue.fill }))),
+        ),
+      ),
+    ),
     'capped-box-that-is-filled': still(
       new Box(
         new BoxStyle({ maxHeight: 120 }),

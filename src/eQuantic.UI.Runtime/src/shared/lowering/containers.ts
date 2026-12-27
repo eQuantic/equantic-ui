@@ -436,7 +436,8 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // it out is read off what it lowered to.
   const inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
   const child = box.child ? lowerNode(box.child, inside, null, path + '/0') : null;
-  const filled = child && boundsItsHeight(style) && asksForAll(child).height ? filledBounds(child) : null;
+  const filled = child && boundsItsHeight(style) && asksForAll(child).height ? FILLED_BOUNDS : null;
+  if (child && filled) keepItsOwnWidth(child);
   // A CAP with no decided height bounds the child (the C# twin, CapsItsChild): as a flex column, a
   // child that may shrink takes the capped height, and any other keeps the content height a block gave it.
   const caps = !filled && capsItsChild(box);
@@ -597,15 +598,25 @@ function boundsItsHeight(style: BoxStyleValue): boolean {
 /**
  * The C# `LayOutAFillingChild`: a box whose height is only bounded is a grid of one row that shares it, which is a height
  * to the child that fills it and to what fills that one, where CSS reads neither bound as one (#3108). The column is the
- * box's width, and what does not take the width it is given (a button, a link) keeps its own.
+ * box's width.
  */
-function filledBounds(child: HtmlNode): StyleEntries {
-  return {
-    display: 'grid',
-    'grid-template-columns': '100%',
-    'grid-template-rows': 'minmax(0, 1fr)',
-    'justify-items': asksForAll(child).width || takesTheWidthItIsGiven(child) ? undefined : 'start',
-  };
+const FILLED_BOUNDS: StyleEntries = {
+  display: 'grid',
+  'grid-template-columns': '100%',
+  'grid-template-rows': 'minmax(0, 1fr)',
+};
+
+/**
+ * The C# `KeepItsOwnWidth`: a grid stretches an item with no width of its own, where a block leaves a button or a link as
+ * wide as what it holds. Said by each element that draws a box, so each arm of an adaptive node says its own.
+ */
+function keepItsOwnWidth(node: HtmlNode): void {
+  if (drawsNoBox(node)) {
+    for (const inner of node.children) if (inner.textContent === undefined) keepItsOwnWidth(inner);
+    return;
+  }
+  if (atomicDeclaration(node, 'width') !== undefined || takesTheWidthItIsGiven(node)) return;
+  mergeAtomicDeclaration(node, 'justify-self', 'start');
 }
 
 /** The C# `CapsItsChild`: a height cap, no decided height, and a child to bound. */

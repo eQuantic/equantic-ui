@@ -78,6 +78,9 @@ public class ComponentParityFixtureTests
             Hover = new StyleDiff { Background = Theme.SurfaceSubtle } }, Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         ("least-height-control", new Box(new BoxStyle { MinHeight = 60 },
             new Link("/one", new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill }))), NoPresses),
+        ("least-height-arms", new Box(new BoxStyle { MinHeight = 60 }, new AdaptiveNode(
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)), new Row(gap: 0) { Height = SizeValue.Fill },
+            new Link("/one", new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill })))), NoPresses),
         ("capped-box-that-is-filled", new Box(new BoxStyle { MaxHeight = 120 }, new Box(new BoxStyle { Height = SizeValue.Fill },
             new ScrollView(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
         // Content that FILLS its viewport (#1143), sideways inside a vertical one as a bounded code editor

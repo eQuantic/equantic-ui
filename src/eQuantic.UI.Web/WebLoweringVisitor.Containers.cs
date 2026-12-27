@@ -1214,8 +1214,7 @@ internal sealed partial class WebLoweringVisitor
     /// reads neither as a height, so the child's <c>height: 100%</c> was of none and it stood at the top, as tall as what
     /// it held (#3108). One row that shares the box's height is one, and it is a height to everything further down that
     /// fills too, where a flex item's is not: a scroller in a box that fills a capped box grew with its content, was cut,
-    /// and scrolled nothing. The column is the box's width, as a block's is, and what does not take the width it is given
-    /// (a button, a link) keeps its own. TS twin: <c>filledBounds</c>.
+    /// and scrolled nothing. The column is the box's width, as a block's is. TS twin: <c>FILLED_BOUNDS</c>.
     /// </summary>
     private static void LayOutAFillingChild(HtmlStyle style, HtmlElement child)
     {
@@ -1223,7 +1222,25 @@ internal sealed partial class WebLoweringVisitor
         style.FlexDirection = null;
         style.GridTemplateColumns = "100%";
         style.GridTemplateRows = "minmax(0, 1fr)";
-        style.JustifyItems = AsksForAll(child).Width || TakesTheWidthItIsGiven(child) ? null : JustifyContent.Start;
+        KeepItsOwnWidth(child);
+    }
+
+    /// <summary>
+    /// A grid stretches an item with no width of its own over its column, where a block leaves a button or a link as wide
+    /// as what it holds: such an item starts at the column's start instead. Said by each element that draws a box, so each
+    /// arm of an adaptive node says its own, and one that takes the width it is given still does beside one that does not.
+    /// TS twin: <c>keepItsOwnWidth</c>.
+    /// </summary>
+    private static void KeepItsOwnWidth(HtmlElement element)
+    {
+        if (DrawsNoBox(element))
+        {
+            foreach (var inner in element.Children.OfType<HtmlElement>()) KeepItsOwnWidth(inner);
+            return;
+        }
+        if (element.Style?.Width is not null || TakesTheWidthItIsGiven(element)) return;
+        element.Style ??= new HtmlStyle();
+        element.Style.JustifySelf = "start";
     }
 
     /// <summary>Whether this box bounds its child by a cap alone: a height cap, no decided height,
