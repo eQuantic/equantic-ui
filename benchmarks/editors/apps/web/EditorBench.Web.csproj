@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>EditorBench.Web</RootNamespace>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**;monaco/**;codemirror/**;package*.json</DefaultItemExcludes>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../../apps/shared-data/BenchBoard.Data.csproj" />
+    </ItemGroup>
+
+    <!-- The pages' scripts, from the versions the lockfile pins, before the files of wwwroot are read. -->
+    <Target Name="BundlePages" BeforeTargets="ResolveStaticWebAssetsConfiguration;AssignTargetPaths"
+        Inputs="package-lock.json;build.mjs;page.js;@(_PageSource)" Outputs="pages.json">
+        <Exec Command="npm ci --no-audit --no-fund" Condition="!Exists('node_modules/.package-lock.json')" />
+        <Exec Command="npm run build --silent" />
+        <ItemGroup>
+            <Content Remove="wwwroot/assets/**;pages.json" />
+            <Content Include="wwwroot/assets/**" CopyToPublishDirectory="PreserveNewest" />
+            <Content Include="pages.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+        </ItemGroup>
+    </Target>
+    <ItemGroup>
+        <_PageSource Include="monaco/*.js;codemirror/*.js" />
+    </ItemGroup>
+</Project>

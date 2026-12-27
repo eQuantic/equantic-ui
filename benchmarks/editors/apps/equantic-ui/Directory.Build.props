@@ -1,0 +1,4 @@
+<Project>
+    <!-- The same publish as the frameworks' eQuantic.UI app, for the same reasons, which are written there. -->
+    <Import Project="../../../apps/equantic-ui/Directory.Build.props" />
+</Project>

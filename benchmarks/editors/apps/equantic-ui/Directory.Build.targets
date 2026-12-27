@@ -1,0 +1,3 @@
+<Project>
+    <Import Project="../../../apps/equantic-ui/Directory.Build.targets" />
+</Project>

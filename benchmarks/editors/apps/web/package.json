@@ -1,0 +1,20 @@
+{
+  "name": "editor-bench-web",
+  "private": true,
+  "description": "Monaco's and CodeMirror's pages of the code editor benchmark (benchmarks/editors/README.md)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@codemirror/lang-python": "6.2.1",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.5",
+    "codemirror": "6.0.2",
+    "monaco-editor": "0.58.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
