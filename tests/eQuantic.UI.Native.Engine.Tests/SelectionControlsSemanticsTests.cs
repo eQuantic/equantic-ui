@@ -45,9 +45,9 @@ public class SelectionControlsSemanticsTests
     {
         "checkbox-off" => new Checkbox(false, () => { }, "Terms"),
         "checkbox-on" => new Checkbox(true, () => { }, "Terms"),
-        "checkbox-mixed" => new Checkbox(false, () => { }, "Terms") { Indeterminate = true },
-        "checkbox-disabled" => new Checkbox(true, () => { }, "Terms") { Disabled = true },
-        "checkbox-error" => new Checkbox(false, () => { }) { Label = "Terms", Error = true },
+        "checkbox-mixed" => new Checkbox(false, () => { }, "Terms", indeterminate: true),
+        "checkbox-disabled" => new Checkbox(true, () => { }, "Terms", disabled: true),
+        "checkbox-error" => new Checkbox(false, () => { }, label: "Terms", error: true),
         "radio" => new RadioGroup(["Card", "Cash"], 0, _ => { }, "Payment"),
         "radio-disabled" => new RadioGroup(["Card", "Cash"], 1, _ => { }, "Payment") { Disabled = true },
         "switch-off" => new Switch(false, () => { }) { Label = "Dark" },

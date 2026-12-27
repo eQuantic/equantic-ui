@@ -214,7 +214,7 @@ public class ABorderLeavesAGapForTheChildOnItTests
             Focus = new StyleDiff { Border = new Border(1, Black) { Overlay = true, Cutout = true } },
             Transition = new TransitionSpec(StyleChannels.Size, 200),
         };
-        var host = Host(new Pressable(On(style, 16, -8)) { Label = "Field", OnPressed = () => { } }, 240, 96);
+        var host = Host(new Pressable(On(style, 16, -8), label: "Field", onPressed: () => { }), 240, 96);
         Draw(host, 240, 96);
         host.FocusNext();
         Draw(host, 240, 96, 16);
@@ -264,7 +264,7 @@ public class ABorderLeavesAGapForTheChildOnItTests
             Focus = new StyleDiff { Border = new Border(2, Red) { Overlay = true, Cutout = true } },
             Transition = new TransitionSpec(StyleChannels.Colors | StyleChannels.Size, 200),
         };
-        var host = Host(new Pressable(On(style, 16, -8)) { Label = "Field", OnPressed = () => { } }, 240, 96);
+        var host = Host(new Pressable(On(style, 16, -8), label: "Field", onPressed: () => { }), 240, 96);
         // Red or black, whichever the side is on its way through: whatever is not the white ground.
         static float Open(Frame frame)
         {
@@ -295,7 +295,7 @@ public class ABorderLeavesAGapForTheChildOnItTests
             Focus = new StyleDiff { Border = new Border(1, Black) { Overlay = true, Cutout = true } },
             Transition = new TransitionSpec(StyleChannels.Size, 200),
         };
-        var host = new PhotonHost(new Pressable(On(style, 16, -8)) { Label = "Field", OnPressed = () => { } },
+        var host = new PhotonHost(new Pressable(On(style, 16, -8), label: "Field", onPressed: () => { }),
             PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = true }, 240, 96)
         { RenderScale = Scale };
 
