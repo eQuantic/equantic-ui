@@ -23,5 +23,6 @@ to leave part of a side undrawn.
 ## Impact
 
 Public API added: `Border.Cutout`, `BorderCutout`, `IVisualNodeVisitor.Visit(BorderCutout, …)`, `UI.BorderCutout`,
-and on Photon's engine the cut a `Border` command carries. Nothing is removed. A box with no cutout is drawn and
-written as before.
+and on Photon's engine the cut a `Border` command carries. An app's own realizer implements one more visitor member,
+and nothing else an app writes stops compiling. A look laid over a box keeps the box's gap, and a theme's border
+refuses a `Cutout`, which is a fact of the box's structure. A box with no cutout is drawn and written as before.

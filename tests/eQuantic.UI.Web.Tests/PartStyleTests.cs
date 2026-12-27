@@ -39,6 +39,46 @@ public class PartStyleTests
         box.Background.Should().BeNull();
     }
 
+    /// <summary>The gap a border leaves for a child that sits on it (#3011) is the box's anatomy: a look draws the line, at
+    /// rest and in each state, and never fills the gap in.</summary>
+    [Fact]
+    public void ALooksBorder_KeepsTheGapTheBoxStates()
+    {
+        static Border Line(float width, bool cutout = true) => new(width, Theme.Border) { Cutout = cutout };
+        static ThemeBorder Drawn(float width) => new(width, ColorRole.BorderStrong);
+        var look = new PartStyle
+        {
+            Border = Drawn(2),
+            Hover = new PartDiff { Border = Drawn(3) },
+            Focus = new PartDiff { Border = Drawn(4) },
+            Pressed = new PartDiff { Background = ColorRole.SurfaceSubtle },
+            Populated = new PartDiff { Border = Drawn(5) },
+            Disabled = new PartDiff { Border = Drawn(6) },
+        };
+        static (float, bool)?[] Gaps(BoxStyle box) =>
+        [
+            .. new[] { box.Border, box.Hover?.Border, box.Focus?.Border, box.Pressed?.Border, box.Populated?.Border }
+                .Select(border => border is { } line ? (line.Start.Width, line.Cutout) : ((float, bool)?)null),
+        ];
+
+        Gaps(look.ApplyTo(new BoxStyle { Border = Line(1) }, Theme))
+            .Should().Equal([(2, true), (3, true), (4, true), null, (5, true)], "a gap at rest is there in each state");
+        var opening = new BoxStyle
+        {
+            Border = Line(1, cutout: false),
+            Focus = new StyleDiff { Border = Line(1) },
+            Populated = new StyleDiff { Border = Line(1) },
+        };
+        Gaps(look.ApplyTo(opening, Theme))
+            .Should().Equal([(2, false), (3, false), (4, true), null, (5, true)], "one that opens with a state opens with it");
+        var closing = new BoxStyle { Border = Line(1), Hover = new StyleDiff { Border = Line(1, cutout: false) } };
+        Gaps(look.ApplyTo(closing, Theme))[1].Should().Be((3f, false), "and one a state closes is closed");
+        Gaps(look.ApplyTo(new BoxStyle { Border = Line(1) }, Theme, disabled: true))[0].Should().Be((6f, true));
+
+        var stated = () => (ThemeBorder)Line(1);
+        stated.Should().Throw<ArgumentException>().WithParameterName("border");
+    }
+
     [Fact]
     public void EveryMemberOfTheLook_IsSetOnTheBox_ColoursReadFromTheTheme()
     {

@@ -39,6 +39,23 @@ states `Cutout` and claims no `BorderCutout` SHALL be refused where it is realiz
 - **WHEN** a box whose border states `Cutout` holds no `BorderCutout`
 - **THEN** realizing it throws, naming `Border.Cutout`
 
+### Requirement: A look laid over a box keeps the box's gap
+
+The gap SHALL be the box's to state, and a theme's look SHALL say nothing of one. `PartStyle.ApplyTo` SHALL keep the box's
+`Cutout` in every border the look draws: at rest and disabled the one the box states at rest, and in a state the one the
+box states in that state, or else the one at rest. A `Border` that states `Cutout` SHALL be refused where it becomes a
+`ThemeBorder`.
+
+#### Scenario: A theme's outline over a box with a gap
+
+- **WHEN** a box whose border states `Cutout` takes a look with a border at rest and a wider one under focus
+- **THEN** both borders are the look's and both leave the gap
+
+#### Scenario: A gap that opens under focus takes the look's line
+
+- **WHEN** a box states `Cutout` only on its focus border, and the look states a border at rest, hovered and focused
+- **THEN** the focused border leaves the gap, and the other two are whole
+
 ### Requirement: A border's gap opens and closes with the state that states it
 
 A state's border SHALL be the whole border, its gap included: a box whose resting border states no `Cutout` and whose

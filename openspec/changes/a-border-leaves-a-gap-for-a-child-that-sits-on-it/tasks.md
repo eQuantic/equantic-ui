@@ -17,6 +17,9 @@
       inside the gap, 3 inside each end and 1 outside, left to right and right to left; `StyleCoverageTests` for
       `Border.Cutout`; the frames of an opening gap never shorter than the one before.
 
+- [x] 3.4 A look laid over a box keeps the box's gap at rest, disabled and in each state, and states none of its own, on
+  both sides (`PartStyleTests.ALooksBorder_KeepsTheGapTheBoxStates`, `theme-slots.spec.ts`).
+
 ## 4. Documentation
 
 - [ ] 4.1 The wiki, in its five languages: Fields and Styles, under the version mark of its release; Upgrading.
