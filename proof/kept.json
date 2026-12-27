@@ -1,0 +1,250 @@
+{
+ "suites": [
+  [
+   "Compiler",
+   "FullyQualifiedName~WhatStaysOnTheServer|FullyQualifiedName~ServerOnly|FullyQualifiedName~DefaultInterfaceMember|FullyQualifiedName~InlinedConstant|FullyQualifiedName~AGlyph|FullyQualifiedName~RangeIndexer|FullyQualifiedName~IndexerPlace|FullyQualifiedName~NestedTwin|FullyQualifiedName~ABaseOfDotNets|FullyQualifiedName~HostOnly"
+  ]
+ ],
+ "without": [
+  "src/eQuantic.UI.Compiler/CodeGen/DefaultInterfaceMembers.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Extensions/HostOnlySymbolExtensions.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/InlinedConstantStrategy.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Place.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/IterableTwin.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/RangeIndexerStrategy.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectInitializer.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ResourceAccessorStrategy.cs"
+ ],
+ "versions": [
+  [
+   "a property is never left",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "(IPropertySymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary })",
+   "IMethodSymbol { MethodKind: MethodKind.Ordinary }"
+  ],
+  [
+   "a static one is left",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "if (contract is { IsStatic: false } and (",
+   "if (contract is ("
+  ],
+  [
+   "one marked itself is left too",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "                && !Services.PlainClassModule.IsServerOnly(kept) && !IterableTwin",
+   "                && !IterableTwin"
+  ],
+  [
+   "the walk nobody calls is left too",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   " && !IterableTwin.AnswersWithTheGenericOne(type, contract))",
+   ")"
+  ],
+  [
+   "the interfaces the type names alone",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "in type.AllInterfaces.Where(IsCalledByTheBrowser)",
+   "in type.Interfaces.Where(IsCalledByTheBrowser)"
+  ],
+  [
+   "no contract of the SDK is asked",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "contract.IsRuntimeProvided() ? contract.Name != \"IHandleStatus\" : ",
+   "!contract.IsRuntimeProvided() && "
+  ],
+  [
+   "the status is asked too",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "contract.IsRuntimeProvided() ? contract.Name != \"IHandleStatus\" : ",
+   "contract.IsRuntimeProvided() || "
+  ],
+  [
+   "none of System is asked",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "is \"System\" or \"System.Collections\" or",
+   "is \"System.Collections\" or"
+  ],
+  [
+   "none of the old collections is asked",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "is \"System\" or \"System.Collections\" or",
+   "is \"System\" or"
+  ],
+  [
+   "none of the generic collections is asked",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   " or \"System.Collections.Generic\";",
+   ";"
+  ],
+  [
+   "one the app writes in System is .NET's",
+   "src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+   "!contract.Locations.Any(location => location.IsInSource)\n            && ",
+   "true\n            && "
+  ],
+  [
+   "the names of the walk are not compared",
+   "src/eQuantic.UI.Compiler/CodeGen/IterableTwin.cs",
+   "} is [var generic, ..] && !generic.GetMembers(contract.Name).IsEmpty;",
+   "} is [var generic, ..];"
+  ],
+  [
+   "a cursor is asked its old Current",
+   "src/eQuantic.UI.Compiler/CodeGen/IterableTwin.cs",
+   "            SpecialType.System_Collections_IEnumerator => Over(type, SpecialType.System_Collections_Generic_IEnumerator_T),\n",
+   ""
+  ],
+  [
+   "a sequence is asked its old walk",
+   "src/eQuantic.UI.Compiler/CodeGen/IterableTwin.cs",
+   "            SpecialType.System_Collections_IEnumerable => Over(type, SpecialType.System_Collections_Generic_IEnumerable_T),\n            SpecialType.System_Collections_IEnumerator",
+   "            SpecialType.System_Collections_IEnumerator"
+  ],
+  [
+   "a class is never asked what it leaves",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "        return ServerOnlyContracts.LeftOnTheServer(type) is var (contract, kept) ? Leaves(type, contract, kept) : null;",
+   "        return null;"
+  ],
+  [
+   "a record and a component are never asked",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "        if (ServerOnlyContracts.LeftOnTheServer(declared) is var (contract, kept))",
+   "        if (ServerOnlyContracts.LeftOnTheServer(declared) is var (contract, kept) && contract is null)"
+  ],
+  [
+   "a base that stays is a base",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "            if (of.IsKeptOut())",
+   "            if (of is null)"
+  ],
+  [
+   "the base it names alone",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "            if (of.IsKeptOut())",
+   "            if (ReferenceEquals(at, type) && of.IsKeptOut())"
+  ],
+  [
+   "a record says nothing of its base",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "var keptOut = declared.IsRecord && of.IsKeptOut() && ",
+   "var keptOut = declared is null && "
+  ],
+  [
+   "a component says it twice",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "var keptOut = declared.IsRecord && of.IsKeptOut()",
+   "var keptOut = of.IsKeptOut()"
+  ],
+  [
+   "a record with arguments is told twice",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   " && type.BaseList is not { Types: [PrimaryConstructorBaseTypeSyntax, ..] };",
+   ";"
+  ],
+  [
+   "a partial half that lists nothing is not asked",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "type.BaseList is null && !type.Modifiers.Any(SyntaxKind.PartialKeyword)",
+   "type.BaseList is null"
+  ],
+  [
+   "what a base leaves is told of both",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "            if (ServerOnlyContracts.LeftOnTheServer(of) is not null) return;\n",
+   ""
+  ],
+  [
+   "told at the type alone",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "Prepend(named).Contains(kept.ContainingType, SymbolEqualityComparer.Default)",
+   "Prepend(named).Any(face => face is null)"
+  ],
+  [
+   "told at the interface it names alone",
+   "src/eQuantic.UI.Compiler/CodeGen/TwinBase.cs",
+   "named.AllInterfaces.Prepend(named).Contains(kept.ContainingType, SymbolEqualityComparer.Default)",
+   "SymbolEqualityComparer.Default.Equals(named, kept.ContainingType)"
+  ],
+  [
+   "a glyph of any class is written",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/InlinedConstantStrategy.cs",
+   "        if (member.ContainingType.IsKeptOut()) return false;\n",
+   ""
+  ],
+  [
+   "a resource text crosses",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ResourceAccessorStrategy.cs",
+   "        if (property.ContainingType.ReportIfKeptOut(node, context)) return \"undefined\";\n",
+   ""
+  ],
+  [
+   "no indexer is asked",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Place.cs",
+   "        indexer.ReportIfFulfilledOnTheServer(access, context, reference.Instance?.Type);\n",
+   ""
+  ],
+  [
+   "an indexer of any receiver",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Place.cs",
+   "reference.Instance?.Type);\n        var written",
+   "null);\n        var written"
+  ],
+  [
+   "no count is asked from the end",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Place.cs",
+   "        if (!count.ReportIfFulfilledOnTheServer(access, context, index.Instance.Type))\n",
+   ""
+  ],
+  [
+   "no indexer is asked from the end",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Place.cs",
+   "            index.IndexerSymbol.ReportIfFulfilledOnTheServer(access, context, index.Instance.Type);\n",
+   "            _ = 0;\n"
+  ],
+  [
+   "no slice is asked",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/RangeIndexerStrategy.cs",
+   "taken.IndexerSymbol.ReportIfFulfilledOnTheServer(access, context, over)",
+   "over is null"
+  ],
+  [
+   "every range reads the count",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/RangeIndexerStrategy.cs",
+   "(range.RightOperand is null || IsFromTheEnd(range.LeftOperand) || IsFromTheEnd(range.RightOperand))",
+   "(over is not null)"
+  ],
+  [
+   "an open end alone reads the count",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/RangeIndexerStrategy.cs",
+   " || IsFromTheEnd(range.LeftOperand) || IsFromTheEnd(range.RightOperand)",
+   ""
+  ],
+  [
+   "the start reads no count",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/RangeIndexerStrategy.cs",
+   " || IsFromTheEnd(range.LeftOperand)",
+   ""
+  ],
+  [
+   "no entry of an initializer is asked",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectInitializer.cs",
+   "                        Ask(name, targetType);\n                        _elements.Add(",
+   "                        _elements.Add("
+  ],
+  [
+   "no nested initializer is asked",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectInitializer.cs",
+   "                        Ask(name, targetType);\n                        var held",
+   "                        var held"
+  ],
+  [
+   "no Add is asked",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectInitializer.cs",
+   "            add?.ReportIfHostOnly(element, context, targetType);\n",
+   ""
+  ]
+ ]
+}
