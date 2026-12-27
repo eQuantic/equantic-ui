@@ -11,6 +11,15 @@ export class NumberInput extends StatefulComponent {
     declare title: any;
     declare semanticLabel: any;
     declare unit: string;
+
+    get focusNode() {
+        return this._entry.focusNode;
+    }
+
+    get autofocus() {
+        return this._entry.autofocus;
+    }
+
     declare min: any;
     declare max: any;
     declare placeholder: any;
@@ -20,7 +29,7 @@ export class NumberInput extends StatefulComponent {
     declare style: any;
     declare disabled: boolean;
 
-    constructor(value?: any, onChanged?: any, title?: any, unit: any = '', min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, props?: any) {
+    constructor(value?: any, onChanged?: any, title?: any, unit: any = '', min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, focusNode: any = null, autofocus: any = false, props?: any) {
         super();
         if (this.disabled === undefined) this.disabled = false;
         this.value = value;
@@ -36,20 +45,21 @@ export class NumberInput extends StatefulComponent {
         this.error = error;
         this.size = TextInput.fieldSize(size);
         this.style = style;
-        this._entry = new NumberEntry(NumberInput.read, NumberInput.write, NumberInput.expected, $eq.delegates.bound(this, this.withUnit));
+        this._entry = new NumberEntry(NumberInput.read, NumberInput.write, NumberInput.expected, $eq.delegates.bound(this, this.withUnit), focusNode, autofocus);
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(_context: BuildContext) {
         let shown = this._entry.shown((($v) => $v == null ? null : $eq.num.long($v))(this.value));
         let error = this.error ?? VisualNode.fromString(this._entry.complaint((($v) => $v == null ? null : $eq.num.long($v))(this.min), (($v) => $v == null ? null : $eq.num.long($v))(this.max)));
-        return new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.title, this.placeholder, this.helper, error, null, this.size, null, (($0) => ($0 != null && $0 >= 0))(this.min) ? 'number' : 'signedNumber', null, this.unit.length > 0 ? this.unit : null, this.style, this.semanticLabel, this.disabled, false, false, $eq.delegates.bound(this, this.focus));
+        let input = new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.title, this.placeholder, this.helper, error, null, this.size, null, (($0) => ($0 != null && $0 >= 0))(this.min) ? 'number' : 'signedNumber', null, this.unit.length > 0 ? this.unit : null, this.style, this.semanticLabel, this.disabled, this._entry.autofocus, false, this._entry.focusNode);
+        return this._entry.settling(input, (($v) => $v == null ? null : $eq.num.long($v))(this.min), (($v) => $v == null ? null : $eq.num.long($v))(this.max), () => this.setState(() => this._entry.typing = null));
     }
 
     adoptConfig(next: UiComponent) {
         let fresh: any; 
         if (!((next instanceof NumberInput && (fresh = next, true)))) return;
-        this._entry.adopt((($v) => $v == null ? null : $eq.num.long($v))(this.value), (($v) => $v == null ? null : $eq.num.long($v))(fresh.value));
+        this._entry.adopt((($v) => $v == null ? null : $eq.num.long($v))(this.value), (($v) => $v == null ? null : $eq.num.long($v))(fresh.value), fresh._entry);
         this.value = fresh.value;
         this.onChanged = fresh.onChanged;
         this.title = fresh.title;
@@ -68,10 +78,6 @@ export class NumberInput extends StatefulComponent {
     type(text: string) {
         if ($eq.text.trim(text).length === 0) this.onChanged?.(null); else { let number: any; if ((number = this._entry.takes(text, (($v) => $v == null ? null : $eq.num.long($v))(this.min), (($v) => $v == null ? null : $eq.num.long($v))(this.max))) != null) this.onChanged?.(Number(BigInt.asIntN(32, number))); }
         this.setState(() => this._entry.typing = text);
-    }
-
-    focus(focused: boolean) {
-        if (!focused && this._entry.settles((($v) => $v == null ? null : $eq.num.long($v))(this.min), (($v) => $v == null ? null : $eq.num.long($v))(this.max))) this.setState(() => this._entry.typing = null);
     }
 
     static write(number: bigint) {

@@ -14,20 +14,12 @@ export class Chip extends StatelessComponent {
     declare variant: $VariantValue;
     declare style: any;
 
-    constructor(child?: any, kind: any = 'filter', selected: any = false, onPressed: any = null, onRemove: any = null, avatar: any = null, style: any = null, disabled: any = false, props?: any) {
+    constructor(child?: any, kind: any = 'filter', selected: any = false, onPressed: any = null, onRemove: any = null, avatar: any = null, style: any = null, variant: any = 'secondary', disabled: any = false, props?: any) {
         super();
-        if (child !== undefined) this.child = child;
-        if (kind !== undefined) this.kind = kind;
-        if (selected !== undefined) this.selected = selected;
-        if (onPressed !== undefined) this.onPressed = onPressed;
-        if (onRemove !== undefined) this.onRemove = onRemove;
-        if (avatar !== undefined) this.avatar = avatar;
-        if (style !== undefined) this.style = style;
-        if (disabled !== undefined) this.disabled = disabled;
         if (this.kind === undefined) this.kind = 'filter';
         if (this.selected === undefined) this.selected = false;
         if (this.disabled === undefined) this.disabled = false;
-        if (this.variant === undefined) this.variant = 'secondary';
+        if (this.variant === undefined) this.variant = 'primary';
         this.child = child;
         this.avatar = avatar;
         this.kind = kind;
@@ -35,6 +27,7 @@ export class Chip extends StatelessComponent {
         this.onPressed = onPressed;
         this.onRemove = onRemove;
         this.style = style;
+        this.variant = variant;
         this.disabled = disabled;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
@@ -72,10 +65,10 @@ export class Chip extends StatelessComponent {
         let leading = checks ? new Icon(IconGlyph.fromIcons('check'), (drawn.content?.iconSize ?? null), looked.statesNothing() ? drawn.foreground : null) : this.avatar;
         if (!(leading == null)) content.add(looked.statesNothing() ? leading : new Box(looked.applyTo(new BoxStyle(), theme, this.variant, this.disabled), leading));
         let announced = this.disabled && !pressable && this.kind !== 'tag';
-        content.add(announced && removable ? new Pressable(this.child, null, { disabled: true }) : this.child);
+        content.add(announced && removable ? new Pressable(this.child, null, null, null, true) : this.child);
         if (removable) content.add(this.removal(theme, (floor?.remove ?? null), (slot?.remove ?? null)));
         let box = new Box(drawn, content);
-        return pressable || announced && !removable ? new Pressable(box, this.disabled ? null : this.onPressed, { selected: toggles ? this.selected : null, disabled: this.disabled }) : box;
+        return pressable || announced && !removable ? new Pressable(box, this.disabled ? null : this.onPressed, null, toggles ? this.selected : null, this.disabled) : box;
     }
 
     rest(layer: any, under: any, compact: boolean) {
@@ -98,7 +91,7 @@ export class Chip extends StatelessComponent {
         let onlyInk = (new PartStyle({ ...look, foreground: null, iconSize: null })).statesNothing();
         let ink = this.disabled ? null : (look.foreground?.resolve(theme, this.variant) ?? null);
         let glyph = onlyInk ? new Icon(IconGlyph.fromIcons('close'), look.iconSize, ink) : new Box(look.applyTo(new BoxStyle(), theme, this.variant, this.disabled), new Icon(IconGlyph.fromIcons('close'), look.iconSize));
-        return new Pressable(glyph, this.disabled ? null : this.onRemove, { label: SdkStrings.remove, disabled: this.disabled });
+        return new Pressable(glyph, this.disabled ? null : this.onRemove, SdkStrings.remove, null, this.disabled);
     }
 }
 

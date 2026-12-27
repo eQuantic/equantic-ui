@@ -93,7 +93,7 @@ export class CodeFindBar {
     static replacement(editor: CodeEditorController, fieldWidth: number, act: (action: () => void) => void) {
         let find = editor.find;
         let row = new Row(4, 'start', 'center', false, null, null, { cross: 'center' });
-        row.add(new Shortcut(new Box(new BoxStyle({ width: fieldWidth }), new TextEntry(find.replacement, (typed: string) => act(() => find.replacement = typed), SdkStrings.replace, SdkStrings.replace, false, false, null, false, () => act(() => find.replace()))), new KeyChord('Enter', 4), () => act(() => find.replaceAll()), true, true, 'apple'));
+        row.add(new Shortcut(new Box(new BoxStyle({ width: fieldWidth }), new TextEntry(find.replacement, (typed: string) => act(() => find.replacement = typed), SdkStrings.replace, SdkStrings.replace, false, false, null, false, () => act(() => find.replace()), 'text', null, 'bodyL')), new KeyChord('Enter', 4), () => act(() => find.replaceAll()), true, true, 'apple'));
         row.add(new Button(VisualNode.fromString(SdkStrings.replace), 'ghost', 'small', () => act(() => find.replace())));
         row.add(new Button(VisualNode.fromString(SdkStrings.replaceAll), 'ghost', 'small', () => act(() => find.replaceAll())));
         return row;
