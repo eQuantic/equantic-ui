@@ -31,3 +31,30 @@ that is as wide as what it holds SHALL stay so.
 
 - **WHEN** the row in the box of 60 states no height
 - **THEN** the row is 24 tall, at the top of the box
+
+#### Scenario: Arms of different widths
+
+- **WHEN** the box holds an adaptive node whose arms fill its height, one that fills the width, one that states none and a button
+- **THEN** the first two are as wide as the box and the button as wide as what it holds, whichever the window shows
+
+#### Scenario: Arms of different heights
+
+- **WHEN** the box of 60 holds an adaptive node with an arm that fills its height and one 24 tall that states none
+- **THEN** the first is 60 tall and the second 24, at the top of the box, in the page as it is sent and once it hydrates
+
+#### Scenario: Arms that do not fill, under a greatest height
+
+- **WHEN** a box states a greatest height of 100 and holds an adaptive node with an arm that fills it, and beside that one a button,
+  a box as tall as the window, or a box that cuts 400 and states a greatest height of 300
+- **THEN** the button is as wide as the box and as tall as what it holds, and either box is 100 tall, in the page as it is sent and
+  once it hydrates
+
+#### Scenario: Arms that do not fill, where nothing caps them
+
+- **WHEN** a box fills one of 80, states a least height of 60, and holds an arm that fills it beside one that cuts 300
+- **THEN** the arm that cuts is 300 tall, in the page as it is sent and once it hydrates
+
+#### Scenario: A layer that is an arm
+
+- **WHEN** the box of 60 holds an adaptive node with an overlay for a narrow window and an arm that fills the box for a wide one
+- **THEN** the overlay covers a narrow window, in the page as it is sent and once it hydrates

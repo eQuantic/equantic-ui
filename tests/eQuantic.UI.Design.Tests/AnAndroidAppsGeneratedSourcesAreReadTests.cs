@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Microsoft.Extensions.Options;
 
 namespace eQuantic.UI.Design.Tests;
 
@@ -67,7 +66,7 @@ public sealed class AnAndroidAppsGeneratedSourcesAreReadTests : IDisposable
         Write(Path.Combine(beside, "Strings.Designer.cs"), "internal static class Strings { internal static string Hello => \"outside\"; }");
         try
         {
-            var session = new DesignSession(Options.Create(new DesignEngineOptions { Roots = { _probe.Directory } }));
+            var session = Sessions.Within(_probe.Directory);
             session.Initialize(_probe.Directory, _probe.RefsFile, generatedDir: _probe.Directory);
 
             session.Diagnose(_probe.Page, Page).Should().Contain(mark => mark.IsError && mark.Message.Contains("Strings"),

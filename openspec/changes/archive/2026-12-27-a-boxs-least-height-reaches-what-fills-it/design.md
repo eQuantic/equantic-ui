@@ -19,9 +19,22 @@ today:
 | a grid with a row of `minmax(0, 1fr)` | 60 | 60 | 100, and one box down 100 |
 
 The column is `100%`: an `auto` column grows with a long word, where a block does not. What a block leaves as wide as its content,
-a button or a link, starts at the box's start, since a grid would stretch it.
+a button, starts at the box's start, since a grid would stretch it. A link is a block on the web, and is as wide as the box in both. The element says it (`justify-self`) and not the box:
+the server's page holds every arm of an adaptive node, and each answers for its own width. So it does for its height: one arm that
+fills is enough for the box to share its height, and one that states none starts at the row's start (`align-self`), as tall as what
+it holds.
 
-**Only for a child that asks for all the height**, which is read off what the child lowered to, as a pressable's box already is. A
+**An arm that does not fill is drawn as the box draws it alone**, which is what the page holds once it hydrates. A box that caps its
+child is a flex column around such an arm, and any other is a block. So under a cap a button keeps the column's stretch, and an arm the
+column would shrink, one that states a height it may lose or one that cuts what it holds, is no taller than the row. Its own greatest
+height is laid beside the box's in one `min()`, and not beside a percentage: a percentage there counts for nothing while the box is
+measured, and the box would be as tall as all the arm holds. An overlay's layer is held to the window by its edges, and is told none
+of this: an alignment of its own makes it as tall as what it holds. Measured in Chromium and in Firefox against each arm alone, one
+difference is left. An arm of the window's height, or a picture, that holds more than the cap is as tall as the cap in the page as it
+is sent, and as what it holds in the column, whose items are never shorter than their content.
+
+**Only for a child that asks for all the height**, or an adaptive node with an arm that does, which is read off what the child
+lowered to, as a pressable's box already is. A
 child that hugs keeps its own height at the top of the box, which is what Photon draws, and a capped box over such a child stays
 the flex column it was.
 

@@ -64,7 +64,7 @@ public static class ReadModifyWrite
         : JsExpr.Binary(target, "??=", value);
 
     /// <summary>A target as the text that names it over what it is reached through, each a part of a template.</summary>
-    private static (string Text, List<JsExpr> Parts) Named(JsExpr target) => target switch
+    internal static (string Text, List<JsExpr> Parts) Named(JsExpr target) => target switch
     {
         // `(a[i++]) += "x"` writes the element, whatever stands around it.
         JsGroup group => Named(group.Inner),

@@ -17,6 +17,7 @@ import { CodeGrid } from "./CodeGrid";
 import { CodeHighlighter } from "./CodeHighlighter";
 import { CodeHistory } from "./CodeHistory";
 import { CodeHoverSession } from "./CodeHoverSession";
+import { CodeInlayHints } from "./CodeInlayHints";
 import { CodeJumpList } from "./CodeJumpList";
 import { CodeKeyBinding } from "./CodeKeyBinding";
 import { CodeKeymap } from "./CodeKeymap";
@@ -44,6 +45,7 @@ import { CodeSnippetStop } from "./CodeSnippetStop";
 import { CodeStep } from "./CodeStep";
 import { CodeSymbols } from "./CodeSymbols";
 import { CodeTextEdit } from "./CodeTextEdit";
+import { FocusNode } from "./FocusNode";
 
 export class CodeEditorController {
     constructor(text: string = '', language: any = null) {
@@ -70,6 +72,7 @@ export class CodeEditorController {
         this.actions = null!;
         this.formatting = null!;
         this.semanticTokens = null!;
+        this.inlayHints = null!;
         this.openRequested = null;
         this.editRequested = null;
         this._view = new Rect();
@@ -95,7 +98,7 @@ export class CodeEditorController {
         this._dragging = false;
         this._linkPress = -1;
         this._revealVersion = 0;
-        this._focusVersion = 0;
+        this.focusNode = new FocusNode();
         this._composition = null;
         this._compositionReplaced = '';
         this._compositionSelection = CodeRange.$zero();
@@ -130,7 +133,9 @@ export class CodeEditorController {
         this.actions = new CodeActions(this);
         this.formatting = new CodeFormatting(this);
         this.semanticTokens = new CodeSemanticTokens(this);
+        this.inlayHints = new CodeInlayHints(this);
         this.folding.check();
+        this.focusNode.changed = $eq.delegates.combine(this.focusNode.changed, $eq.delegates.bound(this, this.keyboardMoved));
     }
 
     _document!: CodeDocument;
@@ -156,6 +161,7 @@ export class CodeEditorController {
     actions!: CodeActions;
     formatting!: CodeFormatting;
     semanticTokens!: CodeSemanticTokens;
+    inlayHints!: CodeInlayHints;
     openRequested!: ((codeLocation: CodeLocation) => void) | null;
     editRequested!: ((value: CodeDocumentEdit[]) => void) | null;
     _view!: Rect;
@@ -181,7 +187,7 @@ export class CodeEditorController {
     _dragging!: boolean;
     _linkPress!: number;
     _revealVersion!: number;
-    _focusVersion!: number;
+    focusNode!: FocusNode;
     _composition!: CodeRange | null;
     _compositionReplaced!: string;
     _compositionSelection!: CodeRange;
@@ -207,6 +213,7 @@ export class CodeEditorController {
     set document(value: CodeDocument) {
         this.completion.dismiss();
         this._document = value;
+        this.inlayHints.forget();
         this._widths = null;
         this._selection = new CodeRange(this._document.clamp(this._selection.focus));
         $eq.collections.listClear(this._others);
@@ -254,8 +261,10 @@ export class CodeEditorController {
 
     set view(value: Rect) {
         let scrolled = value.x !== this._view.x || value.y !== this._view.y;
+        let shows = value.y !== this._view.y || value.height !== this._view.height;
         this._view = value;
         if (scrolled) this.definitions.clearLink();
+        if (shows) this.inlayHints.viewed();
     }
 
     get rules(): CodeLanguageRules {
@@ -281,7 +290,7 @@ export class CodeEditorController {
             this._widthsTabs = tabSize;
             this._widest = CodeEditorController.widest(this._widths);
         }
-        return this._widest;
+        return Math.max(this._widest, this.inlayHints.widest(this._widths));
     }
 
     get grid(): CodeGrid {
@@ -308,10 +317,6 @@ export class CodeEditorController {
 
     get revealVersion(): number {
         return this._revealVersion;
-    }
-
-    get focusVersion(): number {
-        return this._focusVersion;
     }
 
     get reading(): TextReading {
@@ -514,9 +519,10 @@ export class CodeEditorController {
     cellsOf(line: number) {
         let text = this._document.line(line);
         let tabSize = this.rules.indentWidth;
+        let hints = this.inlayHints.on(line);
         let cells!: CodeLineCells; 
-        if ((($0) => ($0.has(line) ? ((cells = $0.get(line)), true) : ((cells = null!), false)))(this._cells) && cells.text === text && cells.tabSize === tabSize) return cells;
-        cells = new CodeLineCells(text, tabSize);
+        if ((($0) => ($0.has(line) ? ((cells = $0.get(line)), true) : ((cells = null!), false)))(this._cells) && cells.text === text && cells.tabSize === tabSize && CodeInlayHints.same(cells.hints, hints)) return cells;
+        cells = new CodeLineCells(text, tabSize, hints);
         $eq.mapSet(this._cells, line, cells);
         return cells;
     }
@@ -583,6 +589,7 @@ export class CodeEditorController {
         let before = this._grid.rows;
         this._grid = $eq.withPatch(this._grid, { rows: this.folding.rows });
         this.keepTheTopLine(before);
+        this.inlayHints.viewed();
     }
 
     keepTheTopLine(before: CodeRows | null) {
@@ -641,16 +648,12 @@ export class CodeEditorController {
             let from = line === start.line ? start.column : 0;
             let rows: any; 
             if ((rows = this.grid.rows) != null && !rows.isVisible(line)) continue;
-            let fromAdvance = this.advanceOf(line, from);
-            let toAdvance = line === end.line ? this.advanceOf(line, end.column) : this.grid.measure == null ? Math.fround(this.cellsOf(line).width + 1 | 0) : Math.fround(this.advanceOf(line, this._document.line(line).length) + this.grid.cell.width);
+            let fromAdvance = this.grid.measure == null ? Math.fround(this.cellsOf(line).startOf(from)) : this.advanceOf(line, from);
+            let toAdvance = line === end.line ? this.grid.measure == null ? Math.fround(this.cellsOf(line).endOf(end.column)) : this.advanceOf(line, end.column) : this.grid.measure == null ? Math.fround(this.cellsOf(line).width + 1 | 0) : Math.fround(this.advanceOf(line, this._document.line(line).length) + this.grid.cell.width);
             if (toAdvance <= fromAdvance) continue;
             let width = this.grid.measure == null ? Math.fround(Math.fround(toAdvance - fromAdvance) * this.grid.cell.width) : Math.fround(toAdvance - fromAdvance);
             $eq.collections.listAdd(bands, new Rect(this.xAtAdvance(fromAdvance), this.topOf(line), width, this.grid.cell.height));
         }
-    }
-
-    requestFocus() {
-        return (($old) => (this._focusVersion = $old + 1 | 0, $old))(this._focusVersion);
     }
 
     leaveCode() {
@@ -1055,12 +1058,22 @@ export class CodeEditorController {
         return new CodeRange(ordered.start, caret);
     }
 
-    focusChanged(focused: boolean) {
+    keyboardMoved() {
+        if (!this.focusNode.hasFocus) {
+            this.keyboardLeft();
+            return;
+        }
         this.history.break();
         this.tabMovesFocus = false;
-        this.rename.codeFocusChanged(focused);
-        this.actions.codeFocusChanged(focused);
-        if (focused) return;
+        this.rename.codeFocusChanged(true);
+        this.actions.codeFocusChanged(true);
+    }
+
+    keyboardLeft() {
+        this.history.break();
+        this.tabMovesFocus = false;
+        this.rename.codeFocusChanged(false);
+        this.actions.codeFocusChanged(false);
         this.completion.dismiss();
         this.hover.dismiss();
         this.signatureHelp.dismiss();
@@ -1476,7 +1489,7 @@ export class CodeEditorController {
         let indent = this._document.indentOf(this.caret.line).length;
         if (this.caret.column > 0 && this.caret.column <= indent && this.rules.insertSpaces) {
             let width = this.rules.indentWidth;
-            let cells = this.cellsOf(this.caret.line);
+            let cells = this.cellsOf(this.caret.line).withoutHints;
             let cell = cells.cellOf(this.caret.column);
             let stop = $eq.num.intRem(cell, width) === 0 ? cell - width | 0 : cell - $eq.num.intRem(cell, width) | 0;
             return this.edit(new CodeRange($eq.withPatch(this.caret, { column: cells.columnAt(Math.fround(stop)) }), this.caret), '', false);
@@ -1516,7 +1529,7 @@ export class CodeEditorController {
     indentAtCaret() {
         if (!this.rules.insertSpaces) return this.edit(this._selection, '\t', false);
         let width = this.rules.indentWidth;
-        let cell = this.cellsOf(this.caret.line).cellOf(this.caret.column);
+        let cell = this.cellsOf(this.caret.line).withoutHints.cellOf(this.caret.column);
         return this.edit(this._selection, ' '.repeat(width - $eq.num.intRem(cell, width) | 0), false);
     }
 
@@ -2340,6 +2353,7 @@ export class CodeEditorController {
         let linesRemoved = edit.range.end.line - line | 0;
         this.highlighter.lineChanged(this._document, line, linesInserted, linesRemoved);
         this.semanticTokens.carry(edit);
+        this.inlayHints.carry(edit);
         this.widthsChanged(line, linesInserted, linesRemoved);
         this.diagnostics.carry(edit);
     }

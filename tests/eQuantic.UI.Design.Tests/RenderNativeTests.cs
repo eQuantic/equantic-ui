@@ -147,19 +147,40 @@ public sealed class RenderNativeTests : IDisposable
     /// <summary>
     /// THE safety property, and the reason the renderer is a process: a Build() that never returns
     /// takes down something disposable, and the host answers with a sentence instead of hanging the
-    /// preview. Ten real seconds — expensive for a test, cheap for the promise it pins.
+    /// preview.
     /// </summary>
     [Fact]
     public void APageWhoseBuildNeverReturns_IsKilledAndExplained()
     {
-        var hostile = Source.Replace(
-            "var page = new Column(gap: Space.S3) { Width = SizeValue.Fill };",
-            "while (true) { } var page = new Column(gap: Space.S3) { Width = SizeValue.Fill };");
-
-        var frame = _session.RenderNative(_probe, hostile, 100, 100, null);
+        var frame = Given(TimeSpan.FromSeconds(1.5)).RenderNative(_probe, Before("while (true) { }"), 100, 100, null);
 
         frame.Success.Should().BeFalse();
-        frame.Reason.Should().Contain("10 seconds");
+        frame.Reason.Should().Contain("within 1.5 seconds");
+    }
+
+    /// <summary>The time is the one the host gave and not only the one the answer names: this page returns, well within the
+    /// ten seconds a frame has by default.</summary>
+    [Fact]
+    public void APageSlowerThanTheTimeItsHostGives_IsRefused()
+    {
+        var frame = Given(TimeSpan.FromSeconds(1.5)).RenderNative(_probe, Before("System.Threading.Thread.Sleep(4000);"), 100, 100, null);
+
+        frame.Success.Should().BeFalse();
+        frame.Reason.Should().Contain("within 1.5 seconds");
+    }
+
+    private static string Before(string statement) => Source.Replace("var page = new Column", statement + " var page = new Column");
+
+    /// <summary>A session whose frames have <paramref name="time"/>, for the tests that are about it.</summary>
+    private DesignSession Given(TimeSpan time)
+    {
+        var session = Sessions.With(options =>
+        {
+            options.AllowAnyPath = true;
+            options.FrameDeadline = time;
+        });
+        session.Initialize(_directory, AppReferences.WriteTo(_directory), generatedDir: null);
+        return session;
     }
 
     private static int ReadBigEndian(byte[] bytes, int at) =>

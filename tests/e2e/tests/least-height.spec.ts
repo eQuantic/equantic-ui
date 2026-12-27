@@ -100,6 +100,116 @@ test('what fills a box is as tall as its least height, and no taller than its gr
   });
 });
 
+/**
+ * Draws boxes around an adaptive node twice in the page. A page is sent with every arm, each behind its media gate, and holds the
+ * one its window shows once it has hydrated: `lowerVisualNode` holds every arm, as the page is sent, and a mounted component one.
+ */
+async function drawBothWays(what: 'sizes' | 'a layer'): Promise<void> {
+  const load = (name: string) => import(`@equantic/runtime/${name}.js`);
+  const { StatefulComponent, SizeValue, EdgeInsets, Box, BoxStyle, Row, Column, Link, Pressable, ScrollView, AdaptiveNode, lowerVisualNode, ambientLoweringContext } =
+    (await import('@equantic/runtime')) as Record<string, any>;
+  const { Overlay } = await load('overlay-nodes');
+  const { fill, fixed } = { fill: SizeValue.fill, fixed: SizeValue.fixed };
+  const box = (style: object, child: unknown = null) => new Box(new BoxStyle(style), child);
+  const drawn = (height: number) => box({ width: fixed(60), height: fixed(height) });
+  const row = (size: object) => {
+    const line = new Row(0, 'start', 'center', false, null, null, size);
+    line.add(drawn(24));
+    return line;
+  };
+  const fills = () => row({ width: fill, height: fill });
+  const cut = (height: number, own: object = {}) => box({ clip: true, ...own }, drawn(height));
+  const press = () => new Pressable(box({ width: fixed(60), height: fill }, fills()), () => {}, 'Press');
+  const cases = () => {
+    const column = new Column(0, 'start', 'stretch', false, null, null, { width: fill });
+    const boxes = what === 'a layer' ? [box({ minHeight: 60 }, new AdaptiveNode(new Overlay(drawn(24)), fills()))] : [
+      box({ minHeight: 60 }, new AdaptiveNode(fills(), row({ height: fill }), press())),
+      box({ minHeight: 60 }, new AdaptiveNode(fills(), row({ width: fill }), box({}, drawn(24)))),
+      box({ maxHeight: 100 }, new AdaptiveNode(new ScrollView(drawn(300)), cut(300), row({ width: fill }))),
+      box({ maxHeight: 100 }, new AdaptiveNode(new Pressable(drawn(24), () => {}, 'Press'), box({ height: SizeValue.windowMinus(0) }, drawn(24)), fills())),
+      box({ maxHeight: 100, padding: EdgeInsets.all(8) },
+        new AdaptiveNode(cut(400, { maxHeight: fixed(300) }), cut(400, { maxHeight: fixed(50) }), fills())),
+      box({ height: fixed(80) }, box({ height: fill, minHeight: 60 }, new AdaptiveNode(cut(300), new Link('/', drawn(24)), fills()))),
+    ];
+    for (const one of boxes) column.add(one);
+    return column;
+  };
+  class Probe extends StatefulComponent {
+    build() {
+      return cases();
+    }
+  }
+  interface Lowered { tag: string; attributes: Record<string, string | undefined>; children: Lowered[] }
+  const element = (node: Lowered): HTMLElement => {
+    const made = document.createElement(node.tag);
+    for (const [name, value] of Object.entries(node.attributes)) if (value !== undefined) made.setAttribute(name, value);
+    made.append(...node.children.map(element));
+    return made;
+  };
+  document.querySelectorAll('[data-arms]').forEach((host) => host.remove());
+  for (const how of ['as it is sent', 'hydrated']) {
+    const host = document.createElement('div');
+    host.dataset.arms = how;
+    host.style.cssText = 'position: fixed; left: 0; top: 0; width: 240px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    if (how === 'hydrated') new Probe().mount(host);
+    else host.append(element(lowerVisualNode(cases(), ambientLoweringContext())));
+  }
+}
+
+/** The box is the same box in both, so an arm draws the same in both. */
+test('each arm of an adaptive node is the size it would be alone, in the page as it is sent and once it hydrates (#3108)', async ({ page }) => {
+  const middle: Stood = { box: 60, child: '0 0 240 60', drawn: '0 18 60 24' };
+  const top: Stood = { box: 60, child: '0 0 240 24', drawn: '0 0 60 24' };
+  const capped: Stood = { box: 100, child: '0 0 240 100', drawn: '0 0 60 300' };
+  const hugged: Stood = { box: 24, child: '0 0 240 24', drawn: '0 0 60 24' };
+  const names = ['widths', 'heights', 'under a cap', "a button, and the window's height, under a cap", 'a cap under a cap', 'in a box that fills'];
+  const arms: [number, Stood[]][] = [
+    [500, [middle, middle, capped, hugged, { box: 100, child: '8 8 224 84', drawn: '8 8 60 400' }, { box: 80, child: '0 0 240 300', drawn: '0 0 60 300' }]],
+    [700, [middle, top, capped, { ...capped, drawn: '0 0 60 24' }, { box: 66, child: '8 8 224 50', drawn: '8 8 60 400' }, { box: 80, child: '0 0 240 24', drawn: '0 0 60 24' }]],
+    [1000, [{ ...middle, child: '0 0 60 60' }, top, hugged, hugged, { box: 40, child: '8 8 224 24', drawn: '8 8 60 24' }, { box: 80, child: '0 0 240 80', drawn: '0 28 60 24' }]],
+  ];
+  await open(page, '/');
+  await hydration(page);
+  for (const [window, stood] of arms) {
+    await page.setViewportSize({ width: window, height: 800 });
+    await mounted(page, drawBothWays, 'sizes');
+    await nextFrames(page);
+
+    for (const [how, gates] of [['as it is sent', 3 * names.length], ['hydrated', 0]] as const) {
+      const host = page.locator(`[data-arms="${how}"]`);
+      expect(await host.locator('[class*="eq-vc"], [class*="eq-vm"], [class*="eq-vx"]').count(), `${how}: the arms it holds behind a gate`).toBe(gates);
+      expect(await host.evaluate((host, names) => Object.fromEntries([...host.firstElementChild!.children].map((outermost, i) => {
+        // The box that fills is measured inside the one that gives it a height.
+        const box = names[i] === 'in a box that fills' ? outermost.firstElementChild! : outermost;
+        // What draws a box: a gate that is closed draws none, and neither does what is `display: contents`.
+        const inside = [...box.querySelectorAll('*')].filter((inner) => inner.getClientRects().length > 0);
+        const outer = box.getBoundingClientRect();
+        const place = (inner: Element) => {
+          const own = inner.getBoundingClientRect();
+          return [own.left - outer.left, own.top - outer.top, own.width, own.height].map((at) => Math.round(at) + 0).join(' ');
+        };
+        return [names[i], { box: Math.round(outer.height), child: place(inside[0]), drawn: place(inside[inside.length - 1]) }];
+      })), names), `${how}, in a window of ${window}`).toEqual(Object.fromEntries(stood.map((one, i) => [names[i], one])));
+    }
+  }
+});
+
+test('a layer that is an arm covers the window, in the page as it is sent and once it hydrates (#3108)', async ({ page }) => {
+  await open(page, '/');
+  await hydration(page);
+  await page.setViewportSize({ width: 500, height: 800 });
+  await mounted(page, drawBothWays, 'a layer');
+  await nextFrames(page);
+  for (const how of ['as it is sent', 'hydrated']) {
+    const layer = page.locator(`[data-arms="${how}"] .eq-overlay`);
+    expect(await layer.evaluate((layer) => {
+      const { left, top, width, height } = layer.getBoundingClientRect();
+      return [left, top, width, height].map(Math.round).join(' ');
+    }), how).toBe('0 0 500 800');
+  }
+});
+
 test("a list's rows and a table's draw in their middle (#3108)", async ({ page }) => {
   await open(page, '/');
   await hydration(page);

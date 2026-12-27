@@ -211,6 +211,8 @@ internal sealed partial class WebLoweringVisitor
             },
         };
         cell.Children.Add(content);
+        // The cell is the sibling a reorder of the layers matches, so it carries the layer's key (TS twin, #2566).
+        CarryKey(raw, cell);
         return cell;
     }
 
@@ -597,21 +599,24 @@ internal sealed partial class WebLoweringVisitor
             // at its last destination instead of reaching the bottom of the window.
             // The whole width contract, as every wrapper carries it: a fill AND its cap, or a capped
             // child would sit at the start of a full-width area with nothing to centre it.
-            var (fillsWidth, fillsHeight, cap) = AsksForAll(child);
-            if (fillsWidth || fillsHeight)
-            {
-                element.Style.BoxSizing = "border-box";
-                element.Style.Width = fillsWidth ? "100%" : null;
-                element.Style.MaxWidth = fillsWidth ? cap : null;
-                element.Style.Height = fillsHeight ? "100%" : null;
-                // FILL means the parent's extent, never more, as LowerFlex writes it: a flex item's
-                // automatic minimum would let one long line grow the area past its parent.
-                element.Style.MinWidth = fillsWidth ? "0" : null;
-                element.Style.MinHeight = fillsHeight ? "0" : null;
-            }
+            if (TakeAllItAsksFor(element.Style, child)) element.Style.BoxSizing = "border-box";
             element.Children.Add(child);
         }
         return element;
+    }
+
+    /// <summary>
+    /// Gives a wrapper's own style the axes the child it holds asks its parent for all of (<see cref="AsksForAll"/>), with
+    /// the child's cap, and answers whether it asked for any. The TypeScript twin is <c>takeAllItAsksFor</c>.
+    /// </summary>
+    private static bool TakeAllItAsksFor(HtmlStyle style, HtmlElement child)
+    {
+        var (width, height, cap) = AsksForAll(child);
+        // FILL means the parent's extent, never more, as LowerFlex writes it: a flex item's
+        // automatic minimum would let one long line grow the wrapper past its parent.
+        if (width) (style.Width, style.MaxWidth, style.MinWidth) = ("100%", cap ?? style.MaxWidth, "0");
+        if (height) (style.Height, style.MinHeight) = ("100%", "0");
+        return width || height;
     }
 
     /// <summary>
@@ -988,7 +993,9 @@ internal sealed partial class WebLoweringVisitor
             },
         };
         wrapper.Children.Add(box);
-        return wrapper;
+        // The wrapper is the LayoutId's element, which nothing dispatches, so it carries what every node's element
+        // does: its key, which a reorder of the children matches, its bookmark and its origin (TS twin, #2566).
+        return Decorate(child, wrapper);
     }
 
     /// <summary>
@@ -1167,7 +1174,8 @@ internal sealed partial class WebLoweringVisitor
 
         if (box.Child is not null && LowerUnderItsLook(box) is { } child)
         {
-            if (BoundsItsHeight(style) && AsksForAll(child).Height) LayOutAFillingChild(element.Style, child);
+            if (BoundsItsHeight(style) && AnArmFillsTheHeight(child))
+                LayOutAFillingChild(element.Style, child, CapsItsChild(box) ? RoomUnderItsCap(style) : null);
             // A box with a DECIDED height hands that height to an auto-sized container child — the
             // native twin of this is the block stretch the layout engine applies on both axes. CSS
             // gives it for free on the width (a div's child div is full-width) and nothing on the
@@ -1209,21 +1217,74 @@ internal sealed partial class WebLoweringVisitor
         && (style.MinHeight > 0 || style.MaxHeight.Kind != SizeKind.Hug);
 
     /// <summary>
+    /// Whether a box's child fills its height, or an arm of the adaptive node it is does. A page is sent with every arm and
+    /// shows one, which the box cannot know, so one that fills is enough for the box to share its height, and each of the
+    /// others keeps its own (<see cref="KeepItsOwnSize"/>). Where every arm had to fill, the one shown stood at the top until
+    /// the browser held it alone. TS twin: <c>anArmFillsTheHeight</c>.
+    /// </summary>
+    private static bool AnArmFillsTheHeight(HtmlElement element) =>
+        DrawsNoBox(element)
+            ? element.Children.OfType<HtmlElement>().Any(AnArmFillsTheHeight)
+            : element.Style?.Height == "100%";
+
+    /// <summary>
     /// Lays out the child that fills a box whose height is only bounded (<see cref="BoundsItsHeight"/>), as the layout
     /// engine does: the child is as tall as the box, its least height included, and never taller than its greatest. CSS
     /// reads neither as a height, so the child's <c>height: 100%</c> was of none and it stood at the top, as tall as what
     /// it held (#3108). One row that shares the box's height is one, and it is a height to everything further down that
     /// fills too, where a flex item's is not: a scroller in a box that fills a capped box grew with its content, was cut,
-    /// and scrolled nothing. The column is the box's width, as a block's is, and what does not take the width it is given
-    /// (a button, a link) keeps its own. TS twin: <c>filledBounds</c>.
+    /// and scrolled nothing. The column is the box's width, as a block's is. TS twin: <c>FILLED_BOUNDS</c>.
     /// </summary>
-    private static void LayOutAFillingChild(HtmlStyle style, HtmlElement child)
+    private static void LayOutAFillingChild(HtmlStyle style, HtmlElement child, string? room)
     {
         style.Display = Display.Grid;
         style.FlexDirection = null;
         style.GridTemplateColumns = "100%";
         style.GridTemplateRows = "minmax(0, 1fr)";
-        style.JustifyItems = AsksForAll(child).Width || TakesTheWidthItIsGiven(child) ? null : JustifyContent.Start;
+        KeepItsOwnSize(child, room);
+    }
+
+    /// <summary>
+    /// Gives an item of the grid the size the box gives it when it holds it alone, as the browser does once the page has
+    /// hydrated. What fills is laid out by this grid then too, and it stretches over the column, where a block leaves a
+    /// button as wide as what it holds, and a link, which is a block, as wide as the box. What does not fill is laid out by
+    /// a block, or by the column a capped box is (<paramref name="room"/> says the height that box leaves it, and is null
+    /// for any other): it is as tall as what it holds, and a column stretches it over its width and shrinks what states a
+    /// height or cuts what it holds. A layer is held to the window, so none of this is said to it. Said by each element that
+    /// draws a box, so each arm of an adaptive node answers for its own size. TS twin: <c>keepItsOwnSize</c>.
+    /// </summary>
+    private static void KeepItsOwnSize(HtmlElement element, string? room)
+    {
+        if (DrawsNoBox(element))
+        {
+            foreach (var inner in element.Children.OfType<HtmlElement>()) KeepItsOwnSize(inner, room);
+            return;
+        }
+        if (StandsOutOfTheFlow(element)) return;
+        var style = element.Style ??= new HtmlStyle();
+        var inAColumn = room is not null && style.Height != "100%";
+        if (!inAColumn && style.Width is null && !TakesTheWidthItIsGiven(element) && element is not RealizedElement { Tag: "a" })
+            style.JustifySelf = "start";
+        if (style.Height is null) style.AlignSelf = "start";
+        if (inAColumn && style.FlexShrink is null && (style.Height ?? style.Overflow) is not null)
+            style.MaxHeight = style.MaxHeight is { } own ? $"min({own}, {room})" : "100%";
+    }
+
+    /// <summary>Whether an element is held to the window or to a corner instead of taking a place among its siblings: an
+    /// overlay's layer, whose class says so, or what states its position. TS twin: <c>standsOutOfTheFlow</c>.</summary>
+    private static bool StandsOutOfTheFlow(HtmlElement element) =>
+        element.Style?.Position is Position.Fixed or Position.Absolute
+        || (element.ClassName ?? "").Split(' ').Contains("eq-overlay");
+
+    /// <summary>The height a capped box leaves what it holds, as a term of a CSS sum: its cap, less the padding and the border
+    /// it draws inside it. A share of the box around it is the row's own height. TS twin: <c>roomUnderItsCap</c>.</summary>
+    private string RoomUnderItsCap(BoxStyle style)
+    {
+        var edges = style.Padding.Top + style.Padding.Bottom
+            + (style.BorderSides.HasFlag(BorderSides.Top) ? style.BorderWidth : 0)
+            + (style.BorderSides.HasFlag(BorderSides.Bottom) ? style.BorderWidth : 0);
+        var cap = Size(style.MaxHeight, vertical: true)!;
+        return edges > 0 && style.MaxHeight.Kind != SizeKind.Fill ? $"{cap} - {TokenCss.Px(edges)}" : cap;
     }
 
     /// <summary>Whether this box bounds its child by a cap alone: a height cap, no decided height,
