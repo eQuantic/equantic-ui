@@ -37,8 +37,7 @@ src/eQuantic.UI.Code/Intelligence/CodeDefinitions.cs  src/eQuantic.UI.Code/Navig
 src/eQuantic.UI.Code/Intelligence/CodeDiagnostics.cs  src/eQuantic.UI.Components/CodeEditor.cs  1  not looked at yet
 src/eQuantic.UI.Code/Intelligence/CodeKeywordCompletionProvider.cs  src/eQuantic.UI.Code/Intelligence/CodeSnippetCompletionProvider.cs  2  not looked at yet
 src/eQuantic.UI.Code/Intelligence/CodeReferences.cs  src/eQuantic.UI.Code/Intelligence/CodeSymbols.cs  7  not looked at yet
-src/eQuantic.UI.Code/Languages/CurlyBraceLanguage.cs  src/eQuantic.UI.Code/Languages/CurlyBraceLanguage.cs  5  not looked at yet
-src/eQuantic.UI.Code/Languages/CurlyBraceLanguage.cs  src/eQuantic.UI.Code/Languages/PythonLanguage.cs  9  not looked at yet
+src/eQuantic.UI.Code/Languages/CurlyBraceLanguage.cs  src/eQuantic.UI.Code/Languages/PythonLanguage.cs  4  not looked at yet
 src/eQuantic.UI.Code/Navigation/CodeGoTo.cs  src/eQuantic.UI.Code/Navigation/CodeGoTo.cs  2  not looked at yet
 src/eQuantic.UI.Components/Banner.cs  src/eQuantic.UI.Components/Banner.cs  1  not looked at yet
 src/eQuantic.UI.Components/BottomNavigation.cs  src/eQuantic.UI.Components/NavigationRail.cs  8  not looked at yet
