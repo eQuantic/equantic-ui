@@ -29,8 +29,9 @@ internal static class ServerActionMark
     }
 
     /// <summary>The mark written on <paramref name="symbol"/> itself, on either half of a partial method and by an alias
-    /// too: by the attribute's full name, or by the name as written where it binds to an error type, a compilation that
-    /// does not reference it.</summary>
+    /// too: the framework's attribute, which is sealed, so none derives from it and the server finds no other, or one of its
+    /// name where it binds to an error type, a compilation that does not reference it.</summary>
     public static AttributeData? WrittenOn(ISymbol symbol) =>
-        symbol.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass?.Name is "ServerAction" or "ServerActionAttribute");
+        symbol.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass is { Name: "ServerAction" or "ServerActionAttribute" } mark
+            && (mark.TypeKind == TypeKind.Error || mark.ContainingNamespace.ToDisplayString() == "eQuantic.UI.Primitives"));
 }

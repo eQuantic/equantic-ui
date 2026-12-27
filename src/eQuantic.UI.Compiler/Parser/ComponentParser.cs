@@ -319,7 +319,8 @@ public class ComponentParser
                 ClassSyntax = classDecl,
                 Namespace = ns ?? "",
                 TypeParameters = classDecl.TwinTypeParameters().ToList(),
-                IsAbstract = classDecl.Modifiers.Any(SyntaxKind.AbstractKeyword),
+                // A partial component's other half may say it.
+                IsAbstract = (model?.GetDeclaredSymbol(classDecl) as INamedTypeSymbol)?.IsAbstract ?? classDecl.Modifiers.Any(SyntaxKind.AbstractKeyword),
                 BaseClassName = baseType,
             };
 

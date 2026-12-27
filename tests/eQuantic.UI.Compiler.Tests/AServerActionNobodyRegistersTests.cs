@@ -28,16 +28,26 @@ public sealed class AServerActionNobodyRegistersTests
         { "an exception", "public class Store : Exception { [ServerAction] public string Of() => \"kept\"; }", "new Store().Of()", "'Store.Of()'", "a public method of a component" },
         { "a class of static methods", "public static class Shelves { [ServerAction] public static string Of() => \"kept\"; }", "Shelves.Of()", "'Shelves.Of()'", "a public method of a component" },
         { "a class with state of its own", "public static class Shelves { public static int At = 1; [ServerAction] public static string Of() => \"kept\"; }", "Shelves.Of()", "'Shelves.Of()'", "a public method of a component" },
+        { "a static method after a constant", "public static class Shelves { private const int Page = 20; [ServerAction] public static string Of() => \"kept\" + Page; }", "Shelves.Of()", "'Shelves.Of()'", "a public method of a component" },
+        { "a static method after another", "public static class Shelves { public static string Label() => \"n\"; [ServerAction] public static string Of() => \"kept\"; }", "Shelves.Of()", "'Shelves.Of()'", "a public method of a component" },
+        { "a static method another one calls", "public static class Shelves { public static string Label() => Of(); [ServerAction] private static string Of() => \"kept\"; }", "Shelves.Label()", "'Shelves.Of()'", "a public method of a component" },
+        { "a static method marked on its other half", "public static partial class Shelves { public static string Label() => \"n\"; [ServerAction] public static partial string Of(); } public static partial class Shelves { public static partial string Of() => \"kept\"; }", "Shelves.Of()", "'Shelves.Of()'", "a public method of a component" },
+        { "a local function of a static class's second method", "public static class Shelves { public static string Label() => \"n\"; public static string Go() { [ServerAction] static string Of() => \"kept\"; return Of(); } }", "Shelves.Go()", "The local function 'Of' of 'Shelves.Go()'", "Move the code into one" },
+        { "a second extension", "public static class Shelves { public static string Label(this int n) => \"n\"; [ServerAction] public static string Of(this int n) => \"kept\"; }", "1.Of()", "'Shelves.Of(int)'", "a public method of a component" },
+        { "a static class in a component", $"public class Panel : StatelessComponent {{ public static class In {{ public static string Label() => \"n\"; [ServerAction] public static string Of() => \"kept\"; }} {Build} }}", "Panel.In.Of()", "'Panel.In.Of()'", "a public method of a component" },
         { "an extension", "public static class Shelves { [ServerAction] public static string Of(this int n) => \"kept\"; }", "1.Of()", "'Shelves.Of(int)'", "a public method of a component" },
         { "an extension block", "public static class Shelves { extension(int n) { [ServerAction] public string Of() => \"kept\"; } }", "1.Of()", ".Of()'", "a public method of a component" },
         { "a class in a component", $"public class Panel : StatelessComponent {{ public class In {{ [ServerAction] public string Of() => \"kept\"; }} {Build} }}", "new Panel.In().Of()", "'Panel.In.Of()'", "a public method of a component" },
         { "an element", "public class Panel : eQuantic.UI.Web.HtmlElement { [ServerAction] public string Of() => \"kept\"; public override eQuantic.UI.Web.HtmlNode Render() => new() { Tag = \"p\" }; }", "new Panel().Of()", "'Panel.Of()'", "a public method of a component" },
 
+        { "a local function of a class", "public class Store { public string Go() { [ServerAction] static string Of() => \"kept\"; return Of(); } }", "new Store().Go()", "The local function 'Of' of 'Store.Go()'", "Move the code into one" },
+        { "a lambda of a class", "public class Store { public string Go() { var of = [ServerAction] () => \"kept\"; return of(); } }", "new Store().Go()", "A lambda of 'Store.Go()'", "Move the code into one" },
+
         { "an interface's default a class takes", "public interface IStore { [ServerAction] string Of() => \"kept\"; } public class Store : IStore { }", "new Store() is IStore s ? s.Of() : \"\"", "'IStore.Of()'", "Mark the method of the component" },
         { "an interface's method a class implements", "public interface IStore { [ServerAction] string Of(); } public class Store : IStore { public string Of() => \"n\"; }", "new Store().Of()", "'IStore.Of()'", "Mark the method of the component" },
         { "an interface's method a component implements", $"public interface IStore {{ [ServerAction] string Of(); }} public class Panel : StatelessComponent, IStore {{ public string Of() => \"n\"; {Build} }}", "new Panel().Of()", "'IStore.Of()'", "Mark the method of the component" },
         { "an interface behind another", "public interface IBase { [ServerAction] string Of() => \"kept\"; } public interface IStore : IBase { } public class Store : IStore { }", "new Store() is IStore s ? s.Of() : \"\"", "'IBase.Of()'", "Mark the method of the component" },
-        { "an interface's static method", "public interface IStore { [ServerAction] static string Of() => \"kept\"; }", "IStore.Of()", "'IStore.Of()'", "Mark the method of the component" },
+        { "an interface's static method", "public interface IStore { [ServerAction] static string Of() => \"kept\"; }", "IStore.Of()", "'IStore.Of()'", "a public method of a component" },
         { "one interface two classes take", "public interface IStore { [ServerAction] string Of() => \"kept\"; } public class Store : IStore { } public class Other : IStore { }", "new Store().ToString() + new Other()", "'IStore.Of()'", "Mark the method of the component" },
 
         { "a private method", Panel("[ServerAction] private string Of() => \"kept\";"), "new Panel()", "'Panel.Of()'", "Make it public" },
@@ -51,7 +61,6 @@ public sealed class AServerActionNobodyRegistersTests
         { "a conversion", Panel("[ServerAction] public static implicit operator string(Panel p) => \"kept\";"), "new Panel()", "'Panel.implicit operator string(Panel)'", "Move the code into one" },
         { "a finalizer", Panel("[ServerAction] ~Panel() => _ = \"kept\";"), "new Panel()", "'Panel.~Panel()'", "Move the code into one" },
         { "a local function", Panel("public string Go() { [ServerAction] string Of() => \"kept\"; return Of(); }"), "new Panel()", "The local function 'Of' of 'Panel.Go()'", "Move the code into one" },
-        { "a local function of an action", Panel("[ServerAction] public string Go() { [ServerAction] string Of() => \"kept\"; return Of(); }"), "new Panel()", "The local function 'Of' of 'Panel.Go()'", "Move the code into one" },
         { "a local function of a getter", Panel("public string Go { get { [ServerAction] string Of() => \"kept\"; return Of(); } }"), "new Panel()", "The local function 'Of' of 'Panel.Go'", "Move the code into one" },
         { "a lambda", Panel("public string Go() { var of = [ServerAction] () => \"kept\"; return of(); }"), "new Panel()", "A lambda of 'Panel.Go()'", "Move the code into one" },
         { "a lambda a field starts from", Panel("private readonly Func<string> _of = [ServerAction] () => \"kept\"; public string Go() => _of();"), "new Panel()", "A lambda of 'Panel._of'", "Move the code into one" },
@@ -101,10 +110,13 @@ public sealed class AServerActionNobodyRegistersTests
     [InlineData("public virtual")]
     [InlineData("public static")]
     [InlineData("private")]
-    public void AnActionOfAnAbstractComponent_IsToldAsOne(string modifiers)
+    [InlineData("public", "", "public abstract partial class Base { }")]
+    [InlineData("", ", IStore", "public interface IStore { string Of(); }", "IStore.")]
+    public void AnActionOfAnAbstractComponent_IsToldAsOne(string modifiers, string takes = "", string beside = "", string face = "")
     {
-        using var solution = new Solution().App("App", files: ("Screens/Home.cs",
-            $"{Head}\nnamespace App.Screens;\npublic abstract class Base : StatelessComponent {{ [ServerAction] {modifiers} string Of() => \"kept\"; }}\npublic class Panel : Base {{ {Build} }}\n{Home("")}"));
+        var kind = beside.Contains("partial") ? "partial" : "abstract";
+        using var solution = new Solution().App("App", files: [("Screens/Beside.cs", $"{Head}\nnamespace App.Screens;\n{beside}"), ("Screens/Home.cs",
+            $"{Head}\nnamespace App.Screens;\npublic {kind} class Base : StatelessComponent{takes} {{ [ServerAction] {modifiers} string {face}Of() => \"kept\"; }}\npublic class Panel : Base {{ {Build} }}\n{Home("")}")]);
 
         solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle().Which.Should().Contain("EQ2012");
     }
@@ -163,7 +175,7 @@ public sealed class AServerActionNobodyRegistersTests
     [InlineData("[ServerAction] public virtual string Of() => \"n\";", ", IStore", "public override string Of() => \"s\";", "public object Go() => Of();", "return this.of();")]
     [InlineData("[ServerAction] public virtual Task<string> Of() => null!;", ", IRun", "Task<string> IRun.Run() => Of(); public override Task<string> Of() => Run(); public Task<string> Run() => Task.FromResult(\"n\");",
         "public Task<string> Go() => ((IRun)this).Run();", "return this.of();")]
-    [InlineData("[ServerAction] public virtual object Of() => null!;", "", "public override Bill Of() => new Bill();", "public int Go() { var bill = Of(); return bill.Lines() + bill.Total; }", "of: Rate, own: true")]
+    [InlineData("[ServerAction] public virtual Bill Of() => null!;", "", "public override Bill Of() => new Bill();", "public int Go() { var bill = Of(); return bill.Lines() + bill.Total; }", "of: Rate, own: true")]
     public void AnOverrideOfAServerAction_IsAskedAsOne(string mark, string takes, string members, string use, string written)
     {
         using var solution = new Solution().App("App", files: ("Screens/Home.cs",
@@ -186,6 +198,8 @@ public sealed class AServerActionNobodyRegistersTests
     [InlineData("Name = nameof(Build)", "Build")]
     [InlineData("Name = \"Ke\" + \"pt\"", "Kept")]
     [InlineData("Name = null", "Of")]
+    [InlineData("Name = \"it's\"", "it\\'s")]
+    [InlineData("Name = \"a\\nb\"", "a\\nb")]
     public void AnActionsName_IsReadAsTheConstantItIs(string stated, string id)
     {
         using var solution = new Solution().App("App", files: ("Screens/Home.cs",
@@ -195,6 +209,20 @@ public sealed class AServerActionNobodyRegistersTests
 
         built.Errors.Should().NotContain("error EQ");
         built.Module("Home").Should().Contain($".invoke('App.Screens.Home/{id}', [])");
+    }
+
+    /// <summary>An attribute of the app's own that has the name is not the mark, for the server or for the build.</summary>
+    [Fact]
+    public void AnAttributeOfTheSameName_IsNoMark()
+    {
+        using var solution = new Solution().App("App", files: [
+            ("Model/Own.cs", "namespace App.Own;\npublic sealed class ServerActionAttribute : System.Attribute { }"),
+            ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\n{Home("[App.Own.ServerAction] public string Of() => \"the body\"; public string Go() => Of();")}")]);
+
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Home").Should().Contain("the body").And.NotContain(".invoke(");
     }
 
     /// <summary>A mark that states a wait nobody can honour is told where it is written, once, however many types override
@@ -208,6 +236,72 @@ public sealed class AServerActionNobodyRegistersTests
 
         solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
             .Which.Should().Contain("Home.cs(3,").And.Contain("EQ2017").And.Contain("'Shelf.Of'");
+    }
+
+    /// <summary>An override that answers another type is a method of its own to .NET, with no mark, so the server answers the
+    /// page with what the base's declares: nothing, for a <c>Task</c>.</summary>
+    [Theory]
+    [InlineData("[ServerAction] public virtual Task", "public override Task<string>", "Return 'Task'")]
+    [InlineData("[ServerAction] public virtual object", "public override string", "Return 'object'")]
+    [InlineData("[ServerAction] public virtual Task", "[ServerAction] public override Task<string>", "Return 'Task'")]
+    public void AnOverrideThatAnswersAnotherType_IsRefused(string above, string below, string instead)
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs",
+            $"{Head}\nnamespace App.Screens;\npublic class Shelf : StatefulComponent {{ {above} Of(int n) => null!; {Build} }}\n"
+            + $"public class Store : Shelf {{ {below} Of(int n) => null!; }}\n{Home("public object Go() => new Store().Of(1);")}"));
+
+        solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
+            .Which.Should().Contain("Home.cs(4,").And.Contain("EQ2025").And.Contain("'Store.Of(int)' overrides the [ServerAction] 'Shelf.Of(int)'").And.Contain(instead);
+    }
+
+    /// <summary>The same type written another way is the same type.</summary>
+    [Theory]
+    [InlineData("Task<T>", "Task<string>")]
+    [InlineData("Task<T?>", "Task<string>")]
+    public void AnOverrideThatAnswersTheSameType_IsAnAction(string above, string below)
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs",
+            $"{Head}\nnamespace App.Screens;\npublic class Shelf<T> : StatefulComponent {{ [ServerAction] public virtual {above} Of(int n) => null!; {Build} }}\n"
+            + $"public class Store : Shelf<string> {{ public override {below} Of(int n) => null!; }}\n{Home("public object Go() => new Store().Of(1);")}"));
+
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Store").Should().Contain(".invoke('App.Screens.Store/Of', [n])");
+    }
+
+    /// <summary>A static class is one module for each method, and a page is given the ones it calls: a mark on another says
+    /// nothing, whichever is written first.</summary>
+    [Theory]
+    [InlineData("public static string Label() => \"n\"; [ServerAction] public static string Of() => \"kept\";")]
+    [InlineData("[ServerAction] public static string Of() => \"kept\"; public static string Label() => \"n\";")]
+    public void AStaticMethodNoPageCalls_IsNotTold(string members)
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs",
+            $"{Head}\nnamespace App.Screens;\npublic static class Shelves {{ {members} }}\n{Home("public string Go() => Shelves.Label();")}"));
+
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Modules.Should().Contain("Shelves$label").And.NotContain("Shelves$of");
+    }
+
+    /// <summary>Code a module does not hold may be marked: a <c>[ServerOnly]</c> method, what is written in one, what is
+    /// written in an action, and what an interface declares beside the static a page calls.</summary>
+    [Theory]
+    [InlineData("public class Store { public int N => 1; [ServerOnly, ServerAction] public string Of() => \"the body\"; }", "new Store().N")]
+    [InlineData("public class Store { public int N => 1; [ServerOnly] public string Go() { [ServerAction] string Of() => \"the body\"; return Of(); } }", "new Store().N")]
+    [InlineData("public class Store { public int N => 1; [ServerOnly] public string Go() { var of = [ServerAction] () => \"the body\"; return of(); } }", "new Store().N")]
+    [InlineData("public class Store : StatelessComponent { public int N => 1; [ServerAction] public string Go() { [ServerAction] string Of() => \"the body\"; return Of(); } " + Build + " }", "new Store().N")]
+    [InlineData("public interface IStore { [ServerAction] string Of() => \"the body\"; static int N => 1; }", "IStore.N")]
+    public void AMarkInCodeThatStaysOnTheServer_IsNotTold(string source, string use)
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\n{source}\n{Home($"public int Go() => {use};")}"));
+
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Modules.Should().Contain(module => module.Contains("Store")).And.NotContain(module => built.Module(module)!.Contains("the body"));
     }
 
     /// <summary>What the browser gets nothing of says nothing: a type no page reaches, an interface nobody takes there, and

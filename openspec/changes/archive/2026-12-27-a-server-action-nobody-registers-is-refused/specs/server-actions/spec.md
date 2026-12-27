@@ -8,8 +8,10 @@ The server registers an action for a component's public instance method alone. A
 the browser would be given SHALL fail the build with EQ2025, once, at the mark, wherever C# takes one: a method of a type
 that is no component, an interface's method whichever type takes it, a component's method that is not public, is static or
 implements an interface explicitly, an operator, a conversion, a finalizer, a local function or a lambda. The message
-SHALL name the type and the method and say what to write instead. A mark in code the browser is given nothing of SHALL
-say nothing.
+SHALL name the type and the method and say what to write instead. A static class that crosses as functions SHALL be asked
+of each method the browser is given, wherever it stands in the class. A mark in code the browser is given nothing of SHALL
+say nothing: a type or a static method no page reaches, a `[ServerOnly]` type or method, and what a `[ServerOnly]` method or
+an action holds. The mark is the framework's attribute, which no other SHALL derive from.
 
 #### Scenario: A class that is no component
 
@@ -28,8 +30,20 @@ say nothing.
 
 #### Scenario: Code inside a method
 
-- **WHEN** a local function or a lambda of a component is marked
-- **THEN** the build fails with EQ2025 at the mark, naming the method it is in
+- **WHEN** a local function or a lambda is marked, of a component or of any type
+- **THEN** the build fails with EQ2025 at the mark, naming the method it is in and saying to move the code into an action,
+  since `[ServerOnly]` keeps neither on the server
+
+#### Scenario: One method of a static class
+
+- **WHEN** a static class with no state declares a constant or a method before a marked one, and a page calls the marked one
+- **THEN** the build fails with EQ2025 at the mark, and where the page calls the other alone it succeeds
+
+#### Scenario: An override that answers another type
+
+- **WHEN** a component overrides a marked `Task Of(int n)` with `override Task<string> Of(int n)`, marked or not
+- **THEN** the build fails with EQ2025 at the override, naming both and the type to return, where .NET keeps the two
+  apart and the server would answer the page with what the base's declares
 
 #### Scenario: What the server registers
 
@@ -38,14 +52,15 @@ say nothing.
 
 #### Scenario: Code no page is given
 
-- **WHEN** a marked method is on a type no page reaches, or on one that is `[ServerOnly]`
+- **WHEN** a marked method is on a type no page reaches, or on one that is `[ServerOnly]`, or the mark stands in the body of
+  a `[ServerOnly]` method or of an action
 - **THEN** the build says nothing
 
 ### Requirement: The build and the server read one mark
 
 A method that overrides a marked one SHALL be a Server Action of its own type, since the attribute is inherited: its body
 SHALL never cross, and its stub SHALL call the id the server registers it under, with the name and the wait its base
-states where it states none. An action's `Name` SHALL be read as the constant C# reads. What an action's body reads
+states where it states none. An action's `Name` SHALL be read as the constant C# reads, and written into the stub as that text, whatever it holds. What an action's body reads
 SHALL NOT be written into the page for the browser.
 
 #### Scenario: An override that says nothing
@@ -57,7 +72,8 @@ SHALL NOT be written into the page for the browser.
 #### Scenario: A name that is a constant
 
 - **WHEN** an action states `Name = Names.Stored`, where `const string Stored = "Kept"`
-- **THEN** the stub invokes `<the component>/Kept`, where it called an action named by the expression
+- **THEN** the stub invokes `<the component>/Kept`, where it called an action named by the expression, and an apostrophe or a
+  line break in the name is the name's
 
 #### Scenario: A service an override reads
 

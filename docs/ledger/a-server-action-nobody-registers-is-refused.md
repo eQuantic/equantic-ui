@@ -4,5 +4,8 @@
   body crossed, and on a component's private or static one the page called an action nobody has. EQ2025 refuses it at the
   mark. Measuring the build beside the server's registry found two more where they read one mark apart: an override of a
   marked method, which the server runs since the attribute is inherited, crossed whole, and a `Name` written as a constant
-  was taken as its text. eqc and the source generator read the mark in one place now (`ServerActionMark`), and
+  was taken as its text. The review found the refusal asked of a static class's first method alone, since each is a module
+  of its own (#2196), and an override that answers another type, which .NET keeps apart from its base's method: the server
+  answered the page with nothing. eqc and the source generator read the mark in one place now (`ServerActionMark`), and
+  `ServerActionAttribute` is sealed, and
   `ServerActionMarkConformanceTests` asks the registry itself about each place C# takes the mark (`server-actions`).

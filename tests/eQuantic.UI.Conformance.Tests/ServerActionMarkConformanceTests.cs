@@ -31,6 +31,7 @@ public class ServerActionMarkConformanceTests
         Component("one named by a constant", "private const string Kept = \"Stored\"; [ServerAction(Name = Kept)] public string Of(int n) => \"a\";");
         Component("one named by nameof", "[ServerAction(Name = nameof(Build))] public string Of(int n) => \"a\";");
         Component("one named by a verbatim text", "[ServerAction(Name = @\"a\"\"b\")] public string Of(int n) => \"a\";");
+        Component("one named by a text to escape", "[ServerAction(Name = \"it's\\na \\\\ name\")] public string Of(int n) => \"a\";");
         Component("one named null", "[ServerAction(Name = null)] public string Of(int n) => \"a\";");
         foreach (var access in new[] { "private", "protected", "internal", "protected internal", "private protected", "" })
             Component($"a component's {(access.Length == 0 ? "bare" : access)} method", $"[ServerAction] {access} string Of(int n) => \"a\";");
@@ -92,6 +93,11 @@ public class ServerActionMarkConformanceTests
         var stubs = built.SelectMany(result => Regex.Matches(result.TypeScript ?? "", @"\.invoke\('((?:[^'\\]|\\.)*)'").Select(call => call.Groups[1].Value)).ToList();
         stubs.Select(Regex.Unescape).Should().BeEquivalentTo(actions, $"each action of {name} has its stub, an override's under its own type");
     }
+
+    /// <summary>The server finds an attribute derived from the mark, whose constructor may give a name or a wait no reader of
+    /// the source can know, so none derives from it.</summary>
+    [Fact]
+    public void TheMark_IsTheOneAttribute() => typeof(ServerActionAttribute).IsSealed.Should().BeTrue();
 
     /// <summary>The ids the server's registry gives the assembly .NET compiles from <paramref name="source"/>, each type's
     /// own: a method it inherits as it is runs under its base's stub.</summary>
