@@ -633,6 +633,10 @@ public sealed class AppBuild
         var outputDir = _options.OutputDirectory;
         var bunPath = _options.BunPath;
         var hasBun = !string.IsNullOrEmpty(bunPath) && File.Exists(bunPath);
+        // bun runs in the project's folder, where the build has always run it, so a chunk keeps its name wherever eqc itself
+        // runs. It starts when it is first asked something, so a build that stops before that starts none.
+        using var ofThisBuild = _bundler is null && hasBun ? new ModuleBundler(bunPath!, _primarySourceDir) : null;
+        var bundler = _bundler ?? ofThisBuild;
         try
         {
             var hasErrors = false;
@@ -653,6 +657,8 @@ public sealed class AppBuild
             var written = new EmittedTwins();
             // Each module written, by its name, for the strings each page reads through them (#1782).
             var writtenModules = new Dictionary<string, CompilationResult>(StringComparer.Ordinal);
+            // The same, in the order the build came to them, which is the order their files are written in.
+            var modules = new List<CompilationResult>();
             var pageEntries = new List<string>();
             var entryPoints = new List<string>();
 
@@ -695,8 +701,8 @@ public sealed class AppBuild
             // mend (#2958).
             var toldMistakes = new HashSet<string>(StringComparer.Ordinal);
 
-            // One module from one compiled type: its warnings, its name's claim, its file and map,
-            // and whether the bundle starts from it. `claimedAs` is what makes two claims of a name
+            // One module from one compiled type: its warnings, its name's claim, and whether the bundle
+            // starts from it. `claimedAs` is what makes two claims of a name
             // ONE type, and `describe` reads a file back for the message of a clash.
             void Write(CompilationResult result, string file, bool isEntryCandidate, string claimedAs,
                 Func<string, string> describe)
@@ -718,8 +724,6 @@ public sealed class AppBuild
                     }
                     return;
                 }
-
-                var tsPath = Path.Combine(_intermediateDir, $"{result.ComponentName}.ts");
 
                 // A twin is named for its TYPE, not its namespace, so two types with one
                 // name write the same file and the second wins. Nothing said so: C# is
@@ -744,21 +748,13 @@ public sealed class AppBuild
                     _errors.WriteLine($"{file}(1,1): warning EQ1006: {message}");
                     return;
                 }
-                // The same module already on disk: writing it again would rewrite its map
+                // The same module, already taken: taking it again would write its map
                 // with one pointing at a different C# file.
                 if (claim == TwinClaim.Repeat) return;
                 writtenModules[result.ComponentName] = result;
+                modules.Add(result);
                 if (result.IsPage || layoutModules.Contains((result.Namespace, result.ComponentName)))
                     pageEntries.Add(result.ComponentName);
-
-                // Written only when its text changed (#1279): a save that changes one screen writes that
-                // screen's module and leaves the others, and their times, as they were.
-                var hasMap = !string.IsNullOrEmpty(result.SourceMap);
-                if (OutputFile.Write(tsPath, hasMap
-                    ? result.TypeScript + $"\n//# sourceMappingURL={result.ComponentName}.ts.map"
-                    : result.TypeScript))
-                    ModulesWritten++;
-                if (hasMap) OutputFile.Write(tsPath + ".map", result.SourceMap!);
 
                 // A PAGE is always an entry point, wherever its file sits: the server loads
                 // it by name, so a page that is only transpiled is a 404 the build never
@@ -766,7 +762,7 @@ public sealed class AppBuild
                 // as well — a project laid out the conventional way keeps every module it had before.
                 if (result.IsPage || isEntryCandidate || layoutModules.Contains((result.Namespace, result.ComponentName)))
                 {
-                    entryPoints.Add(tsPath);
+                    entryPoints.Add(Path.Combine(_intermediateDir, $"{result.ComponentName}.ts"));
                 }
 
                 foreach (var type in result.ReferencedTypes) reached.Enqueue(type);
@@ -850,6 +846,24 @@ public sealed class AppBuild
                 }
             }
 
+            // Every module is known now, and which of them import each other: a class and the base it extends that do are
+            // written so that the base is evaluated first (ModuleFiles, #2915). A build that has an error writes the modules
+            // that compiled, as it always did, and stops after.
+            foreach (var module in ModuleFiles.Of(modules, bundler))
+            {
+                // Written only when its text changed (#1279): a save that changes one screen writes that
+                // screen's module and leaves the others, and their times, as they were.
+                var path = Path.Combine(_intermediateDir, module.Name + ".ts");
+                var map = path + ".map";
+                if (OutputFile.Write(path, module.SourceMap is null
+                    ? module.Text
+                    : module.Text + $"\n//# sourceMappingURL={module.Name}.ts.map"))
+                    ModulesWritten++;
+                if (module.SourceMap is not null) OutputFile.Write(map, module.SourceMap);
+                // One of an earlier build's, when the file held what another holds now: it says where a text that is gone came from.
+                else if (File.Exists(map)) File.Delete(map);
+            }
+
             if (hasErrors) return true;
 
             // The component library's own strings, handed as files: with none where the SDK said they are, every
@@ -885,21 +899,9 @@ public sealed class AppBuild
             if (hasBun && entryPoints.Count > 0)
             {
                 // Bundling and the map composition are the library's (ModuleBundler), so the test that
-                // proves a thrown error's frame leads back to its C# line runs exactly this. bun runs
-                // in the project's folder, where the build has always run it, so a chunk keeps its
-                // name wherever eqc itself runs.
+                // proves a thrown error's frame leads back to its C# line runs exactly this.
                 var bundling = System.Diagnostics.Stopwatch.StartNew();
-                var bundler = _bundler ?? new ModuleBundler(bunPath!, _primarySourceDir);
-                string? bunError;
-                try
-                {
-                    bunError = bundler.Bundle(entryPoints, outputDir, _intermediateDir, _options.SourceMaps,
-                        _errors.WriteLine);
-                }
-                finally
-                {
-                    if (_bundler is null) bundler.Dispose();
-                }
+                var bunError = bundler!.Bundle(entryPoints, outputDir, _intermediateDir, _options.SourceMaps, _errors.WriteLine);
                 BundleElapsed = bundling.Elapsed;
                 BundleWritten = bundler.Written;
                 BundleWrittenBytes = bundler.WrittenBytes;

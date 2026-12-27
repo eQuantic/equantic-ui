@@ -330,6 +330,8 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     [InlineData("/crossing-crate", nameof(CrossingCratePage), "crate ada 9007199254740994")]
     [InlineData("/crossing-names", nameof(CrossingNamesPage),
         "article 9007199254740994 tea 5.0 t-1 | bin 9007199254740994 b2 | bill 9007199254740994 7 1.1 tea paid small | open 2 2 True | bare 3   | empty 6 0 False | values 4 1 5 | nodes 8")]
+    [InlineData("/crossing-places", nameof(CrossingPlacesPage),
+        "named 9007199254740994 tea 5.0 True | nine 8 5.00 2027 | listed tea 0.2, cup 3.0 | pair a 9007199254740994 [a, 9007199254740993] | pairs 9007199254740994 9007199254740994 True | keyed far | maybe one 0.4 | placed 9007199254740994 b2 eur 5.00 | traded 2 none 1.0")]
     public async Task WhatAPageHoldsAndWorksWith_WorksInTheBrowserAsOnTheServer(string path, string page, string expected)
     {
         var (html, drawn) = await CrossAsync(path, page);
@@ -403,6 +405,21 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         twins.DrawAfter(nameof(CrossingNamesPage), "bill", answer).Should().Contain("bill 9007199254740996 8 1.2 tea due small");
     }
 
+    /// <summary>A tuple and a pair reach an action as the array of their items the browser writes, and come back as one, each
+    /// item of its own type (#3110).</summary>
+    [Fact]
+    public async Task ATupleAndAPair_ReachAnActionAndComeBack()
+    {
+        const string sent = """[["tea","9007199254740993"],[["a","1.5"],["b","2.50"]]]""";
+
+        var answer = await AnsweredAsync(typeof(CrossingPlacesPage), nameof(CrossingPlacesPage.Traded), sent);
+        var (arguments, drawn) = twins.Asked(nameof(CrossingPlacesPage), "trade", answer);
+
+        arguments.Should().Be(sent, "it is what the page's own call writes");
+        answer.Should().Be("""{"success":true,"result":["9007199254740996",["b","2.50"]]}""");
+        drawn.Should().EndWith("traded 9007199254740997 b 5.00");
+    }
+
     /// <summary>
     /// The page served for a load, and what its twin draws on the payload of that load and on the state
     /// a navigation to it receives.
@@ -437,11 +454,11 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     }
 
     /// <summary>The bytes the server answers a page's action with, called as the browser calls it.</summary>
-    private static async Task<string> AnsweredAsync(Type page, string action)
+    private static async Task<string> AnsweredAsync(Type page, string action, string arguments = "[]")
     {
         await using var app = await StartedAsync();
         using var request = new StringContent(
-            JsonSerializer.Serialize(new { actionId = $"{page.FullName}/{action}", arguments = Array.Empty<object>() }),
+            $$"""{"actionId":"{{page.FullName}}/{{action}}","arguments":{{arguments}}}""",
             Encoding.UTF8, "application/json");
         var response = await app.GetTestClient().PostAsync("/api/_equantic/actions", request);
         var answer = await response.Content.ReadAsStringAsync();
