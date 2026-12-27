@@ -328,11 +328,14 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
     [InlineData("IEnumerable<int>", Sequence, "void U(HashSet<int> l, T t) => l.UnionWith(t);", "GetEnumerator")]
     [InlineData("IEnumerable<int>", Sequence, "int U(T t) => t.Sum();", "GetEnumerator")]
     [InlineData("IEnumerable<int>", Sequence, "List<int> U(T t) => t.Where(n => n > 1).Select(n => n + 1).ToList();", "GetEnumerator")]
+    // What answers the sequence is refused, and says nothing again of the walk over what it would have answered.
+    [InlineData("IEnumerable<int>", Sequence + " IA Same() => this;", "string U(IB t) => string.Join(\",\", t.Same());", "Same")]
+    [InlineData("IEnumerable<int>", Sequence + " IA Same() => this;", "int U(IB t) { foreach (var n in t.Same()) return n; return 0; }", "Same")]
     public void WhatTheCodeCallsWithNoName_IsRefusedWhereAKeptInterfaceAnswersIt(string contract, string member, string use, string answered)
     {
         using var solution = new Solution();
 
-        var built = BuildUse(solution, $"public interface IA : {contract} {{ {member} }}", $"{Implementing} public record R(T V);", use, inAProject: false);
+        var built = BuildUse(solution, $"public interface IA : {contract} {{ {member} }}", $"{Implementing} public interface IB : Vault.IA {{ }} public class V : IB {{ }} public record R(T V);", use, inAProject: false);
 
         OneRefusal(built, "Home.cs(8,").Should().Contain($"'Shared.Model.Vault.IA.{answered}' is declared in a type that stays on the server");
     }

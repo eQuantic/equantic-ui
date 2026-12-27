@@ -226,7 +226,7 @@ internal static class IterableTwin
             FenceEnumeration(collection, statement.Expression, context);
             return;
         }
-        if (IsMadeByLinq(statement.Expression, context)) return;
+        if (IsMadeByLinq(statement.Expression, context) || context.RefusedWithin(context.SemanticHelper.Original(statement.Expression))) return;
         var before = context.Diagnostics.Count;
         if ((bound.ReducedFrom ?? bound) is { IsExtensionMethod: true } extension)
         {
