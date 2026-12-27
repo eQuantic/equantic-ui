@@ -110,13 +110,16 @@ internal sealed class CodeOffers
                 notes.Add(new Positioned(card, top: at.Y, start: at.X));
         }
 
-        // What was said about nothing found where the person asked, at the caret where it was asked, while no card
-        // shows, as VS Code's message stands there (#1084).
-        if (editor.GoTo.NotFound is { } nothing && !hover.IsOpen && offered is null)
+        // What was said about nothing found, or nothing renamed (#1121), where the person asked, at the caret where it
+        // was asked, while no card shows, as VS Code's message stands there (#1084).
+        var nothing = editor.GoTo.NotFound;
+        var refused = editor.Rename.Refusal;
+        if ((nothing?.At ?? refused?.At) is { } askedAt && !hover.IsOpen && offered is null)
         {
-            var (said, saidWidth, saidHeight) = CodeHoverCard.Message(context, metrics, CodeGoToView.NotFoundText(nothing),
-                viewWidth);
-            if (CodeNoteBuilder.Place(Beside(editor.CaretRect(nothing.At)), viewTop, viewBottom, viewLeft, viewWidth,
+            var why = nothing is not null ? CodeGoToView.NotFoundText(nothing)
+                : refused?.Reason is { Length: > 0 } reason ? reason : SdkStrings.CannotRename;
+            var (said, saidWidth, saidHeight) = CodeHoverCard.Message(context, metrics, why, viewWidth);
+            if (CodeNoteBuilder.Place(Beside(editor.CaretRect(askedAt)), viewTop, viewBottom, viewLeft, viewWidth,
                     saidWidth, saidHeight, aboveTaken: null, notesAbove) is { } at)
                 notes.Add(new Positioned(said, top: at.Y, start: at.X));
         }

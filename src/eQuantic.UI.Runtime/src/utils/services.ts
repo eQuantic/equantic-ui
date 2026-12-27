@@ -30,8 +30,10 @@ export type ServiceLifetimeName = 'singleton' | 'scoped' | 'transient';
  * module that happens to run first registers it and the others find the same singleton, whichever
  * page the browser opened.
  *
- * What is registered already wins: the SDK's own capabilities, and a registration an earlier
- * resolution made. One browser session is one scope, so a scoped service lives as long as a
+ * What is registered already wins, which is how an app's own class answers a capability everywhere (#2967). The SDK's own
+ * places, the cookie banner asking for the consent among them, are written once for every app and offer the browser's class,
+ * so a module of the app that reaches one of those opens with the app's registration, and theirs finds it made.
+ * One browser session is one scope, so a scoped service lives as long as a
  * singleton does, which is what a scope means wherever there is one user and no request.
  */
 export function provideService(
