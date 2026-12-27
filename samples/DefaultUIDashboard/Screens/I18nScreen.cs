@@ -64,10 +64,8 @@ public sealed class I18nScreen : StatefulComponent
         column.Add(new Text(Strings.Hero_Title, TypeRole.Heading));
         column.Add(new Text(Strings.Hero_Body, TypeRole.BodyM, theme.TextSecondary));
 
-        column.Add(new CultureSwitcher(Languages)
-        {
-            OnChanged = name => SetState(() => _switched = name),
-        });
+        column.Add(new CultureSwitcher(Languages,
+            onChanged: name => SetState(() => _switched = name)));
 
         column.Add(new TextInput(_name, value => SetState(() => _name = value),
             title: "Name", size: SizeVariant.Medium));

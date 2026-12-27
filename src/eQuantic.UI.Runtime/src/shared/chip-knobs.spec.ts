@@ -15,7 +15,7 @@ describe('a chip through its factory', () => {
   const context = (theme: unknown) =>
     ({ theme, density: 'comfortable' }) as unknown as BuildContext;
   const chip = (kind: ChipKindValue, disabled: boolean) =>
-    UI$chip(new Text('Tokyo', 'label'), kind, false, null, null, null, null, disabled);
+    UI$chip(new Text('Tokyo', 'label'), kind, false, null, null, null, null, undefined, disabled);
 
   it('takes disabled from its own argument, and an input chip nobody can press says so', () => {
     expect(chip('input', true).disabled).toBe(true);

@@ -22,7 +22,6 @@ export class NumberInput extends StatefulComponent {
 
     constructor(value?: any, onChanged?: any, title?: any, unit: any = '', min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, props?: any) {
         super();
-        if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
         this.value = value;
         this.onChanged = onChanged;

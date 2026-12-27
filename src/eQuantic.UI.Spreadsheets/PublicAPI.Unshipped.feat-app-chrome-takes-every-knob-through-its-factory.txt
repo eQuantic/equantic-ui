@@ -1,0 +1,6 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Spreadsheets.StatusBar.StatusBar(eQuantic.UI.Sheet.SheetController! controller) -> void
+*REMOVED*eQuantic.UI.Spreadsheets.StatusBar.Width.init -> void
+*REMOVED*static eQuantic.UI.Spreadsheets.SpreadsheetsUI.StatusBar(eQuantic.UI.Sheet.SheetController! controller, string? key = null) -> eQuantic.UI.Spreadsheets.StatusBar!
+static eQuantic.UI.Spreadsheets.SpreadsheetsUI.StatusBar(eQuantic.UI.Sheet.SheetController! controller, eQuantic.UI.Primitives.SizeValue? width = null, string? key = null) -> eQuantic.UI.Spreadsheets.StatusBar!
+eQuantic.UI.Spreadsheets.StatusBar.StatusBar(eQuantic.UI.Sheet.SheetController! controller, eQuantic.UI.Primitives.SizeValue? width = null) -> void

@@ -255,6 +255,7 @@ public sealed partial class PhotonHost
                 _pressed = null;
                 _pressedAt = null;
                 _pressedLink = null;
+                HoldControl(null);
                 break;
             case BuiltInGestureKind.Drag:
                 _drag = null;

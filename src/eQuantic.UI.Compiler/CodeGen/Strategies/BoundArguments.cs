@@ -222,8 +222,9 @@ internal sealed class BoundArguments
             return handed;
         // A reduced extension's receiver is an argument of the method the bound tree calls, and none of the call's.
         var receiver = bound.TargetMethod.Parameters.Length - handed.Length;
-        // Asked of the definition: a generic one, or one of a generic class, is constructed here, and names no other half.
-        var every = method.OriginalDefinition.PartialImplementationPart is not null || RunsWhatItFinds(call, method);
+        // Asked of the definition: a generic one, one of a generic class, or an extension called on its receiver, is constructed
+        // here, and names no other half.
+        var every = (method.ReducedFrom ?? method).OriginalDefinition.PartialImplementationPart is not null || RunsWhatItFinds(call, method);
         foreach (var argument in bound.Arguments)
             if (argument is { ArgumentKind: ArgumentKind.DefaultValue, Parameter: { } parameter } && parameter.Ordinal >= receiver
                 && (every || !IsItsParametersOwn(argument)))
@@ -442,8 +443,8 @@ internal sealed class BoundArguments
             return slots.Select((_, at) => Placed(at, index => written[index])).ToList();
 
         // What is passed is read where it stands, after every temporary was assigned, so a temporary holds
-        // what runs and a name written before what runs. An argument no slot passes (a dependency the twin
-        // resolves itself) is not run here, as it never was.
+        // what runs and a name written before what runs. An argument no slot passes (one the twin's
+        // constructor has no place for) is not run here, as it never was.
         var holds = order.Where(index => !AtTheCall(index) && (Runs(index) || index < lastRun)).ToHashSet();
         var temporaries = new string?[written.Count];
         var assignments = new List<JsExpr>();
