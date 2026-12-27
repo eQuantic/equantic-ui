@@ -10,6 +10,7 @@ import { TableScroll } from './components/TableScroll';
 import { UniformTableSpans } from './components/UniformTableSpans';
 import { Dictionary } from '../utils/dictionary';
 import { Point, Rect, Size, TableOffset, TableRange, TableScrollRequest } from './value-types';
+import { withPatch } from '../eq';
 
 const EXCEL_ROWS = 1_048_576;
 const EXCEL_COLUMNS = 16_384;
@@ -162,16 +163,16 @@ describe('TableScroll (transpiled twin)', () => {
   it('reveals the part that scrolls of a range crossing the pinned bands', () => {
     const scroll = arranged();
     scroll.wheel(500, 500, false, 0);
-    expect(scroll.apply(new TableScrollRequest(1, { reveal: new TableRange(0, 0, 2, 2) }), rows, columns, 1, 1)).toBe(true);
+    expect(scroll.apply(withPatch(new TableScrollRequest(1), { reveal: new TableRange(0, 0, 2, 2) }), rows, columns, 1, 1)).toBe(true);
     expect(offsetOf(scroll)).toEqual([0, 0]);
     scroll.wheel(500, 500, false, 0);
-    expect(scroll.apply(new TableScrollRequest(2, { reveal: new TableRange(0, 0, 1, 1) }), rows, columns, 1, 1)).toBe(false);
+    expect(scroll.apply(withPatch(new TableScrollRequest(2), { reveal: new TableRange(0, 0, 1, 1) }), rows, columns, 1, 1)).toBe(false);
     expect(offsetOf(scroll)).toEqual([500, 500]);
   });
 
   it('reveals a row below the window by its bottom edge, once per version', () => {
     const scroll = arranged();
-    const request = new TableScrollRequest(1, { reveal: new TableRange(40, 3) });
+    const request = withPatch(new TableScrollRequest(1), { reveal: new TableRange(40, 3) });
     expect(scroll.apply(request, rows, columns, 1, 1)).toBe(true);
     expect(scroll.offset.down + scroll.viewport.height).toBe(41 * 28);
     scroll.wheel(0, -500, false, 0);
@@ -182,7 +183,7 @@ describe('TableScroll (transpiled twin)', () => {
 
   it('clamps a request to an offset into the grid', () => {
     const scroll = arranged(true, 100);
-    scroll.apply(new TableScrollRequest(1, { offset: new TableOffset(-10, 1e9) }), rows, columns, 1, 1);
+    scroll.apply(withPatch(new TableScrollRequest(1), { offset: new TableOffset(-10, 1e9) }), rows, columns, 1, 1);
     expect(offsetOf(scroll)).toEqual([0, 100 * 28 - scroll.viewport.height]);
   });
 });

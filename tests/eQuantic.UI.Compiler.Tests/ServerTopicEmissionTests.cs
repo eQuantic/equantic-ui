@@ -30,6 +30,13 @@ public class ServerTopicEmissionTests
 
         public sealed record Box<T>(T Value);
 
+        public sealed class Moved
+        {
+            public Rect Area { get; set; }
+            public long Serial { get; set; }
+            public string Name { get; set; } = "";
+        }
+
         public sealed class Ticker(IServerEvents? events) : StatefulComponent
         {
             private static readonly ServerTopic<Quote> Prices = new("prices");
@@ -40,6 +47,7 @@ public class ServerTopicEmissionTests
             private static readonly ServerTopic<Notice> Notices = new("notices");
             private static readonly ServerTopic<Box<long>> Counts = new("counts");
             private static readonly ServerTopic<Box<Notice>> Wrapped = new("wrapped");
+            private static readonly ServerTopic<Moved> Moves = new("moves");
 
             private IDisposable? _prices;
             private decimal _price;
@@ -50,9 +58,17 @@ public class ServerTopicEmissionTests
             protected override void OnUnmount() => _prices?.Dispose();
 
             public override VisualNode Build(ComponentContext context) =>
-                new Text($"{_price} {Prices} {Rate} {Note} {Ids} {Notices} {Counts} {Wrapped}", TypeRole.BodyM, null);
+                new Text($"{_price} {Prices} {Rate} {Note} {Ids} {Notices} {Counts} {Wrapped} {Moves}", TypeRole.BodyM, null);
         }
         """;
+
+    /// <summary>
+    /// A plain class of the app's arrives as data, whose members are what C# types them: one that holds a value of the
+    /// vocabulary has it on its twin, which works out what the wire leaves out (#2922).
+    /// </summary>
+    [Fact]
+    public void AClassOfTheApps_IsDescribedByItsMembers() =>
+        Ticker().Should().Contain("new ServerTopic('moves', { members: { area: { of: Rect, members: { x: 'single', y: 'single', width: 'single', height: 'single' } }, serial: 'long' } })");
 
     private static string Ticker()
     {

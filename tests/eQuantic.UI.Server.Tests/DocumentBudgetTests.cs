@@ -1,7 +1,3 @@
-using System.Globalization;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using Xunit.Abstractions;
 
 namespace eQuantic.UI.Server.Tests;
@@ -17,119 +13,72 @@ namespace eQuantic.UI.Server.Tests;
 /// served runtime has its budget; this is the document's.
 /// </para>
 /// <para>
-/// One file per route (<c>Budgets/documents/&lt;route&gt;.json</c>), so two changes to two pages never conflict on
-/// one record. The routes are the ones the sample declares, never a list: a page added without a record fails, and
-/// a record whose page is gone fails too. A run with <c>EQ_UPDATE_DOCUMENT_BUDGET=1</c> writes every route's bytes
-/// as they are; read the diff, since it is the change's cost, page by page. The document is asked for in English,
-/// which the sample supports, so the culture of the machine running the test does not decide its size.
+/// A route is held to its record and what each change since the last release moved it by (<see cref="DocumentBudget"/>,
+/// #2878). A run with <c>EQ_UPDATE_DOCUMENT_BUDGET=1</c> writes the change's own delta, with <c>EQ_DOCUMENT_BOUGHT</c>
+/// saying what the bytes bought, and no record that exists: it builds the commit the change starts from and serves its pages
+/// too, which takes a few minutes. Read the diff, since it is the change's cost, page by page.
+/// The routes are the ones the sample declares, never a list. The document is asked for in English, which the sample
+/// supports, so the culture of the machine running the test does not decide its size.
 /// </para>
 /// <para>
 /// The sample keeps the default, so every document carries the shell's stylesheet (#2298) and each record holds it. An app
-/// that links it (<c>UseLinkedShellStylesheet</c>) is sent a later page's document without it, which <c>FirstPaintTests</c>
+/// that links it (<c>LinkedShellStylesheet</c>) is sent a later page's document without it, which <c>FirstPaintTests</c>
 /// holds.
 /// </para>
 /// </summary>
 public class DocumentBudgetTests(DashboardSite site, ITestOutputHelper output) : IClassFixture<DashboardSite>
 {
-    /// <summary>Where the records are, under the repository's root.</summary>
-    public const string Folder = "tests/eQuantic.UI.Server.Tests/Budgets/documents";
-
-    /// <summary>
-    /// What a document may grow over its record before it fails: the noise of a page that writes the time or a
-    /// quote, never an allowance, since a change that grows a page records it.
-    /// </summary>
-    private const double Growth = 0.01;
-
-    /// <summary>What a document may lose before its record has to follow it down, so a saving is kept rather than
-    /// left as headroom the next change spends without anyone deciding to.</summary>
-    private const double Shrink = 0.05;
+    /// <summary>Names the commit a change is measured from, where it is not the branch's fork from <c>origin/main</c>.</summary>
+    private const string BaseVariable = "EQ_DOCUMENT_BASE";
 
     private static bool Recording => Environment.GetEnvironmentVariable("EQ_UPDATE_DOCUMENT_BUDGET") == "1";
 
     [Fact]
-    public async Task EveryDocument_StaysInsideItsRecord()
+    public async Task EveryDocument_StaysInsideItsBudget()
     {
-        var folder = Path.Combine(Repository.Root(), Folder);
+        var root = Repository.Root();
         var measured = new SortedDictionary<string, long>(StringComparer.Ordinal);
-        foreach (var route in DashboardSite.Routes) measured[route] = await BytesOf(route);
-
-        if (Recording)
+        using var client = site.CreateClient();
+        foreach (var route in DashboardSite.Routes)
         {
-            Directory.CreateDirectory(folder);
-            foreach (var stale in Directory.GetFiles(folder, "*.json")) File.Delete(stale);
-            foreach (var (route, bytes) in measured) Write(Path.Combine(folder, FileOf(route)), route, bytes);
+            measured[route] = await ServedDocuments.SizeOf(client, route)
+                ?? throw new InvalidOperationException($"{route} is declared by the sample, and the site answers that it has no such page");
+            output.WriteLine($"{route}: {RuntimeBudget.Text(measured[route])} bytes");
         }
 
-        var recorded = Directory.Exists(folder)
-            ? Directory.GetFiles(folder, "*.json").Select(Read).ToDictionary(entry => entry.Route, entry => entry.Bytes, StringComparer.Ordinal)
-            : new Dictionary<string, long>(StringComparer.Ordinal);
+        if (Recording) await Record(root, measured);
 
-        var faults = new List<string>();
-        foreach (var (route, bytes) in measured)
-        {
-            output.WriteLine($"{route}: {Text(bytes)} bytes");
-            if (!recorded.TryGetValue(route, out var record))
-            {
-                faults.Add($"{route} has no record at {Folder}/{FileOf(route)}");
-                continue;
-            }
-            if (bytes > record * (1 + Growth))
-                faults.Add($"{route} is {Text(bytes)} bytes, past its record of {Text(record)}: a change that grows a page's "
-                    + "document records it (EQ_UPDATE_DOCUMENT_BUDGET=1), and says what the bytes bought");
-            else if (bytes < record * (1 - Shrink))
-                faults.Add($"{route} is {Text(bytes)} bytes, well under its record of {Text(record)}: record the saving "
-                    + "(EQ_UPDATE_DOCUMENT_BUDGET=1) so the next change cannot spend it unseen");
-        }
-        faults.AddRange(recorded.Keys.Where(route => !measured.ContainsKey(route))
-            .Select(route => $"{route} is recorded, and the sample declares no such page any more"));
-
-        faults.Should().BeEmpty("every document the dashboard serves is held to its record");
+        DocumentBudget.Load(root).Faults(measured).Should().BeEmpty("every document the dashboard serves is held to its budget");
     }
 
-    /// <summary>The file a route's record is kept in: its path with each slash a dash, and <c>root</c> for <c>/</c>.</summary>
-    [Theory]
-    [InlineData("/", "root.json")]
-    [InlineData("/table", "table.json")]
-    [InlineData("/frames/inside", "frames-inside.json")]
-    public void ARoutesRecord_IsAFileOfItsOwn(string route, string file) => FileOf(route).Should().Be(file);
-
-    /// <summary>A record says the bytes of its route and nothing else, so reading it back cannot misplace one.</summary>
+    /// <summary>A delta is a decision, so it says what it bought, under a change's name.</summary>
     [Fact]
-    public void ARecord_ReadsBackAsItWasWritten()
+    public void EveryDelta_SaysWhatItsBytesBought()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"document-budget-{Guid.NewGuid():N}.json");
-        try
-        {
-            Write(path, "/frames/inside", 12_345);
-            Read(path).Should().Be(("/frames/inside", 12_345L));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        var deltas = DocumentBudget.Load(Repository.Root()).Deltas;
+        deltas.Where(delta => string.IsNullOrWhiteSpace(delta.Bought)).Select(delta => delta.Change)
+            .Should().BeEmpty("a change that moves a document says what its bytes bought (`bought`)");
+        deltas.Where(delta => delta.MovesNothing).Select(delta => delta.Change)
+            .Should().BeEmpty("a delta of no bytes records nothing: delete it");
     }
 
-    private async Task<long> BytesOf(string route)
+    /// <summary>Writes what the change moved each document by since the commit it is measured from, whose own dashboard is built
+    /// and served beside this one, saying what <c>EQ_DOCUMENT_BOUGHT</c> says it bought.</summary>
+    private async Task Record(string root, IReadOnlyDictionary<string, long> measured)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, route);
-        request.Headers.AcceptLanguage.ParseAdd("en");
-        using var response = await site.CreateClient().SendAsync(request);
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadAsByteArrayAsync()).LongLength;
-    }
-
-    private static string Text(long bytes) => bytes.ToString("N0", CultureInfo.InvariantCulture);
-
-    internal static string FileOf(string route) =>
-        (route == "/" ? "root" : route.Trim('/').Replace('/', '-')) + ".json";
-
-    private static void Write(string path, string route, long bytes) =>
-        File.WriteAllText(path, new JsonObject { ["route"] = route, ["bytes"] = bytes }
-            .ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n", new UTF8Encoding(false));
-
-    private static (string Route, long Bytes) Read(string path)
-    {
-        using var record = JsonDocument.Parse(File.ReadAllText(path));
-        return (record.RootElement.GetProperty("route").GetString()!, record.RootElement.GetProperty("bytes").GetInt64());
+        var change = ChangeDelta.ChangeName(root);
+        change.Should().NotBeNull("a delta is recorded for a change: run it on the change's branch, "
+            + "or name the change with EQ_BUDGET_CHANGE");
+        // Before the commit it starts from is built, which takes minutes.
+        var bought = Environment.GetEnvironmentVariable("EQ_DOCUMENT_BOUGHT");
+        bought.Should().NotBeNullOrWhiteSpace("a delta says what its bytes bought: set EQ_DOCUMENT_BOUGHT");
+        var basis = ChangeGrowth.Base(root, BaseVariable);
+        basis.Should().NotBeNull($"a change is measured against the commit it starts from: {BaseVariable}, or the branch's "
+            + "fork from origin/main");
+        var budget = DocumentBudget.Load(root);
+        var before = await ServedDocuments.SizesAt(root, basis!, measured.Keys);
+        var own = budget.Moved(change!, before, measured, bought!);
+        output.WriteLine($"recording {RuntimeBudget.Text(own.Bytes)} bytes a document for {change}, and {own.Routes.Count} route(s) by their own, measured from {basis}");
+        budget.Write(root, own, before, measured);
     }
 }

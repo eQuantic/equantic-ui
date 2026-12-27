@@ -7,7 +7,7 @@ import type { WebFrameNode } from '../nodes';
 import { declareFrameChannel, releaseFrameChannel } from '../frame-channels';
 import { positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
-import { atomicAttrs, radiusValue, rigid, sizeValue } from './styles';
+import { FILLS_WIDTH, atomicAttrs, radiusValue, rigid, sizeValue } from './styles';
 
 /** What a WebSandbox flag loosens of the frame's isolation: its `sandbox` token, in declaration order. */
 /** WebSandbox.SameOrigin: the flag a frame that talks needs, so its document keeps its origin. */
@@ -87,7 +87,7 @@ export function lowerWebFrame(node: WebFrameNode, context: LoweringContext): Htm
       border: '0',
       display: 'block',
       'border-radius': hasRadius && radius ? radiusValue(radius) : undefined,
-    }),
+    }, node.width?.kind === 'fill' ? FILLS_WIDTH : undefined),
     sandbox: tokens.join(' '),
     title: node.title ?? '',
   };

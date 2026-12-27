@@ -78,6 +78,60 @@ public class ScrollViewRealizerTests
             .Children[0].Children[0].Attributes["style"].Should().Contain("max-width: 500px").And.NotContain("; width");
     }
 
+    /// <summary>
+    /// A box that fills a sideways view and states the least it may be has no room around it (#2722): it is as wide as the
+    /// wider of the two, and a room as wide as what it holds would draw every text in it on one line. One that states no least
+    /// width has the room, and so does every other view. CROSS-PIN with the TS twin (scroll-viewport.spec.ts).
+    /// </summary>
+    [Theory]
+    [InlineData(300, true, true)]
+    [InlineData(0, true, false)]
+    [InlineData(300, false, false)]
+    public void ABoxThatFillsASidewaysView_AndStatesItsLeastWidth_IsItsOwnRoom(int least, bool fills, bool alone)
+    {
+        var node = Render(new ScrollView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = least }), ScrollAxis.Horizontal)
+        {
+            FillViewport = fills,
+        });
+
+        node.Children[0].Attributes["style"]!.Contains("max-content").Should().Be(!alone);
+        if (alone)
+            node.Children[0].Attributes["style"].Should().Contain("width: 100%").And.Contain("min-width: 300px")
+                .And.Contain("flex-grow: 1").And.Contain("flex-shrink: 0");
+    }
+
+    /// <summary>The room is as wide as what it holds, and a browser gives a picture or a frame that fills 300 pixels of its own:
+    /// each carries the class the theme's rule finds inside a room, and one that states its width does not (#2938). CROSS-PIN with
+    /// the TS twin.</summary>
+    [Theory]
+    [MemberData(nameof(PicturesAndFrames))]
+    public void WhatFillsWithAWidthOfTheBrowsers_CarriesTheClassARoomFindsItBy(VisualNode picture, string? classes)
+    {
+        var room = Render(new ScrollView(picture, ScrollAxis.Horizontal)).Children[0];
+
+        Named(room).Should().Be("eq-own-room");
+        Named(room.Children[0]).Should().Be(classes);
+        ThemeStylesheet.Generate(PhotonTheme.Instance).Should().Contain(".eq-own-room .eq-fill-w { contain: inline-size; }");
+    }
+
+    public static TheoryData<VisualNode, string?> PicturesAndFrames() => new()
+    {
+        { new Canvas(_ => { }), "eq-ink eq-fill-w" },
+        { new Canvas(_ => { }) { OnPointerDown = _ => { } }, "eq-fill-w" },
+        { new Canvas(_ => { }, 96, 48), "eq-ink" },
+        { new Drawing(SvgDocument.Parse("<svg viewBox=\"0 0 24 12\"/>"), SizeValue.Fill), "eq-ink eq-fill-w" },
+        { new Drawing(SvgDocument.Parse("<svg viewBox=\"0 0 24 12\"/>"), 240), "eq-ink" },
+        { new WebFrame(WebContent.Url("/map"), "Map"), "eq-fill-w" },
+        { new WebFrame(WebContent.Url("/map"), "Map") { Width = 240 }, null },
+    };
+
+    /// <summary>The classes an element was given a name for, without the ones hashed from its style.</summary>
+    private static string? Named(HtmlNode node) =>
+        node.Attributes.GetValueOrDefault("class") is { } all
+        && string.Join(' ', all.Split(' ').Where(name => name is "eq-ink" || name.Count(letter => letter == '-') > 1)) is { Length: > 0 } named
+            ? named
+            : null;
+
     /// <summary>A length the child states on the scroll axis stands, as on Photon: it does
     /// not grow (found by Copilot reviewing #1158).</summary>
     [Fact]

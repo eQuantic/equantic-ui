@@ -5,9 +5,14 @@
 A `ScrollView` on the horizontal axis SHALL lay its content out in a room with no end across, on the web as on Photon: the
 content SHALL be as wide as it takes on one line, whatever part of the view it says it fills, and the view SHALL scroll to its
 end, from the start as the reading direction has it. A width the content states, a fixed one or the window's, and the most it
-says it may be SHALL stand. Content narrower than the view fills it on both targets where the view fills its viewport. On the
+says it may be SHALL stand, and a box that fills a view that fills its viewport and states its least width SHALL be the wider of
+the two, as its own requirement says. Content narrower than the view fills it on both targets where the view fills its viewport. On the
 web it does without that too, and there a control as wide as its own content SHALL keep that width. Content of a view that does
 not fill its viewport SHALL keep its own height. What stands around the view SHALL be no wider for what the view holds.
+
+What fills has no width of its own to give the content: a `Canvas`, a `Drawing` or a `WebFrame` that fills SHALL be as wide as
+the view, or as what stands with it where that is wider, and the view SHALL not scroll for it. `Flexible` children of a row
+SHALL make the content as wide as what they hold takes together, and on the web each takes its share of that width.
 
 #### Scenario: A line longer than the view
 
@@ -30,6 +35,17 @@ not fill its viewport SHALL keep its own height. What stands around the view SHA
 
 - **WHEN** the same view, filling its viewport, holds a box around a short text
 - **THEN** the box is 342 wide and the view has nothing to scroll
+
+#### Scenario: A picture that fills a narrow view
+
+- **WHEN** a horizontal scroll view 200 wide that fills its viewport holds a `Canvas`, a `Drawing` or a `WebFrame` that fills,
+  alone or in a box or a column that fills
+- **THEN** it is 200 wide, and the view has nothing to scroll
+
+#### Scenario: Shares in a sideways view
+
+- **WHEN** the same view holds a row of two `Flexible` children that take 180 and 60
+- **THEN** the content is 240 wide and the view scrolls by 40
 
 #### Scenario: A view inside a row
 

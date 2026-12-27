@@ -1,8 +1,9 @@
 /**
  * The canvas, styled ONE way. These class names are CROSS-PINNED with the C# suite
  * (`CanvasUnderALayerTests.TheAtomizedCanvas_CarriesTheSameClassesTheTwinProduces`), which asserts
- * the same four for the same canvas: an element that carries shared classes when the server drew it
- * and an inline style when the browser drew it is the same element described twice.
+ * the same for the same canvas, the one it fills its width by (#2938) and four of its style: an element
+ * that carries shared classes when the server drew it and an inline style when the browser drew it is
+ * the same element described twice.
  *
  * The pointer declaration is the load-bearing one. `pointer-events` inherits, and a layout node
  * that paints nothing disclaims it, so an interactive canvas inside almost any layout inherited the
@@ -33,9 +34,9 @@ const canvas = (interactive: boolean, pressed = false): CanvasNodeValue => ({
 const context = {} as Parameters<typeof lowerVisualNode>[1];
 
 describe('canvas parity (C# CanvasUnderALayerTests cross-pin)', () => {
-  it('an interactive canvas carries the four classes the C# atomizer produces', () => {
+  it('an interactive canvas carries the classes the C# atomizer produces', () => {
     const lowered = lowerVisualNode(canvas(true), context);
-    expect(lowered.attributes['class']).toBe('eq-16x7aca eq-1jjc6f6 eq-akjizx eq-g7fowl');
+    expect(lowered.attributes['class']).toBe('eq-fill-w eq-16x7aca eq-1jjc6f6 eq-akjizx eq-g7fowl');
     expect(lowered.attributes['style']).toBeUndefined();
     expect(lowered.attributes['data-eq-canvas']).toBe('1');
   });
@@ -57,7 +58,7 @@ describe('canvas parity (C# CanvasUnderALayerTests cross-pin)', () => {
   it('a canvas that follows a drag claims the finger, and one that hovers or takes a press does not', () => {
     // eq-182ppyb is `touch-action: none`, the one class the dragging canvas adds.
     const dragging = lowerVisualNode(canvas(true, true), context).attributes['class'];
-    expect(dragging).toBe('eq-16x7aca eq-182ppyb eq-1jjc6f6 eq-akjizx eq-g7fowl');
+    expect(dragging).toBe('eq-fill-w eq-16x7aca eq-182ppyb eq-1jjc6f6 eq-akjizx eq-g7fowl');
     expect(lowerVisualNode(canvas(true), context).attributes['class']).not.toContain('eq-182ppyb');
     expect(lowerVisualNode(canvas(false, true), context).attributes['class']).not.toContain('eq-182ppyb');
   });

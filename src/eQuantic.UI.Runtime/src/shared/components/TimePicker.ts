@@ -1,4 +1,4 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DevelopmentNotices, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, ScrollView, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TimeOnly, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, CornerRadii, DevelopmentNotices, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, ScrollView, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TimeOnly, UiComponent, VisualNode } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { SdkStrings } from "./SdkStrings";
 import { TextInput } from "./TextInput";
@@ -30,15 +30,6 @@ export class TimePicker extends StatefulComponent {
 
     constructor(selected: any = null, onChanged: any = null, stepMinutes: any = 30, min: any = null, max: any = null, title: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, props?: any) {
         super();
-        if (selected !== undefined) this.selected = selected;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (stepMinutes !== undefined) this.stepMinutes = stepMinutes;
-        if (min !== undefined) this.min = min;
-        if (max !== undefined) this.max = max;
-        if (title !== undefined) this.title = title;
-        if (style !== undefined) this.style = style;
-        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
-        if (disabled !== undefined) this.disabled = disabled;
         if (this.stepMinutes === undefined) this.stepMinutes = 0;
         if (this.disabled === undefined) this.disabled = false;
         this.selected = selected;
@@ -81,10 +72,11 @@ export class TimePicker extends StatefulComponent {
             let highlighted = i === highlight;
             let row = new Row(gap, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
             row.add(new Text(TimePicker.format(slot), 'bodyM', picked ? theme.colors('primary').onSubtle : theme.textPrimary, 1));
-            list.add(new Pressable(new Box(new BoxStyle({ height: rowHeight, padding: EdgeInsets.symmetric(paddingX, 0), width: SizeValue.fill, background: picked ? theme.colors('primary').subtle : highlighted ? theme.surfaceSubtle : null, hover: picked ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), () => this.pick(slot), { role: 'option', selected: picked }));
+            list.add(new Pressable(new Box(new BoxStyle({ height: rowHeight, padding: EdgeInsets.symmetric(paddingX, 0), width: SizeValue.fill, background: picked ? Brush.fromColorToken(theme.colors('primary').subtle) : highlighted ? Brush.fromColorToken(theme.surfaceSubtle) : null, hover: picked ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), () => this.pick(slot), null, picked, false, null, 'option'));
         }
         let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: input?.panelBorderColor ?? theme.border, elevation: input?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), height: SizeValue.fixed(TimePicker.panelHeight), clip: true }), new ScrollView(list));
-        let picker: VisualNode = new Anchored(new Pressable(box, this.disabled ? null : $eq.delegates.bound(this, this.toggle), { disabled: this.disabled, label: named ? this.semanticLabel : title == null ? SdkStrings.chooseTime : null, expanded: this._open && !this.disabled }), panel, 'bottomStart', null, 4, open, $eq.delegates.bound(this, this.close), true, false, 'listbox', open ? highlight : -1);
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
+        let picker: VisualNode = new Anchored(new Pressable(($n0 = box, $n1 = this.disabled ? null : $eq.delegates.bound(this, this.toggle), $n2 = this.disabled, $n3 = named ? this.semanticLabel : title == null ? SdkStrings.chooseTime : null, $n4 = this._open && !this.disabled, $n0), $n1, $n3, null, $n2, $n4), panel, 'bottomStart', null, 4, open, $eq.delegates.bound(this, this.close), true, false, 'listbox', open ? highlight : -1);
         let moving = open && highlight >= 0;
         picker = new Shortcut(picker, KeyChord.escape, $eq.delegates.bound(this, this.close), false, open);
         picker = new Shortcut(picker, KeyChord.arrowDown, () => this.setState(() => this._highlight = Math.min($eq.collections.count(times) - 1 | 0, highlight + 1 | 0)), false, moving);

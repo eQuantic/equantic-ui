@@ -45,7 +45,7 @@ public class StyleCoverageTests : StyleCoverageSuite
     internal static string Lowered(VisualNode part)
     {
         var sink = new StyleSink();
-        var html = HtmlRenderer.RenderNode(WebRealizer.Lower(part, Theme, 1f, sink).Render());
+        var html = HtmlRenderer.RenderNode(WebRealizer.Lower(part, Theme, TypeScale.None, sink).Render());
         return html + "\n" + sink.Css;
     }
 

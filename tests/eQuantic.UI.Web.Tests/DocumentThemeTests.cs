@@ -80,8 +80,8 @@ public class DocumentThemeTests
         var theme = new DocumentTheme(Photon) { Text = new("Atkinson Hyperlegible Next"), Code = new("JetBrains Mono") };
         var paragraph = new Text("run it", TypeRole.BodyM).Resolve(theme, theme, around: null);
 
-        new TextRun("dotnet build") { Mono = true }.Resolve(paragraph, theme).Family.Should().Be(new FontFamily("JetBrains Mono"));
-        new TextRun("then").Resolve(paragraph, theme).Family.Should().Be(new FontFamily("Atkinson Hyperlegible Next"));
+        new TextRun("dotnet build") { Mono = true }.Resolve(paragraph, paragraph, theme).Family.Should().Be(new FontFamily("JetBrains Mono"));
+        new TextRun("then").Resolve(paragraph, paragraph, theme).Family.Should().Be(new FontFamily("Atkinson Hyperlegible Next"));
     }
 
     /// <summary>

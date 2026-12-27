@@ -31,7 +31,8 @@ In a horizontal scroller, Flutter's `SingleChildScrollView` lays its child out w
 
 - **On the web a word wider than its text breaks inside it.** One rule of the theme's stylesheet, `overflow-wrap: break-word`
   and `max-width: 100%`, finds every type role's class. The server and the browser write that class already, so nothing is
-  added to a node, and the theme's stylesheet, one file every page shares, grows by 66 bytes.
+  added to a node, and the theme's stylesheet, one file every page shares, grows by 116 bytes, the room's rule below
+  included.
 - **On Photon a text with runs breaks it too**, on a line of its own, a link in it included, which stays one stop and is heard
   whole. The cut falls between two letters as a reader sees them. A line is found from the count of letters that likely fits,
   so a token of 2,000 letters costs 2.5 ms a frame, and not the 24 ms that halving what is left for each line did.
@@ -41,7 +42,9 @@ In a horizontal scroller, Flutter's `SingleChildScrollView` lays its child out w
 - **On the web what a horizontal scroll view holds is as wide as it takes.** It stands in a room of its own, one more element
   in the view, as wide as what it holds takes on one line and never narrower than the view. The content is lowered in it as it
   is anywhere else, so a control in it keeps its own width. In a view it fills it is as tall as the view and no
-  taller, so a list that scrolls down inside it still has a height to scroll in.
+  taller, so a list that scrolls down inside it still has a height to scroll in. A `Canvas`, a `Drawing` or a `WebFrame` that
+  fills gives the room no width: a browser counts 300 pixels for one, and a narrower view scrolled for nothing, so each carries
+  a class that one rule finds inside a room.
 
 ### Why `break-word` and not `anywhere`
 
@@ -60,6 +63,9 @@ A text a row leaves no room at all breaks its word to a letter a line on the web
 nothing. CSS has no way to tell the two apart that leaves the text's intrinsic size alone. A flexible column of a `DataTable`
 the others leave no width is such a room: a name of several lines in it shows nothing, as before, and makes its row taller.
 A name of one line, which the dashboard sample's tables have, does not.
+
+`Flexible` children of a row in a sideways view share, on the web, the width that what they hold takes together, where Photon
+gives each the width of its own. The view scrolls as far on both.
 
 A plain text also breaks where the platform's line breaker finds a place, after a hyphen or a slash or between two Chinese
 characters, and a text with runs does not on Photon: #2939.

@@ -232,26 +232,29 @@ internal sealed partial class MeasureVisitor
         // A table that takes this scroller's extent ends where the scroller's visible part ends, from where
         // it starts in the content: measured again, once, when one started elsewhere than assumed (#1006).
         var taking = OpenTaking(horizontal);
+        var stated = StatedWidth();
+        if (stated is { } known) forChild = forChild with { Width = FilledTo(forChild.Width, known) };
         var child = Measure(scroll.Child, forChild, ctx, at?.ChildAt(0));
         if (StartedElsewhere(taking, child)) child = Measure(scroll.Child, forChild, ctx, at?.ChildAt(0));
 
-        // A hugging axis the parent STRETCHES is the stretched size, as a box's and a row's are, and as
-        // the web's `height: 100%` is (#1143). The row used to move the bounds after the scroller had
-        // measured its content against its own height, so nothing inside could fill the row.
-        var width = ResolveSelf(scroll.Width, maxW, MathF.Min(child.Bounds.Width, maxW),
-            stretched: constraints.Width.IsStretched);
-        // A Flexible's slot caps a scroller's declared width at the slot, the web's `max-width:
-        // 100%` (LayoutConstraints.WidthIsACeiling): capped HERE, before the scroll range below is
-        // taken from it, so a horizontal scroller scrolls as far as its capped viewport needs.
-        if (constraints.WidthIsACeiling) width = MathF.Min(width, maxW);
-        var height = ResolveSelf(scroll.Height, maxH, MathF.Min(child.Bounds.Height, maxH),
-            stretched: constraints.Height.IsStretched);
-        if (scroll.FillViewport) child = FillViewport(scroll, child, forChild, width, height, ctx, at);
+        var width = WidthOver(child.Bounds.Width);
+        var height = HeightOver(child);
+        if (scroll.FillViewport)
+        {
+            child = FillViewport(scroll, child, forChild, width, height, ctx, at);
+            // Content that took the viewport's width wraps less than it did with none, so it can be shorter.
+            height = HeightOver(child);
+        }
         CloseTaking(taking);
         result.Adopt(child);
         result.Bounds = new Rect(0, 0, width, height);
 
-        var maxOffset = MathF.Max(0, horizontal ? child.Bounds.Width - width : child.Bounds.Height - height);
+        // Content that stated its width keeps it, and what runs past it, an automatic column of a grid say, is
+        // reached by scrolling further, as a browser's scroll area takes in what overflows its content.
+        var extent = !horizontal ? child.Bounds.Height
+            : stated is null ? child.Bounds.Width
+            : MathF.Max(child.Bounds.Width, FurthestEnd(child));
+        var maxOffset = MathF.Max(0, extent - (horizontal ? width : height));
         // Scroll compositor v1: where the view stands is its position's to keep. The node's own Offset is where it STARTS,
         // as Flutter's scroll position takes its pixels from initialScrollOffset and as the web applies it to the element it
         // adopts: read again on every build, a view nobody had scrolled yet moved when an app built it with another Offset
@@ -275,6 +278,51 @@ internal sealed partial class MeasureVisitor
             PinSticky(child, originY: child.Bounds.Y);
 
         return result;
+
+        // The width of content that fills a sideways view and states its least width: the wider of the two, as the
+        // web's `width: 100%` and `min-width` are, and both are known before anything is measured. Measured with no
+        // bound first, every text of a table with room to spare was measured twice, in every frame (#2722).
+        float? StatedWidth() =>
+            horizontal && scroll.FillViewport && !constraints.Width.IsUnbounded
+            && (scroll.Width.Kind != SizeKind.Hug || constraints.Width.IsStretched)
+            && scroll.Child is Box { Style: { Width.Kind: SizeKind.Fill, MinWidth: > 0 } box }
+                ? MathF.Max(WidthOver(0), box.MinWidth)
+                : null;
+
+        // A hugging axis the parent STRETCHES is the stretched size, as a box's and a row's are, and as
+        // the web's `height: 100%` is (#1143). The row used to move the bounds after the scroller had
+        // measured its content against its own height, so nothing inside could fill the row.
+        float WidthOver(float content)
+        {
+            var own = ResolveSelf(scroll.Width, maxW, MathF.Min(content, maxW), stretched: constraints.Width.IsStretched);
+            // A Flexible's slot caps a scroller's declared width at the slot, the web's `max-width:
+            // 100%` (LayoutConstraints.WidthIsACeiling): capped HERE, before the scroll range above is
+            // taken from it, so a horizontal scroller scrolls as far as its capped viewport needs.
+            return constraints.WidthIsACeiling ? MathF.Min(own, maxW) : own;
+        }
+
+        // A view that states no height is as tall as its content, and no taller than its room. One that scrolls
+        // sideways cannot show what that room cuts, so in a parent that takes its height from its content it is as
+        // tall as the content whatever the room is, which is what the web's `height: 100%` is there (#2722).
+        float HeightOver(LayoutNode content) => ResolveSelf(scroll.Height, maxH,
+            horizontal && constraints.Height.Indeterminate ? content.Bounds.Height : MathF.Min(content.Bounds.Height, maxH),
+            stretched: constraints.Height.IsStretched);
+    }
+
+    /// <summary>One axis with its extent decided, and stretched to it: what content that fills a viewport is measured under.</summary>
+    private static AxisConstraint FilledTo(AxisConstraint axis, float extent) =>
+        axis.WithMax(extent).DecidedByContent(false).Stretched(StretchKind.Flex);
+
+    /// <summary>How far what stands under <paramref name="node"/> reaches across, counted from the node's own start. What a
+    /// box, a view or a table's viewport cuts does not count, since it is not drawn there, and neither does what floats
+    /// over the window, which no scroll moves.</summary>
+    private static float FurthestEnd(LayoutNode node)
+    {
+        var end = node.Bounds.Width;
+        if (node.Source is Box { Style.Clip: true } or ScrollView or TableViewport or Pinned { Float: true }) return end;
+        for (var i = 0; i < node.Children.Count; i++)
+            end = MathF.Max(end, node.Children[i].Bounds.X + FurthestEnd(node.Children[i]));
+        return end;
     }
 
     /// <summary>
@@ -293,8 +341,8 @@ internal sealed partial class MeasureVisitor
         if (!shortW && !shortH) return child;
         var filled = forChild with
         {
-            Width = shortW ? Filled(forChild.Width, width) : forChild.Width,
-            Height = shortH ? Filled(forChild.Height, height) : forChild.Height,
+            Width = shortW ? FilledTo(forChild.Width, width) : forChild.Width,
+            Height = shortH ? FilledTo(forChild.Height, height) : forChild.Height,
         };
         child = Measure(scroll.Child, filled, ctx, at?.ChildAt(0));
         // The arrange half of the stretch, for the one node that cannot take it while it measures: a text
@@ -307,9 +355,6 @@ internal sealed partial class MeasureVisitor
             if (shortH) Pin(child, horizontal: false, height);
         }
         return child;
-
-        static AxisConstraint Filled(AxisConstraint axis, float extent) =>
-            axis.WithMax(extent).DecidedByContent(false).Stretched(StretchKind.Flex);
 
         static void Pin(LayoutNode node, bool horizontal, float extent)
         {
@@ -691,10 +736,39 @@ internal sealed partial class MeasureVisitor
     };
 
     /// <summary>
+    /// Shares <paramref name="leftover"/> among the flexible tracks by weight, as CSS finds the size of an <c>fr</c>: every
+    /// track whose share is under its minimum takes the minimum and leaves the sharing, and the others share what is then
+    /// left, until every share holds. Minimums that do not fit overflow the grid.
+    /// </summary>
+    private static void ShareAmongFlexible(IReadOnlyList<GridTrack> columns, float[] widths, float leftover)
+    {
+        Span<bool> held = widths.Length <= 64 ? stackalloc bool[widths.Length] : new bool[widths.Length];
+        for (var again = true; again;)
+        {
+            again = false;
+            var weights = 0f;
+            for (var c = 0; c < widths.Length; c++)
+                if (columns[c].Kind == SizeKind.Fill && !held[c]) weights += MathF.Max(0, columns[c].Value);
+            var taken = 0f;
+            for (var c = 0; c < widths.Length; c++)
+            {
+                if (columns[c].Kind != SizeKind.Fill || held[c]) continue;
+                widths[c] = weights > 0 ? leftover * (MathF.Max(0, columns[c].Value) / weights) : 0;
+                if (widths[c] >= columns[c].Min) continue;
+                widths[c] = columns[c].Min;
+                taken += widths[c];
+                held[c] = again = true;
+            }
+            leftover = MathF.Max(0, leftover - taken);
+        }
+    }
+
+    /// <summary>
     /// Spec S4 — the grid track-sizing pass (CSS Grid twin, v1 auto-flow): Fixed tracks take their
     /// dp; Auto tracks size to their widest starting single-span item; Flex tracks share the
-    /// remaining width by weight (collapsing to 0 in unbounded space). Children flow left→right,
-    /// wrapping to a new row; a span clamps to the row's remainder. Rows size to their tallest cell.
+    /// remaining width by weight, each its minimum at least (and no more than that in unbounded space).
+    /// Children flow left→right, wrapping to a new row; a span clamps to the row's remainder. Rows size
+    /// to their tallest cell.
     /// </summary>
     private LayoutNode MeasureGrid(Grid grid, LayoutConstraints constraints, LayoutContext ctx, Element? at)
     {
@@ -725,15 +799,12 @@ internal sealed partial class MeasureVisitor
             if (col >= count) { col = 0; row++; }
         }
 
-        // Track sizing: fixed → value; auto → widest starting single-span item; flex → weighted rest.
+        // Track sizing: fixed → value; auto → widest starting single-span item; flex → weighted rest, and
+        // its minimum at least.
         var widths = new float[count];
-        var flexTotal = 0f;
         var used = gapTotal;
         for (var c = 0; c < count; c++)
-        {
             if (columns[c].Kind == SizeKind.Fixed) { widths[c] = columns[c].Value; used += widths[c]; }
-            else if (columns[c].Kind == SizeKind.Fill) flexTotal += MathF.Max(0, columns[c].Value);
-        }
         for (var c = 0; c < count; c++)
         {
             if (columns[c].Kind != SizeKind.Hug) continue;
@@ -753,9 +824,7 @@ internal sealed partial class MeasureVisitor
             used += widest;
         }
         var leftover = float.IsPositiveInfinity(avail) ? 0 : MathF.Max(0, avail - used);
-        for (var c = 0; c < count; c++)
-            if (columns[c].Kind == SizeKind.Fill && flexTotal > 0)
-                widths[c] = leftover * (MathF.Max(0, columns[c].Value) / flexTotal);
+        ShareAmongFlexible(columns, widths, leftover);
 
         // Measure each child at its cell width; rows size to the tallest cell.
         var rowCount = placements.Length > 0 ? placements[^1].Row + 1 : 0;

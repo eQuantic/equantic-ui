@@ -18,12 +18,13 @@ import { collapsedDeclarations, collapsedProperties } from '../collapsed-look';
 import { installScrolledController } from '../scrolled-pinned';
 import { declareScrollViewport, scrollOffsetOf } from '../scroll-viewports';
 import { ContentStyle } from '../content-style';
+import { NO_COLOR } from '../value-types';
 import { LAYOUT_BOX } from '../layout-box';
 import { CORNER, ROOM } from '../word-room';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
+import { BORDER_ALL, SIDEWAYS_ROOM, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, solidColor, stateFills, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
 import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
@@ -48,20 +49,20 @@ const FLOATING_CHROME_LAYER = '110';
  * An item of a scroller's line that fills its viewport (C# twin: FillsViewport): it never shrinks under its
  * content, and it grows to the viewport on the scroll axis unless it states a length there, a fixed size or
  * the window's (`px`, `100vh` or `calc`), which stands, as it does on Photon and across under the line's stretch.
- * Sideways the room the scroller holds is what grows, and all but a width of the content's own is stretched to it.
+ * In a room of its own (`inRoom`) the room is what grows, and all but a width of the content's own is stretched to it.
  * Through a wrapper that draws no box, the items are the first descendants that draw one (#1158).
  * The shrink is REPLACED, not added: a rigid child already says `flex-shrink: 0`, and two classes for one
  * property would leave the winner to the stylesheet's order and write a class set the C# side does not.
  */
-function fillsViewport(lowered: HtmlNode | null, horizontal: boolean): HtmlNode | null {
+function fillsViewport(lowered: HtmlNode | null, horizontal: boolean, inRoom: boolean): HtmlNode | null {
   if (!lowered) return null;
   // A wrapper that draws no box (an InView, an arm's gate) is not the line's item: its children are.
   if (drawsNoBox(lowered)) {
-    for (const inner of lowered.children) fillsViewport(inner, horizontal);
+    for (const inner of lowered.children) fillsViewport(inner, horizontal, inRoom);
     return lowered;
   }
   const own = atomicDeclaration(lowered, horizontal ? 'width' : 'height')?.trim();
-  if (horizontal) {
+  if (inRoom) {
     if (own === 'fit-content') replaceAtomicDeclaration(lowered, 'width', '100%');
     return lowered;
   }
@@ -81,18 +82,28 @@ export function lowerScrollView(
   const children: HtmlNode[] = [];
   // Content that fills the viewport is the item of the scroller's flex line, and so is each ARM of an
   // adaptive child, whose gates are `display: contents` (C# twin: Place).
+  // A box that fills a sideways view and states the least it may be needs no room around it: it is as wide as the wider
+  // of the two, which Photon knows before it measures it (#2722, C# twin), and a room as wide as its content would unwrap
+  // every text of a table.
+  const held = node.child.nodeKind === 'box' ? (node.child as BoxNode).style : undefined;
+  const ownRoom = node.fillViewport && held?.width?.kind === 'fill' && (held.minWidth ?? 0) > 0;
+  const inRoom = horizontal && !ownRoom;
   const child = node.fillViewport
     ? placeChild(node.child, path + '/0', context, (arm, armPath) =>
-        fillsViewport(lowerNode(arm, context, null, armPath), horizontal),
+        fillsViewport(lowerNode(arm, context, null, armPath), horizontal, inRoom),
       )
     : lowerNode(node.child, context, null, path + '/0');
-  // Sideways it stands in a room of its own, as wide as what it holds takes on one line and never narrower than the
+  // Sideways what it holds stands in a room of its own, as wide as what it holds takes on one line and never narrower than the
   // view, the room with no end Photon and Flutter lay it out in (C# twin, #2938): straight in the view, a block was as
   // wide as the view, so a text in it wrapped, or was cut, at an end nothing scrolled past. The room is an element, so
   // the content is lowered as anywhere else, and a control keeps its own width. Its one row is the view's height whatever
   // stands in it, so a list that scrolls down inside it has that height to scroll in.
   const filled = node.fillViewport ? { display: 'grid', 'grid-template-rows': 'minmax(0, 1fr)' } : {};
-  if (child) children.push(horizontal ? element('div', { ...filled, flex: '1 0 max-content' }, [child]) : child);
+  if (child && inRoom) {
+    const room = element('div', { ...filled, flex: '1 0 max-content' }, [child]);
+    prependClass(room, SIDEWAYS_ROOM);
+    children.push(room);
+  } else if (child) children.push(child);
   // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, so a person without a pointer can
   // scroll it with the keys a focused scroller takes, as a browser's own scrollers now are (#2433, C# twin).
   const reachable = child !== null && !holdsFocusable(child);
@@ -154,6 +165,7 @@ export function lowerScrollView(
     horizontal,
     offset: node.offset,
     request: node.request ?? undefined,
+    onScrolled: node.onScrolled ?? undefined,
     onViewportChanged: node.onViewportChanged ?? undefined,
   });
   return view;
@@ -275,6 +287,8 @@ function lowerResolvedLayer(
     const shifted = shift(positioned.shiftX ?? 0, positioned.shiftY ?? 0);
     const start = edge(positioned.start, positioned.startFraction) ?? (spanX ? '0' : undefined);
     const end = edge(positioned.end, positioned.endFraction) ?? (spanX ? '0' : undefined);
+    // The box has the room the stack has where it has the whole of the stack (C# twin, #2930).
+    const room = start && end ? ROOM : (start ?? end ?? '0') === '0' ? CORNER : null;
     const anchor = element(
       'div',
       {
@@ -294,10 +308,8 @@ function lowerResolvedLayer(
           ? element('div', { width: filling.width ? undefined : 'fit-content', transform: shifted }, [lowered])
           : lowered,
       ],
+      room ? `${LAYER} ${room}` : LAYER,
     );
-    // The box has the room the stack has where it has the whole of the stack (C# twin, #2930).
-    if (start && end) prependClass(anchor, ROOM);
-    else if ((start ?? end ?? '0') === '0') prependClass(anchor, CORNER);
     // The ANCHOR is the Positioned's element, so it carries what the funnel writes on every node's
     // element: its key, its bookmark and its origin (C# twin, #940).
     return asComponent(decorate(positioned, anchor));
@@ -328,70 +340,10 @@ function lowerResolvedLayer(
       // creates a stacking context that CSS would otherwise paint above every plain sibling drawn
       // after it (a blurred scrim covering its own dialog).
       'z-index': `${depth}`,
-      // A cell whose LAYER is intangible is intangible too (C# twin). The cell stretches to the
-      // whole stack and carries the layer's z-index, so a closed Drawer — a bare Box, see
-      // paintsNothing — covered the viewport with an invisible interactive rectangle. The layer is
-      // read through every layout-transparent wrapper (layerCore): an OpacityMask around that box
-      // left the cell taking the presses meant for what lies under it (#1938).
-      'pointer-events': (() => {
-        const core = layerCore(child);
-        return core.nodeKind === 'box' && paintsNothing(core as BoxNode) ? 'none' : undefined;
-      })(),
     },
     [lowered],
+    LAYER,
   );
-}
-
-/**
- * What a stack's layer draws, seen through every wrapper the vocabulary calls layout-transparent (C# `LayerCore`,
- * which reads `IsLayoutTransparent`): the node those wrappers stand in for. Its cases are the C# set, compared with
- * it by `TheBrowsersLayerCore_SeesThroughEveryTransparentWrapper`.
- */
-function layerCore(node: VisualNodeValue): VisualNodeValue {
-  switch (node.nodeKind) {
-    case 'pressable':
-    case 'adjustable':
-    case 'progress':
-    case 'liveRegion':
-    case 'group':
-    case 'mergeSemantics':
-    case 'excludeSemantics':
-    case 'labelPart':
-    case 'descriptionPart':
-    case 'semantics':
-    case 'hoverable':
-    case 'dropTarget':
-    case 'contextTarget':
-    case 'listener':
-    case 'rawGestureDetector':
-    case 'sortable':
-    case 'sortableItem':
-    case 'dropZone':
-    case 'dragItem':
-    case 'simulated':
-    case 'opacityMask':
-    case 'layoutId':
-    case 'inFlow':
-    case 'inView':
-    case 'flexible':
-    case 'loopMotion':
-    case 'safeArea':
-    case 'draggable':
-    case 'dragDismiss':
-    case 'link':
-    case 'pinned':
-    case 'presence':
-    case 'shortcut':
-    case 'focus':
-    case 'focusScope':
-    case 'codeSurface':
-    case 'sheetSurface': {
-      const child = (node as unknown as { child?: VisualNodeValue | null }).child;
-      return child ? layerCore(child) : node;
-    }
-    default:
-      return node;
-  }
 }
 
 /**
@@ -475,22 +427,47 @@ function holdsAScroller(node: VisualNodeValue): boolean {
   }
 }
 
+/**
+ * The box's `transition` (C# `BoxTransition`). What its collapsed look names is left out (#1558), and, where the box can
+ * show a fill that is not one colour, at rest or in a state, `background-color` is too, so that change applies at once,
+ * entering the state and leaving it (#2528). Where that leaves nothing and a state sets the fill, it says
+ * `background-color 0s`, over the glide the theme's sheet gives the first child of a pressable.
+ */
+function boxTransition(style: BoxStyleValue): string | undefined {
+  const states = stateFills(style);
+  const oneColor = (fill: BoxStyleValue['background']): boolean => fill == null || solidColor(fill) !== undefined;
+  const layered = !oneColor(style.background) || !states.every(oneColor);
+  if (!layered && !style.collapsed) return style.transition ? transitionValue(style.transition) : undefined;
+
+  const left = style.collapsed ? collapsedProperties(style.collapsed) : new Set<string>();
+  if (layered) left.add('background-color');
+  const kept = style.transition ? transitionValue(style.transition, left) || undefined : undefined;
+  const swaps = layered && (!!style.transition || states.some((fill) => fill != null));
+  return kept ?? (swaps ? 'background-color 0s' : undefined);
+}
+
 /** The twin of C# `WebRealizer.PaintsNothing`: a box with no content and nothing painted. */
 function paintsNothing(box: BoxNode): boolean {
   const style = box.style ?? ({} as BoxStyleValue);
   return (
     !box.child &&
     !style.background &&
-    !style.gradient &&
-    !style.glow &&
-    !(style.patterns && style.patterns.length > 0) &&
     !(style.borderWidth && style.borderWidth > 0) &&
     !(style.elevation && style.elevation > 0)
   );
 }
 
+/** Whether a state's look paints a surface, a fill, a border or a shadow, on a box that has none (C# `Paints`). */
+function paints(diff: StyleDiffValue): boolean {
+  return !!(diff.background || (diff.borderWidth ?? 0) > 0 || (diff.elevation ?? 0) > 0 || diff.shadows?.length);
+}
+
 /** A builder's box: one that fills on both axes and holds nothing else (C# `UnbuiltBuilder`). */
 export const BUILDER_BOX_STYLE = { width: { kind: 'fill', value: 0 }, height: { kind: 'fill', value: 0 } } as BoxStyleValue;
+
+/** The class of the element a stack puts around each of its layers, whose rule in the theme's stylesheet makes it no
+ * target beside what the layer holds (#2865); the C# twin is `WebLoweringVisitor.Layer`. */
+const LAYER = 'eq-layer';
 
 export function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: StyleEntries): HtmlNode {
   const style = box.style ?? ({} as BoxStyleValue);
@@ -524,12 +501,10 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     'max-width': sizeValue(asSize(style.maxWidth)),
     'max-height': sizeValue(asSize(style.maxHeight), true),
     ...paddingEntries(style.padding),
-    'background-color': style.background ? tokenValue(style.background) : undefined,
     // The foreground the text and icons inside inherit (C# twin, #614).
     color: style.foreground ? tokenValue(style.foreground) : undefined,
-    // Mirror of the C# realizer: the FIRST layer paints on top, so a gradient sits over the grid,
-    // and background-size carries one entry per layer (`auto` stands in for the gradient).
-    ...backgroundEntries(style),
+    // The fill (C# twin): its bottom colour, and the layers over it as background images, the first on top.
+    ...backgroundEntries(style.background, drawsBorder(style)),
     'border-radius':
       style.cornerRadius && !isZeroRadii(style.cornerRadius)
         ? radiusValue(style.cornerRadius)
@@ -540,8 +515,8 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     // The shorthand for a full border; per-side widths when the box draws only some edges —
     // a section rule, an accent bar, a table cell sharing its neighbour's line (C# twin).
     border:
-      style.borderWidth && style.borderWidth > 0 && style.borderColor && sidesAreAll(style)
-        ? `${px(style.borderWidth)} solid ${tokenValue(style.borderColor)}`
+      style.borderWidth && style.borderWidth > 0 && sidesAreAll(style)
+        ? `${px(style.borderWidth)} solid ${tokenValue(style.borderColor ?? NO_COLOR)}`
         : undefined,
     // KEBAB, quoted, like every other multi-word property in this object: the key IS the CSS
     // property name. camelCase here made the browser drop the rule AND made the class hash differ
@@ -551,8 +526,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
       ? borderWidthEntries(style.borderWidth, style.borderSides ?? BORDER_ALL)
       : {}),
     'border-style': partialBorder(style) ? 'solid' : undefined,
-    'border-color':
-      partialBorder(style) && style.borderColor ? tokenValue(style.borderColor) : undefined,
+    'border-color': partialBorder(style) ? tokenValue(style.borderColor ?? NO_COLOR) : undefined,
     // The container side of loop motion: children clip to the rrect (native PushClip twin).
     overflow: style.clip ? 'hidden' : undefined,
     // Spec S1 — group opacity, center-anchored static transform, one-axis-derives aspect ratio.
@@ -567,12 +541,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     transform: style.transform ? transformValue(style.transform) : undefined,
     'aspect-ratio': style.aspectRatio && style.aspectRatio > 0 ? num(style.aspectRatio) : undefined,
     // Spec S6 — changes to the covered channels glide instead of snapping (C# twin).
-    // What the box's collapsed look names is left out: it follows the scroll exactly (C# twin, #1558).
-    transition: style.transition
-      ? style.collapsed
-        ? transitionValue(style.transition, collapsedProperties(style.collapsed)) || undefined
-        : transitionValue(style.transition)
-      : undefined,
+    transition: boxTransition(style),
     // The CSS cursor mirror — the C# enum's camelCase member names lower to the CSS keywords.
     cursor: style.cursor && style.cursor !== 'default' ? cssCursor(style.cursor) : undefined,
     // "Draw nothing" has to mean "intercept nothing" (C# twin: WebRealizer.PaintsNothing). A closed
@@ -697,13 +666,13 @@ export function lowerFlex(flex: FlexNodeValue, context: LoweringContext, path: s
     'min-width': flex.width?.kind === 'fill' ? '0' : undefined,
     'min-height': flex.height?.kind === 'fill' ? '0' : undefined,
     ...paddingEntries(flex.padding),
-    'background-color': flex.background ? tokenValue(flex.background) : undefined,
     // A layout node that PAINTS NOTHING is not a hit target — the C# twin, and the framework's
     // inspiration deciding it: Flutter's RenderBox.hitTestSelf answers false, so a Row is
     // invisible to a tap and only its children register. Every DOM element is a target whether it
     // draws or not, which is why a transparent full-width band swallowed clicks meant for what
     // was behind it. Verified in a browser, not only in a fixture: the same empty point in the
     // same row hits the row before this and passes through after.
+    ...backgroundEntries(flex.background),
     'pointer-events': flex.background ? undefined : 'none',
     'border-radius':
       flex.cornerRadius && !isZeroRadii(flex.cornerRadius)
@@ -1039,8 +1008,8 @@ function wordsOf(node: HtmlNode): string {
 /**
  * Wave 3 mirror of the C# LowerAnchored: position:relative host (generated .eq-anchorhost),
  * invisible fixed scrim as a REAL pressable while dismissible, and the absolute panel positioned
- * by the generated placement classes — the gap rides the margin as an atomic declaration — and moved
- * by `dom/anchor-inset.ts` only where CSS cannot know the page.
+ * by the generated placement classes, with the gap riding the margin as an atomic declaration, until
+ * `dom/anchor-panels.ts` draws it over the page and places it in the window.
  */
 export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path: string): HtmlNode {
   const host: HtmlNode = {
@@ -1062,17 +1031,15 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
     describedBy = words.length > 0 ? `eq-tip-${hashDeclaration(words)}` : `eq-tip-at-${pathScope(path)}`;
   }
 
-  // The menu/listbox contract: the id is the POSITION's, not a hash of the text — an adaptive shell
+  // The menu/listbox contract: the id is the panel's place in the tree, not a hash of its text — an adaptive shell
   // mounts the same menu twice (desktop and compact layouts), and two open clones hashing their
-  // text would collide, sending aria-activedescendant to whichever came first in the document. A
-  // position's id is given to no other node in the document. It NEED not match the C# producer's
-  // spelling: an open panel never comes from SSR (it opens by interaction), so hydration never
-  // compares these ids — the one place both spellings could meet.
+  // text would collide, sending aria-activedescendant to whichever came first in the document. The C# producer writes
+  // the same one: a panel with a motion is in the server's page while it is closed, so hydration compares it (#2913).
   const panelRole =
     node.panelRole === 'menu' || node.panelRole === 'listbox' || node.panelRole === 'dialog'
       ? node.panelRole
       : null;
-  const panelId = panelRole ? `eq-panel-${positionOf(context.frame, node).id}` : null;
+  const panelId = panelRole ? `eq-panel-${pathScope(path)}` : null;
 
   // The name a listbox takes from the textarea it completes (C# twin): a combobox names the list it controls, and a
   // textbox does not, so the list is named after the field, as a web autocomplete labels its listbox by its input.
@@ -1166,9 +1133,10 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
       scrim.attributes['class'] = existing ? `${existing} eq-anchor-scrim` : 'eq-anchor-scrim';
       if (node.motion) {
         // C# twin: the scrim cross-fades with the panel and, closed, is hidden — out of
-        // hit-testing and the focus order.
+        // hit-testing and the focus order — and inert.
+        if (node.open !== true) scrim.attributes['inert'] = '';
         appendDeclarations(scrim, {
-          transition: motionTransition(node.motion, false),
+          transition: motionTransition(node.motion, false, node.open === true),
           ...(node.open === true
             ? {}
             : { opacity: '0', visibility: 'hidden', 'pointer-events': 'none' }),
@@ -1269,7 +1237,7 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
     left: at ? px(at.x) : undefined,
     'margin-left': at && node.openOnHover !== true ? px(gap) : undefined,
     ...(top ? { [`${gapProp}-bottom`]: px(gap) } : { [`${gapProp}-top`]: px(gap) }),
-    transition: motion ? motionTransition(motion, true) : undefined,
+    transition: motion ? motionTransition(motion, true, node.open === true) : undefined,
     opacity: closed ? '0' : undefined,
     transform: closed
       ? `translateY(${px(top ? ANCHOR_MOTION_LIFT : -ANCHOR_MOTION_LIFT)})`
@@ -1279,6 +1247,9 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
     visibility: closed || node.openOnHover === true ? 'hidden' : undefined,
     'pointer-events': closed ? 'none' : undefined,
   });
+  // C# twin: a closed panel kept mounted is inert, as a closed overlay is, so an autofocus in it asks each time the
+  // panel opens (#2913).
+  if (closed) panel.attributes['inert'] = '';
   // A press on an open panel that lands on no control of it is the panel's, as on Photon, and moves no keyboard (C# twin:
   // the declared OnMouseDown). The browser would move it to nothing, ending the editing of the field behind the panel: a
   // formula bar holding `=SUM(` loses its caret, and with it the hint standing under it, to a press on the hint's text.
@@ -1428,7 +1399,10 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
   // use, over the header's own base. The variant applies while the runtime marks the header
   // scrolled, from the surface the header pins to (scrolled-pinned.ts).
   if (node.scrolledStyle) {
-    const classes = atomizeScrolled(diffEntries(node.scrolledStyle, PINNED_BASE));
+    const entries = diffEntries(node.scrolledStyle, PINNED_BASE);
+    // And a header that paints is in the way of what scrolls under it, where the stack it is a layer of is not (#2865).
+    if (paints(node.scrolledStyle)) entries['pointer-events'] = 'auto';
+    const classes = atomizeScrolled(entries);
     if (classes) mergeScrolledClasses(wrapper, classes);
     installScrolledController();
   }
@@ -1532,8 +1506,18 @@ export function lowerAdaptive(
   return wrapper;
 }
 
+/**
+ * What a grid's weights are divided by, so that the least of them is written as `1fr` at least (C# twin: WeightUnit): CSS
+ * counts weights that add up to less than 1 as 1, and once a track is held at its minimum the ones left can, so a part of
+ * the width went to no column, where Photon shares it all (#2722).
+ */
+function weightUnit(tracks: GridNode['columns']): number {
+  return tracks.reduce((unit, t) => (t.kind === 'fill' && t.value > 0 ? Math.min(unit, Math.fround(t.value)) : unit), 1);
+}
+
 /** Spec S4 mirror: CSS Grid — identical track/gap/span strings to the C# LowerGrid. */
 export function lowerGrid(grid: GridNode, context: LoweringContext, path: string): HtmlNode {
+  const unit = weightUnit(grid.columns);
   const tracks = grid.columns
     .map((t) =>
       t.repeats
@@ -1541,7 +1525,7 @@ export function lowerGrid(grid: GridNode, context: LoweringContext, path: string
         : t.kind === 'fixed'
           ? px(t.value)
           : t.kind === 'fill'
-            ? `minmax(0, ${num(t.value)}fr)` // C# twin: a bare fr widens for a wide child, Photon holds the share (#2554)
+            ? `minmax(${t.min ? px(t.min) : 0}, ${num(Math.fround(Math.fround(t.value) / unit))}fr)` // C# twin: a bare fr widens for a wide child, Photon holds the share (#2554)
             : 'auto',
     )
     .join(' ');

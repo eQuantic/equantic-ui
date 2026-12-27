@@ -18,7 +18,7 @@ namespace eQuantic.UI.Primitives;
 /// <see cref="Label"/> says.
 /// </para>
 /// <para>
-/// Contrast with its two neighbours. <see cref="Icon"/> is a glyph from the §07 size whitelist;
+/// Contrast with its two neighbours. <see cref="Icon"/> is one glyph in a square;
 /// <see cref="Vector"/> is one path in one tint at any size. This is the multi-shape, multi-colour
 /// one — the node you point at a <c>.svg</c>.
 /// </para>

@@ -13,7 +13,10 @@ import { photonTheme } from './design-system.generated';
 import { effectiveStyle } from './style-atomizer';
 import type { HtmlNode } from '../core/types';
 import { positionsOf, rendersOfOnePage } from './test-positions';
-import { AdaptiveNode, Text } from './vocabulary';
+import { AdaptiveNode, Drawing, Text } from './vocabulary';
+import { Canvas } from './canvas-node';
+import { WebFrame } from './web-frame-node';
+import { SizeValue, WebContent } from './value-types';
 
 function context(): LoweringContext {
   return { textPrimary: photonTheme.textPrimary } as LoweringContext;
@@ -51,6 +54,60 @@ describe('ScrollView web out-channels', () => {
     handler({ target: el } as unknown as Event);
 
     expect(seen).toEqual([240]);
+  });
+
+  /** A scroller for what was lowered, with a box as tall as `clientHeight`. */
+  const scrollerOf = (lowered: unknown, clientHeight: number): HTMLElement => {
+    const el = document.createElement('div');
+    el.setAttribute('data-eq-scroll', (lowered as HtmlNode).attributes['data-eq-scroll']!);
+    Object.defineProperty(el, 'clientHeight', { value: clientHeight, configurable: true });
+    document.body.append(el);
+    return el;
+  };
+
+  it('says where the view stands as it comes on screen, once', () => {
+    const render = keptRenders();
+    const seen: number[] = [];
+    const node = () => scrollNode({ onScrolled: (o) => seen.push(o) });
+    scrollerOf(render(node()), 400);
+    commitScrollViewports();
+    expect(seen).toEqual([0]);
+
+    render(node());
+    commitScrollViewports();
+    expect(seen).toEqual([0]);
+  });
+
+  it('says where a reader had scrolled the view before the code of its page came', () => {
+    const seen: number[] = [];
+    const lowered = keptRenders()(scrollNode({ onScrolled: (o) => seen.push(o) }));
+    scrollerOf(lowered, 400).scrollTop = 3000;
+    commitScrollViewports();
+    expect(seen).toEqual([3000]);
+  });
+
+  it('says where a request took a view just mounted, and not where it was before', () => {
+    const seen: number[] = [];
+    const lowered = keptRenders()(
+      scrollNode({ onScrolled: (o) => seen.push(o), request: { version: 1, offset: 900 } as never }),
+    );
+    scrollerOf(lowered, 400);
+    commitScrollViewports();
+    expect(seen).toEqual([900]);
+  });
+
+  it('says nothing for a view with no box, and speaks once it has one', () => {
+    const render = keptRenders();
+    const seen: number[] = [];
+    const node = () => scrollNode({ onScrolled: (o) => seen.push(o) });
+    const el = scrollerOf(render(node()), 0);
+    commitScrollViewports();
+    expect(seen).toEqual([]);
+
+    Object.defineProperty(el, 'clientHeight', { value: 400, configurable: true });
+    render(node());
+    commitScrollViewports();
+    expect(seen).toEqual([0]);
   });
 
   it('reports the measured viewport after the pass, only when it changes', () => {
@@ -580,6 +637,41 @@ describe('a scroll view that fills its viewport', () => {
     expect(view).not.toContain('flex-direction');
     expect(effectiveStyle(lowered.children[0])).toBe('flex: 1 0 max-content');
     expect(lowered.children[0].children[0]).toEqual(lowerVisualNode(line as never, context()));
+  });
+
+  it.each([
+    [300, true, true],
+    [0, true, false],
+    [300, false, false],
+  ])('gives no room to a box that fills a sideways view and states its least width: %s, %s (#2722)', (minWidth, fillViewport, alone) => {
+    const child = box({ width: { kind: 'fill', value: 0 }, minWidth });
+    const lowered = lowerVisualNode(scrollNode({ child, axis: 'horizontal', fillViewport }), context())!;
+
+    // As wide as the wider of the two: a room as wide as what it holds would draw every text in it on one line.
+    // CROSS-PIN with ScrollViewRealizerTests.
+    const first = effectiveStyle(lowered.children[0]);
+    expect(first.includes('max-content')).toBe(!alone);
+    if (alone) for (const it of ['width: 100%', 'min-width: 300px', 'flex-grow: 1', 'flex-shrink: 0']) expect(first).toContain(it);
+  });
+
+  const artwork = { minX: 0, minY: 0, width: 24, height: 12, shapes: [] } as never;
+  const draw = () => {};
+  it.each([
+    ['a canvas', new Canvas(draw), 'eq-ink eq-fill-w'],
+    ['a canvas that listens', new Canvas(draw, undefined, undefined, { onPointerDown: () => {} }), 'eq-fill-w'],
+    ['a canvas of a width of its own', new Canvas(draw, 96, 48), 'eq-ink'],
+    ['a drawing', new Drawing(artwork, SizeValue.fill), 'eq-ink eq-fill-w'],
+    ['a drawing of a width of its own', new Drawing(artwork, 240), 'eq-ink'],
+    ['a frame', new WebFrame(WebContent.url('/map'), 'Map'), 'eq-fill-w'],
+    ['a frame of a width of its own', new WebFrame(WebContent.url('/map'), 'Map', { width: 240 }), ''],
+  ])('finds %s in a room by its class, where the browser would give it 300 pixels (#2938)', (_, picture, classes) => {
+    // CROSS-PIN with ScrollViewRealizerTests, whose stylesheet holds the rule.
+    const named = (node: HtmlNode) =>
+      (node.attributes['class'] ?? '').split(' ').filter((name) => name === 'eq-ink' || name.split('-').length > 2).join(' ');
+    const room = lowerVisualNode(scrollNode({ child: picture as never, axis: 'horizontal' }), context())!.children[0];
+
+    expect(named(room)).toBe('eq-own-room');
+    expect(named(room.children[0])).toBe(classes);
   });
 
   it('leaves the width a horizontal view\'s child states, and the most it may be', () => {

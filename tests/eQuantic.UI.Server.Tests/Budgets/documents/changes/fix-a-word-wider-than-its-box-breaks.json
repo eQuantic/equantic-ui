@@ -1,0 +1,16 @@
+{
+  "deltaBytes": 116,
+  "routes": {
+    "/": 105,
+    "/charts": 146,
+    "/code": 225,
+    "/diff": 301,
+    "/frames": 126,
+    "/i18n": 250,
+    "/layout": 126,
+    "/markdown": 199,
+    "/sheet": 250,
+    "/sheet-goldens": 403
+  },
+  "bought": "a word wider than its box breaks inside it, in one rule of the theme\u0027s sheet, and a horizontal scroll view\u0027s content stands in a room as wide as it takes, one more element (#2912, #2938)"
+}

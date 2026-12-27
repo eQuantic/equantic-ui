@@ -6,11 +6,15 @@
 
 import { describe, expect, it } from 'vitest';
 import { CellRef } from './components/CellRef';
+import { CodeLocation } from './components/CodeLocation';
+import { CodePosition } from './components/CodePosition';
+import { CodeRange } from './components/CodeRange';
 import { SheetRange } from './components/SheetRange';
 import { SheetController } from './components/SheetController';
 import { SheetGrid } from './components/SheetGrid';
 import { TableScroll } from './components/TableScroll';
 import { Point, Size, TableOffset, TableScrollRequest } from './runtime-exports';
+import { withPatch } from '../eq';
 
 const HEADER_WIDTH = 44;
 const HEADER_HEIGHT = 26;
@@ -23,7 +27,7 @@ function place(sheet: SheetController, across = 0, down = 0, width = 900, height
   scroll.arrange(new Size(width, height), HEADER_WIDTH + document.columnSpans.total,
     HEADER_HEIGHT + document.rowSpans.total, HEADER_WIDTH, HEADER_HEIGHT, true);
   if (across !== 0 || down !== 0)
-    scroll.apply(new TableScrollRequest(1, { offset: new TableOffset(across, down) }), document.rowSpans,
+    scroll.apply(withPatch(new TableScrollRequest(1), { offset: new TableOffset(across, down) }), document.rowSpans,
       document.columnSpans, 0, 0);
   sheet.grid = new SheetGrid(scroll, HEADER_WIDTH, HEADER_HEIGHT);
   return scroll;
@@ -299,5 +303,25 @@ describe('SheetController (transpiled twin)', () => {
     hold(sheet, scroll, 200, clock);
     expect(scroll.offset).toEqual(stopped);
     expect(sheet.follow()).toBe(false);
+  });
+
+  it('draws again when a definition an app answers later moves the caret in a cell', async () => {
+    const sheet = new SheetController(20, 5);
+    let answer: (places: CodeLocation[]) => void = () => {};
+    sheet.entry.definitions.providers.push({
+      definitionsAsync: () => new Promise<CodeLocation[]>((resolve) => (answer = resolve)),
+    });
+    sheet.beginEdit('=A1+A1', 'edit');
+    expect(sheet.entry.execute('goToDefinition')).toBe(true);
+    let drawn = 0;
+    sheet.refreshed = () => drawn++;
+
+    const named = (column: number) =>
+      new CodeLocation(new CodeRange(new CodePosition(0, column), new CodePosition(0, column + 2)));
+    answer([named(1), named(4)]);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(sheet.entry.selection.focus).toEqual(new CodePosition(0, 1));
+    expect(drawn).toBeGreaterThan(0);
   });
 });

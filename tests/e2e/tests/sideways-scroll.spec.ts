@@ -213,3 +213,65 @@ test('and all of it can be scrolled to where it fills the view too (#2938)', asy
     for (const text of seen.texts) expect([text.lines, text.cut, text.end < 1], scene).toEqual([1, false, true]);
   }
 });
+
+test('and a picture that fills it is as wide as the view, and shares take the width of what they hold (#2938)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, '/');
+  await hydration(page);
+  // Narrower than the 300 pixels a browser gives a picture or a frame that states no width.
+  const seen = await page.evaluate(async () => {
+    const { StatelessComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible, Drawing, WebContent } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
+    const [{ Canvas }, { WebFrame }] = await Promise.all(['canvas-node', 'web-frame-node'].map(part));
+    const into = (made: any, ...children: any[]) => {
+      for (const child of children) made.add(child);
+      return made;
+    };
+    const canvas = () => new Canvas(() => {}, undefined, SizeValue.fixed(40));
+    const shares = (...words: string[]) => into(new Row(), ...words.map((each) => new Flexible(line(each))));
+    const long = 'words that take more than the view has';
+    const line = (words: string) => Object.assign(new Text(words, 'bodyM'), { maxLines: 1 });
+    const scenes: Record<string, () => any> = {
+      canvas,
+      'a canvas in a box': () => new Box(new BoxStyle({ width: SizeValue.fill }), canvas()),
+      'a canvas in a column': () => into(new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill }), canvas()),
+      drawing: () => new Drawing({ minX: 0, minY: 0, width: 24, height: 12, shapes: [] }, SizeValue.fill),
+      frame: () => new WebFrame(WebContent.document('<p>a</p>'), 'A frame', { height: SizeValue.fixed(40) }),
+      'shares that fit': () => shares('one', 'two'),
+      'shares that do not': () => shares(long, 'two'),
+      long: () => line(long),
+      two: () => line('two'),
+    };
+    const seen: Record<string, number[]> = {};
+    for (const [name, content] of Object.entries(scenes))
+      for (const fillViewport of [false, true]) {
+        class Probe extends StatelessComponent {
+          build() {
+            return Object.assign(new ScrollView(content(), 'horizontal'), { fillViewport });
+          }
+        }
+        const host = document.createElement('div');
+        host.style.cssText = 'position: absolute; left: 20px; top: 20px; width: 200px;';
+        document.body.appendChild(host);
+        new Probe().mount(host);
+        const view = [...host.querySelectorAll<HTMLElement>('*')].find((element) => getComputedStyle(element).overflowX === 'auto')!;
+        const held = view.querySelector('svg, iframe') ?? view.firstElementChild!.firstElementChild!;
+        const words = document.createRange();
+        words.selectNodeContents(held);
+        seen[`${name}${fillViewport ? ', filled' : ''}`] = [view.scrollWidth - view.clientWidth, held.getBoundingClientRect().width, words.getBoundingClientRect().width];
+        host.remove();
+      }
+    return seen;
+  });
+
+  for (const scene of ['canvas', 'a canvas in a box', 'a canvas in a column', 'drawing', 'frame', 'shares that fit'])
+    for (const name of [scene, `${scene}, filled`]) expect(seen[name]!.slice(0, 2), name).toEqual([0, 200]);
+  // The row is as wide as the two take on one line, as on Photon, and each has its share of that.
+  const both = seen['long']![2]! + seen['two']![2]!;
+  expect(both).toBeGreaterThan(250);
+  for (const name of ['shares that do not', 'shares that do not, filled']) {
+    expect(Math.abs(seen[name]![1]! - both), name).toBeLessThan(2);
+    expect(Math.abs(seen[name]![0]! + 200 - both), name).toBeLessThan(2);
+  }
+});

@@ -32,11 +32,10 @@ public class PinnedScrolledRealizerTests
     {
         var css = ScrolledSheet(new StyleDiff
         {
-            Background = Theme.Surface,
+            Background = Brush.Layered(Theme.Surface, Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle)),
             Elevation = 2,
             Opacity = 0.9f,
             BackdropBlur = 24,
-            Gradient = new LinearGradient(Theme.Surface, Theme.SurfaceSubtle),
             Transform = Transform2D.Translate(0, -2),
             Shadows = [new ShadowSpec(0, 12, 0, Theme.FocusRing)],
         });
@@ -61,6 +60,23 @@ public class PinnedScrolledRealizerTests
         css.Should().Contain("[data-eq-scrolled]{border-style:solid}");
         css.Should().Contain($"[data-eq-scrolled]{{border-color:{Css(TokenCss.Value(Theme.Border))}}}");
         css.Should().NotContain("{border:", "the header's border is its bottom edge, never all four");
+    }
+
+    /// <summary>A header that paints once it is scrolled is in the way of what scrolls under it, and one that only fades or
+    /// moves is no more a target than before (#2865).</summary>
+    [Fact]
+    public void AHeaderThatPaints_TakesThePointerOnceScrolled()
+    {
+        const string Target = "[data-eq-scrolled]{pointer-events:auto}";
+
+        foreach (var paints in new StyleDiff[]
+                 {
+                     new() { Background = Theme.Surface }, new() { Background = Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle) },
+                     new() { BorderWidth = 1 }, new() { Elevation = 2 }, new() { Shadows = [new ShadowSpec(0, 12, 0, Theme.FocusRing)] },
+                 })
+            ScrolledSheet(paints).Should().Contain(Target);
+        ScrolledSheet(new StyleDiff { Opacity = 0.5f, BackdropBlur = 24, Transform = Transform2D.Translate(0, -2) })
+            .Should().NotContain(Target);
     }
 
     [Fact]

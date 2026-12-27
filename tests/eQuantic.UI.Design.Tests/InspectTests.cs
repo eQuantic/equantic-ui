@@ -32,12 +32,33 @@ public sealed class InspectTests : IDisposable
                 // to resolve to Add() instead of to the node.
                 var column = new Column(gap: Space.S2);
                 column.Add(new Text("only", TypeRole.BodyM, context.Theme.TextPrimary));
+                column.Add(Button("Save"));
+                column.Add(new eQuantic.UI.Components.Button("Stop"));
+                column.Add(new Meter(0.5f));
 
                 return Row(gap: Space.S2, children: [
                     Text("hello", TypeRole.BodyM, context.Theme.TextPrimary),
                     column,
                 ]);
             }
+        }
+
+        public sealed class Meter : StatelessComponent
+        {
+            /// <param name="level">How full it is drawn.</param>
+            public Meter(float level, bool quiet = false, int steps = 0)
+            {
+                Level = level;
+                Quiet = quiet;
+            }
+
+            /// <summary>The level it holds.</summary>
+            public float Level { get; }
+
+            /// <summary>Says nothing aloud.</summary>
+            public bool Quiet { get; }
+
+            public override VisualNode Build(ComponentContext context) => new Text($"{Level}", TypeRole.BodyM);
         }
         """;
 
@@ -177,6 +198,34 @@ public sealed class InspectTests : IDisposable
     public void AFrameworkComponent_CarriesItsDocumentation()
     {
         Inspect("Row(gap:").Summary.Should().NotBeNullOrWhiteSpace();
+    }
+
+    /// <summary>
+    /// A knob keeps its description when it is an argument (#2143): a component writes the prose on the property, and its
+    /// constructor and its factory say nothing of the parameter, so the panel showed a button's `loading` with no word of
+    /// what it does. The framework's prose comes from the XML beside the reference, in either form the call is written.
+    /// </summary>
+    [Theory]
+    [InlineData("Button(\"Save\")")]
+    [InlineData("new eQuantic.UI.Components.Button(\"Stop\")")]
+    public void AnArgumentItsMethodSaysNothingOf_IsDescribedByThePropertyItSets(string call)
+    {
+        var properties = Inspect(call).Properties;
+
+        properties.Single(p => p.Name == "loading").Summary.Should().StartWith("WORK IN FLIGHT");
+        foreach (var knob in new[] { "disabled", "expand" })
+            properties.Single(p => p.Name == knob).Summary.Should().NotBeNullOrWhiteSpace($"{knob} is described on its property");
+    }
+
+    /// <summary>The method's own words win over the property's, and a parameter no property is named like has none.</summary>
+    [Fact]
+    public void AnArgumentItsMethodDescribes_KeepsThoseWords()
+    {
+        var properties = Inspect("new Meter(0.5f)").Properties;
+
+        properties.Single(p => p.Name == "level").Summary.Should().Be("How full it is drawn.");
+        properties.Single(p => p.Name == "quiet").Summary.Should().Be("Says nothing aloud.");
+        properties.Single(p => p.Name == "steps").Summary.Should().BeNull();
     }
 
     /// <summary>
