@@ -5,8 +5,8 @@
 A `TypeStyle` SHALL state a `TextCase` (`AsWritten`, `Uppercase` or `Lowercase`), and a box SHALL state one for the
 texts inside it that name none (`ContentStyle.Case`), laid over the style their role resolves to. Every realizer
 SHALL draw a text in its case, measured and cut as drawn, and SHALL leave the text's own words as written: in the
-web's document, in what a copy takes, and in the name Photon's semantics node carries. The mapping SHALL be the
-content language's. No component of the catalog SHALL rewrite a string to change its case.
+web's document, in what a copy takes, and in the name Photon's semantics node carries. The mapping SHALL be
+Unicode's full case mapping with the content language's rules, the one a browser applies, on every target. No component of the catalog SHALL rewrite a string to change its case.
 
 #### Scenario: A heading in capitals
 
@@ -25,6 +25,11 @@ content language's. No component of the catalog SHALL rewrite a string to change
 
 - **WHEN** the page's culture is Turkish and a text in capitals holds "bilgi"
 - **THEN** both targets draw the dotted capital I of Turkish, and neither draws the capital I of English
+
+#### Scenario: A letter whose capital is two letters
+
+- **WHEN** a text in capitals holds "straße"
+- **THEN** both targets draw "STRASSE", at the same width, and the text's own words are still "straße"
 
 #### Scenario: A realizer that does not draw the case
 

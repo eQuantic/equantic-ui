@@ -552,8 +552,8 @@ the measurement its design rests on.
    slice 12's to settle. Not read: what a screen reader announces for a transformed text. Settled by #813's design
    on 2026-12-27: a case of the content look (`TextCase`, R27), never a `bool` of a slot. The tree, the web's
    document, a copy and Photon's semantics hold the words as written; what a browser hands a reader for a text it
-   draws in capitals is the browser's, and the reports read say the capitals, which is what every reader is handed
-   today.
+   draws in capitals is the browser's, and the CSS Working Group's issue 3775 says browsers "expose the transformed
+   text, universally", which is what every reader is handed today.
 8. **The token version.** Compose's files read today are at 41.1.19, and they differ from what
    `MaterialTheme` holds (its navigation bar is 80dp; the tokens state 64, and 80 for the tall one).
    #1045 pins one version and takes every value from it; the slices here state the files they read.

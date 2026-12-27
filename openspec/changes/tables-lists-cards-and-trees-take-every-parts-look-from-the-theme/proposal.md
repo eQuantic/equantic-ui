@@ -72,7 +72,7 @@ Cura's header is a theme and nothing else: `HeaderCell = new() { Type = new Type
 - **Material**: the three slots, from `ListTokens`, `DividerTokens`, the three card token files and
   `md.comp.data-table`.
 - **Realizers**: the web realizer and its TypeScript twin (a text's case, a colour by mode), Photon's text path (the
-  string mapped with the page's culture where a style is resolved, the semantics label as written), the email
+  string mapped as a browser maps it where a style is resolved, the semantics label as written), the email
   realizer (the case inline).
 - **Public surface**: moves in `eQuantic.UI.Primitives`, `eQuantic.UI.Components`, `eQuantic.UI.Material` and
   `eQuantic.UI.Web`. **Developer surface outside C#**: does not move.

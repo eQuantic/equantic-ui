@@ -22,15 +22,18 @@ the change of its own slice. A group's C# lands with its TypeScript twin in the 
       `PartStyleMirrorTests`; `EffectiveTypeStyle.Resolve` lays the box's case over the style it resolved. The twins
       and the enum union.
 - [ ] 2.2 The web realizer and its twin: the case in the text's class, and in a role's where the role states it.
-- [ ] 2.3 Photon: the string mapped with the page's culture where a `Text`'s style is resolved, so measure, paint
-      and the raster cache agree; the semantics label as written.
+- [ ] 2.3 Measure first: what a browser draws for "straße", "ﬁne" and a Turkish "bilgi" under
+      `text-transform: uppercase`, and what .NET's `ToUpper` answers for each with the page's culture. Then Photon:
+      Unicode's special casings laid over .NET's mapping, from a table written once in the vocabulary, where a
+      `Text`'s style is resolved, so measure, paint and the raster cache agree; the semantics label as written.
 - [ ] 2.4 What a selection, a caret and a copy over a text whose case changed its length map to, decided against
       CSS Text 3 before any code, and held by a test with a sharp s.
 - [ ] 2.5 The email realizer: the property inline, after reading which mail clients draw it.
 - [ ] 2.6 `PhotonTheme`'s Overline, if the owner says yes ("Open", 2), after the five apps are searched for the role.
 - [ ] 2.7 `PublicAPI.Unshipped.<branch>.txt`; read the diff.
 - [ ] 2.8 Proof: `StyleCoverageTests` fails without each realizer's part; a heading's width in capitals equal on
-      both targets; a Turkish heading; the web's document and a copy hold the words as written (a browser test);
+      both targets, a sharp s and a Turkish i included; the web's document and a copy hold the words as written (a
+      browser test);
       Photon's semantics node; a sample screen with an Overline and a heading.
 
 ## 3. A table's header, rows and cells (L2)

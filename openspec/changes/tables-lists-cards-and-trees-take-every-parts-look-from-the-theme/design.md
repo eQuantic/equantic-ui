@@ -30,9 +30,9 @@ under "Sources", each read on 2026-12-27, and what nobody read or measured is ma
 - **The three cards share one theme**: "All variants share the same theme class, `CardThemeData`", and what tells the
   filled card from the outlined one is three private classes of defaults (`_CardDefaultsM3`,
   `_FilledCardDefaultsM3`, `_OutlinedCardDefaultsM3`).
-- **An expansion tile's icon turns** half a turn over 200 ms on `Curves.easeIn` (`_halfTween`, `_kExpand`), and its
-  body grows by its height over the same time.
-- **Capitals are the app's**: `TextStyle` has no case, and a heading in capitals is a string the app upper-cased.
+- **An expansion tile's icon turns** half a turn over 200 ms on `Curves.easeIn` (`_halfTween`, `_kExpand`).
+- **Capitals are the app's**: `TextStyle`'s 24 members hold no case (`painting/text_style.dart`), so a heading in
+  capitals is a string someone upper-cased.
 
 What it costs: a state is a function in one theme (`headingRowColor`) and two members in another
 (`tileColor`, `selectedTileColor`), a theme cannot state the three cards apart, and a text's case is nowhere. What
@@ -49,8 +49,8 @@ text's case as a member of its look that every target draws.
 - A card is three token files: a container colour, a shape and an elevation per state for each kind.
 - A divider is two tokens: `OutlineVariant`, 1dp.
 - **No file of Compose's Material 3 is a data table, a tree, an accordion or a file upload** (the component folder
-  and the 132 token files, listed through GitHub's API). `ExpandedListTokens` and `RevealListTokens` exist and
-  `ListItem.kt` reads neither.
+  and the 132 token files, listed through GitHub's API). `ExpandedListTokens` and `RevealListTokens` exist, and
+  neither `ListItem.kt` nor `ListItemDefaults.kt` reads them.
 - **Google does publish a Material 3 data table as tokens**: `md.comp.data-table`, in the token set Material
   Components Web carries at v0.161 (`_md-comp-data-table.scss`, generated on 2023-06-06). The plan and the issue say
   none was found; this file is the author's and `MaterialTheme` states it (D7).
@@ -60,10 +60,11 @@ text's case as a member of its look that every target draws.
 - **Apple** publishes no value. A column heading is "nouns or short noun phrases", macOS alternates row colours
   "in a multicolumn table", and "a disclosure triangle points inward from the leading edge when its content is hidden
   and down when its content is visible" (`lists-and-tables.json`, `outline-views.json`,
-  `disclosure-controls.json`). SwiftUI carries a text's case in the environment (`textCase`, the reference's name;
-  the page was not fetched: unverified).
-- **MAUI** has no table and no tree; a `CollectionView` item's selected look is a `VisualState` named `Selected`
-  whose setters set a background (`collectionview/selection.md`).
+  `disclosure-controls.json`). SwiftUI carries a text's case in the environment: `textCase` is "a stylistic override
+  to transform the case of Text when displayed, using the environment's locale", and `Text.Case` has two cases,
+  `uppercase` and `lowercase`.
+- **MAUI**: a `CollectionView` item's selected look is a `VisualState` named `Selected` whose setters set a
+  background (`collectionview/selection.md`). Whether it has a table or a tree was not read.
 - **Blazor's QuickGrid** is a `<table theme="default">` over a short stylesheet: a bold title, a sort
   indicator at half opacity, and a grey wash at 0.2 and 0.5 for a hovered and a pressed heading. Nothing an app
   states in C#.
@@ -73,10 +74,10 @@ text's case as a member of its look that every target draws.
 | System | A table | A list and a divider | A card | An accordion and a tree | Read in |
 |---|---|---|---|---|---|
 | Material 3 | header (container, headline, a hovered headline and sort button), row (container, label, outline, a selected container, a hover layer at 0.08 selected or not, a label disabled at 0.38), footer | container; label, supporting text, overline, leading and trailing icon, each at rest, hovered, focused, pressed, dragged, selected and disabled (0.38 per part, a layer of 0.1); a divider inset 16 at each end | three kinds, each with a container colour, a shape, and an elevation per state; disabled at 0.38 (0.12 for the outline) | none | the token files |
-| Fluent 2 | row (hover, pressed, selected as `brand` or `neutral`), header cell (weight regular; a hover and a pressed fill and ink when it sorts), cell; three sizes (44, 34, 24) | list item (a focus ring, a hover when it can be pressed); a divider in four appearances with a label inside | four appearances, three sizes, hover, pressed and selected | an accordion header in four sizes whose chevron turns over `durationNormal`; a tree row with a hover and a pressed fill, and a chevron that turns | each `use…Styles.styles.ts` |
+| Fluent 2 | row (hover, pressed, selected as `brand` or `neutral`), header cell (weight regular; a hover and a pressed fill and ink when it sorts), cell; three sizes (44, 34, 24) | a list item with a focus ring and no fill of its own; a divider in four appearances with a label inside | four appearances, three sizes, hover, pressed and selected | an accordion header in four sizes whose chevron turns over `durationNormal`; a tree row with a hover and a pressed fill, and a chevron that turns | each `use…Styles.styles.ts` |
 | Carbon | header in `heading-compact-01` on `layer-accent`; a heading that sorts hovers to `data-table-column-hover`, keeps that fill while it is the sorted one, and turns its arrow; row hover, selected, selected and hovered; zebra; five sizes; a header that stays | a structured list, a tile (not read past their names) | a tile | an accordion whose arrow turns and whose panel grows; a tree row with hover, selected and disabled, and a toggle that turns | `_data-table.scss`, `_data-table-sort.scss`, `_accordion.scss`, `_treeview.scss` |
 | Ant Design | 37 tokens: `headerBg`, `headerSortActiveBg`, `headerSortHoverBg`, `bodySortBg` (the sorted column's cells), `rowHoverBg`, `rowSelectedBg`, `rowSelectedHoverBg`, a padding and a font size at three sizes | not read | not read | a tree (file fetched, not read through) | `table/style/index.ts` |
-| Polaris | a header that stays and takes a shadow, a row by tone, selected, hovered, and selected and hovered as a fill of its own | a resource item (not read through) | a card (not read through) | none | `IndexTable.module.css` |
+| Polaris | a first column that stays while the table is scrolled sideways and takes an edge while it is; a row by tone, selected, hovered, and selected and hovered as a fill of its own; zebra stripes | a resource item (not read through) | a card (not read through) | none | `IndexTable.module.css` |
 | Apple | no values | no values | none | no values | the HIG's data |
 
 What the table shows, and what decides the records: a header cell is a control with its own hover when it sorts,
@@ -95,7 +96,7 @@ that states it; a card's kind is a recipe; and three authors turn a chevron wher
 - **Capitals are a string the component rewrites**: `column.Header.ToUpperInvariant()` under
   `TableTheme.HeaderUppercase` (`DataTable.cs`). A heading a builder draws is not in capitals ("the upper case is the
   column's string's"), the capitals are what a copy takes and what a reader is handed, and the invariant mapping is
-  wrong for a Turkish heading. Nothing in the vocabulary states a text's case: `TypeStyle`, `ContentStyle` and `Text`
+  no language's (a Turkish heading is the case task 2.8 measures). Nothing in the vocabulary states a text's case: `TypeStyle`, `ContentStyle` and `Text`
   have no member for it, and the handoff's Overline role is "the tracked, uppercase eyebrow"
   (`docs/design/tokens.json`) that no realizer draws in capitals.
 - **A header cell has no state.** A heading that sorts is a `Pressable` around a cell with no `Hover`
@@ -126,7 +127,7 @@ that states it; a card's kind is a recipe; and three authors turn a chevron wher
 - **The plan and the issue against the tree.** "No data table was found in Material 3": Google's token set has one
   (above). The plan gives the family 8 points and depends on slice 2 alone: it is 23, and needs a text's case.
 - No app states a member of these slots: the five apps were searched for the three records, and only Auth names
-  them, to forward a theme's own. Cura draws seven `DataTable`s and thirteen `Table`s.
+  them, to forward a theme's own. Cura draws seven `DataTable`s.
 
 ## Decisions
 
@@ -151,8 +152,9 @@ public sealed record PartStyle    { public TextCase? Case { get; init; } }      
   knowing the theme's Caption (`new PartStyle { Role = TypeRole.Caption, Case = TextCase.Uppercase }`), and a heading
   a builder draws takes the case as it takes the ink and the type.
 - **The tree holds the words as written.** A realizer draws the case; no component rewrites a string.
-- **Two cases and no more**: SwiftUI's `Text.Case` has the same two. A capital on each word (`capitalize` in CSS) is
-  not a mapping of the string that every language has, and is left out.
+- **Two cases and no more**: SwiftUI's `Text.Case` has the same two, applied "when displayed, using the
+  environment's locale". A capital on each word (`capitalize` in CSS) is left out: CSS Text 3 itself notes that
+  "authors cannot depend on capitalize to follow language-specific titlecasing conventions".
 
 Open question 7 of the plan is settled by it: a case of the content look, and never a `bool` of a slot.
 
@@ -162,18 +164,22 @@ Open question 7 of the plan is settled by it: a case of the content look, and ne
 |---|---|---|
 | The web's document | the capitals | the words as written, drawn in capitals (`text-transform`) |
 | A copy, and a search of the page | the capitals | the words as written: CSS Text 3, 2.1, "must not affect the content of a plain text copy & paste operation" |
-| What a browser hands a screen reader | the capitals, in every browser | the browser's choice. The reports read (WebKit bug 165088, CSS Working Group issue 3775) say the rendered capitals, and that some speech engines spell a short word in capitals letter by letter. Not measured here: task 1.2 reads Chrome's and Safari's accessibility trees |
+| What a browser hands a screen reader | the capitals, in every browser | the browser's choice. CSS Text 3 says "accessibility interfaces may wish to convey the apparent casing of the rendered text", and the CSS Working Group's issue 3775 (2019) says browsers "expose the transformed text, universally". Not measured here: task 1.2 reads Chrome's and Safari's accessibility trees |
 | Photon's semantics node | the capitals | the words as written, by construction: the node's label is the `Text`'s content |
 | A heading that sorts | "Sort by Amount", the control's `Label` | the same |
-| The mapping | invariant (`ToUpperInvariant`) | the content language's: the browser's own on the web (CSS Text 3: "the full case mappings for Unicode characters, including any conditional casing rules"), the page's culture on Photon |
+| The mapping | invariant (`ToUpperInvariant`) | Unicode's full mapping with the content language's rules, on both targets: the browser's own on the web (CSS Text 3: "the full case mappings for Unicode characters, including any conditional casing rules"), and the same on Photon, which .NET's own mapping is not (below) |
 
 So the change never hands a reader more capitals than today, and hands fewer wherever the platform lets it.
 
 **Each target.** The web writes `text-transform` in the text's class, or in the role's where the role states it. Its
-TypeScript twin writes the same. Photon maps the string with the page's culture before it shapes it, in the one place
-that resolves a `Text`'s style, so measure, paint and the raster cache agree; a case can change a string's length
-(the German sharp s), and task 2.4 settles what a selection over such a text maps to before any code. An email writes
-the property inline (not checked against the mail clients: unverified, task 2.5). The guard: `TypeStyle.Case` and
+TypeScript twin writes the same. Photon maps the string before it shapes it, in the one place that resolves a `Text`'s style, so measure, paint and
+the raster cache agree. **The mapping must be the browser's, and .NET's is not**: CSS requires "the full case
+mappings for Unicode characters", and the tree's own `transpiler-bcl` spec records that `"straße".ToUpper()` answers
+`STRAßE` in .NET where JavaScript answered `STRASSE`. So Photon lays Unicode's special casings (the letters whose
+capital is more than one letter) over .NET's mapping for the page's culture, from a table written once in the
+vocabulary, or the two targets draw two widths. Task 2.4 measures a browser against it, sharp s and Turkish i
+included, and settles what a selection over a text whose case changed its length maps to, before any code. An email writes
+the property inline (which mail clients draw it was not read: task 2.5). The guard: `TypeStyle.Case` and
 `ContentStyle.Case` join the style surface `StyleCoverageTests` enumerates, so a realizer that does not draw them
 fails; `PartStyleMirrorTests` holds the mirror.
 
@@ -312,7 +318,7 @@ public sealed record CardStyles { PartStyle? All, Elevated, Outlined, Filled; Pa
 - **A list row's lines pick a set.** `TwoLine` and `ThreeLine` are laid over `Rest` for a row with a subtitle of one
   line and of two: Material states a height for each (56, 72, 88) and 12 above and below the three-line row where the
   others have 8.
-- **`BetweenRows`** says where a `List`'s rule runs. `Content`, today's and Apple's: from where the row above starts
+- **`BetweenRows`** says where a `List`'s rule runs. `Content`, today's: from where the row above starts
   its text to the end. `Padding`, Material's: inside the row's own padding at each end (`DividerLeadingSpace` and
   `DividerTrailingSpace`, 16). `Full`: edge to edge.
 - **A divider** keeps its `inset:` and its `axis:`; `Thickness` and `Inset` are numbers because one is a width or a
@@ -342,7 +348,8 @@ public sealed record CardStyles { PartStyle? All, Elevated, Outlined, Filled; Pa
 
   which resolves to a token whose light legs are `light`'s and whose dark legs are `dark`'s, every contrast leg
   included. `Default`'s elevated card states `Border = new ThemeBorder(1, ThemeColor.ByMode(new ColorToken(Color.Transparent),
-  ColorRole.Border))`, which is the handoff's rule (§05) with the contrast legs the half token drops today. It
+  ColorRole.Border))`, which is the rule `Card.cs` quotes from the handoff (§05) with the contrast legs the half
+  token drops today. It
   crosses in the theme's JSON as the other forms of a `ThemeColor` do.
 
 ### D6. Right to left, long content, many rows, the first paint, what is heard
@@ -380,7 +387,8 @@ primary variant's subtle fill (`SecondaryContainer`).
 
 **What Material has no component for**, said plainly: a tree, an accordion and a swipe's revealed action have no
 token file and no Compose component. `ExpandedListTokens` and `RevealListTokens` name an expandable list item and
-icon buttons revealed behind a row, an anatomy the catalog does not have, and no file of Compose reads them. For
+icon buttons revealed behind a row, an anatomy the catalog does not have, and neither `ListItem.kt` nor
+`ListItemDefaults.kt` reads them. For
 those three, `MaterialTheme` keeps `Default`'s anatomy with Material's roles, type and the list item's measures,
 and says so beside each. Google's own answer where it has one is Flutter's `ExpansionTile` (an icon that turns half
 a turn in 200 ms), which "Open" weighs.
@@ -388,12 +396,35 @@ a turn in 200 ms), which "Open" weighs.
 Not stated, because not read: Material's guidance for any of these (`m3.material.io`), and the expressive lists
 (segmented items whose shape changes with a state), a kind the catalog's `List` does not have.
 
+### D8. Where this meets spacing as a theme token (#2448)
+
+#2448 makes a spacing a `Space` (a step of the theme's scale, or a number of dp) and retypes "every spacing member
+of the component theme slots"; its design lists `TableTheme`'s and `ListTheme`'s by name, and says "sizes stay
+`float`". Whichever lands second writes these, so the records here are stated in both:
+
+| A spacing: `Space?` once #2448 is on `main` | A size: `float?` either way |
+|---|---|
+| `TableLook.ColumnGap`, `.SortIconGap` | `TableLook.HeaderMinHeight`, `.RowMinHeight`, `.SelectionColumnWidth` |
+| `ListItemTheme.Gap`, `.TextGap` | |
+| `DividerTheme.Inset` | `DividerTheme.Thickness` |
+| `AccordionTheme.Gap` | |
+| `SwipeTheme.ActionGap` | `SwipeTheme.ActionWidth` |
+| `TreeTheme.Indent`, `.Gap` | |
+| every `PartStyle.Padding`, an `EdgeInsets` whose sides become `Space`; `Card.Padding` | every `PartStyle.Width` and `.Height` |
+
+Each `Default` states a spacing as the step the component writes today (`Space.S3`, `Space.S4`), never its number,
+so a theme on another grid moves it. Two places add spacings to a size and resolve them against the theme's scale
+first, as #2448 requires ("two spacings do not add: a sum is resolved first"): `ListItem.ContentInset` (a padding,
+the leading slot's width and a gap) and `TreeView`'s indent by level. The members this design folds into a part's
+`Padding` (`CellPaddingX`, `ItemPaddingX`, `SectionPaddingX`, `TreePaddingX` and their like) leave #2448's list
+with them.
+
 ## Each target, and what holds it
 
 | | The web | Photon | Email | The guard |
 |---|---|---|---|---|
 | Parts and conditions | a part look becomes a `BoxStyle` | read directly | read directly; an email draws no state | the census: the family's two files hold only `kept:`; `ThemeSlotsTests`; a source test per component |
-| A text's case | `text-transform` in the text's class | the string mapped with the page's culture where the style is resolved; the semantics label as written | the property inline | `StyleCoverageTests`; a cross-pin of a heading's width in capitals on both targets; Photon's semantics node; a Turkish heading |
+| A text's case | `text-transform` in the text's class | the string mapped as a browser maps it (Unicode's full mapping, the page's culture) where the style is resolved; the semantics label as written | the property inline | `StyleCoverageTests`; a cross-pin of a heading's width in capitals on both targets, a sharp s and a Turkish i included; Photon's semantics node |
 | `ThemeColor.ByMode` | `light-dark()` of the two legs, the contrast pair included | the token's legs | the light leg | `ThemeBridgeTests`; the elevated card in dark at Standard and at More on both targets |
 | A header cell's two states | the sorted look's classes and its hover rule | the control's states over the sorted look | none | a golden per cell (rest, hovered, sorted, sorted and hovered) on both targets, an assertion beside each |
 | Material's table, list and cards | | | | one golden both targets are compared with per component, an assertion beside each (the header's 56, the selected row's fill, the elevated card's container), and the same screens in Compose beside the list and the cards |
@@ -462,12 +493,13 @@ Each recommendation first. The ones with points only add, and are in no slice.
    realizers already draw and glide, and one glyph where the components swap two. Adds, 2 points. Recommended: after
    the tag, as #2454's first Fluent slice needs it; the mirror's two lines then go, and their reason ("later #2451")
    is corrected now, since no slice of #2451 reshapes the transform.
-5. **A header that stays, and its look while rows are under it** (Carbon, Polaris, Material Components Web):
-   `TableLook.PinnedHeader` and `TableLook.Scrolled`, a `PartDiff`, over `Pinned` and `BoxStyle.Scrolled`, which
-   exist. Adds, 3 points. Recommended: after the tag, with the first app that asks.
-6. **A panel that grows** (an accordion's content and a tree's branch, in Flutter, Fluent and Carbon): a member of
-   #2575's `PresenceLook` for a part that enters by growing along an axis and takes its siblings with it, which no
-   member says. Adds, 5 points, under #2451 after O1. Recommended: after the tag.
+5. **A header that stays, and a look while the table is scrolled** (Carbon's and Material Components Web's headers
+   stay; Polaris's first column takes an edge while the table is scrolled): `TableLook.PinnedHeader` and
+   `TableLook.Scrolled`, a `PartDiff`, over `Pinned` and `BoxStyle.Scrolled`, which exist. Adds, 3 points.
+   Recommended: after the tag, with the first app that asks.
+6. **A panel that grows** (an accordion's content and a tree's branch; Carbon's accordion transitions its panel's
+   height): a member of #2575's `PresenceLook` for a part that enters by growing along an axis and takes its
+   siblings with it, which no member says. Adds, 5 points, under #2451 after O1. Recommended: after the tag.
 7. **A table's sizes and its stripes** (Fluent's three, Carbon's five, Ant Design's three; Carbon's and Apple's
    alternate rows): a `size:` with a `SizeStyles`, and a set laid over every other row. Adds, 3 points. Recommended:
    #2454, with the language that needs each.
@@ -513,9 +545,22 @@ Each recommendation first. The ones with points only add, and are in no slice.
 - Blazor: <https://raw.githubusercontent.com/dotnet/aspnetcore/main/src/Components/QuickGrid/Microsoft.AspNetCore.Components.QuickGrid/src/Themes/Default.css>
   and `QuickGrid.razor` beside its folder
 - CSS Text Module Level 3, 2.1 (Candidate Recommendation Draft, 14 August 2026): <https://www.w3.org/TR/css-text-3/>
-- What browsers hand a reader, as search results and not as the pages themselves: WebKit bug 165088
-  (<https://bugs.webkit.org/show_bug.cgi?id=165088>) and <https://github.com/w3c/csswg-drafts/issues/3775>
+- The CSS Working Group's issue 3775, "text-transform's design, intent and reality resolution" (opened 2019-03-28,
+  closed), its first post, through GitHub's API: <https://github.com/w3c/csswg-drafts/issues/3775>
+- SwiftUI, from each page's data: <https://developer.apple.com/tutorials/data/documentation/swiftui/text/case.json>,
+  <https://developer.apple.com/tutorials/data/documentation/swiftui/environmentvalues/textcase.json>
+- Compose's `tokens/StateLayerTokens.kt` (41.1.19), for the hover layer's 0.08
+- The tree's own `openspec/changes/spacing-is-a-theme-token` (#2448's design), for D8, and
+  `openspec/specs/transpiler-bcl/spec.md` ("A letter whose full upper case lengthens"), for what .NET's `ToUpper`
+  answers
+- Flutter's `painting/text_style.dart`, beside the ten files above
 
-Not read: <https://m3.material.io>; SwiftUI's `textCase` page; Carbon's structured list and tile, Polaris's resource
-item and card, Ant Design's tree, past their names; a mail client's support for `text-transform`; a device or a
-simulator. Not measured: anything. Group 1 of the tasks is what this rests on.
+Not read: <https://m3.material.io>; the handoff's §05 itself (it is quoted from `Card.cs`); what a speech engine
+does with a short word in capitals, and what any screen reader says of a text a browser draws in capitals (a search
+returned reports, none read as a page); whether a browser has changed since the 2019 issue; whether MAUI has a table
+or a tree; how Flutter's expansion tile and Fluent's accordion panel reveal their content (Fluent's style names a
+`collapseMotion` slot); Fluent's `DataGrid` and `TableHeader` styles; Carbon's structured list and tile, Polaris's
+resource item and card, Ant Design's tree, past their names; a mail client's support for `text-transform`; how many
+`Table`s the apps draw; where Apple's lists start the rule between rows; what .NET's `ToUpper` answers for a
+Turkish culture (the sharp s is the tree's own spec's); a device or a simulator. Not measured: anything. Group 1 of the tasks is what this rests
+on.
