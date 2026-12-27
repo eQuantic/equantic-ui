@@ -38,7 +38,7 @@ export function standsInSlot(): boolean {
   return standing.value;
 }
 
-/** A slot's own declarations (C# `MakeCell`). */
+/** A slot's own declarations, and those of a box whose height is only bounded (C# `MakeCell`). */
 export const CELL = {
   display: 'grid',
   'grid-template-columns': '100%',
@@ -169,6 +169,7 @@ export function standsInForItsWidth(nodeKind: string | undefined): boolean {
     case 'opacityMask':
     case 'inFlow':
     case 'inView':
+    case 'measured':
       return true;
     default:
       return false;

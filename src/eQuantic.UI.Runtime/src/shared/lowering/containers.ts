@@ -12,7 +12,7 @@ import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
 import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, MeasuredNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
 import { declareShortcut } from '../../dom/shortcuts';
 import { collapsedDeclarations, collapsedProperties } from '../collapsed-look';
 import { installScrolledController } from '../scrolled-pinned';
@@ -147,6 +147,7 @@ export function lowerScrollView(
     request: node.request ?? undefined,
     onScrolled: node.onScrolled ?? undefined,
     onViewportChanged: node.onViewportChanged ?? undefined,
+    correction: node.offsetCorrection ?? undefined,
   });
   return view;
 }
@@ -442,6 +443,8 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // it out is read off what it lowered to.
   const inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
   const child = box.child ? lowerNode(box.child, inside, null, path + '/0') : null;
+  // The C# `LayOutAFillingChild`: a box whose height is only bounded is a cell too, one row that shares it, which is a height
+  // to the child that fills it and to what fills that one, where CSS reads neither bound as one (#3108).
   const filled = child && boundsItsHeight(style) && anArmFillsTheHeight(child) ? CELL : null;
   if (child && filled) keepItsOwnSize(child, capsItsChild(box) ? roomUnderItsCap(style) : undefined);
   // A CAP with no decided height bounds the child (the C# twin, CapsItsChild): as a flex column, a
@@ -601,12 +604,6 @@ function boundsItsHeight(style: BoxStyleValue): boolean {
   return (style.minHeight ?? 0) > 0 || sizeValue(asSize(style.maxHeight), true) !== undefined;
 }
 
-/**
- * The C# `LayOutAFillingChild`: a box whose height is only bounded is a grid of one row that shares it, which is a height
- * to the child that fills it and to what fills that one, where CSS reads neither bound as one (#3108). The column is the
- * box's width.
- */
-@@
 /**
  * The C# `AnArmFillsTheHeight`: whether a box's child fills its height, or an arm of the adaptive node it is does. While the
  * page holds every arm the box cannot know which one shows, so one that fills is enough, and the others keep their own.
@@ -931,6 +928,8 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
       return fills((node as unknown as InheritedNode).child);
     case 'inView':
       return fills((node as InViewNode).child);
+    case 'measured':
+      return fills((node as MeasuredNode).child);
     case 'flexible':
       return fills((node as FlexibleNode).child);
     case 'loopMotion':

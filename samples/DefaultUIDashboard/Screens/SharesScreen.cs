@@ -30,6 +30,9 @@ public sealed class SharesScreen : StatelessComponent
         "column: an anchor", "row: an anchor", "row: an anchor around a fixed box",
         "row: a row", "row: a column at the start", "row: a stack at the centre",
         "row: a group", "row: a group around a fixed box", "row: a pressable around a hoverable",
+        "column: a box, in a least height", "row: a box, in a least height", "row: a pressable, in a least height",
+        "column: a fixed box, in a least height", "column: a box of a least height", "row: a box of a least height",
+        "row: a pressable around a box of a least height",
         "panes",
     ];
 
@@ -50,10 +53,16 @@ public sealed class SharesScreen : StatelessComponent
         Background = context.Theme.SurfaceSubtle,
     }, Case(context, name));
 
+    private const string LeastHeight = ", in a least height";
+
     /// <summary>The column or the row of a case: a fixed head of 40, and a share holding what the case names.</summary>
     private static VisualNode Case(ComponentContext context, string name)
     {
         if (name == "panes") return Panes(context);
+        // A box that states no height, and is 100 tall by its least one (#3108): the line that fills it shares those 100.
+        if (name.EndsWith(LeastHeight, StringComparison.Ordinal))
+            return Column(cross: CrossAlign.Stretch, children:
+                [Box(new BoxStyle { MinHeight = 100 }, Case(context, name[..^LeastHeight.Length]))]);
         var separator = name.IndexOf(": ", StringComparison.Ordinal);
         var child = Child(context, name[(separator + 2)..]);
         var column = name[..separator] == "column";
@@ -78,6 +87,8 @@ public sealed class SharesScreen : StatelessComponent
         "a row" => Row(children: [Painted(context)]),
         "a column at the start" => Column(cross: CrossAlign.Start, children: [Painted(context)]),
         "a stack at the centre" => Stack(Alignment.Center, children: [Painted(context)]),
+        "a box of a least height" => Least(context),
+        "a pressable around a box of a least height" => Pressable(Least(context), () => { }, label: "press"),
         "a group" => Group(Painted(context), "group"),
         "a group around a fixed box" => Group(Painted(context, 60, 24), "group"),
         "a column of shares" => Column(children: [Flexible(Painted(context), 3), Flexible(Painted(context), 1)]),
@@ -106,6 +117,10 @@ public sealed class SharesScreen : StatelessComponent
             ])),
         ])),
     ]);
+
+    /// <summary>A box of a least height that its share is taller than, and a painted one that fills it.</summary>
+    private static VisualNode Least(ComponentContext context) => Box(new BoxStyle { MinHeight = 60 },
+        Box(new BoxStyle { Height = SizeValue.Fill, Background = context.Theme.TextPrimary }, Box(new BoxStyle { Width = 60, Height = 24 })));
 
     /// <summary>A painted box, with the size a case states or none.</summary>
     private static VisualNode Painted(ComponentContext context, float? width = null, float? height = null) => Box(new BoxStyle

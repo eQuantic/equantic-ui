@@ -29,6 +29,13 @@ child that keeps its content's size is put in a container that fills the slot an
 - **THEN** the container fills the share, and the box is 60 by 24 at the middle of it, or at its start and the middle of its
   height
 
+#### Scenario: A share under a least height
+
+- **WHEN** a box states a least height of 100 and no height, and holds a column or a row that fills it, with a box 40 by 40 before
+  a share
+- **THEN** a child of the column's share that states no size is 60 tall and one of the row's 100, and a share's child that states
+  a least height of 60 is as tall as its share, with what fills it
+
 #### Scenario: A list taller than its share
 
 - **WHEN** the share holds a `ScrollView` without a height whose content is 400 tall
