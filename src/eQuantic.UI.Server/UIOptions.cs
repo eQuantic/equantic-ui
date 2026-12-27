@@ -66,7 +66,7 @@ public class UIOptions
     /// <summary>
     /// Lets a Server Action take, as a parameter, the types <paramref name="assemblies"/> declare, besides those of the
     /// assemblies the app scans: a DTO of a library its apps share. A type of any other assembly, the framework's own and a
-    /// third party's among them, is refused.
+    /// third party's among them, is refused. .NET's base library is taken by a list of its types, so naming it here adds none.
     /// </summary>
     public UIOptions AllowServerActionTypesFrom(params Assembly[] assemblies)
     {
