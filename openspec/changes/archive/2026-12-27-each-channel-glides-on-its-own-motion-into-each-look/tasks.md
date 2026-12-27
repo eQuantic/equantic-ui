@@ -120,10 +120,10 @@ and every group ends with the check that proves it against the real thing. `desi
 
 ## 9. Documentation
 
-- [ ] 9.1 The wiki in its five languages (Fields and Styles: a subsection under the version mark of the release it
+- [x] 9.1 The wiki in its five languages (Fields and Styles: a subsection under the version mark of the release it
       ships in, the older text left as it is), Upgrading (the merge by channel, the shorter reversed glide on Photon,
       Material's 15 ms), a ledger entry under `docs/ledger/` citing #2728 and #3012, the `AnimatedContainer` row of `docs/FLUTTER-PARITY.md`,
       the rows H22, R20, G5 and G6 of the plans under `docs/design-systems/`, and the company site searched for what
       this changes (its `TransitionSpec` lines compile as they are).
-- [ ] 9.2 Proof: `DocsIndexTests`, `WikiVersionMarkTests` and `LedgerTests` pass, and the change is archived in the
+- [x] 9.2 Proof: `DocsIndexTests`, `WikiVersionMarkTests` and `LedgerTests` pass, and the change is archived in the
       pull request with `openspec archive each-channel-glides-on-its-own-motion-into-each-look --yes`.
