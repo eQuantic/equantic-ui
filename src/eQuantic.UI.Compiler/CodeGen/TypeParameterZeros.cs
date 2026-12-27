@@ -407,9 +407,9 @@ internal static class TypeParameterZeros
             && symbol.ReadDeclarations() is [var written, ..] ? (written.SyntaxTree, written.Span) : null;
     }
 
-    /// <summary>What the code of one asker asks: the parameters whose zero it writes, the questions its calls put to others, and
-    /// the files reading it read.</summary>
-    private sealed record Code(HashSet<ISymbol> Writes, List<(ITypeParameterSymbol Own, Question Theirs)> Passes, string[] Files);
+    /// <summary>What the code of one asker asks: the parameters whose zero it <paramref name="Writes"/>, those of them a value it
+    /// makes <paramref name="Holds"/>, the questions its calls put to others, and the files reading it read.</summary>
+    private sealed record Code(HashSet<ISymbol> Writes, HashSet<ISymbol> Holds, List<(ITypeParameterSymbol Own, Question Theirs)> Passes, string[] Files);
 
     /// <summary>The zeros the functions and types of one compilation ask for, each read once.</summary>
     private sealed class Zeros(Compilation compilation)
@@ -423,6 +423,13 @@ internal static class TypeParameterZeros
             From(asker, parameter).Any(question => question.Asker is IMethodSymbol function && AnswersForAnother(function)
                 || CodeOf(question.Asker).Writes.Contains(question.Parameter));
 
+        /// <summary>Whether what <paramref name="asker"/> starts from is another value for another <paramref name="parameter"/>. A
+        /// struct's zero is written from each of its arguments' and may hold none of them, and a call that may run any body may
+        /// answer one.</summary>
+        private bool StartsFrom(ISymbol asker, ITypeParameterSymbol parameter) =>
+            From(asker, parameter).Any(question => question.Asker is IMethodSymbol function && AnswersForAnother(function)
+                || CodeOf(question.Asker).Holds.Contains(question.Parameter));
+
         /// <summary>The static that starts from the zero of <paramref name="parameter"/> and that <paramref name="asker"/> is or reaches,
         /// one for every closed type on its twin, or the static constructor that gives its type's one, or null. A call may run any
         /// method that answers for the one it is bound to.</summary>
@@ -430,8 +437,8 @@ internal static class TypeParameterZeros
             From(asker, parameter, whicheverRuns: true).FirstOrDefault(question => question.Asker switch
             {
                 IFieldSymbol or IPropertySymbol => question.Asker.ContainingType is { IsExtension: false } holder && !holder.KeepsPerClosure()
-                    && !question.Asker.ContainingType.StaticConstructors.Any(first => Asks(first, question.Parameter)) && Asks(question.Asker, question.Parameter),
-                IMethodSymbol { MethodKind: MethodKind.StaticConstructor } first => Asks(first, question.Parameter),
+                    && !question.Asker.ContainingType.StaticConstructors.Any(first => StartsFrom(first, question.Parameter)) && StartsFrom(question.Asker, question.Parameter),
+                IMethodSymbol { MethodKind: MethodKind.StaticConstructor } first => StartsFrom(first, question.Parameter),
                 _ => false,
             }).Asker;
 
@@ -524,6 +531,7 @@ internal static class TypeParameterZeros
         {
             using var reads = SourceReads.Begin();
             var writes = new HashSet<ISymbol>(Declarations.Same);
+            var holds = new HashSet<ISymbol>(Declarations.Same);
             var passes = new List<(ITypeParameterSymbol, Question)>();
             void Pass(ISymbol to, ISymbol reached, IEnumerable<ITypeParameterSymbol> taken)
             {
@@ -531,7 +539,23 @@ internal static class TypeParameterZeros
                 foreach (var own in MadeFrom(ArgumentOf(reached, parameter)))
                     passes.Add((own, new Question(to, parameter)));
             }
-            void Write(ITypeSymbol? type) => writes.UnionWith(MadeFrom(type));
+            void Write(ITypeSymbol? type)
+            {
+                writes.UnionWith(MadeFrom(type));
+                Hold(type);
+            }
+            // The zero of a struct a source declares is the zero of each field, in an instance whose own code may ask for one: a
+            // struct that holds its T in a list alone, and never asks for it, starts the same whatever it is closed over.
+            void Hold(ITypeSymbol? type)
+            {
+                if (type is INamedTypeSymbol { IsTupleType: true } tuple) foreach (var element in tuple.TupleElements) Hold(element.Type);
+                else if (type is INamedTypeSymbol { IsValueType: true, IsGenericType: true, DeclaringSyntaxReferences.Length: > 0 } value)
+                {
+                    foreach (var field in value.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic)) Hold(field.Type);
+                    Pass(value.OriginalDefinition, value, ParametersOf(value.OriginalDefinition));
+                }
+                else holds.UnionWith(MadeFrom(type));
+            }
             // A variable declared with no value holds a struct whose fields are filled one by one. C# proves a T is assigned before it is read.
             void Unset(ITypeSymbol? type) => Write(type is ITypeParameterSymbol ? null : type);
             void Walk(IOperation operation, SemanticModel model)
@@ -654,7 +678,7 @@ internal static class TypeParameterZeros
             // What a base or a default asks of its own arguments, the type that closes it answers.
             foreach (var inherited in asker is INamedTypeSymbol closing ? Inherited(closing) : [])
                 Pass(inherited.OriginalDefinition, inherited, ParametersOf(inherited.OriginalDefinition));
-            return new Code(writes, passes, [.. reads.Files]);
+            return new Code(writes, holds, passes, [.. reads.Files]);
 
             // A field nobody gives a value starts at its type's zero, and so does an automatic property.
             void Unassigned(MemberDeclarationSyntax member, SemanticModel model)

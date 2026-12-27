@@ -175,9 +175,9 @@ public class StructWritesItsStorageConformanceTests
         public struct Slot<T>
         {
             public static Slot<T> At;
-            public T Value;
+            public List<T>? Values;
             public int Count;
-            public void Up(T next) { Count++; At.Value = next; At.Count += 10; Count++; }
+            public void Up(T next) { Count++; At.Values = new List<T> { next }; At.Count += 10; Count++; }
             public void Of() { Count++; Slots.Ints.Count += 10; Count++; }
             public void ByRef() { Count++; Bump(ref Slots.Ints.Count); Count++; }
             private static void Bump(ref int count) { count += 10; }
@@ -220,7 +220,7 @@ public class StructWritesItsStorageConformanceTests
             ("a local function handed on", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.Handed(); var kept = Cell.Zero; Holder.Then!(); return kept.Value * 100 + Cell.Zero.Value;"),
             ("a member handed by reference, of a value a value holds", "Holder.Both = new Pair { Left = new Cell { Value = 1 } }; Holder.Both.Left.ByRef(); return Holder.Both.Left.Value;"),
             ("a value a value holds, handed by reference", "Holder.Both = new Pair { Left = new Cell { Value = 1 } }; Holder.Both.Left.ByRefWhole(); return Holder.Both.Left.Value;"),
-            ("a static of a generic type", "Slot<int>.At = new Slot<int> { Count = 1 }; Slot<int>.At.Up(7); return Slot<int>.At.Count * 10 + Slot<int>.At.Value;"),
+            ("a static of a generic type", "Slot<int>.At = new Slot<int> { Count = 1 }; Slot<int>.At.Up(7); return Slot<int>.At.Count * 10 + Slot<int>.At.Values![0];"),
             ("a static of a generic type, closed", "Slots.Ints = new Slot<int> { Count = 1 }; Slots.Ints.Of(); return Slots.Ints.Count;"),
             ("a static of a generic type, handed by reference", "Slots.Ints = new Slot<int> { Count = 1 }; Slots.Ints.ByRef(); return Slots.Ints.Count;"),
             ("a setter", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.Text = 5; return Cell.Zero.Value;"),
