@@ -46,10 +46,18 @@ public class SwitchStatementStrategy : IStatementStrategy
                     _ => null,
                 }) is not null));
 
-        return JsStatement.Hoisted(declared, usesPatterns
-            ? ConvertAsIfChain(switchStmt, expr, context)
-            : ConvertAsNativeSwitch(switchStmt, context, expr));
+        JsStatement Converted(JsExpr value) => usesPatterns
+            ? ConvertAsIfChain(switchStmt, value, context)
+            : ConvertAsNativeSwitch(switchStmt, context, value);
+        // The value is read outside of the block, where a name the block declares is another variable, an outer one that a
+        // local function or a lambda hides: `switch (a) { case 1: int a = 0; … }`. Read inside, it was in its dead zone.
+        return JsStatement.Hoisted(declared, SwitchBlock.HidesWhatIsRead(switchStmt, context)
+            ? JsStatement.Block([JsStatement.Const(Read, expr), Deeper(context, 1, () => Converted(JsExpr.Identifier(Read)))])
+            : Converted(expr));
     }
+
+    /// <summary>The value the switch reads, where it is read ahead of the block.</summary>
+    private const string Read = "$read";
 
     private static JsStatement ConvertAsNativeSwitch(SwitchStatementSyntax switchStmt, ConversionContext context, JsExpr expr)
     {

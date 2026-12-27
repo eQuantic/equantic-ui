@@ -51,6 +51,17 @@ internal static class SwitchBlock
         return declarations;
     }
 
+    /// <summary>Whether the value <paramref name="block"/> reads names what its block declares in front of the sections, which in
+    /// C# is a variable of another scope: what its expressions and its labels declare, a local its sections share, a constant
+    /// or a function.</summary>
+    public static bool HidesWhatIsRead(SwitchStatementSyntax block, ConversionContext context) =>
+        OuterNames.AreHidden(block.Expression, Names(block)
+            .Concat(block.Sections.SelectMany(section => section.Labels).SelectMany(label => label.DescendantNodes())
+                .OfType<SingleVariableDesignationSyntax>().Select(bound => bound.Identifier.ValueText))
+            .Concat(Statements(block).OfType<LocalFunctionStatementSyntax>().Select(function => function.Identifier.ValueText))
+            .Concat(Statements(block).OfType<LocalDeclarationStatementSyntax>().SelectMany(statement => statement.Declaration.Variables
+                .Where(local => statement.IsConst || IsShared(local, context)).Select(local => local.Identifier.ValueText))), context);
+
     /// <summary>The statements a section writes: all of its own but the constants and the functions the block declares.</summary>
     public static IEnumerable<StatementSyntax> Written(SwitchSectionSyntax section) =>
         section.Statements.Where(statement => !IsTheBlocks(statement));

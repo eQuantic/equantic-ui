@@ -49,8 +49,10 @@ public class ForEachStatementStrategy : IStatementStrategy
         // bound tree reports the conversion (ForEachStatementInfo), and ValueFlow's table applies
         // it. A conversion that changes nothing on this side keeps the plain loop.
         var keyword = ValueCopies.DeclaredAs([context.SemanticHelper.GetDeclaredSymbol(foreachStmt)], foreachStmt.Statement, context);
+        // An outer variable of the item's name is what the loop goes over, so the item is declared in the body.
+        var element = OuterNames.AreHidden(foreachStmt.Expression, [foreachStmt.Identifier.ValueText], context) ? JsExpr.Identifier("$" + item) : null;
         JsStatement loop;
-        if (ElementConversion(foreachStmt, item, context) is { } converted)
+        if ((ElementConversion(foreachStmt, item, context) ?? element) is { } converted)
         {
             var statements = new List<JsStatement> { keyword == "let" ? JsStatement.Let(item, "", converted) : JsStatement.Const(item, converted) };
             statements.AddRange(body is JsBlock block ? block.Statements : new[] { body });
