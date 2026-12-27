@@ -15,8 +15,9 @@ namespace eQuantic.UI.Code;
 /// <para>
 /// A fold never hides what is worked on. Between answers the regions are carried through every edit, a folded one
 /// staying folded; an edit that changes a hidden line unfolds the regions hiding it, and a selection moved onto a
-/// hidden line (a jump, find, go to line) unfolds them too, as VS Code's hidden range model does. When the next
-/// answer arrives, a region whose header line was folded is folded still.
+/// hidden line (a jump, find, go to line) unfolds them too, as VS Code's hidden range model does. A formatting is no
+/// such edit: it changes how the hidden lines are written and not what they say, so what is folded stays folded. When
+/// the next answer arrives, a region whose header line was folded is folded still.
 /// </para>
 /// </summary>
 public sealed class CodeFolding
@@ -32,6 +33,9 @@ public sealed class CodeFolding
     private CodeRows? _rows;
     private List<CodeCollapse> _collapses = [];
     private List<CodeFold> _foldedRegions = [];
+    // Where the regions go in a formatting being written, and the headers of those that are folded.
+    private List<CodeFold>? _carried;
+    private List<int> _carriedFolded = [];
     private readonly ProviderQuestion _question;
 
     internal CodeFolding(CodeEditorController editor)
@@ -346,6 +350,13 @@ public sealed class CodeFolding
             Check();
             return;
         }
+        if (_carried is { } formatted)
+        {
+            _carried = null;
+            Take(formatted, line => _carriedFolded.Contains(line));
+            AskAgain();
+            return;
+        }
         var shifts = new List<CodeShift>();
         var moved = false;
         foreach (var edit in change.Edits)
@@ -366,6 +377,12 @@ public sealed class CodeFolding
                 if (Reveal(edit.Range.Start.Line)) shown = true;
             if (shown) Apply();
         }
+        AskAgain();
+    }
+
+    /// <summary>Asks about the text an edit left, once typing pauses.</summary>
+    private void AskAgain()
+    {
         // A grid with rows of its own (a diff's side, a formula bar) hides no fold, so nothing is asked for it; and
         // what was asked before this edit is answered about a document that is gone, so it goes, asked again or not.
         if (_editor.HidesFolds) Ask(Delay);
@@ -428,6 +445,47 @@ public sealed class CodeFolding
         _folded = folded;
     }
 
+    /// <summary>
+    /// Runs <paramref name="write"/>, which writes <paramref name="rewrites"/> as one step, and leaves folded what is
+    /// folded: a formatting (#1122). The regions go where the text of their first and last lines goes, whatever became
+    /// of the lines, and whether the step makes an edit for each or one over them all.
+    /// </summary>
+    internal bool Keeping(IReadOnlyList<CodeTextEdit> rewrites, Func<bool> write)
+    {
+        CarryThrough(rewrites);
+        try
+        {
+            return write();
+        }
+        finally
+        {
+            _carried = null;
+        }
+    }
+
+    /// <summary>Works out where the regions go as every one of <paramref name="rewrites"/>, which are in document order
+    /// and never overlap, is written.</summary>
+    private void CarryThrough(IReadOnlyList<CodeTextEdit> rewrites)
+    {
+        var shifts = new CodeShifts(rewrites);
+        var carried = new List<CodeFold>();
+        _carriedFolded = [];
+        for (var i = 0; i < _regions.Count; i++)
+        {
+            var region = _regions[i];
+            var header = _editor.Document.Line(region.StartLine);
+            var last = _editor.Document.Line(region.EndLine);
+            var from = shifts.StartOf(new CodePosition(region.StartLine, header.Length - header.TrimStart().Length)).Line;
+            carried.Add(region with
+            {
+                StartLine = from,
+                EndLine = shifts.EndOf(new CodePosition(region.EndLine, last.TrimEnd().Length)).Line,
+            });
+            if (_folded[i]) _carriedFolded.Add(from);
+        }
+        _carried = carried;
+    }
+
     /// <summary>The selection moved: a line a selection ends on that is hidden is shown, every caret's of several,
     /// the regions hiding it unfolded.</summary>
     private void Selected(CodeRange _)
@@ -486,12 +544,22 @@ public sealed class CodeFolding
         });
     }
 
-    /// <summary>
-    /// The regions answered, joined as VS Code joins them. A region whose header was folded stays folded, unless it
-    /// would hide a line a selection ends on, as VS Code's folding model blocks the lines its selections stand on: an
-    /// answer never hides the caret.
-    /// </summary>
+    /// <summary>The regions answered: one whose header was folded stays folded.</summary>
     private void Answered(List<IReadOnlyList<CodeFold>> answers, CodeDocument document)
+    {
+        var all = new List<CodeFold>();
+        foreach (var answer in answers)
+            foreach (var region in answer)
+                if (region.StartLine >= 0 && region.EndLine < document.LineCount) all.Add(region);
+        Take(all, IsFolded);
+    }
+
+    /// <summary>
+    /// Takes <paramref name="all"/> as the regions, joined as VS Code joins them. One whose header
+    /// <paramref name="wasFolded"/> says was folded is folded, unless it would hide a line a selection ends on, as VS
+    /// Code's folding model blocks the lines its selections stand on: the caret is never hidden.
+    /// </summary>
+    private void Take(List<CodeFold> all, Func<int, bool> wasFolded)
     {
         var blocked = new List<int>();
         foreach (var selection in _editor.Selections)
@@ -499,11 +567,6 @@ public sealed class CodeFolding
             blocked.Add(selection.Anchor.Line);
             blocked.Add(selection.Focus.Line);
         }
-        var all = new List<CodeFold>();
-        foreach (var answer in answers)
-            foreach (var region in answer)
-                if (region.StartLine >= 0 && region.EndLine < document.LineCount && region.EndLine > region.StartLine)
-                    all.Add(region);
         // By header, and of two on one header the one reaching furthest first, which is the one kept.
         all.Sort((a, b) => a.StartLine != b.StartLine ? a.StartLine.CompareTo(b.StartLine) : b.EndLine.CompareTo(a.EndLine));
         var regions = new List<CodeFold>();
@@ -511,6 +574,7 @@ public sealed class CodeFolding
         var open = new List<CodeFold>();
         foreach (var region in all)
         {
+            if (region.EndLine <= region.StartLine) continue;
             while (open.Count > 0 && open[open.Count - 1].EndLine < region.StartLine) open.RemoveAt(open.Count - 1);
             if (open.Count > 0)
             {
@@ -520,7 +584,7 @@ public sealed class CodeFolding
             }
             open.Add(region);
             regions.Add(region);
-            folded.Add(IsFolded(region.StartLine) && !Hides(region, blocked));
+            folded.Add(wasFolded(region.StartLine) && !Hides(region, blocked));
         }
         _regions = regions;
         _folded = folded;
