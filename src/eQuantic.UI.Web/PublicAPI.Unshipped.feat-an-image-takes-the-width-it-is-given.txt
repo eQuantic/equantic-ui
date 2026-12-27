@@ -1,0 +1,5 @@
+#nullable enable
+eQuantic.UI.Web.HtmlStyle.Contain.get -> string?
+eQuantic.UI.Web.HtmlStyle.Contain.set -> void
+eQuantic.UI.Web.HtmlStyle.ContainIntrinsicSize.get -> string?
+eQuantic.UI.Web.HtmlStyle.ContainIntrinsicSize.set -> void

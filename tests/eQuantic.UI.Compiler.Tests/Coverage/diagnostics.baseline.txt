@@ -67,6 +67,7 @@ EQ3105 Shared/FormModelGenerator.cs
 EQ3106 Shared/AllowedValueAnalyzer.cs
 EQ3107 Shared/CultureFrozenResourceAnalyzer.cs
 EQ3108 Shared/ThemeValueAnalyzer.cs
+EQ3109 Shared/UnsizedImageAnalyzer.cs
 EQ4001 eQuantic.UI.Sdk.Native/Sdk/Sdk.targets eQuantic.UI.Sdk/Sdk/Sdk.targets
 EQ4002 eQuantic.UI.Sdk/Sdk/Sdk.targets
 EQ4003 eQuantic.UI.Native.Build/Program.cs
@@ -82,3 +83,4 @@ EQ4012 eQuantic.UI.Sdk.Native/Sdk/Sdk.targets eQuantic.UI.Sdk/Sdk/Sdk.targets
 EQ4013 eQuantic.UI.Sdk.Native/Sdk/Sdk.targets eQuantic.UI.Sdk/Sdk/Sdk.targets
 EQ4014 eQuantic.UI.Sdk.Native/Sdk/EqAppId.targets
 EQ4015 eQuantic.UI.Sdk.Native/Sdk/EqAppId.targets
+EQ4016 eQuantic.UI.Native.Build/ImageCatalog.cs
