@@ -419,9 +419,8 @@ export class CodeBlock extends StatelessComponent {
         let tokens = highlighter.tokensFor(document, index);
         let [inkAt, inks] = this.inksOn(selectable ? this.decorations : this.fillerDecorations, selectable, index, text.length, ink, theme);
         let fold = selectable && this.isFolded(index) ? this.foldAt(index) : null;
-        let kept: any; 
-        let said: any; 
-        let hints = selectable && (kept = this.lineCells) != null && ((said = kept(index).hints) != null && said.length > 0) ? said : null;
+        let kept: any; let said: any; 
+        let hints = selectable && (kept = this.lineCells) != null && (($0) => (($0 != null && $eq.collections.count($0) > 0) && (said = $0, true)))(kept(index).hints) ? said : null;
         let past = hints == null ? null : this.inkPast(index, text.length, theme);
         return new Memo([...[text, tokens, [inkAt, inkAt == null ? null : inks], [fold, fold == null ? null : this.onFoldPressed, this.firstLineNumber], [hints, past], [metrics, ink, this.inverse, this.tabSize]]], () => this.lineRowAt(text, tokens, selectable ? this.cellsOf(index) : this.fillerCellsOf(index), metrics, ink, theme, inkAt, inks, past, fold), { key: key });
     }
