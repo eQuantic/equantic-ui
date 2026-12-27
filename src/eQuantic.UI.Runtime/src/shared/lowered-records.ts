@@ -210,6 +210,9 @@ export function doesNotStand(): void {
 /** The roots made for components that stood, whose children the last render's tree holds too. */
 const stood = new WeakSet<object>();
 
+/** What each node the last render drew was made anew as, for this one to write on. */
+const madeAnew = new WeakMap<HtmlNode, HtmlNode>();
+
 /**
  * What the component at `position` lowered to, when it would lower to the same again: nothing at the position or below
  * it built, everything in it stands, no ancestor wrote inside it, and `sameInputs` says it is lowered with what it was.
@@ -240,7 +243,9 @@ export function standing(position: Position, sameInputs: (record: LoweredRecord)
  * render's too, so each node on the way down to this one is made anew, and the last render keeps what it drew.
  */
 export function ownIn(root: HtmlNode | null, node: HtmlNode): HtmlNode {
-  if (!root || root === node || !stood.has(root)) return node;
+  // Another ancestor wrote in here first: the node is this render's own already.
+  const already = latest(node);
+  if (already !== node || !root || root === node || !stood.has(root)) return already;
   const own = (at: HtmlNode): HtmlNode | null => {
     for (let index = 0; index < at.children.length; index++) {
       const child = at.children[index];
@@ -261,23 +266,50 @@ export function ownIn(root: HtmlNode | null, node: HtmlNode): HtmlNode {
  * lowered alone, or stands in the next render, and one that stood in this one is given markup of its own first.
  */
 export function writesInto(node: HtmlNode): void {
+  writesBelow(node);
+  for (const child of node.children) writesInto(child);
+}
+
+/**
+ * An ancestor is about to write on some of what `node` holds, and says so of each node on its way down: the component
+ * whose root it is is lowered with that ancestor from here on, and one that stood in this render is given markup of its
+ * own first. The components inside are left as they are, so one the ancestor writes nothing in still stands.
+ */
+export function writesBelow(node: HtmlNode): void {
   reachedInto(node);
   for (let record = byRoot.get(node) ?? null; record && record.root === node; record = record.parent)
     record.writtenInto = true;
-  if (stood.has(node)) node.children = node.children.map(deepCopyOf);
-  for (const child of node.children) writesInto(child);
+  // Once: what it holds is its own from then on.
+  if (stood.delete(node)) node.children = node.children.map(deepCopyOf);
+}
+
+/** Whether `node` is the root of a component that stood, so what it holds is the last render's too. */
+export function sharesWhatItHolds(node: HtmlNode): boolean {
+  return stood.has(node);
 }
 
 function copyOf(node: HtmlNode): HtmlNode {
   return { ...node, attributes: { ...node.attributes }, events: { ...node.events } };
 }
 
-/** `node` and all it holds, made anew. The records of the components inside name the copies, so writing on one marks them. */
+/** `node`, or what it was made anew as. */
+function latest(node: HtmlNode): HtmlNode {
+  let at = node;
+  for (let next = madeAnew.get(at); next; next = madeAnew.get(at)) at = next;
+  return at;
+}
+
+/** `node` and all it holds, made anew. The records of the components inside name the copies, so writing on one marks them,
+ * and so do the controls each leaves. */
 function deepCopyOf(node: HtmlNode): HtmlNode {
   const copy = copyOf(node);
+  madeAnew.set(node, copy);
   copy.children = node.children.map(deepCopyOf);
   const innermost = byRoot.get(node);
-  for (let record = innermost ?? null; record && record.root === node; record = record.parent) record.root = copy;
+  for (let record = innermost ?? null; record && record.root === node; record = record.parent) {
+    record.root = copy;
+    record.controls = record.controls.map((control) => ({ ...control, target: latest(control.target) }));
+  }
   if (innermost) byRoot.set(copy, innermost);
   return copy;
 }
