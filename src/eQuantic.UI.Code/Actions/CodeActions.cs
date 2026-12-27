@@ -99,7 +99,7 @@ public sealed class CodeActions
     public bool Show()
     {
         if (!CanShow) return false;
-        Close();
+        Hide();
         Unsay();
         _editor.GoTo.Dismiss();
         _editor.Completion.Dismiss();
@@ -159,8 +159,16 @@ public sealed class CodeActions
         return true;
     }
 
-    /// <summary>Closes the list, and leaves what is offered (Escape). False when it was closed.</summary>
+    /// <summary>Closes the list, and leaves what is offered (Escape), which is asked about again: while the list shows
+    /// nothing is, whatever moved or was reported. False when it was closed.</summary>
     public bool Close()
+    {
+        if (!Hide()) return false;
+        AskSoon();
+        return true;
+    }
+
+    private bool Hide()
     {
         if (!IsOpen) return false;
         IsOpen = false;
@@ -249,7 +257,7 @@ public sealed class CodeActions
     private void Moved()
     {
         Unsay();
-        Close();
+        Hide();
         Forget();
         if (_editor.Caret.Line != _line) Offer([]);
         AskSoon();
@@ -343,11 +351,21 @@ public sealed class CodeActions
             {
                 _completing.Over();
                 if (action is not null) Apply(action);
+                else AskSoon();
             }));
+
+    /// <summary>Does <paramref name="action"/>, and asks again what can be done where the caret stands: an edit asks by
+    /// itself, and an action that writes nothing here leaves the line as it was, with as much to offer.</summary>
+    private void Apply(CodeAction action)
+    {
+        var document = _editor.Document;
+        Perform(action);
+        if (ReferenceEquals(_editor.Document, document)) AskSoon();
+    }
 
     /// <summary>Writes the edits of <paramref name="action"/>, and then runs what the app gave it. Edits that cannot be
     /// written together write nothing and run nothing.</summary>
-    private void Apply(CodeAction action)
+    private void Perform(CodeAction action)
     {
         if (CodeEditSet.Of(action.Edits, _editor.Document) is not { } edits)
         {

@@ -31,6 +31,8 @@ public sealed class CodeEditor : StatefulComponent
     private readonly FocusNode _renameField = new FocusNode();
     private float _offset;
     private float _viewport;
+    // Whether the viewport has said where it stands since it was mounted: one closed to no height at all has too.
+    private bool _viewportStands;
     private float _viewportWidth;
     // How far the code has scrolled sideways: where the completion list's and the card's right edges
     // have to stop.
@@ -249,6 +251,10 @@ public sealed class CodeEditor : StatefulComponent
         };
         _toldDocument = editor.Document;
         _toldSelection = editor.Selection;
+        // An app edits and moves the caret with no input the surface handles (an undo in its toolbar, a formatter),
+        // and what it wrote is drawn like a key's, whatever the sessions below have to say of it (#3115).
+        editor.Changed += _ => SetState(() => { });
+        editor.SelectionChanged += _ => SetState(() => { });
         // The list changes outside any input the surface handles (an answer arriving, an entry
         // resolved), and has to be drawn again when it does.
         editor.Completion.Changed += () => SetState(() => { });
@@ -597,13 +603,12 @@ public sealed class CodeEditor : StatefulComponent
         TellSelection(editor);
     }
 
-    /// <summary>The header lines of the folded regions among <paramref name="folds"/>.</summary>
-    private static List<int> FoldedLines(CodeEditorController editor, IReadOnlyList<CodeFold> folds)
+    /// <summary>The header line of each of <paramref name="folds"/>.</summary>
+    private static List<int> HeadersOf(IReadOnlyList<CodeFold> folds)
     {
-        var folded = new List<int>();
-        foreach (var fold in folds)
-            if (editor.Folding.IsFolded(fold.StartLine)) folded.Add(fold.StartLine);
-        return folded;
+        var headers = new List<int>();
+        foreach (var fold in folds) headers.Add(fold.StartLine);
+        return headers;
     }
 
     /// <summary>Tells the app where the caret is when it is not where it was last told.</summary>
@@ -840,7 +845,6 @@ public sealed class CodeEditor : StatefulComponent
         // The gutter takes the chevrons right of its numbers, as VS Code's folding column stands (#1119): always,
         // regions or none, or the code would move sideways each time the first one came or the last one went.
         // With no numbers there is no gutter, and a folded header still shows its marker.
-        var folds = editor.Folding.Regions;
         if (ShowLineNumbers) metrics = metrics with { GutterWidth = metrics.GutterWidth + CodeBlock.FoldSlot };
 
         // THE grid, handed to the engine — the only thing that turns a position into a point. The
@@ -861,15 +865,18 @@ public sealed class CodeEditor : StatefulComponent
             // on limiting the build: a Fill editor switched to Hug went on building lines 1168 to
             // 1220 of 2000, and every other line was blank. And a viewport mounted again later
             // starts at the top, where this offset has to start too.
-            _offset = 0;
-            _viewport = 0;
+            ForgetViewport();
         }
+        // A viewport mounted now goes to the last place the editor was asked to show before it says where it
+        // stands, so its first window is there: at the top, the frame a person sees had no line in it (#2808).
+        else if (!_viewportStands && editor.VerticalScroll is { } asked) _offset = asked.Offset;
         // The lines this build draws, and the only ones anything is measured on: the selection's
         // bands and the matches are asked for between these two, not over the whole file.
         // Counted in ROWS: a folded region's lines have none (#1119), as a diff's hidden runs have one.
         var shown = editor.Grid.Rows;
         var rowCount = shown?.RowCount ?? editor.Document.LineCount;
-        var (firstRow, lastRow) = CodeBlock.WindowOf(rowCount, metrics.LineHeight, _offset, _viewport);
+        var viewportHeight = windowed ? CodeBlock.ViewportOf(_viewport, Height, MaxHeight) : 0;
+        var (firstRow, lastRow) = CodeBlock.WindowOf(rowCount, metrics.LineHeight, _offset, viewportHeight);
         var (first, last) = shown?.LinesIn(firstRow, lastRow) ?? (firstRow, lastRow);
 
         // Every match, found once per search: the marks and the bar's count both read it.
@@ -893,19 +900,21 @@ public sealed class CodeEditor : StatefulComponent
             Inverse = Inverse,
             GutterMarkers = Gutter(editor, first, last),
             OnGutterPressed = OnGutterPressed,
-            // The rows a folded region hides, and the regions the gutter's chevrons fold (#1119).
+            // The rows a folded region hides, and the regions the gutter's chevrons fold (#1119): the ones of the
+            // lines this build draws, and every folded one, whose marker the code is made wide enough for. A key
+            // read every region of the file here (#3115).
             Rows = shown,
-            Folds = folds,
-            FoldedLines = FoldedLines(editor, folds),
+            Folds = [.. editor.Folding.RegionsIn(first, last), .. editor.Folding.FoldedRegions],
+            FoldedLines = HeadersOf(editor.Folding.FoldedRegions),
             // Folding.Changed asks for the build.
             OnFoldPressed = line => editor.Folding.Toggle(line),
             Highlighter = highlighter,
             // THE grid — the same numbers the surface places the caret and the band on.
             Metrics = metrics,
-            // The window the block builds. Both numbers come back from layout, so the first frame
-            // builds everything and every frame after builds what you can see.
+            // The window the block builds. Both numbers come back from layout, and until they do the
+            // window is as tall as it can turn out to be.
             ViewportOffset = _offset,
-            ViewportHeight = _viewport,
+            ViewportHeight = viewportHeight,
             ViewportWidth = _viewportWidth,
             // Every caret's line is washed, and the selections are drawn under the text — the pieces of
             // state the read-only block cannot know about. All are the ENGINE's measurements, on the grid
@@ -1024,6 +1033,7 @@ public sealed class CodeEditor : StatefulComponent
                 // The window the block builds, reported from the viewport that actually moves.
                 OnScrolled = offset =>
                 {
+                    _viewportStands = true;
                     if (MathF.Abs(offset - _offset) < 1) return;
                     SetState(() => _offset = offset);
                     ReportView(editor, windowed);
@@ -1032,6 +1042,7 @@ public sealed class CodeEditor : StatefulComponent
                 Request = editor.VerticalScroll,
                 OnViewportChanged = viewport =>
                 {
+                    _viewportStands = true;
                     if (MathF.Abs(viewport.Height - _viewport) < 1) return;
                     SetState(() => _viewport = viewport.Height);
                 },
@@ -1158,6 +1169,24 @@ public sealed class CodeEditor : StatefulComponent
     /// field shows.</summary>
     private Shortcut GoToKey(VisualNode child, string key, bool open, Func<bool> act) =>
         new(child, new KeyChord(key, KeyModifiers.None), () => SetState(() => act()), focusScoped: true, enabled: open);
+
+    /// <summary>
+    /// An app keeps an editor in a field and shows it again, in a tab. The viewport it is given then is a new one, at the
+    /// top or where the editor was last asked to go, so nothing is kept of where the one before it stood (#2808).
+    /// </summary>
+    protected override void OnUnmount()
+    {
+        ForgetViewport();
+        _viewportWidth = 0;
+        _scrollX = 0;
+    }
+
+    private void ForgetViewport()
+    {
+        _offset = 0;
+        _viewport = 0;
+        _viewportStands = false;
+    }
 
     /// <summary>Tells the editor the part of its code on screen, in the surface's coordinates (#1083): the two
     /// scroll views' offsets and sizes. Only a windowed editor scrolls its code; an uncapped Hug one is all on

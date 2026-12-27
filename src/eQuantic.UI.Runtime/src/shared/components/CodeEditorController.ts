@@ -34,6 +34,7 @@ import { CodeRows } from "./CodeRows";
 import { CodeSearch } from "./CodeSearch";
 import { CodeSearchPattern } from "./CodeSearchPattern";
 import { CodeSemanticTokens } from "./CodeSemanticTokens";
+import { CodeShifts } from "./CodeShifts";
 import { CodeSignatureHelpSession } from "./CodeSignatureHelpSession";
 import { CodeSnippet } from "./CodeSnippet";
 import { CodeSnippetExpansion } from "./CodeSnippetExpansion";
@@ -2389,18 +2390,16 @@ export class CodeEditorController {
             });
         };
         if (this.readOnly || $eq.collections.count(rewrites) === 0) return false;
-        let kept = CodeEditorController.carried(this._selection, rewrites);
+        let shifts = new CodeShifts(rewrites);
+        let kept = CodeEditorController.carried(this._selection, shifts);
         let others: CodeRange[] = [];
-        if (everyCaret) for (const other of $eq.collections.listWalk(this._others)) $eq.collections.listAdd(others, CodeEditorController.carried(other.selection, rewrites));
+        if (everyCaret) for (const other of $eq.collections.listWalk(this._others)) $eq.collections.listAdd(others, CodeEditorController.carried(other.selection, shifts));
         return everyCaret ? this.folding.keeping(rewrites, written) : written();
     }
 
-    static carried(selection: CodeRange, rewrites: CodeTextEdit[]) {
-        for (let i = $eq.collections.count(rewrites) - 1 | 0; i >= 0; i = i - 1 | 0) {
-            let carried = new CodeEdit($eq.collections.item(rewrites, i).range, '', $eq.collections.item(rewrites, i).text, selection, selection, false).carry(selection);
-            selection = selection.isEmpty ? new CodeRange(carried.end) : carried;
-        }
-        return selection;
+    static carried(selection: CodeRange, shifts: CodeShifts) {
+        let carried = shifts.carry(selection);
+        return selection.isEmpty ? new CodeRange(carried.end) : carried;
     }
 
     lookFor(search: CodeSearch) {

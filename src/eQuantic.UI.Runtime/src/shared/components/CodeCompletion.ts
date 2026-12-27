@@ -104,6 +104,7 @@ export class CodeCompletion {
 
     invoke() {
         if (this._editor.readOnly || $eq.collections.count(this.providers) === 0) return false;
+        this._editor.actions.leave();
         this.open(this.wordStart(this._editor.caret), 'invoked', null, this.providers.slice());
         return true;
     }
