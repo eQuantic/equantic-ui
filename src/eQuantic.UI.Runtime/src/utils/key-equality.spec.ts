@@ -13,7 +13,7 @@ import {
   sameKey,
   tupleEquality,
 } from './key-equality';
-import { dec } from './decimal';
+import { dec, Decimal } from './decimal';
 import { equals } from './equals';
 import { hashesByValue } from './hash';
 import { dictionary } from './dictionary';
@@ -138,6 +138,29 @@ describe('the equality a type compares by', () => {
   });
 });
 
+// The served set renames every class short, and two of two modules alike: a value type registered by its members was then
+// looked up by that name, and the first of the two compared by reference (#3065).
+describe('two value types whose classes have one name', () => {
+  const named = () => {
+    const type = class {
+      constructor(readonly x: number) {}
+    };
+    Object.defineProperty(type, 'name', { value: 'a' });
+    return type;
+  };
+
+  it('are each compared by their own members', () => {
+    const [First, Second] = [named(), named()];
+    hashesByValue(First, Second);
+
+    for (const type of [First, Second]) {
+      expect(sameKey(new type(1), new type(1))).toBe(true);
+      expect(sameKey(new type(1), new type(2))).toBe(false);
+    }
+    expect(sameKey(new First(1), new Second(1))).toBe(false);
+  });
+});
+
 // A typed Equals of the app's own holds a name of its own on its twin, whose `static $equatable` maps each
 // interface contract it answers to it: a call through the interface reaches the contract it binds, a set of
 // the type asks it with nulls kept apart, and a type parameter asks only IEquatable<T> over the value's own
@@ -159,6 +182,10 @@ describe("an interface's typed Equals, by the contract it binds", () => {
   }
   class TwoWays {
     static $equatable = { 'System.IEquatable<T>|int': 'equals$1', 'System.IEquatable<T>|string': 'equals$2' };
+    static $equatableBy = {
+      'System.IEquatable<T>|int': (value: unknown) => Number.isInteger(value),
+      'System.IEquatable<T>|string': (value: unknown) => typeof value === 'string',
+    };
     equals$1(n: unknown): boolean {
       return n === 1;
     }
@@ -168,11 +195,32 @@ describe("an interface's typed Equals, by the contract it binds", () => {
   }
   class MoneyOrText {
     static $equatable = { 'System.IEquatable<T>|decimal': 'equals$1', 'System.IEquatable<T>|string': 'equals$2' };
+    static $equatableBy = {
+      'System.IEquatable<T>|decimal': (value: unknown) => value instanceof Decimal,
+      'System.IEquatable<T>|string': (value: unknown) => typeof value === 'string',
+    };
     equals$1(m: unknown): boolean {
       return m instanceof Object && String(m) === '1.5';
     }
     equals$2(s: unknown): boolean {
       return s === 'x';
+    }
+  }
+  class Labelled {
+    static $equatable = {
+      'System.IEquatable<T>|Labelled': 'equals$1',
+      'System.IEquatable<T>|@': 'equals$1',
+      'System.IEquatable<T>|string': 'equals$2',
+    };
+    static $equatableBy = {
+      'System.IEquatable<T>|@': (value: unknown) => value instanceof Labelled,
+      'System.IEquatable<T>|string': (value: unknown) => typeof value === 'string',
+    };
+    equals$1(o: unknown): boolean {
+      return o === null || o instanceof Labelled;
+    }
+    equals$2(s: unknown): boolean {
+      return s === 'label';
     }
   }
   class Id {
@@ -211,10 +259,20 @@ describe("an interface's typed Equals, by the contract it binds", () => {
     expect(equatable('System.IEquatable<T>|*')(both, 2)).toBe(false);
     expect(equatable('System.IEquatable<T>|*')(both, 'x')).toBe(true);
     expect(equatable('System.IEquatable<T>|*')(both, both)).toBe(true);
-    // A decimal is held as the runtime's Decimal, which a contract over `decimal` names by its keyword.
+    // A decimal is held as the runtime's Decimal, and the class's own test says so, whatever that class is called (#3065).
     const money = new MoneyOrText();
     expect(equatable('System.IEquatable<T>|*')(money, dec('1.5'))).toBe(true);
     expect(equatable('System.IEquatable<T>|*')(money, 'x')).toBe(true);
+    expect(equatable('System.IEquatable<T>|*')(money, 'y')).toBe(false);
+    expect(equatable('System.IEquatable<T>|*')(money, null)).toBe(false);
+  });
+
+  it('takes, of a class that answers its own type and others, the one the value is of, and its own for a null', () => {
+    const asked = equatableCall('System.IEquatable<T>|*');
+    expect(asked(new Labelled(), new Labelled())).toBe(true);
+    expect(asked(new Labelled(), 'label')).toBe(true);
+    expect(asked(new Labelled(), 'other')).toBe(false);
+    expect(asked(new Labelled(), null)).toBe(true);
   });
 
   it("is EqualityComparer<T>.Default's for a type that answers it, which answers a null itself", () => {

@@ -4,10 +4,12 @@
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-cl6mtg eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
+<div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
 <input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="x" />
 <span class="eq-desc" hidden="">
 </span>
+</div>
 </div>
 </div>
 </div>
@@ -65,7 +67,8 @@ TextInput 0 0 480x61
     Box 0 0 480x40
       Row 15 1 450x38
         Flexible 15 8 450x24
-          TextEntry 15 8 450x24 1 line(s)
+          Focus 15 8 450x24
+            TextEntry 15 8 450x24 1 line(s)
     DescriptionPart 0 40 480x21
       LiveRegion 0 40 480x21
         Box 0 40 480x21
@@ -77,10 +80,12 @@ TextInput 0 0 480x61
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-1su9m49 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
+<div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
 <input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="x" />
 <span class="eq-desc" hidden="">
 </span>
+</div>
 </div>
 </div>
 </div>
@@ -138,7 +143,8 @@ TextInput 0 0 480x53
     Box 0 0 480x32
       Row 15 1 450x30
         Flexible 15 4 450x24
-          TextEntry 15 4 450x24 1 line(s)
+          Focus 15 4 450x24
+            TextEntry 15 4 450x24 1 line(s)
     DescriptionPart 0 32 480x21
       LiveRegion 0 32 480x21
         Box 0 32 480x21
@@ -150,10 +156,12 @@ TextInput 0 0 480x53
 <div class="eq-box eq-12kbhu0 eq-15qobfw eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
+<div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
 <input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="x" />
 <span class="eq-desc" hidden="">
 </span>
+</div>
 </div>
 </div>
 </div>
@@ -211,7 +219,8 @@ TextInput 0 0 480x69
     Box 0 0 480x48
       Row 15 1 450x46
         Flexible 15 12 450x24
-          TextEntry 15 12 450x24 1 line(s)
+          Focus 15 12 450x24
+            TextEntry 15 12 450x24 1 line(s)
     DescriptionPart 0 48 480x21
       LiveRegion 0 48 480x21
         Box 0 48 480x21
@@ -223,10 +232,12 @@ TextInput 0 0 480x69
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-cl6mtg eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
+<div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
 <input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="x" />
 <span class="eq-desc" hidden="">
 </span>
+</div>
 </div>
 </div>
 </div>
@@ -284,7 +295,8 @@ TextInput 0 0 480x61
     Box 0 0 480x40
       Row 15 1 450x38
         Flexible 15 8 450x24
-          TextEntry 15 8 450x24 1 line(s)
+          Focus 15 8 450x24
+            TextEntry 15 8 450x24 1 line(s)
     DescriptionPart 0 40 480x21
       LiveRegion 0 40 480x21
         Box 0 40 480x21
@@ -296,10 +308,12 @@ TextInput 0 0 480x61
 <div class="eq-box eq-12kbhu0 eq-1fdhaeb eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
+<div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
 <input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="x" />
 <span class="eq-desc" hidden="">
 </span>
+</div>
 </div>
 </div>
 </div>
@@ -357,7 +371,8 @@ TextInput 0 0 480x77
     Box 0 0 480x56
       Row 15 1 450x54
         Flexible 15 16 450x24
-          TextEntry 15 16 450x24 1 line(s)
+          Focus 15 16 450x24
+            TextEntry 15 16 450x24 1 line(s)
     DescriptionPart 0 56 480x21
       LiveRegion 0 56 480x21
         Box 0 56 480x21
@@ -369,10 +384,12 @@ TextInput 0 0 480x77
 <div class="eq-box eq-12kbhu0 eq-15qobfw eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
+<div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
 <input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="x" />
 <span class="eq-desc" hidden="">
 </span>
+</div>
 </div>
 </div>
 </div>
@@ -430,7 +447,8 @@ TextInput 0 0 480x69
     Box 0 0 480x48
       Row 15 1 450x46
         Flexible 15 12 450x24
-          TextEntry 15 12 450x24 1 line(s)
+          Focus 15 12 450x24
+            TextEntry 15 12 450x24 1 line(s)
     DescriptionPart 0 48 480x21
       LiveRegion 0 48 480x21
         Box 0 48 480x21

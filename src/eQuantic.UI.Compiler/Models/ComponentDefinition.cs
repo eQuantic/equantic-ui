@@ -346,9 +346,9 @@ public class ParameterDefinition
     /// Whether this is a DEPENDENCY rather than data. A component's constructor takes what it draws
     /// — a label, a variant, a callback — and a page's takes what it needs to work: a photo
     /// library, a ledger, a configuration. Those are interfaces, always, and that is the rule: an
-    /// interface parameter is resolved from the container instead of being passed by the caller,
-    /// which is exactly what ActivatorUtilities does natively. One whose interface says it is a value
-    /// (<c>[NotAService]</c>) stays the caller's to pass, and the container is that caller for a page.
+    /// interface parameter is asked of the container where its caller passes none, which is exactly
+    /// what ActivatorUtilities does natively. One whose interface says it is a value
+    /// (<c>[NotAService]</c>) is the caller's alone to pass, and the container is that caller for a page.
     /// </summary>
     public bool IsService { get; set; }
 

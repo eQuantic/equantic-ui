@@ -6,6 +6,7 @@
  */
 
 import { adoptServerStateFor, carriesServerData, componentIdentity, nextTree, runLoweringWalk } from '../../core/component';
+import { componentName } from '../../core/component-identity';
 import { assertNever } from '../../utils/assert-never';
 import { Dictionary, plainBag } from '../../utils/dictionary';
 import type { HtmlNode, RenderContext } from '../../core/types';
@@ -133,7 +134,7 @@ function buildComponent(
   owner: BuildOwner,
 ): VisualNodeValue {
   adoptServerData(component, owner);
-  const name = component.constructor?.name ?? 'Component';
+  const name = componentName(component);
   try {
     if (depth >= MAX_COMPONENT_DEPTH) {
       throw new Error(

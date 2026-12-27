@@ -16,6 +16,16 @@ internal static class MemberSymbolExtensions
         _ => null,
     };
 
+    /// <summary>The method that runs where <paramref name="method"/> is called, as its declaration names it: an extension
+    /// called on its receiver is the method it was reduced from, a generic one is its open definition, and a partial one, a
+    /// partial property's accessor among them, is the half with the body, which alone says what it does.</summary>
+    internal static IMethodSymbol WhatRuns(this IMethodSymbol method)
+    {
+        // The definition first: a constructed method knows no implementation part of its own.
+        var declared = (method.ReducedFrom ?? method).OriginalDefinition;
+        return declared.PartialImplementationPart ?? declared;
+    }
+
     /// <summary>The type of what a field, a property or a parameter holds.</summary>
     internal static ITypeSymbol? TypeHeld(this ISymbol? holder) => holder switch
     {

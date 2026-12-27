@@ -354,7 +354,7 @@ public class GlobalKeyTests
     {
         public string Text { get; } = text;
 
-        protected override bool UpdateShouldNotify(InheritedComponent old) => ((Caption)old).Text != Text;
+        protected internal override bool UpdateShouldNotify(InheritedComponent old) => ((Caption)old).Text != Text;
     }
 
     private sealed class Reader(List<string> log) : StatefulComponent
