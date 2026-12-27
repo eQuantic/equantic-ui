@@ -9,7 +9,7 @@ import { TypeScale } from './value-types';
 
 import type { HtmlNode } from '../core/types';
 import { effectiveStyle, hashDeclaration, stateStyle, NODE_FOCUS } from './style-atomizer';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { photonTheme } from './design-system.generated';
 import { lowerVisualNode } from './lowering';
@@ -404,6 +404,36 @@ describe('TextInput end to end (transpiled component, controlled loop)', () => {
     expect(container.textContent).toContain('echo:ana@equantic');
     expect(container.querySelector('input')!.value).toBe('ana@equantic');
 
+    container.remove();
+  });
+
+  it('builds once across a focus, three keystrokes and a blur', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const typed: string[] = [];
+    // A page that keeps what it hears and builds nothing again, so every build counted is the field's own.
+    class Still extends StatefulComponent {
+      override build(): never {
+        return new TextInput('', (value: string) => typed.push(value), new Text('Email')) as never;
+      }
+    }
+    const built = vi.spyOn(TextInput.prototype, 'build');
+    new Still().mount(container);
+    const input = container.querySelector('input')!;
+
+    input.dispatchEvent(new FocusEvent('focus'));
+    await nextFrame();
+    for (const value of ['a', 'an', 'ana']) {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await nextFrame();
+    }
+    input.dispatchEvent(new FocusEvent('blur'));
+    await nextFrame();
+
+    expect(typed).toEqual(['a', 'an', 'ana']);
+    expect(built).toHaveBeenCalledTimes(1);
+    built.mockRestore();
     container.remove();
   });
 
