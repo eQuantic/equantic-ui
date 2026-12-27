@@ -53,7 +53,21 @@ public class AVocabularyTypeTestConformanceTests
     [InlineData("Brush brush = new LinearGradient(GradientDirection.ToRight, [ink, ink]); return brush is Gradient { Stops.Count: 2 } ? \"two\" : \"no\";")]
     [InlineData("Brush? brush = null; return (brush is Brush) + \"|\" + (brush is SolidBrush);")]
     [InlineData("SizeValue wide = 12f; SizeValue? none = null; return (wide is SizeValue) + \"|\" + (none is SizeValue);")]
+    [InlineData("Color? some = new Color(1, 2, 3, 255); Color? none = null; return (some is Color) + \"|\" + (none is Color);")]
     public void OneHeldAsItsBase_SaysWhichItIs(string program) => Same($"ColorToken ink = new(new Color(1, 2, 3, 255));\n{program}");
+
+    /// <summary>A type whose value crosses as its data alone, a colour or a curve, has no class in the browser to ask, so the build
+    /// refuses the test: any value was one of them.</summary>
+    [Fact]
+    public void OneThatIsItsDataAlone_IsRefused()
+    {
+        var data = typeof(VisualNode).Assembly.GetExportedTypes().Where(type => type.IsDefined(typeof(TwinIsDataAttribute), false)).ToList();
+        data.Should().Contain([typeof(Color), typeof(Curve)]);
+
+        foreach (var type in data)
+            ConformanceRunner.AssertStatementsRefusedByTheBuild($"object value = 1; return value is {type.FullName};", "EQ2004",
+                ConformanceRunner.VocabularyPrelude);
+    }
 
     /// <summary>What a test of the vocabulary's names has to be: a class of the browser's, standing over the class of the one it
     /// extends. One that is an object there would throw where the page asks, and one over another base would say no.</summary>
