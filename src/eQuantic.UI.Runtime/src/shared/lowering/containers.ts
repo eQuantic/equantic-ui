@@ -432,14 +432,18 @@ const LAYER = 'eq-layer';
 
 export function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: StyleEntries): HtmlNode {
   const style = box.style ?? ({} as BoxStyleValue);
+  // The child first, under this box's look laid over the one around it (C# twin, #1577): how the box lays
+  // it out is read off what it lowered to.
+  const inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
+  const child = box.child ? lowerNode(box.child, inside, null, path + '/0') : null;
+  const filled = child && boundsItsHeight(style) && asksForAll(child).height ? filledBounds(child) : null;
   // A CAP with no decided height bounds the child (the C# twin, CapsItsChild): as a flex column, a
-  // child that may shrink takes the capped height and scrolls. As a block, a scroller's
-  // `height: 100%` resolved against no height, grew with its content inside a box that clipped it,
-  // and nothing scrolled (defect 4 of docs/CODE-EDITOR-PLAN.md).
-  const caps = capsItsChild(box);
+  // child that may shrink takes the capped height, and any other keeps the content height a block gave it.
+  const caps = !filled && capsItsChild(box);
   const entries: Record<string, string | undefined> = {
     display: caps ? 'flex' : undefined,
     'flex-direction': caps ? 'column' : undefined,
+    ...filled,
     width: sizeValue(style.width),
     height: sizeValue(style.height, true),
     'flex-shrink': rigid(style.width, style.height),
@@ -572,20 +576,36 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     installScrolledController();
   }
 
-  if (box.child) {
-    // This box's look laid over the one around it, for what it holds (C# twin, #1577).
-    const inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
-    const child = lowerNode(box.child, inside, null, path + '/0');
-    if (child) {
-      // A box with a DECIDED height hands it to an auto-sized CONTAINER child — the C# twin, and
-      // the web half of the layout engine's block stretch. `100%` rather than a number so CSS
-      // answers the indeterminate case the same way the layout does: inside an auto-height parent
-      // a percentage height computes to auto, and the child hugs exactly as before.
-      if (stretchesChildHeight(box)) appendAtomic(child, { height: '100%' });
-      result.children.push(child);
-    }
+  if (child) {
+    // A box with a DECIDED height hands it to an auto-sized CONTAINER child — the C# twin, and
+    // the web half of the layout engine's block stretch. `100%` rather than a number so CSS
+    // answers the indeterminate case the same way the layout does: inside an auto-height parent
+    // a percentage height computes to auto, and the child hugs exactly as before.
+    if (stretchesChildHeight(box)) appendAtomic(child, { height: '100%' });
+    result.children.push(child);
   }
   return result;
+}
+
+/** The C# `BoundsItsHeight`: a least or a greatest height, on a box that hugs or that fills what may state none. */
+function boundsItsHeight(style: BoxStyleValue): boolean {
+  const kind = style.height?.kind ?? 'hug';
+  if (kind !== 'hug' && kind !== 'fill') return false;
+  return (style.minHeight ?? 0) > 0 || sizeValue(asSize(style.maxHeight), true) !== undefined;
+}
+
+/**
+ * The C# `LayOutAFillingChild`: a box whose height is only bounded is a grid of one row that shares it, which is a height
+ * to the child that fills it and to what fills that one, where CSS reads neither bound as one (#3108). The column is the
+ * box's width, and what does not take the width it is given (a button, a link) keeps its own.
+ */
+function filledBounds(child: HtmlNode): StyleEntries {
+  return {
+    display: 'grid',
+    'grid-template-columns': '100%',
+    'grid-template-rows': 'minmax(0, 1fr)',
+    'justify-items': asksForAll(child).width || takesTheWidthItIsGiven(child) ? undefined : 'start',
+  };
 }
 
 /** The C# `CapsItsChild`: a height cap, no decided height, and a child to bound. */

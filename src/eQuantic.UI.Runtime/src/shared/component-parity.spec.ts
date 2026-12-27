@@ -273,6 +273,11 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     for (const child of children) node.add(child as never);
     return node;
   };
+  const filling = (child: unknown) => {
+    const node = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
+    node.add(child as never);
+    return node;
+  };
   const line = (wrap: boolean, ...children: unknown[]) => {
     const node = new Row(0, 'start', 'center', wrap);
     for (const child of children) node.add(child as never);
@@ -490,6 +495,21 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             new Text('two', 'bodyM', photonTheme.textPrimary),
           ),
         ),
+      ),
+    ),
+    'least-height-filled': still(
+      new Box(
+        new BoxStyle({ width: SizeValue.fill, minHeight: 60, hover: new StyleDiff({ background: photonTheme.surfaceSubtle }) }),
+        filling(new Text('one', 'bodyM', photonTheme.textPrimary)),
+      ),
+    ),
+    'least-height-control': still(
+      new Box(new BoxStyle({ minHeight: 60 }), new Link('/one', new Box(new BoxStyle({ width: 40, height: SizeValue.fill })))),
+    ),
+    'capped-box-that-is-filled': still(
+      new Box(
+        new BoxStyle({ maxHeight: 120 }),
+        new Box(new BoxStyle({ height: SizeValue.fill }), new ScrollView(new Text('one', 'bodyM', photonTheme.textPrimary))),
       ),
     ),
     'filled-scrollers': still(

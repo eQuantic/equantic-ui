@@ -71,6 +71,15 @@ public class ComponentParityFixtureTests
         ("capped-scroller", new Box(new BoxStyle { Width = SizeValue.Fill, MaxHeight = 120 },
             new ScrollView(Stack(Space.S2, new Text("one", TypeRole.BodyM, Theme.TextPrimary),
                 new Text("two", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        // A box that states a least height and what fills it (#3108): the grid the box becomes is read off what the child lowered
+        // to, before the box's states, whose classes come after its own; a control in one keeps its width; and a cap reaches what
+        // fills a box that fills the capped one.
+        ("least-height-filled", new Box(new BoxStyle { Width = SizeValue.Fill, MinHeight = 60,
+            Hover = new StyleDiff { Background = Theme.SurfaceSubtle } }, Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        ("least-height-control", new Box(new BoxStyle { MinHeight = 60 },
+            new Link("/one", new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill }))), NoPresses),
+        ("capped-box-that-is-filled", new Box(new BoxStyle { MaxHeight = 120 }, new Box(new BoxStyle { Height = SizeValue.Fill },
+            new ScrollView(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
         // Content that FILLS its viewport (#1143), sideways inside a vertical one as a bounded code editor
         // nests them: each scroller is a flex line on its axis and its child grows and never shrinks. The
         // inner child is rigid, so its own `flex-shrink: 0` must stay one declaration on both sides.
@@ -1111,6 +1120,13 @@ public class ComponentParityFixtureTests
         var column = new Column(gap);
         foreach (var child in children) column.Add(child);
         return column;
+    }
+
+    private static Row Filling(VisualNode child)
+    {
+        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        row.Add(child);
+        return row;
     }
 
     private static VisualNode Line(bool wrap, params VisualNode[] children)

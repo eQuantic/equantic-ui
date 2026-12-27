@@ -1018,11 +1018,9 @@ internal sealed partial class WebLoweringVisitor
             Style = new HtmlStyle
             {
                 // A CAP with no decided height bounds the child, as the layout engine does: as a
-                // flex column, a child that may shrink (a scroller, a Fill box, both `min-height:
-                // 0`) takes the capped height and scrolls, and any other child keeps the content
-                // height a block gave it. As a block, a scroller's `height: 100%` resolved against
-                // no height at all, it grew with its content inside a box that clipped it, and
-                // nothing scrolled (defect 4 of docs/CODE-EDITOR-PLAN.md).
+                // flex column, a child that may shrink takes the capped height, and any other keeps the
+                // content height a block gave it. A child that asks for all the height is laid out by
+                // LayOutAFillingChild instead, once it is lowered.
                 Display = CapsItsChild(box) ? Display.Flex : null,
                 FlexDirection = CapsItsChild(box) ? FlexDirection.Column : null,
                 Width = Size(style.Width),
@@ -1169,6 +1167,7 @@ internal sealed partial class WebLoweringVisitor
 
         if (box.Child is not null && LowerUnderItsLook(box) is { } child)
         {
+            if (BoundsItsHeight(style) && AsksForAll(child).Height) LayOutAFillingChild(element.Style, child);
             // A box with a DECIDED height hands that height to an auto-sized container child — the
             // native twin of this is the block stretch the layout engine applies on both axes. CSS
             // gives it for free on the width (a div's child div is full-width) and nothing on the
@@ -1201,6 +1200,30 @@ internal sealed partial class WebLoweringVisitor
         {
             _content = around;
         }
+    }
+
+    /// <summary>Whether a box bounds its height without stating it: a least or a greatest height, on a box that hugs or
+    /// that fills what may state none (TS twin: <c>boundsItsHeight</c>).</summary>
+    private static bool BoundsItsHeight(in BoxStyle style) =>
+        style.Height.Kind is SizeKind.Hug or SizeKind.Fill
+        && (style.MinHeight > 0 || style.MaxHeight.Kind != SizeKind.Hug);
+
+    /// <summary>
+    /// Lays out the child that fills a box whose height is only bounded (<see cref="BoundsItsHeight"/>), as the layout
+    /// engine does: the child is as tall as the box, its least height included, and never taller than its greatest. CSS
+    /// reads neither as a height, so the child's <c>height: 100%</c> was of none and it stood at the top, as tall as what
+    /// it held (#3108). One row that shares the box's height is one, and it is a height to everything further down that
+    /// fills too, where a flex item's is not: a scroller in a box that fills a capped box grew with its content, was cut,
+    /// and scrolled nothing. The column is the box's width, as a block's is, and what does not take the width it is given
+    /// (a button, a link) keeps its own. TS twin: <c>filledBounds</c>.
+    /// </summary>
+    private static void LayOutAFillingChild(HtmlStyle style, HtmlElement child)
+    {
+        style.Display = Display.Grid;
+        style.FlexDirection = null;
+        style.GridTemplateColumns = "100%";
+        style.GridTemplateRows = "minmax(0, 1fr)";
+        style.JustifyItems = AsksForAll(child).Width || TakesTheWidthItIsGiven(child) ? null : JustifyContent.Start;
     }
 
     /// <summary>Whether this box bounds its child by a cap alone: a height cap, no decided height,

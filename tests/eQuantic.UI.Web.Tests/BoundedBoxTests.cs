@@ -1,0 +1,96 @@
+using eQuantic.UI.Primitives;
+using eQuantic.UI.Web;
+using FluentAssertions;
+
+namespace eQuantic.UI.Web.Tests;
+
+/// <summary>
+/// A box that states a least height or a greatest one, and no height, bounds its child as the layout engine does. What
+/// asks for all of it is laid out in one row that shares the box's height, so it is as tall as the box (#3108), and what
+/// asks for none keeps the content height a block gave it, in a column whose child a cap may shrink. As a block, a
+/// <c>height: 100%</c> resolved against no height: a scroller grew with its content inside a box that clipped it and
+/// scrolled nothing (defect 4 of docs/CODE-EDITOR-PLAN.md, measured at 2844px inside 520), and a list's row drew at its
+/// top. The lowering the TypeScript twin writes is pinned by the parity fixture's <c>capped-scroller</c> and
+/// <c>least-height-*</c>, and what a browser draws of it by <c>tests/e2e/tests/least-height.spec.ts</c>.
+/// </summary>
+public class BoundedBoxTests
+{
+    private static HtmlStyle? StyleOf(VisualNode node) =>
+        WebRealizer.Lower(node, PhotonTheme.Instance).Style;
+
+    private static ScrollView Scroller() => new(new Text("line", TypeRole.BodyM));
+
+    private static Row Filling() => new(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+
+    /// <summary>What asks for all the height, by what it is: a scroller, a row, a component that builds one, and an adaptive
+    /// node whose arms all do.</summary>
+    public static TheoryData<string> Fillers => ["a scroller", "a row", "a component", "an adaptive node"];
+
+    private static VisualNode Filler(string name) => name switch
+    {
+        "a scroller" => Scroller(),
+        "a row" => Filling(),
+        "a component" => new Held(Filling()),
+        _ => new AdaptiveNode(Filling(), Filling()),
+    };
+
+    private sealed class Held(VisualNode child) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => child;
+    }
+
+    [Theory]
+    [MemberData(nameof(Fillers))]
+    public void WhatAsksForAllTheHeight_IsLaidOutInARowThatSharesIt(string name)
+    {
+        foreach (var bounds in (BoxStyle[])
+                 [
+                     new() { MaxHeight = 120 }, new() { MinHeight = 60 }, new() { MinHeight = 60, MaxHeight = 120 },
+                     new() { Height = SizeValue.Fill, MinHeight = 60 },
+                 ])
+        {
+            var style = StyleOf(new Box(bounds, Filler(name)))!;
+
+            style.Display.Should().Be(Display.Grid);
+            style.FlexDirection.Should().BeNull();
+            style.GridTemplateRows.Should().Be("minmax(0, 1fr)", "it takes the least height, and never more than the greatest");
+            style.GridTemplateColumns.Should().Be("100%", "the column is the box's width, as a block's is");
+            style.JustifyItems.Should().BeNull();
+        }
+    }
+
+    /// <summary>A block is as wide as what it holds when it is a button or a link, and a grid would stretch it.</summary>
+    [Fact]
+    public void AControl_KeepsItsOwnWidth()
+    {
+        var hugs = new Pressable(new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill }), () => { }, "Press");
+        var fills = new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }), () => { }, "Press");
+
+        StyleOf(new Box(new BoxStyle { MinHeight = 60 }, hugs))!.JustifyItems.Should().Be(JustifyContent.Start);
+        StyleOf(new Box(new BoxStyle { MinHeight = 60 }, fills))!.JustifyItems.Should().BeNull("it asks for the width itself");
+    }
+
+    [Fact]
+    public void ACapOverWhatAsksForNoHeight_LaysItOutAsAColumn()
+    {
+        var style = StyleOf(new Box(new BoxStyle { MaxHeight = 120 }, new Text("line", TypeRole.BodyM)));
+
+        style!.Display.Should().Be(Display.Flex);
+        style.FlexDirection.Should().Be(FlexDirection.Column);
+        style.GridTemplateRows.Should().BeNull();
+    }
+
+    [Fact]
+    public void ADecidedHeight_OrNoCap_OrNoChild_LeavesTheBoxABlock()
+    {
+        StyleOf(new Box(new BoxStyle { Height = 80, MaxHeight = 120 }, Scroller()))!.Display.Should().BeNull(
+            "a decided height already reaches the child as 100%");
+        StyleOf(new Box(new BoxStyle { Width = SizeValue.Fill }, Scroller()))!.Display.Should().BeNull(
+            "no cap, nothing to bound");
+        StyleOf(new Box(new BoxStyle { MinHeight = 60 }, new Row(gap: 0)))!.Display.Should().BeNull(
+            "a child that asks for no height keeps its own, at the box's top");
+        StyleOf(new Box(new BoxStyle { Height = 80, MinHeight = 60 }, Filling()))!.Display.Should().BeNull(
+            "a decided height is one a percentage is of");
+        StyleOf(new Box(new BoxStyle { MaxHeight = 120 }))!.Display.Should().BeNull("no child to bound");
+    }
+}
