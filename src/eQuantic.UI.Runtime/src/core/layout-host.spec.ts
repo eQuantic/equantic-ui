@@ -7,7 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { StatefulComponent, StatelessComponent, resetComponentKeys } from './component';
-import { LayoutHost, type LayoutClass } from './layout-host';
+import { LayoutHost, PageSlot, type LayoutClass } from './layout-host';
 import { Navigator } from '../router/navigator';
 import { Column, Pressable, Text } from '../shared/vocabulary';
 import type { VisualNodeValue } from '../shared/nodes';
@@ -98,6 +98,44 @@ beforeEach(() => {
   events = [];
   layoutBuilds = [];
   document.body.innerHTML = '';
+});
+
+describe('a layout is built around the page', () => {
+  /** What eqc writes for a layout whose widest constructor takes a service before the page. */
+  class Clocked extends SidebarLayout {
+    static $aroundPage(page: VisualNodeValue): Clocked {
+      return new Clocked(null, page);
+    }
+
+    constructor(
+      readonly clock: string | null,
+      readonly page: VisualNodeValue,
+    ) {
+      super(page);
+    }
+  }
+
+  class Named extends Clocked {
+    constructor(readonly inside: VisualNodeValue) {
+      super('its own', inside);
+    }
+  }
+
+  const built = (Layout: unknown) => new LayoutHost(Layout as LayoutClass, new Charts()).layout;
+
+  it('as its twin says where its constructor does not begin with the page', () => {
+    const layout = built(Clocked) as Clocked;
+
+    expect(layout.clock).toBeNull();
+    expect((layout.page as unknown as PageSlot).page).toBeInstanceOf(Charts);
+  });
+
+  it('and with the page alone otherwise, a base of which says so for itself', () => {
+    const layout = built(Named) as Named;
+
+    expect(layout.clock).toBe('its own');
+    expect((layout.inside as unknown as PageSlot).page).toBeInstanceOf(Charts);
+  });
 });
 
 describe('the layout stays mounted across client navigations', () => {
