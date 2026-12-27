@@ -4,7 +4,7 @@
  * (DesignSystemTsGeneratorTests pins this file byte-for-byte against the generator).
  */
 
-import { ColorToken, ShadowSpec, SpaceScale, ThemeValues, TypeScaling, TypeStyle, VariantColors, codeTokenColor } from './value-types';
+import { ColorToken, ShadowSpec, Space as Distance, SpaceScale, ThemeValues, TypeScaling, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme } from './value-types';
 import type { ColorValue, CurveValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
@@ -88,12 +88,12 @@ export const Sizing = {
       default: return 22;
     }
   },
-  gap(size: string): number {
+  gap(size: string): Distance {
     switch (size) {
-      case 'small': return 6;
-      case 'medium': return 8;
-      case 'large': return 8;
-      default: return 10;
+      case 'small': return new Distance('none', 6);
+      case 'medium': return new Distance('none', 8);
+      case 'large': return new Distance('none', 8);
+      default: return new Distance('none', 10);
     }
   },
   height(size: string, density = 'comfortable'): number {
@@ -152,20 +152,20 @@ export const Sizing = {
       default: return 17;
     }
   },
-  paddingX(size: string, density = 'comfortable'): number {
+  paddingX(size: string, density = 'comfortable'): Distance {
     if (density === 'compact') {
       switch (size) {
-        case 'small': return 8;
-        case 'medium': return 12;
-        case 'large': return 16;
-        default: return 20;
+        case 'small': return new Distance('none', 8);
+        case 'medium': return new Distance('none', 12);
+        case 'large': return new Distance('none', 16);
+        default: return new Distance('none', 20);
       }
     }
     switch (size) {
-      case 'small': return 12;
-      case 'medium': return 16;
-      case 'large': return 20;
-      default: return 24;
+      case 'small': return new Distance('none', 12);
+      case 'medium': return new Distance('none', 16);
+      case 'large': return new Distance('none', 20);
+      default: return new Distance('none', 24);
     }
   },
   radius(size: string): number {

@@ -384,7 +384,7 @@ public sealed class StudioShell : StatefulComponent
         {
             OnPressed = _clipboard is null ? null : () => SetState(() =>
             {
-                _clipboard.Write(SpecimenCSharp());
+                _clipboard.Write(SpecimenCSharp(theme));
                 _demo.Toast = "C# copied to the clipboard";
             }),
         });
@@ -630,7 +630,7 @@ public sealed class StudioShell : StatefulComponent
         var content = new Column(gap: Space.S5) { Width = SizeValue.Fill };
         content.Add(SectionHeader(theme));
         content.Add(Gallery.Render(_section, theme, _demo, mutation => SetState(mutation), Specimen,
-            SpecimenCSharp(), _density));
+            SpecimenCSharp(theme), _density));
 
         var scroll = new ScrollView(new Box(new BoxStyle
         {
@@ -665,7 +665,7 @@ public sealed class StudioShell : StatefulComponent
 
     /// <summary>The C# that BUILDS the specimen — what "Copy C#" writes and the code card shows.
     /// The comment lines quote the ladder the same way the inspector reads it: from Sizing.</summary>
-    private string SpecimenCSharp()
+    private string SpecimenCSharp(IAppTheme theme)
     {
         var arguments = $"\"Continue\", Variant.{_variant}, SizeVariant.{_size}";
         // On a line of its own: the code card is as wide as the gallery's column, and one line of all four ran past it.
@@ -675,7 +675,7 @@ public sealed class StudioShell : StatefulComponent
         return $"new Button({arguments});"
             + "\n\n// resolved through Sizing \u2014 never inlined:"
             + $"\n// Sizing.Height({_size}) = {Sizing.Height(_size, _density):0.#}"
-            + $"   Sizing.PaddingX = {Sizing.PaddingX(_size, _density):0.#}   ({_density})"
+            + $"   Sizing.PaddingX = {theme.Spacing.Resolve(Sizing.PaddingX(_size, _density)):0.#}   ({_density})"
             + $"\n// Sizing.Icon = {Sizing.Icon(_size):0.#}   Sizing.HitTarget = {Sizing.HitTarget(_size, _density):0.#}";
     }
 
@@ -770,8 +770,8 @@ public sealed class StudioShell : StatefulComponent
         var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         column.Add(Eyebrow($"Resolved via Sizing · {_density}", theme));
         column.Add(Metric(theme, "Height", Sizing.Height(_size, _density)));
-        column.Add(Metric(theme, "PaddingX", Sizing.PaddingX(_size, _density)));
-        column.Add(Metric(theme, "Gap", Sizing.Gap(_size)));
+        column.Add(Metric(theme, "PaddingX", theme.Spacing.Resolve(Sizing.PaddingX(_size, _density))));
+        column.Add(Metric(theme, "Gap", theme.Spacing.Resolve(Sizing.Gap(_size))));
         column.Add(Metric(theme, "LabelSize", Sizing.LabelSize(_size, _density)));
         column.Add(Metric(theme, "Icon", Sizing.Icon(_size)));
         column.Add(Metric(theme, "Radius", Sizing.Radius(_size)));

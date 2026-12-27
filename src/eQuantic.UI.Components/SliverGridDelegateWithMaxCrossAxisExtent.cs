@@ -1,4 +1,5 @@
 using System;
+using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
 
@@ -21,12 +22,12 @@ public sealed class SliverGridDelegateWithMaxCrossAxisExtent : SliverGridDelegat
     private readonly SliverGridTiles _tiles;
 
     /// <param name="maxCrossAxisExtent">The widest a tile may be, above zero.</param>
-    /// <param name="mainAxisSpacing">The points between two rows.</param>
-    /// <param name="crossAxisSpacing">The points between two columns.</param>
+    /// <param name="mainAxisSpacing">The space between two rows: a step of the theme's scale, or a number of points.</param>
+    /// <param name="crossAxisSpacing">The space between two columns, stated as the rows' is.</param>
     /// <param name="childAspectRatio">A tile's cross-axis extent over its main-axis extent, above zero.</param>
     /// <param name="mainAxisExtent">Every tile's extent along the axis, which wins over the aspect ratio when given.</param>
-    public SliverGridDelegateWithMaxCrossAxisExtent(float maxCrossAxisExtent, float mainAxisSpacing = 0,
-        float crossAxisSpacing = 0, float childAspectRatio = 1, float? mainAxisExtent = null)
+    public SliverGridDelegateWithMaxCrossAxisExtent(float maxCrossAxisExtent, Space mainAxisSpacing = default,
+        Space crossAxisSpacing = default, float childAspectRatio = 1, float? mainAxisExtent = null)
     {
         if (!(maxCrossAxisExtent > 0))
             throw new ArgumentOutOfRangeException(nameof(maxCrossAxisExtent), "The widest a tile may be is above zero.");
@@ -36,9 +37,9 @@ public sealed class SliverGridDelegateWithMaxCrossAxisExtent : SliverGridDelegat
 
     public float MaxCrossAxisExtent { get; }
 
-    public float MainAxisSpacing => _tiles.MainAxisSpacing;
+    public Space MainAxisSpacing => _tiles.MainAxisSpacing;
 
-    public float CrossAxisSpacing => _tiles.CrossAxisSpacing;
+    public Space CrossAxisSpacing => _tiles.CrossAxisSpacing;
 
     public float ChildAspectRatio => _tiles.ChildAspectRatio;
 
@@ -46,8 +47,8 @@ public sealed class SliverGridDelegateWithMaxCrossAxisExtent : SliverGridDelegat
 
     public override SliverGridLayout GetLayout(SliverConstraints constraints, SliverContext context)
     {
-        var spacing = CrossAxisSpacing;
+        var spacing = context.Theme.Spacing.Resolve(CrossAxisSpacing);
         var count = Math.Max(1, (int)MathF.Ceiling((constraints.CrossAxisExtent + spacing) / (MaxCrossAxisExtent + spacing)));
-        return _tiles.LayOut(count, constraints.CrossAxisExtent);
+        return _tiles.LayOut(count, constraints.CrossAxisExtent, context);
     }
 }

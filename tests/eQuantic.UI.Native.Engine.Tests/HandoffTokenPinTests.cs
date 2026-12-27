@@ -75,6 +75,9 @@ public class HandoffTokenPinTests
         return sdk.R == r && sdk.G == g && sdk.B == b && Math.Abs(sdk.A - a) <= 1;
     }
 
+    /// <summary>A distance in dp on the scale the handoff is drawn on.</summary>
+    private static float Dp(Space space) => SpaceScale.Default.Resolve(space);
+
     private static float Number(JsonElement e) => e.ValueKind == JsonValueKind.String
         ? float.Parse(e.GetString()!.Replace("px", "").Replace("ms", "").Trim(), CultureInfo.InvariantCulture)
         : e.GetSingle();
@@ -506,8 +509,8 @@ public class HandoffTokenPinTests
         void Read(JsonElement want, SizeVariant size, Density density, string label, string[] keys)
         {
             foreach (var (key, value) in new (string, float)[] {
-                ("height", Sizing.Height(size, density)), ("padX", Sizing.PaddingX(size, density)),
-                ("gap", Sizing.Gap(size)), ("labelSize", Sizing.LabelSize(size, density)),
+                ("height", Sizing.Height(size, density)), ("padX", Dp(Sizing.PaddingX(size, density))),
+                ("gap", Dp(Sizing.Gap(size))), ("labelSize", Sizing.LabelSize(size, density)),
                 ("iconSize", Sizing.Icon(size)), ("radius", Sizing.Radius(size)),
                 ("hit", Sizing.HitTarget(size, density)),
                 // Belongs to ONE control rather than to the ladder, and published per size for the

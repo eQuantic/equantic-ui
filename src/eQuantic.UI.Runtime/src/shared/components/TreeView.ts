@@ -158,7 +158,7 @@ export class TreeView extends StatefulComponent {
         this.adoptRequests();
         let slot = ListTheme.merge(context.theme.list, this.style);
         this._rowHeight = slot?.treeRowHeight ?? ControlMetrics$height(context, 'small');
-        this._indent = slot?.treeIndent ?? 16;
+        this._indent = context.theme.spacing.resolve(slot?.treeIndent ?? Space.fromFloat(16));
         this._rows = this.flatten();
         let statusKey: any; 
         if (this._activeIsStatus && (statusKey = this._activeKey) != null && !this.hasStatusRow(statusKey)) this._activeIsStatus = false;
@@ -292,15 +292,15 @@ export class TreeView extends StatefulComponent {
 
     static content(context: BuildContext, slot: any, chevron: boolean, open: boolean) {
         let size = 20;
-        let content = new Row(slot?.treeGap ?? 4, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
+        let content = new Row(slot?.treeGap ?? Space.fromFloat(4), 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
         content.add(new Box(new BoxStyle({ width: SizeValue.fixed(size), height: SizeValue.fixed(size) }), chevron ? new Icon(IconGlyph.fromIcons(open ? 'chevronDown' : 'chevronRight'), size, slot?.chevronColor ?? context.theme.textSecondary) : null));
         return content;
     }
 
     rowSurface(context: BuildContext, slot: any, level: number, content: VisualNode, fill: any, ringed: boolean, busy: boolean, quiet: any, marked: any = null) {
         let theme = context.theme;
-        let padding = slot?.treePaddingX ?? 8;
-        let indent = slot?.treeIndent ?? 16;
+        let padding = theme.spacing.resolve(slot?.treePaddingX ?? Space.fromFloat(8));
+        let indent = theme.spacing.resolve(slot?.treeIndent ?? Space.fromFloat(16));
         return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(this._rowHeight), padding: new EdgeInsets(Math.fround(padding + Math.fround(Math.fround(level - 1 | 0) * indent)), 0, padding, 0), cornerRadius: new CornerRadii(theme.shape(slot?.treeRowShape ?? 'small')), background: fill, borderWidth: 2, borderColor: marked ?? (ringed ? theme.focusRing : new ColorToken(Color.transparent)), opacity: busy ? theme.disabledOpacity : null, hover: quiet, pressed: quiet }), content);
     }
 
@@ -593,7 +593,8 @@ export class TreeView extends StatefulComponent {
     }
 
     dropLine(context: BuildContext, slot: any, level: number, surface: VisualNode, after: boolean) {
-        let start = Math.fround((slot?.treePaddingX ?? 8) + Math.fround(Math.fround(level - 1 | 0) * (slot?.treeIndent ?? 16)));
+        let spacing = context.theme.spacing;
+        let start = Math.fround(spacing.resolve(slot?.treePaddingX ?? Space.fromFloat(8)) + Math.fround(Math.fround(level - 1 | 0) * spacing.resolve(slot?.treeIndent ?? Space.fromFloat(16))));
         let line = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(2), background: TreeView.dropColor(context, slot) }));
         let stack = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fixed(this._rowHeight) });
         stack.add(surface);

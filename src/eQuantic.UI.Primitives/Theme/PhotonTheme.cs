@@ -179,9 +179,9 @@ public sealed class PhotonTheme : IAppTheme
     public ControlsTheme? Controls { get; } = new()
     {
         Height = ByDensity(Sizing.Height),
-        PaddingX = ByDensity(Sizing.PaddingX),
+        PaddingX = SpacesByDensity(Sizing.PaddingX),
         LabelSize = ByDensity(Sizing.LabelSize),
-        Gap = BySize(Sizing.Gap),
+        Gap = SpacesBySize(Sizing.Gap),
         Icon = BySize(Sizing.Icon),
         Radius = BySize(Sizing.Radius),
     };
@@ -563,6 +563,20 @@ public sealed class PhotonTheme : IAppTheme
     {
         Comfortable = BySize(size => rung(size, Density.Comfortable)),
         Compact = BySize(size => rung(size, Density.Compact)),
+    };
+
+    private static SpaceLadder SpacesBySize(Func<SizeVariant, Space> rung) => new()
+    {
+        Small = rung(SizeVariant.Small),
+        Medium = rung(SizeVariant.Medium),
+        Large = rung(SizeVariant.Large),
+        XLarge = rung(SizeVariant.XLarge),
+    };
+
+    private static SpaceDensityLadder SpacesByDensity(Func<SizeVariant, Density, Space> rung) => new()
+    {
+        Comfortable = SpacesBySize(size => rung(size, Density.Comfortable)),
+        Compact = SpacesBySize(size => rung(size, Density.Compact)),
     };
 
     // ---- helpers ----------------------------------------------------------------------------------

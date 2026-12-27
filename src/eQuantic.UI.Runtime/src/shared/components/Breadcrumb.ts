@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, ContentStyle, Icon, IconGlyph, Link, NavigationTheme, Row, StatelessComponent, Text, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, ContentStyle, Icon, IconGlyph, Link, NavigationTheme, Row, Space, StatelessComponent, Text, VisualNode } from "../runtime-exports";
 import { Crumb } from "./Crumb";
 
 export class Breadcrumb extends StatelessComponent {
@@ -18,7 +18,7 @@ export class Breadcrumb extends StatelessComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let slot = NavigationTheme.merge(theme.navigation, this.style);
-        let row = new Row(slot?.crumbGap ?? 4, 'start', 'center', false, null, null, { cross: 'center' });
+        let row = new Row(slot?.crumbGap ?? Space.fromFloat(4), 'start', 'center', false, null, null, { cross: 'center' });
         for (let i = 0; i < $eq.collections.count(this.crumbs); i = i + 1 | 0) {
             let crumb = $eq.collections.item(this.crumbs, i);
             let last = i === ($eq.collections.count(this.crumbs) - 1 | 0);

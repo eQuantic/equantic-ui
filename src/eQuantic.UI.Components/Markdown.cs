@@ -153,7 +153,7 @@ public sealed class Markdown : StatelessComponent
 
     private static VisualNode ListView(MarkdownBlock block, IAppTheme theme, MarkdownTheme style)
     {
-        var indent = style.ListIndent ?? Space.S5;
+        var indent = theme.Spacing.Resolve(style.ListIndent ?? Space.S5);
         var list = new Column(gap: style.ListGap ?? 8) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
         foreach (var item in block.Items)
         {

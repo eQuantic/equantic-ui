@@ -1,4 +1,4 @@
-import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Grid, GridTrack, MarkdownTheme, Row, SizeValue, StatelessComponent, Text, TextRun } from "../runtime-exports";
+import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Grid, GridTrack, MarkdownTheme, Row, SizeValue, Space, StatelessComponent, Text, TextRun } from "../runtime-exports";
 import { CodeBlock } from "./CodeBlock";
 import { Divider } from "./Divider";
 import { MarkdownBlock } from "./MarkdownBlock";
@@ -23,7 +23,7 @@ export class Markdown extends StatelessComponent {
         let theme = context.theme;
         let style = MarkdownTheme.merge(theme.markdown, this.style) ?? new MarkdownTheme();
         let blocks = MarkdownParser$parse(this.source);
-        let column = new Column(style.blockGap ?? 14, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        let column = new Column(style.blockGap ?? Space.fromFloat(14), 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         for (const block of $eq.collections.listWalk(blocks)) column.add(Markdown.blockView(block, theme, style, context));
         return column;
     }
@@ -38,7 +38,7 @@ export class Markdown extends StatelessComponent {
                 {
                     let role: $TypeRoleValue = style.heading4 ?? 'label';
                     if (block.level === 1) role = style.heading1 ?? 'heading'; else if (block.level === 2) role = style.heading2 ?? 'title'; else if (block.level === 3) role = style.heading3 ?? 'titleSmall';
-                    return new Box(new BoxStyle({ width: SizeValue.fill, padding: new EdgeInsets(0, block.level <= 2 ? style.headingSpace ?? 10 : style.subheadingSpace ?? 6, 0, 0) }), new Text(block.text, role, style.headingColor ?? theme.textPrimary, 0, null, false, false, null, block.level, false, false, null, null, null, { key: block.id }));
+                    return new Box(new BoxStyle({ width: SizeValue.fill, padding: new EdgeInsets(0, block.level <= 2 ? style.headingSpace ?? Space.fromFloat(10) : style.subheadingSpace ?? Space.fromFloat(6), 0, 0) }), new Text(block.text, role, style.headingColor ?? theme.textPrimary, 0, null, false, false, null, block.level, false, false, null, null, null, { key: block.id }));
                 }
             case 'list':
                 return Markdown.listView(block, theme, style);
@@ -46,7 +46,7 @@ export class Markdown extends StatelessComponent {
                 if (block.lang === 'mermaid') return new Mermaid(block.raw);
                 return new CodeBlock(block.raw, block.lang, { showLineNumbers: style.codeLineNumbers ?? false, inverse: style.codeInverse ?? false, onCopy: () => context.getService($eq.services.provide('ITextClipboard', () => new $WebTextClipboard(), 'singleton'))?.write(block.raw) });
             case 'quote':
-                return new Box(new BoxStyle({ width: SizeValue.fill, padding: new EdgeInsets(style.quoteIndent ?? 16, style.quotePaddingY ?? 2, 0, style.quotePaddingY ?? 2), borderColor: style.quoteRuleColor ?? theme.borderStrong, borderWidth: style.quoteRuleWidth ?? 3, borderSides: 8 }), Markdown.paragraph(block.runs, theme, style));
+                return new Box(new BoxStyle({ width: SizeValue.fill, padding: new EdgeInsets(style.quoteIndent ?? Space.fromFloat(16), style.quotePaddingY ?? Space.fromFloat(2), 0, style.quotePaddingY ?? Space.fromFloat(2)), borderColor: style.quoteRuleColor ?? theme.borderStrong, borderWidth: style.quoteRuleWidth ?? 3, borderSides: 8 }), Markdown.paragraph(block.runs, theme, style));
             case 'table':
                 return Markdown.tableView(block, theme, style);
             case 'rule':
@@ -70,10 +70,10 @@ export class Markdown extends StatelessComponent {
     }
 
     static listView(block: MarkdownBlock, theme: any, style: MarkdownTheme) {
-        let indent = style.listIndent ?? 20;
-        let list = new Column(style.listGap ?? 8, 'start', 'stretch', false, null, null, { width: SizeValue.fill, cross: 'start' });
+        let indent = theme.spacing.resolve(style.listIndent ?? Space.fromFloat(20));
+        let list = new Column(style.listGap ?? Space.fromFloat(8), 'start', 'stretch', false, null, null, { width: SizeValue.fill, cross: 'start' });
         for (const item of $eq.collections.listWalk(block.items)) {
-            let row = new Row(style.markerGap ?? 10, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'start' });
+            let row = new Row(style.markerGap ?? Space.fromFloat(10), 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'start' });
             row.add(new Box(new BoxStyle({ padding: new EdgeInsets(Math.fround(Math.fround(item.depth) * indent), 0, 0, 0) }), new Text(item.marker, Markdown.bodyRole(style), style.markerColor ?? theme.textMuted, 1)));
             row.add(new Box(new BoxStyle({ width: SizeValue.fill }), Markdown.paragraph(item.runs, theme, style)));
             list.add(row);
@@ -82,9 +82,9 @@ export class Markdown extends StatelessComponent {
     }
 
     static tableView(block: MarkdownBlock, theme: any, style: MarkdownTheme) {
-        let paddingX = style.tableCellPaddingX ?? 14;
-        let headerY = style.tableHeaderPaddingY ?? 10;
-        let cellY = style.tableCellPaddingY ?? 11;
+        let paddingX = style.tableCellPaddingX ?? Space.fromFloat(14);
+        let headerY = style.tableHeaderPaddingY ?? Space.fromFloat(10);
+        let cellY = style.tableCellPaddingY ?? Space.fromFloat(11);
         let tracks: GridTrack[] = [];
         for (let i = 0; i < block.head.length; i = i + 1 | 0) $eq.collections.listAdd(tracks, GridTrack.flex(1));
         let rows = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });

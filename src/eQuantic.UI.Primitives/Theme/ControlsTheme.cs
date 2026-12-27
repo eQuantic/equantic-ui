@@ -17,13 +17,13 @@ public sealed record ControlsTheme
     public DensityLadder? Height { get; init; }
 
     /// <summary>The horizontal padding inside a control (<see cref="Sizing.PaddingX"/>).</summary>
-    public DensityLadder? PaddingX { get; init; }
+    public SpaceDensityLadder? PaddingX { get; init; }
 
     /// <summary>The label's point size (<see cref="Sizing.LabelSize"/>).</summary>
     public DensityLadder? LabelSize { get; init; }
 
     /// <summary>The gap between a control's icon and its label (<see cref="Sizing.Gap"/>).</summary>
-    public SizeLadder? Gap { get; init; }
+    public SpaceLadder? Gap { get; init; }
 
     /// <summary>The size of a control's icon (<see cref="Sizing.Icon"/>).</summary>
     public SizeLadder? Icon { get; init; }
@@ -40,9 +40,9 @@ public sealed record ControlsTheme
         under is null ? over : over is null ? under : new ControlsTheme
         {
             Height = DensityLadder.Merge(under.Height, over.Height),
-            PaddingX = DensityLadder.Merge(under.PaddingX, over.PaddingX),
+            PaddingX = SpaceDensityLadder.Merge(under.PaddingX, over.PaddingX),
             LabelSize = DensityLadder.Merge(under.LabelSize, over.LabelSize),
-            Gap = SizeLadder.Merge(under.Gap, over.Gap),
+            Gap = SpaceLadder.Merge(under.Gap, over.Gap),
             Icon = SizeLadder.Merge(under.Icon, over.Icon),
             Radius = SizeLadder.Merge(under.Radius, over.Radius),
         };

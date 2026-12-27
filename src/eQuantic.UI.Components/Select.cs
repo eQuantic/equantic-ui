@@ -260,7 +260,7 @@ public sealed class Select : StatefulComponent
     private static IReadOnlyList<string> Flatten(IReadOnlyList<string> options, IReadOnlyList<OptionGroup> groups) =>
         [.. options, .. groups.SelectMany(group => group.Options)];
 
-    private Pressable OptionRow(IAppTheme theme, string option, int index, float gap, float paddingX, float rowHeight)
+    private Pressable OptionRow(IAppTheme theme, string option, int index, Space gap, Space paddingX, float rowHeight)
     {
         var selected = index == SelectedIndex;
 

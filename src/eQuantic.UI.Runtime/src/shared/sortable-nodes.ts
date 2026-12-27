@@ -5,9 +5,9 @@
  * The classes are moved unchanged from `vocabulary.ts`, which imports none of them.
  */
 import type { SortAnnouncementsValue } from './nodes';
-import { SortDrop, Space } from './value-types';
+import { SortDrop, Space, distances } from './value-types';
 import type { SortableTheme } from './theme-slots';
-import { type EqConfig, type VisualChild, VisualNode, distances } from './vocabulary';
+import { type EqConfig, type VisualChild, VisualNode } from './vocabulary';
 import './lowering/sortable';
 
 /** Mirror of the C# `Sortable` (#1535): a list whose items a pointer puts in order, taking the items of

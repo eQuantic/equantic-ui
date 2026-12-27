@@ -1,11 +1,11 @@
-import { $eq } from "../runtime-exports";
+import { $eq, Space } from "../runtime-exports";
 import { SliverConstraints } from "./SliverConstraints";
 import { SliverContext } from "./SliverContext";
 import { SliverGridTiles } from "./SliverGridTiles";
 import { SliverGridDelegate } from "./SliverGridDelegate";
 
 export class SliverGridDelegateWithFixedCrossAxisCount extends SliverGridDelegate {
-    constructor(crossAxisCount: number, mainAxisSpacing: number = 0, crossAxisSpacing: number = 0, childAspectRatio: number = 1, mainAxisExtent: number | null = null) {
+    constructor(crossAxisCount: number, mainAxisSpacing: Space = new Space(), crossAxisSpacing: Space = new Space(), childAspectRatio: number = 1, mainAxisExtent: number | null = null) {
         super();
         this._tiles = null!;
         this.crossAxisCount = 0;
@@ -17,11 +17,11 @@ export class SliverGridDelegateWithFixedCrossAxisCount extends SliverGridDelegat
     _tiles!: SliverGridTiles;
     crossAxisCount!: number;
 
-    get mainAxisSpacing(): number {
+    get mainAxisSpacing(): Space {
         return this._tiles.mainAxisSpacing;
     }
 
-    get crossAxisSpacing(): number {
+    get crossAxisSpacing(): Space {
         return this._tiles.crossAxisSpacing;
     }
 
@@ -33,8 +33,8 @@ export class SliverGridDelegateWithFixedCrossAxisCount extends SliverGridDelegat
         return this._tiles.mainAxisExtent;
     }
 
-    getLayout(constraints: SliverConstraints, _context: SliverContext) {
-        return this._tiles.layOut(this.crossAxisCount, constraints.crossAxisExtent);
+    getLayout(constraints: SliverConstraints, context: SliverContext) {
+        return this._tiles.layOut(this.crossAxisCount, constraints.crossAxisExtent, context);
     }
 
     toString(): string {

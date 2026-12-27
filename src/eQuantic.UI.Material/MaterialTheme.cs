@@ -129,9 +129,9 @@ public sealed class MaterialTheme : IAppTheme
     {
         Controls = new ControlsTheme
         {
-            PaddingX = new DensityLadder { Comfortable = new SizeLadder { Medium = 24 } },
+            PaddingX = new SpaceDensityLadder { Comfortable = new SpaceLadder { Medium = 24 } },
             LabelSize = new DensityLadder { Comfortable = new SizeLadder { Medium = 14 } },
-            Gap = new SizeLadder { Medium = 8 },
+            Gap = new SpaceLadder { Medium = 8 },
             Icon = new SizeLadder { Medium = 18 },
             Radius = new SizeLadder { Small = 999, Medium = 999, Large = 999, XLarge = 999 },
         },
@@ -227,7 +227,7 @@ public sealed class MaterialTheme : IAppTheme
         Controls = new ControlsTheme
         {
             Height = OneSize(40),
-            PaddingX = OneSize(12),
+            PaddingX = OneSpace(12),
             LabelSize = OneSize(14),
             Radius = new SizeLadder { Small = 999, Medium = 999, Large = 999, XLarge = 999 },
         },
@@ -356,6 +356,13 @@ public sealed class MaterialTheme : IAppTheme
     {
         var rungs = new SizeLadder { Small = value, Medium = value, Large = value, XLarge = value };
         return new DensityLadder { Comfortable = rungs, Compact = rungs };
+    }
+
+    /// <summary><see cref="OneSize"/> for a distance.</summary>
+    private static SpaceDensityLadder OneSpace(Space value)
+    {
+        var rungs = new SpaceLadder { Small = value, Medium = value, Large = value, XLarge = value };
+        return new SpaceDensityLadder { Comfortable = rungs, Compact = rungs };
     }
 
     // The slots below hold only what M3 specifies for the component; a member it says nothing about

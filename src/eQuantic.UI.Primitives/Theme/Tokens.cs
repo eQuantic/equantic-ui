@@ -141,7 +141,7 @@ public static class Sizing
     public static float RadioDot(Density density = Density.Comfortable) =>
         density == Density.Compact ? 9 : 10;
 
-    public static float PaddingX(SizeVariant size, Density density = Density.Comfortable) => size switch
+    public static Space PaddingX(SizeVariant size, Density density = Density.Comfortable) => size switch
     {
         SizeVariant.Small => density == Density.Compact ? Space.S2 : Space.S3,
         SizeVariant.Medium => density == Density.Compact ? Space.S3 : Space.S4,
@@ -150,7 +150,7 @@ public static class Sizing
     };
 
     /// <summary>Gap between a control's icon and its label.</summary>
-    public static float Gap(SizeVariant size) => size switch
+    public static Space Gap(SizeVariant size) => size switch
     {
         SizeVariant.Small => 6,
         SizeVariant.Medium => Space.S2,

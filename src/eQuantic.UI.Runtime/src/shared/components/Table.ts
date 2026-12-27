@@ -23,8 +23,8 @@ export class Table extends StatelessComponent {
         let theme = context.theme;
         let tracks = GridTrack.repeat($eq.collections.count(this.columns), GridTrack.flex());
         let slot = TableTheme.merge(theme.table, this.style);
-        let gap = slot?.columnGap ?? 12;
-        let padding = EdgeInsets.symmetric(Space.fromFloat(slot?.cellPaddingX ?? 12), Space.fromFloat(slot?.cellPaddingY ?? 8));
+        let gap = slot?.columnGap ?? Space.fromFloat(12);
+        let padding = EdgeInsets.symmetric(slot?.cellPaddingX ?? Space.fromFloat(12), slot?.cellPaddingY ?? Space.fromFloat(8));
         let header = new Grid(tracks, gap, null, { width: SizeValue.fill });
         let headerColor = slot?.tableHeaderColor ?? theme.textSecondary;
         for (let c = 0; c < $eq.collections.count(this.columns); c = c + 1 | 0) {

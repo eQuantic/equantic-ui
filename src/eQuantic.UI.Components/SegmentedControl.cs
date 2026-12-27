@@ -59,7 +59,7 @@ public sealed class SegmentedControl : StatelessComponent
         var slot = SegmentedTheme.Merge(theme.Segmented, Style);
         var ladder = slot?.Controls;
         var height = ControlMetrics.Height(context, Size, ladder);
-        var inset = slot?.Inset ?? 3f;                    // the track's lip around the thumb
+        var inset = theme.Spacing.Resolve(slot?.Inset ?? 3f);   // the track's lip around the thumb
         var trackRadius = ControlMetrics.Radius(context, Size, ladder);
 
         // A Hug track cannot distribute flex, so the inner row and the segments hug with it —

@@ -1,4 +1,4 @@
-import { $IconsValue, $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, LiveRegion, NoticeTheme, Pressable, Row, SizeValue, StatelessComponent, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
+import { $IconsValue, $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, LiveRegion, NoticeTheme, Pressable, Row, SizeValue, Space, StatelessComponent, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
 import { SdkStrings } from "./SdkStrings";
 
 export class Banner extends StatelessComponent {
@@ -30,7 +30,7 @@ export class Banner extends StatelessComponent {
         let textSize = slot?.bannerTextSize ?? 13;
         let lineHeight = slot?.bannerLineHeight ?? 18;
         let glyph: $IconsValue = (() => { const $s = this.status; if ($s === 'success') return 'checkCircle'; if ($s === 'warning') return 'warning'; if ($s === 'destructive') return 'error'; return 'info'; })();
-        let column = new Column(slot?.bannerGap ?? 4);
+        let column = new Column(slot?.bannerGap ?? Space.fromFloat(4));
         column.add(new Box(new BoxStyle({ foreground: tint.onSubtle, content: new ContentStyle({ role: 'caption', type: new TypeStyle(textSize, lineHeight, slot?.bannerTitleWeight ?? 'semiBold', 0, TypeScaling.linear(1, Math.fround(1.3))), maxLines: 2 }) }), this.title));
         let lead: any; 
         if ((lead = this.content) != null) {
@@ -42,7 +42,7 @@ export class Banner extends StatelessComponent {
             if (this.secondaryAction != null) actions.add(this.secondaryAction);
             column.add(actions);
         }
-        let content = new Row(slot?.bannerIconGap ?? 10, 'start', 'center', false, null, null, { cross: 'start' });
+        let content = new Row(slot?.bannerIconGap ?? Space.fromFloat(10), 'start', 'center', false, null, null, { cross: 'start' });
         content.add(new Icon(IconGlyph.fromIcons(glyph), 20, tint.onSubtle));
         content.add(new Flexible(column));
         if (this.onDismiss != null) {

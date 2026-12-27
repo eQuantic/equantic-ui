@@ -1,0 +1,177 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.InputTheme.CaptionGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.InputTheme.Gap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.InputTheme.LabelGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.InputTheme.PaddingX.get -> float?
+*REMOVED*eQuantic.UI.Primitives.InputTheme.PickerGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.InputTheme.PickerPaddingX.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ListTheme.DividerInset.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ListTheme.HeaderGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ListTheme.ItemGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ListTheme.ItemPaddingX.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ListTheme.ItemPaddingY.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ListTheme.SectionPaddingBottom.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ListTheme.SectionPaddingX.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ListTheme.SwipeActionGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ListTheme.TextGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ListTheme.TreeGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ListTheme.TreeIndent.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ListTheme.TreePaddingX.get -> float?
+*REMOVED*eQuantic.UI.Primitives.MarkdownTheme.BlockGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.MarkdownTheme.HeadingSpace.get -> float?
+*REMOVED*eQuantic.UI.Primitives.MarkdownTheme.ListGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.MarkdownTheme.ListIndent.get -> float?
+*REMOVED*eQuantic.UI.Primitives.MarkdownTheme.MarkerGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.MarkdownTheme.QuoteIndent.get -> float?
+*REMOVED*eQuantic.UI.Primitives.MarkdownTheme.QuotePaddingY.get -> float?
+*REMOVED*eQuantic.UI.Primitives.MarkdownTheme.SubheadingSpace.get -> float?
+*REMOVED*eQuantic.UI.Primitives.MarkdownTheme.TableCellPaddingX.get -> float?
+*REMOVED*eQuantic.UI.Primitives.MarkdownTheme.TableCellPaddingY.get -> float?
+*REMOVED*eQuantic.UI.Primitives.MarkdownTheme.TableHeaderPaddingY.get -> float?
+*REMOVED*eQuantic.UI.Primitives.MenuTheme.ItemGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ModalTheme.BottomSheetGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ModalTheme.DialogActionGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ModalTheme.DialogGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ModalTheme.DialogGutter.get -> float?
+*REMOVED*eQuantic.UI.Primitives.BadgeTheme.ActionSpacing.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ModalTheme.DialogTextGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.BadgeTheme.ActionsGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.NavigationTheme.AppBarPaddingX.get -> float?
+*REMOVED*eQuantic.UI.Primitives.NavigationTheme.CrumbGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.NavigationTheme.DotGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.NavigationTheme.IndicatorInset.get -> float?
+*REMOVED*eQuantic.UI.Primitives.NavigationTheme.PageGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.NavigationTheme.PaginationGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.NavigationTheme.PillLabelGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.NavigationTheme.RailGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.NavigationTheme.RailPaddingY.get -> float?
+*REMOVED*eQuantic.UI.Primitives.BadgeTheme.BodyGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.NavigationTheme.TitleGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.NavigationTheme.TitleInset.get -> float?
+*REMOVED*eQuantic.UI.Primitives.NoticeTheme.BannerGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.NoticeTheme.BannerIconGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.NoticeTheme.ToastGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.BadgeTheme.CountPaddingX.get -> float?
+*REMOVED*eQuantic.UI.Primitives.BadgeTheme.EmptyPaddingX.get -> float?
+*REMOVED*eQuantic.UI.Primitives.BadgeTheme.EmptyPaddingY.get -> float?
+*REMOVED*eQuantic.UI.Primitives.BadgeTheme.WellGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.SegmentedTheme.Inset.get -> float?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.LabelGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SwitchInset.get -> float?
+*REMOVED*eQuantic.UI.Primitives.TableTheme.CellPaddingX.get -> float?
+*REMOVED*eQuantic.UI.Primitives.TableTheme.CellPaddingY.get -> float?
+*REMOVED*eQuantic.UI.Primitives.TableTheme.ColumnGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.TableTheme.HeaderIconGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.CalendarTheme.Gap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.CalendarTheme.HeaderGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.CalendarTheme.PanelPadding.get -> float?
+*REMOVED*static eQuantic.UI.Primitives.Sizing.Gap(eQuantic.UI.Primitives.SizeVariant size) -> float
+*REMOVED*static eQuantic.UI.Primitives.Sizing.PaddingX(eQuantic.UI.Primitives.SizeVariant size, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable) -> float
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.Gap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.PaddingX.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ControlsTheme.Gap.get -> eQuantic.UI.Primitives.SizeLadder?
+*REMOVED*eQuantic.UI.Primitives.ControlsTheme.PaddingX.get -> eQuantic.UI.Primitives.DensityLadder?
+eQuantic.UI.Primitives.BadgeTheme.BodyGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.BadgeTheme.ActionsGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.BadgeTheme.ActionSpacing.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.BadgeTheme.CountPaddingX.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.BadgeTheme.EmptyPaddingX.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.BadgeTheme.EmptyPaddingY.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.BadgeTheme.WellGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.CalendarTheme.HeaderGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.CalendarTheme.Gap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.CalendarTheme.PanelPadding.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ChipTheme.PaddingX.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ChipTheme.Gap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ControlsTheme.PaddingX.get -> eQuantic.UI.Primitives.SpaceDensityLadder?
+eQuantic.UI.Primitives.ControlsTheme.Gap.get -> eQuantic.UI.Primitives.SpaceLadder?
+eQuantic.UI.Primitives.InputTheme.PaddingX.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.InputTheme.PickerPaddingX.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.InputTheme.Gap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.InputTheme.PickerGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.InputTheme.LabelGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.InputTheme.CaptionGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ListTheme.TreeIndent.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ListTheme.TreePaddingX.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ListTheme.TreeGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ListTheme.ItemPaddingX.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ListTheme.ItemPaddingY.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ListTheme.ItemGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ListTheme.TextGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ListTheme.DividerInset.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ListTheme.SectionPaddingX.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ListTheme.SectionPaddingBottom.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ListTheme.HeaderGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ListTheme.SwipeActionGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.MarkdownTheme.TableCellPaddingX.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.MarkdownTheme.TableHeaderPaddingY.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.MarkdownTheme.TableCellPaddingY.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.MarkdownTheme.BlockGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.MarkdownTheme.HeadingSpace.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.MarkdownTheme.SubheadingSpace.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.MarkdownTheme.QuoteIndent.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.MarkdownTheme.QuotePaddingY.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.MarkdownTheme.ListGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.MarkdownTheme.MarkerGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.MarkdownTheme.ListIndent.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.MenuTheme.ItemGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ModalTheme.DialogGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ModalTheme.DialogTextGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ModalTheme.DialogActionGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ModalTheme.DialogGutter.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.ModalTheme.BottomSheetGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.NavigationTheme.RailPaddingY.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.NavigationTheme.RailGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.NavigationTheme.AppBarPaddingX.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.NavigationTheme.TitleInset.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.NavigationTheme.TitleGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.NavigationTheme.CrumbGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.NavigationTheme.PageGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.NavigationTheme.PaginationGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.NavigationTheme.DotGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.NavigationTheme.IndicatorInset.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.NavigationTheme.PillLabelGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.NoticeTheme.ToastGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.NoticeTheme.BannerIconGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.NoticeTheme.BannerGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.SegmentedTheme.Inset.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.SelectionControlsTheme.LabelGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.SelectionControlsTheme.SwitchInset.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.SpaceDensityLadder.Comfortable.get -> eQuantic.UI.Primitives.SpaceLadder?
+eQuantic.UI.Primitives.SpaceDensityLadder.Comfortable.init -> void
+eQuantic.UI.Primitives.SpaceDensityLadder.Compact.get -> eQuantic.UI.Primitives.SpaceLadder?
+eQuantic.UI.Primitives.SpaceDensityLadder.Compact.init -> void
+static eQuantic.UI.Primitives.SpaceDensityLadder.Merge(eQuantic.UI.Primitives.SpaceDensityLadder? under, eQuantic.UI.Primitives.SpaceDensityLadder? over) -> eQuantic.UI.Primitives.SpaceDensityLadder?
+eQuantic.UI.Primitives.SpaceDensityLadder
+eQuantic.UI.Primitives.SpaceDensityLadder.<Clone>$() -> eQuantic.UI.Primitives.SpaceDensityLadder!
+eQuantic.UI.Primitives.SpaceDensityLadder.Equals(eQuantic.UI.Primitives.SpaceDensityLadder? other) -> bool
+eQuantic.UI.Primitives.SpaceDensityLadder.SpaceDensityLadder() -> void
+override eQuantic.UI.Primitives.SpaceDensityLadder.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.SpaceDensityLadder.GetHashCode() -> int
+override eQuantic.UI.Primitives.SpaceDensityLadder.ToString() -> string!
+static eQuantic.UI.Primitives.SpaceDensityLadder.operator !=(eQuantic.UI.Primitives.SpaceDensityLadder? left, eQuantic.UI.Primitives.SpaceDensityLadder? right) -> bool
+static eQuantic.UI.Primitives.SpaceDensityLadder.operator ==(eQuantic.UI.Primitives.SpaceDensityLadder? left, eQuantic.UI.Primitives.SpaceDensityLadder? right) -> bool
+eQuantic.UI.Primitives.SpaceLadder.Small.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.SpaceLadder.Small.init -> void
+eQuantic.UI.Primitives.SpaceLadder.Medium.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.SpaceLadder.Medium.init -> void
+eQuantic.UI.Primitives.SpaceLadder.Large.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.SpaceLadder.Large.init -> void
+eQuantic.UI.Primitives.SpaceLadder.XLarge.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.SpaceLadder.XLarge.init -> void
+static eQuantic.UI.Primitives.SpaceLadder.Merge(eQuantic.UI.Primitives.SpaceLadder? under, eQuantic.UI.Primitives.SpaceLadder? over) -> eQuantic.UI.Primitives.SpaceLadder?
+eQuantic.UI.Primitives.SpaceLadder
+eQuantic.UI.Primitives.SpaceLadder.<Clone>$() -> eQuantic.UI.Primitives.SpaceLadder!
+eQuantic.UI.Primitives.SpaceLadder.Equals(eQuantic.UI.Primitives.SpaceLadder? other) -> bool
+eQuantic.UI.Primitives.SpaceLadder.SpaceLadder() -> void
+override eQuantic.UI.Primitives.SpaceLadder.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.SpaceLadder.GetHashCode() -> int
+override eQuantic.UI.Primitives.SpaceLadder.ToString() -> string!
+static eQuantic.UI.Primitives.SpaceLadder.operator !=(eQuantic.UI.Primitives.SpaceLadder? left, eQuantic.UI.Primitives.SpaceLadder? right) -> bool
+static eQuantic.UI.Primitives.SpaceLadder.operator ==(eQuantic.UI.Primitives.SpaceLadder? left, eQuantic.UI.Primitives.SpaceLadder? right) -> bool
+eQuantic.UI.Primitives.TableTheme.CellPaddingX.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.TableTheme.CellPaddingY.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.TableTheme.ColumnGap.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.TableTheme.HeaderIconGap.get -> eQuantic.UI.Primitives.Space?
+static eQuantic.UI.Primitives.Sizing.PaddingX(eQuantic.UI.Primitives.SizeVariant size, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable) -> eQuantic.UI.Primitives.Space
+static eQuantic.UI.Primitives.Sizing.Gap(eQuantic.UI.Primitives.SizeVariant size) -> eQuantic.UI.Primitives.Space

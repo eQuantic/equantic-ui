@@ -7,16 +7,19 @@ import {
   ColorRoleExtensions,
   ControlsTheme,
   DensityLadder,
+  ListTheme,
   PartDiff,
   PartStyle,
   SizeLadder,
+  ThemeBrush,
   ThemeColor,
   VariantStyles,
+  controlsTheme,
+  listTheme,
   mergeSlot,
   modalTheme,
   sheetTheme,
   slotThemeColor,
-  ThemeBrush,
   slotToken,
   wireToken,
 } from './theme-slots';
@@ -35,6 +38,29 @@ describe('theme slots: the insets the bridge wrote', () => {
     expect(slot.drawerPadding).toEqual(EdgeInsets.symmetric(24, 8));
     expect(slot.drawerPadding?.start.isLiteral).toBe(true);
     expect(slot.bottomSheetPadding).toBeNull();
+  });
+
+  // `ADistanceOfASlot_CrossesALiteralAsItsNumber_AndAStepAsItsRung`, the same text (#2469).
+  it("reads a slot's own distance, and the control ladder's, the same way", () => {
+    const list = listTheme(JSON.parse('{"itemPaddingX":24,"itemGap":["s2",2]}'));
+    expect(list.itemGap).toEqual(new Space('s2', 2));
+    expect(list.itemPaddingX).toEqual(new Space('none', 24));
+    expect(list.itemPaddingY).toBeNull();
+
+    const controls = controlsTheme(JSON.parse('{"paddingX":{"compact":{"small":["s2",1]}},"gap":{"medium":8,"large":["s3",1]}}'));
+    expect(controls.gap?.medium).toEqual(new Space('none', 8));
+    expect(controls.gap?.large).toEqual(new Space('s3', 1));
+    expect(controls.gap?.small).toBeNull();
+    expect(controls.paddingX?.compact?.small).toEqual(new Space('s2', 1));
+    expect(controls.paddingX?.comfortable).toBeNull();
+  });
+
+  it('takes the distance of the slot laid over whole, a step over a number and a number over a step', () => {
+    const under = new ListTheme({ itemGap: 12, textGap: new Space('s1', 1), itemPaddingX: 16 });
+    const merged = ListTheme.merge(under, new ListTheme({ itemGap: new Space('s4', 1), textGap: 0 }));
+    expect(merged?.itemGap).toEqual(new Space('s4', 1));
+    expect(merged?.textGap).toEqual(new Space('none', 0));
+    expect(merged?.itemPaddingX).toEqual(new Space('none', 16));
   });
 });
 

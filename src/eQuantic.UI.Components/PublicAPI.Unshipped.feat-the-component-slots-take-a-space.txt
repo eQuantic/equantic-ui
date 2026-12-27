@@ -1,0 +1,13 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.CrossAxisSpacing.get -> float
+*REMOVED*eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.MainAxisSpacing.get -> float
+*REMOVED*eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.SliverGridDelegateWithFixedCrossAxisCount(int crossAxisCount, float mainAxisSpacing = 0, float crossAxisSpacing = 0, float childAspectRatio = 1, float? mainAxisExtent = null) -> void
+*REMOVED*eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.CrossAxisSpacing.get -> float
+*REMOVED*eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.MainAxisSpacing.get -> float
+*REMOVED*eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.SliverGridDelegateWithMaxCrossAxisExtent(float maxCrossAxisExtent, float mainAxisSpacing = 0, float crossAxisSpacing = 0, float childAspectRatio = 1, float? mainAxisExtent = null) -> void
+eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.SliverGridDelegateWithFixedCrossAxisCount(int crossAxisCount, eQuantic.UI.Primitives.Space mainAxisSpacing = default(eQuantic.UI.Primitives.Space), eQuantic.UI.Primitives.Space crossAxisSpacing = default(eQuantic.UI.Primitives.Space), float childAspectRatio = 1, float? mainAxisExtent = null) -> void
+eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.MainAxisSpacing.get -> eQuantic.UI.Primitives.Space
+eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.CrossAxisSpacing.get -> eQuantic.UI.Primitives.Space
+eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.SliverGridDelegateWithMaxCrossAxisExtent(float maxCrossAxisExtent, eQuantic.UI.Primitives.Space mainAxisSpacing = default(eQuantic.UI.Primitives.Space), eQuantic.UI.Primitives.Space crossAxisSpacing = default(eQuantic.UI.Primitives.Space), float childAspectRatio = 1, float? mainAxisExtent = null) -> void
+eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.MainAxisSpacing.get -> eQuantic.UI.Primitives.Space
+eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.CrossAxisSpacing.get -> eQuantic.UI.Primitives.Space

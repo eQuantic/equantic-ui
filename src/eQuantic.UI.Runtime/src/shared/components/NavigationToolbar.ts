@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, ColorToken, ContentStyle, EdgeInsets, Flexible, MergeSemantics, NavigationTheme, Row, SizeValue, Spacer, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, ColorToken, ContentStyle, EdgeInsets, Flexible, MergeSemantics, NavigationTheme, Row, SizeValue, Space, Spacer, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
 
 export class NavigationToolbar {
     constructor(theme: any, slot: NavigationTheme | null, leading: VisualNode | null, actions: VisualNode[] | null, headingLevel: number) {
@@ -47,8 +47,8 @@ export class NavigationToolbar {
         if (title == null) {
             row.add(new Spacer());
         } else {
-            let titleGap = this._slot?.titleGap ?? 8;
-            let titlePad = new Box(new BoxStyle({ padding: new EdgeInsets(this._leading == null ? this._slot?.titleInset ?? 12 : titleGap, 0, titleGap, 0), content: this.titleLook }), this.heading(title));
+            let titleGap = this._slot?.titleGap ?? Space.fromFloat(8);
+            let titlePad = new Box(new BoxStyle({ padding: new EdgeInsets(this._leading == null ? this._slot?.titleInset ?? Space.fromFloat(12) : titleGap, 0, titleGap, 0), content: this.titleLook }), this.heading(title));
             row.add(new Flexible(titlePad));
         }
         let actions: any; 

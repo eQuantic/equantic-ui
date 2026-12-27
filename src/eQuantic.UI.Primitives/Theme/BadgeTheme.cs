@@ -32,7 +32,7 @@ public sealed record BadgeTheme
     public float? CountHeight { get; init; }
 
     /// <summary>A count badge's horizontal padding (4).</summary>
-    public float? CountPaddingX { get; init; }
+    public Space? CountPaddingX { get; init; }
 
     /// <summary>A count's point size (10).</summary>
     public float? CountLabelSize { get; init; }
@@ -90,22 +90,22 @@ public sealed record BadgeTheme
     public ColorToken? WellIconColor { get; init; }
 
     /// <summary>An empty state's horizontal padding (16).</summary>
-    public float? EmptyPaddingX { get; init; }
+    public Space? EmptyPaddingX { get; init; }
 
     /// <summary>An empty state's vertical padding (48).</summary>
-    public float? EmptyPaddingY { get; init; }
+    public Space? EmptyPaddingY { get; init; }
 
     /// <summary>The space between the well and the title (16).</summary>
-    public float? WellGap { get; init; }
+    public Space? WellGap { get; init; }
 
     /// <summary>The space between the title and the body (6).</summary>
-    public float? BodyGap { get; init; }
+    public Space? BodyGap { get; init; }
 
     /// <summary>The space between the body and the actions (20).</summary>
-    public float? ActionsGap { get; init; }
+    public Space? ActionsGap { get; init; }
 
     /// <summary>The gap between the two actions (8).</summary>
-    public float? ActionSpacing { get; init; }
+    public Space? ActionSpacing { get; init; }
 
     /// <summary>An empty state title's point size (20).</summary>
     public float? EmptyTitleSize { get; init; }

@@ -19,16 +19,16 @@ public sealed record InputTheme
 
     /// <summary>The text fields' horizontal padding at rest (14); a thicker focus border takes its
     /// extra width from it, so the text does not move.</summary>
-    public float? PaddingX { get; init; }
+    public Space? PaddingX { get; init; }
 
     /// <summary>The pickers' horizontal padding, in the field and in each row of the panel (12).</summary>
-    public float? PickerPaddingX { get; init; }
+    public Space? PickerPaddingX { get; init; }
 
     /// <summary>The gap between a text field's glyph and its text (10).</summary>
-    public float? Gap { get; init; }
+    public Space? Gap { get; init; }
 
     /// <summary>The gap between a picker's glyph, its value and its chevron (8).</summary>
-    public float? PickerGap { get; init; }
+    public Space? PickerGap { get; init; }
 
     /// <summary>The border width at rest (1).</summary>
     public float? BorderWidth { get; init; }
@@ -58,10 +58,10 @@ public sealed record InputTheme
     public float? IconSize { get; init; }
 
     /// <summary>The gap between the text field's label and its container (6).</summary>
-    public float? LabelGap { get; init; }
+    public Space? LabelGap { get; init; }
 
     /// <summary>The gap between the text field and its helper or error line (5).</summary>
-    public float? CaptionGap { get; init; }
+    public Space? CaptionGap { get; init; }
 
     /// <summary>The type of the text field's label (<see cref="TypeRole.Label"/>).</summary>
     public TypeRole? LabelRole { get; init; }

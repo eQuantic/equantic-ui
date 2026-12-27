@@ -344,7 +344,7 @@ public static class ThemeBridge
     /// <summary>
     /// A slot record as JSON: each member that answers, under its camel-cased name. A number (a float, an
     /// int) as itself, a flag as true or false, an enum by its camel-cased name, a colour as the light/dark tuple, a list
-    /// of colours as a list of them, insets as
+    /// of colours as a list of them, a distance as its number or its rung (<see cref="Distance"/>), insets as four of them,
     /// <c>[start, top, end, bottom]</c>, a type style as the type scale writes one, and a nested record
     /// (a ladder, a family's own ladder) the same way. <c>ThemeSlotsTests</c> holds every member of every
     /// slot to having a form here.
@@ -407,6 +407,9 @@ public static class ThemeBridge
                   .Append(",\"x2\":").Append(Exact(transition.Easing.X2)).Append(",\"y2\":").Append(Exact(transition.Easing.Y2)).Append('}')
                   .Append('}');
                 break;
+            case Space space:
+                Distance(sb, space);
+                break;
             case EdgeInsets insets:
                 sb.Append('[');
                 Distance(sb, insets.Start);
@@ -430,7 +433,7 @@ public static class ThemeBridge
             default:
                 throw new NotSupportedException(
                     $"A slot member of type {value.GetType().Name} has no form in the theme's JSON: a slot holds "
-                    + "numbers, enums, colours and lists of them, insets, type styles and records of them.");
+                    + "numbers, enums, colours and lists of them, distances, insets, type styles and records of them.");
         }
     }
 

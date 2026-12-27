@@ -17,10 +17,10 @@ public sealed record ChipTheme
     public ControlsTheme? Controls { get; init; }
 
     /// <summary>The horizontal padding (12).</summary>
-    public float? PaddingX { get; init; }
+    public Space? PaddingX { get; init; }
 
     /// <summary>The gap between the glyphs and the label (6).</summary>
-    public float? Gap { get; init; }
+    public Space? Gap { get; init; }
 
     /// <summary>The label's point size (13).</summary>
     public float? LabelSize { get; init; }

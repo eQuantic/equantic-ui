@@ -34,7 +34,7 @@ public sealed record MenuTheme
     public EdgeInsets? ItemPadding { get; init; }
 
     /// <summary>Between a menu item's icon and its label (8).</summary>
-    public float? ItemGap { get; init; }
+    public Space? ItemGap { get; init; }
 
     /// <summary>A tooltip's corners (small).</summary>
     public ShapeScale? TooltipShape { get; init; }

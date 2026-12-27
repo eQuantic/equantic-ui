@@ -35,7 +35,7 @@ public sealed record MarkdownTheme
     public TypeRole? Body { get; init; }
 
     /// <summary>The vertical rhythm between blocks (14).</summary>
-    public float? BlockGap { get; init; }
+    public Space? BlockGap { get; init; }
 
     /// <summary>Line numbers on fenced code (false): a chat message's three-line sample wants no gutter,
     /// a documentation page can ask for one.</summary>
@@ -45,10 +45,10 @@ public sealed record MarkdownTheme
     public bool? CodeInverse { get; init; }
 
     /// <summary>The extra space above a level-one or level-two heading (10).</summary>
-    public float? HeadingSpace { get; init; }
+    public Space? HeadingSpace { get; init; }
 
     /// <summary>The extra space above a level-three or level-four heading (6).</summary>
-    public float? SubheadingSpace { get; init; }
+    public Space? SubheadingSpace { get; init; }
 
     /// <summary>A heading's colour (<see cref="IAppTheme.TextPrimary"/>).</summary>
     public ColorToken? HeadingColor { get; init; }
@@ -63,10 +63,10 @@ public sealed record MarkdownTheme
     public ColorToken? InlineCodeColor { get; init; }
 
     /// <summary>How far in a quote's text starts from its rule (16).</summary>
-    public float? QuoteIndent { get; init; }
+    public Space? QuoteIndent { get; init; }
 
     /// <summary>The padding above and below a quote (2).</summary>
-    public float? QuotePaddingY { get; init; }
+    public Space? QuotePaddingY { get; init; }
 
     /// <summary>The width of a quote's rule (3).</summary>
     public float? QuoteRuleWidth { get; init; }
@@ -75,13 +75,13 @@ public sealed record MarkdownTheme
     public ColorToken? QuoteRuleColor { get; init; }
 
     /// <summary>The gap between a list's items (8).</summary>
-    public float? ListGap { get; init; }
+    public Space? ListGap { get; init; }
 
     /// <summary>The gap between an item's marker and its text (10).</summary>
-    public float? MarkerGap { get; init; }
+    public Space? MarkerGap { get; init; }
 
     /// <summary>How far in each level of a nested list starts (20).</summary>
-    public float? ListIndent { get; init; }
+    public Space? ListIndent { get; init; }
 
     /// <summary>A list marker's colour (<see cref="IAppTheme.TextMuted"/>).</summary>
     public ColorToken? MarkerColor { get; init; }
@@ -99,13 +99,13 @@ public sealed record MarkdownTheme
     public ColorToken? TableHeaderFill { get; init; }
 
     /// <summary>A table cell's horizontal padding (14).</summary>
-    public float? TableCellPaddingX { get; init; }
+    public Space? TableCellPaddingX { get; init; }
 
     /// <summary>A header cell's vertical padding (10).</summary>
-    public float? TableHeaderPaddingY { get; init; }
+    public Space? TableHeaderPaddingY { get; init; }
 
     /// <summary>A body cell's vertical padding (11).</summary>
-    public float? TableCellPaddingY { get; init; }
+    public Space? TableCellPaddingY { get; init; }
 
     /// <summary>
     /// <paramref name="over"/>'s members laid over <paramref name="under"/>'s: what <paramref name="over"/>
