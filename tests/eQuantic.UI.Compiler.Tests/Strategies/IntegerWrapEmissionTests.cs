@@ -31,6 +31,31 @@ public class IntegerWrapEmissionTests
         TestHelper.ConvertCodeBlock(code).Should().Contain(expected);
     }
 
+    /// <summary>A 32-bit operator reads the low 32 bits of what it is given, so a run of them settles once, at its end
+    /// (#3249), and an operand of any other operator is settled as before.</summary>
+    [Theory]
+    [InlineData("uint s = 1; var r = (s << 13) ^ (s >> 17);", "let r = (s << 13 ^ s >>> 17) >>> 0;")]
+    [InlineData("uint s = 1; s ^= s << 13;", "s = (s ^ s << 13) >>> 0;")]
+    [InlineData("int a = 1; int b = 2; var r = (a + b) << 2;", "let r = a + b << 2;")]
+    [InlineData("uint s = 1; var r = (s << 13) / 2.0;", "let r = (s << 13 >>> 0) / 2.0;")]
+    [InlineData("int a = 1; int b = 2; var r = a + b > b;", "let r = (a + b | 0) > b;")]
+    public void ARunOfThirtyTwoBitOperators_SettlesOnce(string code, string expected)
+    {
+        TestHelper.ConvertCodeBlock(code).Should().Contain(expected);
+    }
+
+    /// <summary>Statements that step one unsigned number settle it in the last of them, while each reads its bits alone (#3249):
+    /// a sum, a copy, another variable and a call read the settled number.</summary>
+    [Theory]
+    [InlineData("uint s = 1; s ^= s << 13; s ^= s >> 17; s ^= s << 5;", "s = s ^ s << 13; s = s ^ s >>> 17; s = (s ^ s << 5) >>> 0;")]
+    [InlineData("uint s = 1; s ^= s << 13; s += 3;", "s = (s ^ s << 13) >>> 0; s = s + 3 >>> 0;")]
+    [InlineData("uint s = 1; uint t = 2; s ^= s << 13; t ^= s;", "s = (s ^ s << 13) >>> 0; t = (t ^ s) >>> 0;")]
+    [InlineData("uint s = 1; s ^= s << 13; System.Console.WriteLine(); s ^= s >> 17;", "s = (s ^ s << 13) >>> 0; console.log")]
+    public void StatementsThatStepOneNumber_SettleItInTheLast(string code, string expected)
+    {
+        System.Text.RegularExpressions.Regex.Replace(TestHelper.ConvertCodeBlock(code), @"\s+", " ").Should().Contain(expected);
+    }
+
     [Fact]
     public void ALoopCounter_StepsAndWraps()
     {

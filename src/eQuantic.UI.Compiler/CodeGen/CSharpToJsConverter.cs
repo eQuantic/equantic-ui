@@ -921,7 +921,9 @@ public class CSharpToJsConverter
         for (var i = from; i < statements.Count; i++)
         {
             var stmt = statements[i];
-            result.Add(ConvertStatementIr(stmt));
+            var converted = ConvertStatementIr(stmt);
+            if (i > from) result[^1] = Strategies.SettledRun.Before(statements[i - 1], result[^1], stmt, converted, _context);
+            result.Add(converted);
             if (stmt is not LocalDeclarationStatementSyntax usingDecl
                 || !usingDecl.UsingKeyword.IsKind(SyntaxKind.UsingKeyword)) continue;
 

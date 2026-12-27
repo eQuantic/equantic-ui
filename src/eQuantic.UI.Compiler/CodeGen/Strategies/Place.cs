@@ -66,7 +66,7 @@ internal sealed class Place
 
         /// <summary>A <c>T[]</c>'s, read through the subscript and written through the runtime's <c>arraySet</c>, which
         /// checks the position once the value ran. A write that reads the element first checks it there, before the value,
-        /// as C# does (#2886).</summary>
+        /// as C# does (#2886). One of an array of numbers may check it where it stands (<see cref="_checksInPlace"/>).</summary>
         ArrayElement,
 
         /// <summary>A property with no setter that keeps its value in a store, which its type's constructor reads through
@@ -89,6 +89,12 @@ internal sealed class Place
     // Whether the member around the write may run on this very variable (HeldValues.MayBeThis), whose `this` JavaScript gives no
     // other object: a value written whole is then the state of the one both name.
     private bool _mayBeThis;
+
+    // Whether a write checks the position itself and calls the runtime's function only to refuse it, as dart2js writes a check
+    // of its own: Firefox's engine never copies another module's function into a loop, so each element written there was a call
+    // (#3249). An array of numbers or booleans at an int or a uint, which are one JavaScript number: a long's position is a
+    // BigInt, and any other element costs more than the call.
+    private bool _checksInPlace;
 
     /// <param name="kind">What the place is an entry of.</param>
     /// <param name="parts">The receiver, the keys C# evaluates, then the constants the call passes.</param>
@@ -154,7 +160,7 @@ internal sealed class Place
     public static Place? Storage(ExpressionSyntax target, ConversionContext context) =>
         Of(target, context) ?? (Access(target, context) is { ArgumentList.Arguments: [{ Expression: var key }] } access
             && IsAnElement(context.SemanticHelper.GetType(access.Expression), key, context)
-                ? Element(Kind.ArrayElement, context.Converter.ConvertIr(access.Expression), key, context)
+                ? ArrayElement(context.SemanticHelper.GetType(access.Expression), context.Converter.ConvertIr(access.Expression), key, context)
                 : null);
 
     /// <summary>The element access <paramref name="target"/> is, through its parentheses and its <c>!</c>: one a <c>?.</c>
@@ -178,6 +184,15 @@ internal sealed class Place
         context.UsedHelpers.Add(Eq.Import);
         return new Place(kind, [receiver, context.Converter.ConvertIr(key)], evaluated: 2, ["{1}"], computed: false,
             (Indexer.Get, Indexer.Set), context);
+    }
+
+    /// <summary>An element of a <c>T[]</c>, whose writes check the position (<see cref="_checksInPlace"/>).</summary>
+    private static Place ArrayElement(ITypeSymbol? array, JsExpr receiver, ExpressionSyntax key, ConversionContext context)
+    {
+        var place = Element(Kind.ArrayElement, receiver, key, context);
+        place._checksInPlace = array is IArrayTypeSymbol { ElementType.SpecialType: >= SpecialType.System_Boolean and <= SpecialType.System_Double and not SpecialType.System_Decimal }
+            && context.SemanticHelper.GetConvertedType(key)?.SpecialType is SpecialType.System_Int32 or SpecialType.System_UInt32;
+        return place;
     }
 
     /// <summary>
@@ -229,7 +244,7 @@ internal sealed class Place
                 return Element(Kind.ListElement, receiver, key, context);
             // An initializer's `[^1] = v` is fenced before it gets here (EQ2008).
             if (operation is IArrayElementReferenceOperation element && IsAnElement(element.ArrayReference.Type, key, context))
-                return Element(Kind.ArrayElement, receiver, key, context);
+                return ArrayElement(element.ArrayReference.Type, receiver, key, context);
         }
         return Indexer.LoweredAt(entry, context) is not null ? Indexed(entry, entry.ArgumentList, receiver, context) : null;
     }
@@ -254,7 +269,7 @@ internal sealed class Place
     /// kept: where the keys were computed, the receiver and the keys are read back from the one value.</summary>
     public Place Over(IReadOnlyList<JsExpr> evaluated)
     {
-        if (!_computed) return new(_kind, [.. evaluated, .. _parts.Skip(_evaluated)], _evaluated, _keys, false, _names, _context) { _mayBeThis = _mayBeThis };
+        if (!_computed) return new(_kind, [.. evaluated, .. _parts.Skip(_evaluated)], _evaluated, _keys, false, _names, _context) { _mayBeThis = _mayBeThis, _checksInPlace = _checksInPlace };
         List<JsExpr> held = [.. Enumerable.Range(0, _keys.Count + 1).Select(i => JsExpr.Index(evaluated[0], JsExpr.Literal(i.ToString())))];
         return new(_kind, held, held.Count, [.. _keys.Select((_, i) => Hole(i + 1))], false, _names, _context);
     }
@@ -309,6 +324,12 @@ internal sealed class Place
     /// <summary>The write, which answers <paramref name="value"/>, as C#'s assignment does.</summary>
     public JsExpr Write(JsExpr value) => Template(Whole(Hole(_parts.Count), written => WriteText(_keys, written)), [.. _parts, value]);
 
+    /// <summary>The write as a statement of its own, which answers nothing, so the parts and the value are constants of a block
+    /// and the check, which C# makes once the value ran, stands in the write.</summary>
+    public JsExpr WriteAlone(JsExpr value) => _checksInPlace
+        ? new JsTemplate($"({{0}}[{Checked(_keys[0])}] = {Hole(_parts.Count)})", [.. _parts, value]) { PartsFirst = true }
+        : Write(value);
+
     /// <summary>
     /// A read-modify-write (a compound, a step, a bool's compound): the current value read, the next
     /// one written, the receiver and each key evaluated once (<see cref="ReadModifyWrite"/>).
@@ -351,7 +372,13 @@ internal sealed class Place
         _mayBeThis ? ValueCopies.WholeOf(ReadText(_keys), value, write(value)) : write(value);
 
     /// <summary>The text of a position of a <c>T[]</c>, refused where the array has none such.</summary>
-    private string Checked(string key) => $"{Eq.ArrayIndex}({{0}}, {key})";
+    private string Checked(string key)
+    {
+        var asked = $"{Eq.ArrayIndex}({{0}}, {key})";
+        if (!_checksInPlace) return asked;
+        var fromZero = _parts[1] is JsLiteral { Text: [>= '0' and <= '9', ..] } ? "" : $"{key} >= 0 && ";
+        return $"{fromZero}{key} < {{0}}.length ? {key} : {asked}";
+    }
 
     private string ReadText(IReadOnlyList<string> keys) => _kind switch
     {

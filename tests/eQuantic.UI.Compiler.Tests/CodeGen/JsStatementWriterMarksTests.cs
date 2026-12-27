@@ -244,7 +244,7 @@ public class JsStatementWriterMarksTests
         var twice = JsStatement.Expression(JsExpr.Template("{0}.some({1}) && {0}.every({1})", JsExpr.Call(JsExpr.Identifier("items")), Arrow()));
         marks.Clear();
         JsStatementWriter.WriteMarked(twice, JsLayout.Pretty, 0, marks)
-            .Should().Be("(($0, $1) => $0.some($1) && $0.every($1))(items(), (x) => {\n    return x;\n});");
+            .Should().Be("{ const $0 = items(), $1 = (x) => {\n    return x;\n}; $0.some($1) && $0.every($1); }");
         marks.Select(mark => (mark.Line, mark.Column)).Should().Equal((1, 4));
     }
 

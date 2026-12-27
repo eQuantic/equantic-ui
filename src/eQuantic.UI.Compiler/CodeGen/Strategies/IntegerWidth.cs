@@ -77,6 +77,7 @@ public static class IntegerWidth
     public static JsExpr? Bitwise(string op, JsExpr left, JsExpr right, (int Bits, bool Unsigned) width)
     {
         if (width.Bits == 64) return null;
+        (left, right) = (Unsettled(left), Unsettled(right));
         if (width is (32, true))
         {
             return op switch
@@ -88,6 +89,19 @@ public static class IntegerWidth
         }
         return op == ">>>" ? Wrap(JsExpr.Binary(left, ">>>", right), width) : null;
     }
+
+    /// <summary>
+    /// An operand of a 32-bit operator without the settling it would be read through: <c>&amp;</c>, <c>|</c>, <c>^</c> and the
+    /// shifts take the low 32 bits of what they are given, so <c>(x &lt;&lt; 13 &gt;&gt;&gt; 0) ^ y</c> and <c>x &lt;&lt; 13 ^ y</c>
+    /// are the same number, and a run of them settles once, at its end. Settled at each step, an unsigned number passed between
+    /// them as a double, since half of them are past what an engine holds as an integer (#3249). Any other operand is itself.
+    /// </summary>
+    internal static JsExpr Unsettled(JsExpr operand) => operand switch
+    {
+        JsBinary { Operator: ">>>" or "|", Right: JsLiteral { Text: "0" }, Left: var settled } => Unsettled(settled),
+        JsGroup { Inner: JsBinary inner } group when Unsettled(inner) is var bare && !ReferenceEquals(bare, inner) => bare is JsBinary ? JsExpr.Group(bare) : bare,
+        _ => operand,
+    };
 
     /// <summary>
     /// A shift of a 64-bit value as C# shifts it, whatever the context: the count is masked to six
@@ -143,6 +157,7 @@ public static class IntegerWidth
     public static JsExpr Arithmetic(string op, JsExpr left, JsExpr right, (int Bits, bool Unsigned) width,
         ArithmeticContext arithmetic, ConversionContext context)
     {
+        if (op == "<<" && width.Bits != 64) (left, right) = (Unsettled(left), Unsettled(right));
         var plain = JsExpr.Binary(left, op, right);
         if (arithmetic.ProvedInRange && !(op == "<<" && width is (32, true))) return plain;
         if (arithmetic.IsChecked) return Checked(plain, width, context);

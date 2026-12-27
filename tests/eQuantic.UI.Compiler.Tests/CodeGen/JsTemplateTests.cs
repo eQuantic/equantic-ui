@@ -98,6 +98,50 @@ public class JsTemplateTests
     }
 
     /// <summary>
+    /// A template that is a whole statement answers to nobody, so what it keeps is a constant of a block: a function made and
+    /// called for each element was most of what a loop over an array cost (#3249).
+    /// </summary>
+    [Fact]
+    public void ATemplateThatIsAStatement_KeepsItsPartsInABlock()
+    {
+        var add = JsExpr.Template("({0}[{1}] = {0}[{1}] + {2})", JsExpr.ThisMember("last"), Call("next()"), JsExpr.Identifier("v"));
+        Statement(add).Should().Be("{ const $0 = this.last, $1 = next(); ($0[$1] = $0[$1] + v); }");
+        Statement(JsExpr.Group(add)).Should().Be("{ const $0 = this.last, $1 = next(); ($0[$1] = $0[$1] + v); }");
+        Statement(JsExpr.Template("({0}[0] = {0}[1])", JsExpr.Identifier("xs"))).Should().Be("(xs[0] = xs[1]);");
+    }
+
+    /// <summary>What suspends in the block suspends the function the statement is in, with no function of its own to await.</summary>
+    [Fact]
+    public void ATemplateThatIsAStatement_AwaitsWhereItStands()
+    {
+        Statement(JsExpr.Template("({0}[0] = {0}[0] + {1})", Call("get()"), Call("await f()")))
+            .Should().Be("{ const $0 = get(); ($0[0] = $0[0] + await f()); }");
+    }
+
+    /// <summary>A constant is in scope in its own value, so the block takes a name none of its parts has in it: a template of a
+    /// part's own keeps its part by the same names.</summary>
+    [Fact]
+    public void ATemplateThatIsAStatement_TakesNoNameAPartHas()
+    {
+        Statement(JsExpr.Template("({0}[0] = {0}[1])", Call("$0.next()"))).Should().Be("{ const $$0 = $0.next(); ($$0[0] = $$0[1]); }");
+        Statement(JsExpr.Template("({0}[{1}] = {0}[1])", Call("(($1) => $1.a)(b())"), Call("next()")))
+            .Should().Be("{ const $0 = (($1) => $1.a)(b()), $$1 = next(); ($0[$$1] = $0[1]); }");
+    }
+
+    /// <summary>A text that may refuse runs none of itself before a part: the value of a plain write ran before C# asked whether
+    /// the array has the position (#2886). A name before one is kept too, since the value may give it another.</summary>
+    [Fact]
+    public void ATextThatMayRefuse_RunsAfterItsParts()
+    {
+        JsExpr Set(JsExpr value) => new JsTemplate("({0}[{1} < {0}.length ? {1} : no({1})] = {2})", [JsExpr.Identifier("a"), JsExpr.Identifier("i"), value]) { PartsFirst = true };
+        Statement(Set(JsExpr.Identifier("v"))).Should().Be("(a[i < a.length ? i : no(i)] = v);");
+        Statement(Set(Call("f()"))).Should().Be("{ const $0 = a, $1 = i, $2 = f(); ($0[$1 < $0.length ? $1 : no($1)] = $2); }");
+        Write(Set(Call("f()"))).Should().Be("(($0, $1, $2) => ($0[$1 < $0.length ? $1 : no($1)] = $2))(a, i, f())");
+    }
+
+    private static string Statement(JsExpr e) => JsStatementWriter.Write(JsStatement.Expression(e), JsLayout.Pretty);
+
+    /// <summary>
     /// A part inside a function the template defines ran once per call of that function, where C#
     /// evaluated it once: <c>Intersect</c>'s second sequence ran once per element (#657). It is bound,
     /// and the earlier parts with it, so the order holds.

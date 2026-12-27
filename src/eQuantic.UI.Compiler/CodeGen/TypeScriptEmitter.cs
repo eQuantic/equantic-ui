@@ -2810,17 +2810,19 @@ public class TypeScriptEmitter
         var clause = cls.BaseList?.Types.OfType<PrimaryConstructorBaseTypeSyntax>().FirstOrDefault();
         var state = InstanceState(cls);
         var hasBase = HasEmittedBase(cls);
-        c.Member(twin.Build(cls, state.Select(member => twin.StartOf(member.Slot, member.Declaration, member.TsType, hasBase)).ToList(),
-            hasBase, clause, first: null), cls);
+        var hands = hasBase && HandedStarts.AreHandedBy(ModelFor(cls)?.GetDeclaredSymbol(cls) as INamedTypeSymbol);
+        var starts = state.Select(member => (Member: member, Start: twin.StartOf(member.Slot, member.Declaration, member.TsType, hasBase)))
+            .Select(started => started.Member.OfAnOverride || hands ? started : started with { Start = started.Start.Declared() }).ToList();
+        c.Member(twin.Build(cls, starts.Select(started => started.Start).ToList(), hasBase, clause, first: null), cls);
         // The same members, each a class field JavaScript defines on the instance before the constructor
-        // writes it, so the write never reaches an accessor of its name (ClassBuilder.State). An override's
+        // writes it, or with the constant it starts at, so no write reaches an accessor of its name (ClassBuilder.State). An override's
         // store is declared for TypeScript only: defined, it would be undefined once `super()` returned,
         // whatever the base's constructor had written to the property. So is every member a base's constructor is
         // handed (HandedStarts), which is written before `super()` returns.
-        var hands = hasBase && HandedStarts.AreHandedBy(ModelFor(cls)?.GetDeclaredSymbol(cls) as INamedTypeSymbol);
-        foreach (var member in state)
+        foreach (var (member, start) in starts)
         {
             if (member.OfAnOverride || hands) c.Field(member.Slot, member.TsType, null, member.Declaration, isDeclare: true);
+            else if (start.DeclaredWith is { } constant) c.Field(member.Slot, member.TsType, constant, member.Declaration);
             else c.State(member.Slot, member.TsType, member.Declaration);
         }
     }

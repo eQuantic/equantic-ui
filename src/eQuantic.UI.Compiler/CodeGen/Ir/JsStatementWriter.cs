@@ -72,7 +72,7 @@ public static class JsStatementWriter
     private static JsWritten? Line(JsStatement statement) => statement switch
     {
         JsRawStatement raw => JsWritten.Of(raw.Text),
-        JsExpressionStatement expression => new JsWrittenBuilder().Add(Expr(expression.Expr)).Add(";").Done(),
+        JsExpressionStatement expression => JsExprWriter.Statement(expression.Expr),
         JsReturn { Value: null } => JsWritten.Of("return;"),
         JsReturn { Value: { } value } => new JsWrittenBuilder().Add("return ").Add(Expr(value)).Add(";").Done(),
         JsThrow @throw => new JsWrittenBuilder().Add("throw ").Add(Expr(@throw.Value)).Add(";").Done(),

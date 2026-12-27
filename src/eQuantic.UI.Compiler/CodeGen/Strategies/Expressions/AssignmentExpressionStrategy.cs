@@ -103,7 +103,9 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         // write to a dictionary's entry is the dictionary strategy's.
         var place = Place.Written(assignment.Left, context);
         if (place is not null && assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression))
-            return place.Write(context.Converter.ConvertIr(assignment.Right));
+            return assignment.Parent is ExpressionStatementSyntax
+                ? place.WriteAlone(context.Converter.ConvertIr(assignment.Right))
+                : place.Write(context.Converter.ConvertIr(assignment.Right));
 
         var leftIr = place is null ? context.Converter.ConvertIr(assignment.Left) : null;
         var rightIr = context.Converter.ConvertIr(assignment.Right);

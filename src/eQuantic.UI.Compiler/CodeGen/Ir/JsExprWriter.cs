@@ -155,6 +155,53 @@ public static class JsExprWriter
     /// </summary>
     private static JsWritten RenderTemplate(JsTemplate template)
     {
+        var filled = Fill(template);
+        if (filled.Kept.Count == 0) return filled.Body;
+        // Bare in TypeScript too: a strict tsc types an arrow called where it is written from the
+        // arguments it is called with, so `$0` keeps the receiver's type and a callback the template
+        // hands it is typed from there. Annotated `any`, the receiver lost its type, and the template's
+        // own callbacks fell to TS7006 (Copilot's third review of #661).
+        var names = string.Join(", ", filled.Kept.Select(kept => kept.Name));
+        // A part left inline that suspends runs inside this arrow, so the arrow is async and the template
+        // awaits it (Awaited). Binding the part instead would run it before the template: a `??=`'s value
+        // would run when nothing is written, and a compound would read its target after the await.
+        return new JsWrittenBuilder().Add(filled.Suspends ? "(await (async " : "(").Add($"({names}) => ").Add(filled.Suspends ? "[" : "")
+            .Add(filled.Body).Add(filled.Suspends ? "])(" : ")(")
+            .AddJoined(", ", filled.Kept.Select(kept => Written(kept.Part))).Add(filled.Suspends ? "))[0]" : ")").Done();
+    }
+
+    /// <summary>
+    /// An expression that stands as a statement of its own. A template that keeps a part keeps it in a constant of a block,
+    /// <c>{ const $0 = this._last; ($0[c] = …); }</c>, where an expression needs the function <see cref="RenderTemplate"/>
+    /// writes around it: nothing reads what the statement answers, and a loop over an array made one function and called it for
+    /// each element (#3249). The constants are made in the order the arguments were evaluated in, and a part that suspends
+    /// does so where it stands.
+    /// </summary>
+    internal static JsWritten Statement(JsExpr expression)
+    {
+        var bare = expression;
+        while (bare is JsGroup group) bare = group.Inner;
+        if (bare is not JsTemplate template || Fill(template) is not { Kept.Count: > 0 } filled)
+            return new JsWrittenBuilder().Add(Written(expression)).Add(";").Done();
+        // A constant is in scope in its own value, where a function's parameter is not in its argument: a part with a template
+        // of its own in it has that one's `$0`, so the block takes names none of its parts has.
+        var taken = filled.Kept.SelectMany(kept => KeptName.Matches(CodeOf(Written(kept.Part).Text))).Select(match => match.Value).ToHashSet();
+        if (filled.Kept.Any(kept => taken.Contains(kept.Name))) filled = Fill(template, taken);
+        return new JsWrittenBuilder().Add("{ const ")
+            .AddJoined(", ", filled.Kept.Select(kept => new JsWrittenBuilder().Add($"{kept.Name} = ").Add(Argument(kept.Part)).Done()))
+            .Add("; ").Add(filled.Body).Add("; }").Done();
+    }
+
+    private static readonly Regex KeptName = new(@"(?<![\w$])\$+\d+(?![\w$])", RegexOptions.Compiled);
+
+    /// <summary>A template with its parts in it: what its text became, each part it keeps under the name it is kept by, in the
+    /// order C# evaluates them, and whether a part left in the text suspends the function around it.</summary>
+    private readonly record struct Filled(JsWritten Body, IReadOnlyList<(string Name, JsExpr Part)> Kept, bool Suspends);
+
+    /// <param name="template">The template.</param>
+    /// <param name="taken">Names no part is to be kept by, beside the ones the text declares.</param>
+    private static Filled Fill(JsTemplate template, IReadOnlySet<string>? taken = null)
+    {
         var parts = template.Parts;
         var holes = HolesOf(template.Text);
         var uses = new int[parts.Count];
@@ -170,7 +217,7 @@ public static class JsExprWriter
 
         var bound = new bool[parts.Count];
         for (var i = 0; i < parts.Count; i++)
-            bound[i] = uses[i] > 1 && !IsInlinable(parts[i])
+            bound[i] = (uses[i] > 1 || template.PartsFirst && !IsFunctionLiteral(parts[i])) && !IsInlinable(parts[i])
                 || deferred[i] && !IsFixed(parts[i]) && !Reads(parts[i], declared);
         // A plain name read twice, once the parts that run first are known.
         for (var i = 0; i < parts.Count; i++)
@@ -205,7 +252,7 @@ public static class JsExprWriter
             last = Array.LastIndexOf(bound, true);
         }
 
-        var named = Enumerable.Range(0, parts.Count).Select(i => Binding(i, declared)).ToArray();
+        var named = Enumerable.Range(0, parts.Count).Select(i => Binding(i, taken is null ? declared : [.. declared, .. taken])).ToArray();
         var body = new JsWrittenBuilder();
         var from = 0;
         foreach (Match match in holes)
@@ -217,21 +264,9 @@ public static class JsExprWriter
             from = match.Index + match.Length;
         }
         body.Add(template.Text[from..]);
-        if (last < 0) return body.Done();
-
-        var indexes = Enumerable.Range(0, parts.Count).Where(i => bound[i]).ToArray();
-        // Bare in TypeScript too: a strict tsc types an arrow called where it is written from the
-        // arguments it is called with, so `$0` keeps the receiver's type and a callback the template
-        // hands it is typed from there. Annotated `any`, the receiver lost its type, and the template's
-        // own callbacks fell to TS7006 (Copilot's third review of #661).
-        var names = string.Join(", ", indexes.Select(i => named[i]));
-        // A part left inline that suspends runs inside this arrow, so the arrow is async and the template
-        // awaits it (Awaited). Binding the part instead would run it before the template: a `??=`'s value
-        // would run when nothing is written, and a compound would read its target after the await.
-        var suspends = Enumerable.Range(0, parts.Count).Any(i => !bound[i] && Suspends(parts[i]));
-        return new JsWrittenBuilder().Add(suspends ? "(await (async " : "(").Add($"({names}) => ").Add(suspends ? "[" : "")
-            .Add(body.Done()).Add(suspends ? "])(" : ")(")
-            .AddJoined(", ", indexes.Select(i => Written(parts[i]))).Add(suspends ? "))[0]" : ")").Done();
+        var kept = Enumerable.Range(0, parts.Count).Where(i => bound[i]).Select(i => (named[i], parts[i])).ToArray();
+        var suspends = kept.Length > 0 && Enumerable.Range(0, parts.Count).Any(i => !bound[i] && Suspends(parts[i]));
+        return new Filled(body.Done(), kept, suspends);
     }
 
     /// <summary>

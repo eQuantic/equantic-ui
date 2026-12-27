@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -66,7 +67,24 @@ internal sealed class TwinConstructor
     /// supplies. C# starts it before that constructor, so what was written there stands, and the twin, which can only
     /// start it after, leaves it as it is (#2772).</summary>
     public readonly record struct Start(string Slot, JsExpr Value, bool RunsCode, SyntaxNode? Origin, string TsType,
-        bool WrittenByTheBase = false);
+        bool WrittenByTheBase = false)
+    {
+        private static readonly Regex Constant = new(@"^(?:-?(?:\d+(?:\.\d+)?(?:[eE][+-]?\d+)?n?|Infinity)|NaN|true|false|null!?)$", RegexOptions.Compiled);
+
+        /// <summary>
+        /// The number, the boolean or the null the member's class field is declared with, so the constructor writes nothing for
+        /// it; null for a member the constructor starts. Declared with no value, a field starts as <c>undefined</c>, and
+        /// Chrome's engine then keeps every number written to it in an object of its own, made again at each write: a filter
+        /// that runs once for each sample made three (#3249).
+        /// </summary>
+        public string? DeclaredWith { get; init; }
+
+        /// <summary>The member declared with the constant it starts at, where it starts at one. A parameter's name is no
+        /// constant, whatever it is called, and what a base's constructor may have written stands.</summary>
+        public Start Declared() => Origin is not ParameterSyntax && !WrittenByTheBase && Value is JsOpaque { Text: var text } && Constant.IsMatch(text)
+            ? this with { DeclaredWith = text }
+            : this;
+    }
 
     /// <summary>
     /// What a member starts as, as C# starts it: a primary constructor's parameter the parameter
@@ -220,13 +238,14 @@ internal sealed class TwinConstructor
     /// refused (#1307).
     /// </summary>
     internal IEnumerable<JsStatement> EvaluatedBeforeTheBase(IReadOnlyList<Start> state) =>
-        state.Where(start => start.RunsCode).Select(start =>
+        state.Where(start => start.RunsCode && start.DeclaredWith is null).Select(start =>
             JsStatement.Const(Evaluated(start.Slot), start.Value, _annotations ? Annotated(start) : "") with { Origin = start.Origin });
 
     /// <summary>The members, each written onto the instance: what <see cref="EvaluatedBeforeTheBase"/> evaluated
-    /// where there is a base, and its start where there is none, unless the base's constructor wrote it.</summary>
+    /// where there is a base, and its start where there is none, unless the base's constructor wrote it. One its class field
+    /// declares with its value is there already.</summary>
     internal IEnumerable<JsStatement> Started(IReadOnlyList<Start> state, bool hasBase) =>
-        state.Select(start => (hasBase && start.Origin is ParameterSyntax { Parent.Parent: TypeDeclarationSyntax type } parameter
+        state.Where(start => start.DeclaredWith is null).Select(start => (hasBase && start.Origin is ParameterSyntax { Parent.Parent: TypeDeclarationSyntax type } parameter
                 && type is not RecordDeclarationSyntax && type.SharesParameter(parameter, _modelFor(parameter))
             ? Shared(start.Slot, ParameterName(parameter, primary: true))
             : Written(start, hasBase)) with { Origin = start.Origin });
