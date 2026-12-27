@@ -425,78 +425,6 @@ export class WebContent {
 }
 
 /**
- * Mirror of the C# `EdgeInsets`: each side a `Space`, a step of the theme's scale or a literal. A side is an accessor
- * whose setter takes the number a literal crosses as, because a `with` and an initializer assign the side after the
- * value is built (`Object.assign`), and a number left there would answer no `step`.
- */
-export class EdgeInsets {
-  private _start: Space;
-  private _top: Space;
-  private _end: Space;
-  private _bottom: Space;
-
-  constructor(start: Space | number = 0, top: Space | number = 0, end: Space | number = 0, bottom: Space | number = 0) {
-    this._start = Space.from(start);
-    this._top = Space.from(top);
-    this._end = Space.from(end);
-    this._bottom = Space.from(bottom);
-  }
-
-  get start(): Space {
-    return this._start;
-  }
-
-  set start(side: Space | number) {
-    this._start = Space.from(side);
-  }
-
-  get top(): Space {
-    return this._top;
-  }
-
-  set top(side: Space | number) {
-    this._top = Space.from(side);
-  }
-
-  get end(): Space {
-    return this._end;
-  }
-
-  set end(side: Space | number) {
-    this._end = Space.from(side);
-  }
-
-  get bottom(): Space {
-    return this._bottom;
-  }
-
-  set bottom(side: Space | number) {
-    this._bottom = Space.from(side);
-  }
-
-  static all(value: Space | number): EdgeInsets {
-    return new EdgeInsets(value, value, value, value);
-  }
-
-  static symmetric(horizontal: Space | number, vertical: Space | number): EdgeInsets {
-    return new EdgeInsets(horizontal, vertical, horizontal, vertical);
-  }
-
-  /** C#'s `EdgeInsets.Resolve`: the insets in dp on `scale`, with the sums a component computes with. */
-  resolve(scale: SpaceScale, at?: LayoutMetrics): ResolvedInsets {
-    const dp = (side: Space): number => scale.resolve(side, at);
-    return new ResolvedInsets(dp(this.start), dp(this.top), dp(this.end), dp(this.bottom));
-  }
-
-  /** The sides by their C# names, as the server reads an argument back: a value's own keys are how it is kept. */
-  toJSON(): { start: Space; top: Space; end: Space; bottom: Space } {
-    return { start: this.start, top: this.top, end: this.end, bottom: this.bottom };
-  }
-
-  static readonly zero = new EdgeInsets();
-}
-
-/**
  * SINGLE precision, because the subject is. Every component of this geometry is a C# `float`, so
  * every derived value is a float ADD or a float divide — and eqc emits `Math.fround` for exactly
  * that reason wherever it transpiles one. A twin doing the arithmetic in doubles answers a
@@ -614,6 +542,48 @@ export class Space {
   private withValue(value: number): Space {
     return Object.assign(Object.create(Space.prototype) as Space, this, { value: Math.fround(value) });
   }
+}
+
+/**
+ * Mirror of the C# `EdgeInsets`: each side a `Space`, a step of the theme's scale or a literal. An initializer and a
+ * `with` hand a side the number a literal crosses as, and `$settle` makes it the distance it is, since a number left
+ * there would answer no `step`.
+ */
+export class EdgeInsets implements Settled {
+  start: Space;
+  top: Space;
+  end: Space;
+  bottom: Space;
+
+  constructor(start: Space | number = 0, top: Space | number = 0, end: Space | number = 0, bottom: Space | number = 0) {
+    this.start = Space.from(start);
+    this.top = Space.from(top);
+    this.end = Space.from(end);
+    this.bottom = Space.from(bottom);
+  }
+
+  $settle(): void {
+    this.start = Space.from(this.start);
+    this.top = Space.from(this.top);
+    this.end = Space.from(this.end);
+    this.bottom = Space.from(this.bottom);
+  }
+
+  static all(value: Space | number): EdgeInsets {
+    return new EdgeInsets(value, value, value, value);
+  }
+
+  static symmetric(horizontal: Space | number, vertical: Space | number): EdgeInsets {
+    return new EdgeInsets(horizontal, vertical, horizontal, vertical);
+  }
+
+  /** C#'s `EdgeInsets.Resolve`: the insets in dp on `scale`, with the sums a component computes with. */
+  resolve(scale: SpaceScale, at?: LayoutMetrics): ResolvedInsets {
+    const dp = (side: Space): number => scale.resolve(side, at);
+    return new ResolvedInsets(dp(this.start), dp(this.top), dp(this.end), dp(this.bottom));
+  }
+
+  static readonly zero = new EdgeInsets();
 }
 
 /** The rungs a `SpaceScale` states, keyed as the wire and the config bag key them. */
