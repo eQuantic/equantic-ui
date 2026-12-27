@@ -355,6 +355,7 @@ public class WrapperLayoutTransparencyTests
         new Drawing(new VectorDrawing(0, 0, 10, 10, [new VectorShape("M0 0 L10 0 L0 10 Z", VectorPaint.Solid(new Color(17, 24, 39, 255)))]), SizeValue.Fill),
         new Canvas(_ => { }, height: 40),
         new WebFrame(WebContent.Document("<p>x</p>"), "x"),
+        new Image(new ImageSource("/x.png", 40, 20), width: SizeValue.Fill),
     ];
 
     /// <summary>

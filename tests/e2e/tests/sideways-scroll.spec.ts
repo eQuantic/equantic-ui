@@ -262,7 +262,8 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
         const held = view.querySelector('svg, iframe, span:has(> img), img') ?? view.firstElementChild!.firstElementChild!;
         const words = document.createRange();
         words.selectNodeContents(held);
-        seen[`${name}${fillViewport ? ', filled' : ''}`] = [view.scrollWidth - view.clientWidth, held.getBoundingClientRect().width, words.getBoundingClientRect().width];
+        const { width, height } = held.getBoundingClientRect();
+        seen[`${name}${fillViewport ? ', filled' : ''}`] = [view.scrollWidth - view.clientWidth, width, words.getBoundingClientRect().width, height];
         host.remove();
       }
     return seen;
@@ -270,6 +271,8 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
 
   for (const scene of ['canvas', 'drawing', 'frame', 'image', 'zoomed image', 'shares that fit'])
     for (const name of [scene, `${scene}, filled`]) expect(seen[name]!.slice(0, 2), name).toEqual([0, 200]);
+  // What says how wide an image is takes the file's own shape from it too, so its height is the one its source states.
+  for (const name of ['image', 'image, filled', 'zoomed image', 'zoomed image, filled']) expect(seen[name]![3]!, name).toBeCloseTo((200 * 717) / 960, 0);
   // The row is as wide as the two take on one line, as on Photon, and each has its share of that.
   const both = seen['long']![2]! + seen['two']![2]!;
   expect(both).toBeGreaterThan(250);
