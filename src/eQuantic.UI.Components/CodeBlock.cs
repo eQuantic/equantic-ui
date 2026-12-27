@@ -174,7 +174,7 @@ public sealed class CodeBlock : StatelessComponent
     /// Where the viewport currently sits, and how tall it is. Given both, only the lines you can SEE
     /// are built, and the rest of the document's height is a spacer — which is the difference between
     /// a file that opens and a file that hangs the frame. Zero height = build everything, which is
-    /// right for a snippet and for the first frame, before layout has told anyone how tall it is.
+    /// right for a snippet, all of it on screen.
     /// </summary>
     public float ViewportOffset { get; init; }
     public float ViewportHeight { get; init; }
@@ -825,8 +825,8 @@ public sealed class CodeBlock : StatelessComponent
     /// <summary>
     /// The first and last line to BUILD, of <paramref name="lineCount"/> lines scrolled
     /// <paramref name="offset"/> into a viewport <paramref name="viewportHeight"/> tall. With no
-    /// viewport reported yet the answer is "all of them", which is right for a snippet and for the
-    /// first frame — the window narrows as soon as layout has said how tall the box turned out to be.
+    /// viewport the answer is "all of them", which is right for a snippet. A component that scrolls its code
+    /// always has one, measured or taken for (<see cref="ViewportOf"/>).
     /// An editor asks it too, for the only lines it measures anything on: the selection's bands and
     /// the matches in view.
     /// </summary>
@@ -840,6 +840,28 @@ public sealed class CodeBlock : StatelessComponent
         var first = Math.Max(0, (int)MathF.Floor(offset / lineHeight) - margin);
         var visible = (int)MathF.Ceiling(viewportHeight / lineHeight) + margin * 2;
         return (first, Math.Min(lineCount - 1, first + visible));
+    }
+
+    /// <summary>
+    /// The tallest a viewport is taken for before layout has said how tall it is, in dp: a screen of 8K at its own size,
+    /// taller than one of 4K stood on its side. What is built for it is what nobody sees, a frame's worth, and a window
+    /// taller still has the rest a frame later.
+    /// </summary>
+    internal const float TallestViewport = 4320;
+
+    /// <summary>
+    /// How tall to take a viewport for: as layout <paramref name="measured"/> it, and before it has, on the first frame and
+    /// in the page a server writes, as tall as it can turn out to be, which is what its component states of it, a fixed
+    /// <paramref name="height"/> or a <paramref name="maxHeight"/>, and never over <see cref="TallestViewport"/>. The first
+    /// frame built the whole file, and one of 20,000 lines took seconds to open (#2808).
+    /// </summary>
+    internal static float ViewportOf(float measured, SizeValue height, float maxHeight)
+    {
+        if (measured > 0) return measured;
+        var tallest = TallestViewport;
+        if (height.Kind == SizeKind.Fixed) tallest = MathF.Min(tallest, height.Value);
+        if (maxHeight > 0) tallest = MathF.Min(tallest, maxHeight);
+        return MathF.Max(1, tallest);
     }
 
     /// <summary>The passes of the mark layer, bottom first: a changed line's wash, then the washes of
@@ -1042,9 +1064,9 @@ public sealed class CodeBlock : StatelessComponent
 
     /// <summary>
     /// The columns from <paramref name="from"/> up to <paramref name="to"/>, drawn on the cells the
-    /// engine counts (<see cref="CodeLineCells"/>): a tab as the spaces up to its stop, and a wide
-    /// element in a box two cells wide, so a fallback font's advance cannot move the rest of the line
-    /// off the grid the caret is placed on. Everything else goes out as one run. An element split by
+    /// engine counts (<see cref="CodeLineCells"/>): a tab as the spaces up to its stop, and an element
+    /// of more than one cell in a box as wide as its cells, so a fallback font's advance cannot move the
+    /// rest of the line off the grid the caret is placed on. Everything else goes out as one run. An element split by
     /// a token boundary is drawn with the span it BEGINS in.
     /// </summary>
     private static void AddSpan(Row code, CodeLineCells cells, int from, int to, ColorToken color,
@@ -1062,11 +1084,11 @@ public sealed class CodeBlock : StatelessComponent
             {
                 for (var space = 0; space < element.Width; space++) run += " ";
             }
-            else if (element.Width == 2)
+            else if (element.Width > 1)
             {
                 if (run.Length > 0) code.Add(Run(run, color, style));
                 run = "";
-                code.Add(new Box(new BoxStyle { Width = 2 * columnWidth }, Run(text, color, style)));
+                code.Add(new Box(new BoxStyle { Width = element.Width * columnWidth }, Run(text, color, style)));
             }
             else run += text;
         }
