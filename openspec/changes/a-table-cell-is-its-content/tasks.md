@@ -22,11 +22,10 @@
   content (the icon cell of 1.1 fails). Run `TableBuildersTests`, `Wave3GoldenTests` (the table's Photon pixels, which
   must not move: no builder there), `ListsAndTablesStyleRealizerTests`, `ListsAndTablesStyleTests`, `ThemeSlotsTests`
   and `NavigationAndCollectionSlots*Tests`.
-- [ ] 1.5 Check against the real thing: build the benchmark's app and open `/grid` in Chromium (the harness's browser
-  or a Playwright script): every body cell's left edge equals its heading's in all 1,000 rows, a cell whose text is
-  wider than its column ends in an ellipsis inside it, and the row with the open quantity editor keeps the checkbox's
-  visible box where it was (decision 2's risk; if it stretched, stop and raise it on the issue). Record the measurement
-  in the pull request.
+- [ ] 1.5 Check against the real thing: publish the benchmark's app with this `Table` and with `main`'s, and open `/grid`
+  in Chromium. Every body cell's left edge equals its heading's in all 1,000 rows, a cell whose text is wider than its
+  column ends in an ellipsis inside it, and the row with the open quantity editor draws the checkbox where it was
+  (design, Risks). The two builds have to agree on each. Record the measurement in the pull request.
 
 ## 2. Measure /grid
 
@@ -37,11 +36,8 @@
 
 ## 3. Document and archive
 
-- [ ] 3.1 Update the wiki's page that documents `Table` and its builders, in every language it is written in, under
-  the version mark of the release it ships in. It says that the look is the row's and the header's, and that a long
-  cell ends in an ellipsis. Add the proposal's migration line to the Upgrading page, in every language. Write one
-  ledger entry as a file under `docs/ledger/`, citing #2293, with the figures task 2.1 measured.
-- [ ] 3.2 File the follow-up named by decision 2 under the parity epic: lower a flex grid track as `minmax(0, Nfr)`, and
-  stop stretching its items.
-- [ ] 3.3 Run `./scripts/check-openspec.sh`, then archive before the merge with
+- [ ] 3.1 Update the wiki's page that documents `Table` and its builders, in every language it is written in, where it
+  says how a builder's content takes its look. Write one ledger entry as a file under `docs/ledger/`, citing #2293, with
+  the figures task 2.1 measured.
+- [ ] 3.2 Run `./scripts/check-openspec.sh`, then archive before the merge with
   `./scripts/openspec.sh archive a-table-cell-is-its-content --yes`.

@@ -14,9 +14,8 @@ strings, as before.
 the header that holds the headings, and SHALL place what a builder returns as the grid's item itself, with no node
 between the grid and the content, on the server, in the browser and on Photon. A body cell's content that names no
 look SHALL be drawn in `BodyM` on one line, and a heading's in `Label` on one line in the heading's colour, as before.
-A column SHALL be as wide as its track gives it whatever its content measures: a builder's single line of text wider
-than its column SHALL end in an ellipsis inside the column, on the web as on Photon, as the table's own strings
-already do, and every row's cells SHALL stand under the headings of their columns.
+A builder's single line of text wider than its column SHALL end in an ellipsis inside the column, on the web as on Photon,
+as the table's own strings do, and every row's cells SHALL stand under the headings of their columns.
 
 #### Scenario: The builder draws, the column's name stays the press's
 

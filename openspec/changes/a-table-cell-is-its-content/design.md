@@ -36,7 +36,7 @@ records that `DefaultTextStyle` and `IconTheme` correspond to our `BoxStyle.Fore
 - Flutter's own `DataTable` (`material/data_table.dart`, `_buildDataCell`) wraps EVERY cell in a `Container` (padding,
   row height constraints, alignment) that holds a `DefaultTextStyle`. Its wrapper does layout work. Ours does not: our
   padding and height are on the row's box.
-- Flutter's answer to the column question is in `rendering/table.dart`. `FlexColumnWidth.minIntrinsicWidth` returns 0,
+- Flutter's answer to how wide a column is, is in `rendering/table.dart`. `FlexColumnWidth.minIntrinsicWidth` returns 0,
   so a flex column takes its share of the width whatever its cells measure. Photon's grid does the same
   (`MeasureVisitor.MeasureGrid`): a flex track takes `leftover * weight / total`, with no content minimum, and each child
   is measured at its cell's width.
@@ -55,8 +55,7 @@ grid ships. This SDK has no stylesheet: the look is typed C#.
   of Flutter's flex column.
 
 **What this design does differently.** The look is stated on the boxes the table already has, so a builder's content
-is the grid's item with no node added. For a cell's single line, the column follows Flutter and Photon: it has no
-content minimum. On the web this falls out of removing the wrapper.
+is the grid's item with no node added.
 
 ## Goals / Non-Goals
 
@@ -68,10 +67,8 @@ content minimum. On the web this falls out of removing the wrapper.
 - The payload's computed members. That is #2357.
 - `DataTable`'s heading box. There is one per column, not per cell. It sits inside a `Row` with the sort chevron and
   carries the sorted colour for its column. A `Row` has no style to state it on, so the box stays.
-- The general grid parity. Some `Grid` items are not a single line, such as a `Row` of text and an icon, or a
-  `Checkbox`. On the web, CSS's `1fr` still gives them a content minimum, where Photon gives none. They also still
-  stretch to the row's height, where Photon keeps their own. This is measured below and left to a follow-up issue
-  (decision 2).
+- How a grid lays its items. A flex track has had no content minimum on the web since #2554, as on Photon, and whether an
+  item fills its cell on Photon as it does on the web is #2829.
 
 ## Decisions
 
@@ -94,54 +91,26 @@ Two alternatives were rejected:
 `Table.ts` is transpiled from the C#, so the browser's table changes in the same step. The parity fixture
 `table-with-builders` pins both lowerings.
 
-### 2. On the web a builder's cell stays in its column, as on Photon (measured)
+### 2. No column moves
 
-The old shape was measured in Chromium (headless shell 1255), on the markup the lowering writes:
-
-- the grid is `grid-template-columns: 1fr 1fr 1fr; gap: 12px; width: 400px`;
-- each cell is a `span` with `display: block; white-space: pre; overflow: hidden; text-overflow: ellipsis` (a `Text`
-  with one line);
-- the first cell's text is longer than the table.
-
-| shape | column widths | grid's scroll width |
-|---|---|---|
-| old: each `span` inside a `div` (the wrapper) | 513.6, 7.8, 7.0 | 552 (overflows the 400) |
-| new: each `span` is the grid's item | 125.3, 125.3, 125.3 | 400 |
-| the strings' path (today, no builder) | 125.3, 125.3, 125.3 | 400 |
-
-With a text that fits in 400 but not in a third of it, the old shape gave 310.5, 32.7, 32.8.
-
-The reason is a CSS rule. A grid item's automatic minimum size is its content's minimum, unless the item's `overflow` is
-something other than `visible`. The wrapper `div` has `overflow: visible`, so the text's whole width became the column's
-minimum. The text itself has `overflow: hidden`, so as the grid's item it has no minimum. Each row is its own `Grid`, so
-the old shape also let each row's columns line up differently from the header's.
-
-Photon draws the new shape. Its flex tracks share the width with no content minimum (`MeasureGrid`), as Flutter's
-`FlexColumnWidth` does. So this change makes the web match Photon and the table's own strings, and that is the
-behaviour the spec states. An app can see the change: a long builder cell used to widen its column. Preview allows
-this, and the migration line is in the proposal.
-
-One more case was measured and is left as it is. A builder's cell that is a flex `Row` holding a shrinkable text still
-widens its column on the web (284.8, 45.6, 45.6 in the same grid), before and after this change alike. The `Row`'s
-minimum is its content's minimum. The structural fix belongs to the grid: lower a flex track as `minmax(0, Nfr)`, which
-is Photon's and Flutter's rule, for every `Grid` of every app. That fix moves every grid's pins and goldens, so it is a
-follow-up issue and not part of this one.
+Until #2554 the web lowered a flex track as `Nfr`, which CSS reads as `minmax(auto, Nfr)`: a grid item's automatic
+minimum is its content's, unless its `overflow` is something other than `visible`. The wrapper's was `visible`, so a long
+line became its column's minimum, and each row, a grid of its own, could line up differently from the header. A first
+version of this design counted that as a defect the change would fix. The track is `minmax(0, Nfr)` now, so a column
+takes its share whatever its cells hold, with the wrapper and without it. The measurement of task 1.5 reads both
+shapes in a browser, and they have to be the same.
 
 ## Risks / Trade-offs
 
-- **A long builder cell now ends in an ellipsis where it used to widen its column.** This is the behaviour Photon and
-  the strings already had. The migration line says how to give the cell room or let it wrap.
-- **Grid items now stretch to the row's height on the web, where the wrapper used to stretch instead.** For a text, the
-  block grows with nothing visible. For a control, the outer element stretches where Photon keeps its height. `/grid`
-  has this case: a `Checkbox` beside the taller quantity editor. The parity fixture shows the elements but not their
-  geometry, so task 1.5 measures the row in a browser. If a control's visible box moves, the fix is the grid's
-  `align-items: start`, in the same follow-up as decision 2, and this change waits for it.
+- **The content is what stretches to the row's height on the web, where the wrapper was.** For a text the block grows with
+  nothing to see. For a control its outer element grows, and what it draws must not move. `/grid` has the case, a
+  `Checkbox` beside the taller quantity editor, and the parity fixture holds elements and not their geometry, so task 1.5
+  measures the row in a browser with the editor open.
 
 ## Migration Plan
 
-An app changes nothing. The Upgrading page gets the line from the proposal's Impact.
+An app changes nothing.
 
 ## Open Questions
 
-None for the cells. Whether a control's visible box stretches on `/grid` is measured by task 1.5 before the change
-merges.
+None.

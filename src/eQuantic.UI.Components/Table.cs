@@ -37,8 +37,8 @@ public sealed class Table : StatelessComponent
     /// <summary>
     /// Draws what a column's heading shows, by its index in <see cref="Columns"/>. The table keeps the header row,
     /// its padding and the hairline under it, and the content takes the heading's colour and type, which the
-    /// header's box states for everything under it, where it names none. What it returns is the grid's item itself,
-    /// so a single line wider than its column ends in an ellipsis inside the column. Null draws the column's name.
+    /// header's box states for everything under it, where it names none. What it returns is the grid's item itself.
+    /// Null draws the column's name.
     /// </summary>
     public Func<int, VisualNode>? HeaderBuilder { get; init; }
 
@@ -46,8 +46,7 @@ public sealed class Table : StatelessComponent
     /// Draws what a cell shows, by its row's index in <see cref="Rows"/> and its column's in <see cref="Columns"/>.
     /// The table keeps the row, its height, its padding and its hover, and the content takes the cell's type, which
     /// the row's box states for everything under it, where it names none. What it returns is the grid's item
-    /// itself, so a single line wider than its column ends in an ellipsis inside the column. Null draws the cell's
-    /// words.
+    /// itself. Null draws the cell's words.
     /// </summary>
     public Func<int, int, VisualNode>? CellBuilder { get; init; }
 
