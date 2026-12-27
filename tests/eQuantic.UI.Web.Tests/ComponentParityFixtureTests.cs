@@ -86,7 +86,7 @@ public class ComponentParityFixtureTests
         ("least-height-arms-that-hug", new Box(new BoxStyle { MinHeight = 60, MaxHeight = 120 }, new AdaptiveNode(
             new Row(gap: 0), new Box(new BoxStyle { Clip = true }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
-        ("capped-arms", new Box(new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), BorderWidth = 1 }, new AdaptiveNode(
+        ("capped-arms", new Box(new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), Border = new Border(1, Theme.Border) }, new AdaptiveNode(
             new Pressable(new Text("one", TypeRole.BodyM, Theme.TextPrimary), () => { }, "Press"),
             new Box(new BoxStyle { Clip = true, MaxHeight = 300 }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),

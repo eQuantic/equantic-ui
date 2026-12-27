@@ -558,7 +558,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     ),
     'capped-arms': still(
       new Box(
-        new BoxStyle({ maxHeight: 120, padding: EdgeInsets.all(8), borderWidth: 1 }),
+        new BoxStyle({ maxHeight: 120, padding: EdgeInsets.all(8), border: new Border(1, photonTheme.border) }),
         new AdaptiveNode(
           new Pressable(new Text('one', 'bodyM', photonTheme.textPrimary), () => {}, 'Press'),
           new Box(new BoxStyle({ clip: true, maxHeight: 300 }), new Text('one', 'bodyM', photonTheme.textPrimary)),

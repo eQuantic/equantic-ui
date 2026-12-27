@@ -17,7 +17,7 @@ test('what fills a box is as tall as its least height, and no taller than its gr
   await hydration(page);
   await mounted(page, async () => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
-    const { StatefulComponent, SizeValue, Box, BoxStyle, BoxConstraints, EdgeInsets, Row, Column, Flexible, Pressable, ScrollView } =
+    const { StatefulComponent, SizeValue, Box, BoxStyle, BoxConstraints, Border, Color, ColorToken, EdgeInsets, Row, Column, Flexible, Pressable, ScrollView } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const { ConstrainedBox } = await load('ConstrainedBox');
     const { fill, fixed } = { fill: SizeValue.fill, fixed: SizeValue.fixed };
@@ -36,7 +36,7 @@ test('what fills a box is as tall as its least height, and no taller than its gr
     const cases: Record<string, unknown> = {
       'a row that fills': box({ minHeight: 60 }, row()),
       'inside a padding': box({ minHeight: 60, padding: EdgeInsets.all(8) }, row()),
-      'inside a border': box({ minHeight: 60, borderWidth: 2 }, row()),
+      'inside a border': box({ minHeight: 60, border: new Border(2, new ColorToken(Color.black, Color.black)) }, row()),
       'a box that fills, and a row that fills it': box({ minHeight: 60 }, box({ height: fill }, row())),
       'a box that fills what states no height': box({ height: fill, minHeight: 60 }, row()),
       'a ConstrainedBox': new ConstrainedBox(new BoxConstraints(0, Infinity, 60), row()),

@@ -675,9 +675,8 @@ function standsOutOfTheFlow(node: HtmlNode): boolean {
 
 /** The C# `RoomUnderItsCap`: the height a capped box leaves what it holds, as a term of a CSS sum. */
 function roomUnderItsCap(style: BoxStyleValue): string {
-  const sides = style.borderSides ?? BORDER_ALL;
-  const borders = (sides & 1 ? 1 : 0) + (sides & 4 ? 1 : 0);
-  const edges = (style.padding?.top ?? 0) + (style.padding?.bottom ?? 0) + borders * (style.borderWidth ?? 0);
+  const kept = (style.border ?? NO_BORDER).room;
+  const edges = (style.padding?.top ?? 0) + (style.padding?.bottom ?? 0) + kept.top + kept.bottom;
   const cap = sizeValue(asSize(style.maxHeight), true)!;
   return edges > 0 && cap !== '100%' ? `${cap} - ${px(edges)}` : cap;
 }
