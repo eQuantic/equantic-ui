@@ -275,14 +275,14 @@ public class UiFactoryConformanceTests
     /// initializer: reflection cannot read <c>= SizeValue.Fill</c> at all. So the factory is called
     /// with every optional argument omitted, the mirrored constructor is called with the SAME
     /// prefix, and each tail property is compared across the two. That also keeps a legitimate tail
-    /// whose default REPEATS the initializer (<c>WebFrame.Sandbox</c>) — a rule that merely banned
+    /// whose default REPEATS the initializer (<c>Slider.Max</c>) — a rule that merely banned
     /// tails over initialized properties would have failed that one and cost the parameter.
     /// </para>
     ///
     /// <para>
     /// Measured on the mutation #251 fenced by hand: adding
-    /// <c>SizeValue width = default, SizeValue height = default</c> to <c>UI.WebFrame</c> and
-    /// applying them fails HERE, naming both properties.
+    /// <c>SizeValue width = default, SizeValue height = default</c> to <c>UI.WebFrame</c>, whose two
+    /// sizes were init properties then, and applying them failed HERE, naming both properties.
     /// </para>
     /// </summary>
     [Fact]

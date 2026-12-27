@@ -89,12 +89,15 @@ public class ValueShapeCollisionTests
             + "each, handed to a command list before a draw. It counts pixels, where the other two index "
             + "text and cells, and nothing outside the engine ever holds one."),
         ["Int32,Int32"] = (
-            ["CellRef", "CodePosition", "TextSelection"],
+            ["CellRef", "CodePosition", "CodeStringStart", "TextSelection"],
             "a spreadsheet cell is (row, column) and a caret is (line, character). They look alike "
             + "and are never interchanged: one indexes a grid, the other a text buffer, and one of "
             + "them is 1-based to its user. A selection a reader is told (#2180) is two offsets into "
             + "ONE flat string, an anchor and a caret, with no line in it: a code surface's caret is "
-            + "a CodePosition in its document and a TextSelection in the lines it hands a reader."),
+            + "a CodePosition in its document and a TextSelection in the lines it hands a reader. "
+            + "CodeStringStart JOINED this group asked its own reason rather than let in on theirs (#3087): "
+            + "one of its numbers is a column and the other is no place at all, it is the state a language reads "
+            + "the text of the string in. It is answered and read inside one pass over one line."),
         ["Single,Boolean"] = (
             ["MeasuredLine", "TileLength"],
             "a laid-out line's width and whether it was cut short, and one side of a tile (#1937): a number and "

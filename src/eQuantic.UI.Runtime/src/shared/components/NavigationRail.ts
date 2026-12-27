@@ -21,7 +21,7 @@ export class NavigationRail extends StatelessComponent {
     declare leading: any;
     declare alignment: $MainAlignValue;
 
-    constructor(items?: any, selected?: any, onSelect: any = null, style: any = null, destinationBuilder: any = null, leading: any = null, props?: any) {
+    constructor(items?: any, selected?: any, onSelect: any = null, style: any = null, destinationBuilder: any = null, leading: any = null, alignment: any = 'start', props?: any) {
         super();
         if (this.selected === undefined) this.selected = 0;
         if (this.alignment === undefined) this.alignment = 'start';
@@ -32,6 +32,7 @@ export class NavigationRail extends StatelessComponent {
         this.style = style;
         this.destinationBuilder = destinationBuilder;
         this.leading = leading;
+        this.alignment = alignment;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
