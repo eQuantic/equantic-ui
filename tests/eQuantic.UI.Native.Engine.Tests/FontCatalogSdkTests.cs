@@ -50,6 +50,38 @@ public sealed class FontCatalogSdkTests : IDisposable
             .And.Contain("new FontFile(\"Acme.Probe\", \"eQuantic.UI.Fonts/Probe-Italic.ttf\", 400, 400, Italic: true));");
     }
 
+    /// <summary>A project's name may hold what no namespace does: the catalog takes it as an identifier.</summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk")]
+    [InlineData("eQuantic.UI.Sdk.Native")]
+    public void TheCatalogsNamespace_IsTheRootNamespaceAsAnIdentifier(string sdk)
+    {
+        Font("Probe-Regular.ttf", TestFont.Build("Acme Probe"));
+
+        var (exit, output) = RunFontStep(sdk, "-p:RootNamespace=my-app");
+
+        exit.Should().Be(0, output);
+        File.ReadAllText(Path.Combine(_dir, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Fonts", "Fonts.g.cs"))
+            .Should().Contain("[assembly: FontCatalog(typeof(my_app.Fonts))]").And.Contain("namespace my_app;");
+    }
+
+    /// <summary>A font replaced by one older than the catalog, as a copy that keeps the file's time is, is read again.</summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk")]
+    [InlineData("eQuantic.UI.Sdk.Native")]
+    public void AFontReplacedByAnOlderOne_WritesTheCatalogAgain(string sdk)
+    {
+        Font("Probe-Regular.ttf", TestFont.Build("Acme Probe"));
+        var catalog = Path.Combine(_dir, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Fonts", "Fonts.g.cs");
+        RunFontStep(sdk).Exit.Should().Be(0);
+
+        Font("Probe-Regular.ttf", TestFont.Build("Acme Other"));
+        File.SetLastWriteTimeUtc(Path.Combine(_dir, "Assets", "Fonts", "Probe-Regular.ttf"), DateTime.UtcNow.AddDays(-30));
+        RunFontStep(sdk).Exit.Should().Be(0);
+
+        File.ReadAllText(catalog).Should().Contain("FontFamily AcmeOther").And.NotContain("AcmeProbe");
+    }
+
     /// <summary>
     /// The catalog of the faces is written again when the app takes another version of the SDK, and a clean removes it, as
     /// the vectors' is (#2762): a package's eqicon.dll is older than a catalog the app built since it was packed.

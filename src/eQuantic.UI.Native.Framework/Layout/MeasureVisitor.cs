@@ -227,9 +227,22 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
 
     public LayoutNode Visit(TextEntry node, MeasureState s) => MeasureTextEntry(node, s.Constraints.MaxWidth, _ctx, s.At);
 
-    // Images are an explicitly sized slot - layout can't infer extent from undecoded sources (A11).
-    public LayoutNode Visit(Image node, MeasureState s) =>
-        _ctx.Node(node, new Rect(0, 0, node.Width, node.Height));
+    // An image's box follows from its two sizes and its aspect (#682), never from the decoded picture: layout
+    // asks no loader. A size given resolves as a canvas's does, and the rest is derived, a fill with nothing to
+    // fill as an axis left out; with neither, the source's own size.
+    public LayoutNode Visit(Image node, MeasureState s)
+    {
+        var width = ResolveSelf(node.Width, s.Constraints.MaxWidth, float.NaN, _ctx.WindowWidth, s.Constraints.Width.Indeterminate);
+        var height = ResolveSelf(node.Height, s.Constraints.MaxHeight, float.NaN, _ctx.WindowHeight, s.Constraints.Height.Indeterminate);
+        var box = (float.IsNaN(width), float.IsNaN(height)) switch
+        {
+            (false, false) => (width, height),
+            (false, true) => (width, node.HeightAt(width)),
+            (true, false) => (node.WidthAt(height), height),
+            _ => (node.Source.Width, node.HeightAt(node.Source.Width)),
+        };
+        return _ctx.Node(node, new Rect(0, 0, box.Item1, box.Item2));
+    }
 
     public LayoutNode Visit(CameraPreview node, MeasureState s) =>
         _ctx.Node(node, new Rect(0, 0, node.Width, node.Height));

@@ -246,6 +246,34 @@ if (args.Length > 0 && args[0] == "vectors")
     return 0;
 }
 
+// `images` — the pictures under the web root, as one C# class with an ImageSource per file (#682): the address the server
+// answers it at and the size its header states, which layout needs before the file arrives.
+if (args.Length > 0 && args[0] == "images")
+{
+    string? Arg(string flag)
+    {
+        var index = Array.IndexOf(args, flag);
+        return index >= 0 && args.Length > index + 1 ? args[index + 1].Trim() : null;
+    }
+
+    var webRoot = Arg("--web-root");
+    var output = Arg("--out");
+    var ns = Arg("--namespace");
+    var basePath = Arg("--base");
+    if (webRoot is null || output is null || ns is null || basePath is null)
+    {
+        Console.Error.WriteLine("Usage: eqicon images --web-root <dir> --base <path it is served under> --out <file.g.cs> --namespace <ns> "
+            + "[--unpublished <a file with a path a line>]");
+        return 1;
+    }
+
+    // The files the project took out of its content. An empty list is no file: MSBuild writes none.
+    var unpublished = Arg("--unpublished") is { } left && File.Exists(left) ? File.ReadAllLines(left) : [];
+    var count = ImageCatalog.Write(webRoot, output, ns, basePath, Console.Out, unpublished);
+    if (count > 0) Console.WriteLine($"eqicon: {count} picture(s) → {output}");
+    return 0;
+}
+
 // `fonts` — the app's font files, as one C# class with a FontFamily per family. The SDK embeds the
 // files and hands over each one's path and resource name, two lines a file (FontCatalog.ReadList), and
 // every other fact a family needs is read from the files here.
