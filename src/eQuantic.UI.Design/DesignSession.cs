@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using eQuantic.UI.Compiler;
 using eQuantic.UI.Compiler.CodeGen;
@@ -35,7 +36,8 @@ public sealed class DesignSession
     /// name; the sources may be left out, and a session with none offers only what the engine itself knows.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// The options give neither <see cref="DesignEngineOptions.Roots"/> nor <see cref="DesignEngineOptions.AllowAnyPath"/>.
+    /// The options give neither <see cref="DesignEngineOptions.Roots"/> nor <see cref="DesignEngineOptions.AllowAnyPath"/>,
+    /// or a <see cref="DesignEngineOptions.FrameDeadline"/> no frame can be held to.
     /// </exception>
     public DesignSession(
         IOptions<DesignEngineOptions> options,
@@ -45,6 +47,11 @@ public sealed class DesignSession
         ArgumentNullException.ThrowIfNull(options);
         _options = options.Value;
         _access = new PathAccess(_options);
+        // The most a wait takes, as Task.Wait does: past it the first frame would throw where this can say why.
+        if (_options.FrameDeadline <= TimeSpan.Zero || _options.FrameDeadline.TotalMilliseconds > int.MaxValue)
+            throw new InvalidOperationException(
+                $"DesignEngineOptions.FrameDeadline is {_options.FrameDeadline}: a native frame is given more than no time, and at most " +
+                $"{TimeSpan.FromMilliseconds(int.MaxValue).Days} days.");
         _paletteSources = paletteSources?.ToArray() ?? [];
         _propertyOptions = propertyOptions?.ToArray() ?? [];
     }
@@ -60,9 +67,6 @@ public sealed class DesignSession
 
     /// <summary>The project's compilation with the unsaved buffers applied, or null before <c>initialize</c>.</summary>
     public Compilation? Compilation => _current;
-
-    /// <summary>How long a page has to produce a frame.</summary>
-    private static readonly TimeSpan RendererDeadline = TimeSpan.FromSeconds(10);
 
     // DesignMode: every node construction is stamped with the C# span that built it, which is the
     // identity click-to-select runs on. Nothing else in the product turns this on.
@@ -918,13 +922,13 @@ public sealed class DesignSession
             using var child = Process.Start(PhotonRendererProcess.Start(
                 renderer, assemblyPath, fullName, pngPath, width, height, density, _refsFile))!;
 
-            // The whole reason this is a process: the user's Build() may never return, and ten
-            // seconds of nothing is an answer — "your page hung", said to the panel, with the host
-            // still alive behind it.
+            // The whole reason this is a process: the user's Build() may never return, and nothing by the
+            // deadline is an answer — "your page hung", said to the panel, with the host still alive
+            // behind it.
             (bool Ended, string Output, string Error) run = default;
             try
             {
-                run = ChildOutput.Read(child, RendererDeadline);
+                run = ChildOutput.Read(child, _options.FrameDeadline);
             }
             finally
             {
@@ -933,7 +937,7 @@ public sealed class DesignSession
             if (!run.Ended)
             {
                 return NativeFrameResult.Refused(
-                    $"`dotnet {Path.GetFileName(renderer)} --type {fullName}` did not finish within {RendererDeadline.TotalSeconds:F0} seconds: its Build() may not be returning.");
+                    $"`dotnet {Path.GetFileName(renderer)} --type {fullName}` did not finish within {_options.FrameDeadline.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)} seconds: its Build() may not be returning.");
             }
 
             if (child.ExitCode != 0 || !File.Exists(pngPath))
