@@ -1,0 +1,11 @@
+{
+  "deltaBytes": 0,
+  "routes": {
+    "/code": 3758,
+    "/diff": 112,
+    "/i18n": 112,
+    "/markdown": 112,
+    "/sheet-goldens": 39
+  },
+  "bought": "Colours by meaning: the code screen's page draws each name in the colour of what it is, and a page that shows code or a sheet's formula names the colour of a function apart from the others"
+}

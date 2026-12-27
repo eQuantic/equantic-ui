@@ -88,6 +88,8 @@
   "CodeRow",
   "CodeRows",
   "CodeSearch",
+  "CodeSemanticToken",
+  "CodeSemanticTokens",
   "CodeSignature",
   "CodeSignatureContext",
   "CodeSignatureHelp",
