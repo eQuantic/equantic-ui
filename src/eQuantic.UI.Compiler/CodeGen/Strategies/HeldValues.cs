@@ -42,6 +42,10 @@ internal static class HeldValues
         return call is null ? [] : ReachedBy(variable, call, context).ToList();
     }
 
+    /// <summary>Whether a reference the call hands may write <paramref name="argument"/>, a value it hands beside it.</summary>
+    public static bool IsReachedByItsCall(IOperation argument, ConversionContext context) =>
+        argument.Parent?.Parent is { } call && Of(call, context).Contains(argument);
+
     /// <summary>Whether a call that hands <paramref name="variable"/> by reference holds a value INSIDE it, as
     /// <c>box.Cell.Both(ref box)</c> does: a write of <c>box.Cell</c> through the reference gives the box another cell, and
     /// the body goes on with the one it holds.</summary>
@@ -160,7 +164,7 @@ internal static class HeldValues
             values = values.Prepend(receiver);
         return values.Where(value => ValueCopies.IsMutableValue(value.Type)
             && (value is IParameterReferenceOperation { Parameter.RefKind: RefKind.In or RefKind.RefReadOnlyParameter }
-                || ValueCopies.HoldersOf(value, call.Syntax, context) is not null));
+                || ValueCopies.CanBeItsOwn(value, call.Syntax, context)));
     }
 
     private static IEnumerable<IArgumentOperation> ArgumentsOf(IOperation call) => call switch

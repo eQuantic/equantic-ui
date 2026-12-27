@@ -27,7 +27,8 @@
       whether the place is `this`, a local function the member only calls among them.
 - [x] 4.2 Conformance rows for a static, a field, an element and a value one of them holds.
 - [x] 4.3 What an assignment by the name answers is copied before a conversion of the type's own, and what code outside the
-      member reads of the variable and keeps is a copy.
+      member reads of the variable and keeps is a copy, in an initializer, a pattern, an operand and a generic body's answer
+      too, and of no variable a member does not name.
 
 ## 5. Proof
 

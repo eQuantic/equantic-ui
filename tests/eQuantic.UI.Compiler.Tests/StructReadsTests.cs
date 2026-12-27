@@ -86,6 +86,33 @@ public class StructReadsTests
                 async System.Threading.Tasks.Task Run() { await System.Threading.Tasks.Task.Yield(); Last.Value += 10; }
             }
         }
+
+        public struct Mark
+        {
+            public static Mark Last;
+            public int Value;
+            public int Next { get { Value++; return Value; } }
+            public void Take(Mark next) { Last = next; Value++; }
+            public static int operator -(Mark one, Mark other) => one.Value - other.Value;
+        }
+
+        public sealed class Unnamed
+        {
+            private Mark _own;
+            private readonly Mark[] _all;
+            public Unnamed(Mark own, Mark[] all) { _own = own; _all = all; }
+            public Mark Own() => _own;
+            public Mark First() => _all[0];
+            public Mark Matched() => this is { _own: var own } ? own : default;
+        }
+
+        public sealed class Named
+        {
+            public Mark Whole() => Mark.Last;
+            public Mark Grouped() => (Mark.Last);
+            public int Between() => Mark.Last - Mark.Last;
+            public bool Stepped() => Mark.Last is { Next: 2 } kept && kept.Value == 2;
+        }
         """;
 
     private static string Module(string name, bool typeAnnotations) =>
@@ -154,5 +181,27 @@ public class StructReadsTests
 
         Assert.Contains("Late.last = Late.last.$clone()", module, StringComparison.Ordinal);
         Assert.DoesNotContain("=== this", module, StringComparison.Ordinal);
+    }
+
+    /// <summary>Code outside a struct copies what it keeps of the variable the struct's own member writes by name, and of no
+    /// other: a member that names one static would make a page copy every element of every array of the type (#2962).</summary>
+    [Fact]
+    public void AVariableNoMemberNames_IsKeptWithNoCopy()
+    {
+        var module = Module("Unnamed", typeAnnotations: false);
+
+        Assert.Contains("first(", module, StringComparison.Ordinal);
+        Assert.DoesNotContain("$clone", module, StringComparison.Ordinal);
+    }
+
+    /// <summary>The variable a member names is copied once where it is kept, in parentheses or where a pattern writes it too, and
+    /// not at all by an operator that answers a number of it.</summary>
+    [Fact]
+    public void AVariableAMemberNames_IsCopiedOnceWhereItIsKept()
+    {
+        var module = Module("Named", typeAnnotations: false);
+
+        Assert.Contains("return Mark.last?.$clone() ?? null", module, StringComparison.Ordinal);
+        Assert.Equal(3, module.Split("$clone").Length - 1);
     }
 }

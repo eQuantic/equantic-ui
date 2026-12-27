@@ -125,13 +125,15 @@ to `this` SHALL be read by the name: an assignment of a member or of the whole v
 an `out`, a `ref` and a write behind `?.` alike. Where the name is another variable's, or the member runs on another value of
 that type, each SHALL keep its own. What the member reads by the name and keeps SHALL be a copy, and so SHALL the old value a
 step answers and what an assignment by the name answers, taken before a conversion of the type's own runs on it. What code
-outside the member reads of such a variable and keeps, stores or answers SHALL be a copy too, where a member of the type
-writes its variable by name. A member that writes only by the name writes its value, one marked `readonly` included, so every other name of
-the value keeps what it held.
+outside the member reads of a variable that a member of the type writes by its name, and keeps, stores or answers, SHALL be a
+copy too: in an initializer, by the name a pattern gives it, as an operand an operator may answer, and as what a body generic
+over the type answers of its own storage. A variable no member names SHALL be read with no copy, and a place that holds no
+value yet SHALL be read as that. A member that writes only by the name writes its value, one marked `readonly` included, so
+every other name of the value keeps what it held.
 
 A local function every call of which runs before the member is done is part of it. One handed on, called by a lambda, or that
-awaits writes the variable as any other code does. What code outside the struct writes to that variable while the member runs
-is not covered.
+awaits writes the variable as any other code does. What code outside the struct, or a static member of it, writes to that
+variable while the member runs is not covered.
 
 #### Scenario: A static written while its method runs
 
@@ -148,6 +150,18 @@ is not covered.
 - **WHEN** a method runs `Holder.At = next; var kept = Holder.Current(); Value++;` on `Holder.At`, and `Current()` answers
   `Holder.At`
 - **THEN** `kept` holds what `next` held, and `Holder.At` one more
+
+#### Scenario: What a class made meanwhile keeps
+
+- **WHEN** a method runs `Holder.At = next; var kept = new Snapshot(); Value++;` on `Holder.At`, over
+  `class Snapshot { public Cell Kept = Holder.At; }`
+- **THEN** `kept.Kept` holds what `next` held
+
+#### Scenario: A container that was given none
+
+- **WHEN** `bool TryGet(out Vec found) { found = Slot.Value; return Slot.Has; }` reads a `Slot<Vec>` whose `T Value = default!`
+  nobody assigned, and a member of `Vec` writes `Slot<Vec>.Value` by name
+- **THEN** it answers false, and nothing throws
 
 #### Scenario: Another value of the type
 

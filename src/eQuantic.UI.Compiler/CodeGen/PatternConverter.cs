@@ -220,9 +220,12 @@ public static class PatternConverter
     }
 
     /// <summary>The value at <paramref name="access"/> as <paramref name="pattern"/>, which a pattern around it hands it to,
-    /// is asked of it (<see cref="Own"/>).</summary>
+    /// is asked of it (<see cref="Own"/>), a copy too where the pattern keeps it
+    /// (<see cref="Strategies.ValueCopies.IsKeptByAPattern"/>).</summary>
     private static string Reached(string access, PatternSyntax pattern, ConversionContext context) =>
-        context.SemanticHelper.GetOperation(pattern) is IPatternOperation { InputType: var input } asked ? Own(access, input, asked, context) : access;
+        context.SemanticHelper.GetOperation(pattern) is not IPatternOperation { InputType: var input } asked ? access
+        : Strategies.ValueCopies.IsKeptByAPattern(asked, context) ? Copied(access, input, context)
+        : Own(access, input, asked, context);
 
     /// <summary>
     /// The value of <paramref name="type"/> a pattern reaches at <paramref name="access"/>, a copy of it where the operation
@@ -232,9 +235,14 @@ public static class PatternConverter
     /// on (<see cref="Strategies.ValueCopies.Settle"/>).
     /// </summary>
     private static string Own(string access, ITypeSymbol? type, IOperation pattern, ConversionContext context) =>
-        Strategies.ValueCopies.IsWrittenByAPattern(type, pattern, context)
-            ? context.MatchParts.Copy(access, type!, JsExprWriter.Write(Strategies.ValueCopies.Copy(type!, JsExpr.Opaque(access))))
-            : access;
+        Strategies.ValueCopies.IsWrittenByAPattern(type, pattern, context) ? Copied(access, type!, context) : access;
+
+    /// <summary>A copy of the value at <paramref name="access"/>, the one every pattern of the operation reads. A field a generic
+    /// class declares and nobody assigned holds none.</summary>
+    private static string Copied(string access, ITypeSymbol type, ConversionContext context) =>
+        context.MatchParts.Copy(access, type, JsExprWriter.WriteIn(type.IsTupleType
+            ? Strategies.ValueCopies.Copy(type, JsExpr.Opaque(access))
+            : Strategies.ValueCopies.CopyOrNull(JsExpr.Opaque(access)), JsPrecedence.Call));
 
     private static string BuildRecursive(RecursivePatternSyntax recursive, string access,
         ConversionContext context)
