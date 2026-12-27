@@ -56,7 +56,7 @@ class SidebarLayout extends StatefulComponent {
     return column(
       new Text(`layout at ${Navigator.of(context).location}`, 'label'),
       new Pressable(new Text(this.open ? 'sidebar open' : 'sidebar closed', 'label'), () =>
-        this.setState(() => (this.open = !this.open)), { label: 'toggle the sidebar' }),
+        this.setState(() => (this.open = !this.open)), 'toggle the sidebar'),
       this.body,
     );
   }
@@ -77,7 +77,7 @@ function pageNamed(name: string): new () => StatefulComponent {
 
     build(): VisualNodeValue {
       return new Pressable(new Text(`${name} page, pressed ${this.presses}`, 'label'), () =>
-        this.setState(() => this.presses++), { label: `press ${name}` }) as unknown as VisualNodeValue;
+        this.setState(() => this.presses++), `press ${name}`) as unknown as VisualNodeValue;
     }
   };
 }

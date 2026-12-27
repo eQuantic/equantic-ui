@@ -204,8 +204,8 @@ public sealed class DesignSession
             ? Path.GetFileNameWithoutExtension(csproj)
             : "DesignAssembly";
 
-        var compilation = WithDocumentation(ProjectCompilationHelper.CreateCompilationFromSources(
-            sources, references, assemblyName: assemblyName, addStandardReferences: false));
+        var compilation = WithoutInterceptors(WithDocumentation(ProjectCompilationHelper.CreateCompilationFromSources(
+            sources, references, assemblyName: assemblyName, addStandardReferences: false)));
 
         // Taken together, now that nothing can refuse the project: one that fails to open leaves the session on the one
         // it had. What belonged to the last project goes, its unsaved buffers among it.
@@ -251,6 +251,26 @@ public sealed class DesignSession
     /// </summary>
     public string Theme() => eQuantic.UI.Web.ThemeBridge.SerializeJson(eQuantic.UI.Material.MaterialTheme.Instance,
         record => System.Text.Json.JsonSerializer.Serialize(record, record.GetType(), eQuantic.UI.Server.Json.EqJson.Options));
+
+    /// <summary>
+    /// Leaves out the files that take the place of calls in the app's own files: .NET's configuration binder writes one
+    /// for <c>Configuration.Get&lt;T&gt;()</c>, and the request delegate generator another. An interceptor names the call
+    /// it replaces by the content of the file the call is in, so it answers for the build that wrote it and for no
+    /// buffer edited since, and a compilation that holds one emits only where the project has allowed its namespace.
+    /// The calls stay the ones the app wrote, which is what each of them means.
+    /// </summary>
+    private static Compilation WithoutInterceptors(Compilation compilation) =>
+        compilation.RemoveSyntaxTrees(compilation.SyntaxTrees.Where(tree => tree.GetRoot().DescendantNodes()
+            .OfType<AttributeSyntax>().Any(attribute => attribute.Parent?.Parent is MethodDeclarationSyntax
+                && LastName(attribute.Name) is "InterceptsLocation" or "InterceptsLocationAttribute")));
+
+    private static string LastName(NameSyntax name) => name switch
+    {
+        QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
+        AliasQualifiedNameSyntax aliased => aliased.Name.Identifier.ValueText,
+        SimpleNameSyntax simple => simple.Identifier.ValueText,
+        _ => "",
+    };
 
     /// <summary>
     /// Re-attaches each reference's XML documentation, so the inspector can describe a framework
@@ -472,7 +492,7 @@ public sealed class DesignSession
                 true,
                 null,
                 OptionsFor(new PropertyContext(parameter.Name, edited, construction, written?.Expression, model)),
-                ParameterSummary(parameter),
+                ParameterSummary(parameter, component),
                 MembersOf(written?.Expression as ObjectCreationExpressionSyntax, model)));
         }
 
@@ -864,6 +884,13 @@ public sealed class DesignSession
             if (compilation.SyntaxTrees.Any(candidate => candidate.GetRoot() is CompilationUnitSyntax unit
                     && unit.Members.Any(member => member is GlobalStatementSyntax)))
                 compilation = compilation.WithOptions(compilation.Options.WithOutputKind(OutputKind.ConsoleApplication));
+
+            // What a project allows itself is its build's to say, and the build has said it: the unsafe code a generator
+            // writes, [LibraryImport]'s above all, and the warnings it silences. An [Experimental] API is one of those, a
+            // warning that stops a compilation until the project says it means to, and every Photon app's Program.cs uses
+            // one, which its SDK says for it. No warning stops a frame, so none is asked for.
+            compilation = compilation.WithOptions(
+                ((CSharpCompilationOptions)compilation.Options).WithAllowUnsafe(true).WithWarningLevel(0));
 
             var assemblyPath = Path.Combine(work, "page.dll");
             var emitted = compilation.Emit(assemblyPath);
@@ -2020,9 +2047,19 @@ public sealed class DesignSession
     /// <c>&lt;param name="gap"&gt;</c> — asking the parameter symbol for its own XML returns nothing,
     /// so the first version of this showed a constructor's summary against every one of its
     /// parameters, or more often nothing at all.
+    /// <para>
+    /// A component writes a knob's prose once, on the PROPERTY the parameter sets, so a parameter its method says
+    /// nothing about is described by the property of its name on <paramref name="component"/>. Without it a knob lost
+    /// its description the day it moved from an initializer to an argument (#2143).
+    /// </para>
     /// </summary>
-    private static string? ParameterSummary(IParameterSymbol parameter) =>
-        Prose(parameter.ContainingSymbol?.GetDocumentationCommentXml(), $"param name=\"{parameter.Name}\"", "param");
+    private static string? ParameterSummary(IParameterSymbol parameter, ITypeSymbol component) =>
+        Prose(parameter.ContainingSymbol?.GetDocumentationCommentXml(), $"param name=\"{parameter.Name}\"", "param")
+        ?? (Inherited(component).OfType<IPropertySymbol>().FirstOrDefault(property =>
+                property.DeclaredAccessibility == Accessibility.Public
+                && string.Equals(property.Name, parameter.Name, StringComparison.OrdinalIgnoreCase)) is { } property
+            ? Summary(property)
+            : null);
 
     private static string? Prose(string? xml, string open, string? close = null)
     {

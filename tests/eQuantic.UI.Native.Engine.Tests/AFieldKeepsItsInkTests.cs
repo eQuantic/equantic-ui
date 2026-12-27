@@ -2,6 +2,7 @@ using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 
@@ -12,8 +13,25 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// own type, wherever the app puts it (#3010). An entry takes both from the box it is in, so a field that stated neither
 /// wrote white on white inside a dark hero whose text is white, and at the hero's size.
 /// </summary>
-public class AFieldKeepsItsInkTests
+[Collection(ProcessDispatcherCollection.Name)]
+public class AFieldKeepsItsInkTests : IDisposable
 {
+    private readonly IUiDispatcher? _outer = UiDispatcher.Current;
+
+    public AFieldKeepsItsInkTests() => UiDispatcher.Current = null;
+
+    public void Dispose() => UiDispatcher.Current = _outer;
+
+    /// <summary>Answers that a name can be changed, which is all the field that asks for the new one needs.</summary>
+    private sealed class AnyName : ICodeRenameProvider
+    {
+        public Task<CodeRenameTarget?> PrepareAsync(CodeDocument document, CodePosition position, CancellationToken cancellation) =>
+            Task.FromResult<CodeRenameTarget?>(null);
+
+        public Task<CodeRenameEdits?> RenameAsync(CodeDocument document, CodePosition position, string newName,
+            CancellationToken cancellation) => Task.FromResult<CodeRenameEdits?>(null);
+    }
+
     /// <summary>A section no field of the catalog looks like: an ink and a line height of its own.</summary>
     private static readonly BoxStyle Hero = new()
     {
@@ -83,9 +101,11 @@ public class AFieldKeepsItsInkTests
 
     [Theory]
     [InlineData("f", KeyModifiers.Command)]
+    [InlineData("f", KeyModifiers.Alt | KeyModifiers.Command)]
     [InlineData("g", KeyModifiers.Control)]
+    [InlineData("F2", KeyModifiers.None)]
     public void AFieldTheCodeEditorOpens(string key, KeyModifiers modifiers) => IsWrittenAlikeInTheHero(
-        () => new CodeEditor("searchable text", "csharp") { ShowLineNumbers = false }, host =>
+        () => new CodeEditor("searchable text", "csharp") { ShowLineNumbers = false, RenameProviders = [new AnyName()] }, host =>
         {
             host.RenderFrame(new DisplayListBuilder());
             var region = host.RenderFrame(new DisplayListBuilder()).CodeRegions.Single();

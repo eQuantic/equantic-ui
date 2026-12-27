@@ -109,11 +109,11 @@ paint.
 - [x] 9.1 `StyleCoverageTests` on the three realizers: every member of `Border` and `BorderSide` and every value of
       `BorderLine` and `BorderAlign` drawn on the web and on Photon; the removed members' lines gone; the email's
       baseline gains `Align` and `Overlay` as a fence under #2556 and nothing else.
-- [ ] 9.2 The comment on `BorderSides` loses its fence. `docs/FLUTTER-PARITY.md`'s border row;
+- [x] 9.2 The comment on `BorderSides` loses its fence. `docs/FLUTTER-PARITY.md`'s border row;
       `docs/STYLE-SEMANTICS-PLAN.md`'s fence "Per-side borders" marked lifted; `docs/design-systems/README.md`.
 - [ ] 9.3 The wiki, on a branch named like this one: every page that names `BorderWidth`, `BorderColor` or
       `BorderSides`, in each of the five languages it is written in, and the Upgrading page's lines.
-- [ ] 9.4 One ledger entry under `docs/ledger/`, citing #712.
+- [x] 9.4 One ledger entry under `docs/ledger/`, citing #712.
 - [ ] 9.5 `equantic.tech` (`../equantic-web`) searched for what this alters; its own pull request if a sentence
       there no longer holds.
 - [ ] 9.6 `openspec archive a-border-states-its-line-and-each-of-its-sides --yes`, then

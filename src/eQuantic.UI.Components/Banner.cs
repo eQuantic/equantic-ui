@@ -109,10 +109,8 @@ public sealed class Banner : StatelessComponent
         content.Add(new Flexible(column));
         if (OnDismiss != null)
         {
-            content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, tint.OnSubtle), OnDismiss)
-            {
-                Label = SdkStrings.Dismiss,
-            });
+            content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, tint.OnSubtle), OnDismiss,
+                label: SdkStrings.Dismiss));
         }
 
         var surface = new Box(new BoxStyle

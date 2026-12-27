@@ -196,7 +196,8 @@ internal static class LinqSource
     {
         // With no model to ask, the array every operator always assumed.
         if (context.SemanticHelper.GetType(source) is not { } type) return true;
-        if (type is IArrayTypeSymbol) return true;
+        // A rectangular array is a class of the runtime's, read by its own walk (#2651).
+        if (type is IArrayTypeSymbol { Rank: 1 }) return true;
         if (type is INamedTypeSymbol { OriginalDefinition: var definition }
             && (definition.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic"
                 && definition.Name is "List" or "IList" or "IReadOnlyList"

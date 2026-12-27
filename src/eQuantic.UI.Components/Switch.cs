@@ -90,13 +90,11 @@ public sealed class Switch : StatelessComponent
         // The STATE goes in aria-checked (role: switch), never in the name — "On, switch" said the
         // same thing twice, and the name changing with the state read as a different control. What
         // remains for the name is what the switch IS FOR, which only the caller knows.
-        return new Pressable(stack, Disabled ? null : OnChanged)
-        {
-            Disabled = Disabled,
-            Role = PressableRole.Switch,
-            Selected = On,
-            Label = Label,
-        };
+        return new Pressable(stack, Disabled ? null : OnChanged,
+            disabled: Disabled,
+            role: PressableRole.Switch,
+            selected: On,
+            label: Label);
     }
 
     /// <summary>Past half the slack the switch flips; short of it the thumb returns and nothing

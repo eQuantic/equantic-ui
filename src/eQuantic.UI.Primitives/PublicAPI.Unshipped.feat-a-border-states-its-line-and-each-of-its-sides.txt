@@ -5,6 +5,14 @@
 *REMOVED*eQuantic.UI.Primitives.BoxStyle.BorderSides.init -> void
 *REMOVED*eQuantic.UI.Primitives.BoxStyle.BorderWidth.get -> float
 *REMOVED*eQuantic.UI.Primitives.BoxStyle.BorderWidth.init -> void
+*REMOVED*eQuantic.UI.Primitives.PartDiff.BorderColor.get -> eQuantic.UI.Primitives.ThemeColor?
+*REMOVED*eQuantic.UI.Primitives.PartDiff.BorderColor.init -> void
+*REMOVED*eQuantic.UI.Primitives.PartDiff.BorderWidth.get -> float?
+*REMOVED*eQuantic.UI.Primitives.PartDiff.BorderWidth.init -> void
+*REMOVED*eQuantic.UI.Primitives.PartStyle.BorderColor.get -> eQuantic.UI.Primitives.ThemeColor?
+*REMOVED*eQuantic.UI.Primitives.PartStyle.BorderColor.init -> void
+*REMOVED*eQuantic.UI.Primitives.PartStyle.BorderWidth.get -> float?
+*REMOVED*eQuantic.UI.Primitives.PartStyle.BorderWidth.init -> void
 *REMOVED*eQuantic.UI.Primitives.StyleDiff.BorderColor.get -> eQuantic.UI.Primitives.ColorToken?
 *REMOVED*eQuantic.UI.Primitives.StyleDiff.BorderColor.init -> void
 *REMOVED*eQuantic.UI.Primitives.StyleDiff.BorderWidth.get -> float?
