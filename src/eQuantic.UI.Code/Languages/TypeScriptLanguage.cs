@@ -9,12 +9,12 @@ public sealed class TypeScriptLanguage : CurlyBraceLanguage
     protected override bool HasAtDecorators => true;
     protected override bool HasRegexLiterals => true;
 
-    public override CodeLanguageRules Rules { get; } = new()
-    {
-        LineComment = "//",
-        BlockComment = ("/*", "*/"),
-        IndentWidth = 2,
-    };
+    /// <summary>A template holds expressions, which may hold templates.</summary>
+    protected override int ExpressionEnd(string line, int index, char quote, int depth) =>
+        quote == '`' && line[index] == '$' && index + 1 < line.Length && line[index + 1] == '{'
+            ? BalancedEnd(line, index + 2, '{', '}', depth) : index;
+
+    public override CodeLanguageRules Rules { get; } = SharedRules with { IndentWidth = 2 };
 
     protected override IReadOnlySet<string> ReservedWords { get; } = new HashSet<string>
     {

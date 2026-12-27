@@ -32,7 +32,7 @@ internal sealed class CodeBracketLayer
         {
             var index = _brackets.Count;
             var found = new List<CodeToken>();
-            _open.Add(Read(document.Line(index), highlighter.GrammarFor(document, index), pairs,
+            _open.Add(Read(document.Line(index), highlighter.GrammarFor(document, index), highlighter.Language as CurlyBraceLanguage, pairs,
                 index == 0 ? "" : _open[index - 1], found));
             _brackets.Add(found);
         }
@@ -41,8 +41,8 @@ internal sealed class CodeBracketLayer
 
     /// <summary>Reads the brackets of <paramref name="text"/> into <paramref name="found"/>, <paramref name="open"/> being
     /// the ones open before it, and answers the ones open after it. What the grammar calls a string or a comment has none.</summary>
-    private static string Read(string text, IReadOnlyList<CodeToken> grammar, IReadOnlyList<(char Open, char Close)> pairs,
-        string open, List<CodeToken> found)
+    private static string Read(string text, IReadOnlyList<CodeToken> grammar, CurlyBraceLanguage? family,
+        IReadOnlyList<(char Open, char Close)> pairs, string open, List<CodeToken> found)
     {
         var next = 0;
         for (var column = 0; column < text.Length; column++)
@@ -57,11 +57,14 @@ internal sealed class CodeBracketLayer
                     continue;
                 }
                 // An attribute is one token, the strings and the characters it is given included.
-                if (grammar[next].Kind == CodeTokenKind.Attribute && (text[column] == '"' || text[column] == '\''))
+                if (grammar[next].Kind == CodeTokenKind.Attribute && family is not null)
                 {
-                    var end = CurlyBraceLanguage.LiteralEnd(text, column);
-                    column = (end < 0 ? grammar[next].End : Math.Min(end, grammar[next].End)) - 1;
-                    continue;
+                    var end = Math.Min(family.LiteralEnd(text, column), grammar[next].End);
+                    if (end > column)
+                    {
+                        column = end - 1;
+                        continue;
+                    }
                 }
             }
             foreach (var (opens, closes) in pairs)
