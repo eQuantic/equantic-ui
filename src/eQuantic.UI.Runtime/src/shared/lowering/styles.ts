@@ -86,9 +86,12 @@ export function cornerList(topStart: string, topEnd: string, bottomEnd: string, 
 }
 
 /** A corner that is `ltr` where the text runs left to right and `rtl` where it runs right to left, by the sign the
- * theme's stylesheet writes where a direction is said (`--eq-inline`). */
+ * theme's stylesheet writes where a direction is said (`--eq-inline`). A zero keeps its unit there: inside `calc` a
+ * bare `0` is a number, and a number added to a length drops the declaration. */
 function across(ltr: string, rtl: string): string {
-  return ltr === rtl ? ltr : `calc((${ltr} + ${rtl}) / 2 + var(--eq-inline, 1) * (${ltr} - ${rtl}) / 2)`;
+  if (ltr === rtl) return ltr;
+  const [left, right] = [ltr === '0' ? '0px' : ltr, rtl === '0' ? '0px' : rtl];
+  return `calc((${left} + ${right}) / 2 + var(--eq-inline, 1) * (${left} - ${right}) / 2)`;
 }
 
 /**

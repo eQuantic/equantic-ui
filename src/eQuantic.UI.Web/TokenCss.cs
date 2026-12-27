@@ -183,10 +183,15 @@ public static class TokenCss
     }
 
     /// <summary>A corner that is <paramref name="ltr"/> where the text runs left to right and <paramref name="rtl"/>
-    /// where it runs right to left, by the sign the theme's stylesheet writes where a direction is said.</summary>
-    private static string Across(string ltr, string rtl) => ltr == rtl
-        ? ltr
-        : $"calc(({ltr} + {rtl}) / 2 + var(--eq-inline, 1) * ({ltr} - {rtl}) / 2)";
+    /// where it runs right to left, by the sign the theme's stylesheet writes where a direction is said. A zero keeps its
+    /// unit there: inside <c>calc</c> a bare <c>0</c> is a number, and a number added to a length drops the declaration.
+    /// </summary>
+    private static string Across(string ltr, string rtl)
+    {
+        if (ltr == rtl) return ltr;
+        var (left, right) = (ltr == "0" ? "0px" : ltr, rtl == "0" ? "0px" : rtl);
+        return $"calc(({left} + {right}) / 2 + var(--eq-inline, 1) * ({left} - {right}) / 2)";
+    }
 
     /// <summary>
     /// A padding as the physical shorthand, <c>top right bottom left</c>, when its start and its end are
