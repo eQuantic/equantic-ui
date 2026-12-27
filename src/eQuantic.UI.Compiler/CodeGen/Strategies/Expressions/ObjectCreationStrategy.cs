@@ -686,7 +686,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     private static IReadOnlyList<JsExpr> OrderedArguments(BaseObjectCreationExpressionSyntax creation, ConversionContext context)
     {
         var args = creation.ArgumentList?.Arguments ?? default;
-        var symbol = context.SemanticHelper.GetSymbol(creation) as IMethodSymbol;
+        var symbol = context.SemanticHelper.GetConstructor(creation);
         if (symbol is not null && ServicePlaces.Of(symbol) is { } services) return WithServices(creation, args, symbol, services, context);
         if (args.Count == 0) return [];
 

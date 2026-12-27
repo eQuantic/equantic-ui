@@ -25,6 +25,7 @@
 import type { Element } from './components/Element';
 import type { NodeElement } from './components/NodeElement';
 import type { ElementFrame } from './element-frame';
+import { configurationName } from '../core/component-identity';
 
 /** The interfaces a node state's class declares, as a compiled twin declares them: it is disposable. */
 export const DISPOSABLE: readonly string[] = ['System.IDisposable'];
@@ -44,7 +45,7 @@ export function positionOf(frame: ElementFrame | undefined, node: object): Eleme
   const element = frame?.elementAt(node);
   if (element) return element;
   throw new Error(
-    `A ${nameOf(node)} was lowered that ${frame ? 'this frame did not build' : 'no element tree built'}: ` +
+    `A ${configurationName(node)} was lowered that ${frame ? 'this frame did not build' : 'no element tree built'}: ` +
       'its identity and its state belong to its position.',
   );
 }
@@ -54,7 +55,7 @@ export function findNodeState<T extends NodeState>(at: Element, kind: abstract n
   const state = asNode(at).state as NodeState | null;
   if (state == null) return null;
   if (state instanceof kind) return state;
-  throw mismatch(at, state, kind);
+  throw mismatch(at);
 }
 
 /** The state of `kind` that `at` keeps, made the first time it is asked for. */
@@ -67,22 +68,18 @@ export function nodeStateFor<T extends NodeState>(at: Element, kind: new () => T
     return made;
   }
   if (state instanceof kind) return state;
-  throw mismatch(at, state, kind);
+  throw mismatch(at);
 }
 
 /** A node's position, told from a component's by the slot only a node's carries. */
 function asNode(at: Element): NodeElement {
   if ('state' in at) return at as NodeElement;
-  throw new Error(`A ${nameOf(at.configuration)}'s position keeps no node state: it is a component's.`);
+  throw new Error(`A ${configurationName(at.configuration)}'s position keeps no node state: it is a component's.`);
 }
 
-function mismatch(at: Element, state: object, kind: { name: string }): Error {
+function mismatch(at: Element): Error {
   return new Error(
-    `The position of a ${nameOf(at.configuration)} keeps a ${nameOf(state)} and was asked for a ` +
-      `${kind.name}: a position keeps one kind of state.`,
+    `The position of a ${configurationName(at.configuration)} was asked for another kind of state than the one it keeps: ` +
+      'a position keeps one.',
   );
-}
-
-function nameOf(value: object): string {
-  return (value as { constructor?: { name?: string } }).constructor?.name ?? 'node';
 }

@@ -190,23 +190,39 @@ shrink, each with its reason, and a knob not on it SHALL fail the factory contra
   `TreeView(roots, width: SizeValue.Fixed(240))`, and so for every knob of `ListItem`, `ListView`, `ListDetail`,
   `TableViewCell`, `TreeView` and `Navigable`, and an initializer that sets one does not compile
 
+#### Scenario: A navigation rail, a language switch, a status bar and a web frame
+
+- **WHEN** a screen centres a rail's destinations under its header, puts a language switch in a crowded header, gives a
+  sheet's status bar a width, or frames a page at a phone's width
+- **THEN** it writes `NavigationRail(items, page, Go, leading: menu, alignment: MainAlign.Center)`,
+  `CultureSwitcher(languages, shape: CultureSwitcherShape.Menu)`, `StatusBar(sheet, width: 480)` and
+  `WebFrame(content, "Preview", width: 390)`, and so for every knob of `NavigationRail`, `CultureSwitcher`, `StatusBar`,
+  `AppBar` and `WebFrame`, and an initializer that sets one the constructor gained does not compile
+
+#### Scenario: A size that fills unless told
+
+- **WHEN** a screen gives a `WebFrame` or a `StatusBar` no width
+- **THEN** it fills the room it is given, from the factory as from the constructor, on the server as in the browser, and
+  `width: SizeValue.Hug` is a hug
+
 ### Requirement: A text field takes every knob as an argument
 
 `TextEntry`, `TextInput`, `NumberInput` and `MoneyInput` SHALL take every knob as a constructor parameter that their
 factories mirror, and SHALL keep no init accessor for one, so that a screen sets each knob as an argument and an
 object initializer that sets one does not compile. `TextEntry`'s factory SHALL have no parameter its constructor does
-not have.
+not have. The ready-made fields SHALL take `focusNode` and `autofocus` so, and no callback for the focus: a `Focus`
+around the field hears it.
 
 #### Scenario: A rename field
 
 - **WHEN** a screen wants a field that takes the keyboard when it appears, selects its text and commits on Enter
-- **THEN** it writes `TextEntry(name, Rename, label: "Name", onSubmit: Commit, autofocus: true, selectOnFocus: true)`,
+- **THEN** it writes `Focus(TextEntry(name, Rename, label: "Name", onSubmit: Commit, selectOnFocus: true), autofocus: true)`,
   and `new TextEntry(name, Rename) { SelectOnFocus = true }` does not compile
 
 #### Scenario: A form field that is checked when it is left
 
 - **WHEN** a form disables its fields while it saves and checks a field when the focus leaves it
-- **THEN** it writes `TextInput(email, SetEmail, "Email", disabled: saving, onFocusChanged: Check)`, and
+- **THEN** it writes `Focus(TextInput(email, SetEmail, "Email", disabled: saving), onFocusChange: Check)`, and
   `NumberInput(…, disabled: saving)` and `MoneyInput(…, disabled: saving)` the same way
 
 #### Scenario: The baseline drains

@@ -211,6 +211,8 @@ internal sealed partial class WebLoweringVisitor
             },
         };
         cell.Children.Add(content);
+        // The cell is the sibling a reorder of the layers matches, so it carries the layer's key (TS twin, #2566).
+        CarryKey(raw, cell);
         return cell;
     }
 
@@ -597,21 +599,24 @@ internal sealed partial class WebLoweringVisitor
             // at its last destination instead of reaching the bottom of the window.
             // The whole width contract, as every wrapper carries it: a fill AND its cap, or a capped
             // child would sit at the start of a full-width area with nothing to centre it.
-            var (fillsWidth, fillsHeight, cap) = AsksForAll(child);
-            if (fillsWidth || fillsHeight)
-            {
-                element.Style.BoxSizing = "border-box";
-                element.Style.Width = fillsWidth ? "100%" : null;
-                element.Style.MaxWidth = fillsWidth ? cap : null;
-                element.Style.Height = fillsHeight ? "100%" : null;
-                // FILL means the parent's extent, never more, as LowerFlex writes it: a flex item's
-                // automatic minimum would let one long line grow the area past its parent.
-                element.Style.MinWidth = fillsWidth ? "0" : null;
-                element.Style.MinHeight = fillsHeight ? "0" : null;
-            }
+            if (TakeAllItAsksFor(element.Style, child)) element.Style.BoxSizing = "border-box";
             element.Children.Add(child);
         }
         return element;
+    }
+
+    /// <summary>
+    /// Gives a wrapper's own style the axes the child it holds asks its parent for all of (<see cref="AsksForAll"/>), with
+    /// the child's cap, and answers whether it asked for any. The TypeScript twin is <c>takeAllItAsksFor</c>.
+    /// </summary>
+    private static bool TakeAllItAsksFor(HtmlStyle style, HtmlElement child)
+    {
+        var (width, height, cap) = AsksForAll(child);
+        // FILL means the parent's extent, never more, as LowerFlex writes it: a flex item's
+        // automatic minimum would let one long line grow the wrapper past its parent.
+        if (width) (style.Width, style.MaxWidth, style.MinWidth) = ("100%", cap ?? style.MaxWidth, "0");
+        if (height) (style.Height, style.MinHeight) = ("100%", "0");
+        return width || height;
     }
 
     /// <summary>
@@ -988,7 +993,9 @@ internal sealed partial class WebLoweringVisitor
             },
         };
         wrapper.Children.Add(box);
-        return wrapper;
+        // The wrapper is the LayoutId's element, which nothing dispatches, so it carries what every node's element
+        // does: its key, which a reorder of the children matches, its bookmark and its origin (TS twin, #2566).
+        return Decorate(child, wrapper);
     }
 
     /// <summary>

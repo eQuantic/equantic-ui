@@ -18,20 +18,16 @@ public sealed class FramePage : StatefulComponent
     public override VisualNode Build(ComponentContext context) =>
         Column(gap: Space.S2, children: [
             Text(_heard is null ? "Nothing heard yet" : $"Heard {_heard.Kind} from {_heard.Origin}", TypeRole.BodyM),
-            new WebFrame(WebContent.Url("/framed"), "This site's page")
-            {
-                Sandbox = WebSandbox.Scripts | WebSandbox.SameOrigin,
-                Height = SizeValue.Fixed(120),
-                OnMessage = Heard,
-                Post = new FramePost(1, "hello", "{}"),
-            },
-            new WebFrame(WebContent.Url("http://framed.invalid/edit"), "Another site's page")
-            {
-                Sandbox = WebSandbox.Scripts | WebSandbox.SameOrigin,
-                Width = SizeValue.Fixed(390),
-                Height = SizeValue.WindowMinus(240),
-                OnMessage = Heard,
-                Post = new FramePost(1, "hello", "{}"),
-            },
+            new WebFrame(WebContent.Url("/framed"), "This site's page",
+                sandbox: WebSandbox.Scripts | WebSandbox.SameOrigin,
+                height: SizeValue.Fixed(120),
+                onMessage: Heard,
+                post: new FramePost(1, "hello", "{}")),
+            new WebFrame(WebContent.Url("http://framed.invalid/edit"), "Another site's page",
+                sandbox: WebSandbox.Scripts | WebSandbox.SameOrigin,
+                width: SizeValue.Fixed(390),
+                height: SizeValue.WindowMinus(240),
+                onMessage: Heard,
+                post: new FramePost(1, "hello", "{}")),
         ]);
 }

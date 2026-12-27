@@ -36,7 +36,7 @@ internal static class Recursion
     public static bool ReachesItself(IMethodSymbol function, Compilation compilation)
     {
         var graph = Graphs.GetValue(compilation, static c => new CallGraph(c));
-        var start = Normalized(function);
+        var start = function.WhatRuns();
         var seen = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default) { start };
         var pending = new Stack<IMethodSymbol>(graph.CallsOf(start));
         while (pending.TryPop(out var next))
@@ -46,16 +46,6 @@ internal static class Recursion
             foreach (var callee in graph.CallsOf(next)) pending.Push(callee);
         }
         return false;
-    }
-
-    /// <summary>The function a call reaches, as its declaration names it: an extension method called on its receiver
-    /// is the method it was reduced from, a partial method is its implementation, and a generic one is its open
-    /// definition, so a call with type arguments reaches the method that declares them.</summary>
-    private static IMethodSymbol Normalized(IMethodSymbol method)
-    {
-        // The definition first: a constructed method knows no implementation part of its own.
-        var declared = (method.ReducedFrom ?? method).OriginalDefinition;
-        return declared.PartialImplementationPart ?? declared;
     }
 
     /// <summary>The functions one function calls, and the files reading them read.</summary>
@@ -99,7 +89,7 @@ internal static class Recursion
                             {
                                 MethodKind: MethodKind.Ordinary or MethodKind.LocalFunction or MethodKind.ReducedExtension,
                             } called)
-                            callees.Add(Normalized(called));
+                            callees.Add(called.WhatRuns());
                 }
             }
             return new Calls([.. callees], [.. reads.Files]);
