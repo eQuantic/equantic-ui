@@ -6,7 +6,7 @@ export class JavaLanguage extends CurlyBraceLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
 
     constructor() {
-        const $$$reservedWords$JavaLanguage: Set<string> = $eq.collections.hashSetOf<string>(['@interface', 'abstract', 'assert', 'break', 'case', 'catch', 'class', 'const', 'continue', 'default', 'do', 'else', 'enum', 'extends', 'final', 'finally', 'for', 'goto', 'if', 'implements', 'import', 'instanceof', 'interface', 'native', 'new', 'package', 'private', 'protected', 'public', 'return', 'static', 'strictfp', 'super', 'switch', 'synchronized', 'this', 'throw', 'throws', 'transient', 'try', 'volatile', 'while', 'yield']);
+        const $$$reservedWords$JavaLanguage: Set<string> = $eq.collections.hashSetOf<string>(['abstract', 'assert', 'break', 'case', 'catch', 'class', 'const', 'continue', 'default', 'do', 'else', 'enum', 'extends', 'final', 'finally', 'for', 'goto', 'if', 'implements', 'import', 'instanceof', 'interface', 'native', 'new', 'package', 'private', 'protected', 'public', 'return', 'static', 'strictfp', 'super', 'switch', 'synchronized', 'this', 'throw', 'throws', 'transient', 'try', 'volatile', 'while', 'yield']);
         const $$$softWords$JavaLanguage: Set<string> = $eq.collections.hashSetOf<string>(['exports', 'module', 'open', 'opens', 'permits', 'provides', 'record', 'requires', 'sealed', 'to', 'transitive', 'uses', 'when', 'with']);
         const $$$typeWords$JavaLanguage: Set<string> = $eq.collections.hashSetOf<string>(['boolean', 'byte', 'char', 'double', 'float', 'int', 'long', 'short', 'var', 'void']);
         super();
@@ -52,7 +52,7 @@ export class JavaLanguage extends CurlyBraceLanguage {
     }
 
     stringAt(line: string, index: number) {
-        return CurlyBraceLanguage.quotesAt(line, index) >= 3 ? new CodeStringStart(index + 3 | 0, CurlyBraceLanguage.stateMultilineString) : super.stringAt(line, index);
+        return CurlyBraceLanguage.repeats(line, index, '"', 3) ? new CodeStringStart(index + 3 | 0, CurlyBraceLanguage.stateMultilineString) : super.stringAt(line, index);
     }
 
     stringEnd(line: string, from: number, state: number, depth: number) {

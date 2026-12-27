@@ -79,9 +79,9 @@ export class SwiftLanguage extends CurlyBraceLanguage {
     }
 
     stringAt(line: string, index: number) {
-        let quote = index + CurlyBraceLanguage.countOf(line, index, '#') | 0;
+        let quote = index + CurlyBraceLanguage.countOf(line, index, '#', CurlyBraceLanguage.mostMarks) | 0;
         if (quote >= line.length || line[quote] !== '"') return null;
-        let several = CurlyBraceLanguage.quotesAt(line, quote) >= 3 && (quote === index || CurlyBraceLanguage.nextNonSpace(line, quote + 3 | 0) === '\u0000');
+        let several = CurlyBraceLanguage.repeats(line, quote, '"', 3) && (quote === index || CurlyBraceLanguage.nextNonSpace(line, quote + 3 | 0) === '\u0000');
         return new CodeStringStart(quote + (several ? 3 : 1) | 0, (CurlyBraceLanguage.stateRawString + Math.imul((quote - index | 0), 2) | 0) + (several ? 1 : 0) | 0);
     }
 
@@ -89,7 +89,7 @@ export class SwiftLanguage extends CurlyBraceLanguage {
         let hashes = Math.trunc((state - CurlyBraceLanguage.stateRawString | 0) / 2);
         let quotes = this.spansLines(line, state) ? 3 : 1;
         for (let i = from; i < line.length; i = i + 1 | 0) {
-            if (line[i] === '\\' && CurlyBraceLanguage.countOf(line, i + 1 | 0, '#') >= hashes) {
+            if (line[i] === '\\' && CurlyBraceLanguage.repeats(line, i + 1 | 0, '#', hashes)) {
                 i = i + (hashes + 1 | 0) | 0;
                 if (depth >= CurlyBraceLanguage.mostNested || i >= line.length || line[i] !== '(') continue;
                 let past = this.balancedEnd(line, i + 1 | 0, '(', ')', depth);
@@ -97,7 +97,7 @@ export class SwiftLanguage extends CurlyBraceLanguage {
                 i = past - 1 | 0;
                 continue;
             }
-            if (line[i] === '"' && CurlyBraceLanguage.quotesAt(line, i) >= quotes && CurlyBraceLanguage.countOf(line, i + quotes | 0, '#') >= hashes) return (i + quotes | 0) + hashes | 0;
+            if (CurlyBraceLanguage.repeats(line, i, '"', quotes) && CurlyBraceLanguage.repeats(line, i + quotes | 0, '#', hashes)) return (i + quotes | 0) + hashes | 0;
         }
         return -1;
     }

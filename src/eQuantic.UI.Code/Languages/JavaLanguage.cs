@@ -11,7 +11,7 @@ public sealed class JavaLanguage : CurlyBraceLanguage
 
     /// <summary>A text block opens with three quotes and closes with the next three no backslash escapes.</summary>
     protected override CodeStringStart? StringAt(string line, int index) =>
-        QuotesAt(line, index) >= 3 ? new CodeStringStart(index + 3, StateMultilineString) : base.StringAt(line, index);
+        Repeats(line, index, '"', 3) ? new CodeStringStart(index + 3, StateMultilineString) : base.StringAt(line, index);
 
     protected override int StringEnd(string line, int from, int state, int depth) =>
         state == StateMultilineString ? ScanTripleQuoted(line, from) : base.StringEnd(line, from, state, depth);
@@ -22,7 +22,7 @@ public sealed class JavaLanguage : CurlyBraceLanguage
 
     protected override IReadOnlySet<string> ReservedWords { get; } = new HashSet<string>
     {
-        "@interface", "abstract", "assert", "break", "case", "catch", "class", "const", "continue", "default", "do",
+        "abstract", "assert", "break", "case", "catch", "class", "const", "continue", "default", "do",
         "else", "enum", "extends", "final", "finally", "for", "goto", "if", "implements", "import", "instanceof",
         "interface", "native", "new", "package", "private", "protected", "public", "return", "static", "strictfp",
         "super", "switch", "synchronized", "this", "throw", "throws", "transient", "try", "volatile", "while", "yield",

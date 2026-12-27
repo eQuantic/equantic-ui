@@ -30,6 +30,12 @@ expression may close nowhere on its line: it goes on over the next ones, or a re
 string after it on the line. Leaving it open coloured the rest of the file as a string, and reading each one again would take the
 square of the line's length. Only the outermost string is read again, so the ones nested in it do not double the time.
 
+**A mark that opens nothing is asked about once, or for a fixed count.** An attribute that does not close on its line was read to the
+line's end to know it, so `AttributeEnd` answers -1 and the scan looks for no other there. The depth says both, the attribute's and the expression's, and a
+scan answers it, since PHP leaves the code and comes back to it at every tag of a line. A run of Swift's hashes or C#'s dollars is
+asked for a string at each, and no more than 255 of them are counted, which is Rust's own limit. A page draws what a visitor sent, and
+a line of 32,000 `[[` took half a minute of the server that drew it.
+
 **What the family shares is the base's.** The comments, the pairs and the three constants were written in each language, and an app's
 own language that left them out had no comment command. They are the default now, and `SharedRules with { … }` changes one of them.
 

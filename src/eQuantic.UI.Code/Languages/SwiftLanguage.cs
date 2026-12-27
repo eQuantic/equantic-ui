@@ -18,9 +18,9 @@ public sealed class SwiftLanguage : CurlyBraceLanguage
     /// </summary>
     protected override CodeStringStart? StringAt(string line, int index)
     {
-        var quote = index + CountOf(line, index, '#');
+        var quote = index + CountOf(line, index, '#', MostMarks);
         if (quote >= line.Length || line[quote] != '"') return null;
-        var several = QuotesAt(line, quote) >= 3 && (quote == index || NextNonSpace(line, quote + 3) == '\0');
+        var several = Repeats(line, quote, '"', 3) && (quote == index || NextNonSpace(line, quote + 3) == '\0');
         return new CodeStringStart(quote + (several ? 3 : 1), StateRawString + (quote - index) * 2 + (several ? 1 : 0));
     }
 
@@ -31,7 +31,7 @@ public sealed class SwiftLanguage : CurlyBraceLanguage
         for (var i = from; i < line.Length; i++)
         {
             // Between hashes a backslash escapes only with as many of them after it.
-            if (line[i] == '\\' && CountOf(line, i + 1, '#') >= hashes)
+            if (line[i] == '\\' && Repeats(line, i + 1, '#', hashes))
             {
                 i += hashes + 1;
                 // \(…) holds an expression, and the strings in it are its own.
@@ -41,7 +41,7 @@ public sealed class SwiftLanguage : CurlyBraceLanguage
                 i = past - 1;
                 continue;
             }
-            if (line[i] == '"' && QuotesAt(line, i) >= quotes && CountOf(line, i + quotes, '#') >= hashes)
+            if (Repeats(line, i, '"', quotes) && Repeats(line, i + quotes, '#', hashes))
                 return i + quotes + hashes;
         }
         return -1;

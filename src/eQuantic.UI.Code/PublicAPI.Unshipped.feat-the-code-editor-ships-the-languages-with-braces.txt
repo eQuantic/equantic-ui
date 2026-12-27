@@ -58,7 +58,7 @@ static eQuantic.UI.Code.CurlyBraceLanguage.IsLineHead(string! line, int index) -
 virtual eQuantic.UI.Code.CurlyBraceLanguage.NestsBlockComments.get -> bool
 virtual eQuantic.UI.Code.CurlyBraceLanguage.DigitSeparator.get -> char
 virtual eQuantic.UI.Code.CurlyBraceLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
-eQuantic.UI.Code.CurlyBraceLanguage.Scan(string! line, int from, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> (int At, int State)
+eQuantic.UI.Code.CurlyBraceLanguage.Scan(string! line, int from, int state, int depth, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> (int At, int State, int Depth)
 override eQuantic.UI.Code.GoLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
 eQuantic.UI.Code.GoLanguage
 eQuantic.UI.Code.GoLanguage.GoLanguage() -> void
@@ -84,7 +84,11 @@ override eQuantic.UI.Code.SwiftLanguage.Name.get -> string!
 virtual eQuantic.UI.Code.CurlyBraceLanguage.SoftWords.get -> System.Collections.Generic.IReadOnlySet<string!>!
 *REMOVED*override eQuantic.UI.Code.CSharpLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
 *REMOVED*abstract eQuantic.UI.Code.CurlyBraceLanguage.ConstantWords.get -> System.Collections.Generic.IReadOnlySet<string!>!
-static eQuantic.UI.Code.CurlyBraceLanguage.CountOf(string! line, int index, char mark) -> int
+static eQuantic.UI.Code.CurlyBraceLanguage.CountOf(string! line, int index, char mark, int most = 2147483647) -> int
+static eQuantic.UI.Code.CurlyBraceLanguage.Repeats(string! line, int index, char mark, int times) -> bool
+static eQuantic.UI.Code.CurlyBraceLanguage.PastSpace(string! line, int index) -> int
+static eQuantic.UI.Code.CurlyBraceLanguage.SpaceStart(string! line, int index) -> int
+const eQuantic.UI.Code.CurlyBraceLanguage.MostMarks = 255 -> int
 static readonly eQuantic.UI.Code.CurlyBraceLanguage.SharedRules -> eQuantic.UI.Code.CodeLanguageRules!
 virtual eQuantic.UI.Code.CurlyBraceLanguage.ConstantWords.get -> System.Collections.Generic.IReadOnlySet<string!>!
 *REMOVED*static eQuantic.UI.Code.CurlyBraceLanguage.ScanQuoted(string! line, int from, char quote) -> int
