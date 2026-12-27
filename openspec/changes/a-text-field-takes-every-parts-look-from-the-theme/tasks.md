@@ -11,14 +11,14 @@ are one pull request, group 3 a second, and groups 4 to 10 the third, each leavi
 
 ## 1. Measure what the design rests on
 
-- [ ] 1.1 Pin the start on the branch as cut: the variant matrix, the parity fixture, the transpiled pins,
+- [x] 1.1 Pin the start on the branch as cut: the variant matrix, the parity fixture, the transpiled pins,
       `ThemeBridgeTests`' and `ThemeSlotsTests`' pins, and `inputs-and-pickers.baseline.txt`. Keep the outputs.
-- [ ] 1.4 A `TextInput` at twice the text size, on both targets: whether its text is cut by the fixed height.
-- [ ] 1.6 Whether `Transform2D.Translate`'s x follows the reading direction, on both targets.
-- [ ] 1.9 Read `openspec/specs/catalog-customization`'s rule for a part's reach, and measure on both targets what a
+- [x] 1.4 A `TextInput` at twice the text size, on both targets: whether its text is cut by the fixed height.
+- [x] 1.6 Whether `Transform2D.Translate`'s x follows the reading direction, on both targets.
+- [x] 1.9 Read `openspec/specs/catalog-customization`'s rule for a part's reach, and measure on both targets what a
       `LabelPart` inside a container beside a trailing button names.
 - [x] 1.10 The owner's answers to `design.md`, Open 1 to 7, written there.
-- [ ] 1.11 Proof: each of 1.4 to 1.9 is a paragraph in `design.md` under "Measured, and not", with the page or the
+- [x] 1.11 Proof: each of 1.4 to 1.9 is a paragraph in `design.md` under "Measured, and not", with the page or the
       test that showed it kept on the branch.
 
 ## 2. A control's populated state, a state's type and an entry's look

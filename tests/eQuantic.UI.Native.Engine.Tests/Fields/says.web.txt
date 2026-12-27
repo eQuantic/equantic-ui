@@ -1,0 +1,91 @@
+text plain
+  TextField "" (value "")
+  Group ""
+text titled with a helper
+  StaticText "Email"
+  TextField "Email" (value ""), "We never share it"
+  Group ""
+  StaticText "We never share it"
+text titled with an error
+  StaticText "Email"
+  TextField "Email" (value "ana", invalid), "Enter an address"
+  Group ""
+  StaticText "Enter an address"
+text disabled with a placeholder
+  StaticText "Email"
+  TextField "Email" (value "", disabled)
+  Group ""
+text holding a value
+  StaticText "Email"
+  TextField "Email" (value "ana@equantic.tech")
+  Group ""
+text named, hidden title, affixes
+  StaticText "R$"
+  TextField "Price (R$ each)" (value "12")
+  StaticText "each"
+  Group ""
+text titled with affixes
+  StaticText "Price"
+  StaticText "R$"
+  TextField "Price" (value "12")
+  StaticText "each"
+  Group ""
+text with glyph and a trailing button
+  StaticText "Email"
+  TextField "Email" (value "ana"), "Work address"
+  Button "Clear"
+  Group ""
+  StaticText "Work address"
+text obscured
+  StaticText "Password"
+  TextField "Password" (value "secret")
+  Group ""
+search empty
+  TextField "Search…" (value "")
+search with a query
+  TextField "Find people" (value "ana")
+  Button "Clear search"
+select titled with a choice
+  StaticText "Country"
+  ComboBox "Country" (value "Portugal", collapsed)
+select named, no choice
+  ComboBox "Country" (value "Select…", collapsed)
+select disabled
+  StaticText "Country"
+  ComboBox "Country" (value "Brazil", disabled, collapsed)
+time titled with a choice
+  StaticText "Starts"
+  ComboBox "Starts" (value "09:30", collapsed)
+time untitled
+  ComboBox "Choose a time" (value "Choose a time", collapsed)
+time disabled
+  StaticText "Starts"
+  ComboBox "Starts" (value "Choose a time", disabled, collapsed)
+number
+  StaticText "Lead time"
+  TextField "Lead time" (value "3"), "Whole days"
+  StaticText "days"
+  Group ""
+  StaticText "Whole days"
+money
+  StaticText "Price"
+  StaticText "€"
+  TextField "Price" (value "12.50")
+  Group ""
+form
+  StaticText "Email"
+  TextField "Email" (value ""), "We never share it"
+  Group ""
+  StaticText "We never share it"
+date
+  StaticText "Arrival"
+  TextField "Arrival" (value "03/14/2026")
+  Button "Choose a date" (collapsed)
+  Group ""
+date and time
+  StaticText "Date"
+  TextField "Date" (value "03/14/2026")
+  Button "Choose a date" (collapsed)
+  Group ""
+  StaticText "Time"
+  ComboBox "Time" (value "09:30", collapsed)

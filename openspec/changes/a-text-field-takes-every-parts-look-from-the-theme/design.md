@@ -353,6 +353,22 @@ group that rests on it starts: 1.2 a space as a placeholder and an autofilled va
 a state's type reaching the text; 1.4 a field at twice the text size; 1.5 and 1.7 Photon's frame; 1.6 the direction
 of a transform's x; 1.8 the gap's two techniques; 1.9 the part's reach.
 
+Measured on 2026-12-27, on the base this slice is built on (#2570, #2728, #3010 and #3011 in the tree):
+
+- **1.4, a field at twice the text size.** A field above with one line is not cut at twice the text size. On Photon the
+  entry's line box grows to 48 while a medium field keeps its 40 (a large one its 48); in Chrome at a 32px root font the
+  same numbers, `overflow: visible`, and the glyphs inside the border (a picture of the medium field, ascent and
+  descent within the 40). So the single line above keeps `Height`, and the pins move by no such declaration. The floor
+  is what a label inside or cut out, or several lines, take.
+- **1.6, a transform's x.** Physical on both targets: `TokenCss.Transform` writes `translate(x, y)` as it is under a
+  right-to-left direction (`ATranslationsXIsPhysicalTests`), and Photon draws it as it is and lays a frame left to right.
+  A cut out label's horizontal travel is therefore written for the direction the component builds in, which is right on
+  the web and wrong on a right-to-left Photon frame until Photon mirrors its layout.
+- **1.9, a part's reach.** Inside one control, a label inside the container names the entry at the node the two share,
+  and the supporting line outside it then found no control left to describe: the description was lost on both targets
+  (`AFieldsPartsNameAndDescribeItsEntryTests`, seen failing with `Description = null` before the change). The rule
+  widens inside a `Control` alone: a name and a description are two channels there.
+
 ## Open, the owner's
 
 Each answered with the recommendation written beside it (2026-12-26).
