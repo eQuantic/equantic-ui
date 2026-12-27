@@ -8,7 +8,7 @@ import { afterWrite } from '../after-write';
 import { attachCameraStreams } from '../devices/camera';
 import { registerSurface } from '../surfaces';
 import { type LoweringStrategy, registerLowering } from './registry';
-import { atomicAttrs, px, radiusValue } from './styles';
+import { INK, atomicAttrs, px, radiusValue } from './styles';
 
 /**
  * The live surface (C# twin: `WebLoweringVisitor.LowerCameraPreview`). Without a session it is the SAME
@@ -26,7 +26,7 @@ export function lowerCameraPreview(node: CameraPreviewNode): HtmlNode {
     'border-radius': hasRadius && radius ? radiusValue(radius) : undefined,
     'object-fit': 'cover',
     background: 'var(--eq-color-surface-subtle)',
-  });
+  }, INK);
 
   if (!node.session) {
     return { tag: 'div', attributes: { ...sizing }, events: {}, children: [] };
