@@ -102,7 +102,7 @@ public sealed class ServerDataRounds
         }
         finally
         {
-            // A position the frames built and none of them lowered waited too, and builds in the next one a live host draws.
+            // A load that threw leaves what waited unbuilt, and a live host builds it in its next frame, with its defaults.
             _host.Waits = null;
             _host.BuildWhatNoLongerWaits();
             if (!settled) _host.Loaded = null;

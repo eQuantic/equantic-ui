@@ -717,6 +717,11 @@ earlier round loaded at its position, and leaving one that loads data unbuilt un
 - **WHEN** a component that loads stands in any node of the vocabulary that takes a node
 - **THEN** the page the rounds end with is the one drawn with its data from the start
 
+#### Scenario: A component an animated builder answers
+
+- **WHEN** an `AnimatedBuilder` answers a new stateless component that loads, each time it is asked
+- **THEN** the builder is asked once while the rounds run, the component is asked once, and the page draws it with its data
+
 #### Scenario: A stateful section handed what its page loads
 
 - **WHEN** a page whose prefetch loads `675617` builds a stateful section that loads nothing, handing it

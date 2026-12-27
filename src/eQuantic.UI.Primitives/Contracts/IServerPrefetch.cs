@@ -67,7 +67,7 @@ namespace eQuantic.UI.Primitives;
 /// </para>
 /// <para>
 /// ONLY WHAT IS PLACED IS ASKED. Where the app's layout draws a sign-in form in place of the page, the page is neither
-/// asked nor built, and nothing of it reaches the browser.
+/// asked nor built, and nothing it would have loaded reaches the browser.
 /// </para>
 /// <para>
 /// EVERY FIELD IS PUBLIC. The payload is written into the served HTML, so a value a prefetch stores

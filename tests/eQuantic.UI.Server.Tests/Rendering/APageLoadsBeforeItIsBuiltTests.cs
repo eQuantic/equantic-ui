@@ -306,6 +306,7 @@ public class APageLoadsBeforeItIsBuiltTests
     [InlineData(typeof(NestedPage), false)]
     [InlineData(typeof(NestedPage), true)]
     [InlineData(typeof(HandWrittenNestedPage), false)]
+    [InlineData(typeof(HandWrittenNestedPage), true)]
     public async Task WhatStillWaitsAtTheBound_IsBuiltWithItsDefaults(Type page, bool navigation)
     {
         var result = await AskAsync(page, navigation);
