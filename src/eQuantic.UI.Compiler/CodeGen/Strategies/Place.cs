@@ -371,13 +371,14 @@ internal sealed class Place
     private string Whole(string value, Func<string, string> write) =>
         _mayBeThis ? ValueCopies.WholeOf(ReadText(_keys), value, write(value)) : write(value);
 
-    /// <summary>The text of a position of a <c>T[]</c>, refused where the array has none such.</summary>
+    /// <summary>The text of a position of a <c>T[]</c>, refused where the array has none such. An array that is null has no
+    /// length to compare with, so the runtime's function refuses it too, in .NET's words.</summary>
     private string Checked(string key)
     {
         var asked = $"{Eq.ArrayIndex}({{0}}, {key})";
         if (!_checksInPlace) return asked;
         var fromZero = _parts[1] is JsLiteral { Text: [>= '0' and <= '9', ..] } ? "" : $"{key} >= 0 && ";
-        return $"{fromZero}{key} < {{0}}.length ? {key} : {asked}";
+        return $"{fromZero}{key} < {{0}}?.length ? {key} : {asked}";
     }
 
     private string ReadText(IReadOnlyList<string> keys) => _kind switch

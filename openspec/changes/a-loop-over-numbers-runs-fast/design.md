@@ -47,7 +47,7 @@ the settling to the next statement where both write the same field, local or par
 that variable under 32-bit operators alone, so nothing between the two can read the number, refuse, or run code. A property is out,
 since its setter is handed the value. A debugger stopped between the two shows the number with its sign.
 
-**The position is checked in the write.** `$0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2` is dart2js's
+**The position is checked in the write.** `$0[$1 >= 0 && $1 < $0?.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2` is dart2js's
 answer as an expression: the comparison is the loop's own, and the shared function runs to refuse, with the exception and the message
 it always gave. C# checks a plain write once its value ran, so the value is a constant before it (`JsTemplate.PartsFirst`), and a
 compound checks where it reads the element, as before. Three limits:

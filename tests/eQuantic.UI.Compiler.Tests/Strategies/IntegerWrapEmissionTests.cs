@@ -54,12 +54,14 @@ public class IntegerWrapEmissionTests
     [InlineData("s ^= s << 13; Heard(); s ^= s >> 17;", "s = (s ^ s << 13) >>> 0; this.heard(); s = (s ^ s >>> 17) >>> 0;")]
     [InlineData("s ^= s << 13; s ^= s >> Heard();", "s = (s ^ s << 13) >>> 0; s = (s ^ s >>> this.heard()) >>> 0;")]
     [InlineData("Seed ^= Seed << 13; Seed ^= Seed >> 17;", "this.seed = (this.seed ^ this.seed << 13) >>> 0; this.seed = (this.seed ^ this.seed >>> 17) >>> 0;")]
+    [InlineData("Next()._seed = s ^ 1u; Next()._seed = s & 3u;", "this.next()._seed = (s ^ 1) >>> 0; this.next()._seed = (s & 3) >>> 0;")]
     public void StatementsThatStepOneNumber_SettleItInTheLast(string statements, string expected)
     {
         var ts = TestHelper.ConvertClass($$"""
             private uint _seed = 2463534242;
             public uint Seed { get => _seed; set => _seed = value; }
             private int Heard() => 1;
+            private Sample Next() => this;
             public uint Step(uint s) { {{statements}} return s; }
             """);
         System.Text.RegularExpressions.Regex.Replace(ts, @"\s+", " ").Should().Contain(expected);

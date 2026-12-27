@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Ir;
@@ -19,10 +20,14 @@ internal static class SettledRun
         written is JsExpressionStatement { Expr: JsBinary { Operator: "=", Right: JsBinary { Operator: ">>>", Right: JsLiteral { Text: "0" } } } step } statement
         && follows is JsExpressionStatement { Expr: JsBinary { Operator: "=" } after }
         && Stepped(first, context) is { } variable && SymbolEqualityComparer.Default.Equals(variable, Stepped(next, context))
-        && JsExprWriter.Write(step.Left) is var name && JsExprWriter.Write(after.Left) == name
+        && JsExprWriter.Write(step.Left) is var name && JsExprWriter.Write(after.Left) == name && Bare.IsMatch(name)
         && ReadsBitsAlone(after.Right, name, asBits: false)
             ? statement with { Expr = step with { Right = IntegerWidth.Unsettled(step.Right) } }
             : written;
+
+    /// <summary>A name, or a member of one or of <c>this</c>: reaching it runs nothing, and reaches the same variable twice. Through
+    /// a call or a property, <c>Next()._hash</c>, the second write may be another object's.</summary>
+    private static readonly Regex Bare = new(@"^[\w$]+(?:\.[\w$#]+)?$", RegexOptions.Compiled);
 
     /// <summary>The variable a statement of its own assigns, where a write is a write: a field, a local or a parameter. A
     /// property's setter is handed the value, and what a reference names may be one.</summary>

@@ -81,7 +81,7 @@ public class NumberLoopConformanceTests
                 double V() { ran++; return 1; }
                 _last = null!;
                 try { if (compound) _last[0] += V(); else _last[0] = V(); return "wrote"; }
-                catch (NullReferenceException) { return "refused|" + ran; }
+                catch (NullReferenceException e) { return e.Message + "|" + ran; }
             }
         }
         """;
@@ -174,6 +174,7 @@ public class NumberLoopConformanceTests
 
     private const string Noise = """
         using System;
+        using System.Collections.Generic;
 
         public class Noise
         {
@@ -199,6 +200,13 @@ public class NumberLoopConformanceTests
             }
             public string ThroughASetter() { Held ^= Held << 13; Held ^= Held >> 17; Held ^= Held << 5; return _held + "|" + _sets; }
             public string OfAnother() { var other = new Box(); other.Seed ^= other.Seed << 13; other.Seed ^= other.Seed >> 17; return other.Seed.ToString(); }
+            public string OfAnotherEachTime()
+            {
+                var made = new List<Box>();
+                Box Next() { made.Add(new Box()); return made[^1]; }
+                Next().Seed = _seed ^ 1u; Next().Seed = _seed & 3u;
+                return made[0].Seed + "|" + made[1].Seed;
+            }
         }
 
         public class Box { public uint Seed = 2463534242; }
@@ -215,7 +223,7 @@ public class NumberLoopConformanceTests
         string[] calls =
         [
             "Fields()", "Spelled()", "Locals(4000000000)", "ThenDivided()", "ThenKept()", "ThenRead()", "ThenItself()",
-            "ThenBroken(13)", "ThroughASetter()", "OfAnother()",
+            "ThenBroken(13)", "ThroughASetter()", "OfAnother()", "OfAnotherEachTime()",
         ];
         ModuleGraph.AssertSameAsDotNet(Noise, typeAnnotations, [.. calls.Select(call => (call, $"return new Noise().{call};"))]);
     }

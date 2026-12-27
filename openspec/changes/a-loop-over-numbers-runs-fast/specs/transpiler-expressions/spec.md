@@ -5,7 +5,8 @@
 An operand of a `uint`'s `&`, `|`, `^`, `>>` or `>>>`, and of a 32-bit `<<`, SHALL cross without the operation that settles it to its
 type's width, since the operator reads its low 32 bits, and the result SHALL be settled as before. Of two statements, one after the
 other, that assign the same `uint` field, local or parameter, the first SHALL leave the settling to the second where the second is
-made of literals, locals and that variable under such operators alone. An operand of any other operator SHALL be settled, and so
+made of literals, locals and that variable under such operators alone, and where nothing runs to reach the variable: the variable by its
+name, or a field of `this` or of a name. An operand of any other operator SHALL be settled, and so
 SHALL what a property's setter is handed.
 
 #### Scenario: A generator's steps
@@ -17,6 +18,11 @@ SHALL what a property's setter is handed.
 
 - **WHEN** `_seed ^= _seed << 13; _seed = _seed / 2;` runs
 - **THEN** the division reads the settled number, as in .NET
+
+#### Scenario: A receiver that runs code
+
+- **WHEN** `Next().Seed = s ^ 1u; Next().Seed = s & 3u;` runs, where `Next` answers another object each time
+- **THEN** each object holds its settled number, as in .NET
 
 #### Scenario: A comparison of a run
 
@@ -42,4 +48,4 @@ what `A write past an array's end is refused` says.
 #### Scenario: An array that is not there
 
 - **WHEN** `a[0] = V()` runs with `a` null
-- **THEN** `V` ran and `NullReferenceException` is thrown
+- **THEN** `V` ran and `NullReferenceException` is thrown, with the message .NET gives it
