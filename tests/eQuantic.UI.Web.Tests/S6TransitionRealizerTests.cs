@@ -92,20 +92,51 @@ public class S6TransitionRealizerTests
     }
 
     [Fact]
-    public void Gradient_Via_LandsAsTheThirdStopAtItsPosition()
+    public void AGradientsMiddleStop_LandsAtItsOffset()
     {
         var element = WebRealizer.Lower(new Primitives.Box(new BoxStyle
         {
-            Gradient = new LinearGradient(Theme.Surface, Theme.Background, GradientDirection.ToBottomRight)
-            {
-                Via = Theme.SurfaceSubtle,
-                ViaPosition = 0.4f,
-            },
+            Background = Brush.Linear(GradientDirection.ToBottomRight,
+                Theme.Surface, new GradientStop(Theme.SurfaceSubtle, 0.4f), Theme.Background),
         }), Theme);
 
         element.Style!.BackgroundImage.Should().Contain("40%",
             "the midpoint carries its own position, like the design system's from/via/to triples");
         element.Style.BackgroundImage.Should().StartWith("linear-gradient(to bottom right,");
+    }
+
+    /// <summary>A change to or from a fill that is not one colour applies at once (#2528). CSS takes the transition from
+    /// the style arrived at, so the box leaves <c>background-color</c> out whether the other fill is at rest or in a state,
+    /// which covers entering and leaving it.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFillThatIsNotOneColour_LeavesTheColourOutOfTheTransition(bool atRest)
+    {
+        Brush gradient = Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.Background);
+        var box = new BoxStyle
+        {
+            Background = atRest ? gradient : Theme.Surface,
+            Hover = new StyleDiff { Background = atRest ? Theme.Surface : gradient },
+            Transition = TransitionSpec.Colors(150),
+        };
+
+        TransitionOf(box).Should().StartWith("background-image calc(150ms * var(--eq-motion, 1))")
+            .And.NotContain("background-color");
+    }
+
+    /// <summary>A box with no transition of its own says so where a state swaps its fill: the theme's sheet glides
+    /// <c>background-color</c> on the first child of a pressable.</summary>
+    [Fact]
+    public void AStateThatSwapsTheFillOfABoxWithNoTransition_SaysTheColourDoesNotGlide()
+    {
+        TransitionOf(new BoxStyle
+        {
+            Background = Theme.Surface,
+            Pressed = new StyleDiff { Background = Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.Background) },
+        }).Should().Be("background-color 0s");
+        TransitionOf(new BoxStyle { Background = Theme.Surface, Pressed = new StyleDiff { Background = Theme.Background } })
+            .Should().BeNull("a colour to a colour takes the theme's glide");
     }
 
     [Fact]
@@ -124,11 +155,11 @@ public class S6TransitionRealizerTests
     }
 
     [Fact]
-    public void Gradient_WithoutVia_StaysTwoStop()
+    public void AGradientWithNoOffsets_WritesNone()
     {
         var element = WebRealizer.Lower(new Primitives.Box(new BoxStyle
         {
-            Gradient = new LinearGradient(Theme.Surface, Theme.Background),
+            Background = Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.Background),
         }), Theme);
 
         element.Style!.BackgroundImage.Should().NotContain("%");
