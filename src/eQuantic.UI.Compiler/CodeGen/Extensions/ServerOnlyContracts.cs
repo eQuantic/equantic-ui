@@ -30,6 +30,12 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 /// own (EQ2019) and stays with its interface all the same.
 /// </para>
 /// <para>
+/// A contract the browser calls for itself is no question about the call (<see cref="LeftOnTheServer"/>). .NET's walks a
+/// sequence, compares, disposes and writes a text with no name in the code that says so, and the calls it does write are
+/// lowered each in a way of its own, so a type that leaves one on the server is refused, once, and nothing that may hold it
+/// is asked: a question about every walk refused each array of the app's for one enumerator nobody used.
+/// </para>
+/// <para>
 /// It is a question about the BUILD. A project the app references calls its own contract, which only
 /// the app fulfils, and a file of that project is converted in its project's compilation, which sees
 /// nothing of the app. So the contracts are read once over the app's compilation and every compilation
@@ -66,14 +72,10 @@ internal static class ServerOnlyContracts
     internal static IReadOnlyList<Reached> FulfilledOnTheServer(ISymbol contract, Func<ITypeSymbol?> receiver,
         Compilation build)
     {
-        // Only an interface member and a method that can be overridden dispatch to another body. An interface's own
-        // implementation of another's member is asked too: a `using` binds to the one that disposes its resource.
-        if (contract is { IsVirtual: false, IsAbstract: false, IsOverride: false } && contract.ContainingType.TypeKind != TypeKind.Interface) return [];
+        // Only an interface member and a method that can be overridden dispatch to another body.
+        if (contract is { IsVirtual: false, IsAbstract: false, IsOverride: false }) return [];
         if (Key(contract) is not { } key || !Read.GetValue(build, Of).TryGetValue(key, out var fulfilments)) return [];
-        var made = receiver().UnwrapNullable();
-        // An array is no type of the build's: C# binds its `foreach` to IEnumerable's method all the same.
-        if (made is IArrayTypeSymbol) return [];
-        var named = made as INamedTypeSymbol;
+        var named = receiver().UnwrapNullable() as INamedTypeSymbol;
         var open = named is { TypeKind: not TypeKind.Error } ? Key(named) : null;
         return fulfilments.Where(fulfilment => open is null || CanHold(fulfilment.Receivers, open, named!))
             .Select(fulfilment => fulfilment.Member).Distinct().OrderBy(member => member.Name, StringComparer.Ordinal).ToList();
@@ -123,12 +125,8 @@ internal static class ServerOnlyContracts
                     continue;
                 if (implementation is IMethodSymbol method && methods.Contains(method)) Add(member, type, method);
                 // A static one is reached through a type parameter alone, which is refused for every interface's (EQ2018).
-                else if (!member.IsStatic && IsKeptWithItsType(implementation.ContainingType))
-                {
+                else if (!member.IsStatic && IsKeptWithItsType(implementation.ContainingType) && !IsCalledByTheBrowser(member.ContainingType))
                     Add(member, type, implementation, withItsType: true);
-                    if (!SymbolEqualityComparer.Default.Equals(member.OriginalDefinition, implementation))
-                        Add(implementation, type, implementation, withItsType: true);
-                }
             }
         }
 
@@ -164,6 +162,30 @@ internal static class ServerOnlyContracts
     /// C# lets no interface carry the mark.</summary>
     private static bool IsKeptWithItsType(INamedTypeSymbol type) =>
         type is { TypeKind: TypeKind.Interface, ContainingType: not null } && type.IsKeptOut();
+
+    /// <summary>
+    /// A contract the browser calls for itself which <paramref name="type"/> has only from an interface that stays on the
+    /// server (#3190), with the default that fulfils it, or null where it leaves none there. The non-generic walk of a type
+    /// that has the generic one is not asked: the browser never calls it, whoever writes the usual line for it
+    /// (<see cref="IterableTwin.AnswersWithTheGenericOne"/>).
+    /// </summary>
+    internal static (ISymbol Contract, ISymbol Kept)? LeftOnTheServer(INamedTypeSymbol type)
+    {
+        if (!type.AllInterfaces.Any(IsKeptWithItsType)) return null;
+        foreach (var contract in type.AllInterfaces.Where(IsCalledByTheBrowser).SelectMany(face => face.GetMembers()))
+            if (contract is { IsStatic: false } and (IPropertySymbol or IEventSymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary })
+                && type.FindImplementationForInterfaceMember(contract) is { } kept && IsKeptWithItsType(kept.ContainingType)
+                && !Services.PlainClassModule.IsServerOnly(kept) && !IterableTwin.AnswersWithTheGenericOne(type, contract))
+                return (contract, kept);
+        return null;
+    }
+
+    /// <summary>Whether the browser calls <paramref name="contract"/>'s members with nothing in the code that says so: one of
+    /// .NET's own, which the lowering of a walk, an equality, an order, a text and a disposal ask, and one of the SDK's, which
+    /// its runtime does. The status a page answers with is the server's to read, and a property cannot say so (EQ2019).</summary>
+    private static bool IsCalledByTheBrowser(INamedTypeSymbol contract) =>
+        contract.IsRuntimeProvided() ? contract.Name != "IHandleStatus" : !contract.Locations.Any(location => location.IsInSource)
+            && contract.ContainingNamespace?.ToDisplayString() is "System" or "System.Collections" or "System.Collections.Generic";
 
     /// <summary>Whether <paramref name="type"/> is, derives from or implements a type that declares a
     /// <c>[ServerOnly]</c> method: no other type can implement an interface through one.</summary>

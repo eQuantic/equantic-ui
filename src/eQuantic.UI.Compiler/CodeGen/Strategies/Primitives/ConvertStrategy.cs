@@ -106,7 +106,6 @@ public class ConvertStrategy : IExpressionIrStrategy
         // Convert.ToString does: what a concatenation writes in the culture in force (#454), and the
         // invariant text for the invariant culture. It was String(), JavaScript's invariant text, so
         // `Convert.ToString(-1.5)` read `-1.5` on a pt-BR page that wrote `-1,5` beside it.
-        if (name == "ToString") StringConversion.RefuseATextTheServerWrites(argExpr, context);
         if (name == "ToString")
             return TextOf(invocation, argExpr, providerExpr, context);
         if (name == "ToDateTime")

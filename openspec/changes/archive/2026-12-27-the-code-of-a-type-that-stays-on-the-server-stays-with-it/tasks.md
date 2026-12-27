@@ -8,7 +8,7 @@
 
 - [x] 2.1 A use of a member a kept interface implements is refused with EQ2010 where it is written, through any type
 - [x] 2.2 A property and an indexer are asked as a method is
-- [x] 2.3 A text .NET asks `IFormattable` for is asked too, in an interpolation and in `string.Format`
+- [x] 2.3 A type that leaves on the server a contract the browser calls for itself is refused where it is named, or declared
 
 ## 3. Proof and documentation
 

@@ -281,21 +281,12 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         }
     }
 
-    /// <summary>The same through a contract that crosses, .NET's own among them, where the kept interface is what implements it.</summary>
+    /// <summary>The same through a contract of the app's that crosses, where the kept interface is what implements it.</summary>
     [Theory]
     [InlineData("IRoot", "string IRoot.Go() => \"s\";", "string U(IRoot t) => t.Go();", "IRoot.Go", "Go")]
     [InlineData("IRoot", "string IRoot.Go() => \"s\";", "string U() => ((IRoot)new T()).Twice();", "IRoot.Go", "Go", "Takers.cs(6,")]
     [InlineData("IRead", "string IRead.Go => \"s\";", "string U(IRead t) => t.Go;", "IRead.Go", "Go")]
     [InlineData("IRead", "string IRead.this[int i] => \"s\";", "string U(IRead t) => t[1];", "IRead.this[]", "this[]")]
-    [InlineData("IComparable<int>", "int IComparable<int>.CompareTo(int o) => 1;", "int U(T t) => ((IComparable<int>)t).CompareTo(1);", "System.IComparable<int>.CompareTo", "CompareTo")]
-    [InlineData("IFormattable", "string IFormattable.ToString(string? f, IFormatProvider? p) => \"s\";", "string U(T t) => $\"{t}\";", "System.IFormattable.ToString", "ToString")]
-    [InlineData("IFormattable", "string IFormattable.ToString(string? f, IFormatProvider? p) => \"s\";", "string U(T t) => $\"{t,9:x}\";", "System.IFormattable.ToString", "ToString")]
-    [InlineData("IFormattable", "string IFormattable.ToString(string? f, IFormatProvider? p) => \"s\";", "string U(T t) => string.Format(\"{0} {1}\", 1, t);", "System.IFormattable.ToString", "ToString")]
-    [InlineData("IFormattable", Text, "string U<X>(X t) where X : T => $\"{t}\";", "System.IFormattable.ToString", "ToString")]
-    [InlineData("IFormattable", Text, "string U<X>(X t) where X : IFormattable => $\"{t}\";", "System.IFormattable.ToString", "ToString")]
-    [InlineData("IFormattable", Text, "string U(T[] t) => string.Format(\"{0}\", t);", "System.IFormattable.ToString", "ToString")]
-    [InlineData("IFormattable", Text, "string? U(T t) => Convert.ToString(t);", "System.IFormattable.ToString", "ToString")]
-    [InlineData("IEnumerable<int>", Sequence, "int U(T t) { foreach (var n in t) return n; return 0; }", "System.Collections.Generic.IEnumerable<int>.GetEnumerator", "GetEnumerator")]
     public void AContractThatCrosses_IsRefusedWhereAKeptInterfaceImplementsIt(string contract, string member, string use, string asked,
         string answered, string at = "Home.cs(8,")
     {
@@ -315,41 +306,160 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
             .And.Contain($"'{(asked.StartsWith("IRe", StringComparison.Ordinal) || asked.StartsWith("IRo", StringComparison.Ordinal) ? "Shared.Model." : "")}{asked}' may reach 'Shared.Model.Vault.IA.{answered}'");
     }
 
-    /// <summary>What no name of the code says is called, where C# or .NET finds the kept interface's own implementation: an
-    /// equality of a record's member, and a sequence handed to a method that goes over it. Each is refused once.</summary>
-    [Theory]
-    [InlineData("IEquatable<T>", "bool IEquatable<T>.Equals(T? o) => true;", "bool U(R a, R b) => a == b;", "Equals")]
-    [InlineData("IEquatable<T>", "bool IEquatable<T>.Equals(T? o) => true;", "bool U(R a, R b) => a != b;", "Equals")]
-    [InlineData("IEquatable<T>", "bool IEquatable<T>.Equals(T? o) => true;", "bool U(R a, R b) => a.Equals(b);", "Equals")]
-    [InlineData("IEnumerable<int>", Sequence, "string U(T t) => string.Join(\",\", t);", "GetEnumerator")]
-    [InlineData("IEnumerable<int>", Sequence, "List<int> U(T t) => new List<int>(t);", "GetEnumerator")]
-    [InlineData("IEnumerable<int>", Sequence, "HashSet<int> U(T t) => new(t);", "GetEnumerator")]
-    [InlineData("IEnumerable<int>", Sequence, "void U(List<int> l, T t) => l.AddRange(t);", "GetEnumerator")]
-    [InlineData("IEnumerable<int>", Sequence, "void U(HashSet<int> l, T t) => l.UnionWith(t);", "GetEnumerator")]
-    [InlineData("IEnumerable<int>", Sequence, "int U(T t) => t.Sum();", "GetEnumerator")]
-    [InlineData("IEnumerable<int>", Sequence, "List<int> U(T t) => t.Where(n => n > 1).Select(n => n + 1).ToList();", "GetEnumerator")]
-    // What answers the sequence is refused, and says nothing again of the walk over what it would have answered.
-    [InlineData("IEnumerable<int>", Sequence + " IA Same() => this;", "string U(IB t) => string.Join(\",\", t.Same());", "Same")]
-    [InlineData("IEnumerable<int>", Sequence + " IA Same() => this;", "int U(IB t) { foreach (var n in t.Same()) return n; return 0; }", "Same")]
-    public void WhatTheCodeCallsWithNoName_IsRefusedWhereAKeptInterfaceAnswersIt(string contract, string member, string use, string answered)
+    /// <summary>What .NET is answered by a kept interface alone, in each of the ways the browser asks for it with no name in the code.</summary>
+    public static TheoryData<string, string, string, string> EachContractTheBrowserCalls() => new()
     {
-        using var solution = new Solution();
+        { "IDisposable", "void IDisposable.Dispose() { }", "IDisposable.Dispose", "void U() { using var t = new T(); }" },
+        { "IDisposable", "void IDisposable.Dispose() { }", "IDisposable.Dispose", "void U() => V(new T()); void V(IDisposable t) => t.Dispose();" },
+        { "IEnumerable<int>", Sequence, "Collections.Generic.IEnumerable<int>.GetEnumerator", "int U() { foreach (var n in new T()) return n; return 0; }" },
+        { "IEnumerable<int>", Sequence, "Collections.Generic.IEnumerable<int>.GetEnumerator", "string U(bool b, int[] a) => string.Join(\",\", b ? new T() : a);" },
+        { "IEnumerable<int>", Sequence, "Collections.Generic.IEnumerable<int>.GetEnumerator", "int U() => new[] { new T() }.SelectMany(x => x).Sum();" },
+        { "IEnumerable<int>", Sequence, "Collections.Generic.IEnumerable<int>.GetEnumerator", "string U() => V(new T()); string V<X>(X t) where X : T => string.Join(\",\", t);" },
+        { "IComparable<T>", "int IComparable<T>.CompareTo(T? o) => 1;", "IComparable<Shared.Model.T>.CompareTo", "object U() => new[] { new T() }.OrderBy(t => t).ToList();" },
+        { "IComparer<int>", "int IComparer<int>.Compare(int a, int b) => 1;", "Collections.Generic.IComparer<int>.Compare", "void U(List<int> l) => l.Sort(new T());" },
+        { "IEquatable<T>", "bool IEquatable<T>.Equals(T? o) => true;", "IEquatable<Shared.Model.T>.Equals", "bool U(T t) => new T().Equals(t);" },
+        { "IFormattable", Text, "IFormattable.ToString", "string U() => $\"{new T()}\";" },
+        { "IFormattable", Text, "IFormattable.ToString", "string U() { object t = new T(); return $\"{t}\"; }" },
+    };
 
-        var built = BuildUse(solution, $"public interface IA : {contract} {{ {member} }}", $"{Implementing} public interface IB : Vault.IA {{ }} public class V : IB {{ }} public record R(T V);", use, inAProject: false);
+    /// <summary>
+    /// A contract the browser calls for itself, which a type has only from an interface that stays: the type is refused, where
+    /// client code names it, and once however it is used. Asked at each call, the ones a strategy lowers by itself said nothing,
+    /// <c>t.Dispose()</c> over an <c>IDisposable</c> among them, and the ones that did ask refused every array of the app's.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(EachContractTheBrowserCalls))]
+    public void ATypeThatLeavesOnTheServerWhatTheBrowserCalls_IsRefusedWhereItIsNamed(string contract, string member, string asked, string use)
+    {
+        foreach (var inAProject in new[] { false, true })
+        {
+            using var solution = new Solution();
 
-        OneRefusal(built, "Home.cs(8,").Should().Contain($"'Shared.Model.Vault.IA.{answered}' is declared in a type that stays on the server");
+            var built = BuildUse(solution, $"public interface IA : {contract} {{ {member} }}", "public interface IB : Vault.IA { } public class T : IB { }", use, inAProject);
+
+            OneRefusal(built, "Home.cs(8,").Should().Contain($"'Shared.Model.T' has 'System.{asked}' only from 'Shared.Model.Vault.IA'");
+        }
     }
 
-    /// <summary>A disposal no name of the code says: C# calls the interface's own implementation.</summary>
+    /// <summary>A contract of the SDK's is its runtime's to call.</summary>
     [Fact]
-    public void AUsingOverWhatAKeptInterfaceDisposes_IsRefused()
+    public void ATypeThatLeavesOnTheServerWhatTheRuntimeCalls_IsRefused()
     {
         using var solution = new Solution();
 
-        var built = BuildUse(solution, "public interface IA : IDisposable { void IDisposable.Dispose() { } }", Implementing,
-            "void U(T t) { using (t) { } }", inAProject: false);
+        var built = BuildUse(solution, "public interface IA : eQuantic.UI.Primitives.IClock { IDisposable eQuantic.UI.Primitives.IClock.Every(TimeSpan every, Action tick) => null!; }",
+            Implementing, "object U() => new T();", inAProject: false);
 
-        OneRefusal(built, "Home.cs(8,").Should().Contain("'Shared.Model.Vault.IA.Dispose' is declared in a type that stays on the server");
+        OneRefusal(built, "Home.cs(8,").Should().Contain("'Shared.Model.T' has 'eQuantic.UI.Primitives.IClock.Every' only from 'Shared.Model.Vault.IA'");
+    }
+
+    /// <summary>What the server alone asks a page, its status and its loading, stays with the kept interface that answers it, and
+    /// the page crosses.</summary>
+    [Theory]
+    [InlineData("IHandleStatus", "int eQuantic.UI.Primitives.IHandleStatus.StatusCode => 40404;", "40404")]
+    [InlineData("IServerPrefetch", "Task eQuantic.UI.Primitives.IServerPrefetch.PrefetchAsync(IServiceProvider services, System.Threading.CancellationToken cancel) { Console.WriteLine(\"way-loads\"); return Task.CompletedTask; }", "way-loads")]
+    public void WhatTheServerAloneAsksAPage_StaysWithTheInterfaceThatAnswersIt(string contract, string member, string code)
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, $"public interface IA : eQuantic.UI.Primitives.{contract} {{ {member} }}",
+            "public class T : StatelessComponent, Vault.IA { public override VisualNode Build(ComponentContext context) => Text(\"x\"); }", "object U() => new T();", inAProject: false);
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("T").Should().NotBeNull().And.NotContain(code);
+    }
+
+    /// <summary>A struct is refused where its zero is made too, and a record and a component, whose value is rebuilt or drawn by
+    /// its own class, where the type is declared, at the interface that brings the contract.</summary>
+    [Theory]
+    [InlineData("public struct T : Vault.IA { }", "object U() => new T();", "Home.cs(8,")]
+    [InlineData("public struct T : Vault.IA { }", "object U() => new T[2];", "Home.cs(8,")]
+    [InlineData("public class T : Vault.IA { } public class L : T { }", "object U() => new L();", "Home.cs(8,")]
+    [InlineData("public record T : Vault.IA { }", "object U() => new T();", "Takers.cs(6,19)")]
+    [InlineData("public record T(int N) : Vault.IA { } public record L(int N) : T(N);", "object U() => new L(1);", "Takers.cs(6,26)")]
+    [InlineData("public record struct T(int N) : Vault.IA { }", "object U() => new T(1);", "Takers.cs(6,33)")]
+    [InlineData("public class T<X> : Vault.IA { }", "object U() => new T<int>();", "Home.cs(8,")]
+    [InlineData("public class T : StatelessComponent, Vault.IA { public override VisualNode Build(ComponentContext context) => Text(\"x\"); }", "", "Takers.cs(6,38)")]
+    public void EachKindOfTypeThatLeavesOnTheServerWhatTheBrowserCalls_IsRefusedOnce(string takers, string use, string at)
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, "public interface IA : IDisposable { void IDisposable.Dispose() { } }", takers, use, inAProject: false);
+
+        OneRefusal(built, at).Should().Contain("has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'");
+    }
+
+    /// <summary>
+    /// What a kept interface answers .NET with is no question to the code beside it: a walk of an array, a list or what LINQ
+    /// makes, a disposal, an order and a text over the contract itself, whoever takes the interface, where client code names no
+    /// type that has the contract from it. And one that declares the contract itself crosses.
+    /// </summary>
+    [Theory]
+    [InlineData("int U(int[] t) { var n = 0; foreach (var x in t) n += x; return n; }")]
+    [InlineData("string U(string[] t) { var n = \"\"; foreach (var x in t) n += x; return n; }")]
+    [InlineData("int U((int, int)[] t) { var n = 0; foreach (var (a, b) in t) n += a + b; return n; }")]
+    [InlineData("int[] U(int[] t) => [.. t, t.Sum()];")]
+    [InlineData("string U(List<int> t) { var n = \"\"; foreach (var x in t) n += x; return n + string.Join(\",\", t) + string.Join(\",\", new[] { 1 }); }")]
+    [InlineData("int U(int[] t) { var n = 0; foreach (var x in t.Where(i => i > 1)) n += x; return n + t.Select(i => i + 1).OrderBy(i => i).ToList().Count; }")]
+    [InlineData("int U(HashSet<int> t, Dictionary<string, int> d) { t.UnionWith(d.Values); return t.Sum() + d.Values.Max(); }")]
+    [InlineData("int U(IEnumerable<int> t) { foreach (var x in t) return x; return t.Sum(); }")]
+    [InlineData("void U(IDisposable t) { using (t) { } t.Dispose(); }")]
+    [InlineData("string U(IFormattable t, object o) => $\"{t} {o}\";")]
+    [InlineData("object U(List<int> t) { t.Sort(); return t.OrderBy(n => n).ToList(); }")]
+    [InlineData("async Task U() { var t = await V(); }\n    [ServerAction] public async Task<Cursor> V() => new Cursor();")]
+    [InlineData("[ServerAction] public int U() => new All().Sum();")]
+    [InlineData("void U() { using var t = new Free(); }")]
+    public void TheCodeBesideAContractThatStays_IsFree(string use)
+    {
+        foreach (var inAProject in new[] { false, true })
+        {
+            using var solution = new Solution();
+
+            var built = BuildUse(solution, "public interface IRows : IEnumerable<int> { System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); } "
+                + $"public interface IAll : IEnumerable<int> {{ {Sequence} }} "
+                + "public interface ICursor : IEnumerator<int> { object System.Collections.IEnumerator.Current => 1; void System.Collections.IEnumerator.Reset() { } void IDisposable.Dispose() { } } "
+                + $"public interface IText : IFormattable, IComparable<int>, IDisposable {{ {Text} int IComparable<int>.CompareTo(int o) => 1; void IDisposable.Dispose() {{ }} }} "
+                + "public interface IOne : IDisposable { void IDisposable.Dispose() { } }",
+                "public class Mine : Vault.IRows { public IEnumerator<int> GetEnumerator() { yield return 1; } } public class All : Vault.IAll { } "
+                + "public class Cursor : Vault.ICursor { public int Current => 1; public bool MoveNext() => false; } public class Texts : Vault.IText { } "
+                + "public class Free : Vault.IOne { public void Dispose() { } }", use, inAProject);
+
+            built.Failed.Should().BeFalse(built.Errors);
+        }
+    }
+
+    /// <summary>The browser never asks for the non-generic walk of a type that has the generic one, so a kept interface that writes
+    /// the usual line for it leaves nothing on the server.</summary>
+    [Fact]
+    public void TheNonGenericWalkOfATypeThatHasItsOwn_IsNoContractTheBrowserCalls()
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, "public interface IA : IEnumerable<int> { System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }",
+            "public class T : Vault.IA { public IEnumerator<int> GetEnumerator() { yield return 1; } }", "int U() => new T().Sum();", inAProject: false);
+
+        built.Errors.Should().NotContain("EQ2010");
+    }
+
+    /// <summary>A partial record says what it stands on in any of its declarations, one that holds nothing else among them, which
+    /// has no module of its own. The one that has it is asked for them all.</summary>
+    [Theory]
+    [InlineData("public partial record T { public int N; }", "public partial record T : Vault.IA { }", "One.cs(6,", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
+    [InlineData("public partial record T : Vault.IA { }", "public partial record T { public int N; }", "Two.cs(6,", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
+    [InlineData("public partial record T { public int N; }", "public partial record T : Vault.Base { }", "One.cs(6,", "stands on 'Shared.Model.Vault.Base'")]
+    [InlineData("public partial record T : Vault.Base { }", "public partial record T { public int N; }", "Two.cs(6,", "stands on 'Shared.Model.Vault.Base'")]
+    [InlineData("public partial record T { public int N; } public partial record T : Vault.IA { }", "", "One.cs(6,", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
+    public void APartialRecord_IsAskedWhicheverOfItsDeclarationsSaysSo(string one, string two, string at, string refused)
+    {
+        using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
+        [
+            ("Model/Kept.cs", $"{Head}[ServerOnly] public class Vault {{ public record Base {{ public int B; }} public interface IA : IDisposable {{ void IDisposable.Dispose() {{ }} }} }}\n"),
+            ("Model/One.cs", $"{Head}{one}\n"),
+            ("Model/Two.cs", $"{Head}{two}\n"),
+            ("Screens/Home.cs", Page("Text(\"x\")", "object U() => new T();")),
+        ]);
+
+        OneRefusal(solution.Build(), at).Should().Contain(refused);
     }
 
     /// <summary>A static one is reached through a type parameter alone, which is refused for every interface's already, and once.</summary>
@@ -394,28 +504,6 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
 
             built.Failed.Should().BeFalse(built.Errors);
         }
-    }
-
-    /// <summary>An array is no type of the app's, though C# binds the walk over one to <c>IEnumerable</c>'s method: the
-    /// interface that writes the usual line for its sequence refused every array of the app's.</summary>
-    [Theory]
-    [InlineData("int U(int[] t) { var n = 0; foreach (var x in t) n += x; return n; }")]
-    [InlineData("string U(string[] t) { var n = \"\"; foreach (var x in t) n += x; return n; }")]
-    [InlineData("int U((int, int)[] t) { var n = 0; foreach (var (a, b) in t) n += a + b; return n; }")]
-    [InlineData("int[] U(int[] t) => [.. t, t.Sum()];")]
-    [InlineData("string U(List<int> t) { var n = \"\"; foreach (var x in t) n += x; return n + string.Join(\",\", t) + string.Join(\",\", new[] { 1 }); }")]
-    // Nor is what LINQ makes, though its type is one the app's may be.
-    [InlineData("int U(int[] t) { var n = 0; foreach (var x in t.Where(i => i > 1)) n += x; return n + t.Select(i => i + 1).OrderBy(i => i).ToList().Count; }")]
-    [InlineData("string U(List<int> t) => string.Join(\",\", t.Select(i => i + 1)) + new List<int>(t.Skip(1)).Count;")]
-    public void AnArrayAndWhatLinqMakes_AreWalked_WhateverAKeptInterfaceSaysOfItsOwn(string use)
-    {
-        using var solution = new Solution();
-
-        var built = BuildUse(solution, "public interface IRows : IEnumerable<int> { System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); } "
-            + $"public interface IAll : IEnumerable<int> {{ {Sequence} }}",
-            "public class Rows : Vault.IRows { public IEnumerator<int> GetEnumerator() { yield return 1; } } public class All : Vault.IAll { }", use, inAProject: false);
-
-        built.Failed.Should().BeFalse(built.Errors);
     }
 
     /// <summary>A member of a generic type is one member, however it is closed where it is used.</summary>

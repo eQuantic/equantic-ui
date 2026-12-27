@@ -6,12 +6,13 @@
   in a project it references, with the same types built unmarked as the control. The ways that hand a kept
   interface's default were the ones that crossed, for every kind of kept type alike. The type that takes such a
   member crosses without it, and client code that uses it is refused where it is written (EQ2010): a call, a group, a
-  property, an indexer, an event, a pattern, a deconstruction, a `using`, a `foreach`. The table's neighbours had two more
-  answers: a glyph of a kept class was written where it was named, and a class over a base declared inside one imported a
-  module nobody writes. And a text .NET asks `IFormattable` for calls `ToString` by no name, so an interpolation and
-  `string.Format` over a method marked `[ServerOnly]` wrote the type's name in the browser, and are refused too. The
-  review walked past the table and found the rest of that kind: a record over a base a type keeps, which crossed with
-  none of its base's members and said nothing, the text of a resource class that stays, which was in the browser's
-  catalog, and what C# calls by no name, the count of `^`, the slice of a range, an initializer's entry, a sequence
-  handed to `string.Join` and the equality of a record. It found too that one such interface for a sequence refused
-  every array of the app's, since C# binds the walk over an array to `IEnumerable`'s own method.
+  property, an indexer, an event, a pattern, a deconstruction, the count of `^`, the slice of a range, an initializer's
+  entry. The table's neighbours had two more answers: a glyph of a kept class was written where it was named, and a class
+  over a base declared inside one imported a module nobody writes. The first review walked past the table and found the
+  rest of that kind: a record over a base a type keeps, which crossed with none of its base's members and said nothing,
+  and the text of a resource class that stays, which was in the browser's catalog. What the browser calls for itself, the
+  walk of a sequence, an equality, an order, a disposal and a text, was asked at each use first, and the second review
+  showed why that is the wrong place: an enumerator's `Dispose` in a kept interface refused every array and list of the
+  app's, while `t.Dispose()`, `list.Sort(t)` and a value handed on as an `object` said nothing. It is asked of the type now,
+  once, as a base that stays is: a class that has `IDisposable` or `IEnumerable<T>` only from an interface that stays is
+  refused where client code names it, and a record or a component where it is declared, and the code beside it is free.

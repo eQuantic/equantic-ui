@@ -1,7 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 
@@ -171,6 +170,17 @@ internal static class IterableTwin
         ExplicitImplementations.Reached(member, compilation) is { } reached
         && Same(reached, ExplicitImplementations.Reached(held, compilation) ?? held);
 
+    /// <summary>Whether <paramref name="type"/>'s twin answers <paramref name="contract"/>, the non-generic
+    /// <c>IEnumerable.GetEnumerator()</c> or <c>IEnumerator.Current</c>, with what the generic one's answers
+    /// (<see cref="HeldOnce"/>), so nothing in the browser asks for it.</summary>
+    public static bool AnswersWithTheGenericOne(INamedTypeSymbol type, ISymbol contract) =>
+        contract.ContainingType.SpecialType switch
+        {
+            SpecialType.System_Collections_IEnumerable => Over(type, SpecialType.System_Collections_Generic_IEnumerable_T),
+            SpecialType.System_Collections_IEnumerator => Over(type, SpecialType.System_Collections_Generic_IEnumerator_T),
+            _ => [],
+        } is [var generic, ..] && !generic.GetMembers(contract.Name).IsEmpty;
+
     /// <summary>The member <paramref name="type"/> implements <paramref name="face"/>'s member of
     /// <paramref name="name"/> with, or null.</summary>
     private static ISymbol? Implementation(INamedTypeSymbol type, INamedTypeSymbol? face, string name) =>
@@ -226,7 +236,6 @@ internal static class IterableTwin
             FenceEnumeration(collection, statement.Expression, context);
             return;
         }
-        if (IsMadeByLinq(statement.Expression, context) || context.RefusedWithin(context.SemanticHelper.Original(statement.Expression))) return;
         var before = context.Diagnostics.Count;
         if ((bound.ReducedFrom ?? bound) is { IsExtensionMethod: true } extension)
         {
@@ -262,7 +271,7 @@ internal static class IterableTwin
               ?? named.AllInterfaces.SelectMany(face => face.GetMembers("GetEnumerator")).OfType<IMethodSymbol>().FirstOrDefault()
             : EnumeratorOf(named) ?? named.GetMembers("GetEnumerator").OfType<IMethodSymbol>()
                 .FirstOrDefault(method => method is { IsStatic: false, Parameters.Length: 0 });
-        if (enumerator is null || IsMadeByLinq(at, context) || context.RefusedWithin(context.SemanticHelper.Original(at))) return;
+        if (enumerator is null) return;
         var before = context.Diagnostics.Count;
         enumerator.ReportIfHostOnly(at, context, named);
         if (context.Diagnostics.Count > before || enumerator.ReturnType.UnwrapNullable() is not INamedTypeSymbol cursor) return;
@@ -270,45 +279,6 @@ internal static class IterableTwin
         var current = ProtocolProperty(cursor, "Current");
         ((ISymbol?)current?.GetMethod ?? current)?.ReportIfHostOnly(at, context, cursor);
         ProtocolMethod(cursor, "Dispose")?.ReportIfHostOnly(at, context, cursor);
-    }
-
-    /// <summary>Whether a sequence is one LINQ makes (<c>rows.Where(…)</c>), which is no type of the app's, whatever its own
-    /// type says. What may be the source itself says nothing: <c>AsEnumerable</c>, and a <c>Cast</c> or an <c>OfType</c> to what
-    /// it holds.</summary>
-    private static bool IsMadeByLinq(SyntaxNode sequence, ConversionContext context) =>
-        sequence is ExpressionSyntax written && context.SemanticHelper.GetOperation(written) is IInvocationOperation
-        {
-            TargetMethod:
-            {
-                Name: not ("AsEnumerable" or "Cast" or "OfType"),
-                ContainingType: { Name: "Enumerable", ContainingNamespace.Name: "Linq" },
-                OriginalDefinition.ReturnType: INamedTypeSymbol { TypeKind: TypeKind.Interface },
-            },
-        };
-
-    /// <summary>
-    /// Refuses a sequence handed to a method or a constructor .NET or the SDK declares, which goes over it with nothing in the
-    /// code that says so: <c>string.Join(",", rows)</c>, <c>new List&lt;int&gt;(rows)</c>, <c>list.AddRange(rows)</c> and
-    /// <c>set.UnionWith(rows)</c>. A method of the app's says how it goes over one, and is asked there.
-    /// </summary>
-    public static void FenceHanded(ExpressionSyntax call, ConversionContext context)
-    {
-        var (called, arguments) = context.SemanticHelper.GetOperation(call) switch
-        {
-            IInvocationOperation invocation => (invocation.TargetMethod, invocation.Arguments),
-            IObjectCreationOperation { Constructor: { } constructor } creation => (constructor, creation.Arguments),
-            _ => (null, []),
-        };
-        if (called is null || called.Locations.Any(location => location.IsInSource)) return;
-        foreach (var argument in arguments)
-        {
-            if (argument is not { ArgumentKind: ArgumentKind.Explicit, Parameter.Type: INamedTypeSymbol { SpecialType: SpecialType.System_Collections_IEnumerable }
-                    or INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Collections_Generic_IEnumerable_T } })
-                continue;
-            var given = argument.Value;
-            while (given is IConversionOperation { IsImplicit: true } conversion) given = conversion.Operand;
-            if (given.Syntax is ExpressionSyntax written) FenceEnumeration(given.Type, written, context);
-        }
     }
 
     private static IMethodSymbol? ProtocolMethod(INamedTypeSymbol type, string name)

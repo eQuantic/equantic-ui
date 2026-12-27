@@ -2,7 +2,6 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
-using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
@@ -348,32 +347,6 @@ public static class StringConversion
             null or "single" => Printed(half, context),
             "double" => JsExpr.Literal("'double'"),
             _ => null,
-        };
-    }
-
-    /// <summary>
-    /// Refuses a value .NET asks for its text through <c>IFormattable</c>, whatever <c>ToString</c> it has, where the method
-    /// that answers stays on the server: an interpolation's hole, an argument of <c>string.Format</c>, each element of an
-    /// array handed as its arguments, and what <c>Convert.ToString</c> reads. No name there says it is called, and the browser
-    /// wrote the type's name in its place (#3190).
-    /// </summary>
-    internal static void RefuseATextTheServerWrites(ExpressionSyntax value, ConversionContext context, bool eachElement = false)
-    {
-        var type = context.SemanticHelper.GetType(value);
-        if (eachElement && type is IArrayTypeSymbol array) type = array.ElementType;
-        foreach (var held in Known(type.UnwrapNullable()))
-        {
-            var asked = held.AllInterfaces.Prepend(held).FirstOrDefault(face => face is { Name: "IFormattable", ContainingNamespace.Name: "System" })
-                ?.GetMembers("ToString").FirstOrDefault();
-            if (asked?.ReportIfFulfilledOnTheServer(value, context, held) == true) return;
-        }
-
-        // A type parameter is what its constraints say of it.
-        static IEnumerable<INamedTypeSymbol> Known(ITypeSymbol? type) => type switch
-        {
-            INamedTypeSymbol named => [named],
-            ITypeParameterSymbol parameter => parameter.ConstraintTypes.SelectMany(Known),
-            _ => [],
         };
     }
 

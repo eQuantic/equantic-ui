@@ -592,11 +592,15 @@ cross without the member, and a member that type declares itself SHALL cross.
 Client code that uses such a member SHALL fail the build with EQ2010 where it is written, naming the member, when the
 receiver can be a type that takes it: a call, a method group, a read or a write of a property or an indexer, the count, the
 indexer and the slice that `^` and a range call, a property pattern, an entry of an initializer over what a member holds, a
-subscription, a deconstruction, a `using`, a `foreach`, a sequence handed to a method or a constructor .NET or the SDK
-declares, the equality of a record that holds such a type, and a value whose text .NET asks through `IFormattable`, in an
-interpolation, as an argument of `string.Format`, an array's elements included, or in `Convert.ToString`. That text SHALL be
-refused too where the method that answers it is marked `[ServerOnly]`. An array, and a sequence LINQ makes, is no type that
-takes it, and SHALL be walked whatever the build holds.
+subscription and a deconstruction.
+
+A contract of .NET's or of the SDK's is one the browser calls for itself, to walk a sequence, to compare, to order, to
+dispose and to write a text, with no name in the code that says so. A type that has a member of such a contract only from an
+interface that stays SHALL be refused with EQ2010 once, naming the contract and the interface: a plain class or a struct where
+client code names it, and a record or a component where it is declared, at the interface that brings the contract. The code
+beside it SHALL be asked nothing: a walk, a disposal, an order or a text over an array, a list, what LINQ makes or the contract
+itself SHALL build, whichever types take the interface. The non-generic walk of a type that has the generic one SHALL be no
+such member, since the browser asks nobody for it.
 
 A glyph and a resource text a class that stays declares SHALL be refused where client code names them, the text SHALL be in no
 catalog the browser reads, and a constant SHALL be read as its value. So SHALL the default value of a parameter, which C# copies to the
@@ -616,11 +620,17 @@ declared inside a type that stays SHALL be refused with EQ2010 where client code
 #### Scenario: A contract that crosses, answered by a kept interface
 
 - **WHEN** `Vault.IA : IRoot` implements `IRoot.Go()` by default, `T : Vault.IA`, and a page calls `Go()` on an `IRoot`, or a default of `IRoot` that `T` takes calls it
-- **THEN** the build fails with EQ2010 naming both `IRoot.Go` and `Vault.IA.Go`, at the page or at the default of `IRoot`, and so it does for `IComparable<int>.CompareTo`, `IDisposable.Dispose` in a `using`, `IEnumerable<int>.GetEnumerator` in a `foreach`, in `string.Join(",", t)`, `new List<int>(t)` and `set.UnionWith(t)`, `IEquatable<T>.Equals` in `a == b` over a record that holds a `T`, and `IFormattable.ToString` in `$"{t}"`, `string.Format("{0}", t)` and `Convert.ToString(t)`
+- **THEN** the build fails with EQ2010 naming both `IRoot.Go` and `Vault.IA.Go`, at the page or at the default of `IRoot`
 
-#### Scenario: An array beside a sequence that stays
+#### Scenario: A contract the browser calls for itself
 
-- **WHEN** a class takes the `IEnumerable.GetEnumerator()` a kept interface gives, and a page walks an `int[]` or `numbers.Where(…)`
+- **WHEN** `Vault.IA : IDisposable` implements `IDisposable.Dispose()` by default, `class T : Vault.IA`, and a page makes a `T` in a `using`, hands it to a method that takes an `IDisposable` or only constructs it, or `Vault.IA` does it for the walk of `IEnumerable<int>`, for `IComparable<T>`, `IComparer<int>`, `IEquatable<T>` or `IFormattable`, or for an `IClock` of the SDK's
+- **THEN** the build fails with one EQ2010, on the page's line that names `T`, naming the contract's member and `Vault.IA`, and for `record T : Vault.IA`, a `record struct` or a component at `Vault.IA` in its declaration
+- **AND** it builds where `T` declares the member itself, and where only a Server Action makes a `T`
+
+#### Scenario: The code beside a contract that stays
+
+- **WHEN** classes take from kept interfaces the walk of a sequence, the `Dispose()` of an enumerator and the text of a value, and a page that names none of them walks an `int[]`, a list, a set or `numbers.Where(…)`, sorts a list, disposes an `IDisposable` or writes an `IFormattable` in a text
 - **THEN** the build succeeds
 
 #### Scenario: What a type answers by itself
