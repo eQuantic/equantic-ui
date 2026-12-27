@@ -523,7 +523,10 @@ public class FlutterParityPinTests
             && HasMember("ComponentContext", "ReducedMotion") && Nothing("MediaQueryData"),
         ["MediaQuery.viewInsets"] = () => HasMember("PhotonHost", "ViewInsets"),
         ["TextField.keyboardType"] = () => HasMember("TextEntry", "Kind") && Has("TextEntryKind")
-            && HasMember("TextEntryKind", "SignedNumber") && HasMember("TextEntryKind", "SignedDecimal"),
+            && HasMember("TextEntryKind", "SignedNumber") && HasMember("TextEntryKind", "SignedDecimal")
+            // The hint a kind does not imply is one value the field names, and there is no group of them (#1762).
+            && HasMember("TextEntry", "Autofill") && HasMember("TextInput", "Autofill") && HasMember("FormInput", "Autofill")
+            && Has("AutofillSession") && Nothing("AutofillGroup"),
         // DIFFERENT: one number for the height, refused where it hides what is typed, and no least and most (#2836).
         ["TextField.maxLines"] = () => HasMember("TextEntry", "Lines") && HasMember("TextInput", "Lines")
             && HasMember("FormInput", "Lines") && !HasMember("TextEntry", "MinLines"),
