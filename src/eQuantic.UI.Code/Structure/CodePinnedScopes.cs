@@ -105,7 +105,7 @@ public sealed class CodePinnedScopes
             if (scope.Start.Line != line) continue;
             _editor.JumpList.Jump(() => _editor.Selection = new CodeRange(scope.Start));
             _editor.RevealUnder(scope.Start, HeightOver(line));
-            _editor.RequestFocus();
+            _editor.FocusNode.RequestFocus();
             return true;
         }
         return false;

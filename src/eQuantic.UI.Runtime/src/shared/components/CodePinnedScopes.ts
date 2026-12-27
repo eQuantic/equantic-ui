@@ -64,7 +64,7 @@ export class CodePinnedScopes {
             if (scope.start.line !== line) continue;
             this._editor.jumpList.jump(() => this._editor.selection = new CodeRange(scope.start));
             this._editor.revealUnder(scope.start, this.heightOver(line));
-            this._editor.requestFocus();
+            this._editor.focusNode.requestFocus();
             return true;
         }
         return false;

@@ -27,6 +27,7 @@ import { CodeWordCompletionProvider } from "./CodeWordCompletionProvider";
 import { FocusNode } from "./FocusNode";
 import { SdkStrings } from "./SdkStrings";
 import { CodeSurface } from "../code-surface-node";
+import { Focus } from "../focus-nodes";
 
 export class CodeEditor extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeEditor';
@@ -199,7 +200,7 @@ export class CodeEditor extends StatefulComponent {
         let bulb = editor.actions.isOffering ? CodeActionView.bulbAt(editor, metrics, new Rect(this._scrollX, clearTop, this._viewportWidth, Math.fround(viewBottom - clearTop))) : null;
         if (!editor.actions.isOpen) this._fromBulb = false;
         let offers = this._offers.build(context, editor, metrics, clearTop, viewBottom, this._scrollX, this._viewportWidth, true, false, null, null, (index: number) => this.pick(editor, index), this._fromBulb ? bulb : null);
-        let surface: VisualNode = new CodeSurface(block, editor, { autofocus: this.autofocus, label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3], scrollPadding: new EdgeInsets(0, editor.pinnedScopes.heightOver(editor.caret.line), 0, 0) });
+        let surface: VisualNode = new CodeSurface(block, editor, { label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3], scrollPadding: new EdgeInsets(0, editor.pinnedScopes.heightOver(editor.caret.line), 0, 0) });
         let viewport: VisualNode = new ScrollView(surface, 'horizontal', { width: SizeValue.fill, fillViewport: true, onViewportChanged: (viewport) => {
             if (Math.abs(Math.fround(viewport.width - this._viewportWidth)) < 1) return;
             this.setState(() => this._viewportWidth = viewport.width);
@@ -210,7 +211,7 @@ export class CodeEditor extends StatefulComponent {
         }, request: editor.horizontalScroll });
         let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: windowed ? SizeValue.fill : SizeValue.hug, cross: 'stretch' });
         if (this.showLineNumbers) row.add(block.gutter(context));
-        row.add(new Flexible(viewport));
+        row.add(new Flexible(new Focus(viewport, null, this.autofocus)));
         viewport = row;
         if (windowed) {
             let scrolled = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });

@@ -1,6 +1,7 @@
 import { $eq } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeHighlighter } from "./CodeHighlighter";
+import { CodeLanguages } from "./CodeLanguages";
 import { CodeOpenBracket } from "./CodeOpenBracket";
 import { CodeToken } from "./CodeToken";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
@@ -24,16 +25,17 @@ export class CodeBracketLayer {
         if (line < 0 || line >= document.lineCount) return [];
         let pairs = highlighter.language.rules.coloredBrackets ?? highlighter.language.rules.brackets;
         if ($eq.collections.count(pairs) === 0) return [];
+        let literals = (($as: any) => $as instanceof CurlyBraceLanguage ? $as : null)(highlighter.language) ?? (CodeLanguages.cSharp as CurlyBraceLanguage);
         while (this._brackets.length <= line) {
             let index = this._brackets.length;
             let found: CodeToken[] = [];
-            $eq.collections.listAdd(this._open, CodeBracketLayer.read(document.line(index), highlighter.grammarFor(document, index), pairs, index === 0 ? null : this._open[index - 1 | 0], found));
+            $eq.collections.listAdd(this._open, CodeBracketLayer.read(document.line(index), highlighter.grammarFor(document, index), literals, pairs, index === 0 ? null : this._open[index - 1 | 0], found));
             $eq.collections.listAdd(this._brackets, found);
         }
         return this._brackets[line];
     }
 
-    static read(text: string, grammar: CodeToken[], pairs: [string, string][], open: CodeOpenBracket | null, found: CodeToken[]) {
+    static read(text: string, grammar: CodeToken[], literals: CurlyBraceLanguage, pairs: [string, string][], open: CodeOpenBracket | null, found: CodeToken[]) {
         let next = 0;
         for (let column = 0; column < text.length; column = column + 1 | 0) {
             while (next < $eq.collections.count(grammar) && $eq.collections.item(grammar, next).end <= column) next = next + 1 | 0;
@@ -42,10 +44,12 @@ export class CodeBracketLayer {
                     column = $eq.collections.item(grammar, next).end - 1 | 0;
                     continue;
                 }
-                if ($eq.collections.item(grammar, next).kind === 'attribute' && (text[column] === '"' || text[column] === '\'')) {
-                    let end = CurlyBraceLanguage.literalEnd(text, column);
-                    column = (end < 0 ? $eq.collections.item(grammar, next).end : Math.min(end, $eq.collections.item(grammar, next).end)) - 1 | 0;
-                    continue;
+                if ($eq.collections.item(grammar, next).kind === 'attribute') {
+                    let end = Math.min(literals.literalEnd(text, column), $eq.collections.item(grammar, next).end);
+                    if (end > column) {
+                        column = end - 1 | 0;
+                        continue;
+                    }
                 }
             }
             for (const [opens, closes] of $eq.collections.sequenceWalk(pairs)) {

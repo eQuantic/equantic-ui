@@ -281,13 +281,14 @@ public class CodePinnedScopesTests : IDisposable
         var editor = Editor();
         editor.Selection = new CodeRange(new CodePosition(30, 1));
         Pinned(editor, 7);
-        var focus = editor.FocusVersion;
+        var keyboard = TestKeyboard.On(editor.FocusNode);
+        keyboard.Leaves();
 
         editor.PinnedScopes.GoTo(8).Should().BeTrue();
 
         editor.Selection.Should().Be(new CodeRange(new CodePosition(8, 2)));
         editor.VerticalScroll!.Offset.Should().Be((8 - 2) * 20, "under the two around it");
-        editor.FocusVersion.Should().NotBe(focus);
+        keyboard.AskedFor().Should().BeSameAs(editor.FocusNode);
         editor.JumpList.Back().Should().BeTrue();
         editor.Caret.Should().Be(new CodePosition(30, 1));
     }
