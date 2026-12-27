@@ -1,5 +1,6 @@
 using eQuantic.UI.Code;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Tests;
 using FluentAssertions;
 using Xunit;
 
@@ -188,7 +189,7 @@ public class CodeOffersOutOfSightTests : IDisposable
         var editor = Editor();
         editor.Actions.Providers.Add(new Offering("One", "Two"));
         editor.Actions.Enabled = true;
-        editor.FocusChanged(true);
+        TestKeyboard.On(editor.FocusNode);
         Press(editor, ".", KeyModifiers.Command).Should().BeTrue();
         editor.Actions.IsOpen.Should().BeTrue();
         editor.Actions.IsDrawn = false;

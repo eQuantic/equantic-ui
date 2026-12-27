@@ -13,7 +13,15 @@
  * then, and a custom layout places boxes a table or a canvas inside it was measured in, whose observers draw them again.
  * An editor's room comes last: it is read where all of them left the editor.
  */
-const SURFACES = ['camera', 'frame', 'table', 'canvas', 'layoutBuilder', 'customLayout', 'surfaceRoom'] as const;
+const SURFACES = [
+  'camera',
+  'frame',
+  'table',
+  'canvas',
+  'layoutBuilder',
+  'customLayout',
+  'surfaceRoom',
+] as const;
 
 /** A surface, by the name its module registers it under. */
 export type SurfaceName = (typeof SURFACES)[number];

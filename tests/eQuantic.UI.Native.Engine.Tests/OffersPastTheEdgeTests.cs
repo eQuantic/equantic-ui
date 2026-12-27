@@ -421,7 +421,7 @@ public class OffersPastTheEdgeTests : IDisposable
     [Fact]
     public void AButtonInANote_IsReachedRightAfterItsSurface()
     {
-        Pressable Press(string label) => new(new Box(new BoxStyle { Width = 60, Height = 30 }), () => { }) { Label = label };
+        Pressable Press(string label) => new(new Box(new BoxStyle { Width = 60, Height = 30 }), () => { }, label: label);
         CodeSurface Surface(string label) =>
             new(new Box(new BoxStyle { Width = 200, Height = 40 }), new CodeEditorController(label))
             {
