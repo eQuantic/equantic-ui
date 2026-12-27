@@ -1,6 +1,9 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { hydration, nextFrames, notAdopted, open } from '../support/pages';
 
+// Firefox too: a control of several nodes is a host that generates no box, and a sized state is a slot around one. What an engine
+// matches and glides there is its own (#2569, #2602).
+
 /**
  * What a control's state reaches, driven in a browser on the sample's /control-states: a state's own size and corners
  * (#2569), which no unit test can see glide, and a control of several nodes, whose parts follow it under a real pointer
