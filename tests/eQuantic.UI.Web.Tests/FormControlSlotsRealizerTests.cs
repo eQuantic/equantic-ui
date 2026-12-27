@@ -114,7 +114,8 @@ public class FormControlSlotsRealizerTests
         Expect("the radio", new RadioGroup(["Card", "Cash"], 0, _ => { }), "width:20px", "width:10px");
         Expect("the switch", new Switch(true, () => { }), "width:52px", "height:32px", "width:24px");
         Expect("the segmented button", new SegmentedControl(["All", "Income"], 0, _ => { }), "height:40px",
-            "border:1px solid");
+            // Each segment's outline, drawn over it so it takes no room, as Compose draws it (#814).
+            "outline:1px solid", "outline-offset:-1px");
         Expect("the chip", new Chip("Income", ChipKind.Filter, false, () => { }), "height:32px", "border-radius:8px");
 
         missing.Should().BeEmpty("MaterialTheme fills the form control slots from Material 3's specifications");

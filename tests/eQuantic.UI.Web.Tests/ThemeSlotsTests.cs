@@ -199,6 +199,7 @@ public class ThemeSlotsTests
                 _ when type == typeof(ColorToken) => new ColorToken(seed == 1 ? Color.Black : Color.FromRgb((byte)seed, 0, 0)),
                 _ when type == typeof(IReadOnlyList<ColorToken>) => new List<ColorToken> { new(Color.FromRgb((byte)seed, 1, 2)) },
                 _ when type == typeof(EdgeInsets) => new EdgeInsets(seed, 2, 3, 4),
+                _ when type == typeof(IconGlyph) => new IconGlyph($"glyph-{seed}", "M0 0h1v1z", IconGlyphStyle.Fill),
                 _ when type == typeof(TypeStyle) => TypeStyle.OfSize(12 + seed, FontWeight.SemiBold, 0f, TypeScaling.Platform),
                 // A colour of a part look: a role, a different one for each seed, so a merge that keeps the wrong one shows.
                 _ when type == typeof(ThemeColor) => (ThemeColor)Enum.GetValues<ColorRole>()[seed - 1],
