@@ -48,9 +48,9 @@ public class PatternReadsTests
             + "public class Kit { public int Of(Gate g) => g switch { { Hidden: 1, Other: 2 } when g.Move() => 10, { Hidden: 1 } => 20, _ => 30 }; }\n", "Probe.cs").ToList();
 
         results.SelectMany(result => result.Errors).Should().BeEmpty();
-        var written = results.Single(result => result.ComponentName == "Kit").TypeScript;
-        written.Split(".hidden").Should().HaveCount(2, "the operation reads it once, before the guard writes");
-        written.Split(".other").Should().HaveCount(2, "it is another member of the same value");
+        results.Single(result => result.ComponentName == "Kit").TypeScript.Should().MatchRegex(
+            @"\(\$p(\d+)_0 \?\? \(\$p\1_0 = \[\$s\.hidden\]\)\)\[0\] === 1 && \$s\.other === 2.*\$p\1_0 = \[\$s\.hidden\]\)\)\[0\] === 1",
+            "both arms read one Hidden by one name, and Other is another member of the same value");
     }
 
     [Fact]
