@@ -140,7 +140,7 @@ internal sealed class MethodLowering
     /// </summary>
     private static bool AnswersForOthers(IMethodSymbol method) =>
         (method.IsVirtual || method.IsOverride) && !method.IsSealed && !method.ContainingType.IsSealed
-            && method.ReturnType.UnwrapNullable().TypeKind == TypeKind.Enum;
+            && method.ReturnType.UnwrapNullable()?.TypeKind == TypeKind.Enum;
 
     /// <summary>
     /// The return C# declares, as the twin returns it: an async method's, or one returning a task, as the promise of
