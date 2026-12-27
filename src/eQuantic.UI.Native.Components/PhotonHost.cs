@@ -481,6 +481,8 @@ public sealed partial class PhotonHost
         // a command, a find stepping to a match. After the frame, because that is when the caret's
         // new place exists in window coordinates; the scroll it causes paints on the next one.
         if (RevealCodeCarets()) NeedsRender = true;
+        // And so is the row of an open list the keyboard moved to (#2696).
+        if (RevealPanelRows()) NeedsRender = true;
 
         // The space shrank under the edit, and this frame laid out in what is left: the field being
         // edited is brought into it, or the person types into a field they cannot see. A keyboard
@@ -557,6 +559,10 @@ public sealed partial class PhotonHost
     /// <summary>The id of the region the held press began on: its position's, or the shape's for an input
     /// shape of a drawing, since every shape of one drawing shares its position (#674).</summary>
     private int _pressedId;
+
+    /// <summary>The link the held press began on, where no control took it: its position, and the id that tells apart the
+    /// links of one paragraph, which share theirs. Only that link follows on the release (#2756).</summary>
+    private (Element At, int Id)? _pressedLink;
     private VisualNode? _hovered;
     /// <summary>The hover CHAIN — every region under the pointer, topmost first, tracked by position
     /// (the press's rebuild-surviving rule) with the node kept for the Hoverable callbacks. CSS
@@ -868,6 +874,26 @@ public sealed partial class PhotonHost
             var caret = carets[0];
             var (laid, toScreen) = Laid(regions, i, region.Bounds, caret);
             scrolled |= RevealRect(region.Element, laid, toScreen);
+        }
+        return scrolled;
+    }
+
+    /// <summary>
+    /// Brings the row the keyboard is on into view in each open list, when it is another row than the one last shown: the
+    /// Photon half of what the browser does with <c>scrollIntoView</c> for the option an active descendant names, so a list
+    /// longer than its room follows the arrows, and opens on the row that is picked. Answers whether anything scrolled.
+    /// </summary>
+    private bool RevealPanelRows()
+    {
+        if (_lastFrame is null) return false;
+        var scrolled = false;
+        var layers = _lastFrame.PanelLayers;
+        for (var i = 0; i < layers.Count; i++)
+        {
+            if (layers[i].Row is not { } row || NodeStates.For<PanelRowState>(row.Keeps) is not { } shown) continue;
+            if (shown.Index == row.Index) continue;
+            shown.Index = row.Index;
+            scrolled |= RevealRect(row.Element, row.Bounds, null);
         }
         return scrolled;
     }
@@ -1798,7 +1824,7 @@ public sealed partial class PhotonHost
                 var raster = (_textCache ?? TextRasterCache.Shared).Get(
                     rasterizer, composed[..upTo], style, _settings.TypeScale, float.MaxValue, 1, RenderScale,
                     TextAlignment.Start);   // a PREFIX's width: padding it would move the caret
-                if (raster is not null) advance = raster.Texture.Width / RenderScale;
+                if (raster is not null) advance = raster.TextWidth / RenderScale;
             }
             // The same window-follows-caret clamp the realizer applies while editing.
             // The field's own width: under a transform, its box on screen is another size.
@@ -2169,7 +2195,7 @@ public sealed partial class PhotonHost
         }
 
         // A LINK is FOLLOWED, never landed on — a reader's double tap, Enter and Space through
-        // ActivateFocused, and a tap through ResolveLink are three routes to one seam. Resolved by
+        // ActivateFocused, and a tap through FollowLink are three routes to one seam. Resolved by
         // its REGION rather than by its focus stop, which is where the first version put it and got
         // two things wrong at once (#255, found by the review):
         //
@@ -2962,6 +2988,9 @@ public sealed partial class PhotonHost
         // A canvas under the press takes it alone, before any gesture of the host's is armed (Arm).
         var canvas = CanvasUnder(point) is not null;
         var armed = Arm(x, y, clickCount, modifiers, kind);
+        // No control inside the link took the press, so it is the link's. A field inside one takes the caret, and the link is
+        // followed all the same, as a browser does.
+        if (_pressed is null && !_pressSwallowed && LinkUnder(point) is { } link) _pressedLink = (link.Element, link.Id);
         var joined = OpenArena(point, kind, PointerButtons.Primary, modifiers, time, recognizersOnly: canvas);
         return armed || joined;
     }
@@ -3239,7 +3268,7 @@ public sealed partial class PhotonHost
 
         // Where a panel stands over the page and none of its own took the press, the press is the panel's, which is no
         // empty space: it ends no editing, and its release follows no link of the page under it. A link of the panel's
-        // own follows on the release (ResolveLink), as a link of the page does.
+        // own follows on the release (FollowLink), as a link of the page does.
         if (covered && LinkAt(point, above) < 0)
         {
             _pressSwallowed = true;
@@ -3354,6 +3383,7 @@ public sealed partial class PhotonHost
         // control drawn pressed after the system took the finger.
         _pressedAt = null;
         HoldControl(null);
+        _pressedLink = null;
     }
 
     /// <summary>
@@ -3619,7 +3649,7 @@ public sealed partial class PhotonHost
 
         var pressed = _pressed;
         var pressedAt = _pressedAt;
-        if (pressed is null) return ResolveLink(x, y);
+        if (pressed is null) return FollowLink(new Point(x, y));
         _pressed = null;
         _pressedAt = null;
         NeedsRender = true;
@@ -3653,23 +3683,24 @@ public sealed partial class PhotonHost
             ? ReferenceEquals(region.Element, pressedAt) && region.Id == pressedId
             : ReferenceEquals(region.Node, pressed);
 
-    /// <summary>A tap that no pressable claimed: the TOPMOST link region under the point navigates
-    /// through the host's seam (a Pressable INSIDE a link wins — checked before this).</summary>
-    private bool ResolveLink(float x, float y)
+    /// <summary>A tap that no pressable claimed: the link the press began on navigates through the host's seam, if the
+    /// release is on it still (a Pressable INSIDE a link wins — checked before this).</summary>
+    private bool FollowLink(Point point)
     {
-        var regions = _lastFrame?.LinkRegions;
-        if (regions is null) return false;
-        var point = new Point(x, y);
-        // Under an anchored panel the page's links are not the ones the release follows (#989).
-        CoveredByPanel(HitAt(_lastFrame!.HitRegions, point), point, out var above);
-        if (LinkAt(point, above) is var i and >= 0)
-        {
-            if (OpenedBeside(regions[i])) return true;
-            if (_navigationRequested is null) return false;
-            _navigationRequested(regions[i].Destination);
-            return true;
-        }
-        return false;
+        if (_pressedLink is not { } pressed || LinkUnder(point) is not { } link || link.Id != pressed.Id) return false;
+        if (OpenedBeside(link)) return true;
+        if (_navigationRequested is null) return false;
+        _navigationRequested(link.Destination);
+        return true;
+    }
+
+    /// <summary>The TOPMOST link at <paramref name="point"/>, or null. Under an anchored panel the page's links are not
+    /// the ones a press there is on (#989).</summary>
+    private LinkRegion? LinkUnder(Point point)
+    {
+        if (_lastFrame is not { } frame) return null;
+        CoveredByPanel(HitAt(frame.HitRegions, point), point, out var above);
+        return LinkAt(point, above) is var i and >= 0 ? frame.LinkRegions[i] : null;
     }
 
     /// <summary>The topmost link region at <paramref name="point"/> registered from <paramref name="above"/> on (the
@@ -4339,7 +4370,8 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>The binding of THIS frame that answers a chord: the last one declared (the dialog on
-    /// top wins), skipping a focus-scoped one whose subtree does not hold the focus.</summary>
+    /// top wins), skipping a focus-scoped one whose subtree does not hold the focus and one that belongs to the
+    /// other keyboard tradition.</summary>
     private ShortcutBinding? BindingFor(string key, KeyModifiers modifiers)
     {
         var bindings = _lastFrame?.Shortcuts;
@@ -4349,6 +4381,7 @@ public sealed partial class PhotonHost
             var chord = bindings[i].Chord;
             if (chord.Modifiers != modifiers) continue;
             if (!string.Equals(chord.Key, key, StringComparison.OrdinalIgnoreCase)) continue;
+            if (bindings[i].Convention is { } convention && convention != KeyboardConvention) continue;
             if (bindings[i].Scope is { } scope && !FocusIsWithin(scope)) continue;
             return bindings[i];
         }

@@ -287,7 +287,8 @@ public class VocabularyConfigShapeTests
         var text = MirrorText();
         var shapes = WireShapes();
         var interfaces = Interfaces(text, shapes);
-        interfaces.Should().HaveCountGreaterThanOrEqualTo(10, "the mirror's config interfaces have to be read at all");
+        // 9 once a pressable's knobs became arguments: every one the mirror names, so one the reading stops finding lowers it.
+        interfaces.Should().HaveCountGreaterThanOrEqualTo(9, "every config interface of the mirror has to be read");
         var csharp = VocabularyTypesByTwinName.Get();
         var baseline = Baseline();
         baseline.Values.Should().NotContain(string.Empty, "every entry of the baseline says why the member is absent");

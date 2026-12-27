@@ -186,7 +186,7 @@ public sealed class BarChart : StatefulComponent
             entry.Add(swatch);
             entry.Add(new Text(_series[i].Name, TypeRole.LabelSmall, hidden ? theme.TextMuted : theme.TextSecondary,
                 maxLines: 1));
-            row.Add(new Pressable(entry, onPressed: () => SetState(() => Isolate(index))) { Label = _series[i].Name });
+            row.Add(new Pressable(entry, onPressed: () => SetState(() => Isolate(index)), label: _series[i].Name));
         }
 
         return row;

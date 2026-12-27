@@ -159,8 +159,8 @@ test.describe('Passkeys', () => {
     // A string, so the test runner's transform leaves the module import for the browser to resolve
     // through the page's own import map.
     const outside = await page.evaluate(`(async () => {
-      const { $eq } = await import('@equantic/runtime');
-      const passkeys = $eq.services.resolve('IPasskeys');
+      const { WebPasskeys } = await import('@equantic/runtime/WebPasskeys.js');
+      const passkeys = new WebPasskeys();
       const result = await passkeys.createAsync('{"challenge":"AAAA","rp":{"name":"x"},'
         + '"user":{"id":"AAAA","name":"a","displayName":"a"},"pubKeyCredParams":[]}');
       return { secure: window.isSecureContext, available: passkeys.isAvailable,

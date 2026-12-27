@@ -23,17 +23,6 @@ export class Select extends StatefulComponent {
 
     constructor(options: any = null, selectedIndex: any = -1, onChanged: any = null, hint: any = null, groups: any = null, style: any = null, optionBuilder: any = null, title: any = null, semanticLabel: any = null, titleHidden: any = false, disabled: any = false, props?: any) {
         super();
-        if (options !== undefined) this.options = options;
-        if (selectedIndex !== undefined) this.selectedIndex = selectedIndex;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (hint !== undefined) this.hint = hint;
-        if (groups !== undefined) this.groups = groups;
-        if (style !== undefined) this.style = style;
-        if (optionBuilder !== undefined) this.optionBuilder = optionBuilder;
-        if (title !== undefined) this.title = title;
-        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
-        if (titleHidden !== undefined) this.titleHidden = titleHidden;
-        if (disabled !== undefined) this.disabled = disabled;
         if (this.selectedIndex === undefined) this.selectedIndex = 0;
         if (this.titleHidden === undefined) this.titleHidden = false;
         if (this.disabled === undefined) this.disabled = false;
@@ -84,8 +73,9 @@ export class Select extends StatefulComponent {
             }
             for (const option of $eq.collections.sequenceWalk(group.options)) rows.add(this.optionRow(theme, option, (($old) => (index = $old + 1 | 0, $old))(index), gap, paddingX, rowHeight));
         }
-        let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), border: new Border(borderWidth, slot?.panelBorderColor ?? theme.border), elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), clip: true }), list);
-        let trigger = new Pressable(field, this.disabled ? null : $eq.delegates.bound(this, this.toggle), { disabled: this.disabled, expanded: this._open && !this.disabled, label: named ? this.semanticLabel : null });
+        let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: slot?.panelBorderColor ?? theme.border, elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), clip: true }), list);
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
+        let trigger = new Pressable(($n0 = field, $n1 = this.disabled ? null : $eq.delegates.bound(this, this.toggle), $n2 = this.disabled, $n3 = this._open && !this.disabled, $n4 = named ? this.semanticLabel : null, $n0), $n1, $n4, null, $n2, $n3);
         let select: VisualNode = new Anchored(trigger, panel, 'bottomStart', null, 4, this._open && !this.disabled, () => this.setState(() => this._open = false), true, false, 'listbox', this._open && $eq.collections.count(this._choices) > 0 ? this._highlight : -1);
         if (!(title == null) && !this.titleHidden) {
             let titled = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
@@ -133,7 +123,8 @@ export class Select extends StatefulComponent {
             row.add(new Icon(IconGlyph.fromIcons('check'), 16, theme.colors('primary').onSubtle));
         }
         let highlighted = this._open && index === this._highlight;
-        return new Pressable(new Box(new BoxStyle({ height: rowHeight, padding: EdgeInsets.symmetric(paddingX, 0), width: SizeValue.fill, background: selected ? Brush.fromColorToken(theme.colors('primary').subtle) : highlighted ? Brush.fromColorToken(theme.surfaceSubtle) : null, foreground: selected ? theme.colors('primary').onSubtle : theme.textPrimary, hover: selected ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), () => this.choose(index), { role: 'option', selected: selected, label: this.optionBuilder == null ? null : option });
+        let $n5: any; let $n6: any; let $n7: any; 
+        return new Pressable(($n5 = new Box(new BoxStyle({ height: rowHeight, padding: EdgeInsets.symmetric(paddingX, 0), width: SizeValue.fill, background: selected ? Brush.fromColorToken(theme.colors('primary').subtle) : highlighted ? Brush.fromColorToken(theme.surfaceSubtle) : null, foreground: selected ? theme.colors('primary').onSubtle : theme.textPrimary, hover: selected ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), $n6 = selected, $n7 = this.optionBuilder == null ? null : option, $n5), () => this.choose(index), $n7, $n6, false, null, 'option');
     }
 
     toggle() {

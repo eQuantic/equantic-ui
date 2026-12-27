@@ -4,7 +4,7 @@ namespace eQuantic.UI.Native.Components;
 /// keeps the arming it had before the arena existed, and drops what it armed in its own way when it loses.</summary>
 internal enum BuiltInGestureKind
 {
-    /// <summary>A <c>Pressable</c>'s press: it never asks, and wins at the up as the first member.</summary>
+    /// <summary>A <c>Pressable</c>'s press, or a link's: it never asks, and wins at the up as the first member.</summary>
     Press,
 
     /// <summary>A <c>Draggable</c> or a <c>DragDismiss</c>: it asks when it travels past the slop on its axis.</summary>

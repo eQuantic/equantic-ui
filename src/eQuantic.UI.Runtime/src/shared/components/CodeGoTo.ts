@@ -9,6 +9,7 @@ import { CodeGoToNotFound } from "./CodeGoToNotFound";
 import { CodeLocation } from "./CodeLocation";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
+import { CodeShift } from "./CodeShift";
 import { CodeSymbol } from "./CodeSymbol";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
@@ -41,6 +42,7 @@ export class CodeGoTo {
         this._notFound = null;
         this._placesGeneration = 0;
         this._placesRequest = null;
+        this.hasField = false;
         this.pageSize = 10;
         this.changed = null;
         this._editor = editor;
@@ -74,6 +76,7 @@ export class CodeGoTo {
     _notFound!: CodeGoToNotFound | null;
     _placesGeneration!: number;
     _placesRequest!: CancellationTokenSource | null;
+    hasField!: boolean;
     pageSize!: number;
     changed!: (() => void) | null;
 
@@ -140,11 +143,8 @@ export class CodeGoTo {
         if (this._open) return;
         this._open = true;
         this._view = this._editor.view;
-        this._editor.completion.dismiss();
-        this._editor.hover.dismiss();
-        this._editor.signatureHelp.dismiss();
+        this._editor.leaveCode();
         this.unsay();
-        if (!(this._editor.composition == null)) this._editor.setComposition('');
     }
 
     static lists(mode: $CodeGoToModeValue) {
@@ -567,8 +567,8 @@ export class CodeGoTo {
 
     answered(mode: $CodeGoToModeValue, kind: $CodeDefinitionKindValue, at: CodePosition, muted: boolean, places: CodeLocation[]) {
         if ($eq.collections.count(places) === 0) {
-            if (muted) return;
-            let word = this._editor.definitions.wordUnder(at) ?? (at.column > 0 ? this._editor.definitions.wordUnder($eq.withPatch(at, { column: at.column - 1 | 0 })) : null);
+            if (muted || !this.hasField) return;
+            let word = this._editor.document.nameAt(at);
             let found: any; 
             this._notFound = new CodeGoToNotFound(mode, kind, at, (found = word) != null ? this._editor.document.textIn(found) : '');
             this.changed?.();
@@ -576,8 +576,7 @@ export class CodeGoTo {
         }
         if ($eq.collections.count(places) === 1) {
             let only = $eq.collections.item(places, 0);
-            let here = only.document == null && CodePosition.opLessOrEqual(only.range.start, at) && CodePosition.opLessOrEqual(at, only.range.end);
-            if (here && mode === 'definitions' && kind !== 'implementation' && $eq.collections.count(this._editor.references.providers) > 0) {
+            if (CodeGoTo.holds(only, at) && mode === 'definitions' && kind !== 'implementation' && $eq.collections.count(this._editor.references.providers) > 0) {
                 this.requestPlaces('references', kind, muted);
                 return;
             }
@@ -585,7 +584,24 @@ export class CodeGoTo {
             this.changed?.();
             return;
         }
-        this.openPlaces(mode, kind, places, at);
+        if (this.hasField) {
+            this.openPlaces(mode, kind, places, at);
+            return;
+        }
+        $eq.collections.listClear(this._places);
+        $eq.collections.addRange(this._places, places);
+        this._placeAt = this.firstElsewhere(at);
+        this.goToPlace(this._places[this._placeAt], null);
+        this.changed?.();
+    }
+
+    static holds(place: CodeLocation, at: CodePosition) {
+        return place.document == null && CodePosition.opLessOrEqual(place.range.start, at) && CodePosition.opLessOrEqual(at, place.range.end);
+    }
+
+    firstElsewhere(at: CodePosition) {
+        for (let i = 0; i < this._places.length; i = i + 1 | 0) if (!CodeGoTo.holds(this._places[i], at)) return i;
+        return 0;
     }
 
     openPlaces(mode: $CodeGoToModeValue, kind: $CodeDefinitionKindValue, places: CodeLocation[], at: CodePosition) {
@@ -647,8 +663,8 @@ export class CodeGoTo {
         let where = $eq.text.format(start.line + 1 | 0, null, undefined, undefined, 'int32') + ':' + $eq.text.format(start.column + 1 | 0, null, undefined, undefined, 'int32');
         let other: any; 
         if ((other = place.document) != null) {
-            let $n12: CodeGoToEntry; 
-            return ($n12 = new CodeGoToEntry(CodeGoTo.nameOf(other), null, place.range, start), $n12.container = where, $n12.document = other, $n12);
+            let $n13: CodeGoToEntry; 
+            return ($n13 = new CodeGoToEntry(CodeGoTo.nameOf(other), null, place.range, start), $n13.container = where, $n13.document = other, $n13);
         }
         let at = document.clamp(start);
         let text = document.line(at.line);
@@ -659,8 +675,8 @@ export class CodeGoTo {
         let to = (end.line === at.line ? end.column : text.length) - lead | 0;
         let marked: number[] = [];
         for (let column = Math.max(at.column, lead) - lead | 0; column < to && column < name.length; column = column + 1 | 0) $eq.collections.listAdd(marked, column);
-        let $n13: CodeGoToEntry; 
-        return ($n13 = new CodeGoToEntry(name, null, place.range, start), $n13.container = where, $n13.matches = marked, $n13);
+        let $n14: CodeGoToEntry; 
+        return ($n14 = new CodeGoToEntry(name, null, place.range, start), $n14.container = where, $n14.matches = marked, $n14);
     }
 
     static nameOf(document: string) {
@@ -685,7 +701,10 @@ export class CodeGoTo {
         this.stopAsking();
         this.unsay();
         if (this._places.length === 0) return;
-        for (const edit of $eq.collections.sequenceWalk(change.edits)) for (let i = 0; i < this._places.length; i = i + 1 | 0) if (this._places[i].document == null) $eq.collections.listSet(this._places, i, $eq.withPatch(this._places[i], { range: edit.carry(this._places[i].range) }));
+        for (const edit of $eq.collections.sequenceWalk(change.edits)) {
+            let shift = new CodeShift(edit);
+            for (let i = 0; i < this._places.length; i = i + 1 | 0) if (this._places[i].document == null) $eq.collections.listSet(this._places, i, $eq.withPatch(this._places[i], { range: shift.carry(this._places[i].range) }));
+        }
         if (!this._open || !CodeGoTo.lists(this._mode)) return;
         this._keepPlace = this._selected >= 0 ? this._entryPlaces[this._selected] : -1;
         this.refresh();

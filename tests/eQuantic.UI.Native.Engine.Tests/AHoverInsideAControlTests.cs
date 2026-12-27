@@ -27,7 +27,7 @@ public class AHoverInsideAControlTests
             Width = 40, Height = 40, Background = Arrow,
             Hover = new StyleDiff { Transform = Transform2D.Translate(2, 0) },
         }, nested));
-        return new Pressable(row, () => { }) { Label = "Continue" };
+        return new Pressable(row, () => { }, label: "Continue");
     }
 
     private static DrawCommand FillIn(DisplayList list, ColorToken token)

@@ -10,5 +10,9 @@ namespace eQuantic.UI.Compiler.CodeGen.Ir;
 /// </summary>
 public sealed record JsArrowBlock(string Parameters, JsStatement Block, bool IsAsync, JsLayout Layout, int Depth, string Returns = "") : JsExpr
 {
+    /// <summary>Whether it is written <c>function (parameters) { … }</c>, whose <c>this</c> is the call's and not the
+    /// scope's around it.</summary>
+    public bool HasItsOwnThis { get; init; }
+
     public override JsPrecedence Precedence => JsPrecedence.Assignment;
 }

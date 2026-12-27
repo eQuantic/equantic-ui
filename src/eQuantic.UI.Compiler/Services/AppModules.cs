@@ -27,6 +27,7 @@ internal sealed class AppModules
         new(@"(?:\bfrom|\bimport)\s*[""']\./(?<module>[^""'/]+)[""']", RegexOptions.Compiled);
 
     private readonly List<AppModule> _modules = [];
+    private readonly HashSet<AppModule> _reached = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>One compiled type of the app's, as the build writes it.</summary>
     /// <param name="Result">Its module, warnings and errors.</param>
@@ -46,25 +47,40 @@ internal sealed class AppModules
     /// The modules the browser reaches from the roots, in the order they were added, so a clash of two
     /// names is said as it always was. <paramref name="isLayout"/> names the app's layout.
     /// </summary>
-    public IReadOnlyList<AppModule> Reached(Func<CompilationResult, bool> isLayout)
-    {
-        var byName = _modules.ToLookup(module => module.Result.ComponentName, StringComparer.Ordinal);
-        var reached = new HashSet<AppModule>(ReferenceEqualityComparer.Instance);
-        var pending = new Queue<AppModule>();
-        foreach (var module in _modules.Where(module => IsRoot(module, isLayout)))
-            if (reached.Add(module)) pending.Enqueue(module);
+    public IReadOnlyList<AppModule> Reached(Func<CompilationResult, bool> isLayout) =>
+        Reach(_modules.Where(module => IsRoot(module, isLayout)));
 
+    /// <summary>
+    /// The modules the browser reaches through <paramref name="module"/>, a referenced project's, and through nothing before it: a
+    /// library's component that takes a service is built with the class the app registers for it (#1335), so the app's class is
+    /// imported by a module of the library, which no root of the app's says. Followed by what the module wrote of the app's, and
+    /// never by the names it imports: the library's <c>Order</c> beside an entity of the app's of that name is the library's.
+    /// </summary>
+    public IReadOnlyList<AppModule> ReachedFrom(CompilationResult module) => Reach(module.TypesOfTheApp.SelectMany(Named));
+
+    private List<AppModule> Reach(IEnumerable<AppModule> from)
+    {
+        var added = new HashSet<AppModule>(ReferenceEqualityComparer.Instance);
+        var pending = new Queue<AppModule>(from);
         while (pending.TryDequeue(out var module))
         {
-            // By name, as the module imports it: a page that names a referenced project's `Status` and the
-            // app's own reaches both, and their one file is the collision the bundle refuses (EQ1005).
-            foreach (Match import in SiblingImport.Matches(module.Result.TypeScript))
-            foreach (var imported in byName[import.Groups["module"].Value])
-                if (reached.Add(imported)) pending.Enqueue(imported);
+            if (!_reached.Add(module)) continue;
+            added.Add(module);
+            foreach (var imported in ImportedBy(module.Result)) pending.Enqueue(imported);
         }
-
-        return _modules.Where(reached.Contains).ToList();
+        return _modules.Where(added.Contains).ToList();
     }
+
+    /// <summary>By name, as the module imports it: a page that names a referenced project's <c>Status</c> and the app's own
+    /// reaches both, and their one file is the collision the bundle refuses (EQ1005).</summary>
+    private IEnumerable<AppModule> ImportedBy(CompilationResult module) =>
+        SiblingImport.Matches(module.TypeScript).SelectMany(import => Named(import.Groups["module"].Value));
+
+    private IEnumerable<AppModule> Named(string name) =>
+        (_byName ??= _modules.ToLookup(candidate => candidate.Result.ComponentName, StringComparer.Ordinal))[name];
+
+    /// <summary>The modules by the name each is imported by, read once every one of them has been added.</summary>
+    private ILookup<string, AppModule>? _byName;
 
     private static bool IsRoot(AppModule module, Func<CompilationResult, bool> isLayout) =>
         module.Result.IsPage || isLayout(module.Result) || module.Result.IsComponent;

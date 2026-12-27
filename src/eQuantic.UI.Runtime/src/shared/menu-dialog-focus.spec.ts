@@ -41,7 +41,7 @@ class Page extends StatefulComponent {
           new Pressable(
             new Box(new BoxStyle({ width: 80, height: 24 }), new Text('Cancel', 'bodyM', photonTheme.textPrimary)),
             () => this.setState(() => (this.asking = false)),
-            { label: 'Cancel' },
+            'Cancel',
           ) as never,
           null,
           true,

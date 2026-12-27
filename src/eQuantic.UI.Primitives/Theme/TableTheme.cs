@@ -61,8 +61,7 @@ public sealed record TableTheme
     /// <summary>The gap between a DataTable header and its chevron (4).</summary>
     public float? HeaderIconGap { get; init; }
 
-    /// <summary>The sort chevron's size (16), a size on the §07 whitelist (16, 20, 24 or 32): an icon of
-    /// any other size throws when it is built.</summary>
+    /// <summary>The sort chevron's size (16), in dp.</summary>
     public float? SortIconSize { get; init; }
 
     /// <summary>The width of a DataTable's header and row borders (1).</summary>

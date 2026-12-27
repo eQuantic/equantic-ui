@@ -23,7 +23,7 @@ internal sealed partial class EmitVisitor
         foreach (var link in RichTextRuns.LinksOf(s.Node, align))
         {
             foreach (var rect in link.Rects)
-                s.Input.Add(new LinkRegion(rect, link.Destination, link.Id));
+                s.Input.Add(new LinkRegion(rect, link.Destination, link.Id, PositionOf(s.Node)));
             s.Input.Add(new FocusStop(link.Id, PositionOf(s.Node), null, null, link.Bounds));
 
             // Focused by its id alone: a run is not a node, so nothing up the dispatch could have
@@ -144,8 +144,10 @@ internal sealed partial class EmitVisitor
                 if (text.Gradient is { } g)
                 {
                     // Gradient text: the glyph coverage is tinted by the gradient's paint, laid over the text's own
-                    // box, as `background-clip: text` lays it on the web: the gradient box is the element.
-                    builder.Glyphs(rect, g.Accept(GradientPaint.Shared, new GradientPlacing(rect, mode, contrast)),
+                    // box, as `background-clip: text` lays it on the web: the gradient box is the element. A line that
+                    // draws its own tracking has a bitmap wider than its text, and the box is the text's.
+                    var box = rect with { Width = raster.TextWidth / drawn };
+                    builder.Glyphs(rect, g.Accept(GradientPaint.Shared, new GradientPlacing(box, mode, contrast)),
                         raster.Texture);
                     return;
                 }
@@ -231,13 +233,13 @@ internal sealed partial class EmitVisitor
             // browser's own input behaviour. Bounded-and-ellipsized is for reading, and an ellipsis
             // in a field someone is typing into hides exactly the characters they just typed.
             // Start: a field is not a paragraph, and the caret arithmetic below reads the raster's
-            // WIDTH as the text's width — an aligned one is padded and would lie about it.
+            // width, less the ink past the text, as the text's — an aligned one is padded and would lie about it.
             var raster = (motion.TextCache ?? TextRasterCache.Shared)
                 .Get(rasterizer, shown, style, motion.TypeScale,
                     editing ? float.MaxValue : node.Bounds.Width, 1, motion.RenderScale, TextAlignment.Start);
             if (raster is not null)
             {
-                var width = raster.Texture.Width / motion.RenderScale;
+                var width = raster.TextWidth / motion.RenderScale;
                 // Where the caret goes is a measurement of the text BEFORE it, not a fraction of the
                 // whole: proportional glyphs make "iii" and "WWW" different widths at equal length.
                 advance = effectiveCaret >= value.Length
@@ -406,6 +408,6 @@ internal sealed partial class EmitVisitor
         var raster = (motion.TextCache ?? TextRasterCache.Shared).Get(
             rasterizer, value[..Math.Min(count, value.Length)], style, motion.TypeScale, float.MaxValue, 1,
             motion.RenderScale, TextAlignment.Start);   // a PREFIX's width: padding it would move the caret
-        return raster is null ? 0 : raster.Texture.Width / motion.RenderScale;
+        return raster is null ? 0 : raster.TextWidth / motion.RenderScale;
     }
 }

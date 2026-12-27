@@ -121,7 +121,7 @@ public class ControlNodeNativeTests
     [Fact]
     public void TheKeyboardOnAPressableInIt_FocusesTheControlAsWellAsThePressable()
     {
-        var host = Host(new ControlNode(Stacked(Part(), new Pressable(Part(), () => { }) { Label = "Clear" })));
+        var host = Host(new ControlNode(Stacked(Part(), new Pressable(Part(), () => { }, label: "Clear"))));
         Frame(host);
 
         host.KeyDown("Tab");
@@ -147,7 +147,7 @@ public class ControlNodeNativeTests
     [Fact]
     public void ADisabledPressable_ShowsNoHover()
     {
-        var host = Host(new Pressable(Part(), () => { }) { Disabled = true, Label = "Off" });
+        var host = Host(new Pressable(Part(), () => { }, disabled: true, label: "Off"));
         Frame(host);
 
         host.PointerMove(10, 10);
@@ -184,7 +184,7 @@ public class ControlNodeNativeTests
             new Overlay(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill, Background = Solid(0x91) },
                 content)));
 
-        HeldAt(Under(new Pressable(Painted(40), () => { }) { Label = "OK" }), 10).Should().Be(Of(Rest));
+        HeldAt(Under(new Pressable(Painted(40), () => { }, label: "OK")), 10).Should().Be(Of(Rest));
         HeldAt(Under(Painted(40)), 10).Should().Be(Of(Rest));
         HeldAt(Under(Painted(40)), 100).Should().Be(Of(Rest));
     }
@@ -192,7 +192,7 @@ public class ControlNodeNativeTests
     [Fact]
     public void APressOnWhatIsStackedOverAControl_DoesNotPressIt()
     {
-        HeldAt(Layers(new ControlNode(Part()), new Pressable(Painted(30), () => { }) { Label = "Over" }), 10)
+        HeldAt(Layers(new ControlNode(Part()), new Pressable(Painted(30), () => { }, label: "Over")), 10)
             .Should().Be(Of(Rest));
         HeldAt(Layers(new ControlNode(Part()), Painted(30)), 10).Should().Be(Of(Rest));
     }
@@ -237,7 +237,7 @@ public class ControlNodeNativeTests
     public void APicturedControl_HasItsStateInItsParts_AndNotInThePartThatIsAControl()
     {
         var frame = Frame(Host(new Simulated(SimulatedState.Pressed,
-            new ControlNode(Stacked(Part(), new Pressable(Part(), () => { }) { Label = "Clear" })))));
+            new ControlNode(Stacked(Part(), new Pressable(Part(), () => { }, label: "Clear"))))));
 
         At(frame, 0).Should().Be(Of(Pressed));
         At(frame, 20).Should().Be(Of(Rest));

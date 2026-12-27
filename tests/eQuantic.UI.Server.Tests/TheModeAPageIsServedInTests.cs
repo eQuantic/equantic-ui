@@ -134,7 +134,7 @@ public class TheModeAPageIsServedInTests
     [Fact]
     public async Task ARenamedCookie_IsReadByWhatShowsTheMode_AndTheDefaultNameIsNot()
     {
-        await using var app = await StartAsync(options => options.UseThemeCookie("acme-theme"));
+        await using var app = await StartAsync(options => options.ConfigureThemeCookie(cookie => cookie.Name = "acme-theme"));
 
         SaysEverywhere(await GetAsync(app, "/the-mode", "acme-theme=dark"), ThemeMode.Dark, "dark");
         SaysEverywhere(await GetAsync(app, "/the-mode", "eq-theme=dark"), ThemeMode.Light, "light dark");
@@ -143,7 +143,7 @@ public class TheModeAPageIsServedInTests
     [Fact]
     public async Task ACookieTheAppTurnedOff_IsReadByNothing()
     {
-        await using var app = await StartAsync(options => options.WithoutThemeCookie());
+        await using var app = await StartAsync(options => options.ConfigureThemeCookie(cookie => cookie.Enabled = false));
 
         SaysEverywhere(await GetAsync(app, "/the-mode", "eq-theme=dark"), ThemeMode.Light, "light dark");
     }

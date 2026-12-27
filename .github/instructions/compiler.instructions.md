@@ -1,5 +1,5 @@
 ---
-applyTo: "src/eQuantic.UI.Compiler/**,src/eQuantic.Build/**,src/eQuantic.UI.Generators/**,src/eQuantic.UI.Codegen/**,tests/eQuantic.UI.Compiler.Tests/**,tests/eQuantic.UI.Conformance.Tests/**"
+applyTo: "src/eQuantic.UI.Compiler/**,src/eQuantic.Build/**,src/eQuantic.UI.Generators/**,src/Shared/**,src/eQuantic.UI.Codegen/**,tests/eQuantic.UI.Compiler.Tests/**,tests/eQuantic.UI.Conformance.Tests/**"
 ---
 # The compiler (eqc)
 

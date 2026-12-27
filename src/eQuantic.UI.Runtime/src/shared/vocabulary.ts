@@ -13,7 +13,6 @@ import type {
   ITextInputFormatter,
   NavigableMoveValue,
   PositionedNode,
-  PressableNode,
   StyleDiffValue,
   VectorGradientValue,
   VisualNodeValue,
@@ -24,6 +23,7 @@ import type {
   BoxAreaValue,
   GradientDirectionValue,
   ImageFitValue,
+  KeyboardConventionValue,
   LoopEffectValue,
   RadialExtentKindValue,
   TextDirectionValue,
@@ -56,9 +56,7 @@ import type {
   MainAlignValue,
   TypeStyleValue,
 } from './nodes';
-import { CanvasPointer } from './canvas-pointer';
 import type { PickedFile } from './picked-file';
-export { CanvasPointer };
 import { floatText } from './css-values';
 import { initialize, type Settled } from '../utils/initializer';
 import { listAdd, listWalk } from '../utils/list-version';
@@ -82,6 +80,7 @@ import {
 import { Curve, Motion } from './design-system.generated';
 import { bindStyleClasses } from './theme-slots';
 import type { ContentStyle } from './content-style';
+import { requireIconSize } from './icon-size';
 import type { MotionSpec } from './primitive-values';
 import { hashesByValue } from '../utils/hash';
 import { hydrate, type HydrationSpec } from '../utils/hydrate';
@@ -680,7 +679,7 @@ export class LayoutId extends VisualNode {
 
 /** Mirror of the C# `GridTrack` statics. */
 export class GridTrack {
-  /** The narrowest an auto-fill track may be, in dp; 0 for every other track. */
+  /** The narrowest a flexible or an auto-fill track may be, in dp; 0 for every other track. */
   readonly min: number = 0;
   /** Whether this track repeats as often as it fits (`autoFill`). */
   readonly repeats: boolean = false;
@@ -693,8 +692,10 @@ export class GridTrack {
   static fixed(dp: number): GridTrack {
     return new GridTrack('fixed', dp);
   }
-  static flex(weight = 1): GridTrack {
-    return new GridTrack('fill', weight);
+  static flex(weight = 1, min = 0): GridTrack {
+    // The C# refusal, word for word.
+    if (!(min >= 0) || !Number.isFinite(min)) throw refused('min', 'A flexible track needs a finite minimum of at least 0dp.');
+    return Object.assign(new GridTrack('fill', weight), { min });
   }
   static get auto(): GridTrack {
     return new GridTrack('hug', 0);
@@ -926,9 +927,6 @@ export class Text extends VisualNode implements Settled {
   }
 }
 
-// `onPressed` is also a constructor parameter: an initializer that sets it reaches the config (#1823).
-interface PressableConfig extends SingleChildNodeConfig, ConfigOf<PressableNode, 'child'> {}
-
 export class Pressable extends VisualNode {
   readonly nodeKind = 'pressable';
   child: VisualChild;
@@ -946,10 +944,31 @@ export class Pressable extends VisualNode {
   /** Where a tree item stands (C# `Pressable.TreePlace`), or null. */
   treePlace: TreePlace | null = null;
 
-  constructor(child: VisualChild, onPressed: (() => void) | null = null, config?: PressableConfig) {
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2143).
+  constructor(
+    child: VisualChild,
+    onPressed: (() => void) | null = null,
+    label: string | null = null,
+    selected: boolean | null = null,
+    disabled = false,
+    expanded: boolean | null = null,
+    role = 'button',
+    canRequestFocus = true,
+    mixed = false,
+    treePlace: TreePlace | null = null,
+    config?: SingleChildNodeConfig,
+  ) {
     super();
     this.child = child;
     this.onPressed = onPressed;
+    this.label = label;
+    this.selected = selected;
+    this.disabled = disabled;
+    this.expanded = expanded;
+    this.role = role;
+    this.canRequestFocus = canRequestFocus;
+    this.mixed = mixed;
+    this.treePlace = treePlace;
     if (config) Object.assign(this, config);
   }
 }
@@ -1162,14 +1181,23 @@ export class Link extends VisualNode {
   /** Opens the destination beside the page, in a new tab (C# twin, #941). */
   opensBeside = false;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2143).
   constructor(
     destination: string,
     child: VisualChild,
-    config?: SingleChildNodeConfig & { destination?: string; label?: string | null; keepsPosition?: boolean; current?: boolean; opensBeside?: boolean },
+    label: string | null = null,
+    current = false,
+    opensBeside = false,
+    keepsPosition = false,
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.destination = destination;
     this.child = child;
+    this.label = label;
+    this.current = current;
+    this.opensBeside = opensBeside;
+    this.keepsPosition = keepsPosition;
     if (config) Object.assign(this, config);
   }
 }
@@ -1313,6 +1341,8 @@ export class Shortcut extends VisualNode {
   /** Whether the chord answers at all (C# `Shortcut.Enabled`): off, it stays in the tree and the key
    * goes on to whatever else would take it. */
   enabled = true;
+  /** The keyboard tradition the chord belongs to (C# `Shortcut.Convention`); null for both. */
+  convention: KeyboardConventionValue | null = null;
 
   constructor(
     child: VisualChild,
@@ -1320,6 +1350,7 @@ export class Shortcut extends VisualNode {
     onPressed: () => void,
     focusScoped = false,
     enabled = true,
+    convention: KeyboardConventionValue | null = null,
     config?: EqConfig,
   ) {
     super();
@@ -1328,6 +1359,7 @@ export class Shortcut extends VisualNode {
     this.onPressed = onPressed;
     this.focusScoped = focusScoped;
     this.enabled = enabled;
+    this.convention = convention;
     if (config) Object.assign(this, config);
   }
 }
@@ -2725,19 +2757,6 @@ export class IconGlyph {
   }
 }
 
-/** Refuses a size off the §07 whitelist, which `Icon` and `Spinner` share, in the words of the C# constructors. */
-function refuseOffTheScale(node: string, size: number): void {
-  if (size === 16 || size === 20 || size === 24 || size === 32) return;
-  throw refused(
-    'size',
-    `${node} size ${singleText(size)} is not on the §07 whitelist (16/20/24/32 — IconSize.Sm/Dense/Md/Lg). `
-      + 'The scale is for CONTENT. Window chrome is sized by the platform, not by it — a title '
-      + "bar's glyphs at 11 or 13dp are the OS's numbers — and the sanctioned route there is "
-      + '`Vector`, which draws a glyph in a box the caller owns. Rounding 11 up to 16 changes '
-      + 'the design instead of the code.',
-  );
-}
-
 export class Icon extends VisualNode {
   readonly nodeKind = 'icon';
   glyph: IconGlyph;
@@ -2754,7 +2773,7 @@ export class Icon extends VisualNode {
     config?: EqConfig,
   ) {
     super();
-    if (size !== null) refuseOffTheScale('Icon', size);
+    if (size !== null) requireIconSize(size, 'size');
     // A curated glyph arrives through its conversion (`IconGlyph.fromIcons`), a pack glyph as the
     // glyph it is: either way, an IconGlyph.
     this.glyph = glyph;
@@ -2784,8 +2803,8 @@ export class Vector extends VisualNode {
     config?: EqConfig,
   ) {
     super();
-    if (size <= 0) throw refused('size', 'A vector needs a positive size.');
-    if (height < 0) throw refused('height', "A vector's height cannot be negative.");
+    if (!Number.isFinite(size) || size <= 0) throw refused('size', 'A vector needs a positive size.');
+    if (!Number.isFinite(height) || height < 0) throw refused('height', "A vector's height cannot be negative.");
     this.glyph = glyph;
     this.size = size;
     this.height = height > 0 ? height : size;
@@ -3176,7 +3195,7 @@ export class Spinner extends VisualNode {
 
   constructor(size = 20, color: ColorTokenValue | null = null, config?: EqConfig) {
     super();
-    refuseOffTheScale('Spinner', size);
+    requireIconSize(size, 'size');
     this.size = size;
     this.color = color;
     if (config) Object.assign(this, config);

@@ -5,6 +5,7 @@ import { MarkdownBlock } from "./MarkdownBlock";
 import { MarkdownParser$parse } from "./MarkdownParser$parse";
 import { MarkdownRun } from "./MarkdownRun";
 import { Mermaid } from "./Mermaid";
+import { WebTextClipboard as $WebTextClipboard } from "../devices/text-clipboard";
 
 export class Markdown extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Markdown';
@@ -13,8 +14,6 @@ export class Markdown extends StatelessComponent {
 
     constructor(source?: any, style: any = null, props?: any) {
         super();
-        if (source !== undefined) this.source = source;
-        if (style !== undefined) this.style = style;
         this.source = source;
         this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
@@ -45,7 +44,7 @@ export class Markdown extends StatelessComponent {
                 return Markdown.listView(block, theme, style);
             case 'code':
                 if (block.lang === 'mermaid') return new Mermaid(block.raw);
-                return new CodeBlock(block.raw, block.lang, { showLineNumbers: style.codeLineNumbers ?? false, inverse: style.codeInverse ?? false, onCopy: () => context.getService('ITextClipboard')?.write(block.raw) });
+                return new CodeBlock(block.raw, block.lang, { showLineNumbers: style.codeLineNumbers ?? false, inverse: style.codeInverse ?? false, onCopy: () => context.getService($eq.services.provide('ITextClipboard', () => new $WebTextClipboard(), 'singleton'))?.write(block.raw) });
             case 'quote':
                 return new Box(new BoxStyle({ width: SizeValue.fill, padding: new EdgeInsets(style.quoteIndent ?? 16, style.quotePaddingY ?? 2, 0, style.quotePaddingY ?? 2), border: Border.only(8, style.quoteRuleWidth ?? 3, style.quoteRuleColor ?? theme.borderStrong) }), Markdown.paragraph(block.runs, theme, style));
             case 'table':
