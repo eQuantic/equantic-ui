@@ -1,15 +1,15 @@
 using System.Collections;
 using System.Reflection;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Server.Json;
 
 namespace eQuantic.UI.Web.Tests.Coverage;
 
 /// <summary>
 /// What of a style value does not reach the browser (#2527). The wire writes a value as its DECLARED type, so a member
-/// that holds a kind of an abstract record (a list of <see cref="Pattern"/>, holding a <see cref="GridPattern"/>) crosses
-/// as the abstract record's members alone: the kind and the placement, and none of what the kind holds. The twin then
-/// has no form of the value to lower, which is a defect of the web, and each such probe stands in the web's baseline
-/// with its issue.
+/// that holds a kind of an abstract record crosses as the abstract record's members alone, unless the wire is told to
+/// write the kind held, as it is for the vocabulary's closed hierarchies (#2528): the twin then has no form of the value
+/// to lower, which is a defect of the web, and each such probe stands in the web's baseline with its issue.
 /// </summary>
 internal static class TwinForm
 {
@@ -34,7 +34,12 @@ internal static class TwinForm
         var actual = value.GetType();
         if (actual.Assembly != typeof(BoxStyle).Assembly) return;
         if (actual != core && core.IsAbstract)
-            losses.Add($"{core.Name} written without the members of {actual.Name}");
+        {
+            // What the wire writes the kind held as is its own to say (EqJson), so it is asked, not repeated here.
+            if (EqJson.Options.GetTypeInfo(core).PolymorphismOptions?.DerivedTypes.Any(kind => kind.DerivedType == actual) == true)
+                core = actual;
+            else losses.Add($"{core.Name} written without the members of {actual.Name}");
+        }
         foreach (var property in core.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                      .Where(property => property.GetIndexParameters().Length == 0))
             Walk(property.GetValue(value), property.PropertyType, losses, depth + 1);

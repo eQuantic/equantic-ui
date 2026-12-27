@@ -16,6 +16,9 @@ public class ServerActionHardeningTests
 {
     public record Note(string Text, UploadedFile? Attachment);
 
+    /// <summary>A value of the app's own that carries fills, declared by a base of the closed set and by one kind.</summary>
+    public record Panel(Gradient? Title = null, LinearGradient? Edge = null, ImagePattern? Tile = null);
+
     /// <summary>A model of the app's that holds a type style, which is how one reaches an action.</summary>
     public record Look(TypeStyle Style);
 
@@ -38,6 +41,9 @@ public class ServerActionHardeningTests
 
         [ServerAction]
         public string Keep(Note note) => note.Text;
+
+        [ServerAction]
+        public string Paint(Panel panel) => $"{panel.Title?.BrushKind} {panel.Edge?.Stops.Count}";
 
         [ServerAction]
         public float Grow(Look look) => look.Style.Size;
@@ -73,6 +79,36 @@ public class ServerActionHardeningTests
         status.Should().Be(StatusCodes.Status400BadRequest);
         log.Should().NotContain(entry => entry.Level >= LogLevel.Error);
         log.Should().Contain(entry => entry.Level == LogLevel.Warning);
+    }
+
+    /// <summary>
+    /// What a fill refuses is the caller's fault, whatever type the member that holds it declares (#2528): a kind the
+    /// base does not have, a gradient with no stop, a tile with no size. Each answered 500 and logged an error.
+    /// </summary>
+    [Theory]
+    [InlineData("title", """{"brushKind":"grid","cell":8,"color":{"light":{"r":0,"g":0,"b":0,"a":255}}}""")]
+    [InlineData("title", """{"brushKind":"radial","stops":[]}""")]
+    [InlineData("edge", """{"brushKind":"linear","stops":[]}""")]
+    [InlineData("tile", """{"brushKind":"image","source":"/tile.png"}""")]
+    public async Task AFillItsTypeRefuses_IsTheCallersFault_400AndAWarning(string member, string fill)
+    {
+        var (status, _, log) = await Invoke($$"""{"actionId":"Paint","arguments":[{"{{member}}":{{fill}}}]}""");
+
+        status.Should().Be(StatusCodes.Status400BadRequest);
+        log.Should().NotContain(entry => entry.Level >= LogLevel.Error);
+        log.Should().Contain(entry => entry.Level == LogLevel.Warning);
+    }
+
+    [Fact]
+    public async Task AFillDeclaredByABaseOrByItsKind_ReachesTheAction()
+    {
+        var gradient = System.Text.Json.JsonSerializer.Serialize<Brush>(
+            Brush.Linear(GradientDirection.ToRight, new ColorToken(Color.Black), new ColorToken(Color.White)), Json.EqJson.Options);
+
+        var (status, body, _) = await Invoke($$"""{"actionId":"Paint","arguments":[{"title":{{gradient}},"edge":{{gradient}}}]}""");
+
+        status.Should().Be(StatusCodes.Status200OK);
+        body.Should().Contain("Linear 2");
     }
 
     /// <summary>An argument its own type refuses is as malformed as text that is not JSON (#343): the scaling's factories, the
@@ -144,7 +180,7 @@ public class ServerActionHardeningTests
         string request, string contentType = "application/json", long cap = 1_048_576)
     {
         var registry = new ServerActionRegistry();
-        foreach (var method in new[] { nameof(HardenedActions.Add), nameof(HardenedActions.Keep), nameof(HardenedActions.Grow), nameof(HardenedActions.Read) })
+        foreach (var method in new[] { nameof(HardenedActions.Add), nameof(HardenedActions.Keep), nameof(HardenedActions.Paint), nameof(HardenedActions.Grow), nameof(HardenedActions.Read) })
         {
             var info = typeof(HardenedActions).GetMethod(method)!;
             registry.RegisterAction(method, new ServerActionDescriptor
