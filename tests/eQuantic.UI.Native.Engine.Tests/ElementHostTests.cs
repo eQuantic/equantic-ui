@@ -207,7 +207,10 @@ public class ElementHostTests
             var grid = new Grid([GridTrack.Auto]);
             grid.Add(first);
             grid.Add(second);
-            return grid;
+            // In a row, so the grid hugs: at the root it is as wide as the window, and its one column with it (#2829).
+            var row = new Row();
+            row.Add(grid);
+            return row;
         }
     }
 
