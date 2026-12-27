@@ -558,6 +558,10 @@ public class HostHandTests
         [
             "eQuantic.UI.Primitives.ComponentBoundary.Expansion._entered", "eQuantic.UI.Primitives.ComponentBoundary.Expansion._restore",
         ]),
+        ("a scroll view hands it to its slivers on each build, with what the view remembers of its boxes, and no page keeps one",
+        [
+            "eQuantic.UI.Components.SliverContext.Extents", "eQuantic.UI.Components.SliverContext.Place",
+        ]),
     ];
 
     /// <summary>
@@ -591,7 +595,8 @@ public class HostHandTests
         ("a piece of a tree, which the page draws",
         [
             "eQuantic.UI.Components.FlexibleSpaceBar", "eQuantic.UI.Components.Sliver", "eQuantic.UI.Components.SliverAppBar",
-            "eQuantic.UI.Components.SliverGrid", "eQuantic.UI.Components.SliverPersistentHeader", "eQuantic.UI.Primitives.GlobalKey",
+            "eQuantic.UI.Components.SliverGrid", "eQuantic.UI.Components.SliverPersistentHeader", "eQuantic.UI.Components.SliverToBoxAdapter",
+            "eQuantic.UI.Primitives.GlobalKey",
         ]),
         ("answers what it is asked, so what it is made for is its methods and not what it holds",
         [
