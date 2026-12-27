@@ -146,6 +146,29 @@ public sealed class TheEngineAnswersThroughItsOperationsTests : IDisposable
             .Which.Message.Should().Contain("Roots").And.Contain("AllowAnyPath");
     }
 
+    /// <summary>A page may never return, so a frame always has a time: none, a time gone by, .NET's own infinite one and
+    /// one past what a wait can hold are refused where the host set them and not at the first frame.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(int.MaxValue + 1L)]
+    public void AnEngineGivenNoTimeForAFrame_IsNotBuilt(long milliseconds)
+    {
+        using var container = new ServiceCollection().AddDesignEngine(options =>
+        {
+            options.AllowAnyPath = true;
+            options.FrameDeadline = TimeSpan.FromMilliseconds(milliseconds);
+        }).BuildServiceProvider();
+
+        var resolve = () => container.GetRequiredService<DesignEngine>();
+
+        resolve.Should().Throw<InvalidOperationException>().Which.Message.Should().Contain("FrameDeadline");
+    }
+
+    [Fact]
+    public void AFrameHasTenSeconds_UnlessTheHostSaysOtherwise() =>
+        new DesignEngineOptions().FrameDeadline.Should().Be(TimeSpan.FromSeconds(10));
+
     [Theory]
     [InlineData("projectDir")]
     [InlineData("refsFile")]
@@ -220,8 +243,7 @@ public sealed class TheEngineAnswersThroughItsOperationsTests : IDisposable
     [Fact]
     public void ASessionBuiltWithoutAHost_AppliesTheSameRoots()
     {
-        var session = new DesignSession(Microsoft.Extensions.Options.Options.Create(
-            new DesignEngineOptions { Roots = { _probe.Directory } }));
+        var session = Sessions.Within(_probe.Directory);
         var outside = Path.Combine(Path.GetTempPath(), "eq-elsewhere-" + Guid.NewGuid().ToString("N"));
 
         var initialize = () => session.Initialize(outside, refsFile: null, generatedDir: null);

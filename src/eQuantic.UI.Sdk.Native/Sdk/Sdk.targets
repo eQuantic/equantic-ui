@@ -1120,8 +1120,12 @@
     -->
     <PropertyGroup>
         <EqVectorsFile Condition="'$(EqVectorsFile)' == ''">$(_EqGeneratedDir)eQuantic.UI.Vectors/Vectors.g.cs</EqVectorsFile>
-        <EqVectorsNamespace Condition="'$(EqVectorsNamespace)' == ''">$(RootNamespace)</EqVectorsNamespace>
-        <EqVectorsNamespace Condition="'$(EqVectorsNamespace)' == ''">$(AssemblyName)</EqVectorsNamespace>
+        <!-- The root namespace as an identifier, as the resx step writes one: a project named my-app is my_app, and a
+             segment that starts with a digit takes `_` before it. -->
+        <_EqCatalogNamespace>$(RootNamespace)</_EqCatalogNamespace>
+        <_EqCatalogNamespace Condition="'$(_EqCatalogNamespace)' == ''">$(AssemblyName)</_EqCatalogNamespace>
+        <_EqCatalogNamespace>$([System.Text.RegularExpressions.Regex]::Replace($([System.Text.RegularExpressions.Regex]::Replace('$(_EqCatalogNamespace)', '[^\w.]', '_')), '(^|\.)(\d)', '$1_$2'))</_EqCatalogNamespace>
+        <EqVectorsNamespace Condition="'$(EqVectorsNamespace)' == ''">$(_EqCatalogNamespace)</EqVectorsNamespace>
     </PropertyGroup>
     <ItemGroup Condition="Exists('$(EqAssetsDir)')">
         <AndroidAsset Remove="$(EqAssetsDir)/**/*.svg" />
@@ -1135,7 +1139,7 @@
             <_EqVectorInputsFile>$(IntermediateOutputPath)equantic.vectors.inputs</_EqVectorInputsFile>
         </PropertyGroup>
         <WriteLinesToFile File="$(_EqVectorInputsFile)"
-            Lines="@(_EqVectorSource->'%(FullPath)');namespace=$(EqVectorsNamespace);sdk=$(_EqSdkVersion)"
+            Lines="@(_EqVectorSource->'%(FullPath) %(ModifiedTime)');namespace=$(EqVectorsNamespace);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
@@ -1171,8 +1175,7 @@
     -->
     <PropertyGroup>
         <EqFontsFile Condition="'$(EqFontsFile)' == ''">$(_EqGeneratedDir)eQuantic.UI.Fonts/Fonts.g.cs</EqFontsFile>
-        <EqFontsNamespace Condition="'$(EqFontsNamespace)' == ''">$(RootNamespace)</EqFontsNamespace>
-        <EqFontsNamespace Condition="'$(EqFontsNamespace)' == ''">$(AssemblyName)</EqFontsNamespace>
+        <EqFontsNamespace Condition="'$(EqFontsNamespace)' == ''">$(_EqCatalogNamespace)</EqFontsNamespace>
     </PropertyGroup>
     <ItemGroup Condition="Exists('$(EqAssetsDir)')">
         <EmbeddedResource Include="$(EqAssetsDir)/**/*.ttf;$(EqAssetsDir)/**/*.otf" EqFont="true"
@@ -1260,7 +1263,7 @@
             Lines="@(_EqFontSource->'%(FullPath)%0A%(LogicalName)')"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
         <WriteLinesToFile File="$(_EqFontInputsFile)" Condition="'@(_EqFontSource)' != ''"
-            Lines="assembly=$(AssemblyName);namespace=$(EqFontsNamespace);sdk=$(_EqSdkVersion)"
+            Lines="@(_EqFontSource->'%(ModifiedTime)');assembly=$(AssemblyName);namespace=$(EqFontsNamespace);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
