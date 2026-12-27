@@ -90,6 +90,10 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
             if (core.Assembly != Vocabulary || core.IsEnum || typeof(VisualNode).IsAssignableFrom(core)
                 || typeof(Delegate).IsAssignableFrom(core) || !reached.Add(core)) return;
             foreach (var member in StyleSurface.MembersOf(core)) Visit(member.PropertyType);
+            // A closed set's kinds (a brush's) are values of the vocabulary too, with members of their own.
+            if (core.IsClass && core.IsAbstract)
+                foreach (var kind in Vocabulary.GetExportedTypes().Where(kind => !kind.IsAbstract && core.IsAssignableFrom(kind)))
+                    Visit(kind);
         }
         foreach (var root in StyleSurface.Roots) Visit(root);
         return reached;
@@ -107,6 +111,11 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
         if (value is ColorToken token) { into.Add(new Look(path, colors.Name(token))); return; }
         if (value is Color color) { into.Add(new Look(path, colors.Name(new ColorToken(color)))); return; }
         if (value is SizeValue size) { DescribeSize(path, size, into); return; }
+        // A colour laid where every colour is reads as that colour: what a fill of one colour looks like (#2528).
+        if (value is SolidBrush { Area: BoxArea.Border, ClipTo: BoxArea.Border } solid) { into.Add(new Look(path, colors.Name(solid.Color))); return; }
+        // Another brush is read as the kind it is, and a line or a radius as the form it takes, which no member of theirs says.
+        if (value is Brush) type = value.GetType();
+        if (value is GradientLine or RadialExtent) { into.Add(new Look(path, StyleSample.Label(value))); return; }
         if (Content.Contains(type)) { if (!Looks && value is string words) into.Add(new Look(path, words)); return; }
         if (type == typeof(bool)) { if (!Looks || says || (bool)value) into.Add(new Look(path, value.ToString()!)); return; }
         if (value is float f) { if (f != 0 || says || !Looks) into.Add(new Look(path, Number(f))); return; }

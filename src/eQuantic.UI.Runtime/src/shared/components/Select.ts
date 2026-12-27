@@ -1,4 +1,4 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, Group, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, Group, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNode } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { OptionGroup } from "./OptionGroup";
 import { SdkStrings } from "./SdkStrings";
@@ -124,7 +124,7 @@ export class Select extends StatefulComponent {
         }
         let highlighted = this._open && index === this._highlight;
         let $n5: any; let $n6: any; let $n7: any; 
-        return new Pressable(($n5 = new Box(new BoxStyle({ height: rowHeight, padding: EdgeInsets.symmetric(paddingX, 0), width: SizeValue.fill, background: selected ? theme.colors('primary').subtle : highlighted ? theme.surfaceSubtle : null, foreground: selected ? theme.colors('primary').onSubtle : theme.textPrimary, hover: selected ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), $n6 = selected, $n7 = this.optionBuilder == null ? null : option, $n5), () => this.choose(index), $n7, $n6, false, null, 'option');
+        return new Pressable(($n5 = new Box(new BoxStyle({ height: rowHeight, padding: EdgeInsets.symmetric(paddingX, 0), width: SizeValue.fill, background: selected ? Brush.fromColorToken(theme.colors('primary').subtle) : highlighted ? Brush.fromColorToken(theme.surfaceSubtle) : null, foreground: selected ? theme.colors('primary').onSubtle : theme.textPrimary, hover: selected ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), $n6 = selected, $n7 = this.optionBuilder == null ? null : option, $n5), () => this.choose(index), $n7, $n6, false, null, 'option');
     }
 
     toggle() {

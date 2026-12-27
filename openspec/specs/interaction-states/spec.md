@@ -11,7 +11,7 @@ a hover, a focus and the states that follow them mean the same thing on every ta
 ### Requirement: A hover applies every member of its diff on every target
 
 While a box is hovered, every member its `Hover` diff sets SHALL apply, on the web and on Photon:
-background, border colour and width, elevation, opacity, gradient, backdrop blur, transform and
+background, border colour and width, elevation, opacity, backdrop blur, transform and
 custom shadows. A member the diff leaves unset SHALL keep the base value.
 
 #### Scenario: A hover that lifts a box
@@ -45,14 +45,53 @@ one keeps the others.
 
 ### Requirement: A state's background layers compose the way the base's do
 
-While a state sets a gradient, the box's background SHALL be the state's gradient over the base's
-glow and grid pattern, with one size per layer, as the base writes them.
+While a state sets `Background`, the box's fill SHALL be the state's brush and nothing of the base's, on both
+targets. The web SHALL write, under the state, `background-color` and every background list the state's brush
+has, one entry per layer as the base writes them. A state's brush with no image layer SHALL write
+`background-image: none` when the box's fill at rest, or another of its states', has an image layer, and SHALL write
+no `background-image` when none has, so that a box whose fills are all solids writes none; a clip is written and
+replaced the same way. A fill that changes from a solid to a solid SHALL glide when the box's transition covers
+colours, as it did, and any other change of fill SHALL apply at once on both targets, with one limit on the web: CSS
+takes a transition from the style arrived at, so a box that can show a fill that is not a `SolidBrush` (a gradient,
+a pattern or layers, layers of solids alone included), at rest or in a state, SHALL apply every change of fill at once there, a solid to a solid included, and a re-render from such a fill
+to a solid, which the new style alone decides, still fades the colour under it on the web.
 
 #### Scenario: A hover gradient over a patterned box
 
-- **WHEN** a box with a grid pattern declares `Hover = new StyleDiff { Gradient = … }`
-- **THEN** the web's `:hover` writes the gradient and the pattern as `background-image`, and `auto`
-  and the pattern's size as `background-size`
+- **WHEN** a box whose fill is a grid over a colour declares `Hover = new StyleDiff { Background =
+  Brush.Layered(colour, grid, sheen) }`, `sheen` a linear gradient
+- **THEN** the web's `:hover` writes the gradient and the grid as `background-image`, and `auto` and the grid's
+  size as `background-size`
+
+#### Scenario: A hover of one colour over a gradient
+
+- **WHEN** a box whose fill is a gradient declares `Hover = new StyleDiff { Background = theme.Surface }` and is
+  hovered
+- **THEN** the web's `:hover` writes the colour and `background-image: none`, Photon draws the colour alone, and
+  neither draws the gradient
+
+#### Scenario: A box of solids alone
+
+- **WHEN** a box filled with a colour declares a hover, a focus and a press of other colours
+- **THEN** the web writes each state's `background-color` and no `background-image`
+
+#### Scenario: An image in one state, cleared by another
+
+- **WHEN** a box filled with a colour declares a hover of a gradient and a press of a colour
+- **THEN** the press writes `background-image: none`, so the pressed box shows the colour alone while the pointer is
+  over it
+
+#### Scenario: A box that can show a gradient
+
+- **WHEN** a box with `Transition` over colours, filled with a colour, declares a hover of another colour and a press
+  of a gradient
+- **THEN** the web leaves `background-color` out of its transition, so the hover applies at once, where Photon
+  glides it
+
+#### Scenario: A gradient that becomes another
+
+- **WHEN** a box with `Transition` over colours hovers from one gradient to another
+- **THEN** both targets draw the second from the first frame of the hover
 
 ### Requirement: A shadow with no geometry is not drawn
 
@@ -436,13 +475,25 @@ control's press, member by member, on both targets, whatever order the rules rea
 
 ### Requirement: A collapsed look interpolates or is refused
 
-`BoxStyle.Collapsed` SHALL refuse, where it is written, a diff that sets `Gradient` or `BorderWidth`, naming the
-member: a gradient does not interpolate, and a border width moves layout.
+`BoxStyle.Collapsed` SHALL refuse, where it is written, a diff whose `Background` is not one plain colour (a solid
+brush laid and clipped at the border box) or that sets `BorderWidth`, naming the member: only a colour blends between
+two looks, where a fill is laid or clipped does not, and a border width moves layout.
 
 #### Scenario: A gradient in a collapsed look
 
-- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Gradient = … }`
-- **THEN** the construction throws an `ArgumentException` naming `Gradient`
+- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Background = Brush.Linear(…) }`
+- **THEN** the construction throws an `ArgumentException` naming `Background`
+
+#### Scenario: A colour clipped to the padding box in a collapsed look
+
+- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Background = new SolidBrush(theme.Surface) {
+  ClipTo = BoxArea.Padding } }`
+- **THEN** the construction throws an `ArgumentException` naming `Background`
+
+#### Scenario: A colour in a collapsed look
+
+- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Background = theme.Surface }`
+- **THEN** it is built, and the fill blends toward that colour as the header collapses
 
 ### Requirement: A pictured focus rings the control a focus reaches
 
@@ -457,3 +508,94 @@ A focus pictured by `Simulated(SimulatedState.Focused, …)` SHALL ring the cont
 
 - **WHEN** a pressable row of a text and a button is drawn inside the same picture
 - **THEN** the ring is the row's
+
+### Requirement: A control with no room around it is ringed inside
+
+A focused control that what clips it, a box, a scroll view or the window, cuts on two opposite sides SHALL have its focus
+ring drawn inside, on the web and on Photon: the focus colour on the edge of what the clips leave of it, then Surface,
+over what the control holds, with the rounder of the control's corner and the clip's. In a browser a list that scrolls
+what it holds SHALL have the focus colour's line alone, and a box whose own styles say how its focus looks SHALL keep what
+they say. A side is cut when less than the ring's 4dp, less the half unit that layout rounds, stands between the control and
+the clip. On an axis its content scrolls, a scroll view SHALL cut nothing, and neither SHALL what clips the scroll view.
+The ring SHALL be under a pinned header the control is scrolled beneath, and SHALL make nothing around the control scroll.
+Every other control SHALL keep its ring outside. A pictured focus and a run of
+text that links SHALL keep it outside.
+
+#### Scenario: A picture that fills a card opens a page
+
+- **WHEN** a `Pressable` or a `Link` that holds an image fills a box that clips with a corner of 16, and Tab reaches it
+- **THEN** the whole ring is seen, over the image, inside the control and with that corner
+
+#### Scenario: A row of a list
+
+- **WHEN** a row goes from one side of a scrolling list to the other, and Tab reaches it
+- **THEN** its ring is inside the row, whole, wherever the list stands
+
+#### Scenario: A row with a tooltip, half under a pinned header
+
+- **WHEN** a row that holds a tooltip has the focus and the list scrolls it half under its pinned header
+- **THEN** the header covers the part of the ring that is under it
+
+#### Scenario: An item that clips itself and has a border
+
+- **WHEN** an item sorted by the keyboard is a box that clips, with a border of 2, as wide as the window
+- **THEN** both lines of its ring are seen, inside the border
+
+#### Scenario: A list that fills the window
+
+- **WHEN** a list that scrolls fills the window or a card, and a row of it from one side to the other is half scrolled out
+- **THEN** the row's ring is the one it had in view, inside, around the whole row
+
+#### Scenario: A menu that opens in the control
+
+- **WHEN** a tree from one side of the window to the other has the focus, and one of its rows opens a menu
+- **THEN** the menu is over what the page draws below the tree, and a press outside closes it
+
+#### Scenario: A table in a card
+
+- **WHEN** a table fills a card that clips with a corner of 16, and Tab reaches the table
+- **THEN** the whole ring is seen, inside the card and with that corner
+
+#### Scenario: A control in an open panel
+
+- **WHEN** a panel opens from a control in a card that clips, and Tab, or the panel as it opens, puts the focus on a control in it
+  that is as wide as the card
+- **THEN** its ring is outside it, since nothing around the panel's anchor cuts a panel, and it is inside only where the panel's own
+  box, cut to the room the window has, leaves it none
+
+#### Scenario: A button in the corner of a card
+
+- **WHEN** a button stands at the top left of a card that clips and leaves room at its right and below
+- **THEN** its ring is outside it, on the sides the card leaves
+
+#### Scenario: A control with room
+
+- **WHEN** a control has 4dp or more on each side
+- **THEN** its ring is the one it had, outside it
+
+### Requirement: A focus ring is around the control that has the focus
+
+The focus ring SHALL be drawn around the control that has the focus, around all of it: a row is rung whole, on the web and
+on Photon, whatever its first part is and whatever else it holds, with the corners of the box, the row or the image that
+fills it. No other control's box SHALL take it. A control moved by a transform SHALL have it where the control is drawn. A
+code surface and a sheet surface SHALL draw none, since the caret and the active cell say where the focus is.
+
+#### Scenario: A pressable around a text
+
+- **WHEN** a `Pressable` around a text stands above a card, and Tab reaches it
+- **THEN** the ring is around the text, on the web and on Photon, and the card has none
+
+#### Scenario: A row that holds a button
+
+- **WHEN** Tab reaches a `Pressable` around a row of a text and a button
+- **THEN** the ring is around the row, on the web and on Photon, and not around the button
+
+#### Scenario: A picture that follows the theme's mode
+
+- **WHEN** Tab reaches a `Pressable` around an image that has a dark source
+- **THEN** the ring is around the image, in a browser too, where that image is in a wrapper that draws no box
+
+#### Scenario: A row of tabs
+
+- **WHEN** Tab reaches a row of tabs whose third tab is chosen
+- **THEN** the ring is around the row, on the web and on Photon, and not around its first tab
