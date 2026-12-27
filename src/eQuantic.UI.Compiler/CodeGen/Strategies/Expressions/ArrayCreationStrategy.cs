@@ -71,9 +71,10 @@ public class ArrayCreationStrategy : IConversionStrategy
         // A struct's zero and a tuple's (an array on this side) are objects: each slot builds its own,
         // whether the twin's constructor builds it or its `$zero(…)` does (#413). Asked of the type
         // where the model can say it: the zero's TEXT was read, and a generic struct's, which takes
-        // its type arguments' zeros (`Pair.$zero(0)`), filled every slot with one instance.
+        // its type arguments' zeros (`Pair.$zero(0)`), filled every slot with one instance. A type
+        // parameter's may be a struct's, which only the code that hands it knows (#2961).
         var builds = element is not null
-            ? Strategies.DefaultValue.Constructs(element) || fill.StartsWith('[')
+            ? Strategies.DefaultValue.Constructs(element) || TypeParameterZeros.Makes(element) || fill.StartsWith('[')
             : fill.StartsWith("new ", StringComparison.Ordinal) || fill.StartsWith('[') || fill.Contains(".$zero(", StringComparison.Ordinal);
         return builds
             ? $"Array.from({{ length: {size} }}, () => {fill})"

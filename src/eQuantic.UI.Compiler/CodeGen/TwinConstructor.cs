@@ -155,7 +155,7 @@ internal sealed class TwinConstructor
                 var byReference = VariableReference.Is(parameter);
                 var defaulted = parameter.Default is { } given
                     ? _converter.ConvertExpression(given.Value, parameter.Type?.ValueText())
-                    : single.Primary && !byReference && parameter.Type is { } typed ? DefaultOf(typed)
+                    : single.Primary && !byReference && parameter.Type is { } typed ? DefaultOf(typed, arrives: true)
                     : optional ? (_annotations ? "undefined!" : "undefined") : null;
                 // Its declared type where the emitter names one.
                 var type = _parameterType?.Invoke(parameter.Type) ?? "any";
@@ -539,7 +539,7 @@ internal sealed class TwinConstructor
     {
         JsExpr Default(int i) => JsExpr.Opaque(parameters[i].Default is { } given
             ? _converter.ConvertExpression(given.Value, parameters[i].Type?.ValueText())
-            : DefaultOf(parameters[i].Type!));
+            : DefaultOf(parameters[i].Type!, arrives: true));
         string Name(int i) => ParameterName(parameters[i], primary);
         // A params parameter takes the array C# passes, the elements a chain lists gathered into one, whether the
         // twin holds it as a rest parameter or as the array it is (IsRest decides only how a call arrives).
@@ -1005,10 +1005,12 @@ internal sealed class TwinConstructor
     /// The default of a declared type, asked of the SYMBOL where one is available. The syntax-only
     /// fallback cannot see through a name: it answers <c>null</c> for <c>char</c> and for every enum,
     /// where C# gives <c>'\0'</c> and the zero-valued member. It goes through the converter, which
-    /// registers every struct the zero constructs for this module's imports.
+    /// registers every struct the zero constructs for this module's imports. A parameter
+    /// (<paramref name="arrives"/>) of a type parameter's type holds null where it arrives missing, which
+    /// no call C# lets through leaves it.
     /// </summary>
-    private string DefaultOf(TypeSyntax type) =>
+    private string DefaultOf(TypeSyntax type, bool arrives = false) =>
         _modelFor(type)?.GetTypeInfo(type).Type is { } symbol
-            ? _converter.DefaultAt(symbol, type)
+            ? _converter.DefaultAt(symbol, type, arrives ? _ => TypeParameterZeros.Null : null)
             : TypeDeclarationExtensions.DefaultFor(type);
 }

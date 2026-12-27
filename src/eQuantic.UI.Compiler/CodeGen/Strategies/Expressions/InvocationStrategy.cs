@@ -170,7 +170,9 @@ public class InvocationStrategy : IExpressionIrStrategy
             argsList = BoundArguments.PassedAsWritten(invocation.ArgumentList.Arguments, written, slots, context);
         }
         argsList = BoundArguments.Completed(argsList, handed);
-        var argIrs = BoundArguments.Packed(invocation, argsList, symbol, context);
+        // The zero of each type argument the method asks for goes in front (#2961).
+        var given = BoundArguments.Packed(invocation, argsList, symbol, context);
+        List<JsExpr> argIrs = [.. TypeParameterZeros.Handed(symbol, context), .. given];
         // The same arguments as text, for the template branches that splice them.
         var args = string.Join(", ", argIrs.Select(a => JsExprWriter.WriteIn(a, JsPrecedence.Assignment)));
 
@@ -218,7 +220,7 @@ public class InvocationStrategy : IExpressionIrStrategy
                 return JsExpr.Callish($"{dataType.Name}.{methodName.ToCamelCase()}({valueFirst})");
             }
 
-            if (Extension(symbol, methodName, callerIr, argIrs, invocation, context) is { } extension)
+            if (Extension(symbol, methodName, callerIr, given, invocation, context) is { } extension)
                 return extension;
 
             ReportIfUntranslatable(symbol, methodName, invocation, context);
@@ -400,15 +402,12 @@ public class InvocationStrategy : IExpressionIrStrategy
                 ? JsExpr.Call(JsExpr.Member(receiver, methodName.ToCamelCase()), arguments)
                 : null;
         }
+        // The zero of each type argument it asks for goes in front of the receiver, which is its first parameter (#2961).
+        IReadOnlyList<JsExpr> handed = [.. TypeParameterZeros.Handed(symbol, context), .. extension.TakesReceiver ? [receiver, .. arguments] : arguments];
         // The home of a reduced extension that crosses as functions has no class to call it on: the function takes
         // the receiver first (#2196).
-        if (symbol?.ReducedFrom is { } reduced && reduced.HasFunction(context))
-            return JsExpr.Call(reduced.Reach(context), extension.TakesReceiver ? [receiver, .. arguments] : arguments);
-        var caller = JsExprWriter.WriteIn(receiver, JsPrecedence.Call);
-        var args = string.Join(", ", arguments.Select(a => JsExprWriter.WriteIn(a, JsPrecedence.Assignment)));
-        var homeArgs = !extension.TakesReceiver ? args
-            : string.IsNullOrEmpty(args) ? caller : $"{caller}, {args}";
-        return JsExpr.Callish($"{extension.Home.TwinReference()}.{methodName.ToCamelCase()}({homeArgs})");
+        if (symbol?.ReducedFrom is { } reduced && reduced.HasFunction(context)) return JsExpr.Call(reduced.Reach(context), handed);
+        return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(extension.Home.TwinReference()), methodName.ToCamelCase()), handed);
     }
 
     /// <summary>

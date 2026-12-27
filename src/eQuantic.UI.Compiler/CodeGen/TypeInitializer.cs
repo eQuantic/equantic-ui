@@ -176,7 +176,10 @@ internal static class TypeInitializer
         || Stores(type, modelFor).Any(store => IsWrittenThroughADerivedName(type, store, modelFor)
             || (store.Initializer is { } initializer
                 ? !IsConstant(initializer, modelFor(initializer))
-                : Strategies.DefaultValue.Constructs(modelFor(store.Type)?.GetTypeInfo(store.Type).Type)));
+                : modelFor(store.Type)?.GetTypeInfo(store.Type).Type is var held
+                    && (Strategies.DefaultValue.Constructs(held)
+                        // The zero of a type argument is the closed type's, which has its own statics (#2961).
+                        || ClosedStatics.KeepsPerClosure(type) && TypeParameterZeros.Makes(held))));
 
     /// <summary>
     /// Whether C# may write the static through the name of a class that derives from its own: <c>Kid.Count++</c>, over

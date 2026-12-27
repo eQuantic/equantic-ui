@@ -5,7 +5,7 @@
  * where the receiver's static type says the value is one of them, and refuses the comparison elsewhere:
  * an `int` and a `double` are one JavaScript number, and every array one `Array`.
  */
-import { closureOf, sameMark } from './closures';
+import { closureOf, prototypeOf, sameMark } from './closures';
 import { receiver, typesOf } from './exceptions';
 
 /** A class twin's prototype closed over the type arguments a value of it was marked with. */
@@ -43,7 +43,7 @@ export function of(value: unknown): RuntimeType {
   const held = receiver(value) as object;
   const types = typesOf(held);
   if (types !== null) return types[0];
-  return closed(Object.getPrototypeOf(held) as object | null, closureOf(held));
+  return closed(prototypeOf(held), closureOf(held));
 }
 
 /** `typeof(X)` for a class twin, closed over the type arguments C# names, if any. */

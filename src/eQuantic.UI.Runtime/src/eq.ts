@@ -272,7 +272,7 @@ import {
   tryParse as enumTryParse,
   zero as enumZero,
 } from './utils/enums';
-import { closing, closingLike, sameClosure, statics } from './utils/closures';
+import { closed, closing, closingLike, sameClosure, statics } from './utils/closures';
 import { back, hand, take } from './utils/handed-starts';
 import {
   throwIfEqual,
@@ -430,6 +430,8 @@ export const $eq = {
   starts: { hand, back, take },
   /** A static generic class's statics for one closed type — see `statics`. */
   statics,
+  /** A generic type's class for one closed type, which answers its type arguments' zeros — see `closed`. */
+  closed,
   sameClosure,
   /** A twin's JSON, a property's store under the property's name — see utils/twin-json. */
   json: twinJson,

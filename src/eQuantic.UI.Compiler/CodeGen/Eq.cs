@@ -418,6 +418,10 @@ public static class Eq
     /// of statics per closed type, and the twin, one class for every type argument, shared them (#1855).</summary>
     public const string Statics = "$eq.statics";
 
+    /// <summary>The class of one closed type of a generic type (<c>Ring&lt;int&gt;</c>) whose instances ask the zero of a type
+    /// argument (<see cref="TypeParameterZeros"/>, #2961): the twin's, answering that closed type's zeros.</summary>
+    public const string Closed = "$eq.closed";
+
     /// <summary>Hands a derived type's first values to the constructor of the base that can read them (<see cref="HandedStarts"/>,
     /// #2772): the twin's class and a function that writes them on <c>this</c>. Answers what <see cref="StartsBack"/> takes.</summary>
     public const string StartsHand = "$eq.starts.hand";

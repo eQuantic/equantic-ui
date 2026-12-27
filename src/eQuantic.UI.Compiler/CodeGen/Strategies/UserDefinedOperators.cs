@@ -200,7 +200,9 @@ public static class UserDefinedOperators
         if (context.Converting is { } applied && ClosedStatics.RefusedThrough(method, applied, context)) return _ => Nothing;
         var home = context.Converting is { } at ? ClosedStatics.Home(method.ContainingType, method, at, context) : null;
         var member = JsExpr.Member(home ?? JsExpr.Identifier(method.ContainingType.IntroduceTwin(context)), name);
-        return operands => JsExpr.Call(member, operands);
+        // The zero of each type argument its body asks for goes in front, as a method's does (#2961).
+        var zeros = TypeParameterZeros.Handed(method, context);
+        return operands => JsExpr.Call(member, [.. zeros, .. operands]);
     }
 
     /// <summary>Whether the fence refuses the operator where it is applied, telling it there.</summary>

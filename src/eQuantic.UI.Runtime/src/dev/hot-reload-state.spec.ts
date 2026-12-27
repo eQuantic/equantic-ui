@@ -3,6 +3,7 @@ import { $eq } from '@equantic/runtime';
 import { StatefulComponent } from '../core/component';
 import type { Component } from '../core/types';
 import { Color, ColorToken, EdgeInsets, Point, Rect } from '../shared/value-types';
+import { closed } from '../utils/closures';
 import { dateTime, DateTime } from '../utils/datetime';
 import { dec, Decimal } from '../utils/decimal';
 import { Dictionary } from '../utils/dictionary';
@@ -210,6 +211,33 @@ describe('a hot reload gives back each value as it was, or leaves its initialize
     expect(after._readings).toBe(readings);
     expect(after._at.equals(new Spot())).toBe(true);
     expect(after._count).toBe(4);
+  });
+
+  it('leaves a record of a closed type that answers zeros with its initializer, which the carried value does not tell', () => {
+    class Kept extends Spot {
+      $zeroOfKeptT(): unknown {
+        return null;
+      }
+    }
+    const make = (x: number): Kept => new (closed(Kept, 'int', { $zeroOfKeptT: () => 0 }))(x);
+    class Page extends StatefulComponent {
+      static $typeId = 'App.Page';
+      _open = new Kept(1);
+      _whole = make(1);
+      build(): Component {
+        throw new Error('not built here');
+      }
+    }
+
+    const before = new Page();
+    before._open = new Kept(5);
+    before._whole = make(5);
+
+    const after = new Page();
+    restorePageState(after, throughJson(capturePageState(before)));
+
+    expect([after._open.x, after._whole.x]).toEqual([5, 1]);
+    expect(after._whole.$zeroOfKeptT()).toBe(0);
   });
 
   it('leaves a dictionary holding a controller, and a sorted dictionary, with its initializer', () => {

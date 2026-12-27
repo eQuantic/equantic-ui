@@ -133,23 +133,25 @@ internal static class DeconstructionPattern
         IReadOnlyList<JsExpr> outs, ConversionContext context)
     {
         var name = called.Name.ToCamelCase();
+        // What an extension's static takes: the zero of each type argument it asks for (#2961), the value and the references.
+        IReadOnlyList<JsExpr> Handed(IParameterSymbol? receives) =>
+            [.. TypeParameterZeros.Handed(called, context), VariableReference.Given(receives, value), .. outs];
         if ((called.ReducedFrom ?? called) is { IsExtensionMethod: true } extension)
         {
             extension.ReportIfHostOnly(at, context);
             extension.ContainingType.ReportIfKeptOut(at, context);
             // A home that crosses as functions has no class: its function takes the value (#2196).
-            value = VariableReference.Given(extension.Parameters[0], value);
-            if (extension.HasFunction(context)) return JsExpr.Call(extension.Reach(context), [value, .. outs]);
+            var handed = Handed(extension.Parameters[0]);
+            if (extension.HasFunction(context)) return JsExpr.Call(extension.Reach(context), handed);
             extension.ContainingType.RegisterIntroduced(context);
-            return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(extension.ContainingType.TwinReference()), name), [value, .. outs]);
+            return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(extension.ContainingType.TwinReference()), name), handed);
         }
         if (called.ExtensionBlockHome() is { } home)
         {
             called.ReportIfHostOnly(at, context);
             home.ReportIfKeptOut(at, context);
             home.RegisterIntroduced(context);
-            value = VariableReference.Given(called.ExtensionBlockReceiver(), value);
-            return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(home.TwinReference()), name), [value, .. outs]);
+            return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(home.TwinReference()), name), Handed(called.ExtensionBlockReceiver()));
         }
         called.ReportIfHostOnly(at, context, receiver);
         // An instance one by the name it holds on its twin, which one that hides a member has of its own (#563).

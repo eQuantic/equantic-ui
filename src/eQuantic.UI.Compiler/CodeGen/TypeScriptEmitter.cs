@@ -260,7 +260,7 @@ public class TypeScriptEmitter
     /// runs of the app's classes.</summary>
     private string? SpecOf(ITypeSymbol? type, HeldObjects held, bool isHeld) =>
         HydrationSpec.For(type, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote, held, isHeld,
-            _converter.PairParts);
+            _converter.SpecParts);
 
     /// <summary>The members of one level that need coercing, or null when every one crosses as it is.</summary>
     private string? Members(ProjectionReads node, HeldObjects held)
@@ -1173,7 +1173,7 @@ public class TypeScriptEmitter
                     var result = ActionValueType(action.SyntaxNode);
                     if (action.SyntaxNode is { } declaredAction) held?.RefuseWhatIsLost(declaredAction, result);
                     var resultSpec = held is null
-                        ? HydrationSpec.Of(result, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote, _converter.PairParts)
+                        ? HydrationSpec.Of(result, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote, _converter.SpecParts)
                         : SpecOf(result, held, isHeld: false);
                     if (resultSpec is not null) component.UsedHelpers.Add(Eq.Import);
 
@@ -2484,7 +2484,7 @@ public class TypeScriptEmitter
             if (OperatorBody(op) is not { } body) continue;
             var parameters = string.Join(", ", op.ParameterList.Parameters
                 .Select(parameter => parameter.Identifier.ValueText.ToJsIdentifier()));
-            c.Member(JsClassMember.Method("static ", opName, "", parameters, "", body), op);
+            c.Member(JsClassMember.Method("static ", opName, "", Lowering.WithZeros(op, parameters), "", body), op);
         }
 
         foreach (var conversion in type.TwinMembers().OfType<ConversionOperatorDeclarationSyntax>())
@@ -2497,7 +2497,7 @@ public class TypeScriptEmitter
                 : RecordTypeEmitter.ConversionMethodName(
                     from ? conversion.ParameterList.Parameters[0].Type!.ValueText() : conversion.Type.ValueText(), from);
             var parameter = conversion.ParameterList.Parameters[0].Identifier.ValueText.ToJsIdentifier();
-            c.Member(JsClassMember.Method("static ", name, "", parameter, "", body), conversion);
+            c.Member(JsClassMember.Method("static ", name, "", Lowering.WithZeros(conversion, parameter), "", body), conversion);
         }
     }
 
@@ -2560,6 +2560,9 @@ public class TypeScriptEmitter
             else
                 c.Member(JsClassMember.Getter("", name, "", body));
         }
+
+        protected override void Zero(string name, string zero) => c.Member(JsClassMember.Method("", name, "", "",
+            emitter.TypeAnnotations ? ": any" : "", JsStatement.Block([JsStatement.Return(JsExpr.Opaque(zero))])));
     }
 
     /// <summary>
@@ -2623,7 +2626,7 @@ public class TypeScriptEmitter
                                 $"extension property '{property.Identifier.ValueText}' has no getter body the compiler can lower — auto-accessors have no store on a receiver.");
                             break;
                         }
-                        c.Member(JsClassMember.Method("static ", property.Identifier.ValueText.ToCamelCase(), "", Taking(property)(""),
+                        c.Member(JsClassMember.Method("static ", property.Identifier.ValueText.ToCamelCase(), "", Lowering.WithZeros(property, Taking(property)("")),
                             Annotation(DeclaredType(property.Type)), ExtensionGetter(getterBlock, body)), property);
                         ReportExtensionSetter(property.AccessorList?.Accessors, property.Identifier.ValueText);
                         break;
@@ -2642,7 +2645,7 @@ public class TypeScriptEmitter
                                 "extension indexer has no getter body the compiler can lower.");
                             break;
                         }
-                        c.Member(JsClassMember.Method("static ", Strategies.Expressions.Indexer.Get, "", WithReceiver(pars),
+                        c.Member(JsClassMember.Method("static ", Strategies.Expressions.Indexer.Get, "", Lowering.WithZeros(indexer, WithReceiver(pars)),
                             Annotation(DeclaredType(indexer.Type)), ExtensionGetter(getterBlock, body)), indexer);
                         ReportExtensionSetter(indexer.AccessorList?.Accessors, "this[]");
                         break;
@@ -3689,6 +3692,7 @@ public class TypeScriptEmitter
                 VariableReference.Type(declaredAs, Recorded(DeclarationType(component, p.Type), declaredAs?.Type)),
                 defaultValue is null ? null : VariableReference.Default(declaredAs!, _converter.ConvertExpression(defaultValue)), isRest);
         }));
+        if (method.SyntaxNode is { } taking) parameters = Lowering.WithZeros(taking, parameters);
         // The name every call bound to it reaches: a method that hides one holds a name of its own (#563).
         var methodName = method.SyntaxNode is { } declared
             ? TwinMethodName.Of(declared, ModelFor(declared))
@@ -3758,7 +3762,8 @@ public class TypeScriptEmitter
                 // A declaration takes no initializer (TS2371): an optional parameter is optional.
                 p.Default is null ? null : "undefined",
                 p.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.ParamsKeyword))));
-        return (TwinMethodName.Of(method, model) + Lowering.TypeParameters(method) + $"({parameters})", AbstractReturn(method.ReturnType, model));
+        return (TwinMethodName.Of(method, model) + Lowering.TypeParameters(method) + $"({Lowering.WithZeros(method, parameters)})",
+            AbstractReturn(method.ReturnType, model));
     }
 
     /// <summary>What an abstract method's caller receives: a task as the promise its override answers.</summary>

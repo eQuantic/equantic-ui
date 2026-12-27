@@ -39,6 +39,7 @@
  */
 
 import { componentIdentity, serverData, serverFieldsOf, serverNamesOf, takeServerFields, wasServed } from '../../core/component';
+import { prototypeOf } from '../../utils/closures';
 import type { BuildOwner } from '../components/BuildOwner';
 import type { Element } from '../components/Element';
 
@@ -374,8 +375,8 @@ function writtenBy(value: object): Fields {
 
 /** Whether the class of `held` derives from the class of `rebuilt`, which a plain object has none of. */
 function derives(held: object, rebuilt: object): boolean {
-  const base = Object.getPrototypeOf(rebuilt) as object;
-  return base !== Object.prototype && base !== Object.getPrototypeOf(held) && Object.prototype.isPrototypeOf.call(base, held);
+  const base = prototypeOf(rebuilt) as object;
+  return base !== Object.prototype && base !== prototypeOf(held) && Object.prototype.isPrototypeOf.call(base, held);
 }
 
 function isObject(value: unknown): value is object {

@@ -228,10 +228,13 @@ public class CSharpToJsConverter
     internal string RecordText(string value, string name, IEnumerable<(string Name, ITypeSymbol? Type)> members) =>
         JsExprWriter.Write(StringConversion.RecordText(Eq.RecordText, JsExpr.Identifier(value), name, members, _context));
 
-    /// <summary>What a dictionary is told of its key's text, as <c>StringConversion.PairParts</c> says it, for a
-    /// writer outside the expression tree: the spec a value hydrates by.</summary>
-    internal string? PairParts(ITypeSymbol dictionary) =>
-        StringConversion.PairParts(dictionary, _context) is { } parts ? JsExprWriter.Write(parts) : null;
+    /// <summary>What the spec a value hydrates by is told of its type and only the module's converter can write: of a
+    /// dictionary, its key's text (<c>StringConversion.PairParts</c>), and of a generic type whose code asks for the zeros of
+    /// its type arguments, those zeros (<see cref="TypeParameterZeros"/>, #2961). Null where there is nothing to tell.</summary>
+    internal string? SpecParts(ITypeSymbol type) =>
+        (type.IsDictionary() ? StringConversion.PairParts(type, _context)
+            : type is INamedTypeSymbol named && !named.MentionsTypeParameter() ? TypeParameterZeros.Zeroes(named, _context)
+            : null) is { } parts ? JsExprWriter.Write(parts) : null;
 
     /// <summary>The statement layout in force — what the emitter hands its builder.</summary>
     public JsLayout Layout => _context.Layout;
@@ -655,6 +658,8 @@ public class CSharpToJsConverter
         // `using Int32 = Vendor.Status` was 2147483647. So the fence stands here too, asked of the model before
         // any strategy is (#964).
         if (PlatformMemberRead.ReportIfPackageStatic(expression, _context)) return JsExpr.Identifier("undefined");
+        // A static that would start from a type argument's zero, whichever strategy reads it (#2961).
+        if (_context.ConvertingAt(expression, () => TypeParameterZeros.Refuse(expression, _context))) return JsExpr.Identifier("undefined");
 
         var strategy = _strategyRegistry.FindStrategy(expression, _context);
         if (strategy != null)
@@ -677,7 +682,7 @@ public class CSharpToJsConverter
                 // A method C# runs on a copy of a value runs on one here, whichever strategy writes the call (#2672, #2857).
                 result = ValueCopies.OnACopy(expression, result, _context);
                 // A function whose parameter is no reference, made a delegate whose own is one, or the other way round.
-                result = VariableReference.Adapted(expression, result, _context);
+                result = VariableReference.Adapted(expression, TypeParameterZeros.Bound(expression, result, _context), _context);
                 // `this` of a struct leaves the member that writes it in place as a copy (#560).
                 result = ValueCopies.Kept(expression, result, _context);
                 // The bound tree has the last word: the implicit conversion C# applied around this

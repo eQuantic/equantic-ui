@@ -79,7 +79,9 @@ internal static class ClosedStatics
         if (ClosureOf(declaring) is { } closure)
         {
             context.UsedHelpers.Add(Eq.Import);
-            return JsExpr.Call(JsExpr.Identifier(Eq.Statics), JsExpr.Identifier(twin), JsExpr.Literal(JsStringLiteral.Quote(closure)));
+            IReadOnlyList<JsExpr> closed = [JsExpr.Identifier(twin), JsExpr.Literal(JsStringLiteral.Quote(closure))];
+            return JsExpr.Call(JsExpr.Identifier(Eq.Statics),
+                TypeParameterZeros.Zeroes(declaring, context) is { } zeros ? [.. closed, zeros] : closed);
         }
         context.Report(context.SemanticHelper.Original(at), ConversionSeverity.Error, "EQ2018",
             $"'{declaring.ToDisplayString()}' is a "

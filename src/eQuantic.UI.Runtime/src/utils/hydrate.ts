@@ -14,7 +14,7 @@ import {
 } from './datetime';
 import { adoptMember, keepMember } from './adopt-member';
 import { hydrateValue } from './hydrate-value';
-import { closing } from './closures';
+import { closed, closing, type Zeros } from './closures';
 import { Dictionary, type PairParts } from './dictionary';
 import { refilled } from './refilled';
 import { SortedMap, SortedSet } from './sorted';
@@ -53,7 +53,8 @@ import { RectangularArray } from './rectangular-array';
  *    prototype (so `instanceof`, `equals`, `with` survive the wire) and each member hydrates by
  *    the class's own static `$hydration` map;
  *  - `{ members, of, closed }` — a constructed generic record or struct, rebuilt on its twin with the members
- *    its type arguments say, and marked with `closed`, the type it was built as, which its comparison reads;
+ *    its type arguments say, and marked with `closed`, the type it was built as, which its comparison reads. One whose code
+ *    asks for the zeros of its type arguments is told them too, `zeros`, and is made of its closed type's class (#2961);
  *  - `{ members, of, typeArguments }` — a type from a referenced assembly, coerced member by member
  *    onto a copy, built on its twin `of` when the runtime ships one; `typeArguments` are the specs
  *    of the type arguments that twin revives (`ServerTopic<T>`), kept in the members its
@@ -164,6 +165,8 @@ export type HydrationSpec =
       readonly of?: HydratableConstructor;
       readonly typeArguments?: readonly (HydrationSpec | null)[];
       readonly closed?: string;
+      /** The zeros its code asks for of its type arguments, by the name it asks each by: see `closed` in `closures.ts`. */
+      readonly zeros?: Zeros;
       /** A class of the app's own whose code the browser runs: what it holds there keeps what the wire does not carry. */
       readonly own?: true;
       /** The members the twin's constructor takes, in its order. Absent for a twin no constructor builds. */
@@ -208,11 +211,12 @@ export function hydrate(incoming: unknown, spec: HydrationSpec, held?: unknown, 
   // prototype; without it a Rect in a payload arrived as a plain object, and its getters and
   // methods were gone.
   if ('members' in (spec as { members?: Readonly<Record<string, HydrationSpec>> })) {
-    const { members, of, typeArguments, closed, kinds, own, with: taken, stores } = spec as {
+    const { members, of, typeArguments, closed: closure, zeros, kinds, own, with: taken, stores } = spec as {
       members: Readonly<Record<string, HydrationSpec>>;
       of?: HydratableConstructor;
       typeArguments?: readonly (HydrationSpec | null)[];
       closed?: string;
+      zeros?: Zeros;
       own?: true;
       with?: readonly string[];
       stores?: Stores;
@@ -235,6 +239,7 @@ export function hydrate(incoming: unknown, spec: HydrationSpec, held?: unknown, 
     const there = isHeld(held, of) ? held : undefined;
     const made = own || (stays && of === undefined) ? there : undefined;
     const slots = stores ?? storesOf(of);
+    const type = of && zeros ? closed(of, closure ?? null, zeros) : of;
     const member = once((key) => {
       const inner = ownSpec(members, key);
       const kept = heldIn(there, key, slots);
@@ -250,8 +255,8 @@ export function hydrate(incoming: unknown, spec: HydrationSpec, held?: unknown, 
         : (Object.assign(Object.create(Object.getPrototypeOf(made) as object) as object, made) as object)
       : of
         ? taken === undefined
-          ? blank(of, source, member)
-          : built(of, taken, source, member)
+          ? blank(of, source, member, type)
+          : built(type!, taken, source, member)
         : {};
     // With no `of` and no `own`, the browser runs none of the class's code, so each member is the data that arrived. Where
     // the object stays it answers with that, whatever its getter works out from.
@@ -265,7 +270,7 @@ export function hydrate(incoming: unknown, spec: HydrationSpec, held?: unknown, 
       of.$typeArguments.forEach((member, i) =>
         adoptMember(result, member, typeArguments[i] ?? null),
       );
-    return closed === undefined ? result : closing(result, closed);
+    return closure === undefined ? result : closing(result, closure);
   }
   if ('dict' in (spec as DictionarySpec)) return settled(dictionary(incoming, spec as DictionarySpec, held, stays));
   if ('collection' in (spec as CollectionSpec)) return settled(collection(incoming, spec as CollectionSpec, itemsOf(held), stays));
@@ -511,14 +516,15 @@ function once(read: (key: string) => unknown): (key: string) => unknown {
  * The value a twin's members are adopted onto. The wire carries what `EqJson` writes, the public properties, so
  * what it does not has to come from the twin: a record that holds more is built through its constructor, whose
  * field initializers may read the parameters, and a struct from its zero (#590). A private field the server
- * changed does not cross, so it is what its initializer says here. Anything else is the bare prototype.
+ * changed does not cross, so it is what its initializer says here. Anything else is the bare prototype. `type` is the class
+ * it is made of, the closed type's where the spec tells its zeros.
  */
-function blank(ctor: HydratableConstructor, source: object, member: (key: string) => unknown): object {
+function blank(ctor: HydratableConstructor, source: object, member: (key: string) => unknown, type = ctor): object {
   // Its own: a derived record inherits the static, and its constructor takes other parameters.
   if (Object.prototype.hasOwnProperty.call(ctor, '$primary')) {
-    return built(ctor, ctor.$primary!, source, member);
+    return built(type, ctor.$primary!, source, member);
   }
-  return ctor.$zero?.() ?? (Object.create(ctor.prototype) as object);
+  return type.$zero?.() ?? (Object.create(type.prototype) as object);
 }
 
 /** A record's own `$stores`: a derived one inherits the static, and may answer otherwise. */

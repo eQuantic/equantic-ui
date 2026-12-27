@@ -89,6 +89,7 @@ internal sealed class MethodLowering
             }));
 
         if (withReceiver is not null) parameters = withReceiver(parameters);
+        parameters = WithZeros(method, parameters);
         var isAsync = IsAsync(method);
         var generics = TypeParameters(method);
         var body = Body(method.Body, method.ExpressionBody?.Expression);
@@ -100,6 +101,11 @@ internal sealed class MethodLowering
         return JsClassMember.Method(modifiers, TwinMethodName.Of(method, _modelFor(method)), generics, parameters,
             Returns(method, declaredType, returns), body);
     }
+
+    /// <summary><paramref name="parameters"/>, with the zero of each type argument <paramref name="member"/> takes from the code
+    /// that reaches it in front of them (<see cref="TypeParameterZeros"/>, #2961).</summary>
+    public string WithZeros(MemberDeclarationSyntax member, string parameters) =>
+        TypeParameterZeros.Parameters(_modelFor(member)?.GetDeclaredSymbol(member), _converter.Compilation, TypeAnnotations, parameters);
 
     /// <summary>
     /// The type parameters a generic method keeps in a TypeScript signature (<c>also&lt;T&gt;(node: T)</c>): the

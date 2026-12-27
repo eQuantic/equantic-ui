@@ -21,6 +21,8 @@ internal abstract class DefaultMemberWriter(CSharpToJsConverter converter, Func<
     {
         if (modelFor(declaration) is not { } model || model.GetDeclaredSymbol(declaration) is not INamedTypeSymbol self)
             return;
+        TypeParameterZeros.RefuseMismatch(self, declaration, converter);
+        foreach (var (name, zero) in TypeParameterZeros.Answered(self, declaration, converter)) Zero(name, zero);
         foreach (var (implementation, member, _) in DefaultInterfaceMembers.Of(self, model.Compilation))
         {
             if (member is not null && modelFor(member) is { } memberModel
@@ -81,4 +83,8 @@ internal abstract class DefaultMemberWriter(CSharpToJsConverter converter, Func<
     /// <summary>A vocabulary default the runtime carries: a member named <paramref name="name"/> whose body
     /// is <paramref name="call"/>, a method taking <paramref name="parameters"/> or a getter.</summary>
     protected abstract void Delegated(ISymbol implementation, string name, IReadOnlyList<string> parameters, string call);
+
+    /// <summary>A method named <paramref name="name"/> that answers <paramref name="zero"/>, the zero of a type argument the
+    /// type's code, its base's or a default's asks for (<see cref="TypeParameterZeros"/>, #2961).</summary>
+    protected abstract void Zero(string name, string zero);
 }

@@ -532,21 +532,28 @@ public class RecordTypeEmitter
             if (IsStruct(type) && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol valueType
                 && Strategies.ValueCopies.IsMutableValue(valueType))
             {
+                // One that answers its type arguments' zeros is of its closed type's class (#2961), and so is its copy.
+                var ofItsClass = Closed(TypeParameterZeros.AskedBy(valueType, _converter.Compilation).Count > 0
+                    ? "Object.create(Object.getPrototypeOf(this))" : $"Object.create({name}.prototype)");
                 sb.Append(tsTypeDeclarations
-                    ? $"$clone(): {instanceType} {{ const $copied: any = {Closed($"Object.create({name}.prototype)")}; "
-                    : $"$clone() {{ const $copied = {Closed($"Object.create({name}.prototype)")}; ");
+                    ? $"$clone(): {instanceType} {{ const $copied: any = {ofItsClass}; "
+                    : $"$clone() {{ const $copied = {ofItsClass}; ");
                 foreach (var m in members) sb.Append($"$copied.{m.Store} = this.{m.Store}; ");
                 sb.Append("return $copied; } ");
             }
 
             if (IsStruct(type))
             {
-                var typeParameters = type.TypeParameterList?.Parameters.Select(parameter => parameter.Identifier.ValueText).ToList() ?? [];
+                var typeParameters = ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol closing
+                    ? TypeParameterZeros.ParametersOf(closing).Select(parameter => parameter.Name).ToList() : [];
                 var zeros = string.Join(", ", typeParameters.Select(parameter =>
                     $"$z{parameter}{(tsTypeDeclarations ? ": any" : "")} = null"));
+                // Of the class it is called on where the struct answers its type arguments' zeros, its closed type's (#2961).
+                var made = $"Object.create({(TypeParameterZeros.AskedBy(ModelFor(type)?.GetDeclaredSymbol(type) as INamedTypeSymbol,
+                    _converter.Compilation).Count > 0 ? "this" : name)}.prototype)";
                 sb.Append(tsTypeDeclarations
-                    ? $"static $zero({zeros}): {staticType} {{ const $self: any = Object.create({name}.prototype); "
-                    : $"static $zero({zeros}) {{ const $self = Object.create({name}.prototype); ");
+                    ? $"static $zero({zeros}): {staticType} {{ const $self: any = {made}; "
+                    : $"static $zero({zeros}) {{ const $self = {made}; ");
                 foreach (var m in members)
                     sb.Append($"$self.{m.Store} = {ZeroOf(m, typeParameters.Count == 0 ? null : parameter => typeParameters.Contains(parameter.Name) && parameter.TypeParameterKind == TypeParameterKind.Type ? $"$z{parameter.Name}" : null)}; ");
                 sb.Append("return $self; } ");
@@ -574,7 +581,7 @@ public class RecordTypeEmitter
             // `$eq.hydrate` rebuilds a payload object on this prototype and coerces by this map.
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol symbol
                 && HydrationSpec.Members(symbol, new HashSet<string>(), new HashSet<string>(), _converter.WrittenTwins.Wrote,
-                    _converter.PairParts) is { } hydration)
+                    _converter.SpecParts) is { } hydration)
             {
                 if (HydrationSpec.NamesItself(hydration)) _converter.UsedHelpers.Add(Eq.Import);
                 // A getter, for the reason TypeScriptEmitter's map is one: a static initializer
@@ -644,7 +651,7 @@ public class RecordTypeEmitter
                 .Select(p => _lowering.Param(p.Identifier.ValueText.ToJsIdentifier(), TsTypeOf(p.Type))));
             // The body is lowered as a method's (#432): an `out var` inside it is declared in front,
             // and so is a variable an expression body's pattern binds, where an ES module is strict.
-            sb.Append(StaticMember(opName, pars, op.Body, op.ExpressionBody));
+            sb.Append(StaticMember(opName, _lowering.WithZeros(op, pars), op.Body, op.ExpressionBody));
         }
 
         // CONVERSION operators — `implicit operator Money(int v)`, `explicit operator int(Money m)`.
@@ -666,7 +673,7 @@ public class RecordTypeEmitter
                     conversion.Type.ValueText() == name ? parameter.Type!.ValueText() : conversion.Type.ValueText(),
                     from: conversion.Type.ValueText() == name);
             var par = _lowering.Param(parameter.Identifier.ValueText.ToJsIdentifier(), TsTypeOf(parameter.Type));
-            sb.Append(StaticMember(opName, par, conversion.Body, conversion.ExpressionBody));
+            sb.Append(StaticMember(opName, _lowering.WithZeros(conversion, par), conversion.Body, conversion.ExpressionBody));
         }
 
         // Static STORES — `public static readonly CodePosition Start = new(0, 0);`, the other half of
@@ -1192,5 +1199,8 @@ public class RecordTypeEmitter
             sb.Append(implementation is IMethodSymbol
                 ? $"{name}({string.Join(", ", parameters.Select(p => tsTypeDeclarations ? $"{p}: any" : p))}) {{ return {call}; }} "
                 : $"get {name}() {{ return {call}; }} ");
+
+        protected override void Zero(string name, string zero) =>
+            sb.Append($"{name}(){(tsTypeDeclarations ? ": any" : "")} {{ return {zero}; }} ");
     }
 }

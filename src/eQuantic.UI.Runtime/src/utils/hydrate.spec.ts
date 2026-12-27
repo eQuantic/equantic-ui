@@ -658,6 +658,40 @@ describe('a constructed generic record', () => {
     expect(sameClosure(read, closing(new Box(), 'double'))).toBe(false);
     expect(sameClosure(read, closing(new Box(), 'int'))).toBe(true);
   });
+
+  it('is made of its closed type, which answers the zeros its spec tells, however its twin is built', () => {
+    class Open {
+      static $hydration = {};
+      value!: number;
+      $zeroOfOpenT(): unknown {
+        return null;
+      }
+    }
+    class Built extends Open {
+      static $primary = ['value'];
+      kept: unknown;
+      constructor(value: number) {
+        super();
+        this.value = value;
+        this.kept = this.$zeroOfOpenT();
+      }
+    }
+    class Zeroed extends Open {
+      static $zero(): Zeroed {
+        return Object.create(this.prototype) as Zeroed;
+      }
+    }
+    const zeros = { $zeroOfOpenT: () => 0 };
+    const read = [Open, Built, Zeroed].map(
+      (of) => hydrate({ value: 1 }, { of, members: {}, closed: 'int', zeros } as unknown as HydrationSpec) as Open,
+    );
+    expect(read.map((value) => [value.value, value.$zeroOfOpenT()])).toEqual([[1, 0], [1, 0], [1, 0]]);
+    expect((read[1] as Built).kept).toBe(0);
+    expect(read.map((value) => value.constructor)).toEqual([Open, Built, Zeroed]);
+
+    const own = { of: Built, own: true, with: ['value'], members: {}, closed: 'int', zeros } as unknown as HydrationSpec;
+    expect((hydrate({ value: 1 }, own) as Built).kept).toBe(0);
+  });
 });
 
 describe('a tuple', () => {

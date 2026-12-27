@@ -35,7 +35,9 @@ public class LocalFunctionStatementStrategy : IStatementStrategy
         var signature = localFn.ParameterList.Parameters;
         var names = UnreadParameters.Of(signature, (SyntaxNode?)localFn.Body ?? localFn.ExpressionBody,
             context.SemanticHelper.GetSymbol, context.SemanticHelper.GetDeclaredSymbol);
-        var parameters = string.Join(", ", signature.Select(p => Parameter(p, names.NameOf(p), context)));
+        var parameters = TypeParameterZeros.Parameters(context.SemanticHelper.GetDeclaredSymbol(localFn) as IMethodSymbol,
+            context.Converter.Compilation, context.TypeAnnotations,
+            string.Join(", ", signature.Select(p => Parameter(p, names.NameOf(p), context))));
 
         // An expression body becomes a block with one return, carrying the expression, so both
         // forms read and map the same — and what the expression declares is declared in front of

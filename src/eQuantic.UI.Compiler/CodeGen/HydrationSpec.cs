@@ -33,7 +33,8 @@ public static class HydrationSpec
     /// so the caller can import their modules, and <paramref name="wrote"/> is told of each type of the
     /// source the spec writes by name, once for each time it writes it, for a caller that writes the spec
     /// into a module (#830). <paramref name="partsOf"/> writes what a dictionary is told of its key's text
-    /// (<c>StringConversion.PairParts</c>), which only the converter of the module can write.</summary>
+    /// (<c>StringConversion.PairParts</c>), and a generic type of the zeros its code asks for (<see cref="TypeParameterZeros"/>),
+    /// which only the converter of the module can write.</summary>
     public static string? Of(ITypeSymbol? type, ISet<string> referenced, ISet<string> runtime, Action<INamedTypeSymbol>? wrote = null,
         Func<ITypeSymbol, string?>? partsOf = null) =>
         Written(type, table => new References(referenced, runtime, wrote, table, PartsOf: partsOf));
@@ -164,10 +165,7 @@ public static class HydrationSpec
                 {
                     referenced.Wrote?.Invoke(named);
                     // What it was built as travels in the spec: the wire says nothing of it (#687).
-                    var closed = Strategies.Expressions.ObjectCreationStrategy.ClosureOf(named) is { } typeArguments
-                        ? $", closed: '{typeArguments}'"
-                        : "";
-                    return $"{{ of: {named.TwinTypeName()}, members: {MemberMap(MemberEntries(named, referenced, visiting))}{closed} }}";
+                    return $"{{ of: {named.TwinTypeName()}, members: {MemberMap(MemberEntries(named, referenced, visiting))}{ClosedType(named, referenced)} }}";
                 })
                 : null;
             if (described is not null) return described;
@@ -300,8 +298,7 @@ public static class HydrationSpec
         referenced.Wrote?.Invoke(named);
         var with = ClassTwin.ConstructorOf(named)?.Parameters.Select(parameter => ClassTwin.MemberOf(parameter, named)!.Name.ToCamelCase()).ToList() is { } taken
             && !taken.Any(nothing.Contains) ? $", with: [{string.Join(", ", taken.Select(name => $"'{name}'"))}]" : "";
-        var closed = Strategies.Expressions.ObjectCreationStrategy.ClosureOf(named) is { } typeArguments ? $", closed: '{typeArguments}'" : "";
-        return $"{{ of: {named.TwinTypeName()}, own: true{with}, members: {members}{given}{closed} }}";
+        return $"{{ of: {named.TwinTypeName()}, own: true{with}, members: {members}{given}{ClosedType(named, referenced)} }}";
 
         IEnumerable<(string Key, ITypeSymbol Type, (string Slot, ITypeSymbol Type)? Store, bool IsAlone)> ShownBy(INamedTypeSymbol type)
         {
@@ -311,6 +308,12 @@ public static class HydrationSpec
                 .Concat(OwnState.ShownFields(type).Select(field => (Key: field.Name.ToCamelCase(), field.Type, Store: hasStores ? ClassTwin.StoreOf(field) : null, IsAlone: false)));
         }
     }
+
+    /// <summary>What a spec says of the closed type a value is of: its type arguments, and their zeros where its code asks for
+    /// them (#2961).</summary>
+    private static string ClosedType(INamedTypeSymbol type, References referenced) =>
+        (Strategies.Expressions.ObjectCreationStrategy.ClosureOf(type) is { } typeArguments ? $", closed: '{typeArguments}'" : "")
+        + (referenced.PartsOf?.Invoke(type) is { } zeros ? $", zeros: {zeros}" : "");
 
     /// <summary>Whether a member holds a collection of the app's own whose code the browser runs, itself or in a list: it
     /// crosses as the items it has, which nothing makes one of, so the object keeps its own.</summary>

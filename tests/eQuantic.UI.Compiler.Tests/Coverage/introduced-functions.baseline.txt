@@ -50,4 +50,5 @@ src/eQuantic.UI.Compiler/CodeGen/Strategies/Types/EnumMethodStrategy.cs  1  argu
 src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueFlow.cs  1  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Temporaries.cs  1  no statement there: the one arrow that declares what a value reads through, for an initializer, a pattern's test and a constructor's base call (Around, #1201, #2651)
 src/eQuantic.UI.Compiler/CodeGen/TsStandIn.cs  2  a type, not a function
+src/eQuantic.UI.Compiler/CodeGen/TypeParameterZeros.cs  1  a type, not a function
 src/eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs  7  not looked at yet

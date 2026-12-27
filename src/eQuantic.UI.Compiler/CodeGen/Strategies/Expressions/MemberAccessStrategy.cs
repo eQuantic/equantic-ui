@@ -60,9 +60,11 @@ public class MemberAccessStrategy : IExpressionIrStrategy
         {
             extensionHome.RegisterIntroduced(context);
             var home = JsExpr.Member(JsExpr.Identifier(extensionHome.TwinReference()), name.ToCamelCase());
-            return symbol.IsStatic
-                ? JsExpr.Call(home)
-                : JsExpr.Call(home, VariableReference.Receiver(memberAccess.Expression, symbol, context) ?? receiver);
+            // The zero of each type argument the getter asks for goes in front (#2961).
+            var zeros = TypeParameterZeros.Handed(symbol, context);
+            return JsExpr.Call(home, symbol.IsStatic
+                ? zeros
+                : [.. zeros, VariableReference.Receiver(memberAccess.Expression, symbol, context) ?? receiver]);
         }
 
         // The HOST-ONLY fence. `FaceResolution.Unresolved` is a read, not a call, and a fence that
@@ -161,11 +163,12 @@ public class MemberAccessStrategy : IExpressionIrStrategy
                 if (InvocationStrategy.ExtensionHome(method, node, context) is { } extension)
                 {
                     // A home that crosses as functions has no class to bind to: the function takes the receiver first.
+                    // The zero of each type argument the method asks for is bound in front of it (#2961).
+                    IReadOnlyList<JsExpr> bound = extension.TakesReceiver ? [.. TypeParameterZeros.Handed(method, context), receiver] : [];
                     if (method.ReducedFrom is { } reduced && reduced.HasFunction(context))
-                        return JsExpr.Call(JsExpr.Member(reduced.Reach(context), "bind"), JsExpr.Identifier("undefined"), receiver);
+                        return JsExpr.Call(JsExpr.Member(reduced.Reach(context), "bind"), [JsExpr.Identifier("undefined"), .. bound]);
                     var homeClass = JsExpr.Identifier(extension.Home.TwinReference());
-                    var bind = JsExpr.Member(JsExpr.Member(homeClass, name), "bind");
-                    return extension.TakesReceiver ? JsExpr.Call(bind, homeClass, receiver) : JsExpr.Call(bind, homeClass);
+                    return JsExpr.Call(JsExpr.Member(JsExpr.Member(homeClass, name), "bind"), [homeClass, .. bound]);
                 }
                 // A RECORD member of a value the browser holds as DATA is not on its companion, which
                 // holds the type's methods and its presets: `Equals` bound there named a member it has

@@ -35,7 +35,7 @@ internal static class SwitchBlock
         var shared = Statements(block).OfType<LocalDeclarationStatementSyntax>()
             .SelectMany(statement => statement.Declaration.Variables)
             .Where(local => IsShared(local, context))
-            .Select(local => $"{Name(local)}{any} = {DefaultValue.Of((context.SemanticHelper.GetDeclaredSymbol(local) as ILocalSymbol)?.Type, context)}")
+            .Select(local => $"{Name(local)}{any} = {DefaultValue.Of((context.SemanticHelper.GetDeclaredSymbol(local) as ILocalSymbol)?.Type, context, _ => TypeParameterZeros.Null)}")
             .ToList();
         if (shared.Count > 0) declarations.Add(JsStatement.Raw($"let {string.Join(", ", shared)};"));
         context.Depth++;

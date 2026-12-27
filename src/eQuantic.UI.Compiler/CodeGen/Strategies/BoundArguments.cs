@@ -223,20 +223,16 @@ internal sealed class BoundArguments
         foreach (var argument in bound.Arguments)
             if (argument is { ArgumentKind: ArgumentKind.DefaultValue, Parameter: { } parameter } && parameter.Ordinal >= receiver
                 && (every || !IsItsParametersOwn(argument)))
-                handed[parameter.Ordinal - receiver] = IsAnOpenZero(argument)
-                    ? JsExpr.Identifier("undefined")
-                    : VariableReference.Given(parameter, LeftOut(argument, context));
+                handed[parameter.Ordinal - receiver] = VariableReference.Given(parameter, LeftOut(argument, context));
         return handed;
     }
 
     /// <summary>A call's arguments in parameter order, with what C# hands for the ones it leaves out after the last it
     /// gives (<paramref name="handed"/>, <see cref="HandedForOmitted"/>). One before the last of those that hands nothing
-    /// is <c>undefined</c>, which its method's own default takes, and so is a value the browser has no zero of, which is
-    /// left out at the end.</summary>
+    /// is <c>undefined</c>, which its method's own default takes.</summary>
     internal static List<JsExpr> Completed(List<JsExpr> arguments, JsExpr?[] handed)
     {
-        static bool IsNothing(JsExpr? value) => value is null || JsExprWriter.Write(value) == "undefined";
-        var last = Array.FindLastIndex(handed, value => !IsNothing(value));
+        var last = Array.FindLastIndex(handed, value => value is not null);
         return last < arguments.Count
             ? arguments
             : [.. arguments, .. handed[arguments.Count..(last + 1)].Select(value => value ?? JsExpr.Identifier("undefined"))];
@@ -304,27 +300,6 @@ internal sealed class BoundArguments
         Constant(omitted) is { } handed && ConstantLiteral.Write(handed.Value, handed.Type, context) is { } literal
             ? JsExpr.Literal(literal)
             : JsExpr.Opaque(DefaultValue.Of(omitted.Parameter!.Type, context));
-
-    /// <summary>
-    /// Whether an omitted argument is a zero that only a closed type says: a type parameter's that may be a value's, or a
-    /// struct's or a tuple's with one inside. <c>IBox&lt;T&gt; b; b.Put()</c> over <c>Put(T v = default)</c> in a generic
-    /// body handed null, and a <c>Pair&lt;T&gt;</c> with null in it, over the <c>0n</c> the running method wrote for the
-    /// type it closed. The browser carries no type arguments, so the call leaves it to that method. What that cannot tell
-    /// is a method that closes the type as a reference's and declares a default other than null, which C# never hands.
-    /// </summary>
-    private static bool IsAnOpenZero(IArgumentOperation omitted) =>
-        omitted.Value is IDefaultValueOperation { ConstantValue.HasValue: false, Type: { } type } && IsOpenZero(type);
-
-    private static bool IsOpenZero(ITypeSymbol type)
-    {
-        if (type is ITypeParameterSymbol parameter) return !parameter.IsReferenceType;
-        // A reference's zero is null whatever it holds, and so is a nullable's.
-        if (type is not INamedTypeSymbol { IsValueType: true } || type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
-            return false;
-        for (var at = (INamedTypeSymbol)type; at is not null; at = at.ContainingType)
-            if (at.TypeArguments.Any(IsOpenZero)) return true;
-        return false;
-    }
 
     /// <summary>
     /// A call's arguments in parameter order, with the elements a call lists for a params parameter that
@@ -582,11 +557,11 @@ internal sealed class BoundArguments
     /// through <see cref="Eq.ExceptionConstruct"/> with the types it is, the arguments evaluated as they
     /// are for a <c>new</c>.
     /// </summary>
-    public JsExpr New(string type, JsExpr? types = null) => Pass(
+    public JsExpr New(JsExpr type, JsExpr? types = null) => Pass(
         arguments => types is null
-            ? JsExpr.New(JsExpr.Identifier(type), arguments)
-            : JsExpr.Call(JsExpr.Identifier(Eq.ExceptionConstruct), [JsExpr.Identifier(type), types, .. arguments]),
-        types is null ? $"new {type}(" : $"{Eq.ExceptionConstruct}({type}, {JsExprWriter.Write(types)}, ");
+            ? JsExpr.New(type, arguments)
+            : JsExpr.Call(JsExpr.Identifier(Eq.ExceptionConstruct), [type, types, .. arguments]),
+        types is null ? JsExprWriter.Write(JsExpr.New(type, []))[..^1] : $"{Eq.ExceptionConstruct}({JsExprWriter.Write(type)}, {JsExprWriter.Write(types)}, ");
 
     /// <summary><paramref name="function"/>(…) with these arguments, a runtime helper that takes them in
     /// its parameters' order, evaluated as <see cref="New"/> evaluates them.</summary>

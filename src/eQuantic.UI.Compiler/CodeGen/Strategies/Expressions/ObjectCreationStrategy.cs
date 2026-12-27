@@ -869,7 +869,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                     "parameter, which JavaScript erases, so what it receives could not be revived as that type. Build it " +
                     "where the type argument is a concrete type, as in a static member of the type that declares the topic.");
             var spec = HydrationSpec.Of(argument, context.UsedAppTypes, context.UsedRuntimeTypes, context.WrittenTwins.Wrote,
-                context.Converter.PairParts) ?? "null";
+                context.Converter.SpecParts) ?? "null";
             if (HydrationSpec.NamesItself(spec)) context.UsedHelpers.Add(Eq.Import);
             specs.Add(JsExpr.Opaque(spec));
         }
@@ -887,11 +887,11 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         type.IsValueType && ctor is { IsImplicitlyDeclared: true, Parameters.Length: 0 } && TwinIsWritten(type)
             ? JsExpr.Opaque(DefaultValue.Of(type, context))
             : BoundArguments.Of(context.SemanticHelper.GetOperation(creation), argument => VariableReference.Argument(argument, context)) is { } bound
-                ? bound.New(TwinOf(type, context), types)
+                ? bound.New(ClassOf(type, context), types)
                 : types is null
-                    ? JsExpr.New(JsExpr.Identifier(TwinOf(type, context)), ConstructorArguments(creation, ctor, context))
+                    ? JsExpr.New(ClassOf(type, context), ConstructorArguments(creation, ctor, context))
                     : JsExpr.Call(JsExpr.Identifier(Eq.ExceptionConstruct),
-                        [JsExpr.Identifier(TwinOf(type, context)), types, .. ConstructorArguments(creation, ctor, context)]);
+                        [ClassOf(type, context), types, .. ConstructorArguments(creation, ctor, context)]);
 
     /// <summary>The name <c>new</c> writes, registered as the type it builds where it is a twin a module imports,
     /// which imports it and records the write (#830, #1989), and recorded as text otherwise, unless the twin that named
@@ -903,8 +903,13 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             if (created is INamedTypeSymbol named && named.TwinReference() == name && Imported(named)) named.RegisterIntroduced(context);
             else context.WrittenTwins.Wrote(created, name);
         }
-        return JsExpr.Identifier(name);
+        return TypeParameterZeros.Closed(created, JsExpr.Identifier(name), context);
     }
+
+    /// <summary>The class a construction of <paramref name="type"/> builds: its twin, or its closed type's where its instances
+    /// ask the zero of a type argument (<see cref="TypeParameterZeros"/>, #2961).</summary>
+    private static JsExpr ClassOf(ITypeSymbol type, ConversionContext context) =>
+        TypeParameterZeros.Closed(type, JsExpr.Identifier(TwinOf(type, context)), context);
 
     /// <summary>Whether a module imports <paramref name="named"/>'s twin: one of the source, a renamed twin, or one the
     /// runtime provides. A .NET class is none of them, and registered it would be taken for the app's own class of its
@@ -1060,16 +1065,16 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                 if (creation.Initializer.Kind() == SyntaxKind.CollectionInitializerExpression)
                 {
                     return AddPerElementConstruction(creation.Initializer,
-                        JsExpr.New(JsExpr.Identifier(TwinOf(target, context)), ctorArgs), context);
+                        JsExpr.New(ClassOf(target, context), ctorArgs), context);
                 }
                 // An initializer that adds to a member or writes an entry, applied once the object
                 // exists, as the explicit form applies it (#462), to the construction as IR: written as
                 // text, a lambda among its arguments lost every line of its block from the map.
                 if (TwinIsWritten(target) && !ObjectInitializer.OnlyAssigns(creation.Initializer))
-                    return ObjectInitializer.Apply(JsExpr.New(JsExpr.Identifier(TwinOf(target, context)), ctorArgs), creation.Initializer, context);
+                    return ObjectInitializer.Apply(JsExpr.New(ClassOf(target, context), ctorArgs), creation.Initializer, context);
                 if (ms != null) FillToArity(ctorArgs, ms, context);
                 ctorArgs.Add(context.Converter.ConvertIr(creation.Initializer));
-                return JsExpr.New(JsExpr.Identifier(TwinOf(target, context)), ctorArgs);
+                return JsExpr.New(ClassOf(target, context), ctorArgs);
             }
 
             // A list one of whose elements an extension adds, as the explicit form applies it.
@@ -1118,7 +1123,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         }
         if (!string.IsNullOrEmpty(typeName))
         {
-            return JsExpr.New(JsExpr.Identifier(typeName), args);
+            return JsExpr.New(TypeParameterZeros.Closed(ms?.ContainingType, JsExpr.Identifier(typeName), context), args);
         }
 
         return JsExpr.Object([]);

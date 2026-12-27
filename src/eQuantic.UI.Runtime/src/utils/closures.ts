@@ -55,11 +55,60 @@ const closedStatics = new WeakMap<object, Map<string, object>>();
  * getter and setter, the type initializer's slots and a static method read `this`. A static the class holds as a
  * constant is read through to the class until the closed type writes its own.
  */
-export const statics = <C extends object>(type: C, typeArguments: string): C => {
+export const statics = <C extends object>(type: C, typeArguments: string, zeros?: Zeros): C => {
   let closed = closedStatics.get(type);
   if (!closed) closedStatics.set(type, (closed = new Map()));
   let held = closed.get(typeArguments) as C | undefined;
   // Its own type initializer's state: read through to the class, every closed type would share one.
-  if (!held) closed.set(typeArguments, (held = Object.assign(Object.create(type) as C, { $slots: null, $failure: null })));
+  if (!held) closed.set(typeArguments, (held = Object.assign(Object.create(type) as C, { $slots: null, $failure: null }, zeros)));
   return held;
+};
+
+/** The zero of each type argument a closed type's code asks for, by the name it asks it by (#2961). */
+export type Zeros = Readonly<Record<string, () => unknown>>;
+
+/** The classes of each generic type's closed types, and the prototypes that are theirs. */
+const closedClasses = new WeakMap<object, Map<string, object>>();
+const closedPrototypes = new WeakSet<object>();
+
+/**
+ * The class of the closed type `typeArguments` names, for a generic type whose instances ask the zero of a type argument
+ * (#2961): `default(T)` in a `Ring<int>` is 0, and the twin is one class for every argument. It is the twin with the
+ * closed type's `zeros` on its prototype, where the constructor, the first values and every method find them, and is made
+ * once. In generic code, which has no name for the closed type, it is told by the zeros themselves. A value of it is one of
+ * the twin's, which its `constructor` goes on being.
+ */
+export const closed = <C extends { readonly prototype: object }>(type: C, typeArguments: string | null, zeros: Zeros): C => {
+  let classes = closedClasses.get(type);
+  if (!classes) closedClasses.set(type, (classes = new Map()));
+  const key = typeArguments ?? JSON.stringify(Object.values(zeros).map((zero) => told(zero())));
+  let held = classes.get(key) as C | undefined;
+  if (!held) {
+    held = class extends (type as unknown as new (...args: unknown[]) => object) {} as unknown as C;
+    delete (held.prototype as { constructor?: unknown }).constructor;
+    Object.assign(held.prototype, zeros);
+    closedPrototypes.add(held.prototype);
+    classes.set(key, held);
+  }
+  return held;
+};
+
+/** The prototype of the class `value` is of: the twin's, for a value of a closed type's class. */
+export const prototypeOf = (value: object): object | null => {
+  const prototype = Object.getPrototypeOf(value) as object | null;
+  return prototype !== null && closedPrototypes.has(prototype) ? (Object.getPrototypeOf(prototype) as object | null) : prototype;
+};
+
+/** A number for each class a zero is of, which tells two of one name apart. */
+const classNumbers = new WeakMap<object, number>();
+let classCount = 0;
+
+/** What tells a zero from every other type's: its value, or its class and what it holds. */
+const told = (zero: unknown): unknown => {
+  if (typeof zero !== 'object' || zero === null) return `${typeof zero} ${String(zero)}`;
+  if (Array.isArray(zero)) return zero.map(told);
+  const type = prototypeOf(zero) ?? zero;
+  let number = classNumbers.get(type);
+  if (number === undefined) classNumbers.set(type, (number = ++classCount));
+  return [number, ...Object.values(zero).map(told)];
 };

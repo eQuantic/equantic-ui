@@ -1,6 +1,7 @@
 import { StatefulComponent, StatelessComponent } from '../core/component';
 import { Component } from '../core/types';
 import { adoptMember } from '../utils/adopt-member';
+import { prototypeOf } from '../utils/closures';
 import { Dictionary } from '../utils/dictionary';
 import { valueTwinNamed, valueTwinOf } from '../utils/hash';
 import {
@@ -172,7 +173,9 @@ function carry(value: unknown, placed: boolean, depth: number): Carried | typeof
   const twin = valueTwinOf(value);
   if (twin !== undefined) return members(value, { twin: twin.name }, depth);
   const prototype = Object.getPrototypeOf(value) as { constructor: { name: string } } | null;
-  if (placed && isRecord(prototype)) {
+  // One of a closed type's class (#2961) is told the zeros of its type arguments by the code that makes it, which the
+  // carried value does not say.
+  if (placed && isRecord(prototype) && prototypeOf(value) === prototype) {
     return members(value, { record: prototype!.constructor.name }, depth);
   }
   return NOT_DATA;
