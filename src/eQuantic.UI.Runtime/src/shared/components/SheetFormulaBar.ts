@@ -1,5 +1,6 @@
-import { $KeyboardConventionValue, $PointerPhaseValue, Point, Rect, TextReading } from "../runtime-exports";
+import { $eq, $KeyboardConventionValue, $PointerPhaseValue, Point, Rect, TextReading } from "../runtime-exports";
 import { CodeGrid } from "./CodeGrid";
+import { FocusNode } from "./FocusNode";
 import { SheetController } from "./SheetController";
 import { SheetKeymap$handle } from "./SheetKeymap$handle";
 import { SheetKeymap$isModifierKey } from "./SheetKeymap$isModifierKey";
@@ -8,15 +9,16 @@ export class SheetFormulaBar {
     constructor(sheet: SheetController) {
         this._sheet = null!;
         this._pressed = false;
-        this._focusVersion = 0;
         this.grid = CodeGrid.default;
+        this.focusNode = new FocusNode();
         this._sheet = sheet;
+        this.focusNode.changed = $eq.delegates.combine(this.focusNode.changed, $eq.delegates.bound(this, this.keyboardMoved));
     }
 
     _sheet!: SheetController;
     _pressed!: boolean;
-    _focusVersion!: number;
     grid!: CodeGrid;
+    focusNode!: FocusNode;
 
     get holdsTheCaret(): boolean {
         return this._sheet.editing && this._sheet.entryView === 'formulaBar';
@@ -32,16 +34,8 @@ export class SheetFormulaBar {
         return this._sheet.entry.revealVersion;
     }
 
-    get focusVersion(): number {
-        return this._focusVersion;
-    }
-
     get reading(): TextReading {
         return this._sheet.editing ? this._sheet.entry.reading : new TextReading(this._sheet.document.entered(this._sheet.activeCell), 0, 0);
-    }
-
-    requestFocus() {
-        return (($old) => (this._focusVersion = $old + 1 | 0, $old))(this._focusVersion);
     }
 
     take(keepPoint: boolean = false) {
@@ -55,7 +49,7 @@ export class SheetFormulaBar {
         if (SheetKeymap$isModifierKey(key)) return false;
         this.take(true);
         let claimed = SheetKeymap$handle(this._sheet, key, modifiers, convention, clipboard);
-        if (!this._sheet.editing) this._sheet.requestFocus();
+        if (!this._sheet.editing) this._sheet.focusNode.requestFocus();
         return claimed;
     }
 
@@ -108,9 +102,9 @@ export class SheetFormulaBar {
         }
     }
 
-    focusChanged(focused: boolean) {
-        if (focused || !this.holdsTheCaret) return;
-        this._sheet.entry.focusChanged(false);
+    keyboardMoved() {
+        if (this.focusNode.hasFocus || !this.holdsTheCaret) return;
+        this._sheet.entry.keyboardLeft();
     }
 
     cursorAt(_position: Point) {

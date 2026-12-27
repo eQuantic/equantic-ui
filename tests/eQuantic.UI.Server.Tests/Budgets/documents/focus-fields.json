@@ -1,0 +1,13 @@
+{
+  "route": "/focus/fields",
+  "bytes": 89396,
+  "holds": [
+    "feat-a-field-takes-its-focus-from-a-node",
+    "feat-a-fill-is-a-brush",
+    "feat-the-code-editor-colours-by-meaning",
+    "feat-the-code-editor-highlights-and-renames",
+    "feat-the-code-editor-offers-actions-and-formats",
+    "fix-a-press-goes-past-what-a-layer-does-not-draw",
+    "fix-a-ring-with-no-room-is-drawn-inside"
+  ]
+}
