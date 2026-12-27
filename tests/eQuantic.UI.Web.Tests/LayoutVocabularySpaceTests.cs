@@ -23,7 +23,7 @@ public class LayoutVocabularySpaceTests
     {
         var sink = new StyleSink();
         var html = HtmlRenderer.RenderNode(
-            WebRealizer.Lower(new Theme(App.With(spacing: SpaceScale.OnGrid(6)), node), App, 1f, sink).Render());
+            WebRealizer.Lower(new Theme(App.With(spacing: SpaceScale.OnGrid(6)), node), App, styles: sink).Render());
         return sink.Css + html;
     }
 
