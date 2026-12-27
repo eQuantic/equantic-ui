@@ -1,6 +1,7 @@
 using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 
@@ -82,6 +83,8 @@ public class CodeFoldingOfALongFileTests : IDisposable
         folding.RegionsIn(4, 5).Should().BeEmpty("no header is there");
         folding.RegionsIn(2_997, 9_000).Should().Equal(new CodeFold(2_997, 2_999));
         folding.RegionsIn(0, 2_999).Should().Equal(folding.Regions);
+        folding.RegionsIn(0, int.MaxValue).Should().Equal(folding.Regions, "a last line past the document is its last one");
+        folding.RegionsIn(9_000, int.MaxValue).Should().BeEmpty();
     }
 
     [Fact]
@@ -110,6 +113,34 @@ public class CodeFoldingOfALongFileTests : IDisposable
         block.Folds.Should().StartWith(new CodeFold(0, 2)).And.EndWith(new CodeFold(2_400, 2_402));
         block.Folds.Should().HaveCountLessThan(40, "three hundred pixels show under twenty lines, of a thousand regions");
         block.FoldedLines.Should().Equal(2_400);
+    }
+
+    /// <summary>An app edits and moves the caret with no key the surface hears (an undo in its toolbar, a formatter), and
+    /// what it did is drawn at once. It was the folds that asked for that frame, saying they changed at every edit.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhatAnAppDoesToTheText_IsDrawnAtOnce_WhateverTheFoldsSay(bool folds)
+    {
+        var editor = new CodeEditor("def f():\n    a = 1", "python");
+        Quiet(editor.Editor).Folding.Enabled = folds;
+        editor.Editor.Occurrences.Delay = TimeSpan.FromHours(1);
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 640, 400) { SmoothScroll = false };
+        Drawn(host, "opened", () => { }, owed: false);
+
+        Drawn(host, "written", () => editor.Editor.Insert("x"));
+        Drawn(host, "undone", () => editor.Editor.Undo());
+        Drawn(host, "a caret put elsewhere", () => editor.Editor.Selection = new CodeRange(new CodePosition(1, 4)));
+        editor.Editor.Document.Text.Should().Be("def f():\n    a = 1");
+    }
+
+    /// <summary>Whether <paramref name="does"/> leaves <paramref name="host"/> a frame to draw, the ones before it drawn.</summary>
+    private static void Drawn(PhotonHost host, string what, Action does, bool owed = true)
+    {
+        for (var frame = 0; frame < 3; frame++) host.RenderFrame(new DisplayListBuilder());
+        host.NeedsRender.Should().BeFalse("nothing is owed before it is {0}", what);
+        does();
+        host.NeedsRender.Should().Be(owed, "it is {0}", what);
     }
 
     /// <summary>

@@ -93,8 +93,9 @@ public sealed class CodeFolding
     public IReadOnlyList<CodeFold> RegionsIn(int first, int last)
     {
         var from = FirstAtOrAfter(first);
-        var to = FirstAtOrAfter(last + 1);
-        return from < to ? _regions.GetRange(from, to - from) : [];
+        var to = from;
+        while (to < _regions.Count && _regions[to].StartLine <= last) to++;
+        return _regions.GetRange(from, to - from);
     }
 
     /// <summary>The rows of the document with what is folded hidden, or null when nothing is.</summary>

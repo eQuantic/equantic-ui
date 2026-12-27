@@ -229,6 +229,10 @@ public sealed class CodeEditor : StatefulComponent
         };
         _toldDocument = editor.Document;
         _toldSelection = editor.Selection;
+        // An app edits and moves the caret with no input the surface handles (an undo in its toolbar, a formatter),
+        // and what it wrote is drawn like a key's, whatever the sessions below have to say of it (#3115).
+        editor.Changed += _ => SetState(() => { });
+        editor.SelectionChanged += _ => SetState(() => { });
         // The list changes outside any input the surface handles (an answer arriving, an entry
         // resolved), and has to be drawn again when it does.
         editor.Completion.Changed += () => SetState(() => { });

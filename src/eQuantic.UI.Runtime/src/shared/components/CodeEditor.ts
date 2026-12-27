@@ -241,6 +241,8 @@ export class CodeEditor extends StatefulComponent {
         let editor = ($n0 = new CodeEditorController(this.initialCode, CodeLanguages.for(this.languageName)), $n0.readOnly = this.readOnly, $n0);
         this._toldDocument = editor.document;
         this._toldSelection = editor.selection;
+        editor.changed = $eq.delegates.combine(editor.changed, (_) => this.setState(() => {}));
+        editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.setState(() => {}));
         editor.completion.changed = $eq.delegates.combine(editor.completion.changed, () => this.setState(() => {}));
         editor.diagnostics.changed = $eq.delegates.combine(editor.diagnostics.changed, () => this.setState(() => {}));
         editor.hover.changed = $eq.delegates.combine(editor.hover.changed, () => this.setState(() => {}));

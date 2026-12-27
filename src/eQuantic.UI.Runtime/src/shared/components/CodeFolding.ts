@@ -81,8 +81,9 @@ export class CodeFolding {
 
     regionsIn(first: number, last: number) {
         let from = this.firstAtOrAfter(first);
-        let to = this.firstAtOrAfter(last + 1 | 0);
-        return from < to ? $eq.collections.listGetRange(this._regions, from, to - from | 0) : [];
+        let to = from;
+        while (to < this._regions.length && this._regions[to].startLine <= last) to = to + 1 | 0;
+        return $eq.collections.listGetRange(this._regions, from, to - from | 0);
     }
 
     isFolded(line: number) {

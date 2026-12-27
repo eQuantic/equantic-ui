@@ -131,3 +131,8 @@ alone: the regions of the lines a build draws, and the folded ones.
 
 - **WHEN** an editor 300 pixels high opens a file of a thousand regions, one far below the view folded
 - **THEN** its block is handed the regions of the lines it draws and the folded one
+
+#### Scenario: What an app does with no key
+
+- **WHEN** an app writes, undoes or moves the caret through the editor's controller, with folding on or off
+- **THEN** the code is drawn again at the next frame, as it is for a key
