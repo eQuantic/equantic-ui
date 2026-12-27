@@ -73,6 +73,32 @@ public class ComponentParityFixtureTests
         ("capped-scroller", new Box(new BoxStyle { Width = SizeValue.Fill, MaxHeight = 120 },
             new ScrollView(Stack(Space.S2, new Text("one", TypeRole.BodyM, Theme.TextPrimary),
                 new Text("two", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        // A box that states a least height and what fills it (#3108): the grid the box becomes is read off what the child lowered
+        // to, before the box's states, whose classes come after its own; a control in one keeps its width; and a cap reaches what
+        // fills a box that fills the capped one.
+        ("least-height-filled", new Box(new BoxStyle { Width = SizeValue.Fill, MinHeight = 60,
+            Hover = new StyleDiff { Background = Theme.SurfaceSubtle } }, Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        ("least-height-control", new Box(new BoxStyle { MinHeight = 60 },
+            new Pressable(new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill }), () => { }, "Press")), NoPresses),
+        ("least-height-arms", new Box(new BoxStyle { MinHeight = 60 }, new AdaptiveNode(
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)), new Row(gap: 0) { Height = SizeValue.Fill },
+            new Link("/one", new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill })))), NoPresses),
+        ("least-height-arms-that-hug", new Box(new BoxStyle { MinHeight = 60, MaxHeight = 120 }, new AdaptiveNode(
+            new Row(gap: 0), new Box(new BoxStyle { Clip = true }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        ("capped-arms", new Box(new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), BorderWidth = 1 }, new AdaptiveNode(
+            new Pressable(new Text("one", TypeRole.BodyM, Theme.TextPrimary), () => { }, "Press"),
+            new Box(new BoxStyle { Clip = true, MaxHeight = 300 }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        ("capped-arms-of-the-window", new Box(new BoxStyle { MaxHeight = SizeValue.WindowMinus(88) }, new AdaptiveNode(
+            new Box(new BoxStyle { Height = SizeValue.WindowMinus(0) }), new Overlay(new Text("Saved", TypeRole.BodyM, Theme.TextPrimary)),
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        ("filling-box-arms", new Box(new BoxStyle { Height = SizeValue.Fill, MinHeight = 60 }, new AdaptiveNode(
+            new Link("/one", new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+            new Box(new BoxStyle { Clip = true }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        ("capped-box-that-is-filled", new Box(new BoxStyle { MaxHeight = 120 }, new Box(new BoxStyle { Height = SizeValue.Fill },
+            new ScrollView(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
         // Content that FILLS its viewport (#1143), sideways inside a vertical one as a bounded code editor
         // nests them: each scroller is a flex line on its axis and its child grows and never shrinks. The
         // inner child is rigid, so its own `flex-shrink: 0` must stay one declaration on both sides.
@@ -269,6 +295,13 @@ public class ComponentParityFixtureTests
             new Pressable(new InView(LiftCard(), _ => { }), () => { }),
             new Pressable(new AdaptiveNode(LiftCard(), medium: LiftCard()), () => { }),
             new Pressable(new Image("/light.png", 40, 40, label: "logo", darkSource: "/dark.png"), () => { })),
+            NoPresses),
+        // A node that reports its child's size (#2067): a div that passes the child's fill and cap through, under a
+        // control too, its marker the client's alone, and a stack reads through it to a layer that paints nothing.
+        ("measured", Stack(Space.S2,
+            new Measured(new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 320, Height = 40 }), _ => { }),
+            new Pressable(new Measured(LiftCard(), _ => { }), () => { }),
+            MeasuredLayer()),
             NoPresses),
         // An image's box, written before its file arrives (#682), row by row of the table, with a dark pair, a zoomed
         // filling picture, and a control around a filling one, which stretches with it.
@@ -986,6 +1019,14 @@ public class ComponentParityFixtureTests
     /// <summary>The card of the pressable-through-wrappers case.</summary>
     private static Box LiftCard() => new(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface });
 
+    private static Primitives.Stack MeasuredLayer()
+    {
+        var stack = new Primitives.Stack();
+        stack.Add(LiftCard());
+        stack.Add(new Measured(new Box(), _ => { }));
+        return stack;
+    }
+
     /// <summary>The stack of #671: a slab, and an AdaptiveNode whose wide arm is a Positioned in the
     /// slab's top end corner.</summary>
     private static Primitives.Stack AdaptiveCorner()
@@ -1166,6 +1207,13 @@ public class ComponentParityFixtureTests
         var column = new Column(gap);
         foreach (var child in children) column.Add(child);
         return column;
+    }
+
+    private static Row Filling(VisualNode child)
+    {
+        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        row.Add(child);
+        return row;
     }
 
     private static VisualNode Line(bool wrap, params VisualNode[] children)
