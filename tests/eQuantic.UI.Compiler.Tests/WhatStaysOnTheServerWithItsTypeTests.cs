@@ -1,3 +1,4 @@
+using eQuantic.UI.Compiler.Services;
 using eQuantic.UI.Compiler.Tests.ReferencedProjects;
 using FluentAssertions;
 
@@ -791,6 +792,26 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         }
     }
 
+    /// <summary>Nor is a contract .NET's for the namespace it is in: one the app writes in <c>System.Collections.Generic</c> is
+    /// called where the app calls it.</summary>
+    [Fact]
+    public void AContractTheAppWritesInANamespaceOfDotNets_IsTheApps()
+    {
+        using var free = new Solution();
+        using var called = new Solution();
+        Built With(Solution solution, string use) => solution.App("App", globalUsings: SharedLibrary.Factories, files:
+        [
+            ("Model/Mine.cs", "namespace System.Collections.Generic;\n\npublic interface IMine { int Go(); }\n"),
+            ("Model/Kept.cs", $"{Head}[ServerOnly] public class Vault {{ public interface IA : IMine {{ int IMine.Go() => 1; }} }}\n"),
+            ("Model/Takers.cs", $"{Head}public class T : Vault.IA {{ public int N => 1; }}\n"),
+            ("Screens/Home.cs", Page("Text(\"x\")", use)),
+        ]).Build();
+
+        var made = With(free, "int U() => new T().N;");
+        made.Failed.Should().BeFalse(made.Errors);
+        OneRefusal(With(called, "int U(IMine t) => t.Go();"), "Home.cs(8,").Should().Contain("'System.Collections.Generic.IMine.Go' may reach 'Shared.Model.Vault.IA.");
+    }
+
     /// <summary>What a nested component is declared in, which crosses. <c>@</c> is where it stands.</summary>
     private static readonly Dictionary<string, (string Declared, string Named)> Around = new()
     {
@@ -855,6 +876,20 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         var unnamed = BuildUse(alone, "", takers, "", inAProject: false);
         unnamed.Errors.Should().NotContain("error EQ");
         unnamed.Modules.Any(module => unnamed.Module(module)!.Contains("way-a-stays")).Should().Be(kept == "by nothing");
+    }
+
+    /// <summary>The scan that says which types are modules answers as the parser that writes them: one that called a kept type a
+    /// module would have another module import a file nobody wrote.</summary>
+    [Theory]
+    [MemberData(nameof(EachNestedComponent))]
+    public void TheScan_CallsAKeptOneNoModule(string around, string kept)
+    {
+        var (outer, named) = Around[around];
+        var (inner, beside) = KeptInside[kept];
+        var compilation = GeneratedProject.Of($"using System;\n{Head}{beside}{outer.Replace("@", inner)}\n", "Takers.cs");
+        compilation.GetTypeByMetadataName($"Shared.Model.{named.Replace('.', '+')}+Inner").Should().NotBeNull();
+
+        ComponentDependencyResolver.From(compilation).IsModule($"{named.Replace('.', '$')}$Inner").Should().Be(kept == "by nothing");
     }
 
     /// <summary>The other half that carries the mark may be in a file of its own, where the one the module is written from says
