@@ -20,6 +20,10 @@
 
 ## 3. Proof and archive
 
-- [x] 3.1 `TestRuntime` and the samples build and pass, the parity fixture and the variant matrix unchanged. The full
-  suites are CI's, on Linux and Windows
-- [x] 3.2 `./scripts/check-openspec.sh`, then `openspec archive every-tail-knob-is-a-constructor-argument --yes`
+- [x] 3.1 Each guard passes on the right tree and fails on a crossed constructor, a crossed factory and a crossed twin
+- [x] 3.2 The browser specs pass over the dashboard and `HydrationSite`, but the axe pass, which fails on `main` too: it
+  does not name the sample's `/pictures` route (#3258)
+- [ ] 3.3 The regenerated files and the served runtime's delta are applied, and the suites pass
+- [ ] 3.4 The README's pictures of the four samples this change touches are taken again, looked at and recorded: web,
+  desktop, iPhone and Android. The samples' call syntax changed and nothing they draw
+- [ ] 3.5 `./scripts/check-openspec.sh`, then `openspec archive every-tail-knob-is-a-constructor-argument --yes`
