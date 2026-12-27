@@ -620,10 +620,7 @@ public class CodeSnippetsTests : IDisposable
         FlexNode flex => flex.Children,
         Box box when box.Child is { } child => [child],
         Stack stack => stack.Children,
-        Flexible flexible => [flexible.Child],
-        ScrollView scroll => [scroll.Child],
-        Shortcut shortcut => [shortcut.Child],
-        CodeSurface surface => [surface.Child],
+        SingleChildNode wrapper => [wrapper.Child],
         InheritedComponent inherited => [inherited.Child],
         _ => [],
     };

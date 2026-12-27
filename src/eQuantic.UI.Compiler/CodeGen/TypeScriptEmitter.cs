@@ -715,7 +715,7 @@ public class TypeScriptEmitter
         
         // The base is a write of the type it names, recorded with the rest of the module's (#830).
         if (component.ClassSyntax is { } derived && semanticModel?.GetDeclaredSymbol(derived) is INamedTypeSymbol { BaseType: { } baseType })
-            _converter.WrittenTwins.Wrote(baseType, baseClass);
+            _converter.WrittenTwins.WroteBase(baseType, baseClass);
         // What becomes of the app's own objects here, asked of the values the server carries and of a Server Action's answer.
         HeldObjects? held = null;
         _builder.Class(component.Name, baseClass, c =>
@@ -3566,7 +3566,7 @@ public class TypeScriptEmitter
         var baseOf = BaseClassOf(cls);
         // The base is a write of the type it names (#830).
         if (_semanticModel?.GetDeclaredSymbol(cls) is INamedTypeSymbol { BaseType: { } plainBase })
-            _converter.WrittenTwins.Wrote(plainBase, baseOf);
+            _converter.WrittenTwins.WroteBase(plainBase, baseOf);
         builder.Class(name, baseOf, c =>
             {
                 // An exception class of the app's says the .NET types it is, which the runtime's base
