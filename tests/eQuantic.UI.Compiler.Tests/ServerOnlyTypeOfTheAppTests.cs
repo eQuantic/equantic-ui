@@ -567,6 +567,49 @@ public sealed class ServerOnlyTypeOfTheAppTests
             errors.Where(line => line.Contains($"{file}.cs(")).Should().ContainSingle($"{what} is one site of {file}:\n{built.Errors}");
     }
 
+    /// <summary>A member an interface that stays on the server only declares is the one the type that crosses writes, and is
+    /// read through whatever crosses: the fence asks what the code reads the member off, and not who declared it.</summary>
+    [Theory]
+    [InlineData("a call", "return ((IOpen)o).Go();")]
+    [InlineData("a call behind ?.", "return ((IOpen?)o)?.Go() ?? 1;")]
+    [InlineData("a call through a type parameter's constraint", "return Of((IOpen)o); int Of<X>(X x) where X : IOpen => x.Go();")]
+    [InlineData("a property", "return ((IOpen)o).Count;")]
+    [InlineData("an indexer", "return ((IOpen)o)[0];")]
+    [InlineData("an indexer written", "((IOpen)o)[0] = 3; return 1;")]
+    [InlineData("a deconstruction", "var (a, b) = (IOpen)o; return a + b;")]
+    [InlineData("a positional pattern", "return (IOpen)o is (1, 2) ? 1 : 2;")]
+    [InlineData("a list pattern", "return (IOpen)o is [1, ..] ? 1 : 2;")]
+    public void WhatACrossingTypeWritesOfAKeptOutInterface_IsItsOwn(string what, string body)
+    {
+        using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
+        [
+            ("Model/Server.cs", """
+                using eQuantic.UI.Primitives;
+
+                namespace App.Model;
+
+                [ServerOnly]
+                public class Vault
+                {
+                    public interface IShut { int Count { get; } int this[int i] { get; set; } int Go(); void Deconstruct(out int a, out int b); }
+                }
+                public interface IOpen : Vault.IShut { }
+                public sealed class Open : IOpen
+                {
+                    public int Count => 1;
+                    public int this[int i] { get => i; set { } }
+                    public int Go() => 2;
+                    public void Deconstruct(out int a, out int b) { a = 1; b = 2; }
+                }
+                """),
+            ("Screens/Home.cs", Page("StatelessComponent", $"    private static int Size(object o) {{ {body} }}", "Size(new Open()).ToString()", "using App.Model;\n")),
+        ]);
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse($"{what} is the class's own:\n{built.Errors}");
+    }
+
     /// <summary>An annotation names a type by its own name, whatever the file calls it, and is refused by it.</summary>
     [Theory]
     [InlineData("public sealed class Shelf { public int Size(L? held) => 1; }", "new Shelf().Size(null)")]

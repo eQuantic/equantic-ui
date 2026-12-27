@@ -367,7 +367,7 @@ internal static class DeconstructionPattern
             }
 
             Deconstructs = true;
-            if (!called) deconstruct.ReportIfReadOffAKeptOutValue(at, context);
+            if (!called) deconstruct.ReportIfReadOffAKeptOutValue(at, context, type);
             var outs = deconstruct.Parameters.Where(parameter => parameter.RefKind == RefKind.Out).ToList();
             var members = new List<string>();
             for (var i = 0; i < parts.Count && i < outs.Count; i++)

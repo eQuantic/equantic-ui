@@ -252,8 +252,8 @@ public static class PatternConverter
 
     private static string BuildList(ListPatternSyntax list, string access, ConversionContext context)
     {
-        if (context.SemanticHelper.GetOperation(list) is IListPatternOperation { IndexerSymbol: { } indexer })
-            indexer.ReportIfReadOffAKeptOutValue(list, context);
+        if (context.SemanticHelper.GetOperation(list) is IListPatternOperation { IndexerSymbol: { } indexer, NarrowedType: var listed })
+            indexer.ReportIfReadOffAKeptOutValue(list, context, listed);
         var (before, after, sliceIndex) = SliceShape(list);
         var checks = new List<string>
         {
@@ -318,8 +318,8 @@ public static class PatternConverter
                 is not IRecursivePatternOperation { DeconstructSymbol: IMethodSymbol deconstruct }
             || !Strategies.DeconstructionPattern.IsTheApps(deconstruct))
         {
-            if (context.SemanticHelper.GetOperation(recursive) is IRecursivePatternOperation { DeconstructSymbol: IMethodSymbol read })
-                read.ReportIfReadOffAKeptOutValue(recursive, context);
+            if (context.SemanticHelper.GetOperation(recursive) is IRecursivePatternOperation { DeconstructSymbol: IMethodSymbol read, MatchedType: var matched })
+                read.ReportIfReadOffAKeptOutValue(recursive, context, matched);
             // The pattern's OWN type decides the deconstruction names — the governing
             // expression's static type may be the base (`GateState`), which deconstructs
             // nothing and left positional access as `[i]` on a plain object: undefined. The bound

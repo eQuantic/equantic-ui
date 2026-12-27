@@ -44,9 +44,9 @@ internal static class ExceptionTypes
     /// with <c>new</c> as a class is. It was an <c>Error</c> built by its symbol, with no member of its
     /// own. One declared inside another type is a class too, its twin named by its owner
     /// (<c>Holder$Nested</c>, #584): it was the one kind left as that <c>Error</c>, while a nested class
-    /// had no module. A class with no module of its own (<see cref="Services.PlainClassModule"/>), one
-    /// that stays on the server or that the runtime provides, itself or through a type it is declared
-    /// in, is still built as that <c>Error</c>.
+    /// had no module. One the runtime provides, itself or through a type it is declared in, is still built
+    /// as that <c>Error</c>. One that stays on the server (<see cref="Services.PlainClassModule"/>) has no
+    /// twin either, and client code that builds, catches or tests one is refused where it is written (#3028).
     /// </summary>
     public static bool HasTwin(ITypeSymbol? type) =>
         type is INamedTypeSymbol { TypeKind: TypeKind.Class } named && Is(named)

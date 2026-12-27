@@ -256,12 +256,20 @@ internal static class HostOnlySymbolExtensions
         ConversionContext context, ITypeSymbol? through)
     {
         if (symbol.IsStatic || symbol.ExtensionBlockHome() is not null || !declaring.IsKeptOut()) return false;
-        if (through is INamedTypeSymbol receiverType && receiverType.Locations.Any(location => location.IsInSource)
-            && !receiverType.IsKeptOut())
-            return false;
+        if (Crosses(through)) return false;
         if (context.RefusedWithin(ReceiverOf(node) ?? node)) return false;
         return Refuse(node, "EQ2010", KeptOutMessage($"{declaring.ToDisplayString()}.{symbol.Name}"), context);
     }
+
+    /// <summary>Whether a value of <paramref name="type"/> is one the build writes a module for: a type of the source that does
+    /// not stay on the server, and a type parameter that such a type, and none that stays, constrains.</summary>
+    private static bool Crosses(ITypeSymbol? type) => type switch
+    {
+        INamedTypeSymbol named => named.Locations.Any(location => location.IsInSource) && !named.IsKeptOut(),
+        ITypeParameterSymbol { ConstraintTypes: var constraints } => constraints.Any(Crosses)
+            && !constraints.OfType<INamedTypeSymbol>().Any(constraint => constraint.IsKeptOut()),
+        _ => false,
+    };
 
     /// <summary>The expression a member is read off: the left of a <c>.</c>, and for a <c>?.</c> binding
     /// the receiver of the conditional access whose tail holds it. Null for a bare member.</summary>
