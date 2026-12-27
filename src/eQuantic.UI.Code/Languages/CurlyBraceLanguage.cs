@@ -72,6 +72,9 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     public int Tokenize(string line, int state, List<CodeToken> into)
     {
         var i = 0;
+        // Whether a slash may still open a regular expression: one that does not close was looked for to the end of the line,
+        // and no other is, so a line of them is read once.
+        var regexes = HasRegexLiterals;
 
         // A construct carried over from the line above owns the head of this line.
         if (state == StateBlockComment)
@@ -138,10 +141,11 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             }
 
             // A regular expression is one literal, so the brackets and the quotes it is written with are its own.
-            if (HasRegexLiterals && c == '/' && AValueStartsAfter(line, into))
+            if (regexes && c == '/' && AValueStartsAfter(line, into))
             {
                 var end = ScanRegex(line, i + 1);
-                if (end >= 0)
+                if (end < 0) regexes = false;
+                else
                 {
                     Add(into, i, end - i, CodeTokenKind.String);
                     i = end;

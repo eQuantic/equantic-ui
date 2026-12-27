@@ -275,6 +275,16 @@ public class CodeTokenizerTests
             .Should().Be(literal);
     }
 
+    /// <summary>One that does not close is no literal, and none is looked for after it: a line of them is read once, and not
+    /// to its end at each slash.</summary>
+    [Fact]
+    public void TypeScript_LooksOnceForWhereARegularExpressionCloses()
+    {
+        var tokens = new List<CodeToken>();
+        CodeLanguages.TypeScript.Tokenize("x = /[a(; y = /b/", 0, tokens).Should().Be(0);
+        tokens.Should().NotContain(token => token.Kind == CodeTokenKind.String);
+    }
+
     [Theory]
     [InlineData("[A(\"]\")] B", "[A(\"]\")]")]
     [InlineData("[A(']')] B", "[A(']')]")]

@@ -188,6 +188,7 @@
     "CodeOccurrence": "eQuantic.UI.Code",
     "CodeOccurrences": "eQuantic.UI.Code",
     "CodeOffers": "CodeOffers",
+    "CodeOpenBracket": "eQuantic.UI.Code",
     "CodePatch$gitHeaderPaths": "eQuantic.UI.Code",
     "CodePatch$header": "eQuantic.UI.Code",
     "CodePatch$parse": "eQuantic.UI.Code",

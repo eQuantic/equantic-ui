@@ -87,6 +87,7 @@ export abstract class CurlyBraceLanguage {
 
     tokenize(line: string, state: number, into: CodeToken[]) {
         let i = 0;
+        let regexes = this.hasRegexLiterals;
         if (state === CurlyBraceLanguage.stateBlockComment) {
             let close = $eq.text.indexOf(line, '*/', 'ordinal');
             if (close < 0) {
@@ -135,9 +136,9 @@ export abstract class CurlyBraceLanguage {
                     continue;
                 }
             }
-            if (this.hasRegexLiterals && c === '/' && CurlyBraceLanguage.aValueStartsAfter(line, into)) {
+            if (regexes && c === '/' && CurlyBraceLanguage.aValueStartsAfter(line, into)) {
                 let end = CurlyBraceLanguage.scanRegex(line, i + 1 | 0);
-                if (end >= 0) {
+                if (end < 0) regexes = false; else {
                     CurlyBraceLanguage.add(into, i, end - i | 0, 'string');
                     i = end;
                     continue;

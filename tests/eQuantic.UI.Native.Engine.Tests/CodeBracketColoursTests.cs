@@ -42,6 +42,21 @@ public class CodeBracketColoursTests
     [InlineData("[[1, 2], [3]]", "12....2..2.21")]
     public void EachPair_HasTheColourOfItsDepth(string code, string depths) => Depths(Editor(code), 0).Should().Be(depths);
 
+    /// <summary>What is open is shared by the brackets in it and by the lines under it, so many of them cost their number.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("\n")]
+    public void BracketsThatNeverClose_CostTheirNumber(string between)
+    {
+        var editor = Editor(string.Join(between, Enumerable.Repeat("[", 20_000)));
+        var last = editor.Document.LineCount - 1;
+        editor.Highlighter.TokensFor(editor.Document, last);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var tokens = editor.Highlighter.TokensFor(editor.Document, last, colorBrackets: true);
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(50_000_000, "a list of what is open at each of them takes 400 million bytes");
+        tokens[^1].Kind.Should().Be(CodeTokenKind.BracketSecond, "19,999 are open around it");
+    }
+
     private const string Nested = "class A\n{\n    void F()\n    {\n        G(\n            H());\n    }\n}\n}";
 
     private static readonly string[] NestedDepths =
