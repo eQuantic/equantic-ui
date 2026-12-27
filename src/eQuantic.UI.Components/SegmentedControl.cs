@@ -10,9 +10,11 @@ namespace eQuantic.UI.Components;
 /// at a glance ("All · Income · Expenses"); past five segments the labels stop fitting and the
 /// control becomes a Select. CONTROLLED: the caller owns <see cref="SelectedIndex"/>.
 /// <para>
-/// The selected segment is a raised thumb over a recessed track — the same Surface/SurfaceSubtle
-/// pairing a Card uses, so selection reads as elevation rather than as a colour the user must learn.
-/// Segments share the width equally, so the thumb never resizes as the choice moves.
+/// Every look is its theme's (<see cref="SegmentedTheme"/>): a thumb raised over a track, joined
+/// segments with their outer corners round, or connected buttons are values of one slot. A label that
+/// does not fit does what the slot's <see cref="SegmentedTheme.Overflow"/> says. With
+/// <see cref="Stretch"/> the segments share the width equally, so the selected one never resizes as the
+/// choice moves.
 /// </para>
 /// </summary>
 public sealed class SegmentedControl : StatelessComponent
@@ -37,7 +39,8 @@ public sealed class SegmentedControl : StatelessComponent
 
     /// <summary>
     /// Draws a segment's CONTENT, by its index in <see cref="Segments"/>. The control keeps the chrome (the
-    /// thumb, the track, the press), and the segment's text stays its accessible name. Null draws the text.
+    /// segment, the track, the press, the selected mark), and the segment's text stays its accessible name. Null
+    /// draws the text.
     /// </summary>
     public Func<int, VisualNode>? SegmentBuilder { get; init; }
 
@@ -46,66 +49,59 @@ public sealed class SegmentedControl : StatelessComponent
     public SizeVariant? Size { get; init; }
     public bool Disabled { get; init; }
 
-    /// <summary>Fills the available width; otherwise the control hugs its widest segment.</summary>
+    /// <summary>Fills the available width; otherwise the control hugs its segments.</summary>
     public bool Stretch { get; init; } = true;
 
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The instance's style over the theme's Segmented slot, then its control ladder, then the component's own (§3.10).
-        // The segment's label and the track's corners are the size's look (#2570).
+        // The instance's style over the theme's Segmented slot, over the SDK's own recipes (§3.10). The track's
+        // corners are the size's look (#2570).
         var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
-        var inset = slot?.Inset ?? 3f;                    // the track's lip around the thumb
-        var trackCorners = ControlMetrics.Corners(context, look, size);
-        var labelType = ControlMetrics.LabelType(context, look, size);
+        var overflow = slot.Overflow ?? SegmentedOverflow.Truncate;
+        var trackLook = slot.Track ?? new PartStyle();
+        var track = trackLook.ApplyTo(new BoxStyle
+        {
+            Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
+            // Lines and broken labels grow the track; one line of cut labels is the control's height.
+            Height = overflow == SegmentedOverflow.Truncate ? height : SizeValue.Hug,
+            MinHeight = overflow == SegmentedOverflow.Truncate ? null : height,
+            CornerRadius = ControlMetrics.Corners(context, look, size),
+        }, theme, disabled: Disabled);
+        var inner = height - track.Padding.Vertical;
 
         // A Hug track cannot distribute flex, so the inner row and the segments hug with it —
         // Fill inside Hug collapses to nothing, taking the whole control with it.
-        var row = new Row(gap: 0)
+        var row = new Row(gap: slot.Gap ?? 0)
         {
             Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
-            Height = SizeValue.Fill,
-            Cross = CrossAlign.Stretch,
+            Height = overflow == SegmentedOverflow.Truncate ? SizeValue.Fill : SizeValue.Hug,
+            Cross = overflow == SegmentedOverflow.BreakLabel ? CrossAlign.Center : CrossAlign.Stretch,
+            Wrap = overflow == SegmentedOverflow.Wrap,
+            RunGap = slot.RunGap,
         };
         for (var i = 0; i < Segments.Count; i++)
         {
             var index = i;
             var selected = index == SelectedIndex;
-
-            // Centring needs slack, and only a filling segment has any — a hugging segment centres
-            // its label by construction, through its own symmetric padding.
-            var label = new Row(gap: 0)
+            var part = SegmentLook(context, slot, size, index, selected);
+            var segment = part.ApplyTo(new BoxStyle
             {
                 Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
-                Height = SizeValue.Fill,
-                Main = MainAlign.Center,
-                Cross = CrossAlign.Center,
-            };
-            // The developer's content, when they drew it; the segment's text otherwise.
-            if (SegmentBuilder is { } builder)
-                label.Add(builder(index));
-            else
-                label.Add(new Text(Segments[index], TypeRole.Label,
-                    selected ? theme.TextPrimary : theme.TextSecondary, maxLines: 1,
-                    transition: TransitionSpec.Of(StyleChannels.Colors, Motion.Press))
-                {
-                    StyleOverride = labelType,
-                });
+                Height = overflow == SegmentedOverflow.Truncate ? SizeValue.Fill
+                    : overflow == SegmentedOverflow.Wrap ? inner : SizeValue.Hug,
+                MinHeight = overflow == SegmentedOverflow.BreakLabel ? inner : null,
+                // A segment that shares the width of one line of cut labels keeps no padding of its own.
+                Padding = Stretch && overflow == SegmentedOverflow.Truncate
+                    ? default
+                    : EdgeInsets.Symmetric(ControlMetrics.PaddingX(context, size, slot.Controls), 0),
+                CornerRadius = track.CornerRadius.Deflate(track.Padding.Start),
+            }, theme, disabled: Disabled);
 
-            var segment = new Box(new BoxStyle
-            {
-                Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
-                Height = SizeValue.Fill,
-                Padding = Stretch ? default : EdgeInsets.Symmetric(ControlMetrics.PaddingX(context, size, slot?.Controls), 0),
-                Background = selected ? slot?.ThumbFill ?? theme.Surface : null,
-                // The colour the segment's text takes, handed to a builder's content that names none.
-                Foreground = selected ? theme.TextPrimary : theme.TextSecondary,
-                CornerRadius = trackCorners.Deflate(inset),
-                Elevation = selected ? slot?.ThumbElevation ?? 1 : 0,
-                Transition = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press),
-            }, label);
+            var mark = slot.SelectedGlyph is { } glyph ? Mark(theme, slot.SelectedMark, glyph, selected) : null;
+            var content = Content(context, segment, part, size, index, overflow, inner - segment.Padding.Vertical, mark);
 
-            var press = new Pressable(segment, Disabled || selected ? null : () => OnChanged?.Invoke(index))
+            var press = new Pressable(new Box(segment, content), Disabled || selected ? null : () => OnChanged?.Invoke(index))
             {
                 Disabled = Disabled,
                 Label = Segments[index],
@@ -113,27 +109,82 @@ public sealed class SegmentedControl : StatelessComponent
                 Selected = selected,
             };
 
-            row.Add(Stretch ? new Flexible(press, 1) : press);
+            // Wrapped segments start from their labels and share what their line has left.
+            row.Add(Stretch ? new Flexible(press, 1, keepsContent: overflow == SegmentedOverflow.Wrap) : press);
         }
 
-        var track = new Box(new BoxStyle
-        {
-            Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
-            Height = height,
-            Padding = EdgeInsets.All(inset),
-            Background = slot?.TrackFill ?? theme.SurfaceSubtle,
-            CornerRadius = trackCorners,
-            Border = new Border(slot?.TrackBorderWidth ?? 0f, slot?.TrackBorderColor ?? theme.BorderStrong),
-            Opacity = Disabled ? theme.DisabledOpacity : 1f,
-        }, row);
+        var drawn = new Box(track, row);
 
         // ONE Tab stop for the whole control, arrows move the choice and WRAP at the ends — the
         // native <input type=radio> group is the twin, and it wraps. (A Menu doesn't: its twin,
         // the platform menu, stops at the edges.)
-        if (Disabled || OnChanged is null || Segments.Count == 0) return track;
+        if (Disabled || OnChanged is null || Segments.Count == 0) return drawn;
         var count = Segments.Count;
-        return new Adjustable(track,
+        return new Adjustable(drawn,
             direction => OnChanged.Invoke((SelectedIndex + direction + count) % count),
             role: AdjustableRole.Radiogroup);
+    }
+
+    /// <summary>A segment's look, in the slot's order: <see cref="SegmentedTheme.Segment"/> among the sizes' types, its
+    /// place, then <see cref="SegmentedTheme.Selected"/>.</summary>
+    private PartStyle SegmentLook(ComponentContext context, SegmentedTheme slot, SizeVariant size, int index, bool selected)
+    {
+        var place = Segments.Count == 1 ? slot.Only
+            : index == 0 ? slot.First
+            : index == Segments.Count - 1 ? slot.Last
+            : null;
+        var part = PartStyle.Merge(ControlMetrics.Sized(context, size, slot.Segment, Style), place);
+        if (selected) part = PartStyle.Merge(part, slot.Selected);
+        return part ?? new PartStyle();
+    }
+
+    /// <summary>The developer's content, when they drew it; the segment's text otherwise, in the ink and the type the
+    /// segment's look resolved.</summary>
+    private VisualNode Content(ComponentContext context, BoxStyle segment, PartStyle part, SizeVariant size, int index,
+        SegmentedOverflow overflow, float room, VisualNode? mark)
+    {
+        // Centring needs slack, and only a filling segment has any — a hugging segment centres
+        // its label by construction, through its own symmetric padding.
+        var label = new Row(gap: 0)
+        {
+            Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
+            Height = overflow == SegmentedOverflow.BreakLabel ? SizeValue.Hug : SizeValue.Fill,
+            Main = MainAlign.Center,
+            Cross = CrossAlign.Center,
+        };
+        // A label that breaks grows its segment, and is centred in what room the segment keeps at least.
+        if (overflow == SegmentedOverflow.BreakLabel) label.Add(new Box(new BoxStyle { Width = 0, Height = room }));
+        if (mark is not null) label.Add(mark);
+        if (SegmentBuilder is { } builder)
+        {
+            label.Add(builder(index));
+            return label;
+        }
+
+        // A state that recolours the segment recolours its text too, which an ink named here would not let it do.
+        label.Add(new Text(Segments[index], TypeRole.Label, ControlMetrics.Recolours(segment) ? null : segment.Foreground,
+            maxLines: overflow == SegmentedOverflow.BreakLabel ? null : 1,
+            align: overflow == SegmentedOverflow.BreakLabel ? TextAlignment.Start : null,
+            transition: segment.Transition)
+        {
+            StyleOverride = ControlMetrics.LabelType(context, part, size),
+        });
+        return label;
+    }
+
+    /// <summary>The mark before a segment's content: a box every segment holds, nothing wide until its segment is the
+    /// selected one, so the content is centred alone or with its mark and the width glides where the look says.</summary>
+    private static VisualNode Mark(IAppTheme theme, PartStyle? look, IconGlyph glyph, bool selected)
+    {
+        var applied = (look ?? new PartStyle()).ApplyTo(new BoxStyle(), theme);
+        var size = applied.Content?.IconSize ?? IconSize.Dense;
+        return new Box(new BoxStyle
+        {
+            // The glyph and its gap to the content, the gap as the look's end padding.
+            Width = selected ? size + applied.Padding.End : 0,
+            Height = size,
+            Clip = true,
+            Transition = applied.Transition,
+        }, new Icon(glyph, size, applied.Foreground));
     }
 }

@@ -22,17 +22,38 @@ internal static class ControlMetrics
         ControlsTheme? floor = null) =>
         family?.DefaultSize ?? context.Theme.Controls?.DefaultSize ?? floor?.DefaultSize ?? byDefault;
 
-    /// <summary>What the Segmented family's two controls read alike: the theme's slot with the instance's style laid over it,
-    /// the size drawn, its height, and its look (the label's type and the corners).</summary>
-    public static (SegmentedTheme? Slot, SizeVariant Size, float Height, PartStyle Look) Segmented(ComponentContext context,
+    /// <summary>What the Segmented family's two controls read alike: the SDK's recipes with the theme's slot and then the
+    /// instance's style laid over them, the size drawn, its height, and its look (the label's type and the corners).</summary>
+    public static (SegmentedTheme Slot, SizeVariant Size, float Height, PartStyle Look) Segmented(ComponentContext context,
         SizeVariant? size, SegmentedTheme? style)
     {
         var family = context.Theme.Segmented;
-        var slot = SegmentedTheme.Merge(family, style);
-        var ladder = slot?.Controls;
+        var own = SegmentedTheme.Default;
+        var slot = SegmentedTheme.Merge(SegmentedTheme.Merge(ReferenceEquals(family, own) ? null : own, family), style)!;
+        var ladder = slot.Controls;
         var drawn = size ?? DefaultSize(context, SizeVariant.Medium, ladder);
         return (slot, drawn, Height(context, drawn, ladder), Container(context, drawn, family?.Controls, style?.Controls));
     }
+
+    /// <summary>
+    /// A segmented control's part among the sizes' looks (#2570, #814): the theme's ladder's beneath it, this family's and
+    /// the instance's over it. Only what a size says of content, its type, role and icon size, is taken: its box is the
+    /// track's.
+    /// </summary>
+    public static PartStyle Sized(ComponentContext context, SizeVariant size, PartStyle? part, SegmentedTheme? style)
+    {
+        var wide = Laid(context, size, context.Theme.Controls, null);
+        var family = Laid(context, size, style?.Controls, Laid(context, size, context.Theme.Segmented?.Controls, null));
+        return PartStyle.Merge(PartStyle.Merge(Content(wide), part), Content(family)) ?? new PartStyle();
+    }
+
+    private static PartStyle? Content(PartStyle? look) =>
+        look is null ? null : new PartStyle { Role = look.Role, Type = look.Type, IconSize = look.IconSize };
+
+    /// <summary>Whether a state of <paramref name="look"/> recolours what is inside it, which an ink named on a glyph or a
+    /// text would not let it do.</summary>
+    public static bool Recolours(BoxStyle look) =>
+        look.Hover?.Foreground is not null || look.Focus?.Foreground is not null || look.Pressed?.Foreground is not null;
 
     public static float Height(ComponentContext context, SizeVariant size, ControlsTheme? family = null,
         ControlsTheme? floor = null) =>

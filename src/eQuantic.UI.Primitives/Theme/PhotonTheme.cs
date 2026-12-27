@@ -238,15 +238,8 @@ public sealed class PhotonTheme : IAppTheme
     /// </summary>
     public SelectionControlsTheme? SelectionControls => SelectionControlsTheme.Default;
 
-    /// <summary>The segmented controls: a 3dp lip, the selected segment raised on the surface, and
-    /// the stepper's 1dp border around 20dp glyphs.</summary>
-    public SegmentedTheme? Segmented => field ??= new SegmentedTheme
-    {
-        Inset = 3,
-        ThumbElevation = 1,
-        BorderWidth = 1,
-        IconSize = IconSize.Dense,
-    };
+    /// <summary>The segmented controls (spec B9, B14): the SDK's own recipes (<see cref="SegmentedTheme.Default"/>).</summary>
+    public SegmentedTheme? Segmented => SegmentedTheme.Default;
 
     /// <summary>The Chip (spec B8): the SDK's own recipes (<see cref="ChipTheme.Default"/>).</summary>
     public ChipTheme? Chip => ChipTheme.Default;

@@ -2,13 +2,19 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>
 /// The slot of the segmented controls (<c>docs/ELEMENT-TREE-PLAN.md</c> §3.10): SegmentedControl and
-/// Stepper, every member OPTIONAL. A member left null is the next step of the slot order: for the
-/// height, the padding, the label's size and the radius, the slot's own <see cref="Controls"/>, then the
-/// theme's <see cref="IAppTheme.Controls"/>, then <see cref="Sizing"/>; for the rest, the component's
-/// default.
+/// Stepper, every member OPTIONAL and laid over <see cref="Default"/>'s recipes. For the height, the padding, the
+/// label's size and the radius, a member left null is the slot's own <see cref="Controls"/>, then the theme's
+/// <see cref="IAppTheme.Controls"/>, then <see cref="Sizing"/>.
 /// <para>
-/// <em>How does Flutter solve it?</em> <c>SegmentedButtonThemeData</c>: a nullable style the control
-/// resolves against its defaults.
+/// A segment's look is laid in this order: the theme's size look (<see cref="ControlsTheme.Container"/>),
+/// <see cref="Segment"/>, this slot's size look, its place (<see cref="First"/>, <see cref="Last"/> or <see cref="Only"/>),
+/// then <see cref="Selected"/> when it is the selected one, each member by member. The disabled look is each
+/// part's own <see cref="PartStyle.Disabled"/>.
+/// </para>
+/// <para>
+/// <em>How does Flutter solve it?</em> <c>SegmentedButtonThemeData</c>, a button style for Material's, and
+/// Cupertino's sliding control is another widget with its numbers written in it. Here a thumb over a track, joined
+/// segments and connected buttons are values of one slot.
 /// </para>
 /// </summary>
 public sealed record SegmentedTheme
@@ -16,33 +22,73 @@ public sealed record SegmentedTheme
     /// <summary>A ladder for segmented controls alone, ahead of the theme's.</summary>
     public ControlsTheme? Controls { get; init; }
 
-    /// <summary>The track's lip around the selected segment (3).</summary>
-    public float? Inset { get; init; }
+    /// <summary>What the control does with a label that does not fit (<see cref="SegmentedOverflow.Truncate"/>).
+    /// </summary>
+    public SegmentedOverflow? Overflow { get; init; }
 
-    /// <summary>The track's fill (<see cref="IAppTheme.SurfaceSubtle"/>).</summary>
-    public ColorToken? TrackFill { get; init; }
+    /// <summary>The box around the segments: its fill, border, corners and padding.</summary>
+    public PartStyle? Track { get; init; }
 
-    /// <summary>The selected segment's fill (<see cref="IAppTheme.Surface"/>).</summary>
-    public ColorToken? ThumbFill { get; init; }
+    /// <summary>A segment at rest.</summary>
+    public PartStyle? Segment { get; init; }
 
-    /// <summary>The selected segment's elevation (1).</summary>
-    public int? ThumbElevation { get; init; }
+    /// <summary>Laid over the selected segment.</summary>
+    public PartStyle? Selected { get; init; }
 
-    /// <summary>The width of the segmented control's outline around its track (0, none).</summary>
-    public float? TrackBorderWidth { get; init; }
+    /// <summary>Laid over the first segment of two or more.</summary>
+    public PartStyle? First { get; init; }
 
-    /// <summary>The colour of the segmented control's outline (<see cref="IAppTheme.BorderStrong"/>),
-    /// drawn only when <see cref="TrackBorderWidth"/> is above zero.</summary>
-    public ColorToken? TrackBorderColor { get; init; }
+    /// <summary>Laid over the last segment of two or more.</summary>
+    public PartStyle? Last { get; init; }
 
-    /// <summary>The stepper's border width (1).</summary>
-    public float? BorderWidth { get; init; }
+    /// <summary>Laid over the segment of a control that has one.</summary>
+    public PartStyle? Only { get; init; }
 
-    /// <summary>The stepper's border colour (<see cref="IAppTheme.BorderStrong"/>).</summary>
-    public ColorToken? BorderColor { get; init; }
+    /// <summary>The distance between segments (0), below zero an overlap (<see cref="FlexNode.Gap"/>).</summary>
+    public float? Gap { get; init; }
 
-    /// <summary>The size of the stepper's minus and plus glyphs (20), in dp.</summary>
-    public float? IconSize { get; init; }
+    /// <summary>The distance between the lines of a wrapped control (<see cref="Gap"/>).</summary>
+    public float? RunGap { get; init; }
+
+    /// <summary>The glyph a selected segment shows before its content. None, no mark.</summary>
+    public IconGlyph? SelectedGlyph { get; init; }
+
+    /// <summary>The mark's look: its <see cref="PartStyle.IconSize"/>, its ink, and, as the end of its padding, its
+    /// distance to the content.</summary>
+    public PartStyle? SelectedMark { get; init; }
+
+    /// <summary>The stepper's parts.</summary>
+    public StepperParts? Stepper { get; init; }
+
+    /// <summary>
+    /// The SDK's own segmented controls (spec B9, B14), what a theme that states no recipe draws, from that theme's roles:
+    /// a thumb raised over a track of <see cref="ColorRole.SurfaceSubtle"/> with a lip of 3, labels cut where they do not
+    /// fit, and a stepper in a frame of 1 in <see cref="ColorRole.BorderStrong"/> with glyphs of 20.
+    /// </summary>
+    public static SegmentedTheme Default { get; } = Recipes();
+
+    private static SegmentedTheme Recipes()
+    {
+        var muted = new PartDiff { Foreground = ColorRole.TextMuted };
+        return new SegmentedTheme
+        {
+            Overflow = SegmentedOverflow.Truncate,
+            Track = new PartStyle { Padding = EdgeInsets.All(3), Background = ColorRole.SurfaceSubtle },
+            Segment = new PartStyle
+            {
+                Foreground = ColorRole.TextSecondary,
+                Transition = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press),
+            },
+            Selected = new PartStyle { Background = ColorRole.Surface, Foreground = ColorRole.TextPrimary, Elevation = 1 },
+            Gap = 0,
+            Stepper = new StepperParts
+            {
+                Container = new PartStyle { Background = ColorRole.Surface, Border = new ThemeBorder(1, ColorRole.BorderStrong) },
+                Button = new PartStyle { IconSize = IconSize.Dense, Foreground = ColorRole.TextPrimary, Disabled = muted },
+                Value = new PartStyle { Foreground = ColorRole.TextPrimary, Disabled = muted },
+            },
+        };
+    }
 
     /// <summary>
     /// <paramref name="over"/>'s members laid over <paramref name="under"/>'s: what <paramref name="over"/>
@@ -53,14 +99,17 @@ public sealed record SegmentedTheme
         under is null ? over : over is null ? under : new SegmentedTheme
         {
             Controls = ControlsTheme.Merge(under.Controls, over.Controls),
-            Inset = over.Inset ?? under.Inset,
-            TrackFill = over.TrackFill ?? under.TrackFill,
-            ThumbFill = over.ThumbFill ?? under.ThumbFill,
-            ThumbElevation = over.ThumbElevation ?? under.ThumbElevation,
-            TrackBorderWidth = over.TrackBorderWidth ?? under.TrackBorderWidth,
-            TrackBorderColor = over.TrackBorderColor ?? under.TrackBorderColor,
-            BorderWidth = over.BorderWidth ?? under.BorderWidth,
-            BorderColor = over.BorderColor ?? under.BorderColor,
-            IconSize = over.IconSize ?? under.IconSize,
+            Overflow = over.Overflow ?? under.Overflow,
+            Track = PartStyle.Merge(under.Track, over.Track),
+            Segment = PartStyle.Merge(under.Segment, over.Segment),
+            Selected = PartStyle.Merge(under.Selected, over.Selected),
+            First = PartStyle.Merge(under.First, over.First),
+            Last = PartStyle.Merge(under.Last, over.Last),
+            Only = PartStyle.Merge(under.Only, over.Only),
+            Gap = over.Gap ?? under.Gap,
+            RunGap = over.RunGap ?? under.RunGap,
+            SelectedGlyph = over.SelectedGlyph ?? under.SelectedGlyph,
+            SelectedMark = PartStyle.Merge(under.SelectedMark, over.SelectedMark),
+            Stepper = StepperParts.Merge(under.Stepper, over.Stepper),
         };
 }

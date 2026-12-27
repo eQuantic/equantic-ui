@@ -39,12 +39,15 @@ import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue
 import { ContentStyle } from './content-style';
 import { SheetTheme } from './sheet-theme';
 import type { BoxStyle, Brush, SolidBrush } from './vocabulary';
+import { IconGlyph } from './vocabulary';
 import type {
   ChipKindValue,
   ColorRoleValue,
   DensityValue,
   FontWeightValue,
   IconButtonKindValue,
+  IconGlyphStyleValue,
+  SegmentedOverflowValue,
   ShapeScaleValue,
   SizeVariantValue,
   TypeRoleValue,
@@ -1335,21 +1338,54 @@ slotClasses.add(SelectionControlsTheme);
 
 let defaultSelectionControlsTheme: SelectionControlsTheme | null = null;
 
-/** The segmented controls' slot: SegmentedControl and Stepper (E6b, #1242). */
+/** C# `StepperParts`: the parts of a stepper, each a part look. */
+export class StepperParts {
+  container: PartStyle | null = null;
+  button: PartStyle | null = null;
+  value: PartStyle | null = null;
+
+  constructor(config?: Partial<StepperParts>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `StepperParts.Merge`: `over`'s parts laid over `under`'s (`mergeSlot`). */
+  static merge(under: StepperParts | null | undefined, over: StepperParts | null | undefined): StepperParts | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(StepperParts);
+
+/** The segmented controls' slot: SegmentedControl and Stepper (E6b, #1242; #814). */
 export class SegmentedTheme {
   controls: ControlsTheme | null = null;
-  inset: number | null = null;
-  trackFill: ColorToken | null = null;
-  thumbFill: ColorToken | null = null;
-  thumbElevation: number | null = null;
-  trackBorderWidth: number | null = null;
-  trackBorderColor: ColorToken | null = null;
-  borderWidth: number | null = null;
-  borderColor: ColorToken | null = null;
-  iconSize: number | null = null;
+  overflow: SegmentedOverflowValue | null = null;
+  track: PartStyle | null = null;
+  segment: PartStyle | null = null;
+  selected: PartStyle | null = null;
+  first: PartStyle | null = null;
+  last: PartStyle | null = null;
+  only: PartStyle | null = null;
+  gap: number | null = null;
+  runGap: number | null = null;
+  selectedGlyph: IconGlyph | null = null;
+  selectedMark: PartStyle | null = null;
+  stepper: StepperParts | null = null;
 
   constructor(config?: Partial<SegmentedTheme>) {
     if (config) Object.assign(this, config);
+  }
+
+  /** C# `SegmentedTheme.Default`, the generated design system's copy of the C# value. */
+  static get default(): SegmentedTheme {
+    if (defaultSegmentedTheme === null) {
+      throw new Error("SegmentedTheme.default was read before the design system defined it: import './design-system.generated'.");
+    }
+    return defaultSegmentedTheme;
+  }
+
+  /** The generated design system hands the twin of C# `SegmentedTheme.Default` over, once. */
+  static defineDefault(theme: SegmentedTheme): void {
+    defaultSegmentedTheme = theme;
   }
 
   /** C# `SegmentedTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1357,6 +1393,7 @@ export class SegmentedTheme {
     return mergeSlot(under, over);
   }
 }
+let defaultSegmentedTheme: SegmentedTheme | null = null;
 
 /** The Chip's slot (C# `ChipTheme`): the look of each kind, at rest and selected, and of what it holds (#2997). */
 export class ChipTheme {
@@ -1846,6 +1883,7 @@ hashesByValue(SwitchParts);
 hashesByValue(SwitchTheme);
 hashesByValue(SliderTheme);
 hashesByValue(SelectionControlsTheme);
+hashesByValue(StepperParts);
 hashesByValue(SegmentedTheme);
 hashesByValue(ChipTheme);
 hashesByValue(ModalTheme);
@@ -2336,19 +2374,48 @@ export function selectionControlsTheme(data: SlotData): SelectionControlsTheme {
   });
 }
 
+/** A glyph as the bridge wrote it: `[name, path, style, viewBox, strokeWidth, evenOdd, matchTextDirection]`. */
+export function slotIconGlyph(data: unknown): IconGlyph | null {
+  if (!data) return null;
+  const [name, path, style, viewBox, strokeWidth, evenOdd, matchTextDirection] = data as [
+    string,
+    string,
+    IconGlyphStyleValue,
+    string,
+    number,
+    boolean,
+    boolean,
+  ];
+  return new IconGlyph(name, path, style, viewBox, strokeWidth, evenOdd, matchTextDirection);
+}
+
+/** `StepperParts` as the bridge wrote it. */
+export function slotStepperParts(data: unknown): StepperParts | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new StepperParts({
+    container: slotPartStyle(d.container),
+    button: slotPartStyle(d.button),
+    value: slotPartStyle(d.value),
+  });
+}
+
 /** The segmented controls' slot the bridge wrote. */
 export function segmentedTheme(data: SlotData): SegmentedTheme {
   return new SegmentedTheme({
     controls: slotControls(data.controls),
-    inset: slotValue<number>(data.inset),
-    trackFill: slotToken(data.trackFill),
-    thumbFill: slotToken(data.thumbFill),
-    thumbElevation: slotValue<number>(data.thumbElevation),
-    trackBorderWidth: slotValue<number>(data.trackBorderWidth),
-    trackBorderColor: slotToken(data.trackBorderColor),
-    borderWidth: slotValue<number>(data.borderWidth),
-    borderColor: slotToken(data.borderColor),
-    iconSize: slotValue<number>(data.iconSize),
+    overflow: slotValue<SegmentedOverflowValue>(data.overflow),
+    track: slotPartStyle(data.track),
+    segment: slotPartStyle(data.segment),
+    selected: slotPartStyle(data.selected),
+    first: slotPartStyle(data.first),
+    last: slotPartStyle(data.last),
+    only: slotPartStyle(data.only),
+    gap: slotValue<number>(data.gap),
+    runGap: slotValue<number>(data.runGap),
+    selectedGlyph: slotIconGlyph(data.selectedGlyph),
+    selectedMark: slotPartStyle(data.selectedMark),
+    stepper: slotStepperParts(data.stepper),
   });
 }
 

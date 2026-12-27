@@ -62,15 +62,16 @@ public sealed class Stepper : StatelessComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The instance's style over the theme's Segmented slot, then its control ladder, then the component's own (§3.10).
-        // The value's label and the frame's corners are the size's look (#2570).
+        // The instance's style over the theme's Segmented slot, over the SDK's own recipes (§3.10). The value's type and
+        // the frame's corners are the size's look (#2570).
         var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
-        var iconSize = slot?.IconSize ?? IconSize.Dense;
+        var parts = slot.Stepper ?? new StepperParts();
+        var button = parts.Button ?? new PartStyle();
         var canDecrement = !Disabled && Value - Step >= Min;
         var canIncrement = !Disabled && Value + Step <= Max;
 
         var row = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
-        row.Add(Arm(theme, Icons.Minus, height, iconSize, canDecrement,
+        row.Add(Arm(theme, button, Icons.Minus, height, canDecrement,
             () => OnChanged?.Invoke(Value - Step), Action("Decrease")));
 
         // The value HUGS between the arms with a floor, rather than flexing: a Flexible here makes
@@ -81,33 +82,35 @@ public sealed class Stepper : StatelessComponent
             Main = MainAlign.Center,
             Cross = CrossAlign.Center,
         };
-        reading.Add(new Text($"{Value}{Suffix}", TypeRole.Label,
-            Disabled ? theme.TextMuted : theme.TextPrimary, maxLines: 1)
+        var value = parts.Value ?? new PartStyle();
+        var drawn = value.ApplyTo(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, theme, disabled: Disabled);
+        var recolours = ControlMetrics.Recolours(drawn);
+        reading.Add(new Text($"{Value}{Suffix}", TypeRole.Label, recolours ? null : drawn.Foreground, maxLines: 1)
         {
             Align = TextAlignment.Center,
             Tabular = true,
-            StyleOverride = ControlMetrics.LabelType(context, look, size),
+            StyleOverride = ControlMetrics.LabelType(context, ControlMetrics.Sized(context, size, value, Style), size),
         });
-        row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));
+        row.Add(new Box(recolours ? drawn : drawn with { Foreground = null, Content = null }, reading));
 
-        row.Add(Arm(theme, Icons.Plus, height, iconSize, canIncrement,
+        row.Add(Arm(theme, button, Icons.Plus, height, canIncrement,
             () => OnChanged?.Invoke(Value + Step), Action("Increase")));
 
-        return new Box(new BoxStyle
+        var frame = (parts.Container ?? new PartStyle()).ApplyTo(new BoxStyle
         {
             Width = SizeValue.Hug,
             Height = height,
-            Background = Disabled ? theme.SurfaceSubtle : theme.Surface,
             CornerRadius = ControlMetrics.Corners(context, look, size),
-            Border = new Border(slot?.BorderWidth ?? 1, slot?.BorderColor ?? theme.BorderStrong),
-            Opacity = Disabled ? theme.DisabledOpacity : 1f,
-        }, row);
+        }, theme, disabled: Disabled);
+        return new Box(frame, row);
     }
 
     /// <summary>One end of the control: a square press target the full height of the frame.</summary>
-    private static VisualNode Arm(IAppTheme theme, Icons glyph, float height, float iconSize, bool enabled,
+    private static VisualNode Arm(IAppTheme theme, PartStyle look, Icons glyph, float height, bool enabled,
         Action onPressed, string label)
     {
+        var drawn = look.ApplyTo(new BoxStyle { Width = height, Height = SizeValue.Fill }, theme, disabled: !enabled);
+        var recolours = ControlMetrics.Recolours(drawn);
         var centered = new Row(gap: 0)
         {
             Width = SizeValue.Fill,
@@ -115,9 +118,9 @@ public sealed class Stepper : StatelessComponent
             Main = MainAlign.Center,
             Cross = CrossAlign.Center,
         };
-        centered.Add(new Icon(glyph, iconSize, enabled ? theme.TextPrimary : theme.TextMuted));
+        centered.Add(new Icon(glyph, drawn.Content?.IconSize ?? IconSize.Dense, recolours ? null : drawn.Foreground));
 
-        var box = new Box(new BoxStyle { Width = height, Height = SizeValue.Fill }, centered);
+        var box = new Box(recolours ? drawn : drawn with { Foreground = null, Content = null }, centered);
 
         return new Pressable(box, enabled ? onPressed : null) { Disabled = !enabled, Label = label };
     }

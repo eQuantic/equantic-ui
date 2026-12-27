@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Web;
@@ -433,6 +434,15 @@ public static class ThemeBridge
             case EdgeInsets insets:
                 sb.Append('[').Append(Num(insets.Start)).Append(',').Append(Num(insets.Top)).Append(',')
                   .Append(Num(insets.End)).Append(',').Append(Num(insets.Bottom)).Append(']');
+                break;
+            // A glyph (a segmented control's mark, #814) as the twin's constructor takes it, in the record's order.
+            case IconGlyph glyph:
+                // The strings are a developer's and held to no form, so they take .NET's encoder, which escapes what
+                // would end the <script> element the payload is written in.
+                sb.Append('[').Append(JsonSerializer.Serialize(glyph.Name)).Append(',').Append(JsonSerializer.Serialize(glyph.Path))
+                  .Append(",\"").Append(Camel(glyph.Style.ToString())).Append("\",").Append(JsonSerializer.Serialize(glyph.ViewBox))
+                  .Append(',').Append(Num(glyph.StrokeWidth)).Append(',').Append(glyph.EvenOdd ? "true" : "false").Append(',')
+                  .Append(glyph.MatchTextDirection ? "true" : "false").Append(']');
                 break;
             // As the type scale writes a role, its face, slant, mono flag and fluid size included: five numbers lost
             // them in the browser.
