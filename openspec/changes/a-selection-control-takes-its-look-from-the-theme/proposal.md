@@ -66,4 +66,4 @@ theme can state, the same data on both targets, and a census that fails when a c
 - **Material**: the slot, `MaterialSelectionControls`.
 - **Realizers**: no change. **Runtime**: the twins in `shared/theme-slots.ts`, the generated design system, the
   transpiled components.
-- **Public surface**: moves in those three assemblies. **Developer surface outside C#**: does not move.
+- **Public surface**: moves in `eQuantic.UI.Primitives` alone. **Developer surface outside C#**: does not move.
