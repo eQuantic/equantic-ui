@@ -5,7 +5,7 @@
  * leaves, since what must not move is what it draws.
  */
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent, StatelessComponent } from '../core/component';
 import type { HtmlNode } from '../core/types';
 import { activeShortcuts } from '../dom/shortcuts';
@@ -22,6 +22,7 @@ import {
   BoxStyle,
   Column,
   GlobalKey,
+  Group,
   Image,
   LabelPart,
   MergeSemantics,
@@ -820,9 +821,12 @@ describe('a page whose rows change by chance', () => {
     return seed / 0x7fffffff;
   };
 
+  afterEach(() => vi.restoreAllMocks());
+
   it.each([1, 2, 3, 4, 5, 6])(
     'draws what a render of every position draws, after every change (seed %i)',
     async (seed) => {
+      const contained = vi.spyOn(console, 'error');
       const next = chance(seed);
       const pick = <T>(from: readonly T[]): T => from[Math.floor(next() * from.length)];
       const counters: Counter[] = [];
@@ -852,7 +856,8 @@ describe('a page whose rows change by chance', () => {
         (child) => child,
         (child) => new Box(new BoxStyle({ width: 40 } as never), child as never),
         (child) => new MergeSemantics(child as never),
-        (child) => row(new LabelPart(text('Label') as never), child),
+        // A field of its own: a name with no control beside it names the group, and never another row's control.
+        (child) => new Group(row(new LabelPart(text('Label') as never), child) as never),
         (child) => new Pressable(child as never, () => {}, 'around'),
         (child) =>
           new Theme(
@@ -905,6 +910,8 @@ describe('a page whose rows change by chance', () => {
         await page.whole();
         expect(drawn, `step ${step}`).toEqual([container.innerHTML, markup(page)]);
       }
+      // A page the runtime refuses draws the refusal both ways, and compares nothing.
+      expect(contained).not.toHaveBeenCalled();
     },
   );
 });
