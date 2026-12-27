@@ -245,7 +245,7 @@ internal sealed partial class EmitVisitor
         // one image cannot serve both, and Source otherwise, as the web shows one of the pair by the palette's
         // mode and BrushPainter picks an ImagePattern's. Read every frame, so a mode switched with the window
         // open draws the other; the decode cache keys each artwork by its own source.
-        var source = mode == ThemeMode.Dark && image.DarkSource is { Length: > 0 } dark ? dark : image.Source;
+        var source = mode == ThemeMode.Dark && image.DarkSource?.Location is { Length: > 0 } dark ? dark : image.Source.Location;
         var data = motion.Decoded(source);
         if (data is null)
         {

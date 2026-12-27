@@ -35,8 +35,16 @@ public static partial class Gallery
             "And colours of the app's own: the brand its theme carries, read with context.Theme.Value<BrandInks>(), "
             + "each colour following the mode and the system's contrast, from the same C# file the web's /colors draws."));
         column.Add(BrandSpecimen());
+        column.Add(Caption(theme,
+            "And pictures that take the width their layout gives them, from the same C# file the web dashboard draws on "
+            + "/pictures. A Photon app has no web root to read them from, so their sizes are stated here."));
+        column.Add(PictureFrames(Picture("portrait.jpg", 1080, 1447), Picture("workshop.jpg", 960, 717)));
         return Section(theme, "Custom layout", column);
     }
+
+    /// <summary>A picture the app carries beside itself, at the size its file states.</summary>
+    private static ImageSource Picture(string name, float width, float height) =>
+        new(Path.Combine(AppContext.BaseDirectory, "Pictures", name), width, height);
 
     private static VisualNode Tile(IAppTheme theme, string name, float height) =>
         Box(new BoxStyle

@@ -3,8 +3,10 @@
  * lowered again for each key, and so was every number beside them.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CodeBlock } from './components/CodeBlock';
 import { CodeDecoration } from './components/CodeDecoration';
 import { CodeEditor } from './components/CodeEditor';
+import { CodeInlayHint } from './components/CodeInlayHint';
 import { CodePosition } from './components/CodePosition';
 import { CodeRange } from './components/CodeRange';
 import { componentLowerings } from './lowered-records';
@@ -127,6 +129,29 @@ describe('a page of code', () => {
     await nextFrame();
 
     expect(ink()).not.toBe(before);
+  });
+
+  it('draws the line something is said in, as it comes and as it goes', async () => {
+    let hints: CodeInlayHint[] = [];
+    const editor = await open(FILE, {
+      inlayHintProviders: [{ hintsAsync: () => Promise.resolve(hints) }],
+    });
+    const drawn = vi.spyOn(CodeBlock.prototype, 'lineRowAt');
+    const saying = async (answer: CodeInlayHint[], text: string) => {
+      hints = answer;
+      drawn.mockClear();
+      editor.editor.inlayHints.check();
+      await vi.waitFor(() => expect(said()).toContain(text));
+      return drawn.mock.calls.map(([line]) => line);
+    };
+
+    const came = await saying(
+      [new CodeInlayHint(new CodePosition(9, 9), ': int', 'type')],
+      'var line9: int = 9;',
+    );
+    const went = await saying([], 'var line9 = 9;');
+
+    expect([came, went]).toEqual([['var line9 = 9;'], ['var line9 = 9;']]);
   });
 
   it('draws the words a mark gives an ink of its own, and takes it back', async () => {

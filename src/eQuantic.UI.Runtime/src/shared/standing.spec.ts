@@ -624,9 +624,7 @@ describe('what an ancestor writes inside a component that stood', () => {
       () => new Box(undefined, new Pressable(text('go') as never, () => {}) as never),
     );
   const picture = () =>
-    new Line('picture', () =>
-      Object.assign(new Image('/light.png', 40, 40, 'cover', 'logo'), { darkSource: '/dark.png' }),
-    );
+    new Line('picture', () => new Image('/light.png', 40, 40, 'cover', 'logo', '/dark.png'));
   const option = () =>
     new Line('option', () =>
       row(new Pressable(text('Cut') as never, () => {}, null, null, false, null, 'menuItem')),
