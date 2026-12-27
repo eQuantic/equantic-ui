@@ -2,7 +2,7 @@
 
 ## 1. The reconciler (#2565)
 
-- [x] 1.1 The keyed diff maps a matched key to the element at its index after the patch. Verify: four cases of `reconciler.spec.ts` fail on main's reconciler, and with a move pass that only skips a detached element
+- [x] 1.1 The keyed diff maps a matched key to the element at its index after the patch. Verify: four cases of `reconciler.spec.ts` fail on the reconciler of before #2994, which reached `main` first with the same fix, and with a move pass that only skips a detached element
 - [x] 1.2 Siblings that repeat a key are matched one to one, in order where the head and the tail left them. Verify: five cases of `reconciler.spec.ts` fail on a map of each key to its last new child, and three of them on one that matches a repeated key once
 
 ## 2. The children a container wraps (#2566)
