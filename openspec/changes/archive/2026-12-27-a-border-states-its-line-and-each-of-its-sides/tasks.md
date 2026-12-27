@@ -85,7 +85,7 @@ paint.
 
 - [x] 7.1 `ThemeBorderSide`, `ThemeBorder`, `PartStyle.Border`, `PartDiff.Border`, `ApplyTo`, `Merge` and the
       disabled dimming (design D8). The four members go.
-- [ ] 7.2 `ButtonTheme.Default`'s and `MaterialButtons`' outlines, Material's as an overlay. Material's page says
+- [x] 7.2 `ButtonTheme.Default`'s and `MaterialButtons`' outlines, Material's as an overlay. Material's page says
       what changes for an app: its outlined button's label sits where Material's does.
 - [x] 7.3 `PartStyleMirrorTests` mirrors a `Border` as a `ThemeBorder`; the `later #712` line leaves its baseline.
       The bridge's form and its twin; `ThemeSlotsTests` walks it.
@@ -101,8 +101,8 @@ paint.
       accent bar; a rule under a header on a rounded card.
 - [x] 8.3 One golden a scene, which both targets are compared with, and a pixel assertion beside each: each side's
       colour, the seam, the taper, a dash and a gap.
-- [ ] 8.4 Check: the scenes in a browser and in a Photon window, side by side, in the pull request. falei.pt's two
-      outlines are named in the issue: say in the pull request what its upgrade writes.
+- [x] 8.4 Check: the scenes in a browser and in a Photon window, side by side, their numbers in the pull request. falei.pt's
+      two outlines are named in the issue: the pull request says what its upgrade writes.
 
 ## 9. Coverage, documentation and the archive
 
@@ -111,11 +111,11 @@ paint.
       baseline gains `Align` and `Overlay` as a fence under #2556 and nothing else.
 - [x] 9.2 The comment on `BorderSides` loses its fence. `docs/FLUTTER-PARITY.md`'s border row;
       `docs/STYLE-SEMANTICS-PLAN.md`'s fence "Per-side borders" marked lifted; `docs/design-systems/README.md`.
-- [ ] 9.3 The wiki, on a branch named like this one: every page that names `BorderWidth`, `BorderColor` or
+- [x] 9.3 The wiki, on a branch named like this one: every page that names `BorderWidth`, `BorderColor` or
       `BorderSides`, in each of the five languages it is written in, and the Upgrading page's lines.
 - [x] 9.4 One ledger entry under `docs/ledger/`, citing #712.
-- [ ] 9.5 `equantic.tech` (`../equantic-web`) searched for what this alters; its own pull request if a sentence
+- [x] 9.5 `equantic.tech` (`../equantic-web`) searched for what this alters; its own pull request if a sentence
       there no longer holds.
-- [ ] 9.6 `openspec archive a-border-states-its-line-and-each-of-its-sides --yes`, then
+- [x] 9.6 `openspec archive a-border-states-its-line-and-each-of-its-sides --yes`, then
       `./scripts/check-openspec.sh`. If #2568's requirement "A part of a component states its whole look in one
       value" is on `main`, its scenarios that name `BorderWidth` are restated in this pull request.

@@ -41,5 +41,5 @@ had one. `design.md` names each type and why.
 
 ## 10. Documentation
 
-- [ ] 10.1 The wiki in its five languages, a ledger entry, the company site searched: the delivery's, not this slice's
+- [x] 10.1 The wiki in its five languages, a ledger entry, the company site searched: the delivery's, not this slice's
       engineer's.
