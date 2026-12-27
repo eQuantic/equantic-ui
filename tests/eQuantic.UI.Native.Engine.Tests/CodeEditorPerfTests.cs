@@ -215,6 +215,7 @@ public class CodeEditorPerfTests
         var host = Rendered(page, 600);
         var editor = page.Editor!.Editor;
         editor.Folding.Delay = TimeSpan.Zero;
+        editor.Occurrences.Delay = TimeSpan.Zero;
         host.SmoothScroll = false;
         void Draw()
         {

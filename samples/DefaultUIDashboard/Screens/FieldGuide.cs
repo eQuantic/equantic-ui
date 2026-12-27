@@ -85,7 +85,7 @@ public sealed class FieldGuide : StatelessComponent
         {
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
-            Gradient = new LinearGradient(primary.Subtle, theme.SurfaceSubtle, GradientDirection.ToBottomRight),
+            Background = Brush.Linear(GradientDirection.ToBottomRight, primary.Subtle, theme.SurfaceSubtle),
         });
 
         List<Sliver> slivers =
