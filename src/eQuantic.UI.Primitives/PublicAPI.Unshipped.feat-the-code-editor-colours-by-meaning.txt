@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Primitives.CodeTokenKind.Parameter = 12 -> eQuantic.UI.Primitives.CodeTokenKind
+eQuantic.UI.Primitives.PhotonTheme.Code(eQuantic.UI.Primitives.CodeTokenKind kind) -> eQuantic.UI.Primitives.ColorToken
