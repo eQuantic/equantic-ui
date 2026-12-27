@@ -675,6 +675,21 @@ describe('a tuple', () => {
   });
 });
 
+describe('a pair', () => {
+  it('is the one a dictionary yields, each half hydrated by its own spec', () => {
+    const read = hydrate(['a', '9007199254740993'], { pair: [null, 'long'] }) as { key: string; value: bigint } & unknown[];
+
+    expect([read.key, read.value]).toEqual(['a', 9007199254740993n]);
+    expect([...read]).toEqual(['a', 9007199254740993n]);
+    expect(JSON.stringify(read)).toBe('["a","9007199254740993"]');
+  });
+
+  it('answers to both names with nothing to hydrate, and leaves what is no array alone', () => {
+    expect((hydrate(['a', 'b'], { pair: [null, null] }) as { value: string }).value).toBe('b');
+    expect(hydrate('nope', { pair: [null, null] })).toBe('nope');
+  });
+});
+
 // The payloads as the SERVER writes them, not as a test author types them: ServerPayloadFixtureTests
 // serializes them with EqJson and pins the file. Read and parsed here, the way a page parses its
 // payload: an import goes through the bundler, and what becomes of a `__proto__` key on that path is

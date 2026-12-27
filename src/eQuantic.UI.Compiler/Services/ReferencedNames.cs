@@ -17,10 +17,6 @@ internal sealed class ReferencedNames
     /// it names none.</summary>
     public static readonly ReferencedNames None = new(null, null);
 
-    private static readonly Regex SiblingImport = new(
-        """^\s*(?:import|export)\b[^;'"]*?\bfrom\s*["']\./([^"']+)["']""",
-        RegexOptions.Multiline | RegexOptions.CultureInvariant);
-
     private readonly ReferencedModules? _modules;
     private readonly NamedSourceTypes? _named;
 
@@ -66,9 +62,9 @@ internal sealed class ReferencedNames
         if (_modules is null || _named is null || string.IsNullOrEmpty(typeScript)) return [];
         var code = CodeOf(typeScript);
         var imported = new List<ReferencedType>();
-        foreach (Match import in SiblingImport.Matches(typeScript))
+        foreach (var name in SiblingImports.Of(typeScript))
         {
-            foreach (var declaration in Meant(import.Groups[1].Value, code, written))
+            foreach (var declaration in Meant(name, code, written))
                 if (_modules.ProjectOf(declaration.File) is not null)
                     imported.Add(declaration);
         }
@@ -81,7 +77,7 @@ internal sealed class ReferencedNames
     {
         if (string.IsNullOrEmpty(typeScript)) return [];
         var code = CodeOf(typeScript);
-        return SiblingImport.Matches(typeScript).Select(import => import.Groups[1].Value)
+        return SiblingImports.Of(typeScript)
             .Distinct(StringComparer.Ordinal)
             .Where(name => !EveryUseIsOnRecord(name, code, written))
             .ToList();

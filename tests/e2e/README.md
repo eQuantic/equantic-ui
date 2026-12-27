@@ -18,7 +18,7 @@ npx playwright install chromium firefox
 
 ```bash
 npm test                 # the dashboard's cases, in Chromium and in Firefox where a spec says so
-npm run test:space       # the hydration site's
+npm run test:space       # the hydration site's, in the same engines
 npm run test:hot         # the hot reload's, which edits the sample's sources: nothing else may run beside it
 npm run test:all         # the three, one after the other
 
@@ -28,6 +28,11 @@ npm run report                       # the last run's report
 ```
 
 `E2E_PORT`, `E2E_SPACE_PORT` and `E2E_HOT_PORT` move each server, beside another checkout's.
+
+Outside CI a server that already answers on the port is used as it is. One started by hand needs the environment
+`playwright.config.ts` gives its own: `ASPNETCORE_ENVIRONMENT=Production`, and `Eq__FrameHost__AllowedOrigins__0` and
+`Eq__ContentSecurityPolicy__FrameAncestors__0` for the port it is on. Without the last two the browser refuses the frame of
+`/frames`, so `frame-messages.spec.ts` fails, and so does the walk of every screen in `focus.spec.ts`, in Chromium.
 
 ### Where a spec runs
 

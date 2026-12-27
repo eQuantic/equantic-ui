@@ -72,6 +72,107 @@ test('no text of the payments table is drawn over another column, at any width (
   }
 });
 
+/** One cell of a row: how far its edges stand from the row's border, and how far the middle of what it draws from the row's. */
+interface Stood { row: number; cell: number; over: number; under: number; off: number }
+
+/** Every cell of the rows under the headings of the table under `root`, its rows told by the least height they state. */
+async function cellsUnder(page: Page, root: string): Promise<{ heights: number[]; cells: Stood[] }> {
+  return page.evaluate((root) => {
+    const grids = [...document.querySelectorAll<HTMLElement>(`${root} div`)].filter((grid) =>
+      getComputedStyle(grid).display === 'grid' && grid.checkVisibility() && parseFloat(getComputedStyle(grid.parentElement!).minHeight) > 0);
+    const heights = grids.map((grid) => Math.round(grid.parentElement!.getBoundingClientRect().height));
+    // To a tenth: what a browser lays out on halves of a pixel is no distance.
+    const tenth = (distance: number) => Math.round(distance * 10) / 10 + 0;
+    const cells = grids.flatMap((grid, row) => [...grid.children].map((cell, column) => {
+      const [box, own] = [grid.parentElement!, cell.getBoundingClientRect()];
+      const edge = box.getBoundingClientRect();
+      const drawn = cell.firstElementChild!.firstElementChild!.getBoundingClientRect();
+      const { borderTopWidth, borderBottomWidth } = getComputedStyle(box);
+      return {
+        row, cell: column,
+        over: tenth(own.top - edge.top - parseFloat(borderTopWidth)),
+        under: tenth(edge.bottom - parseFloat(borderBottomWidth) - own.bottom),
+        off: tenth((drawn.top + drawn.bottom) / 2 - (edge.top + edge.bottom) / 2),
+      };
+    }));
+    return { heights, cells };
+  }, root);
+}
+
+test('a cell is as tall as its row, and what it draws stands in its middle (#2824)', async ({ browser, baseURL }) => {
+  test.setTimeout(120_000);
+  const away = ({ over, under, off }: Stood) => Math.abs(over) > 0.5 || Math.abs(under) > 0.5 || Math.abs(off) > 0.5;
+  for (const javaScriptEnabled of [false, true]) {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 1280, height: 1000 } });
+    const page = await context.newPage();
+    await open(page, '/');
+    if (javaScriptEnabled) await hydration(page);
+    const { heights, cells } = await cellsUnder(page, 'body');
+    const where = javaScriptEnabled ? 'the payments table, hydrated' : 'the payments table, as the server wrote it';
+    expect(heights.length, `${where}: its rows`).toBeGreaterThan(4);
+    expect(Math.min(...heights), `${where}: a row is its least height at least`).toBeGreaterThanOrEqual(52);
+    expect(cells.filter(away), `${where}: the cells that are not as tall as their row, or draw off its middle`).toEqual([]);
+    await context.close();
+  }
+
+  // The rows the issue measured, and the ones it names: words alone, a small control, a row taller than its least height, a row
+  // still loading, and a row whose height and border an app states.
+  // A phone, where a control answers 48 around itself: Firefox emulates none, and reads the rows alone.
+  const phone = browser.browserType().name() !== 'firefox';
+  const context = await browser.newContext({ baseURL, ...(phone ? { hasTouch: true, isMobile: true } : {}) });
+  const page = await context.newPage();
+  await open(page, '/');
+  await hydration(page);
+  await mounted(page, async () => {
+    const load = (name: string) => import(`@equantic/runtime/${name}.js`);
+    const { StatefulComponent, Text, SizeValue, GridTrack, Box, BoxStyle, Column, TableTheme } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const [{ DataTable }, { DataColumn }, { DataRow }, { Checkbox }, { Button }] =
+      await Promise.all(['DataTable', 'DataColumn', 'DataRow', 'Checkbox', 'Button'].map(load));
+    class Probe extends StatefulComponent {
+      build() {
+        const columns = [new DataColumn('Customer', GridTrack.flex()), new DataColumn('Paid', GridTrack.fixed(80), 'center')];
+        const rows = [
+          new DataRow('words', [new Text('Ana'), new Text('Yes')]),
+          new DataRow('checkbox', [new Text('Ana'), new Checkbox(true, () => {}, null, null, false, 'Paid')]),
+          new DataRow('button', [new Text('Ana'), new Button(new Text('Pay'), 'primary', 'small', () => {})]),
+          new DataRow('tall', [new Text('Ana'), new Box(new BoxStyle({ width: SizeValue.fixed(20), height: SizeValue.fixed(80) }))]),
+        ];
+        const column = new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill });
+        column.add(new DataTable(columns, rows, null, null, { pendingRows: 1, selection: new Set(), onToggleRow: () => {}, onToggleAll: () => {} }));
+        column.add(new DataTable(columns, rows, null, new TableTheme({ dataRowHeight: 72, borderWidth: 3 })));
+        return column;
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'row-probe';
+    host.style.cssText = 'position: fixed; left: 0; top: 0; width: 360px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+  });
+  await nextFrames(page);
+  const { heights, cells } = await cellsUnder(page, '#row-probe');
+  // The tall row is 80, the cell's inset of 8 on each side and the row's own border.
+  expect(heights, 'the rows of the first table, its loading one last, and of the second').toEqual([52, 52, 52, 98, 52, 72, 72, 72, 102]);
+  expect(cells, 'every cell was read').toHaveLength(5 * 3 + 4 * 2);
+  expect(cells.filter(away), 'the cells that are not as tall as their row, or draw off its middle').toEqual([]);
+
+  if (!phone) return context.close();
+  // A cell cuts what is past it, a control's target with it: 40 tall, it left a checkbox 40 of its 48.
+  const target = await page.locator('#row-probe').getByRole('checkbox', { name: 'Paid' }).first().evaluate((box) => {
+    const { left, right, top, bottom } = box.getBoundingClientRect();
+    const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+    const answers = (at: number) => { const hit = document.elementFromPoint(x, at); return hit === box || box.contains(hit); };
+    let [first, last] = [y, y];
+    while (answers(first - 1)) first--;
+    while (answers(last + 1)) last++;
+    return { coarse: matchMedia('(pointer: coarse)').matches, height: Math.round(last - first) };
+  });
+  expect(target.coarse, 'the page is under a finger').toBe(true);
+  expect(target.height, 'the checkbox answers a finger over its whole target').toBeGreaterThanOrEqual(46);
+  await context.close();
+});
+
 /**
  * A table 420 wide of three rows, each with a `Select`, a button, and in the last column a tooltip or, in the last row, a menu.
  * Under it stand a `Select` that no box cuts, a table whose amounts, aligned to their column's end, are wider than it, and one

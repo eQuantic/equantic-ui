@@ -1,6 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
 import { matchRoute, matchPattern, type RouteEntry } from './route-table';
-import { Router, getCurrentRoute, type RouteMatch, type NavigationGuard } from '../index';
+import {
+  Navigator,
+  Router,
+  getCurrentRoute,
+  type RouteMatch,
+  type NavigationGuard,
+} from '../index';
 import type { NavigateHandler, PrefetchHandler } from './router';
 
 describe('matchPattern / matchRoute', () => {
@@ -403,18 +409,267 @@ describe('Router (happy-dom)', () => {
     scrollTo.mockRestore();
   });
 
-  /** A fragment that names nothing leaves the page alone on a TRAVERSAL, rather than jumping it to
-   * the top: the document has not changed, and jumping is the defect this fixes. */
-  it('leaves the position when the fragment names no element', async () => {
-    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  describe('within the page on screen (#3145)', () => {
+    let scrollTo: Mock<typeof window.scrollTo>;
+    let scrolledTo: Mock<() => void>;
+    let announced: Mock<() => void>;
 
-    window.history.pushState(null, '', '/counter#nothing-here');
-    window.dispatchEvent(new window.PopStateEvent('popstate'));
-    await Promise.resolve();
-    await Promise.resolve();
+    /** The address the browser reached, and the event it fires once it has. */
+    const reached = async (href: string, state: unknown = null) => {
+      window.history.pushState(state, '', href);
+      window.dispatchEvent(new window.PopStateEvent('popstate', { state }));
+      await Promise.resolve();
+      await Promise.resolve();
+    };
+    const scrolled = (y: number) =>
+      Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
 
-    expect(scrollTo).not.toHaveBeenCalled();
-    scrollTo.mockRestore();
+    beforeEach(async () => {
+      scrollTo = vi
+        .spyOn(window, 'scrollTo')
+        .mockImplementation(() => {}) as unknown as typeof scrollTo;
+      const part = document.createElement('div');
+      part.id = 'part';
+      scrolledTo = vi.fn();
+      part.scrollIntoView = scrolledTo;
+      document.body.appendChild(part);
+      await router.navigate('/counter');
+      onNavigate.mockClear();
+      scrollTo.mockClear();
+      announced = vi.fn();
+      document.addEventListener('eq:navigate', announced);
+    });
+
+    afterEach(() => {
+      scrollTo.mockRestore();
+      document.removeEventListener('eq:navigate', announced);
+      scrolled(0);
+    });
+
+    it('a popstate for a part of the page goes there and keeps the page', async () => {
+      await reached('/counter#part');
+
+      expect(scrolledTo).toHaveBeenCalledTimes(1);
+      expect(onNavigate).not.toHaveBeenCalled();
+      expect(announced).not.toHaveBeenCalled();
+    });
+
+    it('Back over a link to a part returns the reader where they pressed it', async () => {
+      const kept = vi.spyOn(window.history, 'replaceState');
+      scrolled(700);
+      click(anchor({ href: '#part' }));
+      expect(kept).toHaveBeenCalledExactlyOnceWith({ eqScroll: { x: 0, y: 700 } }, '');
+      kept.mockRestore();
+
+      await reached('/counter#part');
+      await reached('/counter', { eqScroll: { x: 0, y: 700 } });
+
+      expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 700);
+      expect(onNavigate).not.toHaveBeenCalled();
+    });
+
+    it('an address whose query differs is another page', async () => {
+      await reached('/counter?from=5#part');
+
+      expect(onNavigate).toHaveBeenCalledTimes(1);
+      expect(announced).toHaveBeenCalledTimes(1);
+      // …and it is the page on screen from there.
+      await reached('/counter?from=5');
+      expect(onNavigate).toHaveBeenCalledTimes(1);
+      await reached('/counter');
+      expect(onNavigate).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves the position when the fragment names nothing on it', async () => {
+      await reached('/counter#nothing-here');
+
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('goes to the top of the page for #top, which names no element', async () => {
+      await reached('/counter#top');
+
+      expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+    });
+
+    it('Back before the next page is drawn lets its load go and keeps the page', async () => {
+      const said = document.title;
+      const own = getCurrentRoute();
+      let asked!: () => boolean;
+      let loaded!: () => void;
+      onNavigate.mockImplementationOnce((_match, _url, isCurrent) => {
+        asked = isCurrent;
+        return new Promise<void>((resolve) => (loaded = resolve));
+      });
+      void router.navigate('/users/7');
+      // The page on screen may build while the next one loads: it reads its own route, and its menu its own place.
+      expect(getCurrentRoute()).toBe(own);
+      expect(Navigator.of(null).location).toBe('/counter');
+      expect(document.title).toBe(said);
+
+      // Its entry holds an older place, or none: the page never left, and stands where it stands.
+      await reached('/counter', { eqScroll: { x: 0, y: 40 } });
+      loaded();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(asked(), 'the page still loading is not drawn').toBe(false);
+      expect(onNavigate).toHaveBeenCalledTimes(1);
+      expect(getCurrentRoute()).toBe(own);
+      expect(document.title).toBe(said);
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(announced).not.toHaveBeenCalled();
+    });
+
+    it('Back past the entry it was left at, before the next page is drawn, goes to that place', async () => {
+      await reached('/counter#part');
+      onNavigate.mockImplementationOnce(() => new Promise<void>(() => {}));
+      void router.navigate('/users/7');
+
+      await reached('/counter', { eqScroll: { x: 0, y: 700 } });
+
+      expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 700);
+      expect(onNavigate).toHaveBeenCalledTimes(1);
+    });
+
+    it('the entry of a page still loading takes no position of the page on screen', () => {
+      onNavigate.mockImplementationOnce(() => new Promise<void>(() => {}));
+      void router.navigate('/users/7');
+
+      const kept = vi.spyOn(window.history, 'replaceState');
+      scrolled(700);
+      click(anchor({ href: '#part' }));
+
+      expect(kept).not.toHaveBeenCalled();
+      kept.mockRestore();
+    });
+
+    it('code that goes to a part of the page leaves the move to the browser, and keeps the page', async () => {
+      const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {});
+      scrolled(700);
+
+      expect(await router.navigate('#part')).toBe(true);
+
+      expect(assign).toHaveBeenCalledExactlyOnceWith('http://localhost:3000/counter#part');
+      expect(window.history.state).toEqual({ eqScroll: { x: 0, y: 700 } });
+      expect(onNavigate).not.toHaveBeenCalled();
+      assign.mockRestore();
+    });
+
+    it('an empty query is the page on screen, which the browser is never asked to load', async () => {
+      const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {});
+
+      expect(await router.navigate('/counter?#part')).toBe(true);
+
+      expect(assign).toHaveBeenCalledExactlyOnceWith('http://localhost:3000/counter#part');
+      assign.mockRestore();
+    });
+
+    it('a move within a page the app asked to draw again goes there, and the page is still drawn', async () => {
+      let asked!: () => boolean;
+      let loaded!: () => void;
+      onNavigate.mockImplementationOnce((_match, _url, isCurrent) => {
+        asked = isCurrent;
+        return new Promise<void>((resolve) => (loaded = resolve));
+      });
+      const redraw = router.navigate('/counter');
+      const kept = vi.spyOn(window.history, 'replaceState');
+      scrolled(700);
+      click(anchor({ href: '#part' }));
+      expect(kept, 'what is on screen is the page of this entry').toHaveBeenCalledExactlyOnceWith(
+        { eqScroll: { x: 0, y: 700 } },
+        '',
+      );
+      kept.mockRestore();
+
+      await reached('/counter#part');
+      expect(scrolledTo).toHaveBeenCalledTimes(1);
+      expect(asked(), 'the load goes on').toBe(true);
+      loaded();
+      await redraw;
+
+      expect(announced).toHaveBeenCalledTimes(1);
+      expect(scrolledTo, 'the page drawn again stands at the part').toHaveBeenCalledTimes(2);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('a page that did not come is asked for again by a move within it', async () => {
+      onNavigate.mockImplementationOnce(() => Promise.resolve(false));
+      await router.navigate('/users/7');
+
+      await reached('/users/7#part');
+      expect(onNavigate).toHaveBeenCalledTimes(2);
+
+      await reached('/users/7');
+      expect(onNavigate, 'it came, and stays').toHaveBeenCalledTimes(2);
+    });
+
+    it('a page that sends the reader on as it mounts stands at its own top while the next one loads', async () => {
+      scrolled(900);
+      onNavigate.mockImplementationOnce(async (_match, _url, _isCurrent, drawing) => {
+        await Promise.resolve();
+        drawing();
+        onNavigate.mockImplementationOnce(() => new Promise<void>(() => {}));
+        void router.navigate('/users/7?all=1');
+      });
+      await router.navigate('/users/7');
+
+      expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+      expect(announced, 'overtaken, it was no page view').not.toHaveBeenCalled();
+
+      await reached('/users/7');
+      expect(onNavigate, 'Back keeps it').toHaveBeenCalledTimes(2);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+    });
+
+    describe('a page that goes to a part of itself as it mounts', () => {
+      /** Opens `/users/7` from a page scrolled to 900, and answers what was written on its entry. */
+      const opened = async (holdsThePart: boolean) => {
+        const assign = vi.spyOn(window.location, 'assign').mockImplementation((href) => {
+          window.history.pushState(null, '', href);
+          window.dispatchEvent(new window.PopStateEvent('popstate', { state: null }));
+        });
+        scrolled(900);
+        let entry: unknown;
+        onNavigate.mockImplementation(async (_match, _url, _isCurrent, drawing) => {
+          await Promise.resolve();
+          drawing();
+          // The part is not in the document yet: the page is mounting.
+          const part = document.getElementById('part')!;
+          part.remove();
+          const kept = vi.spyOn(window.history, 'replaceState');
+          void router.navigate('#part');
+          entry = kept.mock.calls;
+          kept.mockRestore();
+          await Promise.resolve();
+          if (holdsThePart) document.body.appendChild(part);
+        });
+        await router.navigate('/users/7');
+        assign.mockRestore();
+        return entry;
+      };
+
+      it('is drawn once, and lands there', async () => {
+        await opened(true);
+
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+        expect(getCurrentRoute().param('id')).toBe('7');
+        expect(scrolledTo).toHaveBeenCalledTimes(1);
+        expect(scrollTo, 'the top the navigation would have started at').not.toHaveBeenCalled();
+        expect(announced).toHaveBeenCalledTimes(1);
+      });
+
+      it('writes no place of the page before it on its entry', async () => {
+        expect(await opened(true)).toEqual([]);
+      });
+
+      it('starts at its top when it holds no such part', async () => {
+        await opened(false);
+
+        expect(scrolledTo).not.toHaveBeenCalled();
+        expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+      });
+    });
   });
 
   /**

@@ -41,6 +41,8 @@ public sealed class TwinWireTests : IDisposable
         public object? Anything { get; init; }
         public PlainBox? Plain { get; init; }
         public KeyValuePair<string, Row> Pair { get; init; }
+        public (int At, Row Row) Placed { get; init; }
+        public (Row Row, object Thing) Loose { get; init; }
         public IReadOnlyList<object> Things { get; init; } = [];
         public Dictionary<string, object> Named { get; init; } = [];
         public Row[,]? Table { get; init; }
@@ -63,6 +65,8 @@ public sealed class TwinWireTests : IDisposable
     {
         public string Kind => "box";
     }
+
+    public sealed record Led<T>(T Value, (Led<T>? First, int At) Next);
 
     public sealed record Chain<T>(T Value, Chain<T>? Next)
     {
@@ -130,6 +134,7 @@ public sealed class TwinWireTests : IDisposable
         [typeof(Circle)] = ["Area", "Label"],
         [typeof(Boxed<>)] = ["Kind"],
         [typeof(Chain<>)] = ["Last"],
+        [typeof(Led<>)] = [],
         [typeof(Animal)] = ["Length"],
         [typeof(Cat)] = ["Length"],
         [typeof(Open)] = ["Twice"],
@@ -177,7 +182,7 @@ public sealed class TwinWireTests : IDisposable
         var holder = new Holder
         {
             Itself = One, Maybe = new Cell(0), Array = [One], Set = [One], Keyed = new() { [One] = [One] }, Anything = One, Plain = new() { Row = One },
-            Pair = new("a", One), Things = [One], Named = new() { ["a"] = One }, Inside = One, Renamed = One,
+            Pair = new("a", One), Placed = (1, One), Loose = (One, One), Things = [One], Named = new() { ["a"] = One }, Inside = One, Renamed = One,
         };
 
         using var written = JsonDocument.Parse(Declared(holder));
@@ -190,7 +195,9 @@ public sealed class TwinWireTests : IDisposable
         Of("keyed").Should().Be($"[[{Lean},[{Lean}]]]");
         Of("anything").Should().Be(Full, "the browser reads what an object holds as JSON");
         Of("plain").Should().Be($$"""{"row":{{Full}}}""", "a class's value is a plain object there, and what it holds with it");
-        Of("pair").Should().Be($$"""{"key":"a","value":{{Full}}}""");
+        Of("pair").Should().Be($"""["a",{Lean}]""");
+        Of("placed").Should().Be($"[1,{Lean}]");
+        Of("loose").Should().Be($"[{Full},{Full}]", "one item the browser reads as JSON has the whole tuple written so, as a dictionary's value has");
         Of("things").Should().Be($"[{Full}]");
         Of("named").Should().Be($"""[["a",{Full}]]""");
         Of("inside").Should().Be(Full, "eqc describes no member the serializer only writes because it is told to");
@@ -249,6 +256,9 @@ public sealed class TwinWireTests : IDisposable
             $$"""{"value":{{Full}},"next":{"value":{{Full}},"next":null,"last":true},"last":false}""");
         Declared(new Boxed<Chain<Row>>(new(One, null))).Should().Be(
             $$"""{"value":{"value":{{Full}},"next":null,"last":true},"kind":"box"}""");
+        // Through a tuple too. One that may be null is a type the serializer itself throws on (IndexOutOfRangeException).
+        Declared(new Led<Row>(One, (new(One, default), 1))).Should().Be(
+            $$"""{"value":{{Full}},"next":[{"value":{{Full}},"next":[null,0]},1]}""");
     }
 
     [Fact]
