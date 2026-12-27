@@ -63,7 +63,7 @@ export class ProgressBar extends StatefulComponent {
             let filledWeight = $eq.num.saturate($eq.math.roundSingle(Math.fround(clamped * 1000)));
             let track = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: height, background: trackColor, cornerRadius: ends });
             if (filledWeight > 0) {
-                track.add(new Flexible(new Box(new BoxStyle({ height: height, background: theme.colors(this.variant).base, cornerRadius: ends })), filledWeight, 0, 1, { animateChanges: animate }));
+                track.add(new Flexible(new Box(new BoxStyle({ height: height, background: theme.colors(this.variant).base, cornerRadius: ends })), filledWeight, 0, 1, false, { animateChanges: animate }));
             }
             if (filledWeight < 1000) {
                 track.add(new Spacer(1000 - filledWeight | 0, { animateChanges: animate }));

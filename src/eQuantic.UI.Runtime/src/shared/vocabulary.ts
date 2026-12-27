@@ -297,7 +297,7 @@ export class BoxStyle implements Settled {
    * included: C# makes `MaxWidth = 0` a box zero wide, and so does the twin (#2418). */
   maxWidth: SizeValue = SizeValue.hug;
   maxHeight: SizeValue = SizeValue.hug;
-  padding: EdgeInsetsValue = new EdgeInsets();
+  padding: EdgeInsets = new EdgeInsets();
   /** What the box is filled with (C# `BoxStyle.Background`): null paints nothing. */
   background?: Brush | null;
   /** What the text and icons inside that name no colour inherit (C# `BoxStyle.Foreground`, #614). */
@@ -451,7 +451,7 @@ abstract class FlexNode extends ContainerNode {
    * field initializer would run AFTER super() and silently overwrite the config's explicit value
    * (the ES2022 class-field order) — the exact hydration bug the e2e identity test caught. */
   cross: CrossAlignValue;
-  padding: EdgeInsetsValue = new EdgeInsets();
+  padding: EdgeInsets = new EdgeInsets();
   width: SizeValue = SizeValue.hug;
   height: SizeValue = SizeValue.hug;
   background?: Brush | null;
@@ -728,7 +728,7 @@ export class Grid extends ContainerNode {
   columns: GridTrack[];
   gap: number;
   rowGap?: number | null;
-  padding: EdgeInsetsValue = new EdgeInsets();
+  padding: EdgeInsets = new EdgeInsets();
   width: SizeValue = SizeValue.hug;
   height: SizeValue = SizeValue.hug;
 

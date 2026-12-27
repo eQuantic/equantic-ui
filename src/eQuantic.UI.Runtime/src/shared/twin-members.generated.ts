@@ -25,6 +25,7 @@ import type { DevelopmentNotices } from './development-notices';
 import type { AppLifecycleRelay } from './devices/app-lifecycle';
 import type { UiDispatcher } from './devices/ui-dispatcher';
 import type { Focus, FocusScope } from './focus-nodes';
+import type { CuratedIcons, IconGlyph } from './icon-glyph';
 import type { LayoutBuilder } from './layout-builder-node';
 import type { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';
 import type { Listener } from './listener-node';
@@ -39,11 +40,11 @@ import type { SheetSurface } from './sheet-surface-node';
 import type { SheetTheme } from './sheet-theme';
 import type { Sortable, SortableItem } from './sortable-nodes';
 import type { TableViewCell, TableViewport } from './table-nodes';
-import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, CheckboxParts, CheckboxTheme, ChipStyles, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, IconButtonStyles, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, RadioParts, RadioTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SizeStyles, SliderTheme, SortableTheme, SwitchParts, SwitchTheme, TableTheme, ThemeBorder, ThemeBorderSide, ThemeBrush, ThemeColor, ThemeShadow, VariantStyles } from './theme-slots';
+import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, CheckboxParts, CheckboxTheme, ChipStyles, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, IconButtonStyles, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, RadioParts, RadioTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SizeStyles, SliderTheme, SortableTheme, StepperParts, SwitchParts, SwitchTheme, TableTheme, ThemeBorder, ThemeBorderSide, ThemeBrush, ThemeColor, ThemeShadow, VariantStyles } from './theme-slots';
 import type { Upload } from './upload';
 import type { Border, BorderSide, BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeScale, TypeScaling, TypeStop, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
 import type { VisualNodeExtensions } from './visual-node-extensions';
-import type { AdaptiveNode, Adjustable, Anchored, ArtworkPattern, Box, BoxStyle, Brush, Column, ContextTarget, Control, CuratedIcons, DescriptionPart, Directionality, DragDismiss, Draggable, Drawing, DrawingPattern, DropTarget, ExcludeSemantics, Flexible, GlobalKey, Gradient, GradientLine, GradientStop, Grid, GridPattern, GridTrack, Group, Hoverable, Icon, IconGlyph, Image, ImagePattern, InFlow, InView, InheritedComponent, KeyChord, LabelPart, LayeredBrush, LayoutId, LinearGradient, LinearOpacityGradient, Link, LiveRegion, LoopMotion, MergeSemantics, Navigable, OpacityGradient, OpacityMask, OpacityStop, Pattern, Pinned, Positioned, Presence, Pressable, Progress, RadialExtent, RadialGradient, RadialOpacityGradient, RangeValue, Row, SafeArea, ScrollView, Semantics, Shortcut, Simulated, SolidBrush, Spacer, Spinner, Stack, StyleDiff, TableSpans, Text, TextEntry, TextRun, Theme, TileLength, TransitionSpec, Vector, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop, VisualNode } from './vocabulary';
+import type { AdaptiveNode, Adjustable, Anchored, ArtworkPattern, Box, BoxStyle, Brush, Column, ContextTarget, Control, DescriptionPart, Directionality, DragDismiss, Draggable, Drawing, DrawingPattern, DropTarget, ExcludeSemantics, Flexible, GlobalKey, Gradient, GradientLine, GradientStop, Grid, GridPattern, GridTrack, Group, Hoverable, Icon, Image, ImagePattern, InFlow, InView, InheritedComponent, KeyChord, LabelPart, LayeredBrush, LayoutId, LinearGradient, LinearOpacityGradient, Link, LiveRegion, LoopMotion, MergeSemantics, Navigable, OpacityGradient, OpacityMask, OpacityStop, Pattern, Pinned, Positioned, Presence, Pressable, Progress, RadialExtent, RadialGradient, RadialOpacityGradient, RangeValue, Row, SafeArea, ScrollView, Semantics, Shortcut, Simulated, SolidBrush, Spacer, Spinner, Stack, StyleDiff, TableSpans, Text, TextEntry, TextRun, Theme, TileLength, TransitionSpec, Vector, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop, VisualNode } from './vocabulary';
 import type { WebFrame } from './web-frame-node';
 import type { DragItem, DropZone } from './zone-nodes';
 
@@ -266,7 +267,7 @@ export type ControlsThemeMembers = [
 ];
 
 export type CornerRadiiMembers = [
-    Reads<CornerRadii, 'bottomLeft' | 'bottomRight' | 'isZero' | 'topLeft' | 'topRight'>,
+    Reads<CornerRadii, 'bottomEnd' | 'bottomStart' | 'isZero' | 'topEnd' | 'topStart'>,
     Calls<CornerRadii, 'deflate'>,
     Reads<typeof CornerRadii, 'zero'>,
 ];
@@ -390,7 +391,7 @@ export type FileFilterMembers = [
 ];
 
 export type FlexibleMembers = [
-    Reads<Flexible, 'animateChanges' | 'basis' | 'child' | 'flex' | 'gridSpan' | 'nodeKind' | 'shrink'>,
+    Reads<Flexible, 'animateChanges' | 'basis' | 'child' | 'flex' | 'gridSpan' | 'keepsContent' | 'nodeKind' | 'shrink'>,
     MayRead<Flexible, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
@@ -846,7 +847,8 @@ export type ScrollViewMembers = [
 ];
 
 export type SegmentedThemeMembers = [
-    MayRead<SegmentedTheme, 'borderColor' | 'borderWidth' | 'controls' | 'iconSize' | 'inset' | 'thumbElevation' | 'thumbFill' | 'trackBorderColor' | 'trackBorderWidth' | 'trackFill'>,
+    MayRead<SegmentedTheme, 'controls' | 'first' | 'gap' | 'last' | 'only' | 'overflow' | 'runGap' | 'segment' | 'selected' | 'selectedGlyph' | 'selectedMark' | 'stepper' | 'track'>,
+    Reads<typeof SegmentedTheme, 'default'>,
     Calls<typeof SegmentedTheme, 'merge'>,
 ];
 
@@ -1016,6 +1018,11 @@ export type StatelessComponentMembers = [
 
 export type StatusScaleMembers = [
     Reads<StatusScale, 'critical' | 'good' | 'serious' | 'warning'>,
+];
+
+export type StepperPartsMembers = [
+    MayRead<StepperParts, 'button' | 'container' | 'value'>,
+    Calls<typeof StepperParts, 'merge'>,
 ];
 
 export type StyleDiffMembers = [

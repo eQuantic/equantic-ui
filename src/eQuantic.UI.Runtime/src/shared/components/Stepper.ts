@@ -1,7 +1,9 @@
-import { $eq, $IconsValue, Border, Box, BoxStyle, BuildContext, Icon, IconGlyph, Pressable, Row, SizeValue, StatelessComponent, Text } from "../runtime-exports";
+import { $eq, $IconsValue, Box, BoxStyle, BuildContext, Icon, IconGlyph, PartStyle, Pressable, Row, SizeValue, StatelessComponent, StepperParts, Text } from "../runtime-exports";
 import { ControlMetrics$corners } from "./ControlMetrics$corners";
 import { ControlMetrics$labelType } from "./ControlMetrics$labelType";
+import { ControlMetrics$recolours } from "./ControlMetrics$recolours";
 import { ControlMetrics$segmented } from "./ControlMetrics$segmented";
+import { ControlMetrics$sized } from "./ControlMetrics$sized";
 
 export class Stepper extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Stepper';
@@ -49,26 +51,33 @@ export class Stepper extends StatelessComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let [slot, size, height, look] = ControlMetrics$segmented(context, this.size, this.style);
-        let iconSize = slot?.iconSize ?? 20;
+        let parts = slot.stepper ?? new StepperParts();
+        let button = parts.button ?? new PartStyle();
         let canDecrement = !this.disabled && (this.value - this.step | 0) >= this.min;
         let canIncrement = !this.disabled && (this.value + this.step | 0) <= this.max;
         let row = new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
-        row.add(Stepper.arm(theme, 'minus', height, iconSize, canDecrement, () => this.onChanged?.(this.value - this.step | 0), this.action('Decrease')));
+        row.add(Stepper.arm(theme, button, 'minus', height, canDecrement, () => this.onChanged?.(this.value - this.step | 0), this.action('Decrease')));
         let reading = new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill, main: 'center', cross: 'center' });
-        reading.add(new Text(`${$eq.text.format(this.value, null, undefined, undefined, 'int32')}${this.suffix}`, 'label', this.disabled ? theme.textMuted : theme.textPrimary, 1, null, false, false, null, 0, false, false, null, null, null, { align: 'center', tabular: true, styleOverride: ControlMetrics$labelType(context, look, size) }));
-        row.add(new Box(new BoxStyle({ minWidth: height, height: SizeValue.fill }), reading));
-        row.add(Stepper.arm(theme, 'plus', height, iconSize, canIncrement, () => this.onChanged?.(this.value + this.step | 0), this.action('Increase')));
-        return new Box(new BoxStyle({ width: SizeValue.hug, height: height, background: this.disabled ? theme.surfaceSubtle : theme.surface, cornerRadius: ControlMetrics$corners(context, look, size), border: new Border(slot?.borderWidth ?? 1, slot?.borderColor ?? theme.borderStrong), opacity: this.disabled ? theme.disabledOpacity : 1 }), row);
+        let value = parts.value ?? new PartStyle();
+        let drawn = value.applyTo(new BoxStyle({ minWidth: height, height: SizeValue.fill }), theme, 'primary', this.disabled);
+        let recolours = ControlMetrics$recolours(drawn);
+        reading.add(new Text(`${$eq.text.format(this.value, null, undefined, undefined, 'int32')}${this.suffix}`, 'label', recolours ? null : drawn.foreground, 1, null, false, false, null, 0, false, false, null, null, null, { align: 'center', tabular: true, styleOverride: ControlMetrics$labelType(context, ControlMetrics$sized(context, size, value, this.style), size) }));
+        row.add(new Box(recolours ? drawn : new BoxStyle({ ...drawn, foreground: null, content: null }), reading));
+        row.add(Stepper.arm(theme, button, 'plus', height, canIncrement, () => this.onChanged?.(this.value + this.step | 0), this.action('Increase')));
+        let frame = (parts.container ?? new PartStyle()).applyTo(new BoxStyle({ width: SizeValue.hug, height: height, cornerRadius: ControlMetrics$corners(context, look, size) }), theme, 'primary', this.disabled);
+        return new Box(frame, row);
     }
 
     action(verb: string) {
         return this.label.length === 0 ? verb : `${verb} ${this.label}`;
     }
 
-    static arm(theme: any, glyph: $IconsValue, height: number, iconSize: number, enabled: boolean, onPressed: () => void, label: string) {
+    static arm(theme: any, look: PartStyle, glyph: $IconsValue, height: number, enabled: boolean, onPressed: () => void, label: string) {
+        let drawn = look.applyTo(new BoxStyle({ width: height, height: SizeValue.fill }), theme, 'primary', !enabled);
+        let recolours = ControlMetrics$recolours(drawn);
         let centered = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center' });
-        centered.add(new Icon(IconGlyph.fromIcons(glyph), iconSize, enabled ? theme.textPrimary : theme.textMuted));
-        let box = new Box(new BoxStyle({ width: height, height: SizeValue.fill }), centered);
+        centered.add(new Icon(IconGlyph.fromIcons(glyph), drawn.content?.iconSize ?? 20, recolours ? null : drawn.foreground));
+        let box = new Box(recolours ? drawn : new BoxStyle({ ...drawn, foreground: null, content: null }), centered);
         return new Pressable(box, enabled ? onPressed : null, { disabled: !enabled, label: label });
     }
 }

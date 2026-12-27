@@ -2599,6 +2599,7 @@ export const slotDefaults: Record<string, () => unknown> = {
   button: () => ButtonTheme.default,
   iconButton: () => IconButtonTheme.default,
   chip: () => ChipTheme.default,
+  segmented: () => SegmentedTheme.default,
   selectionControls: () => SelectionControlsTheme.default,
 };
 

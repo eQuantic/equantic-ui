@@ -182,12 +182,6 @@
       "disabledFill",
       "searchFill",
       "panelBorderColor"
-    ],
-    "segmented": [
-      "trackFill",
-      "thumbFill",
-      "trackBorderColor",
-      "borderColor"
     ]
   },
   "lists": {
@@ -219,6 +213,15 @@
       "icon.warning",
       "icon.info",
       "icon.tertiary"
+    ],
+    "segmented": [
+      "track",
+      "segment",
+      "selected",
+      "first",
+      "last",
+      "only",
+      "selectedMark"
     ],
     "chip": [
       "remove"

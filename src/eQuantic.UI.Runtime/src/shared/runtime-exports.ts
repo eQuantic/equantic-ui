@@ -153,6 +153,7 @@ export {
   SwitchParts,
   SwitchTheme,
   SliderTheme,
+  StepperParts,
   SegmentedTheme,
   ChipTheme,
   ModalTheme,

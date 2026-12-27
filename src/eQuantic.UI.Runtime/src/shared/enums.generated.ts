@@ -214,6 +214,8 @@ export type RadialExtentKindValue =
 
 export type ScrollAxisValue = 'vertical' | 'horizontal' | 'both';
 
+export type SegmentedOverflowValue = 'truncate' | 'wrap' | 'breakLabel';
+
 export type SemanticCheckValue = 'off' | 'on' | 'mixed';
 
 export type SemanticRoleValue =
@@ -378,6 +380,7 @@ export type {
     PressableRoleValue as $PressableRoleValue,
     RadialExtentKindValue as $RadialExtentKindValue,
     ScrollAxisValue as $ScrollAxisValue,
+    SegmentedOverflowValue as $SegmentedOverflowValue,
     SemanticCheckValue as $SemanticCheckValue,
     SemanticRoleValue as $SemanticRoleValue,
     ServerConnectionStateValue as $ServerConnectionStateValue,
