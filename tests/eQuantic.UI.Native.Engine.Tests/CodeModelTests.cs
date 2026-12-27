@@ -49,6 +49,31 @@ public class CodeDocumentTests
         caret.Should().Be(new CodePosition(2, 1));
     }
 
+    /// <summary>A replacement copies the lines whole and writes only the ones its range reaches (#3115): the document it
+    /// makes is the text with the range written again, its caret ends what was inserted, and the one it came from keeps
+    /// every line.</summary>
+    [Fact]
+    public void AReplacement_IsTheTextWithTheRangeWrittenAgain()
+    {
+        string[] inserted = ["", "x", "\n", "one\ntwo", "a\r\nb\rc\n", "\n\n"];
+        var random = new Random(3115);
+        for (var trial = 0; trial < 1_000; trial++)
+        {
+            var text = string.Join('\n', Enumerable.Range(0, random.Next(1, 6)).Select(_ => new string('l', random.Next(4))));
+            var document = CodeDocument.FromText(text);
+            var from = random.Next(text.Length + 1);
+            var to = random.Next(from, text.Length + 1);
+            var written = inserted[random.Next(inserted.Length)];
+            var lines = written.Replace("\r\n", "\n").Replace('\r', '\n');
+
+            var next = document.Replace(new CodeRange(document.PositionOf(from), document.PositionOf(to)), written, out var caret);
+
+            next.Text.Should().Be(text[..from] + lines + text[to..], "trial {0}", trial);
+            caret.Should().Be(next.PositionOf(from + lines.Length), "trial {0}", trial);
+            document.Text.Should().Be(text, "a document is never written on");
+        }
+    }
+
     [Fact]
     public void HomeGoesToTheFirstRealCharacter_ThenToColumnZero()
     {

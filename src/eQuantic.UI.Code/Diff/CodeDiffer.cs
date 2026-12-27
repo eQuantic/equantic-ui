@@ -40,7 +40,18 @@ public static class CodeDiffer
         CompareLines(original.Lines, modified.Lines);
 
     /// <summary>What differs between two texts given as their lines.</summary>
-    public static IReadOnlyList<CodeLineChange> CompareLines(IReadOnlyList<string> original, IReadOnlyList<string> modified)
+    public static IReadOnlyList<CodeLineChange> CompareLines(IReadOnlyList<string> original, IReadOnlyList<string> modified) =>
+        Regions(original, modified)
+            .Select(region => region with
+            {
+                Inner = InnerChanges(original, region.OriginalStart, region.OriginalCount, modified, region.ModifiedStart,
+                    region.ModifiedCount),
+            })
+            .ToList();
+
+    /// <summary>The regions where two texts given as their lines differ, with no word of them compared: for whoever
+    /// matches the lines by something else than what they say whole (<see cref="CodeNarrowing"/>).</summary>
+    internal static IReadOnlyList<CodeLineChange> Regions(IReadOnlyList<string> original, IReadOnlyList<string> modified)
     {
         var ids = new Dictionary<string, int>();
         var a = IdsOf(original, ids);
@@ -65,8 +76,7 @@ public static class CodeDiffer
             while (i < a.Length && removed[i]) i++;
             while (j < b.Length && added[j]) j++;
             if (i == fromI && j == fromJ) throw new InvalidOperationException("The two sides of the diff lost their alignment.");
-            changes.Add(new CodeLineChange(fromI, i - fromI, fromJ, j - fromJ,
-                InnerChanges(original, fromI, i - fromI, modified, fromJ, j - fromJ)));
+            changes.Add(new CodeLineChange(fromI, i - fromI, fromJ, j - fromJ, []));
         }
         return changes;
     }
