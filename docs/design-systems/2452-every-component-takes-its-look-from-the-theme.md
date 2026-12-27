@@ -320,6 +320,8 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R24 | A part enters by one of two motions the vocabulary names and leaves at once; a layer that must fade out stays mounted instead | `PresenceMotion` (`Fade`, `SlideUp`) and `Presence.cs`'s "exit (removal-deferred motion) stays a fence on both targets"; `Overlay(open:, motion:)`; Compose's sheet, menu, tooltip and snackbar, each with a way in and a way out; Flutter's `AnimationStyle` | `Presence(enter:, exit:)` with `PresenceLook`, and a part that leaves is drawn until it has left; `PresenceMotion`, `Overlay.Open`, `Overlay.Motion` and `Anchored.Motion` go | 11 (O1, proposed under #2451) |
 | R25 | A scale is about the box's centre, so a panel cannot grow from the side of what opened it | `Transform2D` has no origin; `Menu.kt`'s `TransformOrigin` from its position provider | `PresenceLook.Origin`, which `Anchored` hands by its placement | 11 (O1) |
 | R26 | A part the floor draws cannot be left out by a theme laid over it | `Toast`'s status dot; Material's snackbar has none | a part that states no size is not built and takes no gap | 11 (O2 to O5) |
+| R27 | A text cannot be set in capitals but by rewriting its string | `DataTable.Heading`'s `column.Header.ToUpperInvariant()` under `TableTheme.HeaderUppercase`; the handoff's Overline, "the tracked, uppercase eyebrow", which no realizer draws in capitals; CSS's `text-transform`, SwiftUI's `textCase` | `TextCase`, a member of `TypeStyle` that every realizer draws and of the content look that lays it over a role; the tree holds the words as written | 12 (L1, proposed under #2451) |
+| R28 | A recipe cannot name one role in light and another in dark | `Card.Build`'s `new ColorToken(Color.Transparent, theme.Border.Dark)`, a half token that drops the border's contrast legs | `ThemeColor.ByMode(light, dark)` | 12 (L5) |
 
 ## 4. The surface that moves
 
@@ -465,9 +467,17 @@ family's slot record and its baseline are its own files.
   menus and tooltips (5), toasts, banners and the consent card (5), and badges, avatars and the empty state (5). It
   found two values of `MaterialTheme` that are not Material's: the dialog on `Surface` under a Title large headline,
   and a scrim of 0.43 in the dark scheme where the token states 0.32.
-- **Slice 12** is #813. Cura's header is the brand's measure, and Fluent's header cell and Ant
-  Design's table tokens the two authors'. No data table was found in Material 3: Compose's token
-  directory has no file for one, Material Web lists none, and Flutter's follows Material 2.
+- **Slice 12** is #813, designed on 2026-12-27 in
+  `tables-lists-cards-and-trees-take-every-parts-look-from-the-theme` at 23 points and not the 8 above: nine
+  components over three records of 56 loose members, and a text's case, which the vocabulary could not state (R27,
+  R28). Five slices: a text states its case (5, proposed under #2451), a table's header, rows and cells (5), list
+  rows, dividers and swipeable rows (5), accordions and trees (5), and a card's kinds (3). Cura's header is the
+  brand's measure, and Fluent's header cell and Ant Design's table tokens two authors'. As first written, this
+  paragraph said no data table was found in Material 3. Compose's token directory has no file for one and Flutter's
+  follows Material 2, but Google's token set has `md.comp.data-table` (Material Components Web, tokens v0.161), and
+  `MaterialTheme` states it. The design found three values of `MaterialTheme` that are not Material's: the elevated
+  card on `Surface`, a list's supporting text in the Caption role, and a selected row on the primary variant's
+  subtle fill.
 
 **Slice 13** closes R11 and #1383, as the general capability the issue reveals.
 
@@ -539,7 +549,11 @@ the measurement its design rests on.
 7. **Capitals.** `TableTheme.HeaderUppercase` is a look written as a `bool`, and the component
    upper-cases the string. SwiftUI makes it a case of the text. Whether a text's case belongs to the
    content look, drawn by the realizers so that a screen reader hears the words as written, is
-   slice 12's to settle. Not read: what a screen reader announces for a transformed text.
+   slice 12's to settle. Not read: what a screen reader announces for a transformed text. Settled by #813's design
+   on 2026-12-27: a case of the content look (`TextCase`, R27), never a `bool` of a slot. The tree, the web's
+   document, a copy and Photon's semantics hold the words as written; what a browser hands a reader for a text it
+   draws in capitals is the browser's, and the reports read say the capitals, which is what every reader is handed
+   today.
 8. **The token version.** Compose's files read today are at 41.1.19, and they differ from what
    `MaterialTheme` holds (its navigation bar is 80dp; the tokens state 64, and 80 for the tall one).
    #1045 pins one version and takes every value from it; the slices here state the files they read.
