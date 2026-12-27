@@ -244,6 +244,48 @@ public sealed class BuildOwner
 
         holders.Add(element);
         if (_inFrameBuild) _placed.Add(element);
+        // Only where a realizer answers: a key an app keeps beyond a request would hold the server's last tree with it.
+        if (RevealAsked is null) return;
+        key.Owner = this;
+        if (key.Asked is not null) AskReveal(key);
+    }
+
+    /// <summary>The keys whose node a component asked to bring into view, in the order they were asked, until the realizer
+    /// takes them (#676).</summary>
+    private readonly List<GlobalKey> _asked = new();
+
+    /// <summary>
+    /// What the realizer does when a node of this tree is to be brought into view: a component asked for one, or a build
+    /// placed one that was asked for before. It answers with <see cref="TakeReveals"/>, after the next write, or at once when
+    /// none is on its way. Null where nothing answers, as on the server.
+    /// </summary>
+    public Action? RevealAsked { get; set; }
+
+    /// <summary>Records that the node of <paramref name="key"/> is asked for, last, and tells the realizer.</summary>
+    internal void AskReveal(GlobalKey key)
+    {
+        _asked.Remove(key);
+        _asked.Add(key);
+        RevealAsked?.Invoke();
+    }
+
+    /// <summary>
+    /// What components asked to bring into view and this tree holds, in the order they asked, handed over once: the
+    /// realizer takes it when what the tree holds is written, after the focus has moved. An ask whose node left the tree
+    /// before that stays on its key, and is told again by the build that places the node.
+    /// </summary>
+    public IReadOnlyList<RevealRequest> TakeReveals()
+    {
+        var requests = new List<RevealRequest>();
+        foreach (var key in _asked)
+        {
+            if (key.Asked is not { } request || !_held.ContainsKey(key)) continue;
+            key.Asked = null;
+            requests.Add(request);
+        }
+
+        _asked.Clear();
+        return requests;
     }
 
     /// <summary>Forgets <paramref name="element"/> as a position of <paramref name="key"/>: it left for good.</summary>
@@ -251,7 +293,9 @@ public sealed class BuildOwner
     {
         if (!_held.TryGetValue(key, out var holders)) return;
         holders.Remove(element);
-        if (holders.Count == 0) _held.Remove(key);
+        if (holders.Count > 0) return;
+        _held.Remove(key);
+        if (ReferenceEquals(key.Owner, this)) key.Owner = null;
     }
 
     /// <summary>

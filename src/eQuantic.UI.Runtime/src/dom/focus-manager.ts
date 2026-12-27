@@ -56,7 +56,7 @@ import type { FocusMove } from '../shared/components/FocusMove';
 import { Rect } from '../shared/value-types';
 import { DISPOSABLE, type NodeState } from '../shared/node-states';
 import { afterWrite, cancelAfterWrite } from '../shared/after-write';
-import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
+import { whenRendersAreDone } from '../core/render-scheduler';
 import { browserFocusablesUnder, focusablesUnder, mayTakeFocusBack, onScreen, scrollersUnder } from './focusables';
 import { commitFocus, setFocusCommit, setFocusDriverInstaller, takeEarlyOpener } from './focus-commit';
 import { inTheNextFrame } from './next-frame';
@@ -249,17 +249,8 @@ function askedForFocus(): void {
   // focus moved before the write that removed the field holding it (#1897).
   // A reset between the ask and its callbacks ends them: the install they were scheduled for is gone.
   const at = generation;
-  queueMicrotask(() => {
+  whenRendersAreDone(() => {
     if (!installed || at !== generation) return;
-    if (renderPending()) {
-      // A render is coming: the request waits for its write, and asks again once that render has flushed.
-      scheduleRenderFlush(() => {
-        if (!installed || at !== generation) return;
-        waiting = false;
-        askedForFocus();
-      });
-      return;
-    }
     waiting = false;
     afterWrite(commitFocus);
   });

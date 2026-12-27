@@ -18,6 +18,7 @@ import type {
   VisualNodeValue,
 } from './nodes';
 import type { NodeKind } from './node-kinds.generated';
+import type { GlobalKey } from './components/GlobalKey';
 import type {
   AnimationRepeatValue,
   BoxAreaValue,
@@ -94,25 +95,6 @@ export { ShadowSpec, StyleChannels } from './value-types';
  * rendered it. Cross-pinned by vocabulary-config.spec.ts.
  */
 export type EqConfig = Record<string, unknown>;
-
-/**
- * Mirror of the C# `GlobalKey` (#797): an identity a node keeps wherever it is placed. A node that carries
- * one, moved under another parent in one build, takes its position along, and the stateful components below
- * it keep their instances. The identity is the instance: an app makes one and keeps it in a field of the
- * component that builds the tree. The label is for a reader, never compared.
- */
-export class GlobalKey {
-  readonly label: string | null;
-
-  constructor(label: string | null = null, config?: EqConfig) {
-    this.label = label;
-    if (config) Object.assign(this, config);
-  }
-
-  toString(): string {
-    return this.label ? `GlobalKey(${this.label})` : 'GlobalKey';
-  }
-}
 
 export abstract class VisualNode {
   abstract readonly nodeKind: NodeKind;

@@ -14,6 +14,8 @@ import { describeComponentFailure, reportComponentFailure, setFailureRenderer } 
 import { getActivePass, setRootLowering, setRootRelowering, type ElementRoots, type Relowered, type SubtreePatch } from '../element-roots';
 import { ElementFrame } from '../element-frame';
 import type { BuildOwner } from '../components/BuildOwner';
+import type { GlobalKey } from '../components/GlobalKey';
+import { KEY_MARKER, wordOf } from '../key-marks';
 import type { Element as Position } from '../components/Element';
 import { liveOwner as makeLiveOwner, structuralOwner as makeStructuralOwner } from '../element-engine';
 import { adaptiveWindowWidth, documentHoldsEveryArm } from '../adaptive-window';
@@ -514,6 +516,16 @@ export function decorate(node: VisualNodeValue, lowered: HtmlNode | null): HtmlN
   // the same field; SSR emits no attribute for it.
   const keyed = node as { key?: string | null };
   if (lowered && keyed.key) lowered.key = keyed.key;
+
+  // Where a key's node is, for what is asked of the key (#676). Behind the words the element has, by a rule, as the
+  // bookmark's class below: a component and the node its build returned are one element, and each can carry a key.
+  const { globalKey } = node as { globalKey?: GlobalKey | null };
+  if (lowered && globalKey) {
+    writeByRule(lowered, (root) => {
+      const others = root.attributes[KEY_MARKER];
+      root.attributes[KEY_MARKER] = others ? `${others} ${wordOf(globalKey)}` : wordOf(globalKey);
+    });
+  }
 
   // The C# twin writes exactly this (WebRealizer.LowerNode), because an in-page link may point at
   // ANY node — and because SSR and hydration disagreeing by one attribute is a diverged tree.

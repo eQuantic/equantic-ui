@@ -6,7 +6,7 @@ import { Component, HtmlNode, RenderContext } from './types';
 import type { VisualNodeValue } from '../shared/nodes';
 import type { CrossAlignValue } from '../shared/enums.generated';
 import type { ComponentElement } from '../shared/components/ComponentElement';
-import type { GlobalKey } from '../shared/vocabulary';
+import type { GlobalKey } from '../shared/components/GlobalKey';
 import { RenderManager } from '../dom/renderer';
 import type { HydrationResult } from '../dom/reconciler';
 import { getRootServiceProvider, ServiceProvider } from './service-provider';
