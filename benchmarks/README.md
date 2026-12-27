@@ -75,6 +75,12 @@ benchmarks/harness/BenchBoard.Harness.Tests`) drive the parity check over pages 
 installs, and include the report writer's: a sample result must fill every placeholder
 and leave none behind, and the committed `REPORT.md` and `REPORT.json` must be the writer's own output.
 
+## The arithmetic of a game
+
+[`arithmetic/`](arithmetic/README.md) measures something else, with a script of its own: what a vehicle's physics and an
+engine's sound cost in C# compiled to JavaScript, beside .NET and the same code written by hand. It compares no
+framework, and it is no part of the runs or of the report above.
+
 ## How a run is published
 
 The [Benchmarks workflow](../.github/workflows/benchmarks.yml) runs by hand and on each release tag. When a full run ends with
