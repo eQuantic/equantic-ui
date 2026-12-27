@@ -7,7 +7,5 @@
   being asked past its edge: a place was told from the next by the corner kept inside the zone, which stands still while a pointer
   carries the item on, so a week in one zone that reads the day by `Pointer` was not asked about its last one. The corner is
   compared before it is kept inside, and the app is handed the kept one
-  ([#2832](https://github.com/eQuantic/equantic-ui/issues/2832)). In a browser an empty layer of a `Stack` still takes a dropped
-  file, as it takes a press ([#2865](https://github.com/eQuantic/equantic-ui/issues/2865)), and words drawn over a zone with
-  nothing painted around them cover it on Photon alone ([#2871](https://github.com/eQuantic/equantic-ui/issues/2871)). Proposed
-  and archived through OpenSpec (`openspec/specs/drop-zones`, `openspec/specs/sortable-lists`, `openspec/specs/file-picking`).
+  ([#2832](https://github.com/eQuantic/equantic-ui/issues/2832)). Proposed and
+  archived through OpenSpec (`openspec/specs/drop-zones`, `openspec/specs/sortable-lists`, `openspec/specs/file-picking`).

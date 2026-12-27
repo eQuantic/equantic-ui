@@ -111,8 +111,4 @@ what let an item through a dialog, and `auto` on every zone, which would take th
 
 - [An app that paints its sign over the zone from outside it] → the sign covers the zone. Upgrading says to paint it
   inside, as the wiki's example does.
-- [Words or a drawing with nothing painted around them, drawn over a zone, cover it on Photon and not in a browser, where they
-  disclaim the pointer] → the listeners' hit test has the same two answers. It is #2871.
-- [In a browser the layer a `Stack` puts around an empty box takes a dropped file, so a target under it hears nothing] →
-  it is #2865, a press meets it too, and the browser test names it.
 - [A frame with a holder records every node after it] → the same record a listener starts, one entry a node.

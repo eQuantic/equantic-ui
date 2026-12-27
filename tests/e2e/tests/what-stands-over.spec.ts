@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { hydration } from '../support/pages';
 
+// Firefox too: which element a held pointer is over, past the copy that follows it and into a frame, is each engine's own (#2834).
+
 /**
  * What takes a carried item, or files, in a page (#2834): what a press at the same point would reach. What only a browser
  * does is asked here: which elements it finds under the pointer, the copy that follows it and a layout's empty boxes left
@@ -9,7 +11,7 @@ import { hydration } from '../support/pages';
  */
 type Holder = 'zone' | 'list' | 'files';
 type Over =
-  | 'nothing' | 'a box' | 'a box that draws nothing' | 'a button that draws nothing' | 'an anchored panel' | 'a holder of another group'
+  | 'nothing' | 'a box' | 'words' | 'a box that draws nothing' | 'a button that draws nothing' | 'an anchored panel' | 'a holder of another group'
   | 'an opaque listener' | 'its own box' | 'its own panel';
 
 async function mount(page: Page, holder: Holder, over: Over): Promise<void> {
@@ -31,6 +33,7 @@ async function mount(page: Page, holder: Holder, over: Over): Promise<void> {
     };
     const overs: Record<string, () => unknown> = {
       'a box': () => filled(200, 100),
+      words: () => new v.Box(new v.BoxStyle({ width: 200, height: 100, padding: v.EdgeInsets.symmetric(60, 40) }), new v.Text('Out of office')),
       'a box that draws nothing': () => empty(200, 100),
       'a button that draws nothing': () => new v.Pressable(empty(200, 100), () => undefined),
       'an anchored panel': panel,
@@ -95,7 +98,7 @@ async function carry(page: Page, holder: Holder, x: number, y: number): Promise<
 
 for (const holder of ['zone', 'list', 'files'] as Holder[]) {
   // A target for files has no group and hears its own panel, which the page's tree holds: it is the browser's own event.
-  const covering: Over[] = ['a box', 'a button that draws nothing', 'an anchored panel', 'an opaque listener'];
+  const covering: Over[] = ['a box', 'words', 'a button that draws nothing', 'an anchored panel', 'an opaque listener'];
   if (holder !== 'files') covering.push('a holder of another group', 'its own panel');
 
   for (const over of covering)
@@ -109,9 +112,7 @@ for (const holder of ['zone', 'list', 'files'] as Holder[]) {
       if (holder !== 'files') expect(said[said.length - 1]).toBe('page left');
     });
 
-  // A file goes to the element the browser finds in front, and the layer a stack puts around an empty box is one (#2865).
-  const through: Over[] = ['nothing', 'its own box', 'its own listener'];
-  if (holder !== 'files') through.push('a box that draws nothing');
+  const through: Over[] = ['nothing', 'a box that draws nothing', 'its own box', 'its own listener'];
   for (const over of through)
     test(`${over} keeps nothing from it (${holder})`, async ({ page }) => {
       await mount(page, holder, over);
