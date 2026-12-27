@@ -47,7 +47,7 @@ public class APressIsTheInnermostControlsTests
     }
 
     private Pressable Pin(Action? onPressed, bool disabled = false) =>
-        new(Filled(60, 40), onPressed) { Label = "Pin", Disabled = disabled };
+        new(Filled(60, 40), onPressed, "Pin", disabled: disabled);
 
     /// <summary>A button that takes no press: disabled, or with nothing to run.</summary>
     private Pressable Inert(bool disabled) => Pin(disabled ? () => _heard.Add("pin") : null, disabled);
@@ -243,10 +243,8 @@ public class APressIsTheInnermostControlsTests
     [Fact]
     public void TheSwitchAtTheEndOfAListsRow_AndTheRow_EachAnswerForTheirOwn()
     {
-        var host = Open(new ListItem("Alerts", onPressed: () => _heard.Add("row"))
-        {
-            Trailing = new Switch(on: true, onChanged: () => _heard.Add("switch")),
-        });
+        var host = Open(new ListItem("Alerts", onPressed: () => _heard.Add("row"),
+            trailing: new Switch(on: true, onChanged: () => _heard.Add("switch"))));
         var control = host.LastFrame!.HitRegions.Single(region => region.Node.Role == PressableRole.Switch).Drawn.Center;
 
         Press(host, control.X, control.Y);
