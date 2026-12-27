@@ -1724,7 +1724,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  label: SdkStrings.Remove));
+  Chip.cs  return new Pressable(glyph, Disabled ? null : OnRemove, label: SdkStrings.Remove, disabled: Disabled);
   SdkResources.resx:16  <value>Remove</value>
   ```
 
