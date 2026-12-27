@@ -221,10 +221,12 @@ export function transitionValue(spec: TransitionSpecValue, left?: ReadonlySet<st
   if (channels & StyleChannels.size) properties.push('width', 'height', 'max-width', 'max-height', 'border-radius');
   // Without `left`'s properties (C# `TransitionExcept`): the members a box's collapsed look writes follow the scroll
   // exactly, so they stay out of its transition or each frame's value would glide behind the finger (#1558).
-  return properties
+  const list = properties
     .filter((property) => !left?.has(property))
     .map((property) => `${property} ${timing}`)
     .join(', ');
+  // A spec that names no channel is `none` (C# `Transition`, #814); what `left` empties is the caller's to fill.
+  return list === '' && !left ? 'none' : list;
 }
 
 /** The `outline-color` entry beside `transitionValue`'s, or undefined where the spec does not name Colors: what a

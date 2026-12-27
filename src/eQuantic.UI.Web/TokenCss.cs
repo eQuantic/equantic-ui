@@ -369,12 +369,14 @@ public static class TokenCss
     /// property, all riding the same duration/easing/delay. The channel → property mapping below is
     /// the NORMATIVE contract (the TS lowering mirrors it byte-for-byte; class identity across
     /// SSR/hydration depends on it). background-image rides Colors: gradient swaps snap where the
-    /// browser can't interpolate them — same as the reference design.
+    /// browser can't interpolate them — same as the reference design. A spec that names no channel is <c>none</c>
+    /// (#814): an empty value is no declaration at all, and the theme's sheet would glide the box anyway.
     /// </summary>
     public static string Transition(TransitionSpec spec)
     {
         var timing = Timing(spec);
-        return string.Join(", ", TransitionProperties(spec.Channels).Select(p => $"{p} {timing}"));
+        var list = string.Join(", ", TransitionProperties(spec.Channels).Select(p => $"{p} {timing}"));
+        return list.Length == 0 ? "none" : list;
     }
 
     /// <summary>

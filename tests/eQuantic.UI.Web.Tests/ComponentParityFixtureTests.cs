@@ -712,6 +712,9 @@ public class ComponentParityFixtureTests
         ("flex-gap-below-zero-column", Overlapped(new Column(gap: -2)), NoPresses),
         ("flex-gap-below-zero-wrapped", Overlapped(new Row(gap: -1) { Wrap = true, Padding = EdgeInsets.All(4) }), NoPresses),
 
+        // A TRANSITION OF NO CHANNEL (#814) says none, and not an empty value the sheet's glide would outlive.
+        ("transition-of-no-channel", new Box(new BoxStyle { Width = 40, Height = 40, Transition = new TransitionSpec(StyleChannels.None, 0) }), NoPresses),
+
         // CORNERS ARE STATED FROM THE START (#814): a corner that differs from the one across is read by the direction.
         ("corners-read-from-the-start", new Box(new BoxStyle { Width = 40, Height = 40, CornerRadius = new CornerRadii(9, 0, 3, 9) }), NoPresses),
 

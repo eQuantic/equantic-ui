@@ -85,7 +85,7 @@ import { Listener } from './listener-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
 import { Sortable, SortableItem } from './sortable-nodes';
 import { TableViewCell } from './table-nodes';
-import { Color, ColorToken, EdgeInsets, FontFamily, Point, SizeValue, SortAnnouncements, SpaceScale, StyleChannels, TableRange, Transform2D, type AppTheme, TypeScale } from './value-types';
+import { Color, ColorToken, CornerRadii, EdgeInsets, FontFamily, Point, SizeValue, SortAnnouncements, SpaceScale, StyleChannels, TableRange, Transform2D, type AppTheme, TypeScale } from './value-types';
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
 import { ContextMenu } from './components/ContextMenu';
@@ -1375,6 +1375,10 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'flex-gap-below-zero': still(overlapped(new Row(-1))),
     'flex-gap-below-zero-column': still(overlapped(new Column(-2))),
     'flex-gap-below-zero-wrapped': still(overlapped(Object.assign(new Row(-1), { wrap: true, padding: EdgeInsets.all(4) }))),
+    // A transition of no channel (#814), the C# case of the same name.
+    'transition-of-no-channel': still(
+      new Box(new BoxStyle({ width: 40, height: 40, transition: new TransitionSpec(StyleChannels.none, 0) })),
+    ),
     // Corners stated from the start (#814), the C# case of the same name.
     'corners-read-from-the-start': still(
       new Box(new BoxStyle({ width: 40, height: 40, cornerRadius: new CornerRadii(9, 0, 3, 9) })),
