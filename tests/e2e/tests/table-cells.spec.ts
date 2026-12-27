@@ -693,7 +693,9 @@ test('an amount wider than its column starts in it, and is cut at its end (#2681
     range.selectNodeContents(text);
     const own = range.getBoundingClientRect();
     let [left, right] = [0, own.right];
-    for (let box = text as HTMLElement; getComputedStyle(box).display !== 'grid'; box = box.parentElement!) {
+    // Up to the row's grid: a cell is one too, of the one row that shares its least height (#3108).
+    const isRow = (box: HTMLElement) => getComputedStyle(box).display === 'grid' && box.childElementCount > 1;
+    for (let box = text as HTMLElement; !isRow(box); box = box.parentElement!) {
       const edge = box.getBoundingClientRect();
       if (getComputedStyle(box).overflowX !== 'visible') right = Math.min(right, edge.right);
       left = edge.left;
@@ -709,7 +711,8 @@ test('a name of one line ends in an ellipsis where its cell\'s inset starts (#26
   await mountTable(page);
   const { look, room, wanted, past } = await page.locator('#table-probe').getByText(NAME).evaluate((text) => {
     let cell = text as HTMLElement;
-    while (getComputedStyle(cell.parentElement!).display !== 'grid') cell = cell.parentElement!;
+    const isRow = (box: HTMLElement) => getComputedStyle(box).display === 'grid' && box.childElementCount > 1;
+    while (!isRow(cell.parentElement!)) cell = cell.parentElement!;
     const { textOverflow, whiteSpace } = getComputedStyle(text);
     return {
       look: [textOverflow, whiteSpace], room: text.clientWidth, wanted: text.scrollWidth,
