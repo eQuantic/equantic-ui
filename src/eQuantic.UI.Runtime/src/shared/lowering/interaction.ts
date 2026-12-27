@@ -26,7 +26,7 @@ import { Motion } from '../design-system.generated';
 import { motionTime } from '../css-values';
 import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
-import { reachedInto, writeByRule, writesInto } from '../lowered-records';
+import { reachedInto, sharesWhatItHolds, writeByRule, writesBelow, writesInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, gradientExtentName, gradientFraction, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { carryKey, liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
@@ -813,8 +813,8 @@ export function lowerNavigable(node: NavigableNode, context: LoweringContext, pa
  * Ids every cell of the composite's kind (a grid's gridcells, a tree's treeitems) of one row in
  * tree order — the C# twin numbers the same way. Answers whether it wrote one at `node` or below.
  *
- * A component between the row and its cells was reached into: drawn alone, it would lose the ids and
- * number no cell it gained. One that IS a cell has its id put back with the rest of its root, and one
+ * A component between the row and its cells is written into: drawn alone, it would lose the ids and
+ * number no cell it gained, and one that stood is given cells of its own to number. One that IS a cell has its id put back with the rest of its root, and one
  * inside a cell holds nothing the composite wrote, so each still draws by itself.
  *
  * A grid or a tree inside it numbered its own cells, which its own active descendant names: the walk
@@ -834,11 +834,21 @@ function numberCells(
     counter.next++;
   }
   let below = false;
-  const inside = isComposite(node) ? [] : (node.children ?? []);
-  for (const child of inside)
-    below = numberCells(child as HtmlNode, role, scope, row, counter, inCell || cell) || below;
-  if (below || !(inCell || cell)) reachedInto(node);
+  if (!isComposite(node)) {
+    // Before the walk goes in: a cell is numbered on markup the last render does not hold.
+    if (sharesWhatItHolds(node) && node.children.some((child) => holdsCell(child, role))) writesBelow(node);
+    for (const child of node.children ?? [])
+      below = numberCells(child as HtmlNode, role, scope, row, counter, inCell || cell) || below;
+  }
+  if (below) writesBelow(node);
+  else if (!(inCell || cell)) reachedInto(node);
   return below || cell;
+}
+
+/** Whether `node` is a cell of the composite's kind or holds one it numbers. */
+function holdsCell(node: HtmlNode, role: 'gridcell' | 'treeitem'): boolean {
+  if (node.attributes?.role === role) return true;
+  return !isComposite(node) && (node.children ?? []).some((child) => holdsCell(child, role));
 }
 
 /** Whether `node` is the host of a grid or a tree, a `Navigable`'s or a table view's (C# twin: IsComposite). */
@@ -870,8 +880,8 @@ function isTextSearch(event: KeyboardEvent): boolean {
  * is structural rather than a guess about what a header looks like.
  */
 function markColumnHeaders(rowContent: HtmlNode): void {
-  // Its children are written into, so the component whose root it is cannot be drawn without the grid.
-  reachedInto(rowContent);
+  // Its children are written on, so the component whose root it is cannot be drawn without the grid.
+  writesBelow(rowContent);
   for (const child of rowContent.children ?? []) {
     const cell = child as HtmlNode;
     if (cell.attributes) cell.attributes['role'] = 'columnheader';

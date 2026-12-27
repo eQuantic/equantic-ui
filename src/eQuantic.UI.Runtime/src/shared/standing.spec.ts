@@ -25,8 +25,10 @@ import {
   Image,
   LabelPart,
   MergeSemantics,
+  Navigable,
   Pressable,
   Row,
+  ScrollView,
   Shortcut,
   Simulated,
   Spacer,
@@ -51,6 +53,9 @@ function filled<T extends { add(child: never): void }>(node: T, children: readon
 const column = (...children: unknown[]) =>
   filled(new Column(0), children) as unknown as VisualNodeValue;
 const row = (...children: unknown[]) => filled(new Row(0), children) as unknown as VisualNodeValue;
+
+const item = (name: string) =>
+  new Pressable(text(name) as never, () => {}, name, null, false, null, 'treeItem');
 
 const enabled = (is: boolean, child: unknown) =>
   new Pressable(child as never, () => {}, 'press', null, !is);
@@ -152,7 +157,7 @@ function mount(tree: () => unknown): { page: Page; container: HTMLElement } {
 
 /** The markup a page's last render made, which its element is written from and the next render is compared with. What an
  * ancestor wrote twice shows here and not in the element, which nobody writes while its node is the one it had. */
-function markup(page: Page): string {
+function markup(page: Page, tree = page.getCurrentTree()!): string {
   const of = (node: HtmlNode): unknown => [
     node.tag,
     node.key,
@@ -160,7 +165,7 @@ function markup(page: Page): string {
     node.attributes,
     node.children.map(of),
   ];
-  return JSON.stringify(of(page.getCurrentTree()!), null, 1);
+  return JSON.stringify(of(tree), null, 1);
 }
 
 /** The page's own change leaves what a render of every position leaves, and answers how many components it lowered. */
@@ -489,6 +494,109 @@ describe('a component nothing built in since it was lowered', () => {
 
 describe('what an ancestor writes inside a component that stood', () => {
   const sheet = new SheetController(5, 5);
+  it.each([
+    ['grid', 'gridCell', 'gridcell'],
+    ['tree', 'treeItem', 'treeitem'],
+  ] as const)(
+    'gives the cells of a %s the ids of the rows they moved to',
+    async (kind, role, written) => {
+      const cell = (name: string) =>
+        new Pressable(text(name) as never, () => {}, name, null, false, null, role);
+      const line = (name: string) =>
+        new Line(name, () => row(cell(`${name}1`), cell(`${name}2`)), name);
+      let lines = [line('a'), line('b'), line('c')];
+      const { page, container } = mount(
+        () => new Navigable(() => {}, lines as never, 'Rows', kind, false, [0, 0]),
+      );
+      for (const order of [
+        [2, 0, 1],
+        [1, 2, 0],
+      ]) {
+        lines = order.map((at) => lines[at]);
+        await changed(page, container);
+        const active = container
+          .querySelector('[aria-activedescendant]')!
+          .getAttribute('aria-activedescendant')!;
+        expect(document.getElementById(active)?.getAttribute('aria-label')).toBe(
+          `${lines[0].words}1`,
+        );
+        const ids = [...container.querySelectorAll(`[role=${written}]`)].map((at) => at.id);
+        expect(new Set(ids).size).toBe(6);
+      }
+    },
+  );
+
+  it('lowers no row of a grid whose cells are where they were, when each row is a cell', async () => {
+    const lines = ['a', 'b'].map(
+      (name) =>
+        new Line(
+          name,
+          () => new Pressable(text(name) as never, () => {}, name, null, false, null, 'gridCell'),
+          name,
+        ),
+    );
+    const { page, container } = mount(() => new Navigable(() => {}, lines as never, 'Rows'));
+    expect(await page.change()).toBe(0);
+    lines.reverse();
+    expect(await changed(page, container)).toBe(0);
+  });
+
+  it('names a control in the render that writes on what it stands in too', async () => {
+    const line = new Line('check', () =>
+      row(
+        text('on'),
+        unnamed(() => {}),
+      ),
+    );
+    let now = false;
+    const { page, container } = mount(() =>
+      row(
+        now ? new LabelPart(text('Agree') as never) : text('Agree'),
+        new Anchored(
+          line as never,
+          text('tip') as never,
+          'bottomStart',
+          null,
+          4,
+          false,
+          null,
+          false,
+          true,
+          'none',
+          -1,
+          now,
+        ),
+      ),
+    );
+    await page.change();
+    now = true;
+    await changed(page, container);
+    const label = container.querySelector('[role=checkbox]')!.getAttribute('aria-labelledby');
+    expect(document.getElementById(label!)?.textContent).toBe('Agree');
+  });
+
+  it('names a control beside an item that was given its id in the render before', async () => {
+    const check = new Line('check', () =>
+      row(
+        text('on'),
+        unnamed(() => {}),
+      ),
+    );
+    const line = new Line('row', () => row(item('a'), check));
+    let kind: 'grid' | 'tree' = 'grid';
+    let label: unknown = text('Agree');
+    const { page, container } = mount(
+      () => new Navigable(() => {}, [row(label, line)] as never, 'Rows', kind),
+    );
+    await page.change();
+    kind = 'tree';
+    await page.change();
+    label = new LabelPart(text('Agree') as never);
+    await changed(page, container);
+    const named = container.querySelector('[role=checkbox]')!.getAttribute('aria-labelledby');
+    expect(document.getElementById(named!)?.textContent).toBe('Agree');
+  });
+
   it('names the control inside by a part that came to stand beside it', async () => {
     const line = new Line('check', () => row(new Box(undefined, unnamed(() => {}) as never)));
     let label: unknown = text('Agree');
@@ -522,8 +630,9 @@ describe('what an ancestor writes inside a component that stood', () => {
     new Line('option', () =>
       row(new Pressable(text('Cut') as never, () => {}, null, null, false, null, 'menuItem')),
     );
-  /** A surface takes a number at each lowering, which its list's names begin with. */
-  const unnumbered = (html: string) => html.replace(/(eq-sheet"?[=:] ?"|eq-options-)\d+/g, '$1n');
+  /** A surface and a scroller take a number at each lowering, and a list's names begin with its surface's. */
+  const unnumbered = (html: string) =>
+    html.replace(/(eq-sheet"?[=:] ?"|eq-scroll"?[=:] ?"|eq-options-)\d+/g, '$1n');
   const entry = (label: string) =>
     new Pressable(text(label) as never, () => {}, label, null, false, null, 'option');
   /** A sheet whose surface offers `options`, as a formula being written in one of its cells offers functions. */
@@ -603,6 +712,24 @@ describe('what an ancestor writes inside a component that stood', () => {
       '[role=menuitem][id]',
     ],
     [
+      'a scroll view its picture comes to fill',
+      picture,
+      (child, now) => Object.assign(new ScrollView(child as never), { fillViewport: now }),
+      'img',
+    ],
+    [
+      'a grid whose first row comes to be its header',
+      () => new Line('row', () => row(text('one'), text('two'))),
+      (child, now) => new Navigable(() => {}, [child] as never, 'Rows', 'grid', now),
+      '[role=columnheader]',
+    ],
+    [
+      'a grid that comes to be a tree',
+      () => new Line('row', () => row(text('one'), item('two'))),
+      (child, now) => new Navigable(() => {}, [child] as never, 'Rows', now ? 'tree' : 'grid'),
+      '[role=treeitem][id]',
+    ],
+    [
       'an option another comes to stand before',
       () => new Line('option', () => row(entry('SUMIF'))),
       (child, now) => offering(now ? entry('SUM') : text('Functions'), child),
@@ -620,7 +747,10 @@ describe('what an ancestor writes inside a component that stood', () => {
       for (const turn of [false, true, false, true]) {
         now = turn;
         // Twice, so the change that writes meets a component that stood.
+        const last = page.getCurrentTree()!;
+        const drew = markup(page, last);
         await page.change();
+        expect(markup(page, last), 'what the render before it drew').toBe(drew);
         await page.change();
         await builds.page.whole();
         expect(unnumbered(container.innerHTML), `written: ${turn}`).toBe(

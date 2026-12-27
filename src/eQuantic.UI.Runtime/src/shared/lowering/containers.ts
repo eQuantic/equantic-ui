@@ -21,7 +21,7 @@ import { ContentStyle } from '../content-style';
 import { NO_COLOR } from '../value-types';
 import { LAYOUT_BOX } from '../layout-box';
 import { positionOf } from '../node-states';
-import { reachedInto, writesInto } from '../lowered-records';
+import { reachedInto, writesBelow, writesInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, solidColor, stateFills, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
 import { buildsItsOwnNode, carryKey, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
@@ -56,6 +56,7 @@ function fillsViewport(lowered: HtmlNode | null, horizontal: boolean): HtmlNode 
   if (!lowered) return null;
   // A wrapper that draws no box (an InView, an arm's gate) is not the line's item: its children are.
   if (drawsNoBox(lowered)) {
+    writesBelow(lowered);
     for (const inner of lowered.children) fillsViewport(inner, horizontal);
     return lowered;
   }
