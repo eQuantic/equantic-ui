@@ -18,9 +18,34 @@ internal static class ChildOutput
     /// it prints is not the engine's memory to give.</summary>
     internal static (bool Ended, string Output, string Error) Read(Process child, TimeSpan deadline)
     {
+        // A throwaway measure: when each of the three is heard, against how long the child itself lived.
+        var clock = Stopwatch.StartNew();
+        var started = DateTime.Now;
+        long outAt = -1, errAt = -1, exitAt = -1;
         var output = Drained(child.StandardOutput);
         var error = Drained(child.StandardError);
-        var ended = Task.WhenAll(output, error, child.WaitForExitAsync()).Wait(deadline);
+        var exit = child.WaitForExitAsync();
+        output.GetAwaiter().OnCompleted(() => outAt = clock.ElapsedMilliseconds);
+        error.GetAwaiter().OnCompleted(() => errAt = clock.ElapsedMilliseconds);
+        exit.GetAwaiter().OnCompleted(() => exitAt = clock.ElapsedMilliseconds);
+        var most = 0; var pending = 0L;
+        var ended = false;
+        {
+            var all = Task.WhenAll(output, error, exit);
+            while (!ended && clock.Elapsed < deadline)
+            {
+                ended = all.Wait(TimeSpan.FromMilliseconds(50));
+                most = Math.Max(most, ThreadPool.ThreadCount);
+                pending = Math.Max(pending, ThreadPool.PendingWorkItemCount);
+            }
+        }
+        ThreadPool.GetMinThreads(out var least, out _);
+        var lived = child.HasExited ? (child.ExitTime - child.StartTime).TotalMilliseconds.ToString("F0") : "still alive";
+        var log = Environment.GetEnvironmentVariable("EQ_FRAME_LOG");
+        if (log is not null)
+            lock (typeof(ChildOutput))
+                File.AppendAllText(log, $"{started:HH:mm:ss.fff} ended={ended} waited={clock.ElapsedMilliseconds} child={lived} out={outAt} err={errAt} exit={exitAt} " +
+                    $"poolThreads={most} poolPending={pending} min={least} cpus={Environment.ProcessorCount} pid={child.Id}\n");
         return (ended, Finished(output), Finished(error));
     }
 
