@@ -56,8 +56,8 @@ export class Checkbox extends StatelessComponent {
             row.add(new LabelPart(title));
             content = new Box((parts?.label ?? new PartStyle()).applyTo(new BoxStyle({ content: new ContentStyle({ maxLines: 2 }) }), theme, 'primary', this.disabled), row);
         }
-        let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; let $n5: any; 
-        return new Pressable(($n0 = content, $n1 = this.disabled ? null : this.onChanged, $n2 = this.disabled, $n3 = this.checked, $n4 = this.indeterminate, $n5 = this.label, $n0), $n1, $n5, $n3, $n2, null, 'checkbox', true, $n4);
+        let $n6: any; let $n7: any; let $n8: any; let $n9: any; let $n10: any; let $n11: any; 
+        return new Pressable(($n6 = content, $n7 = this.disabled ? null : this.onChanged, $n8 = this.disabled, $n9 = this.checked, $n10 = this.indeterminate, $n11 = this.label, $n6), $n7, $n11, $n9, $n8, null, 'checkbox', true, $n10);
     }
 }
 
