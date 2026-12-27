@@ -67844,7 +67844,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp"
+            "class": "eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-layer eq-m92pvu eq-mc2xdp"
           },
           "events": [],
           "children": [
@@ -67861,7 +67861,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-1a0uhp3 eq-1p2uoqo eq-1qr4uwm eq-mfc69x"
+            "class": "eq-1a0uhp3 eq-1p2uoqo eq-1qr4uwm eq-layer eq-mfc69x"
           },
           "events": [],
           "children": [
@@ -67899,7 +67899,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-1a0uhp3 eq-1pcuafn eq-mbmg02 eq-mfc69x"
+            "class": "eq-1a0uhp3 eq-1pcuafn eq-layer eq-mbmg02 eq-mfc69x"
           },
           "events": [],
           "children": [
