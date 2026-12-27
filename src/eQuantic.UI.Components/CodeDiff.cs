@@ -124,6 +124,16 @@ public sealed class CodeDiff : StatefulComponent
 
     private bool ShowsInline => _inlineChosen ? _inlineChoice : Inline;
 
+    /// <summary>A diff an app keeps and shows again gets a new viewport, at the top: nothing is kept of where the one before
+    /// it stood, as in a <see cref="CodeEditor"/> (#2808).</summary>
+    protected override void OnUnmount()
+    {
+        _offset = 0;
+        _viewport = 0;
+        _originalWidth = 0;
+        _modifiedWidth = 0;
+    }
+
     public override void AdoptConfig(UiComponent next)
     {
         if (next is not CodeDiff fresh) return;
@@ -162,7 +172,7 @@ public sealed class CodeDiff : StatefulComponent
             // a patch keeps a bare carriage return inside its line, which a text read again splits,
             // and the editor then had a line more than the rows and the numbers were counted on.
             _original = new CodeEditorController(language: language) { ReadOnly = true, Document = source.Original };
-            _modified = new CodeEditorController(language: language) { ReadOnly = true, Document = source.Modified };
+            _modified = Drawn(new CodeEditorController(language: language) { ReadOnly = true, Document = source.Modified });
             _openedPatch = patch;
             _source = source;
             _comparedOriginal = null;
@@ -181,7 +191,7 @@ public sealed class CodeDiff : StatefulComponent
         }
         if (_modified is null || _openedPatch is not null || (!Editable && Modified != _openedModified))
         {
-            _modified = new CodeEditorController(Modified, language);
+            _modified = Drawn(new CodeEditorController(Modified, language));
             _openedModified = Modified;
             _toldDocument = _modified.Document;
             opened = true;
@@ -189,6 +199,17 @@ public sealed class CodeDiff : StatefulComponent
         _openedPatch = null;
         _modified.ReadOnly = !Editable;
         if (opened) StartAtTheFirstChange(SourceOf());
+    }
+
+    /// <summary>
+    /// The modified side's editor, the one an app gives providers, whose go-to draws the diff again: what a provider
+    /// answers arrives after the key that asked, and it moves the caret with nothing else to show that it went, or to
+    /// open the fold it went into (#2640).
+    /// </summary>
+    private CodeEditorController Drawn(CodeEditorController editor)
+    {
+        editor.GoTo.Changed += () => SetState(() => { });
+        return editor;
     }
 
     /// <summary>What the two sides are, compared again only when a document changed.</summary>
@@ -271,7 +292,8 @@ public sealed class CodeDiff : StatefulComponent
             _offset = 0;
             _viewport = 0;
         }
-        var (first, last) = CodeBlock.WindowOf(layout.Modified.RowCount, metrics.LineHeight, _offset, _viewport);
+        var viewportHeight = windowed ? CodeBlock.ViewportOf(_viewport, Height, MaxHeight) : 0;
+        var (first, last) = CodeBlock.WindowOf(layout.Modified.RowCount, metrics.LineHeight, _offset, viewportHeight);
 
         var added = theme.Colors(Variant.Success);
         var removed = theme.Colors(Variant.Destructive);
@@ -300,7 +322,7 @@ public sealed class CodeDiff : StatefulComponent
             Inverse = Inverse,
             Metrics = metrics,
             ViewportOffset = _offset,
-            ViewportHeight = _viewport,
+            ViewportHeight = viewportHeight,
             ViewportWidth = _modifiedWidth,
             SelectionBands = modified.SelectionBandsIn(modifiedLines.First, modifiedLines.Last),
             Selections = modified.SelectionsIn(modifiedLines.First, modifiedLines.Last),
@@ -351,7 +373,7 @@ public sealed class CodeDiff : StatefulComponent
                 Inverse = Inverse,
                 Metrics = metrics,
                 ViewportOffset = _offset,
-                ViewportHeight = _viewport,
+                ViewportHeight = viewportHeight,
                 ViewportWidth = _originalWidth,
                 SelectionBands = original.SelectionBandsIn(originalLines.First, originalLines.Last),
                 Selections = original.SelectionsIn(originalLines.First, originalLines.Last),

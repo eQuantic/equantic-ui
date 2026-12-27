@@ -204,9 +204,11 @@ public enum CodeCommand
 
     // ---- navigation (#1083) -----------------------------------------------------------------------------
 
-    /// <summary>The go-to field opened on a line (<c>:</c>).</summary>
+    /// <summary>The go-to field opened on a line (<c>:</c>). Claims nothing where the host draws no field
+    /// (<see cref="CodeGoTo.HasField"/>).</summary>
     GoToLine,
-    /// <summary>The go-to field opened on the document's symbols (<c>@</c>).</summary>
+    /// <summary>The go-to field opened on the document's symbols (<c>@</c>). Claims nothing where the host draws no
+    /// field.</summary>
     GoToSymbol,
     /// <summary>The place before in the jump list. Claims nothing at the first place.</summary>
     NavigateBack,
@@ -275,4 +277,10 @@ public enum CodeCommand
     ReplaceAll,
     /// <summary>Every match selected, a caret each. Claims nothing with the bar closed, or with no match.</summary>
     SelectAllMatches,
+
+    // ---- rename (#1121) ---------------------------------------------------------------------------------
+
+    /// <summary>The name at the caret given another, in a field at it. Claims nothing in a read-only editor, with no
+    /// <see cref="CodeRename.Providers"/>, or where the host draws no field (<see cref="CodeRename.HasField"/>).</summary>
+    Rename,
 }

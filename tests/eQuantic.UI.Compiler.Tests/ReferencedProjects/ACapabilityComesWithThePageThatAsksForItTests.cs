@@ -18,7 +18,10 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
           "closure": ["runtime.js"],
           "devClosure": ["runtime.dev.js"],
           "imports": {},
-          "capabilities": { "IAppStorage": "WebAppStorage", "ICamera": "WebCamera", "IClock": "WebClock", "IMaps": "WebMaps", "ITextClipboard": "WebTextClipboard" }
+          "capabilities": {
+            "IAppStorage": { "class": "WebAppStorage", "file": "WebAppStorage.js" }, "ICamera": { "class": "WebCamera", "file": "WebCamera.js" },
+            "IClock": { "class": "WebClock", "file": "WebClock.js" }, "IMaps": { "class": "WebMaps", "file": "WebMaps.js" }, "ITextClipboard": { "class": "WebTextClipboard", "file": "WebTextClipboard.js" }
+          }
         }
         """;
 
@@ -157,6 +160,7 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
 
         namespace App;
 
+        [ServerOnly]
         public sealed class FileStorage : IAppStorage
         {
             public string? Get(string key) => File.Exists(key) ? File.ReadAllText(key) : null;
@@ -391,7 +395,8 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
     public void AndThePageThatNamesTheAppsOwn_ImportsBoth() =>
         Module("Wall").Should().Contain("new WebClock().face").And.Contain("import { WebClock } from \"./WebClock\";");
 
-    /// <summary>What an app registers for a capability is the server's answer, which only the server may be able to run.</summary>
+    /// <summary>What an app registers for a capability answers in the browser too (<see cref="AnAppsOwnCapabilityTests"/>), and a
+    /// class marked <c>[ServerOnly]</c> is the server's answer alone.</summary>
     [Fact]
     public void AnAnswerTheAppRegistersForTheServer_StaysThere()
     {

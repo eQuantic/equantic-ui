@@ -8,6 +8,8 @@ IAppTheme theme = builder.Configuration["HydrationSite:Theme"] == "tinted" ? new
 builder.Services.AddUI(options => options.ScanAssembly(typeof(Program).Assembly).UseTheme(theme));
 // CookiePage reads the request's cookies, in its prefetch and in its server action.
 builder.Services.AddHttpContextAccessor();
+// The site answers the consent question itself, on the server and in the browser (#2967).
+builder.Services.AddSingleton<IConsent, HydrationSite.HouseConsent>();
 
 var app = builder.Build();
 
