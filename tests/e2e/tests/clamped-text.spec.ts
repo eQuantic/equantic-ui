@@ -1,3 +1,4 @@
+// Firefox too: how far a clip reaches past its box is a number each engine takes or refuses.
 import { expect, test, type Page } from '@playwright/test';
 import { hydration, mounted, nextFrames, open } from '../support/pages';
 import { decode } from '../support/png';
