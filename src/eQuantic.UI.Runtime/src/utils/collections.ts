@@ -84,8 +84,8 @@ const MAX_LENGTH = 0x7fffffc7;
  * array it doubles from four as it reads. A sequence with nothing in it has none (#866).
  */
 function sequenceCapacity(source: unknown, length: number): number {
-  if (length === 0) return 0;
-  if (collectionCount(source) !== null) return length;
+  // Asked of an empty one too, whose count may be a getter of the app's, as .NET asks it (#3058).
+  if (collectionCount(source) !== null || length === 0) return length;
   let capacity = 4;
   while (capacity < length) capacity = Math.min(capacity * 2, MAX_LENGTH);
   return capacity;
@@ -845,15 +845,18 @@ export function setAdd<T>(set: Set<T>, value: T): boolean {
  * behind an `ICollection<T>` or an `IReadOnlyList<T>`, keep it as `count`, which a twin that cannot be
  * walked answers alone (#586, #593). It is asked before a `size` or a `length`, which are a twin's own
  * members when it has them: a polyline's `Length` is how long it is, and its `Count` how many points
- * it holds. A null throws the NullReferenceException `xs.Count` throws in .NET: a null-conditional
- * `xs?.Count` and a property pattern test the receiver before they count, so only a read through null
- * reaches here, and counting it as none answered 0 where .NET throws.
+ * it holds. That count may be a getter of the app's, so it is read once, as .NET reads it: read to test
+ * its type and again to answer it, a getter that counts its reads ran twice (#3058). A null throws the
+ * NullReferenceException `xs.Count` throws in .NET: a null-conditional `xs?.Count` and a property
+ * pattern test the receiver before they count, so only a read through null reaches here, and counting
+ * it as none answered 0 where .NET throws.
  */
 export function count(collection: unknown): number {
   if (collection == null) throw nullReference();
   if (Array.isArray(collection) || typeof collection === 'string') return collection.length;
   const sized = collection as { size?: unknown; length?: unknown; count?: unknown };
-  if (typeof sized.count === 'number') return sized.count;
+  const { count: counted } = sized;
+  if (typeof counted === 'number') return counted;
   if (typeof sized.size === 'number') return sized.size;
   if (typeof sized.length === 'number') return sized.length;
   let total = 0;

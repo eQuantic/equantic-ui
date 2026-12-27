@@ -146,6 +146,8 @@ public class InvocationStrategy : IExpressionIrStrategy
         // is the array it is takes the first form packed, below (BoundArguments.Packed).
         var written = invocation.ArgumentList.Arguments.Select(argument => BoundArguments.Convert(argument, context)).ToList();
         var argsList = written;
+        // What C# hands for the arguments the call leaves out, where the method that runs may take another default (#3059).
+        var handed = BoundArguments.HandedForOmitted(invocation, symbol, context);
 
         // NAMED arguments bind by NAME in C# but JS only has positions: reorder into the
         // signature's slots, filling skipped parameters from their defaults — otherwise
@@ -162,10 +164,11 @@ public class InvocationStrategy : IExpressionIrStrategy
             for (var i = 0; i <= lastSet; i++)
             {
                 if (places[i] is { } supplied) slots.AddRange(supplied.Select(index => (index, (JsExpr?)null)));
-                else slots.Add((-1, LeftOut(symbol.Parameters[i], context)));
+                else slots.Add((-1, handed[i] ?? LeftOut(symbol.Parameters[i], context)));
             }
             argsList = BoundArguments.PassedAsWritten(invocation.ArgumentList.Arguments, written, slots, context);
         }
+        argsList = BoundArguments.Completed(argsList, handed);
         var argIrs = BoundArguments.Packed(invocation, argsList, symbol, context);
         // The same arguments as text, for the template branches that splice them.
         var args = string.Join(", ", argIrs.Select(a => JsExprWriter.WriteIn(a, JsPrecedence.Assignment)));

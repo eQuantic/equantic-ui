@@ -103,12 +103,16 @@ internal static class ElementEquality
     /// What a class's or a struct's twin names in <c>static $equatable</c>: each interface typed <c>Equals</c>
     /// contract it answers with a method of the app's own (<see cref="ContractKey"/>), to the name that method
     /// holds on the twin, its own <c>IEquatable&lt;T&gt;</c> under <c>|@</c> too, which generic code asks. Empty
-    /// for a type that answers none. Each is given with the type it is over.
+    /// for a type that answers none.
     /// </summary>
-    internal static IReadOnlyList<(string Contract, string Method, ITypeSymbol Over)> Contracts(INamedTypeSymbol type)
+    internal static IReadOnlyList<(string Contract, string Method)> Contracts(INamedTypeSymbol type) =>
+        Answered(type).Select(entry => (entry.Contract, TwinMethodName.Of(entry.By))).ToList();
+
+    /// <summary>Each of those contracts with the type it is over and the method that answers it. A method's name on the twin is not
+    /// read here: it numbers the typed <c>Equals</c> of its class by where each is written.</summary>
+    private static IEnumerable<(string Contract, ITypeSymbol Over, IMethodSymbol By)> Answered(INamedTypeSymbol type)
     {
-        var answered = new List<(string Contract, string Method, ITypeSymbol Over)>();
-        if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct)) return answered;
+        if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct)) yield break;
         foreach (var face in type.AllInterfaces)
         {
             foreach (var contract in face.GetMembers("Equals").OfType<IMethodSymbol>())
@@ -117,13 +121,11 @@ internal static class ElementEquality
                     || type.FindImplementationForInterfaceMember(contract) is not IMethodSymbol implementation
                     || !TwinMethodName.TypedEquals(implementation))
                     continue;
-                var name = TwinMethodName.Of(implementation);
-                answered.Add((key, name, contract.Parameters[0].Type));
+                yield return (key, contract.Parameters[0].Type, implementation);
                 if (IsEquatableEquals(contract) && SymbolEqualityComparer.Default.Equals(face.TypeArguments[0], type))
-                    answered.Add(($"{face.OriginalDefinition.ToDisplayString()}{Self}", name, type));
+                    yield return ($"{face.OriginalDefinition.ToDisplayString()}{Self}", type, implementation);
             }
         }
-        return answered;
     }
 
     /// <summary>What ends the key of a type's contract over itself, which generic code asks for.</summary>
@@ -154,7 +156,7 @@ internal static class ElementEquality
     /// <summary>The contracts of each interface a type answers for several types, its own among them: those a value is read to
     /// choose between.</summary>
     internal static IEnumerable<IGrouping<string, (string Contract, ITypeSymbol Over)>> ToldApart(INamedTypeSymbol type) =>
-        Contracts(type)
+        Answered(type)
             .Where(entry => IsSelf(entry.Contract) || !SymbolEqualityComparer.Default.Equals(entry.Over, type))
             .Select(entry => (entry.Contract, entry.Over))
             .Concat(SynthesizedSelf(type))

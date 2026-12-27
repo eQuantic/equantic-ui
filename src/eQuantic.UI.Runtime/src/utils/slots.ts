@@ -55,7 +55,9 @@ function isPrime(candidate: number): boolean {
  * walking it: a queue and a stack, which are no `ICollection<T>` although each has a `CopyTo`, and a
  * type that counts its elements without being one, an `IReadOnlyList<T>` alone. A count was enough
  * here, so such a type sized a queue, a stack or a set to its count, where .NET grows each one as it
- * walks the type (#866). A dictionary and a set both copy by it, so it lives where both find it.
+ * walks the type (#866). A count may be a getter of the app's, so it is read once, and only off an
+ * `ICollection<T>`: `in` finds it without running it (#3058). A dictionary and a set both copy by it,
+ * so it lives where both find it.
  */
 export function collectionCount(source: unknown): number | null {
   if (Array.isArray(source)) return source.length;
@@ -67,9 +69,11 @@ export function collectionCount(source: unknown): number | null {
     dequeue?: unknown;
     pop?: unknown;
   };
-  if (typeof counted.size === 'number') return counted.size;
-  if (typeof counted.count !== 'number' || typeof counted.copyTo !== 'function') return null;
-  return typeof counted.dequeue === 'function' || typeof counted.pop === 'function' ? null : counted.count;
+  if (!('count' in counted)) return typeof counted.size === 'number' ? counted.size : null;
+  if (typeof counted.copyTo !== 'function' || typeof counted.dequeue === 'function' || typeof counted.pop === 'function')
+    return null;
+  const { count } = counted;
+  return typeof count === 'number' ? count : null;
 }
 
 /** .NET's `HashHelpers.GetPrime`: the size a table asked to hold `min` entries allocates. */

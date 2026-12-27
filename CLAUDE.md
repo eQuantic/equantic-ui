@@ -462,12 +462,14 @@ file of its own under `docs/ledger/`, never into `docs/LEDGER.md`: every pull re
 its line at the chronology's end, so any two open ones conflicted there on every merge, and a merge
 GitHub performs reads no `.gitattributes` that could resolve it (#892). A release folds the files
 into the chronology (`./scripts/fold-ledger.sh`), and `LedgerTests` fails on a file that is not one
-dated entry and on a chronology no fold wrote. Two more files had that shape and take that cure
+dated entry and on a chronology no fold wrote. Three more files had that shape and take that cure
 (#1489): a change declares its public API in `PublicAPI.Unshipped.<branch>.txt` beside each project,
-the file `./scripts/public-api.sh update` writes, and a change that grows or shrinks the served runtime,
+the file `./scripts/public-api.sh update` writes, a change that grows or shrinks the served runtime,
 however little, writes its own delta under `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/` (#1922), and
-a release folds both. A third rewrote itself whenever a cited line moved: a citation in the audits
-names the file and the code, never the line, and `DocsIndexTests` finds the code.
+one that moves the documents the dashboard sample serves past their budget writes its own under
+`Budgets/documents/changes/` beside it (#2878), and a release folds all three. A fourth rewrote itself whenever a
+cited line moved: a citation in the audits names the file and the code, never the line, and `DocsIndexTests` finds
+the code.
 
 The pictures in the root `README.md` are captures of the samples, and a picture is taken again when
 the screen it shows changes. `assets/readme/captures.json` names the files each picture's screen is
@@ -1215,6 +1217,20 @@ the base in the same commit, writing each as a row of `docs/SERVED-RUNTIME-GROWT
 
 prints each delta with what it bought, for the notes, writes the sum into `served-runtime.json` and
 removes the deltas. It writes nothing when one file is not a delta.
+
+**And the documents'.** The size of each document the dashboard sample serves is a record per route under
+`tests/eQuantic.UI.Server.Tests/Budgets/documents/`, and a page more than 1% over its budget, or more than 5% under
+it, fails. A change that moves one that far writes one delta there, `changes/<branch>.json`, and no record: the bytes
+every page moved by, the pages that moved by something else and what the bytes bought (#2878). Recording it
+(`EQ_UPDATE_DOCUMENT_BUDGET=1` with `EQ_DOCUMENT_BOUGHT`, on `DocumentBudgetTests`) builds the commit the change starts
+from and serves its pages too, which takes a few minutes. The release folds the deltas into the records in the same
+commit:
+
+```bash
+./scripts/fold-document-budget.sh
+```
+
+prints each delta with what it bought and removes it. It writes nothing when one file is not a delta.
 
 ## Compiler Boundaries (Server vs Client)
 
