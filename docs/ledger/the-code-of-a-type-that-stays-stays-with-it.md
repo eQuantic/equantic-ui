@@ -15,4 +15,5 @@
   showed why that is the wrong place: an enumerator's `Dispose` in a kept interface refused every array and list of the
   app's, while `t.Dispose()`, `list.Sort(t)` and a value handed on as an `object` said nothing. It is asked of the type now,
   once, as a base that stays is: a class that has `IDisposable` or `IEnumerable<T>` only from an interface that stays is
-  refused where client code names it, and a record or a component where it is declared, and the code beside it is free.
+  refused where client code names it, and the code beside it is free. A record, a struct and a component are refused where
+  they are declared: a page rebuilds with its class a value it only received, and names it nowhere.

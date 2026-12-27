@@ -19,9 +19,9 @@ namespace eQuantic.UI.Compiler.CodeGen;
 internal static class TwinBase
 {
     /// <summary>
-    /// Refuses the class <paramref name="type"/> derives from where the browser has nothing of it, for a component and a
-    /// record, where it is declared: a component is there to be drawn, and a record's value is rebuilt by its class in the
-    /// browser wherever one crosses. A plain class is asked where it is named (<see cref="RefusalOf"/>), and a class of
+    /// Refuses the class <paramref name="type"/> derives from where the browser has nothing of it, for a component, a
+    /// record and a struct, where it is declared: a component is there to be drawn, and a record's value and a struct's are
+    /// rebuilt by their class in the browser wherever one crosses, where no code names it. A plain class is asked where it is named (<see cref="RefusalOf"/>), and a class of
     /// source the build keeps out is refused by its own rule where an expression names it: a component's, and a record's that
     /// is handed arguments. A record's that is handed none is refused here, and so is a contract either leaves on the server.
     /// </summary>
@@ -91,7 +91,7 @@ internal static class TwinBase
     internal static bool KeepsOnTheServer(INamedTypeSymbol component) =>
         component.BaseType is { } of && Services.PlainClassModule.IsServerOnly(component) && (HasNone(of) || KeepsOnTheServer(of));
 
-    private static bool IsAskedWhereItIsNamed(INamedTypeSymbol type) => !type.IsRecord && !type.IsUiComponent();
+    private static bool IsAskedWhereItIsNamed(INamedTypeSymbol type) => !type.IsRecord && !type.IsValueType && !type.IsUiComponent();
 
     /// <summary>Whether the browser has nothing of <paramref name="of"/>, a class read from an assembly. An exception over a
     /// package's extends the runtime's (<see cref="Eq.ExceptionBase"/>), which carries the .NET types it is.</summary>

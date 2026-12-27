@@ -596,9 +596,9 @@ subscription and a deconstruction.
 
 A contract of .NET's or of the SDK's is one the browser calls for itself, to walk a sequence, to compare, to order, to
 dispose and to write a text, with no name in the code that says so. A type that has a member of such a contract only from an
-interface that stays SHALL be refused with EQ2010 once, naming the contract and the interface: a plain class or a struct where
-client code names it, and a record or a component where it is declared, at the interface that brings the contract. The code
-beside it SHALL be asked nothing: a walk, a disposal, an order or a text over an array, a list, what LINQ makes or the contract
+interface that stays SHALL be refused with EQ2010 once, naming the contract and the interface: a plain class where client code
+names it, and a record, a struct or a component, whose value the browser rebuilds or draws with its class where no code names
+it, where it is declared, at the interface that brings the contract. The code beside it SHALL be asked nothing: a walk, a disposal, an order or a text over an array, a list, what LINQ makes or the contract
 itself SHALL build, whichever types take the interface. The non-generic walk of a type that has the generic one SHALL be no
 such member, since the browser asks nobody for it.
 
@@ -625,7 +625,7 @@ declared inside a type that stays SHALL be refused with EQ2010 where client code
 #### Scenario: A contract the browser calls for itself
 
 - **WHEN** `Vault.IA : IDisposable` implements `IDisposable.Dispose()` by default, `class T : Vault.IA`, and a page makes a `T` in a `using`, hands it to a method that takes an `IDisposable` or only constructs it, or `Vault.IA` does it for the walk of `IEnumerable<int>`, for `IComparable<T>`, `IComparer<int>`, `IEquatable<T>` or `IFormattable`, or for an `IClock` of the SDK's
-- **THEN** the build fails with one EQ2010, on the page's line that names `T`, naming the contract's member and `Vault.IA`, and for `record T : Vault.IA`, a `record struct` or a component at `Vault.IA` in its declaration
+- **THEN** the build fails with one EQ2010, on the page's line that names `T`, naming the contract's member and `Vault.IA`, and for `record T : Vault.IA`, a `struct`, a `record struct` or a component at `Vault.IA` in its declaration, one the page only receives from a Server Action included
 - **AND** it builds where `T` declares the member itself, and where only a Server Action makes a `T`
 
 #### Scenario: The code beside a contract that stays

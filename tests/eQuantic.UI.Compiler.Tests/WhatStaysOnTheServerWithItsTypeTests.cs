@@ -369,11 +369,14 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         built.Module("T").Should().NotBeNull().And.NotContain(code);
     }
 
-    /// <summary>A struct is refused where its zero is made too, and a record and a component, whose value is rebuilt or drawn by
-    /// its own class, where the type is declared, at the interface that brings the contract.</summary>
+    /// <summary>A record, a struct and a component, whose value is rebuilt or drawn by its own class, are refused where the type
+    /// is declared, at the interface that brings the contract: a page that only receives one names it nowhere.</summary>
     [Theory]
-    [InlineData("public struct T : Vault.IA { }", "object U() => new T();", "Home.cs(8,")]
-    [InlineData("public struct T : Vault.IA { }", "object U() => new T[2];", "Home.cs(8,")]
+    [InlineData("public struct T : Vault.IA { }", "object U() => new T();", "Takers.cs(6,19)")]
+    [InlineData("public struct T : Vault.IA { }", "object U() => new T[2];", "Takers.cs(6,19)")]
+    [InlineData("public struct T : Vault.IA { public int N; }", Received, "Takers.cs(6,19)")]
+    [InlineData("public record struct T(int N) : Vault.IA { }", Received, "Takers.cs(6,33)")]
+    [InlineData("public record T(int N) : Vault.IA { }", Received, "Takers.cs(6,26)")]
     [InlineData("public class T : Vault.IA { } public class L : T { }", "object U() => new L();", "Home.cs(8,")]
     [InlineData("public record T : Vault.IA { }", "object U() => new T();", "Takers.cs(6,19)")]
     [InlineData("public record T(int N) : Vault.IA { } public record L(int N) : T(N);", "object U() => new L(1);", "Takers.cs(6,26)")]
@@ -388,6 +391,10 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
 
         OneRefusal(built, at).Should().Contain("has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'");
     }
+
+    /// <summary>A page that names the type of what a Server Action answers nowhere but in the action.</summary>
+    private const string Received =
+        "[ServerAction] public Task<T> Load() => Task.FromResult(default(T)!); async Task<int> U() { using var t = await Load(); return 1; }";
 
     /// <summary>
     /// What a kept interface answers .NET with is no question to the code beside it: a walk of an array, a list or what LINQ

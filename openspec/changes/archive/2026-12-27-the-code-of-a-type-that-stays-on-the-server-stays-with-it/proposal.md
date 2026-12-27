@@ -15,8 +15,8 @@ declared inside such a type was built over an import nothing wrote.
 - The type that takes it crosses without the member. Client code that uses the member, through any type, is refused
   with EQ2010 where it is written: a call, a method group, a property, an indexer, an event, a deconstruction, and what
   C# calls by no name: the count and the slice of `^` and a range, and an entry of an initializer.
-- A type that has a contract of .NET's or of the SDK's only from an interface that stays is refused, once: a plain class or
-  a struct where client code names it, a record or a component where it is declared. The browser calls such a contract for
+- A type that has a contract of .NET's or of the SDK's only from an interface that stays is refused, once: a plain class
+  where client code names it, a record, a struct or a component where it is declared. The browser calls such a contract for
   itself, for a `foreach`, a `using`, an equality, an order and a text, and nothing in the code names the call. No use of it is
   asked, so an array or a list is walked whatever takes the interface.
 - A glyph and a resource text of a class that stays are refused where client code names them. A constant is read as its
