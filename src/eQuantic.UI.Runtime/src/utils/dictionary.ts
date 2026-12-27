@@ -2,7 +2,7 @@ import { exception } from './exceptions';
 import { printed, type Printed } from './format';
 import { identityHash } from './hash';
 import { sameBy, type KeyEquality } from './key-equality';
-import { ADD, RESTORE } from './protocols';
+import { ADD, RESTORE, TYPE } from './protocols';
 import { collectionCount, getPrime, SlotTable } from './slots';
 import { liveView } from './view';
 // The pairs carry a long key as the BigInt it is, which JSON.stringify writes through the `toJSON`
@@ -78,6 +78,10 @@ export class Dictionary<K, V> implements Iterable<Pair<K, V>> {
     // A constructor adds what it copies and what a collection initializer lists, as .NET's `Add`
     // does: a key already there is refused, where the indexer's write would replace it (#440).
     if (entries) for (const [key, value] of entries) this.add(key, value);
+  }
+
+  get [TYPE](): string {
+    return 'System.Collections.Generic.Dictionary`2';
   }
 
   /** How the keys are found, as a `HashSet` says how its elements are. */

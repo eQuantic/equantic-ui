@@ -29,7 +29,7 @@ import { comparerOf, type Ordering } from './ordering';
 import { identityHash } from './hash';
 import { exception } from './exceptions';
 import { throwIfNegativeCount } from './guards';
-import { ADD, RESTORE } from './protocols';
+import { ADD, RESTORE, TYPE } from './protocols';
 import { introSort } from './sort';
 import {
   addIfNotPresent,
@@ -126,6 +126,10 @@ export class SortedSet<T> implements Iterable<T> {
     if (initial) {
       for (const v of initial) this.add(v);
     }
+  }
+
+  get [TYPE](): string {
+    return 'System.Collections.Generic.SortedSet`1';
   }
 
   /** `Count`. A view counts its range, and keeps what it counted for its `ExceptWith`. */
@@ -776,6 +780,10 @@ export class SortedMap<K, V> implements Iterable<Pair<K, V>> {
   [RESTORE](incoming: unknown): unknown {
     const pairs = pairsWritten<K, V>(incoming);
     return pairs === null ? incoming : new SortedMap<K, V>(pairs, undefined, this.kind, this.parts);
+  }
+
+  get [TYPE](): string {
+    return this.kind === 'list' ? 'System.Collections.Generic.SortedList`2' : 'System.Collections.Generic.SortedDictionary`2';
   }
 
   [ADD](item: unknown): void {

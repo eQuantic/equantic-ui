@@ -1,0 +1,4 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.TypesIs = "$eq.types.is" -> string!
+eQuantic.UI.Compiler.CodeGen.Strategies.TypesTheirValuesSay
+static eQuantic.UI.Compiler.CodeGen.Strategies.TypesTheirValuesSay.All.get -> System.Collections.Generic.IReadOnlyCollection<string!>!

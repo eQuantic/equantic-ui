@@ -795,6 +795,10 @@ public static class Eq
     /// (<see cref="Strategies.InterfaceTests"/>, #1464).</summary>
     public const string TypesImplements = "$eq.types.implements";
 
+    /// <summary>Whether a value says it is the .NET type of this name, one the browser holds as an object of the runtime's
+    /// (<see cref="Strategies.TypesTheirValuesSay"/>, #3163).</summary>
+    public const string TypesIs = "$eq.types.is";
+
     /// <summary>A <c>throw</c> expression: throws its one argument, which is evaluated where C#
     /// evaluates the exception, in the caller's own function.</summary>
     public const string Raise = "$eq.exceptions.raise";
