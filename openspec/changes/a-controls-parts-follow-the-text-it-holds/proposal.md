@@ -22,7 +22,8 @@ every focus and keystroke, and a page served with a value shows its label over i
 - **A field may draw its entry's placeholder itself** (`TextEntry.DrawsPlaceholder = false`), and the entry still
   announces it. **An entry may be read and not changed** (`TextEntry.ReadOnly`).
 
-What changes for a developer: nothing an app already writes stops working. An entry that states no role inside a box
+What changes for a developer: a call an app writes compiles as it did. What reads `TextEntry.Role` reads a `TypeRole?`,
+and what constructs or deconstructs a `SemanticNode` by position meets two more members. An entry that states no role inside a box
 that states a foreground or a type is now drawn in them, where it was drawn in the theme's primary text colour and in
 `BodyL`; `TextEntry(value, role: TypeRole.BodyL)` keeps the type it had.
 
@@ -42,8 +43,9 @@ None.
 
 - **Public surface** (`eQuantic.UI.Primitives`): arrive `BoxStyle.Populated`, `PartStyle.Populated`, `PartStyle.Caret`,
   `ContentStyle.Caret`, `StyleDiff.Type`, `PartDiff.Role`, `PartDiff.Type`, `Control.Populated`,
-  `TextEntry.DrawsPlaceholder`, `TextEntry.ReadOnly`. `TextEntry`'s constructor widens and its `role` becomes
-  `TypeRole?`.
+  `TextEntry.DrawsPlaceholder`, `TextEntry.ReadOnly`, `SemanticNode.ReadOnly`, `SemanticNode.Placeholder`.
+  `TextEntry`'s constructor widens and its `role` becomes `TypeRole?`; `SemanticNode` gains its two members at its end,
+  and `EffectiveTypeStyle.Resolve` a fourth argument.
 - **Realizers**: the web realizer and its TypeScript twin, Photon's layout, emit and semantics walks. Email has no
   state: a field in an email is drawn at rest.
 - **The developer surface outside C#**: nothing.
