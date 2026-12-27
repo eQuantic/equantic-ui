@@ -233,8 +233,9 @@ annotation in a class or a record, and a Server Action's answer or parameter. Ea
 once. A position the module writes as nothing SHALL be free: a component's field or parameter, which is
 annotated `any`, a cast, a list of the type, a reference type's zero, the `nameof` operator, a string
 literal that holds its name, a type argument of a component's or a class's base list, which a twin
-does not write, and a dictionary's key or value type, which a stub annotates `any` as it does the
-dictionary. An instance member of such a type read off a value,
+does not write, a dictionary's key or value type, which a stub annotates `any` as it does the
+dictionary, and a constant of the type, which is written as its value, in a component as in a class, a record, a
+struct and a static class. An instance member of such a type read off a value,
 which no twin holds, SHALL fail the build with EQ2010 at the read, naming the member, unless the value's
 expression holds a refusal already. A component SHALL cross whatever it is marked, where it is not
 declared inside a type that never crosses, except one marked `[ServerOnly]` over a class the browser has nothing of, which no
@@ -294,6 +295,12 @@ module could extend.
 
 - **WHEN** a page's `[ServerAction]` takes a `Dictionary<string, Ledger>`, or a record that crosses holds the literal `"Ledger"`
 - **THEN** the build succeeds, the page's module names no `Ledger`, and the record's holds the literal and imports nothing of `Ledger`
+
+#### Scenario: A constant of it, outside a component
+
+- **WHEN** a class, a record, a struct or a static class, in the app or in a referenced project, reads `Vault.Most` of a
+  `[ServerOnly]` class that declares `public const int Most = 50;`, in a body, a field, a parameter's default or a case
+- **THEN** the build succeeds, its module holds `50` and names no `Vault`, as a page's does
 
 ### Requirement: A method is server-only when its symbol says so
 
