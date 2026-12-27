@@ -470,13 +470,10 @@ public class ComponentParser
     private static (AttributeArgumentSyntax? Argument, object? Value) StatedOf(MethodDeclarationSyntax method, SemanticModel? model, string name)
     {
         var symbol = SymbolOf(method, model);
-        var mark = symbol is null ? null : ServerActionMark.Of(symbol);
-        var written = symbol is null ? MarkByName(method) : mark?.ReadApplication()?.GetSyntax() as AttributeSyntax;
+        var written = symbol is null ? MarkByName(method) : ServerActionMark.Of(symbol)?.ReadApplication()?.GetSyntax() as AttributeSyntax;
         var argument = written?.ArgumentList?.Arguments.FirstOrDefault(stated => stated.NameEquals?.Name.ValueText() == name);
-        // The attribute holds the value where it binds, a base's in a compiled assembly included, and its text does where not.
-        var value = mark?.NamedArguments.FirstOrDefault(stated => stated.Key == name).Value.Value
-            ?? (argument is null ? null : ConstantOf(argument.Expression, model));
-        return (symbol is null || ServerActionMark.WrittenOn(symbol) is not null ? argument : null, value);
+        return (symbol is null || ServerActionMark.WrittenOn(symbol) is not null ? argument : null,
+            argument is null ? null : ConstantOf(argument.Expression, model));
     }
 
     /// <summary>The value of a constant expression, where a model holds its tree, or a literal's as it is written.</summary>
