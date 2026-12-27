@@ -84,9 +84,13 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("var v = new ScrollView(new Text(\"a\")); return v.Width.Kind + \"|\" + v.Height.Kind + \"|\" + v.Offset;")]
     [InlineData("var c = new Canvas(null); var h = new Canvas(null) { Width = SizeValue.Hug }; return c.Width.Kind + \"|\" + c.Height.Kind + \"|\" + h.Width.Kind;")]
     [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\"); return f.Width.Kind + \"|\" + f.Height.Kind + \"|\" + f.CornerRadius.IsZero;")]
+    [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: 40, height: SizeValue.Hug); return f.Width.Kind + \"|\" + f.Width.Value + \"|\" + f.Height.Kind;")]
+    [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: SizeValue.WindowMinus(8), height: 12.5f); return f.Width.Kind + \"|\" + f.Width.Value + \"|\" + f.Height.Kind + \"|\" + f.Height.Value;")]
+    [InlineData("SizeValue? none = null; var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: none, height: none); return f.Width.Kind + \"|\" + f.Height.Kind;")]
     [InlineData("return new Image(\"a.png\", 10, 10).CornerRadius.IsZero;")]
     [InlineData("return new SafeArea(new Text(\"a\")).Extra.Horizontal;")]
     [InlineData("return new ShadowSpec(1, 0, 0, 0, default).Color.Light.A;")]
+    [InlineData("var s = new BoxStyle { Width = 12, Height = 8, Pressed = new StyleDiff { Width = 16 } }; return StyleDiff.RequireStatedSize(s) + \"|\" + StyleDiff.RequireStatedSize(new BoxStyle());")]
     [InlineData("var s = new BoxStyle { Width = 12, MaxHeight = 4 }; return s.Width.Kind + \"|\" + s.Width.Value + \"|\" + s.Height.Kind;")]
     public void AMemberTheTwinLacked_AnswersAsInDotNet(string statements)
     {

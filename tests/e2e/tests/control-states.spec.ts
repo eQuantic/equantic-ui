@@ -58,8 +58,9 @@ test('a pressed handle grows about its own centre, gliding, and moves nothing ar
   expect(half.moving).toBeGreaterThan(0);
   expect(half.width).toBeGreaterThan(16);
   expect(half.width).toBeLessThan(28);
-  expect(half.cx).toBeCloseTo(rest.cx, 1);
-  expect(half.cy).toBeCloseTo(rest.cy, 1);
+  // Within half a pixel: WebKit on Linux reads a gliding centre at 259.77 for 260, and one grown from a corner is 3 off.
+  expect(half.cx).toBeCloseTo(rest.cx, 0);
+  expect(half.cy).toBeCloseTo(rest.cy, 0);
 
   await expect.poll(async () => (await rect(handle)).width).toBe(28);
   const pressed = await rect(handle);

@@ -190,6 +190,21 @@ shrink, each with its reason, and a knob not on it SHALL fail the factory contra
   `TreeView(roots, width: SizeValue.Fixed(240))`, and so for every knob of `ListItem`, `ListView`, `ListDetail`,
   `TableViewCell`, `TreeView` and `Navigable`, and an initializer that sets one does not compile
 
+#### Scenario: A navigation rail, a language switch, a status bar and a web frame
+
+- **WHEN** a screen centres a rail's destinations under its header, puts a language switch in a crowded header, gives a
+  sheet's status bar a width, or frames a page at a phone's width
+- **THEN** it writes `NavigationRail(items, page, Go, leading: menu, alignment: MainAlign.Center)`,
+  `CultureSwitcher(languages, shape: CultureSwitcherShape.Menu)`, `StatusBar(sheet, width: 480)` and
+  `WebFrame(content, "Preview", width: 390)`, and so for every knob of `NavigationRail`, `CultureSwitcher`, `StatusBar`,
+  `AppBar` and `WebFrame`, and an initializer that sets one the constructor gained does not compile
+
+#### Scenario: A size that fills unless told
+
+- **WHEN** a screen gives a `WebFrame` or a `StatusBar` no width
+- **THEN** it fills the room it is given, from the factory as from the constructor, on the server as in the browser, and
+  `width: SizeValue.Hug` is a hug
+
 ### Requirement: A text field takes every knob as an argument
 
 `TextEntry`, `TextInput`, `NumberInput` and `MoneyInput` SHALL take every knob as a constructor parameter that their
@@ -270,7 +285,7 @@ unless a host registers it or an app does.
 #### Scenario: An interface of the app's, beside a service
 
 - **WHEN** `[NotAService] interface IMark` is declared and a component takes `(string label, IClock? clock, IMark mark)`
-- **THEN** the twin takes `label` and `mark`, and resolves the clock
+- **THEN** the twin takes the three in C#'s order, and asks the container for the clock where nobody hands it one
 
 #### Scenario: A page the router builds
 

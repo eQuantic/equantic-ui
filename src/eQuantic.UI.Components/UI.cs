@@ -604,10 +604,8 @@ public static class UI
     /// alone and every further capability is granted by name.
     /// </para>
     /// <para>
-    /// <c>Width</c> and <c>Height</c> are deliberately absent: they default to
-    /// <see cref="SizeValue.Fill"/> on the node, C# has no constant expression for that, and a
-    /// <c>= default</c> here would hand back a HUG frame where <c>new</c> gives a filling one —
-    /// the one promise this surface makes that a tail cannot keep. They stay on the initializer.
+    /// The frame fills the room it is given until <paramref name="width"/> or <paramref name="height"/>
+    /// says otherwise: a document has no extent of its own.
     /// </para>
     /// <para>
     /// <paramref name="onMessage"/> hears what the framed document posts from the frame's own origin,
@@ -617,8 +615,9 @@ public static class UI
     /// </summary>
     public static WebFrame WebFrame(WebContent content, string title,
         WebSandbox sandbox = WebSandbox.Scripts, CornerRadii cornerRadius = default,
-        Action<FrameMessage>? onMessage = null, FramePost? post = null, string? key = null) =>
-        new WebFrame(content, title) { Sandbox = sandbox, CornerRadius = cornerRadius, OnMessage = onMessage, Post = post, Key = key };
+        Action<FrameMessage>? onMessage = null, FramePost? post = null, SizeValue? width = null,
+        SizeValue? height = null, string? key = null) =>
+        new WebFrame(content, title, sandbox, cornerRadius, onMessage, post, width, height) { Key = key };
 
     // ---- Shared component library ------------------------------------------------------------
 
@@ -830,8 +829,9 @@ public static class UI
     /// <summary>The language switch — swaps the app's culture through the host's own controller
     /// (re-render on web, repaint on native), no reload either way.</summary>
     public static CultureSwitcher CultureSwitcher(IReadOnlyList<CultureOption> options, SegmentedTheme? style = null,
-        VisualNode? icon = null, string? key = null) =>
-        new CultureSwitcher(options, style, icon) { Key = key };
+        VisualNode? icon = null, SizeVariant size = SizeVariant.Small,
+        CultureSwitcherShape shape = CultureSwitcherShape.Auto, Action<string>? onChanged = null, string? key = null) =>
+        new CultureSwitcher(options, style, icon, size, shape, onChanged) { Key = key };
 
     /// <summary>
     /// Icon-only button; the label is what assistive tech announces and is never optional — an
@@ -882,8 +882,8 @@ public static class UI
     /// this and the bar items built for each arm: an item carries nodes, and a node belongs to one tree.</summary>
     public static NavigationRail NavigationRail(IReadOnlyList<NavItem> items, int selected,
         Action<int>? onSelect = null, NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null,
-        VisualNode? leading = null, string? key = null) =>
-        new NavigationRail(items, selected, onSelect, style, destinationBuilder, leading) { Key = key };
+        VisualNode? leading = null, MainAlign alignment = MainAlign.Start, string? key = null) =>
+        new NavigationRail(items, selected, onSelect, style, destinationBuilder, leading, alignment) { Key = key };
 
     /// <summary>The sliding panel for everything past a rail's worth of destinations.</summary>
     public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null,
