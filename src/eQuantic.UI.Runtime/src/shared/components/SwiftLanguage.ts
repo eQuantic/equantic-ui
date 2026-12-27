@@ -96,11 +96,11 @@ export class SwiftLanguage extends CurlyBraceLanguage {
         for (let i = from; i < line.length; i = i + 1 | 0) {
             if (line[i] === '\\' && CurlyBraceLanguage.repeats(line, i + 1 | 0, '#', hashes)) {
                 let escaped = (i + hashes | 0) + 1 | 0;
-                if (expressions && CurlyBraceLanguage.repeats(line, escaped, '(', 1)) return new CodeStringStop(i, escaped + 1 | 0, true);
+                if (expressions && CurlyBraceLanguage.repeats(line, escaped, '(', 1)) return new CodeStringStop(i, escaped + 1 | 0, 'opens');
                 i = escaped;
                 continue;
             }
-            if (CurlyBraceLanguage.repeats(line, i, '"', quotes) && CurlyBraceLanguage.repeats(line, i + quotes | 0, '#', hashes)) return new CodeStringStop(i, (i + quotes | 0) + hashes | 0, false);
+            if (CurlyBraceLanguage.repeats(line, i, '"', quotes) && CurlyBraceLanguage.repeats(line, i + quotes | 0, '#', hashes)) return new CodeStringStop(i, (i + quotes | 0) + hashes | 0, 'closes');
         }
         return null;
     }

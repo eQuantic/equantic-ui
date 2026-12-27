@@ -67,6 +67,12 @@ export class KotlinLanguage extends CurlyBraceLanguage {
         return state !== CurlyBraceLanguage.stateSingleQuoted && line[index] === '$' && CurlyBraceLanguage.repeats(line, index + 1 | 0, '{', 1) ? index + 2 | 0 : index;
     }
 
+    nameEnd(line: string, index: number, state: number) {
+        if (state === CurlyBraceLanguage.stateSingleQuoted || line[index] !== '$' || (index + 1 | 0) >= line.length || (/^\p{Nd}$/u.test(line[index + 1 | 0]))) return index;
+        let end = CurlyBraceLanguage.wordCharsEnd(line, index + 1 | 0);
+        return end > (index + 1 | 0) ? end : index;
+    }
+
     wordEnd(line: string, index: number) {
         return line[index] === '`' ? CurlyBraceLanguage.quotedNameEnd(line, index) : super.wordEnd(line, index);
     }

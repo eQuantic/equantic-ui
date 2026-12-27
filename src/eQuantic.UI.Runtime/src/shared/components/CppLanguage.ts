@@ -62,7 +62,7 @@ export class CppLanguage extends CLanguage {
         for (let i = from; i < line.length; i = i + 1 | 0) {
             if (line[i] !== ')') continue;
             let quote = CppLanguage.delimiterEnd(line, i + 1 | 0, '"');
-            if (quote >= 0 && (CurlyBraceLanguage.stateRawString + CodeDelimiter$keyOf(line.slice(i + 1 | 0, quote)) | 0) === state) return new CodeStringStop(i, quote + 1 | 0, false);
+            if (quote >= 0 && (CurlyBraceLanguage.stateRawString + CodeDelimiter$keyOf(line.slice(i + 1 | 0, quote)) | 0) === state) return new CodeStringStop(i, quote + 1 | 0, 'closes');
         }
         return null;
     }

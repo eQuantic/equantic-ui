@@ -67,7 +67,7 @@ export class GoLanguage extends CurlyBraceLanguage {
     stringStop(line: string, from: number, state: number, expressions: boolean) {
         if (state !== CurlyBraceLanguage.stateMultilineString) return super.stringStop(line, from, state, expressions);
         let close = $eq.text.indexOfChar(line, '`', from);
-        return close < 0 ? null : new CodeStringStop(close, close + 1 | 0, false);
+        return close < 0 ? null : new CodeStringStop(close, close + 1 | 0, 'closes');
     }
 
     toJSON() {

@@ -344,6 +344,10 @@ export class MarkdownLanguage {
         return after.length > 0 && this.rules.outdentOn.includes(after[0]);
     }
 
+    endsBlock(_before: string) {
+        return false;
+    }
+
     toString(): string {
         return 'eQuantic.UI.Code.MarkdownLanguage';
     }

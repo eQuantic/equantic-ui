@@ -101,6 +101,8 @@ export type CodeRowKindValue = 'line' | 'filler' | 'placeholder';
 
 export type CodeSignatureTriggerValue = 'invoked' | 'character' | 'contentChange';
 
+export type CodeStringStopKindValue = 'closes' | 'opens' | 'names';
+
 export type CodeSymbolKindValue =
   'file' | 'module' | 'namespace' | 'package' | 'class' | 'method' | 'property' | 'field'
   | 'constructor' | 'enum' | 'interface' | 'function' | 'variable' | 'constant' | 'string'
@@ -341,6 +343,7 @@ export type {
     CodePatchLineKindValue as $CodePatchLineKindValue,
     CodeRowKindValue as $CodeRowKindValue,
     CodeSignatureTriggerValue as $CodeSignatureTriggerValue,
+    CodeStringStopKindValue as $CodeStringStopKindValue,
     CodeSymbolKindValue as $CodeSymbolKindValue,
     CodeTokenKindValue as $CodeTokenKindValue,
     CollapseModeValue as $CollapseModeValue,
