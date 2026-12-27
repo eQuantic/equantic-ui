@@ -28,7 +28,7 @@ public class ExtraSmallGoldenTests
         var column = new Column(gap: 8) { Padding = EdgeInsets.All(8), Width = SizeValue.Fill, Cross = CrossAlign.Start };
         column.Add(new Button("Save", size: SizeVariant.XSmall));
         column.Add(new IconButton(new Icon(Icons.Check), "Done", size: SizeVariant.XSmall));
-        column.Add(new SegmentedControl(["Day", "Week"], 0, style: extraSmall) { Stretch = false });
+        column.Add(new SegmentedControl(["Day", "Week"], 0, style: extraSmall, stretch: false));
         column.Add(new Stepper(3, size: SizeVariant.XSmall));
         column.Add(new Avatar(size: SizeVariant.XSmall, name: "Ana Lima"));
         return column;
