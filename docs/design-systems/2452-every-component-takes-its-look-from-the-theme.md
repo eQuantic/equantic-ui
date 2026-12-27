@@ -317,6 +317,9 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R21 | Nothing places or moves a box by where layout put another, so a mark cannot travel between places of unequal width | `Tabs.Build` draws an indicator per tab that does not slide; Compose's `tabIndicatorOffset(index, matchContentSize)`; Material Web's `tab.ts` and Fluent's `useTabAnimatedIndicator`, which move the selected tab's indicator from the last one's rectangle; #814's G4 | `Hero` and `HeroScope`: a box glides from where the box of its tag last stood | 10 (N1, proposed under #2451) |
 | R22 | A collapse blends every member in proportion to the scroll | `CollapsedLook.cs` writes `calc(from + (to - from) * var(--eq-collapse, 0))`; Compose's `TopTitleAlphaEasing = CubicBezierEasing(.8, 0, .8, .15)` and `FastOutLinearInEasing` for the container | `BoxStyle.CollapseCurve` | 10 (N4) |
 | R23 | A bar's title is at the start, its collapse scales one title, and a destination's indicator is the box around its icon | `AppBar`'s own summary; `SliverAppBar.ExpandedTitle`; `BottomNavigation.Build`; Compose's two titles and its indicator laid out at `totalIndicatorWidth * progress` behind an icon that does not move | closed sets in the slot (`TitleAlignment`, `TitleCollapse`) and the indicator as a part of its own | 10 (N3, N4) |
+| R24 | A part enters by one of two motions the vocabulary names and leaves at once; a layer that must fade out stays mounted instead | `PresenceMotion` (`Fade`, `SlideUp`) and `Presence.cs`'s "exit (removal-deferred motion) stays a fence on both targets"; `Overlay(open:, motion:)`; Compose's sheet, menu, tooltip and snackbar, each with a way in and a way out; Flutter's `AnimationStyle` | `Presence(enter:, exit:)` with `PresenceLook`, and a part that leaves is drawn until it has left; `PresenceMotion`, `Overlay.Open`, `Overlay.Motion` and `Anchored.Motion` go | 11 (O1, proposed under #2451) |
+| R25 | A scale is about the box's centre, so a panel cannot grow from the side of what opened it | `Transform2D` has no origin; `Menu.kt`'s `TransformOrigin` from its position provider | `PresenceLook.Origin`, which `Anchored` hands by its placement | 11 (O1) |
+| R26 | A part the floor draws cannot be left out by a theme laid over it | `Toast`'s status dot; Material's snackbar has none | a part that states no size is not built and takes no gap | 11 (O2 to O5) |
 
 ## 4. The surface that moves
 
@@ -455,6 +458,13 @@ family's slot record and its baseline are its own files.
   its tag last stood (8, proposed under #2451), tabs (8), the navigation bar and the rail (5), app bars (8), and
   breadcrumb, pagination and the page indicator (3). The bar's and the rail's markup pins move once, with their
   goldens held: their indicator becomes a box beside the icon.
+- **Slice 11** is #2575, designed on 2026-12-26 in
+  `dialogs-sheets-menus-notices-and-badges-take-every-parts-look-from-the-theme` at 31 points and not the 8 above:
+  thirteen components over four records of 82 loose members, and no way to leave (R24 to R26). Five slices: a part
+  states how it enters and how it leaves (8, proposed under #2451), dialogs, sheets and the drawer (8), popovers,
+  menus and tooltips (5), toasts, banners and the consent card (5), and badges, avatars and the empty state (5). It
+  found two values of `MaterialTheme` that are not Material's: the dialog on `Surface` under a Title large headline,
+  and a scrim of 0.43 in the dark scheme where the token states 0.32.
 - **Slice 12** is #813. Cura's header is the brand's measure, and Fluent's header cell and Ant
   Design's table tokens the two authors'. No data table was found in Material 3: Compose's token
   directory has no file for one, Material Web lists none, and Flutter's follows Material 2.
