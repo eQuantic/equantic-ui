@@ -17,5 +17,5 @@ box 0 wide that cuts what is outside it. Wide characters showed only once the pa
 - Where the text does not measure what its cells take, each element keeps a box of its own, as today.
 - With no column measured, a wide element goes in the run it stands in, and the page a server writes shows it.
 
-No public member changes, and an app writes nothing new. On Photon the shells space letters once #2584 is on `main`. Until then
-the measure says that they do not, and the boxes are drawn as today.
+No public member changes, and an app writes nothing new. On Photon the shells space letters since #2584, so a
+run is one text there too. A target whose measure says that it spaces none draws the boxes it drew.

@@ -2,8 +2,11 @@ using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Framework;
+using eQuantic.UI.Native.Shell.Apple;
+using eQuantic.UI.Native.Shell.Windows.Graphics;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
+using Xunit;
 
 namespace eQuantic.UI.Native.Engine.Tests;
 
@@ -34,10 +37,13 @@ public class CodeWideLettersTests
     }
 
     /// <summary>The texts <paramref name="line"/> is drawn as in a view that holds all of it, in order.</summary>
-    private static List<LayoutNode> TextsOf(string line, bool spaces = true, params CodeDecoration[] marks)
+    private static List<LayoutNode> TextsOf(string line, bool spaces = true, params CodeDecoration[] marks) =>
+        TextsOf(line, new Fallbacks(spaces), new FixedWidthRasterizer(), marks);
+
+    private static List<LayoutNode> TextsOf(string line, ITextMeasurer measurer, ITextRasterizer rasterizer, CodeDecoration[] marks)
     {
         var host = new PhotonHost(new CodeBlock(line) { ShowLineNumbers = false, Decorations = marks }, PhotonTheme.Instance, TestSettings.Light,
-            6000, 300, new Fallbacks(spaces)) { TextRasterizer = new FixedWidthRasterizer() };
+            6000, 300, measurer) { TextRasterizer = rasterizer };
         host.RenderFrame(new DisplayListBuilder());
         var texts = All(host.RenderFrame(new DisplayListBuilder()).Root).Where(node => node.Source is Text { Mono: true }).ToList();
         texts.Should().OnlyContain(text => !text.Text!.Lines.Any(shown => shown.Ellipsized), "a text is never wider than its room");
@@ -135,5 +141,49 @@ public class CodeWideLettersTests
         texts.Select(Content).Should().Equal("\u6F22", "\u5B57\u6F22", "\u5B57");
         texts.Select(text => ((Text)text.Source).Color == red).Should().Equal(false, true, false);
         StandOnTheirCells(texts);
+    }
+
+    /// <summary>
+    /// On the fonts of the machine the tests run on, where the shell itself spaces the letters (#2584). A run of ideographs is
+    /// one text to a stretch of 32, each of its letters is on its cells to a third of a dp, and what follows the run stands
+    /// where the engine puts its caret.
+    /// </summary>
+    private static void SpacesTheLettersOfTheMachine(ITextMeasurer measurer, ITextRasterizer rasterizer, string shell)
+    {
+        var texts = TextsOf(new string('\u6F22', 40) + "\uD55C\uAE00\uD55C\uAE00" + "7", measurer, rasterizer, []);
+
+        // 32 and 8 ideographs, the four syllables and the digit, or the last twelve letters together where one advance is theirs all.
+        texts.Count.Should().BeInRange(3, 4, $"{shell} spaces the letters, and a letter has no box of its own");
+        float Width(string content, LayoutNode text) =>
+            measurer.Measure(content, ((Text)text.Source).StyleOverride!.Value, TypeScale.None, float.PositiveInfinity, 1).Width;
+
+        var column = Width("0000000000", texts[^1]) / 10;
+        var cell = 0;
+        foreach (var text in texts)
+        {
+            var content = Content(text);
+            for (var at = 0; at < content.Length; at++)
+            {
+                var before = at == 0 ? 0 : Width(content[..at], text);
+                (text.Bounds.X - texts[0].Bounds.X + before).Should().BeApproximately(cell * column, 0.45f,
+                    $"{shell} puts letter {at} of {content} on its cells");
+                cell += content[at] < 0x1100 ? 1 : 2;
+            }
+        }
+    }
+
+    [MacFact]
+    public void CoreText_SpacesTheLetters()
+    {
+        var service = new CoreTextService();
+        SpacesTheLettersOfTheMachine(service, service, "CoreText");
+    }
+
+    [WindowsFact]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public void DirectWrite_SpacesTheLetters()
+    {
+        using var service = new DirectWriteTextService();
+        SpacesTheLettersOfTheMachine(service, service, "DirectWrite");
     }
 }
