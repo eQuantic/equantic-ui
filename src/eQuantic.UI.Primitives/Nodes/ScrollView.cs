@@ -35,7 +35,7 @@ public sealed class ScrollView : SingleChildNode
     public ScrollRequest? Request { get; init; }
 
     /// <summary>
-    /// Where it IS, whenever that changes — the out channel to the in channel above. A component
+    /// Where it IS, as it comes on screen and whenever that changes — the out channel to the in channel above. A component
     /// that has to know: a list that only builds the rows you can see, a header that shrinks, a
     /// "back to top" that appears past a fold. Without it the offset lives in the host and no
     /// component can ask, which is the difference between a list that scrolls and a list that

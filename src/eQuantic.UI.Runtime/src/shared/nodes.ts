@@ -13,7 +13,7 @@ import type {
   TypeScaling,
 } from './value-types';
 import type { PickedFile } from './picked-file';
-import type { OpacityGradient } from './vocabulary';
+import type { Brush, Gradient, OpacityGradient } from './vocabulary';
 /**
  * The SHARED abstract vocabulary on the client (docs/SHARED-COMPONENTS-PLAN.md) — the JS shapes of
  * `eQuantic.UI.Primitives` nodes as the transpiler emits them (camelCase properties, enums as
@@ -71,9 +71,7 @@ export interface MotionSpecValue {
 // re-export alone does not bring a name into this module's own scope.
 import type {
   AnimationRepeatValue,
-  BoxAreaValue,
   CrossAlignValue,
-  ImageFitValue,
   KeyboardConventionValue,
   LiveRegionUrgencyValue,
   LoopEffectValue,
@@ -88,8 +86,6 @@ import type {
   TableRoleValue,
   TextCommandValue,
   TextEntryKindValue,
-  TileAttachmentValue,
-  TileRepeatValue,
   TraversalEdgeBehaviorValue,
   VectorPaintKindValue,
 } from './enums.generated';
@@ -355,7 +351,8 @@ export interface BoxStyleValue {
   maxWidth?: SizeValueValue | number;
   maxHeight?: SizeValueValue | number;
   padding?: EdgeInsetsValue;
-  background?: ColorTokenValue | null;
+  /** C# `BoxStyle.Background` (#2528): a brush, a bare token being the solid C#'s conversion makes. */
+  background?: Brush | ColorTokenValue | null;
   /** C# `BoxStyle.Foreground` (#614). */
   foreground?: ColorTokenValue | null;
   /** C# `BoxStyle.Content` (#1577): what a text and an icon that name none take from this box. */
@@ -369,11 +366,6 @@ export interface BoxStyleValue {
   elevation?: number;
   /** Clip children to the rrect (native PushClip / CSS overflow:hidden) — loop-motion container. */
   clip?: boolean;
-  /** 2-stop linear gradient (engine fence) — draws OVER the solid background when both are set. */
-  gradient?: LinearGradientValue | null;
-  /** C# `BoxStyle.Patterns` (#1937): painted in order, the last on top, under the glow and the gradient. */
-  patterns?: PatternValue[] | null;
-  glow?: RadialGradientValue | null;
   /** Spec S1 group opacity 0–1 (one composited layer — CSS opacity / native PushLayer). */
   opacity?: number | null;
   /** Spec S3 frosted glass: backdrop blur radius in logical px (CSS backdrop-filter / native pass split). */
@@ -408,15 +400,14 @@ export interface BoxStyleValue {
 
 /** Wire shape of the C# `StyleDiff` — only set members override the base. */
 export interface StyleDiffValue {
-  background?: ColorTokenValue | null;
+  /** Replaces the base's whole fill while active. */
+  background?: Brush | ColorTokenValue | null;
   /** C# `StyleDiff.Foreground` (#614). */
   foreground?: ColorTokenValue | null;
   borderColor?: ColorTokenValue | null;
   borderWidth?: number | null;
   elevation?: number | null;
   opacity?: number | null;
-  /** Swaps the gradient fill while active (gradient-button hover). */
-  gradient?: LinearGradientValue | null;
   /** Backdrop blur radius while active (the scrolled header's frosted veil). */
   backdropBlur?: number | null;
   /** The transform while active, replacing the base's (C# `StyleDiff.Transform`). */
@@ -445,16 +436,6 @@ export interface TransformValue {
   translateFractionY?: number;
 }
 
-/** Wire shape of the C# `LinearGradient`: two token stops on a straight axis, plus the optional
- * `via` midpoint at `viaPosition` (0–1). */
-export interface LinearGradientValue {
-  from: ColorTokenValue;
-  to: ColorTokenValue;
-  direction: string;
-  via?: ColorTokenValue | null;
-  viaPosition?: number;
-}
-
 /** Wire shape of the C# `TransitionSpec` (spec S6). `channels` carries the [Flags] StyleChannels
  * bits (the transpiler emits flags enums numerically); `easing` is the curve's own data. */
 export interface TransitionSpecValue {
@@ -464,66 +445,12 @@ export interface TransitionSpecValue {
   easing?: CurveValue;
 }
 
-/** Wire shape of the C# `RadialGradient`: two-stop elliptical spotlight, center as box fractions. */
-export interface RadialGradientValue {
-  from: ColorTokenValue;
-  to: ColorTokenValue;
-  centerX: number;
-  centerY: number;
-  radiusX: number;
-  radiusY: number;
-}
-
-/** What every kind of the C# `Pattern` carries (#1937): where it is placed, clipped and attached. */
-interface PatternBaseValue {
-  area?: BoxAreaValue;
-  clipTo?: BoxAreaValue;
-  attachment?: TileAttachmentValue;
-}
-
-/** Wire shape of the C# `GridPattern`: repeating hairline grid (square cell, token line color). */
-export interface GridPatternValue extends PatternBaseValue {
-  patternKind: 'grid';
-  cell: number;
-  color: ColorTokenValue;
-  lineWidth: number;
-}
-
 /** The C# `TileLength`: auto, dp, or a fraction of the placing area. */
 export interface TileLengthValue {
   readonly value: number;
   readonly isFraction: boolean;
   readonly isAuto: boolean;
 }
-
-/** What the two tile kinds share (C# `ArtworkPattern`): the size, the repetition and the position. */
-interface ArtworkPatternValue extends PatternBaseValue {
-  width: TileLengthValue;
-  height: TileLengthValue;
-  fit?: ImageFitValue | null;
-  horizontalRepeat?: TileRepeatValue;
-  verticalRepeat?: TileRepeatValue;
-  anchor?: { x: number; y: number };
-  offset?: { x: number; y: number };
-}
-
-/** Wire shape of the C# `DrawingPattern`: a vector drawing repeated. */
-export interface DrawingPatternValue extends ArtworkPatternValue {
-  patternKind: 'drawing';
-  artwork: VectorDrawingValue;
-  tint?: ColorTokenValue | null;
-  opacity?: number;
-}
-
-/** Wire shape of the C# `ImagePattern`: a raster image repeated, with its dark pair. */
-export interface ImagePatternValue extends ArtworkPatternValue {
-  patternKind: 'image';
-  source: string;
-  darkSource?: string | null;
-}
-
-/** The closed set of the C# `Pattern`, discriminated by `patternKind`. */
-export type PatternValue = GridPatternValue | DrawingPatternValue | ImagePatternValue;
 
 /** Base shape every abstract node carries. */
 /** A shared component instance sitting in a child slot — the lowering expands it via build(). */
@@ -567,7 +494,7 @@ export interface FlexNodeValue extends VisualNodeValue {
   padding?: EdgeInsetsValue;
   width?: SizeValueValue;
   height?: SizeValueValue;
-  background?: ColorTokenValue | null;
+  background?: Brush | ColorTokenValue | null;
   cornerRadius?: CornerRadiiValue;
   children: VisualNodeValue[];
 }
@@ -586,7 +513,7 @@ export interface TextNode extends VisualNodeValue {
   maxLines?: number | null;
   styleOverride?: TypeStyleValue | null;
   /** Fills the glyphs with a gradient instead of `color` (background-clip: text). */
-  gradient?: LinearGradientValue | null;
+  gradient?: Gradient | null;
   /** Line alignment within the paragraph ('start' | 'center' | 'end') — CSS text-align twin. */
   align?: string | null;
   /** Monospace face (code, versions) — the platform mono stack on web. */

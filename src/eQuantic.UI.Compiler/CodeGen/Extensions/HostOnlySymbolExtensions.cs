@@ -379,15 +379,16 @@ internal static class HostOnlySymbolExtensions
     /// <para>
     /// A class over one the browser has nothing of is refused here too, a package's with EQ2004: its module could not load
     /// (<see cref="TwinBase.RefusalOf"/>, #2958). One's own module may name it, or another like it: whatever loads that
-    /// module names a class that is refused already.
+    /// module names a class that is refused already. What the site knows to do about it, <paramref name="remedy"/>, is said
+    /// after the reason.
     /// </para>
     /// </summary>
-    internal static bool ReportIfKeptOut(this INamedTypeSymbol type, SyntaxNode node, ConversionContext context)
+    internal static bool ReportIfKeptOut(this INamedTypeSymbol type, SyntaxNode node, ConversionContext context, string remedy = "")
     {
         if (!type.Locations.Any(location => location.IsInSource)) return false;
-        if (type.IsKeptOut()) Refuse(WhereWritten(node, context), "EQ2010", KeptOutMessage(type.ToDisplayString()), context);
+        if (type.IsKeptOut()) Refuse(WhereWritten(node, context), "EQ2010", KeptOutMessage(type.ToDisplayString()) + remedy, context);
         else if (TwinBase.RefusalOf(type) is var (code, message) && !IsInOneNothingLoads(node, context))
-            Refuse(WhereWritten(node, context), code, message, context);
+            Refuse(WhereWritten(node, context), code, message + remedy, context);
         else return false;
         context.RefusedTwins.Add(type.TwinReference());
         return true;

@@ -387,8 +387,8 @@ public class SpreadsheetGoldenTests
         Framework.LayoutNode HeaderOf(string name) => All(frame.Root)
             .Single(node => node.Source is Box { Style.BorderWidth: 0.5f }
                 && All(node).Any(below => below.Source is Text { Content: var label } && label == name));
-        ((Box)HeaderOf("C").Source!).Style.Background.Should().Be(((IAppTheme)PhotonTheme.Instance).FocusRing);
-        ((Box)HeaderOf("B").Source!).Style.Background.Should().Be(((IAppTheme)PhotonTheme.Instance).SurfaceSubtle);
+        ((Box)HeaderOf("C").Source!).Style.Background.Should().Be(Brush.Solid(((IAppTheme)PhotonTheme.Instance).FocusRing));
+        ((Box)HeaderOf("B").Source!).Style.Background.Should().Be(Brush.Solid(((IAppTheme)PhotonTheme.Instance).SurfaceSubtle));
 
         Render(host, "sheet-whole-column");
     }
@@ -492,7 +492,7 @@ public class SpreadsheetGoldenTests
                 if (box.Style.BorderColor is { } border && box.Style.BorderWidth > 0
                     && tones.IndexOf(border.Resolve(mode, ContrastLevel.Standard)) is var at and >= 0)
                     solid.Add(at);
-                if (box.Style.Background is { } fill && node.Bounds.Width <= 4.5f && node.Bounds.Height <= 4.5f
+                if (box.Style.Background is SolidBrush { Color: var fill } && node.Bounds.Width <= 4.5f && node.Bounds.Height <= 4.5f
                     && tones.IndexOf(fill.Resolve(mode, ContrastLevel.Standard)) is var dashed and >= 0)
                     dashes[dashed]++;
             }

@@ -55,7 +55,7 @@ public class SliderHandoffFidelityTests
         thumb.Width.Value.Should().Be(24, "spec C7: the thumb is 24dp, and it is the finger's target");
         thumb.Height.Value.Should().Be(24);
         thumb.BorderWidth.Should().Be(1, "spec C7: a hairline ring, not a 2dp one");
-        thumb.Background.Should().Be(theme.Surface, "the knob is the surface colour, whichever mode is on");
+        thumb.Background.Should().Be(Brush.Solid(theme.Surface), "the knob is the surface colour, whichever mode is on");
         thumb.BorderColor.Should().Be(theme.Border,
             "the hairline is the ELEVATION contract's, not a tint — IAppTheme.Elevation says dark E1-E2 "
             + "require a 1dp border, and the variant already reads as the filled half of the track");
@@ -76,8 +76,8 @@ public class SliderHandoffFidelityTests
             .ToArray();
 
         bars.Should().HaveCount(2, "spec C7: two rrects, one per side of the thumb");
-        bars[0].Background.Should().Be(theme.Colors(Variant.Primary).Base, "the active half is Primary");
-        bars[1].Background.Should().Be(theme.SurfaceSubtle,
+        bars[0].Background.Should().Be(Brush.Solid(theme.Colors(Variant.Primary).Base), "the active half is Primary");
+        bars[1].Background.Should().Be(Brush.Solid(theme.SurfaceSubtle),
             "spec C7: the rest half is SurfaceSubtle — BorderStrong is the token for a line that divides, "
             + "and it painted the unfilled rail as dark as a text field's outline");
     }
@@ -94,8 +94,8 @@ public class SliderHandoffFidelityTests
             .Where(style => style.Height.Value == 4 && style.Background is not null)
             .ToArray();
 
-        bars[0].Background.Should().Be(theme.Colors(Variant.Destructive).Base);
-        bars[1].Background.Should().Be(theme.SurfaceSubtle);
+        bars[0].Background.Should().Be(Brush.Solid(theme.Colors(Variant.Destructive).Base));
+        bars[1].Background.Should().Be(Brush.Solid(theme.SurfaceSubtle));
 
         Boxes(new Slider(0.5f, _ => { }) { Variant = Variant.Destructive })
             .Single(style => style.Elevation == 2 && style.BorderWidth > 0)
@@ -114,8 +114,8 @@ public class SliderHandoffFidelityTests
             .Where(style => style.Height.Value == 4 && style.Background is not null)
             .ToArray();
 
-        bars[0].Background.Should().Be(theme.BorderStrong, "the filled half drops the accent when disabled");
-        bars[1].Background.Should().Be(theme.SurfaceSubtle);
+        bars[0].Background.Should().Be(Brush.Solid(theme.BorderStrong), "the filled half drops the accent when disabled");
+        bars[1].Background.Should().Be(Brush.Solid(theme.SurfaceSubtle));
         bars[0].Background.Should().NotBe(bars[1].Background, "the value must still be readable");
     }
 }
