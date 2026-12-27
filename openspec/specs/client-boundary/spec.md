@@ -532,7 +532,8 @@ same way.
 #### Scenario: A component with a service, composed by its factory
 
 - **WHEN** a screen writes `Ticker("r")` for `class Ticker(IClock clock, string text)`, or for one that takes `IClock?`
-- **THEN** the build succeeds, and the twin is given the text alone, the scope's call in the factory asked for no translation
+- **THEN** the build succeeds, and the twin is given the text, with `undefined` in the clock's place, which it asks the container for
+  itself: the scope's call in the factory is asked for no translation
 
 #### Scenario: The zero of one
 
