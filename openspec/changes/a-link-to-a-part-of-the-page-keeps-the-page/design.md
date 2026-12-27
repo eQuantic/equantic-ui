@@ -36,11 +36,11 @@ screen. And where Blazor scrolls by itself, the move is left to the browser, whi
 - **The route and the title change hands with it.** They were published as the navigation began, and the page on screen goes on
   building while the next one loads: a clock that ticked meanwhile drew `/users/1` with the id of `/users/2`, and a menu marked
   a place nobody saw yet (`Navigator.Of(context).Location` read the browser's address). A navigation that ended built the page
-  anew and hid it. A page that is kept would go on showing it.
+  anew and hid it. A page that is kept would go on showing it. A layout that builds meanwhile keeps what it draws over its
+  page's address, where it made the next item's component and showed it with nothing loaded (#2770).
 - **Back before the next page is drawn** ends that navigation. The page never left, so it stands where the reader left it,
   whatever its entry holds: an entry reached by Back or Forward holds nothing, since no one can write on it once the browser
   has moved. A module of the page that was let go may still fail, and then draws no error over the one on screen.
-
 - **An error in a page's place has no address.** The boot script answers `false` when it drew one, and the next move, within
   that page or not, asks for the page again. Held as the page on screen, Back to another part of it kept the error.
 - **A page drawn again is let finish.** `Navigator.Go` to the page's own address asks for it with its new data. A move within
