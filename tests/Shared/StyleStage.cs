@@ -195,6 +195,8 @@ internal sealed class StyleStage
         return
         [
             ("rest", OverStripes(Staged(medium))),
+            // In a control that holds text, whose boxes show their Populated diff (#3010).
+            ("populated", OverStripes(new Control(Staged(medium), populated: true))),
             ("hovered", OverStripes(new Simulated(SimulatedState.Hovered, Staged(medium)))),
             ("focused", OverStripes(new Simulated(SimulatedState.Focused, new Pressable(Staged(medium), () => { })))),
             ("pressed", OverStripes(new Simulated(SimulatedState.Pressed, new Pressable(Staged(medium), () => { })))),
@@ -234,8 +236,12 @@ internal sealed class StyleStage
     {
         var paragraph = new Text("A paragraph that wraps onto lines");
         if (medium == StageMedium.Message) return paragraph;
+        // A child on the top edge, which a border that states a cutout makes way for (#3011).
+        var straddling = new Stack { Height = SizeValue.Fixed(0) };
+        straddling.Add(new Positioned(new BorderCutout(new Box(new BoxStyle { Width = 40, Height = 16 })), top: -16, start: 8));
         return new Column(gap: 2)
         {
+            straddling,
             new Row(gap: 4) { new Icon(Square), new Text("A line") },
             new Box(new BoxStyle { Width = 220, Height = 6, Background = StripeB }),
             paragraph,
@@ -370,7 +376,7 @@ internal sealed class StyleStage
         var property = Member(owner, name);
         try
         {
-            if (property.SetMethod is { IsPublic: true })
+            if (StyleSurface.IsSet(property))
                 try
                 {
                     var copy = Copy(owner);
@@ -428,7 +434,7 @@ internal sealed class StyleStage
         var named = parameters.Select(parameter => parameter.Name!).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (!named.Contains(name)) Member(rebuilt, name).SetValue(rebuilt, value);
         foreach (var settable in type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                     .Where(p => p.SetMethod is { IsPublic: true } && !named.Contains(p.Name) && p.Name != name))
+                     .Where(p => StyleSurface.IsSet(p) && !named.Contains(p.Name) && p.Name != name))
         {
             var was = settable.GetValue(owner);
             if (Equals(was, settable.GetValue(rebuilt))) continue;

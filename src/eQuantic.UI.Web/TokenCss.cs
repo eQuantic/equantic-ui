@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+using System.Text;
 using System.Globalization;
 using eQuantic.UI.Primitives;
 
@@ -370,51 +370,126 @@ public static class TokenCss
         $"cubic-bezier({Number(curve.X1)}, {Number(curve.Y1)}, {Number(curve.X2)}, {Number(curve.Y2)})";
 
     /// <summary>
-    /// Spec S6: a <see cref="TransitionSpec"/> as the CSS transition list — one entry per covered
-    /// property, all riding the same duration/easing/delay. The channel → property mapping below is
-    /// the NORMATIVE contract (the TS lowering mirrors it byte-for-byte; class identity across
-    /// SSR/hydration depends on it). background-image rides Colors: gradient swaps snap where the
-    /// browser can't interpolate them — same as the reference design. A spec that names no channel is <c>none</c>
-    /// (#814): an empty value is no declaration at all, and the theme's sheet would glide the box anyway.
+    /// Every property a box's transition lists, with the family of channels it belongs to, in the order they are written
+    /// (spec S6). The mapping is the NORMATIVE contract (the TS lowering mirrors it byte for byte; class identity across
+    /// SSR and hydration depends on it). background-image rides Colors: a gradient swap snaps where the browser cannot
+    /// interpolate it, the same as the reference design.
     /// </summary>
-    public static string Transition(TransitionSpec spec)
-    {
-        var timing = Timing(spec);
-        var list = string.Join(", ", TransitionProperties(spec.Channels).Select(p => $"{p} {timing}"));
-        return list.Length == 0 ? "none" : list;
-    }
+    internal static readonly (StyleChannels Channel, string Property)[] Glided =
+    [
+        (StyleChannels.Colors, "background-color"),
+        (StyleChannels.Colors, "background-image"),
+        (StyleChannels.Colors, "border-color"),
+        (StyleChannels.Colors, "color"),
+        (StyleChannels.Colors, "fill"),
+        (StyleChannels.Colors, "stroke"),
+        (StyleChannels.Opacity, "opacity"),
+        (StyleChannels.Transform, "transform"),
+        (StyleChannels.Shadow, "box-shadow"),
+        (StyleChannels.Filters, "filter"),
+        (StyleChannels.Filters, "backdrop-filter"),
+        (StyleChannels.Size, "width"),
+        (StyleChannels.Size, "height"),
+        (StyleChannels.Size, "max-width"),
+        (StyleChannels.Size, "max-height"),
+        // The corners are geometry too (#2569), and can be given a motion apart (#2728).
+        (StyleChannels.Corners, "border-radius"),
+    ];
+
+    /// <summary>The type's four properties, which glide with the geometry (#3010).</summary>
+    internal static readonly (StyleChannels Channel, string Property)[] GlidedType =
+    [
+        (StyleChannels.Size, "font-size"),
+        (StyleChannels.Size, "line-height"),
+        (StyleChannels.Size, "letter-spacing"),
+        (StyleChannels.Size, "font-weight"),
+    ];
+
+    /// <summary>What a border drawn with an outline glides its colour by (#712).</summary>
+    internal static readonly (StyleChannels Channel, string Property) GlidedOutline = (StyleChannels.Colors, "outline-color");
 
     /// <summary>
-    /// The same list without <paramref name="left"/>'s properties, or null when nothing is left: the members a box's
-    /// collapsed look writes follow the scroll exactly, so they stay out of its transition or each frame's value
-    /// would glide behind the finger (#1558). The TypeScript twin is <c>transitionValue</c>, with its second argument.
+    /// Spec S6: a <see cref="TransitionSpec"/> as the CSS transition list, one entry per property a channel of the spec
+    /// covers, each with the timing of the entry that channel takes (<see cref="TransitionSpec.MotionOf"/>). Where
+    /// every channel several entries name is snapped, or the spec names no channel (#814), <c>none</c>: an empty value is no
+    /// declaration at all, and the theme's sheet would glide the box anyway.
     /// </summary>
-    internal static string? TransitionExcept(TransitionSpec spec, IReadOnlySet<string> left)
-    {
-        var timing = Timing(spec);
-        var kept = TransitionProperties(spec.Channels).Where(p => !left.Contains(p)).Select(p => $"{p} {timing}").ToList();
-        return kept.Count == 0 ? null : string.Join(", ", kept);
-    }
-
-    /// <summary>The <c>outline-color</c> entry beside <see cref="Transition"/>'s, or null where the spec does not name
-    /// <see cref="StyleChannels.Colors"/>: what a border drawn with an outline glides its colour by (#712).</summary>
-    internal static string? OutlineColorTransition(TransitionSpec spec) =>
-        spec.Channels.HasFlag(StyleChannels.Colors) ? $"outline-color {Timing(spec)}" : null;
+    public static string Transition(TransitionSpec spec) =>
+        TransitionList(new GlideTimings(spec, StyleChannels.None), Glided) ?? "none";
 
     /// <summary>
-    /// The list for the sizes alone, or null where the spec does not name <see cref="StyleChannels.Size"/>: what the slot
-    /// of a box a state resizes glides (#2569), which draws no corner and no colour. The TypeScript twin is
-    /// <c>sizeTransition</c>.
+    /// What a list of several entries writes where nothing of it glides: <c>none</c>, since a list left out would leave a
+    /// press surface the theme sheet's own fade, where Photon changes at once. A spec of one entry, and a box with no
+    /// motion, write nothing, as they did. The TypeScript twin is <c>saysNone</c>.
     /// </summary>
-    internal static string? SizeTransition(TransitionSpec spec) =>
-        spec.Channels.HasFlag(StyleChannels.Size)
-            ? TransitionExcept(spec with { Channels = StyleChannels.Size }, Corners)
-            : null;
+    internal static string? SaysNone(GlideTimings glides) => glides.Rest is { Others: not null } ? "none" : null;
 
-    private static readonly FrozenSet<string> Corners = FrozenSet.ToFrozenSet(["border-radius"], StringComparer.Ordinal);
+    /// <summary>
+    /// A box's whole list, or null where it states no motion: one motion writes its own list, <c>none</c> where it names no
+    /// channel (#814).
+    /// </summary>
+    internal static string? WholeList(GlideTimings glides) =>
+        !glides.Moves ? null
+        : glides.States == StyleChannels.None && glides.Rest is { Others: null } one ? Transition(one)
+        : TransitionList(glides, Glided) ?? SaysNone(glides);
 
-    private static string Timing(TransitionSpec spec) =>
-        $"{MotionTime(spec.DurationMs)} {Bezier(spec.Easing)}" + (spec.DelayMs > 0 ? $" {MotionTime(spec.DelayMs)}" : "");
+    /// <summary>
+    /// The list of <paramref name="properties"/> under <paramref name="glides"/>, without <paramref name="left"/>'s, or
+    /// null when nothing is left: the members a box's collapsed look writes follow the scroll exactly, so they stay out of
+    /// its transition or each frame's value would glide behind the finger (#1558). The TypeScript twin is
+    /// <c>transitionList</c>.
+    /// </summary>
+    internal static string? TransitionList(GlideTimings glides, ReadOnlySpan<(StyleChannels Channel, string Property)> properties,
+        IReadOnlySet<string>? left = null)
+    {
+        var list = new StringBuilder();
+        foreach (var (channel, property) in properties)
+        {
+            if (left?.Contains(property) == true || glides.Of(channel) is not { } timing) continue;
+            if (list.Length > 0) list.Append(", ");
+            list.Append(property).Append(' ').Append(timing);
+        }
+        return list.Length == 0 ? null : list.ToString();
+    }
+
+    /// <summary>The <c>outline-color</c> entry beside the box's list, or null where nothing glides the colours.</summary>
+    internal static string? OutlineColorTransition(GlideTimings glides) => TransitionList(glides, [GlidedOutline]);
+
+    /// <summary>
+    /// The list for the sizes alone, or null where nothing glides them: what the slot of a box a state resizes glides
+    /// (#2569), which draws no corner and no colour. The TypeScript twin is <c>sizeTransition</c>.
+    /// </summary>
+    internal static string? SizeTransition(GlideTimings glides) =>
+        TransitionList(glides, Glided.Where(entry => entry.Channel == StyleChannels.Size).ToArray()) ?? SaysNone(glides);
+
+    /// <summary>The properties a cut-out box draws its border from, at rest and in every state (#3011). The TypeScript twin
+    /// is <c>CUTOUT_VARIABLES</c>.</summary>
+    internal static readonly IReadOnlyList<string> CutoutVariables =
+        [.. new[] { "t", "b", "s", "e", "yb", "yi", "cb", "ci", "o", "r", "x", "z", "p", "pad", "glide" }.Select(name => $"--eq-cut-{name}")];
+
+    /// <summary>The entry for a gap's progress, or null where nothing glides the geometry: what a cut-out box glides beside
+    /// its sizes (#3011). The TypeScript twin is <c>cutoutTransition</c>.</summary>
+    internal static string? CutoutTransition(GlideTimings glides) => TransitionList(glides, [(StyleChannels.Size, "--eq-cut-p")]);
+
+    /// <summary>The type's four properties, or null where nothing glides the geometry: what a box whose states change the
+    /// type it hands down glides beside its sizes (#3010). The TypeScript twin is <c>typeTransition</c>.</summary>
+    internal static string? TypeTransition(GlideTimings glides) => TransitionList(glides, GlidedType);
+
+    /// <summary>
+    /// The timing <paramref name="channel"/> takes of <paramref name="spec"/>, or null where it does not glide: no entry
+    /// covers it, or, in a spec of several, the entry that does says at once. A spec of one entry writes what it says,
+    /// its time of none included.
+    /// </summary>
+    internal static string? Timing(TransitionSpec? spec, StyleChannels channel)
+    {
+        if (spec is not { } whole || whole.MotionOf(channel) is not { } entry) return null;
+        if (whole.Others is not null && entry.DurationMs <= 0 && entry.DelayMs <= 0) return null;
+        return Timing(entry);
+    }
+
+    /// <summary>One entry's duration, curve and delay, as a transition writes them.</summary>
+    internal static string Timing(TransitionSpec entry) =>
+        $"{MotionTime(entry.DurationMs)} {Bezier(entry.Easing)}" + (entry.DelayMs > 0 ? $" {MotionTime(entry.DelayMs)}" : "");
 
     /// <summary>The variable that says how much of its time a transition takes: 1, and 0 for a person who asked the
     /// system for less motion (<see cref="ThemeStylesheet"/>).</summary>
@@ -428,33 +503,4 @@ public static class TokenCss
     /// </summary>
     internal static string MotionTime(float ms) => $"calc({Number(ms)}ms * var({MotionVariable}, 1))";
 
-    private static IEnumerable<string> TransitionProperties(StyleChannels channels)
-    {
-        if (channels.HasFlag(StyleChannels.Colors))
-        {
-            yield return "background-color";
-            yield return "background-image";
-            yield return "border-color";
-            yield return "color";
-            yield return "fill";
-            yield return "stroke";
-        }
-        if (channels.HasFlag(StyleChannels.Opacity)) yield return "opacity";
-        if (channels.HasFlag(StyleChannels.Transform)) yield return "transform";
-        if (channels.HasFlag(StyleChannels.Shadow)) yield return "box-shadow";
-        if (channels.HasFlag(StyleChannels.Filters))
-        {
-            yield return "filter";
-            yield return "backdrop-filter";
-        }
-        if (channels.HasFlag(StyleChannels.Size))
-        {
-            yield return "width";
-            yield return "height";
-            yield return "max-width";
-            yield return "max-height";
-            // The corners are geometry too (#2569).
-            yield return "border-radius";
-        }
-    }
 }

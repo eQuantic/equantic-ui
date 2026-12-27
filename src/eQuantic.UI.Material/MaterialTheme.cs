@@ -183,7 +183,7 @@ public sealed class MaterialTheme : IAppTheme
         MinWidth = 58,
         Container = new VariantStyles
         {
-            All = new PartStyle { Transition = MaterialButtons.Morph },
+            All = new PartStyle { Transition = MaterialButtons.Rest },
             Primary = MaterialButtons.Filled,
             Secondary = MaterialButtons.FilledTonal,
             Outline = MaterialButtons.Outlined,

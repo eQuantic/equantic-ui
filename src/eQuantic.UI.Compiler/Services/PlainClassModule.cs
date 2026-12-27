@@ -198,11 +198,11 @@ internal static class PlainClassModule
         return false;
     }
 
-    /// <summary>Marked <c>[ServerOnly]</c>, a type or a method: by its full name, or by the name as written
-    /// where the attribute binds to an error type, a compilation that does not reference it. The one
-    /// reading of the attribute off a symbol, which every rule that asks one reads (#1140).</summary>
+    /// <summary>Marked <c>[ServerOnly]</c>, a type or a method, or a method that implements an interface's that is
+    /// (<see cref="ServerContract"/>). The one reading of the attribute off a symbol, which every rule that asks one
+    /// reads (#1140).</summary>
     internal static bool IsServerOnly(ISymbol symbol) =>
-        symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "ServerOnly" or "ServerOnlyAttribute");
+        ServerContract.IsMarked(symbol) || symbol is IMethodSymbol method && ServerContract.IsFulfilledBy(method);
 
     /// <summary>Marked <c>[ServerAction]</c>, read as <see cref="IsServerOnly"/> reads its attribute (#1148).</summary>
     internal static bool IsServerAction(ISymbol symbol) => ServerActionMark(symbol) is not null;

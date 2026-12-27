@@ -57,11 +57,11 @@ export function requireCollapsedShape(border: Border, collapsed: Border): void {
     side.width === other.width && (side.isNone || side.line === other.line);
   if (
     alike(border.start, collapsed.start) && alike(border.top, collapsed.top) && alike(border.end, collapsed.end)
-    && alike(border.bottom, collapsed.bottom) && border.align === collapsed.align && border.overlay === collapsed.overlay
+    && alike(border.bottom, collapsed.bottom) && border.align === collapsed.align && border.overlay === collapsed.overlay && border.cutout === collapsed.cutout
   )
     return;
   throw invalidArgument(
-    "A collapsed look's border keeps the box's widths, lines, alignment and overlay: only its colours blend, since "
+    "A collapsed look's border keeps the box's widths, lines, alignment, overlay and cutout: only its colours blend, since "
       + "a border's width moves layout.",
     'Border',
   );
@@ -76,7 +76,8 @@ function isSpread(excess: EdgeInsetsValue, state: Border): boolean {
 
 /** Whether a state of the box states a border, without which no state draws one with a shadow. */
 export function statesABorder(style: BoxStyleValue): boolean {
-  return (style.hover?.border ?? style.focus?.border ?? style.pressed?.border ?? style.scrolled?.border) != null;
+  return (style.hover?.border ?? style.focus?.border ?? style.pressed?.border ?? style.scrolled?.border
+    ?? style.populated?.border) != null;
 }
 
 /** A border as CSS draws it: CSS's own `border` inside the box, an `outline` where it takes no room. */
@@ -154,7 +155,7 @@ export class StateBorders {
     let insets = false;
     let outlined = this.resting.isOutline;
     let sides = false;
-    for (const diff of [style.hover, style.focus, style.pressed, style.scrolled]) {
+    for (const diff of [style.hover, style.focus, style.pressed, style.scrolled, style.populated]) {
       const border = diff?.border;
       if (border == null) continue;
       outlined ||= new CssBorder(border).isOutline;

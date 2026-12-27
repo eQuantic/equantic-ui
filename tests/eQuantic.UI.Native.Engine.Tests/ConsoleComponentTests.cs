@@ -24,20 +24,27 @@ public class ConsoleComponentTests
 
     // ---- DataTable -------------------------------------------------------------------------
 
+    /// <summary>The header and then the rows of a table, which stand in the view that scrolls them sideways (#2722).</summary>
+    private static IReadOnlyList<VisualNode> HeaderAndRows(DataTable table)
+    {
+        var view = ((Box)((Column)table.Build(Ctx)).Children[0]).Child.Should().BeOfType<ScrollView>().Subject;
+        return ((Column)((Box)view.Child).Child!).Children;
+    }
+
+    private static Grid Header(DataTable table) =>
+        ((Box)HeaderAndRows(table)[0]).Child.Should().BeOfType<Grid>().Subject;
+
     [Fact]
     public void DataTable_WithoutSelection_HasNoCheckboxColumn()
     {
-        var table = new DataTable(Columns, [Row("a")]).Build(Ctx).Should().BeOfType<Column>().Subject;
-        var header = ((Box)table.Children[0]).Child.Should().BeOfType<Grid>().Subject;
+        var header = Header(new DataTable(Columns, [Row("a")]));
         header.Columns.Should().HaveCount(2, "the selection track only exists when selection does");
     }
 
     [Fact]
     public void DataTable_WithSelection_LeadsWithACheckboxTrack()
     {
-        var table = new DataTable(Columns, [Row("a")]) { Selection = [] }
-            .Build(Ctx).Should().BeOfType<Column>().Subject;
-        var header = ((Box)table.Children[0]).Child.Should().BeOfType<Grid>().Subject;
+        var header = Header(new DataTable(Columns, [Row("a")]) { Selection = [] });
         header.Columns.Should().HaveCount(3);
         header.Columns[0].Kind.Should().Be(SizeKind.Fixed);
     }
@@ -58,9 +65,7 @@ public class ConsoleComponentTests
 
         static Checkbox HeaderCheckbox(DataTable table)
         {
-            var tree = (Column)table.Build(Ctx);
-            var grid = (Grid)((Box)tree.Children[0]).Child!;
-            var cell = (Row)((Box)grid.Children[0]).Child!;
+            var cell = (Row)((Box)Header(table).Children[0]).Child!;
             return (Checkbox)((Box)cell.Children[0]).Child!;
         }
     }
@@ -74,7 +79,7 @@ public class ConsoleComponentTests
             SortDirection = SortDirection.Descending,
             OnSort = _ => { },
         };
-        var grid = (Grid)((Box)((Column)table.Build(Ctx)).Children[0]).Child!;
+        var grid = Header(table);
 
         var sorted = Label((Box)((Pressable)grid.Children[0]).Child);
         sorted.Children.Should().HaveCount(2);
@@ -90,8 +95,7 @@ public class ConsoleComponentTests
     [Fact]
     public void DataTable_OnlySortableColumnsBecomePressable()
     {
-        var grid = (Grid)((Box)((Column)new DataTable(Columns, [Row("a")]) { OnSort = _ => { } }
-            .Build(Ctx)).Children[0]).Child!;
+        var grid = Header(new DataTable(Columns, [Row("a")]) { OnSort = _ => { } });
         grid.Children[0].Should().BeOfType<Pressable>();
         grid.Children[1].Should().BeOfType<Box>("Amount is not sortable — it must not look like it is");
     }
@@ -99,23 +103,22 @@ public class ConsoleComponentTests
     [Fact]
     public void DataTable_WithoutASortHandler_NoHeadingIsPressable()
     {
-        var grid = (Grid)((Box)((Column)new DataTable(Columns, [Row("a")]).Build(Ctx)).Children[0]).Child!;
+        var grid = Header(new DataTable(Columns, [Row("a")]));
         grid.Children.Should().AllBeOfType<Box>();
     }
 
     [Fact]
     public void DataTable_RowsCarryTheirKey_SoSelectionSurvivesAReorder()
     {
-        var tree = (Column)new DataTable(Columns, [Row("a"), Row("b")]).Build(Ctx);
-        ((Box)tree.Children[1]).Key.Should().Be("a");
-        ((Box)tree.Children[2]).Key.Should().Be("b");
+        var drawn = HeaderAndRows(new DataTable(Columns, [Row("a"), Row("b")]));
+        ((Box)drawn[1]).Key.Should().Be("a");
+        ((Box)drawn[2]).Key.Should().Be("b");
     }
 
     [Fact]
     public void DataTable_HoverIsADeclarativeDiff_NotAStateCallback()
     {
-        var tree = (Column)new DataTable(Columns, [Row("a")]).Build(Ctx);
-        var row = (Box)tree.Children[1];
+        var row = (Box)HeaderAndRows(new DataTable(Columns, [Row("a")]))[1];
         row.Style.Hover.Should().NotBeNull("a hover that re-rendered the table would stutter");
         row.Style.Hover!.Background.Should().Be(Brush.Solid(PhotonTheme.Instance.SurfaceSubtle));
     }
@@ -123,10 +126,10 @@ public class ConsoleComponentTests
     [Fact]
     public void DataTable_PendingRowsUseTheRealTracks_SoNothingShiftsWhenDataLands()
     {
-        var tree = (Column)new DataTable(Columns, []) { PendingRows = 2 }.Build(Ctx);
-        tree.Children.Should().HaveCount(3, "header + two skeleton rows");
+        var drawn = HeaderAndRows(new DataTable(Columns, []) { PendingRows = 2 });
+        drawn.Should().HaveCount(3, "header + two skeleton rows");
 
-        var pending = (Box)tree.Children[1];
+        var pending = (Box)drawn[1];
         pending.Key.Should().Be("pending-0");
         ((Grid)pending.Child!).Columns.Should().HaveCount(2, "the same tracks the real rows use");
         pending.Style.MinHeight.Should().Be(PhotonTheme.Instance.Table!.DataRowHeight!.Value);
@@ -244,7 +247,7 @@ public class ConsoleComponentTests
     [Fact]
     public void Checkbox_Indeterminate_ShowsTheDashAndWinsOverChecked()
     {
-        var row = (Row)((Pressable)new Checkbox(true) { Indeterminate = true }.Build(Ctx)).Child;
+        var row = (Row)((Pressable)new Checkbox(true, indeterminate: true).Build(Ctx)).Child;
         var glyph = (Icon)((Row)((Box)row.Children[0]).Child!).Children[0];
         glyph.Glyph.Name.Should().Be("minus");
     }
@@ -254,7 +257,7 @@ public class ConsoleComponentTests
     {
         // The state used to BE the label ("Partly selected") — a name that changed on every toggle.
         // It rides the role's own attribute now, and the name is only what the control is for.
-        var press = (Pressable)new Checkbox(false) { Indeterminate = true }.Build(Ctx);
+        var press = (Pressable)new Checkbox(false, indeterminate: true).Build(Ctx);
         press.Role.Should().Be(PressableRole.Checkbox);
         press.Mixed.Should().BeTrue();
         press.Label.Should().BeNull();
@@ -263,7 +266,7 @@ public class ConsoleComponentTests
     [Fact]
     public void Checkbox_Indeterminate_FillsLikeACheckedBox()
     {
-        var row = (Row)((Pressable)new Checkbox(false) { Indeterminate = true }.Build(Ctx)).Child;
+        var row = (Row)((Pressable)new Checkbox(false, indeterminate: true).Build(Ctx)).Child;
         var box = (Box)row.Children[0];
         box.Style.Background.Should().Be(Brush.Solid(PhotonTheme.Instance.Colors(Variant.Primary).Base));
         box.Style.Border.Start.Width.Should().Be(0);

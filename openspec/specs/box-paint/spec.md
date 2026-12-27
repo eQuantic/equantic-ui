@@ -6,25 +6,6 @@ that are neither its layout nor its shadow's depth.
 
 ## Requirements
 
-### Requirement: A box's inset highlight is its padding box's top row on both targets
-
-A box that sets `BoxStyle.InsetHighlight` SHALL paint one pixel row of that colour along the top of its padding box. The padding box is the box past its border on each side that has one. The row SHALL stay inside the padding box's rounded corners, and SHALL paint over the box's background layers and under its border. The web SHALL lower it to an `inset 0 1px 0` box-shadow entry, and Photon SHALL fill that row clipped to the padding box's rounded rectangle.
-
-#### Scenario: A rounded box with no border
-
-- **WHEN** a box with a fill, a corner radius of 8 and an inset highlight is drawn on Photon
-- **THEN** its top row is the highlight, the row below it is the fill, and the pixel at its corner, outside the rounded corner, is the page behind it
-
-#### Scenario: A box with a border
-
-- **WHEN** a box with a 2 dp border and an inset highlight is drawn on Photon
-- **THEN** its top two rows are the border, the next row is the highlight, and the row below that is the fill
-
-#### Scenario: The web
-
-- **WHEN** either box is lowered on the web
-- **THEN** its box-shadow carries `inset 0 1px 0` and the highlight's colour
-
 ### Requirement: A fill's edges land on whole device pixels on Photon
 
 Photon SHALL paint an axis-aligned fill with each edge on the nearest whole device pixel under its transform, half a pixel rounding up, as a browser snaps a box's background. An axis-aligned clip SHALL land on whole device pixels the same way, as a browser snaps an overflow clip. Two fills that share an edge on a fractional device pixel SHALL NOT let the one behind show through the one in front. A fill under a transform that turns or skews it, and a disc, SHALL be painted where they are. A fill's corners SHALL keep their antialiasing, and a fill thinner than a pixel SHALL keep one pixel.
@@ -428,8 +409,8 @@ be cut, on both targets.
 
 - **WHEN** a `Stack` holds content and, above it, an `OpacityMask` around a box that fills the stack and paints
   nothing
-- **THEN** a press on the content reaches it: on the web the layer's cell writes `pointer-events: none`, as it does
-  for the bare box, and on Photon the box registers no target
+- **THEN** a press on the content reaches it: on the web neither the layer's element nor the box is a target, and on
+  Photon the box registers none
 
 #### Scenario: A child that overflows
 
@@ -767,3 +748,389 @@ past 375 device pixels as that one. A `Transition` of `StyleChannels.Filters` SH
 
 - **WHEN** a box has a blur and an opacity of a half
 - **THEN** each pixel is half of the blurred box's, over what is behind it
+
+### Requirement: A shadow's numbers mean the same on every target
+
+A `ShadowSpec` SHALL state its offset on both axes, its blur, its spread, its colour and whether it is inside the
+box, and every realizer SHALL draw it by one definition. The offsets are physical: a positive `OffsetX` casts to
+the right and a positive `OffsetY` down, whatever the reading direction. The blur SHALL be a Gaussian whose standard
+deviation is half the blur, and a blur of zero a sharp edge. The spread SHALL move the shape's straight edges
+outward for an outer shadow and inward for an inner one, and its corners by the same amount, a corner whose radius
+is below the spread taking the spread multiplied by `1 + (r - 1)³`, `r` being the radius over the spread, so that a
+square corner stays square. Photon's shadow SHALL be within 0.02 of full coverage of that Gaussian at every pixel.
+
+#### Scenario: Photon's blur is the Gaussian's
+
+- **WHEN** an outer shadow of blur 8 is drawn by the Reference backend around a box of 80 by 48 with a corner
+  radius of 0, 4, 12 or 24, and the box's coverage is blurred numerically by a Gaussian of standard deviation 4
+- **THEN** no pixel of the two differs by more than 0.02 of full coverage
+
+#### Scenario: The corner of a blurred square
+
+- **WHEN** an outer shadow of blur 16 and no offset is drawn around a square-cornered box
+- **THEN** the pixel diagonally outside the box's corner carries between 0.20 and 0.25 of the shadow's alpha, on
+  Photon as in a browser, where a function of the distance to the edge alone gives near a half
+
+#### Scenario: A spread keeps a square corner square
+
+- **WHEN** a square-cornered box casts `new ShadowSpec(0, 0, 0, 10, black)`
+- **THEN** the pixel 9 right and 9 down of its bottom right corner is black on both targets
+
+#### Scenario: A spread wider than a corner
+
+- **WHEN** a box with a corner radius of 10 casts a shadow of spread 20
+- **THEN** the shadow's corner radius is 27.5 on both targets
+
+#### Scenario: A shadow cast sideways
+
+- **WHEN** a box casts `new ShadowSpec(-6, 0, 16, 0, c)` on a page that reads right to left
+- **THEN** the shadow lies to the left of the box on both targets
+
+### Requirement: A box's shadows are one list, the first on top
+
+A box SHALL have one list of shadows: its own `Shadows` in the order written, then the list of its `Elevation`.
+Every realizer SHALL paint the first of the list on top of the ones after it. The web SHALL write the list as one
+`box-shadow`, an inner shadow as `inset`, and Photon SHALL paint each kind from its last to its first.
+
+#### Scenario: Two rings
+
+- **WHEN** a box with no fill sets `Shadows = [new ShadowSpec(0, 0, 0, 10, red), new ShadowSpec(0, 0, 0, 20, blue)]`
+- **THEN** the pixel 5 out of its edge is red and the pixel 15 out is blue, in a browser and on Photon
+
+#### Scenario: A ring over a level
+
+- **WHEN** a box at elevation 3 sets `Shadows = [new ShadowSpec(0, 0, 0, 1, ring)]`
+- **THEN** the ring's pixels are `ring` alone, the level's shadow under them, on both targets
+
+### Requirement: An outer shadow is painted outside its box alone
+
+An outer shadow SHALL be painted outside the box's edge and never under the box, on every target, so that a box
+with no fill or a translucent one shows what is behind it and not its own shadow.
+
+#### Scenario: A box with no fill
+
+- **WHEN** a box with no fill casts `new ShadowSpec(0, 0, 0, 10, black)` over a white page
+- **THEN** the pixel at the box's centre is white on both targets
+
+#### Scenario: A translucent box
+
+- **WHEN** a box filled with white at half alpha casts a shadow of blur 16 and an offset of 8 down over a blue page
+- **THEN** the pixel at the box's centre is white over blue at half alpha, with nothing of the shadow in it, on both
+  targets
+
+### Requirement: An inner shadow is painted inside the box's border alone
+
+A shadow whose `Inner` is set SHALL take the shape of the box inside the room its border takes, SHALL be painted
+inside that shape only, over every layer of the box's fill and under its border, and SHALL stay inside the shape's
+rounded corners. With no blur it SHALL be crisp at a fraction of a pixel.
+
+#### Scenario: The highlight a glossy button carries
+
+- **WHEN** a box with a fill, a corner radius of 8 and `Shadows = [new ShadowSpec(0, 1, 0, 0, white) { Inner = true }]`
+  is drawn
+- **THEN** its top row is white, the row below is the fill, and the pixel at its corner, outside the rounded
+  corner, is the page behind it, on both targets
+
+#### Scenario: Inside a border
+
+- **WHEN** a box with a 3 dp border in red sets `Shadows = [new ShadowSpec(0, 0, 0, 4, black) { Inner = true }]`
+- **THEN** from its edge inward a row holds 3 red pixels, 4 black ones, then the fill, on both targets
+
+#### Scenario: The web
+
+- **WHEN** either box is lowered on the web
+- **THEN** its `box-shadow` carries the layer with `inset`, after the outer layers
+
+### Requirement: An elevation level is the list of shadows its theme states
+
+`IAppTheme.Elevation(level)` SHALL answer the list of shadows of that level, the first on top, and an empty list
+for a level that casts none. `PhotonTheme` SHALL answer one shadow a level, its own. `MaterialTheme` SHALL answer
+Material's two, the ambient shadow over the key one, with the numbers of Google's published elevation. The list
+SHALL reach the browser with the theme.
+
+#### Scenario: Material's third level
+
+- **WHEN** `MaterialTheme.Instance.Elevation(3)` is read
+- **THEN** it holds an ambient shadow of offset 4 down, blur 8 and spread 3, and a key shadow of offset 1 down and
+  blur 3, in that order
+
+#### Scenario: Photon's own
+
+- **WHEN** `PhotonTheme.Instance.Elevation(3)` is read
+- **THEN** it holds one shadow, of offset 6 down, blur 16 and spread -2
+
+#### Scenario: No level
+
+- **WHEN** a theme is asked for level 0
+- **THEN** it answers an empty list, and a box at that level draws no shadow of its level
+
+#### Scenario: A card on the web
+
+- **WHEN** a card at elevation 3 is served under `MaterialTheme` and opened in a browser
+- **THEN** its computed `box-shadow` lists the two layers of the level
+
+### Requirement: The authors' shadows are drawn alike on both targets
+
+A shadow list written from a design language's own values SHALL be drawn alike on the web and on Photon, each
+scene held by one golden both targets are compared with and by a pixel assertion beside it.
+
+#### Scenario: Polaris's button
+
+- **WHEN** a box sets the three inner shadows of Polaris's `shadow-button`
+  (`0 -1 0 0 #b5b5b5`, `0 0 0 1 rgba(0, 0, 0, 0.1)`, `0 0.5 0 1.5 #FFF`)
+- **THEN** both targets draw the same rim: the row inside its bottom edge is `#b5b5b5`, which the list's first
+  layer paints over the ring
+
+#### Scenario: Polaris's hovered primary button
+
+- **WHEN** a box sets the five shadows of `shadow-button-primary-hover`, four inner and one outer, in one list
+- **THEN** both targets draw the four inside the box and the one outside it
+
+#### Scenario: Ant Design's drawer
+
+- **WHEN** a panel at the end of the window sets `-6 0 16 0`, `-3 0 6 -4` and `-9 0 28 8` at 0.08, 0.12 and 0.05
+- **THEN** both targets shade the window to the panel's left and nothing to its right
+
+#### Scenario: Cura's stamp
+
+- **WHEN** a box sets `Shadows = [new ShadowSpec(0, 0, 0, 5, white) { Inner = true }, new ShadowSpec(0, 0, 0, 6.5f, green) { Inner = true }]`
+- **THEN** both targets draw 5 pixels of white inside its edge, then a ring of green a pixel and a half wide
+
+### Requirement: A shadow no target could draw alike is refused where it is written
+
+`BoxStyle.Shadows` and `StyleDiff.Shadows` SHALL refuse a shadow whose blur is below zero, naming the member, since
+a browser drops the whole list for it and Photon would draw the rest.
+
+#### Scenario: A negative blur
+
+- **WHEN** a `BoxStyle` is written with `Shadows = [new ShadowSpec(0, 2, -1, 0, c)]`
+- **THEN** the construction throws an `ArgumentOutOfRangeException` naming `Shadows`
+
+### Requirement: A box's border is one value of four sides
+
+`BoxStyle.Border` SHALL be a `Border` of four `BorderSide`s, start, top, end and bottom, each a width, a colour and
+a line, the start and the end following the reading direction. A border SHALL be written as one side for all, as
+some sides by `Border.Only`, or as four. A width below zero SHALL be refused where it is written. Every realizer
+SHALL draw each side in its own width, colour and line.
+
+#### Scenario: Fluent's input
+
+- **WHEN** a box with a corner radius of 4 sets `Border = new Border(stroke, stroke, stroke, accessible)`, each side
+  1 wide
+- **THEN** both targets draw its start, top and end sides in `stroke` and its bottom side in `accessible`
+
+#### Scenario: A rule under a header
+
+- **WHEN** a box sets `Border = Border.Only(BorderSides.Bottom, 1, c)`
+- **THEN** both targets draw one line along its bottom edge, and the web writes a width for that side alone
+
+#### Scenario: A page that reads right to left
+
+- **WHEN** a box sets `Border = Border.Only(BorderSides.Start, 4, accent)` on a page that reads right to left
+- **THEN** both targets draw the bar along its right edge
+
+#### Scenario: A negative width
+
+- **WHEN** `new Border(-1, c)` is written
+- **THEN** it throws an `ArgumentOutOfRangeException` naming the width
+
+### Requirement: A border's corners are shaped as its sides' widths say
+
+A border SHALL fill the band between the box's rounded rectangle and the one inside it, whose edges are inset by
+each side's width and whose corners keep the box's radius less the two widths that meet there, one on each axis,
+never below zero. Two sides of different widths SHALL meet in a corner that changes width smoothly, and a side
+that meets no side SHALL run out to nothing around the corner, on every target.
+
+#### Scenario: A side alone on a rounded box
+
+- **WHEN** a box with a corner radius of 20 sets `Border = Border.Only(BorderSides.Bottom, 6, black)`
+- **THEN** the pixel 10 above its bottom edge and 4 in from its left edge is black on both targets, and the pixel 8
+  above its bottom edge at its middle is not
+
+#### Scenario: Two widths
+
+- **WHEN** a box with a corner radius of 24 has a top side of 8 and an end side of 16
+- **THEN** the inner edge of the corner between them is an ellipse's arc, 8 across and 16 down, on both targets
+
+#### Scenario: A width beyond the radius
+
+- **WHEN** a box with a corner radius of 4 sets a border of 8 on every side
+- **THEN** its inner corners are square on both targets
+
+### Requirement: Two colours meet on the line between the corners
+
+Where two sides of different colours meet, the border SHALL change colour on the straight line from the box's
+corner to the corner of the shape inside the border, whatever the two widths and whatever the radius, a pixel on
+the line a mix of the two, on every target.
+
+#### Scenario: Equal widths on a square box
+
+- **WHEN** a square-cornered box has a border of 16 in red on its top and green on its end
+- **THEN** the pixel 4 below its top edge and 12 in from its end is red, the pixel 12 below and 4 in is green, on
+  both targets
+
+#### Scenario: Unequal widths
+
+- **WHEN** the top side is 8 and the end side 24
+- **THEN** the pixel 2 below the top edge and 18 in from the end is red, and the pixel 6 below and 6 in is green, on
+  both targets
+
+#### Scenario: A rounded corner
+
+- **WHEN** the box has a corner radius of 24 and a border of 16
+- **THEN** the middle of the band is green at 44 degrees from the horizontal and red at 55, on both targets
+
+### Requirement: A dashed and a dotted line follow one rule
+
+A side whose line is `BorderLine.Dashed` SHALL be drawn as square-ended dashes and one whose line is
+`BorderLine.Dotted` as dots one width across, square up to 3 wide and round above. Photon SHALL draw the lengths
+measured in the browser: for a dashed side below 3 wide, dashes of three widths and gaps of two; from 3 up, dashes of
+two widths and gaps of one; for a dotted side, gaps of one width. The widths that choose between these, and between
+square and round dots, SHALL be device pixels, as the measured browser chooses them. A side of a square-cornered box,
+and each side of a border whose sides differ, SHALL begin and end on a whole dash, the gaps of dashes and of round dots
+taking up what its length leaves; a side too short for two dashes and the gap between them SHALL be drawn whole.
+Along such a side square dots SHALL stay one width apart, so that none of them reads grey, and what the length leaves
+SHALL be taken at its ends, as the measured browser takes it. A border with four sides alike on a rounded box SHALL
+carry one pattern around its centre line, closed on itself. The web SHALL write the side's
+line and leave its lengths to the browser.
+
+#### Scenario: A dashed side of 1
+
+- **WHEN** a square-cornered box 300 wide sets `Border = new Border(1, black, BorderLine.Dashed)` at scale 1
+- **THEN** Photon draws runs of 3 pixels and gaps of 2 along its top side, beginning and ending on a run, each
+  within a pixel of what the measured browser draws
+
+#### Scenario: A dashed side of 4
+
+- **WHEN** the same box's border is 4 wide
+- **THEN** Photon draws runs of 8 pixels and gaps of 4
+
+#### Scenario: A dashed side of 2 at scale 2
+
+- **WHEN** the same box's border is 2 wide and dashed, at scale 2
+- **THEN** Photon draws runs of 8 device pixels and gaps of 4
+
+#### Scenario: A dotted side of 3
+
+- **WHEN** the same box's border is `BorderLine.Dotted` and 3 wide
+- **THEN** Photon draws square dots 3 pixels across, 3 pixels apart
+
+#### Scenario: A dotted side of 1 whose length leaves a pixel
+
+- **WHEN** a square-cornered box 40 wide sets a dotted border 1 wide, at scale 1
+- **THEN** every pixel of its top side is black or white, the first two black and then every other one, as the
+  measured browser draws it
+
+#### Scenario: A dotted side of 6
+
+- **WHEN** the same box's border is `BorderLine.Dotted` and 6 wide
+- **THEN** Photon draws round dots 6 pixels across
+
+#### Scenario: Around a corner
+
+- **WHEN** a box with a corner radius of 12 sets a dashed border
+- **THEN** the dashes follow the corner's curve on both targets
+
+### Requirement: A border says where it sits against the box's edge
+
+`Border.Align` SHALL place a border inside the box's edge (the default), centred on it or outside it, and
+`Border.Overlay` SHALL draw it over the box and its content. The box's corner radius SHALL be its edge's wherever
+the border sits, and a square corner SHALL stay square. An aligned or overlaid border whose sides differ in width,
+colour or line SHALL be refused where it is written, naming the member. A border that is inside and no overlay
+SHALL be drawn under the box's content, and every other over it.
+
+#### Scenario: Outside
+
+- **WHEN** a box with a corner radius of 12 sets `Border = new Border(4, black) { Align = BorderAlign.Outside }`
+- **THEN** the four pixels outside its edge are black and the pixel inside its edge is not, the border's outer
+  corner rounded at 16, on both targets
+
+#### Scenario: Centred
+
+- **WHEN** the same border is `BorderAlign.Center`
+- **THEN** two pixels on each side of the box's edge are black on both targets
+
+#### Scenario: An overlay over content
+
+- **WHEN** a box with no padding and `Border = new Border(2, black) { Overlay = true }` holds an image that fills it
+- **THEN** the two pixels inside the box's edge are black, over the image, on both targets
+
+#### Scenario: Sides that differ
+
+- **WHEN** `Border.Only(BorderSides.Bottom, 2, c) with { Overlay = true }` is written
+- **THEN** it throws an `ArgumentException` naming `Overlay`
+
+### Requirement: A border leaves a gap for a child that sits on it
+
+A `BorderCutout` SHALL lay out as its child, draw nothing of its own, and be realized by every realizer. The box that
+claims a `BorderCutout` SHALL be the nearest box around it whose border states `Cutout` at rest or in a state. That
+box SHALL NOT draw its border, on the top side where the `BorderCutout`'s laid out rectangle starts above the inner
+edge of that side, and on the bottom side where it ends below the inner edge of that one, along the rectangle grown by
+the node's `Padding` at each end. The gap SHALL NOT enter a corner or a side: it is kept between the larger of the
+radius and the side's width from each end. The rest of the border SHALL be drawn as without it. The rectangle SHALL be
+the one layout gave the child, before any transform. What is behind the box SHALL show through the gap. A box that
+states `Cutout` and claims no `BorderCutout` SHALL be refused where it is realized, naming the member. A
+`BorderCutout` that no box claims SHALL be only its child. An email SHALL draw the border whole.
+
+#### Scenario: A label on the top edge
+
+- **WHEN** a box 200 wide with `Border = new Border(1, outline) { Overlay = true, Cutout = true }` and a radius of 4
+  holds a `BorderCutout(label, padding: 4)` laid out from 16 to 76 across its top edge
+- **THEN** both targets draw no outline from 12 to 80 on the top side, draw it at 10 and at 82, and draw the other
+  three sides and the four corners whole
+
+#### Scenario: The ground shows through
+
+- **WHEN** that box has no fill and sits on a gradient
+- **THEN** the pixels in the gap are the gradient's on both targets
+
+#### Scenario: Right to left
+
+- **WHEN** the same box is drawn right to left, its child laid out from 124 to 184
+- **THEN** the gap runs from 120 to 188
+
+#### Scenario: A gap near a corner
+
+- **WHEN** the child starts 2 from the box's start, the radius is 12 and the padding 4
+- **THEN** the gap starts at 12, and the corner is drawn whole
+
+#### Scenario: A cutout with nothing to make way for
+
+- **WHEN** a box whose border states `Cutout` holds no `BorderCutout`
+- **THEN** realizing it throws, naming `Border.Cutout`
+
+### Requirement: A look laid over a box keeps the box's gap
+
+The gap SHALL be the box's to state, and a theme's look SHALL say nothing of one. `PartStyle.ApplyTo` SHALL keep the box's
+`Cutout` in every border the look draws: at rest and disabled the one the box states at rest, and in a state the one the
+box states in that state, or else the one at rest. A `Border` that states `Cutout` SHALL be refused where it becomes a
+`ThemeBorder`.
+
+#### Scenario: A theme's outline over a box with a gap
+
+- **WHEN** a box whose border states `Cutout` takes a look with a border at rest and a wider one under focus
+- **THEN** both borders are the look's and both leave the gap
+
+#### Scenario: A gap that opens under focus takes the look's line
+
+- **WHEN** a box states `Cutout` only on its focus border, and the look states a border at rest, hovered and focused
+- **THEN** the focused border leaves the gap, and the other two are whole
+
+### Requirement: A border's gap opens and closes with the state that states it
+
+A state's border SHALL be the whole border, its gap included: a box whose resting border states no `Cutout` and whose
+state's border states one SHALL draw the gap while the state is active. Between the two the gap's length SHALL glide
+from nothing to whole, growing from the start of the reading direction, under the box's transition of
+`StyleChannels.Size`, and SHALL be drawn at once under less motion.
+
+#### Scenario: A gap that opens under focus
+
+- **WHEN** a box's resting border is `new Border(1, outline) { Overlay = true }`, its `Focus` diff's border is
+  `new Border(2, accent) { Overlay = true, Cutout = true }`, and its control takes the focus
+- **THEN** at rest both targets draw the top side whole, and focused both draw it 2 wide in `accent` with the gap
+
+#### Scenario: The gap only grows as it opens
+
+- **WHEN** frames are taken through the transition
+- **THEN** the undrawn length is never shorter than in the frame before, on either target, and ends at the child's
+  width plus twice the padding

@@ -44,6 +44,11 @@ public class HostHandTests
         return (string.Concat(driver.GetRunResult().Results.Single().GeneratedSources.Select(source => source.SourceText)), reported);
     }
 
+    /// <summary>The members the page's data carries. The manifest names what a parent hands a component too, a hand of the
+    /// host among it, for the test that draws the component again with what it was handed (#2726).</summary>
+    private static string Crossed(string manifest) =>
+        string.Join('\n', manifest.Split('\n').Where(line => line.Contains(".HydratedMember(")));
+
     private static string Page(string fields, string prefetch = "", string rest = "") => $$"""
         public sealed class Editor : StatefulComponent, IServerPrefetch
         {
@@ -143,7 +148,7 @@ public class HostHandTests
             }
             """);
 
-        manifest.Should().Contain("\"title\"").And.NotContain("\"navigator\"").And.NotContain("\"Focus\"");
+        Crossed(manifest).Should().Contain("\"title\"").And.NotContain("\"navigator\"").And.NotContain("\"Focus\"");
     }
 
     /// <summary>A type parameter held to one is one, whatever the app makes it.</summary>
@@ -366,7 +371,7 @@ public class HostHandTests
             """);
 
         reported.Should().BeEmpty();
-        manifest.Should().Contain("\"_loaded\"").And.NotContain("store");
+        Crossed(manifest).Should().Contain("\"_loaded\"").And.NotContain("store");
     }
 
     /// <summary>A prefetch is what the server calls, with no attribute to say so.</summary>
@@ -497,6 +502,74 @@ public class HostHandTests
             .Reported.Should().BeEmpty();
 
     /// <summary>
+    /// A struct and a record are data whatever they keep, so nothing holds one back, and the browser makes it again from what
+    /// it shows. A <c>SheetValue</c> kept its text in a private field its <c>Text</c> was computed from, so the text a page
+    /// loaded arrived and nothing took it (#3001). So what one keeps is what it shows: each store is an automatic property's,
+    /// or a property's that a setter fills, which is the way the browser gives it back. The few that keep more are below, each
+    /// with what brings it back or why no page loads it.
+    /// </summary>
+    [Fact]
+    public void AValueOfTheContract_ShowsAllItKeeps()
+    {
+        var values = TypesOfTheContract().Where(type => type.TypeKind == TypeKind.Struct || type.IsRecord).ToList();
+        values.Should().HaveCountGreaterThan(80).And.Contain(type => type.Name == "SheetValue");
+
+        var kept = values.SelectMany(type => KeptFromTheWire(type).Select(name => $"{NameOf(type)}.{name}")).ToList();
+        var listed = KeepingMore.SelectMany(one => one.Stores).ToList();
+        kept.Except(listed).Should().BeEmpty("the browser makes a value again from what it shows, and gives nothing back to these");
+        listed.Except(kept).Should().BeEmpty("the list names what is there, and only shrinks");
+    }
+
+    private static readonly (string Why, string[] Stores)[] KeepingMore =
+    [
+        ("a public property answers it, and its setter fills it with what it was given once it has checked it",
+        [
+            "eQuantic.UI.Primitives.BoxStyle._background", "eQuantic.UI.Primitives.BoxStyle._collapsed",
+            "eQuantic.UI.Primitives.BoxStyle._border", "eQuantic.UI.Primitives.BoxStyle._shadows",
+            "eQuantic.UI.Primitives.ContentStyle._iconSize",
+            "eQuantic.UI.Primitives.StyleDiff._background", "eQuantic.UI.Primitives.StyleDiff._shadows",
+            "eQuantic.UI.Primitives.VectorShape._hover",
+        ]),
+        ("the wire writes a token by its legs, and each side reads them back (EqJson)",
+        [
+            "eQuantic.UI.Primitives.ColorToken._mediumDark", "eQuantic.UI.Primitives.ColorToken._mediumLight",
+            "eQuantic.UI.Primitives.ColorToken._moreDark", "eQuantic.UI.Primitives.ColorToken._moreLight",
+        ]),
+        ("the stops and the layers are the constructor's, which Stops and Layers answer and the twin holds, and the rest is computed from them",
+        [
+            "eQuantic.UI.Primitives.Gradient._resolved", "eQuantic.UI.Primitives.Gradient._stops",
+            "eQuantic.UI.Primitives.LayeredBrush._layers",
+            "eQuantic.UI.Primitives.OpacityGradient._resolved", "eQuantic.UI.Primitives.OpacityGradient._stops",
+        ]),
+        ("a border's sides are the constructor's, which its four sides answer and the twin holds, and the rest is what a setter of its own took",
+        [
+            "eQuantic.UI.Primitives.Border._align", "eQuantic.UI.Primitives.Border._cutout",
+            "eQuantic.UI.Primitives.Border._overlay", "eQuantic.UI.Primitives.Border._rest",
+            "eQuantic.UI.Primitives.Border._start",
+            "eQuantic.UI.Primitives.ThemeBorder._align", "eQuantic.UI.Primitives.ThemeBorder._overlay",
+        ]),
+        ("the twin holds the members the wire writes, which each of them shows",
+        [
+            "eQuantic.UI.Primitives.ThemeBrush._colors", "eQuantic.UI.Primitives.ThemeBrush._opacity",
+            "eQuantic.UI.Primitives.ThemeColor._node", "eQuantic.UI.Primitives.TileLength._given",
+            "eQuantic.UI.Primitives.TransitionSpec._others", "eQuantic.UI.Primitives.WebContent._value",
+        ]),
+        ("a formula's function is the code that computes it, which no wire carries, so each side makes its own catalogue",
+        [
+            "eQuantic.UI.Sheet.Formulas.FormulaFunction.LocalName", "eQuantic.UI.Sheet.Formulas.FormulaFunction.MeasuresArrays",
+            "eQuantic.UI.Sheet.Formulas.FormulaFunction.Placed", "eQuantic.UI.Sheet.Formulas.FormulaFunction.ShapedLikeFirst",
+        ]),
+        ("a phone's own function for a text size, which its shell hands; on the web a text size is the factor alone",
+        [
+            "eQuantic.UI.Primitives.TypeScale._size",
+        ]),
+        ("a scope one build opens and closes, which no page keeps",
+        [
+            "eQuantic.UI.Primitives.ComponentBoundary.Expansion._entered", "eQuantic.UI.Primitives.ComponentBoundary.Expansion._restore",
+        ]),
+    ];
+
+    /// <summary>
     /// The rule reads what a type declares in public, since a compilation reads no more of a referenced assembly. What
     /// makes a class a hand is what it keeps in private, which the wire cannot say and the browser's copy would lack,
     /// so every class of the contract is read whole here, from what each project built: one that keeps something in
@@ -531,8 +604,9 @@ public class HostHandTests
         ]),
         ("answers what it is asked, so what it is made for is its methods and not what it holds",
         [
-            "eQuantic.UI.Code.CodeKeywordCompletionProvider", "eQuantic.UI.Code.CodeWordCompletionProvider", "eQuantic.UI.Code.JsonLanguage",
-            "eQuantic.UI.Code.PlainTextLanguage", "eQuantic.UI.Code.PythonLanguage", "eQuantic.UI.Code.XmlLanguage",
+            "eQuantic.UI.Code.CodeKeywordCompletionProvider", "eQuantic.UI.Code.CodeWordCompletionProvider",
+            "eQuantic.UI.Code.CodeWordOccurrenceProvider", "eQuantic.UI.Code.JsonLanguage", "eQuantic.UI.Code.PlainTextLanguage",
+            "eQuantic.UI.Code.PythonLanguage", "eQuantic.UI.Code.XmlLanguage",
             "eQuantic.UI.Components.SliverGridDelegate", "eQuantic.UI.Components.UniformTableSpans", "eQuantic.UI.Primitives.AbsentMotionSensor",
             "eQuantic.UI.Primitives.CurveSimulation", "eQuantic.UI.Primitives.GestureRecognizerFactory", "eQuantic.UI.Primitives.PhotonTheme",
             "eQuantic.UI.Primitives.Simulation", "eQuantic.UI.Primitives.SingleChildLayoutDelegate", "eQuantic.UI.Primitives.TableSpans",
@@ -544,11 +618,8 @@ public class HostHandTests
         ]),
         ("the server's own: its options, and what it answers a request with",
         [
-            "eQuantic.UI.Gtm.GtmOptions", "eQuantic.UI.Images.ImageOptimizationOptions", "eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult",
-            "eQuantic.UI.Server.FrameHostOptions", "eQuantic.UI.Server.HtmlTag", "eQuantic.UI.Server.Metadata.LinkTag",
-            "eQuantic.UI.Server.Metadata.MetaTag", "eQuantic.UI.Server.Metadata.NameMetaTag", "eQuantic.UI.Server.Metadata.PropertyMetaTag",
-            "eQuantic.UI.Server.Rendering.ServerRenderResult", "eQuantic.UI.Server.SsrCultureController", "eQuantic.UI.Server.SsrThemeController",
-            "eQuantic.UI.Server.SsrUiDispatcher", "eQuantic.UI.Server.TemplateContext", "eQuantic.UI.Web.RenderContext",
+            "eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult", "eQuantic.UI.Server.FrameHostOptions",
+            "eQuantic.UI.Server.HtmlTag", "eQuantic.UI.Web.RenderContext",
         ]),
     ];
 
@@ -591,10 +662,12 @@ public class HostHandTests
         new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, metadataImportOptions: MetadataImportOptions.All)));
 
     private static IEnumerable<INamedTypeSymbol> ClassesOfTheContract() =>
+        TypesOfTheContract().Where(type => type is { TypeKind: TypeKind.Class, IsStatic: false, IsRecord: false });
+
+    private static IEnumerable<INamedTypeSymbol> TypesOfTheContract() =>
         ContractReferences.Value.Select(Contract.Value.GetAssemblyOrModuleSymbol).OfType<IAssemblySymbol>()
             .Where(assembly => ContractAssemblies.SurfaceOf(assembly) == SurfaceClass.Contract)
-            .SelectMany(assembly => TypesIn(assembly.GlobalNamespace))
-            .Where(type => type is { TypeKind: TypeKind.Class, IsStatic: false, IsRecord: false });
+            .SelectMany(assembly => TypesIn(assembly.GlobalNamespace));
 
     private static IEnumerable<INamedTypeSymbol> TypesIn(INamespaceOrTypeSymbol space) =>
         space.GetMembers().OfType<INamespaceOrTypeSymbol>().SelectMany(member => member switch
@@ -608,6 +681,19 @@ public class HostHandTests
         Bases(type).Where(at => at.ContainingAssembly.Name.StartsWith("eQuantic", StringComparison.Ordinal))
             .Any(at => at.GetMembers().OfType<IFieldSymbol>().Any(field => field is { IsStatic: false, IsConst: false, DeclaredAccessibility: not Accessibility.Public }
                 && !(StoreOf(field) is { } name && at.GetMembers(name).OfType<IPropertySymbol>().Any(property => property.GetMethod?.DeclaredAccessibility == Accessibility.Public))));
+
+    /// <summary>What a value declares and keeps that no name of the wire fills: a field that is no property's store, and the
+    /// store of a property no reader sees, or of one that answers what it makes of the store and has no setter.</summary>
+    private static IEnumerable<string> KeptFromTheWire(INamedTypeSymbol type) =>
+        from field in type.GetMembers().OfType<IFieldSymbol>()
+        where field is { IsStatic: false, IsConst: false, DeclaredAccessibility: not Accessibility.Public }
+        let name = StoreOf(field)
+        where name is null || !type.GetMembers(name).OfType<IPropertySymbol>().Any(property =>
+            property.GetMethod is { DeclaredAccessibility: Accessibility.Public } getter && (property.SetMethod is not null || IsAutomatic(getter)))
+        select name ?? field.Name;
+
+    private static bool IsAutomatic(IMethodSymbol getter) =>
+        getter.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == "CompilerGeneratedAttribute");
 
     private static IEnumerable<INamedTypeSymbol> Bases(INamedTypeSymbol type)
     {

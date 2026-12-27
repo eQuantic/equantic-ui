@@ -85,10 +85,11 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // it here, with the same answer the chrome reads (#504).
         // A pinned header is styled like a box while its surface is scrolled (#506): it fades and
         // moves by its scrolled diff, under its own Transition.
+        BoxMotion motion = default;
         var styled = node.Source switch
         {
-            Box box => EffectiveStyle(box, s),
-            Pinned pinned => PinnedStyle(pinned, s.Press.SurfaceScrolled),
+            Box box => EffectiveStyle(box, s, out motion),
+            Pinned pinned => PinnedStyle(pinned, s.Press.SurfaceScrolled, out motion),
             _ => null,
         };
         var style = styled ?? default;
@@ -96,14 +97,15 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         var blurNow = style.Blur;
         // A fraction is of the box as laid out: units from here on, the glide included (#614).
         var transformNow = (style.Transform ?? IdentityTransform).Resolved(node.Bounds.Width, node.Bounds.Height);
-        if (styled is not null && style.Transition is { } glide && s.Motion.Transitions is { } store)
+        if (styled is not null && motion.Moves && s.Motion.Transitions is { } store)
         {
-            if ((glide.Channels & StyleChannels.Opacity) != 0)
-                opacityNow = store.Resolve(node.Element, GlideChannel.Opacity, opacityNow, s.Motion.TimeMs, glide, s.Motion.Reduced);
-            if ((glide.Channels & StyleChannels.Filters) != 0)
-                blurNow = store.Resolve(node.Element, GlideChannel.Blur, blurNow, s.Motion.TimeMs, glide, s.Motion.Reduced);
-            if ((glide.Channels & StyleChannels.Transform) != 0)
-                transformNow = GlideTransform(store, node.Element, transformNow, s.Motion.TimeMs, glide, s.Motion.Reduced);
+            var (at, time, reduced) = (node.Element, s.Motion.TimeMs, s.Motion.Reduced);
+            if (motion.Of(GlideChannel.Opacity) is { } fade)
+                opacityNow = store.Resolve(at, GlideChannel.Opacity, opacityNow, time, fade, reduced);
+            if (motion.Of(GlideChannel.Blur) is { } focus)
+                blurNow = store.Resolve(at, GlideChannel.Blur, blurNow, time, focus, reduced);
+            if (motion.Of(GlideChannel.TranslateX) is { } move)
+                transformNow = GlideTransform(store, at, transformNow, time, move, reduced);
         }
         if (styled is not null && (opacityNow < 1f || blurNow > 0f || !transformNow.IsIdentity))
         {
@@ -151,8 +153,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
 
     /// <summary>
     /// The press and focus reads every node makes before its own door runs: a Pressable arms its
-    /// focus ring, which the first descendant Box draws, and lends its press and focus to every box
-    /// of its subtree, so this cannot live in any one door. A pressed FILL is no part of it: it is the
+    /// focus ring, which a Box that fills it draws, or this once its subtree is drawn, and lends its press and
+    /// focus to every box of its subtree, so this cannot live in any one door. A pressed FILL is no part of it: it is the
     /// <c>Pressed</c> diff of the box it fills, laid over that box's style like any state (#616).
     /// </summary>
     private void Dispatch(in EmitState s)
@@ -164,21 +166,25 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // reaches it. The host tracks a press and a focus BY POSITION, so a control that rebuilt as
         // disabled while held is still tracked here, and the CURRENT node is what decides (#508).
         var disabledControl = node.Source is Pressable { Disabled: true };
-        var focusTracked = !disabledControl && press.IsFocused(node.Element, node.Source);
+        // A code surface and a sheet draw their own focus, the caret and the active cell, and no ring, as on the web.
+        var focusTracked = !disabledControl && node.Source is not (CodeSurface or SheetSurface)
+            && (press.Focused is not null || press.FocusedId != 0)
+            && press.IsFocused(node.Element, node.Source);
         // A control nested in another under a picture is not the one pictured, and draws no ring.
         var nestedInPicture = press.InControl && node.Source is Pressable { Disabled: false };
-        if (focusTracked)
-            press.PendingFocusRing = true;
-        else if ((press.Simulated & SimulatedState.Focused) != 0 && node.Source is Pressable { Disabled: false }
-            && !nestedInPicture)
-            press.PendingFocusRing = true;
+        var pictured = (press.Simulated & SimulatedState.Focused) != 0 && node.Source is Pressable { Disabled: false }
+            && !nestedInPicture;
+        var ring = focusTracked || pictured
+            ? new PendingRing(node.Bounds, focusTracked ? s.RoomHere() : null)
+            : null;
 
         // The control's press, focus and hover reach EVERY box inside it, for as long as its subtree is drawn (#508):
         // entered around its own visit, which draws the subtree, and left after. The control is an enabled Pressable, as
         // the web's is the element carrying eq-pressable; anything else that takes focus (a Link) still draws its ring,
         // and lends its subtree no state.
         var before = press.Enter(node.Element, node.Source);
-        node.Source.Accept(this, s);
+        node.Source.Accept(this, ring is null ? s : s with { Ring = ring });
+        if (ring is not null) EndRing(s, ring);
         press.Leave(before);
     }
 
@@ -258,7 +264,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// </summary>
     private static void DeferFixed(EmitState s) =>
         (s.Press.Fixed ??= []).Add(new FixedChrome(
-            s with { Input = s.Input.AtTheWindow(), UnderTransform = false },
+            s with { Input = s.Input.AtTheWindow(), UnderTransform = false, Ring = null, Room = null },
             s.Press.SurfaceScrolled, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Input.PlaceInDocument));
 
     /// <summary>Paints the layer's fixed chrome, in the order it was written, each returning its stops, shortcuts and
@@ -364,19 +370,28 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// says so. Two halves of one decision that used to sit four hundred lines apart.</summary>
     public Nothing Visit(Box node, EmitState s)
     {
-        var style = EffectiveStyle(node, s);
-        style = style with { CornerRadius = DrawnCorners(style, node, s) };
-        var over = EmitStyledChrome(style, node, s);
+        var style = EffectiveStyle(node, s, out var motion);
+        style = style with { CornerRadius = DrawnCorners(style, motion, node, s) };
+        var cut = CutOf(node, style, motion, s);
+        var before = s.Builder.CommandCount;
+        var over = EmitStyledChrome(style, motion, node, s);
+        if (cut is { } under) s.Builder.CutBorders(before, under);
         // The foreground descends to the text and icons inside that name none, in the box's state
         // (#614); a box that states none hands down the one it was given. Its look descends beside
         // it, laid over the look around it (#1577), and is not a state's: a diff changes no look.
         var inner = style.Foreground is { } foreground ? s with { Foreground = foreground } : s;
-        var content = ContentStyle.Merge(s.Content, node.Style.Content);
+        var content = s.Node.Handed ?? ContentStyle.Merge(s.Content, node.Style.Content);
         if (!ReferenceEquals(content, s.Content)) inner = inner with { Content = content };
-        if (node.Style.Clip) EmitClippedBox(style.CornerRadius, inner); else Descend(inner);
+        // A box cut to the room its panel has (#2696) shows its content through itself, inside its border.
+        if (node.Style.Clip || s.Node.ScrollRange > 0) EmitClippedBox(node, style.CornerRadius, inner); else Descend(inner);
         // A border over the box, or centred on its edge or outside it, is drawn after its content and past its clip, as CSS
         // paints an outline (#712).
-        if (over is { } border) PaintBorder(s, s.Node.Bounds, style.CornerRadius, border);
+        if (over is { } border)
+        {
+            var top = s.Builder.CommandCount;
+            PaintBorder(s, s.Node.Bounds, style.CornerRadius, border);
+            if (cut is { } above) s.Builder.CutBorders(top, above);
+        }
         return Nothing.Value;
     }
 
@@ -386,13 +401,13 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// to is scrolled the header draws its <c>ScrolledStyle</c> under its content (#506).</summary>
     public Nothing Visit(Pinned node, EmitState s)
     {
-        var chrome = PinnedStyle(node, s.Press.SurfaceScrolled);
+        var chrome = PinnedStyle(node, s.Press.SurfaceScrolled, out var motion);
         Border? over = null;
         var corners = CornerRadii.Zero;
         if (chrome is { } drawn)
         {
-            corners = DrawnCorners(drawn, box: null, s);
-            over = EmitStyledChrome(drawn with { CornerRadius = corners }, box: null, s);
+            corners = DrawnCorners(drawn, motion, box: null, s);
+            over = EmitStyledChrome(drawn with { CornerRadius = corners }, motion, box: null, s);
         }
         // The header's scroll reaches every box under it, which shows its Scrolled diff (#1769), up
         // to a header nested in it, which sets its own.
@@ -421,6 +436,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     private Nothing FlexThenChildren(FlexNode node, EmitState s)
     {
         if (node.Background is not null) EmitFlexBackground(node, s);
+        // With a corner and no fill it has that corner all the same, which a browser's ring follows.
+        if (node.Background is not null || !node.CornerRadius.IsZero) PlaceRing(s, node.CornerRadius);
         Descend(s);
         return Nothing.Value;
     }
@@ -521,6 +538,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // The parts that name and describe a nameable paint nothing and take no focus: the semantics walk reads them.
     public Nothing Visit(LabelPart node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(DescriptionPart node, EmitState s) { Descend(s); return Nothing.Value; }
+    // The child a border makes way for paints what it holds; the box that claims it reads where it was laid out (#3011).
+    public Nothing Visit(BorderCutout node, EmitState s) { Descend(s); return Nothing.Value; }
     // A part named by its author paints what it holds and takes no focus: its name is the semantics walk's (#1935).
     public Nothing Visit(Semantics node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(ScrollView node, EmitState s) { EmitScrollView(node, s); return Nothing.Value; }
@@ -580,8 +599,13 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// <summary>Resolved into geometry: in-flow is where the child already is.</summary>
     public Nothing Visit(InFlow node, EmitState s) { Descend(s); return Nothing.Value; }
 
-    /// <summary>Resolved into geometry: a contract with a Stack, settled before paint.</summary>
-    public Nothing Visit(Positioned node, EmitState s) { Descend(s); return Nothing.Value; }
+    /// <summary>Resolved into geometry: a contract with a Stack, settled before paint. But a panel with no box of its own,
+    /// cut to the room it has (#2696), shows through the node that places it.</summary>
+    public Nothing Visit(Positioned node, EmitState s)
+    {
+        if (s.Node.ScrollRange > 0) EmitThrough(new RRect(s.Node.Bounds), s); else Descend(s);
+        return Nothing.Value;
+    }
 
     /// <summary>Resolved into geometry: the insets are already in the child's bounds.</summary>
     public Nothing Visit(SafeArea node, EmitState s) { Descend(s); return Nothing.Value; }

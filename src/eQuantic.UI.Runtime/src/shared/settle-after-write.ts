@@ -12,21 +12,17 @@
  */
 
 import { renderPending } from '../core/render-scheduler';
-import { commitAnchoredPanels } from '../dom/anchor-inset';
+import { commitAnchoredPanels } from '../dom/anchor-panels';
 import { scheduleCutBoxReturn } from '../dom/cut-boxes';
 import { commitFocus } from '../dom/focus-commit';
+import { installFocusRing } from '../dom/focus-ring';
 import { installHoverRevealSuppression } from '../dom/hover-reveal';
 import { afterWrite } from './after-write';
-import { scheduleCanvasCommit } from './canvas-surface';
-import { scheduleCustomLayoutCommit } from './custom-layouts';
-import { attachCameraStreams } from './devices/camera';
-import { commitFrameChannels } from './frame-channels';
 import { scheduleInViewCommit } from './in-view';
-import { scheduleLayoutBuilderCommit } from './layout-builders';
 import { scheduleScrollViewportCommit } from './scroll-viewports';
 import { scheduleScrolledSync } from './scrolled-pinned';
 import { scheduleAnchorOffset } from './sticky-offset';
-import { scheduleTableViewportCommit } from './table-viewports';
+import { settleSurfaces } from './surfaces';
 
 /** The anchored panels are placed last of what the write sets off: a scroll view given an offset, a table view that moves its
  * cells' layer and a custom layout each move the anchor in a turn of their own, and all of theirs were asked for by then. */
@@ -43,37 +39,29 @@ const commitFocusOfAFrame = (): void => {
 
 /** Asks for what the tree about to be written owes, in the microtask after the write: a render's, or a frame's own. */
 export function settleAfterWrite(writer: 'render' | 'frame'): void {
+  // Before what moves the focus, whose control is measured as the focus reaches it (#2807), and after the write, which can
+  // have taken what was measured of the control that has it.
+  afterWrite(installFocusRing);
   // The focus is settled against the DOM the pass produced once it is written: a modal layer that appeared takes it and
   // one that vanished gives it back (§10, #1899), and a node's request lands after them, so a control the same state
   // change removed is gone before the focus moves, and a node first shown by the pass is attached (#1897).
   afterWrite(writer === 'render' ? commitFocus : commitFocusOfAFrame);
   installHoverRevealSuppression();
   scheduleCutBoxReturn();
-  // An anchored panel past the viewport's start or end edge moves back inside once the pass is written and its box
-  // can be measured (#1933), as Photon's realizer moves it once its layer is laid out.
+  // An anchored panel goes where it has room once the pass is written and its box can be measured (#1933, #2696), as
+  // Photon's realizer puts it once its layer is laid out.
   afterWrite(placeAnchoredPanels);
-  // A CameraPreview lowered this pass has a fresh <video>, which exists once the pass is written: the
-  // stream attaches then, at the moment the traps reconcile (#1830).
-  afterWrite(attachCameraStreams);
-  // A WebFrame that talks adopts its iframe once the pass is written, and posts what the app asked it
-  // to post since, to the document in it (#2078).
-  afterWrite(commitFrameChannels);
   // Scroll views measure their viewport (and adopt an initial offset) once the pass is WRITTEN —
   // a windowed list is (offset, viewport), and neither is knowable before the pass has mounted.
   // Measured here, it was the tree before this one (see scroll-viewports.ts).
   scheduleScrollViewportCommit();
-  // A table viewport is measured, arranged and moved there too, and reports what it found.
-  scheduleTableViewportCommit();
+  // The surfaces only some pages draw (a table's window, a canvas that fills, a builder's room) settle there too, each by
+  // the module its node brings: this one names none of them, or every page would download them all (#2341).
+  settleSurfaces();
   // An element cannot be observed before it exists — and at THIS moment it still does not. The
   // pass produced a tree; the render manager writes it once the pass has returned. So the commit
   // waits for the microtask after the write (see scheduleInViewCommit).
   scheduleInViewCommit();
-  scheduleCanvasCommit();
-  // A layout builder's box is measured once the pass is WRITTEN, and a new room builds the component
-  // that holds the builder (layout-builders.ts).
-  scheduleLayoutBuilderCommit();
-  // A custom layout's children are placed once the pass is WRITTEN, by the app's delegate (custom-layouts.ts).
-  scheduleCustomLayoutCommit();
   // Republished per pass, and DEFERRED for the same reason the in-view commit above is: the chrome
   // is not in the document until the render manager writes this pass's tree, so measuring here
   // would find nothing on a client-only render. Costs a write only when the number moved.

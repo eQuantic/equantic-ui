@@ -36,6 +36,7 @@ import { initialize, type Settled } from '../utils/initializer';
 import { FourSides, sameSide } from './border-sides';
 import type { BorderAlignValue, BorderLineValue } from './enums.generated';
 import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue } from './nodes';
+import { TransitionSpec } from './transition-spec';
 import { ContentStyle } from './content-style';
 import { SheetTheme } from './sheet-theme';
 import type { BoxStyle, Brush, SolidBrush } from './vocabulary';
@@ -725,6 +726,12 @@ export class ThemeBorder extends FourSides<ThemeBorderSide, ThemeColor> {
 
   /** C# `implicit operator ThemeBorder(Border)`: a literal. */
   static fromBorder(border: Border): ThemeBorder {
+    if (border.cutout) {
+      throw invalidArgument(
+        "A look's border states no gap: the box it is laid over states Border.Cutout, and keeps it under any border a look gives it.",
+        'border',
+      );
+    }
     const side = (from: BorderSide) => ThemeBorderSide.fromBorderSide(from);
     return Object.assign(
       new ThemeBorder(side(border.start), side(border.top), side(border.end), side(border.bottom)),
@@ -769,6 +776,9 @@ export class PartDiff {
   shape: ShapeScaleValue | null = null;
   width: number | null = null;
   height: number | null = null;
+  role: TypeRoleValue | null = null;
+  type: TypeStyleValue | null = null;
+  transition: TransitionSpec | null = null;
 
   constructor(config?: Partial<PartDiff>) {
     if (config) Object.assign(this, config);
@@ -781,7 +791,10 @@ export class PartDiff {
 
   /** What `mergeSlot` adds to a member-by-member merge: corners the step (`nearerCorners`). */
   static afterMerge(merged: object, under: object, over: object): void {
+    const above = over as PartDiff;
+    (merged as PartDiff).type = above.type ?? (above.role == null ? ((under as PartDiff).type ?? null) : null);
     (merged as PartDiff).cornerRadius = nearerCorners(under as PartDiff, over as PartDiff);
+    (merged as PartDiff).transition = mergedMotion((under as PartDiff).transition, above.transition);
   }
 
   /** C# `Resolve(theme, variant)`: the diff the realizers draw, each colour read from the theme. */
@@ -796,6 +809,8 @@ export class PartDiff {
       cornerRadius: this.cornerRadius ?? (this.shape !== null ? new CornerRadii(theme.shape(this.shape)) : undefined),
       width: this.width ?? undefined,
       height: this.height ?? undefined,
+      type: this.type ?? (this.role !== null ? theme.type(this.role) : undefined),
+      transition: this.transition ?? undefined,
     });
   }
 }
@@ -814,7 +829,36 @@ const sayingSomething = (diff: Record<string, unknown>): boolean =>
     'cornerRadius',
     'width',
     'height',
+    'type',
+    'transition',
   ].some(key => diff[key] != null);
+
+/** Whether a box's border makes way for the child that sits on it, which is the box's to state (#3011). */
+const gapOf = (border: Border | undefined): boolean => border?.cutout ?? false;
+
+/** `border`, one just resolved, with the gap its box states. */
+const withGap = (border: Border, cutout: boolean): Border => Object.assign(border, { cutout });
+
+const mergedMotion = (under: unknown, over: unknown): TransitionSpec | null =>
+  TransitionSpec.merge(under as TransitionSpec | null, over as TransitionSpec | null);
+
+/**
+ * C# `PartStyle.Applied`: the state's diff resolved, or the box's own where the look states none or states nothing. A border
+ * it draws keeps the gap the box states in that state, or else the one it states at rest (#3011). The motion into the state
+ * is laid over the box's own by channel, and a look that states nothing but a motion keeps what the box's state changes.
+ */
+function stateOver(diff: PartDiff | null, own: unknown, atRest: Border | undefined, theme: AppTheme, variant: VariantValue): unknown {
+  if (diff === null) return own;
+  const resolved = diff.resolve(theme, variant) as Record<string, unknown>;
+  if (!sayingSomething(resolved)) return own;
+  const line = resolved.border as Border | undefined;
+  if (line !== undefined && gapOf((own as { border?: Border | null } | null | undefined)?.border ?? atRest)) resolved.border = withGap(line, true);
+  if (own == null) return resolved;
+  const mine = own as Record<string, unknown>;
+  const transition = mergedMotion(mine.transition, resolved.transition) ?? undefined;
+  const changes = sayingSomething({ ...resolved, transition: null });
+  return new (styled().StyleDiff)({ ...(changes ? resolved : mine), transition });
+}
 
 /** C# `PartStyle`: the whole look of one part of a component, at rest and in each state. */
 export class PartStyle implements Settled {
@@ -832,11 +876,15 @@ export class PartStyle implements Settled {
   role: TypeRoleValue | null = null;
   type: TypeStyleValue | null = null;
   iconSize: number | null = null;
-  transition: TransitionSpecValue | null = null;
+  transition: TransitionSpec | null = null;
   hover: PartDiff | null = null;
   focus: PartDiff | null = null;
   pressed: PartDiff | null = null;
   disabled: PartDiff | null = null;
+  /** What a populated control changes (C# `PartStyle.Populated`, #3010). */
+  populated: PartDiff | null = null;
+  /** The colour of the caret of an entry inside the part (C# `PartStyle.Caret`). */
+  caret: ThemeColor | null = null;
 
   constructor(
     config?: Partial<Omit<PartStyle, 'width' | 'height'>> & {
@@ -869,6 +917,31 @@ export class PartStyle implements Settled {
     const above = over as PartStyle;
     (merged as PartStyle).type = above.type ?? (above.role == null ? ((under as PartStyle).type ?? null) : null);
     (merged as PartStyle).cornerRadius = nearerCorners(under as PartStyle, above);
+    (merged as PartStyle).transition = mergedMotion((under as PartStyle).transition, above.transition);
+  }
+
+  /** C# `Dimmed`: what a disabled control shows of its populated look. */
+  private dimmed(populated: PartDiff | null, theme: AppTheme): PartDiff | null {
+    if (populated === null) return null;
+    const stated = this.disabled;
+    if (stated !== null) {
+      return new PartDiff({
+        ...populated,
+        background: populated.background === null ? null : (stated.background ?? populated.background),
+        foreground: populated.foreground === null ? null : (stated.foreground ?? populated.foreground),
+        border: populated.border === null ? null : (stated.border ?? populated.border),
+        elevation: populated.elevation === null ? null : (stated.elevation ?? populated.elevation),
+        opacity: populated.opacity === null ? null : (stated.opacity ?? populated.opacity),
+        shadows: populated.shadows === null ? null : (stated.shadows ?? populated.shadows),
+      });
+    }
+    const dim = theme.disabledOpacity;
+    return new PartDiff({
+      ...populated,
+      background: populated.background?.withOpacity(dim) ?? null,
+      foreground: populated.foreground?.withOpacity(dim) ?? null,
+      border: populated.border?.withOpacity(dim) ?? null,
+    });
   }
 
   /** C# `WithOutlineWidth(width)`: the look with its border, and each state's, drawn that wide. */
@@ -878,6 +951,7 @@ export class PartStyle implements Settled {
       hover: widened(this.hover, width),
       focus: widened(this.focus, width),
       pressed: widened(this.pressed, width),
+      populated: widened(this.populated, width),
       disabled: widened(this.disabled, width),
     });
   }
@@ -885,6 +959,7 @@ export class PartStyle implements Settled {
   /** C# `ApplyTo`: the box with the look laid over it; a member the look leaves null keeps the box's. */
   applyTo(box: Partial<BoxStyle>, theme: AppTheme, variant: VariantValue = 'primary', disabled = false): BoxStyle {
     let { background, foreground, border, elevation, opacity, shadows, cornerRadius, shape, width, height } = this;
+    let transition = this.transition as TransitionSpec | null;
     if (disabled) {
       const dimmed = this.disabled;
       if (dimmed !== null) {
@@ -898,6 +973,7 @@ export class PartStyle implements Settled {
         if (dimmed.cornerRadius !== null || dimmed.shape !== null) ({ cornerRadius, shape } = dimmed);
         if (dimmed.width !== null) width = SizeValue.fixed(dimmed.width);
         if (dimmed.height !== null) height = SizeValue.fixed(dimmed.height);
+        transition = mergedMotion(transition, dimmed.transition);
       } else {
         const dim = theme.disabledOpacity;
         background = background?.withOpacity(dim) ?? null;
@@ -908,24 +984,22 @@ export class PartStyle implements Settled {
 
     const corners = cornerRadius ?? (shape !== null ? new CornerRadii(theme.shape(shape)) : (box.cornerRadius as CornerRadii));
     const content =
-      this.role === null && this.type === null && this.iconSize === null
+      this.role === null && this.type === null && this.iconSize === null && this.caret === null
         ? (box.content as ContentStyleValue | null | undefined)
         : ContentStyle.merge(box.content as ContentStyleValue | null | undefined, new ContentStyle({
             role: this.role,
             type: this.type,
             iconSize: this.iconSize,
+            caret: this.caret?.resolve(theme, variant),
           }));
-    const state = (diff: PartDiff | null, own: unknown): unknown => {
-      if (disabled || diff === null) return own;
-      const resolved = diff.resolve(theme, variant);
-      return sayingSomething(resolved as Record<string, unknown>) ? resolved : own;
-    };
+    const state = (diff: PartDiff | null, own: unknown): unknown => stateOver(diff, own, box.border, theme, variant);
     return new (styled().BoxStyle)({
       ...box,
       padding: this.padding ?? box.padding,
       background: background !== null ? background.resolve(theme, variant) : box.background,
       foreground: foreground !== null ? foreground.resolve(theme, variant) : box.foreground,
-      border: border !== null ? border.resolve(theme, variant) : (box.border ?? new Border()),
+      // The gap for a child that sits on the border is the box's anatomy (#3011), and a look only draws the line.
+      border: border !== null ? withGap(border.resolve(theme, variant), gapOf(box.border)) : (box.border ?? new Border()),
       cornerRadius: corners,
       width: width ?? box.width,
       height: height ?? box.height,
@@ -933,10 +1007,12 @@ export class PartStyle implements Settled {
       opacity: opacity ?? box.opacity,
       shadows: resolvedShadows(shadows, theme, variant) ?? box.shadows,
       content,
-      transition: this.transition ?? box.transition,
-      hover: state(this.hover, box.hover),
-      focus: state(this.focus, box.focus),
-      pressed: state(this.pressed, box.pressed),
+      transition: mergedMotion(box.transition, transition),
+      hover: state(disabled ? null : this.hover, box.hover),
+      focus: state(disabled ? null : this.focus, box.focus),
+      pressed: state(disabled ? null : this.pressed, box.pressed),
+      // A disabled control keeps what being populated changes, drawn in the disabled colours (C# `Dimmed`, #3010).
+      populated: state(disabled ? this.dimmed(this.populated, theme) : this.populated, box.populated),
     });
   }
 }
@@ -2120,6 +2196,14 @@ export function slotThemeBorder(data: unknown): ThemeBorder | null {
   });
 }
 
+/** A transition as the bridge wrote it: its first entry, and the ones after it in `others`. */
+function slotTransition(data: unknown): TransitionSpec | null {
+  if (!data) return null;
+  const { others, easing, channels, durationMs, delayMs } = data as TransitionSpecValue;
+  const entry = Object.assign(new TransitionSpec(channels, durationMs, delayMs), { easing });
+  return (others ?? []).reduce<TransitionSpec>((all, next) => all.and(slotTransition(next)!), entry);
+}
+
 /** A state's diff as the bridge wrote it. */
 export function slotPartDiff(data: unknown): PartDiff | null {
   if (!data) return null;
@@ -2135,6 +2219,9 @@ export function slotPartDiff(data: unknown): PartDiff | null {
     shape: slotValue<ShapeScaleValue>(d.shape),
     width: slotValue<number>(d.width),
     height: slotValue<number>(d.height),
+    role: slotValue<TypeRoleValue>(d.role),
+    type: slotType(d.type),
+    transition: slotTransition(d.transition),
   });
 }
 
@@ -2157,11 +2244,13 @@ export function slotPartStyle(data: unknown): PartStyle | null {
     role: slotValue<TypeRoleValue>(d.role),
     type: slotType(d.type),
     iconSize: slotValue<number>(d.iconSize),
-    transition: slotValue<TransitionSpecValue>(d.transition),
+    transition: slotTransition(d.transition),
     hover: slotPartDiff(d.hover),
     focus: slotPartDiff(d.focus),
     pressed: slotPartDiff(d.pressed),
     disabled: slotPartDiff(d.disabled),
+    populated: slotPartDiff(d.populated),
+    caret: slotThemeColor(d.caret),
   });
 }
 

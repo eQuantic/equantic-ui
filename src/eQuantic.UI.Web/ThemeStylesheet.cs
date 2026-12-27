@@ -195,6 +195,26 @@ public static class ThemeStylesheet
         // FIRST of the classes, and at a class's specificity, so every rule below and every atomic class outranks it,
         // as a box that paints nothing does with its `pointer-events: none`.
         css.AppendLine($".{WebLoweringVisitor.LayoutBox} {{ box-sizing: border-box; pointer-events: auto; }}");
+        CutoutRules(css);
+        // What draws is under the pointer where it is drawn, as in Flutter: words, whose class names their role, and
+        // everything else drawn. A row or a stack's layer that paints nothing gives the pointer up, and that inherits: the
+        // words in one let it through to what lies behind them (#2871). A control's are in its element, so a press on them
+        // is the control's. They take what is around them where that has given the pointer up: in a control that is off in
+        // another, and in a layer the page is used through, but for the words of a control there.
+        css.AppendLine($"[class*=eq-type-], .{WebLoweringVisitor.Ink} {{ pointer-events: auto; }}");
+        css.AppendLine($":is([class*=eq-type-], .{WebLoweringVisitor.Ink}):where(.eq-pressable :is([disabled], "
+            + $"[aria-disabled=\"true\"]) *, .eq-overlay-passthrough :not(.{WebLoweringVisitor.PressableReset} *)) "
+            + "{ pointer-events: inherit; }");
+        // The shapes of a drawing that are inputs take a press wherever their path is, whatever is drawn after them (#674):
+        // a shape that only decorates the drawing is no target, and a river's press is the region's under it.
+        css.AppendLine($".{WebLoweringVisitor.Ink}:has(> .eq-shape) > :not(.eq-shape) {{ pointer-events: none; }}");
+        // A stack's layer is no target beside what it holds (#2865), but while something in it is pressed: a selection
+        // that began in its words follows the mouse past their end, and over what lies behind it would jump there. No
+        // selection begins on a link or an image, which the browser drags instead, and Firefox leaves what it dragged
+        // pressed after the button is up: a layer that was one's would swallow the next press beside it.
+        css.AppendLine($".{WebLoweringVisitor.Layer} {{ pointer-events: none; }}");
+        css.AppendLine($".{WebLoweringVisitor.Layer}:active:not(:has(a[href]:active, img:active)) "
+            + "{ pointer-events: auto; }");
         css.AppendLine(".eq-loading { display: flex; justify-content: center; align-items: center; height: 100vh; font-size: 1.5rem; }");
         // The page's own scrollbars only when the theme has an opinion on them. `scrollbar-color` is
         // inherited by every element, and Chromium ignores `::-webkit-scrollbar` wherever it is set,
@@ -258,13 +278,21 @@ public static class ThemeStylesheet
         // the control's: it is the Pressed diff of the box it fills, written as an atomic rule in the
         // pressed family (#616), and nothing here may outrank it.
         // The user agent's button neutralized on every pressable, enabled or not, so the child carries all
-        // its visuals: the same seven declarations on every control, stated here once rather than as seven
-        // atomic classes on each (#2283). At a class's specificity, as the atomic classes were, so an app's
+        // its visuals: the same declarations on every control, stated here once rather than as an atomic
+        // class for each of them (#2283). At a class's specificity, as the atomic classes were, so an app's
         // `button { … }` does not outrank it. Its buttontext would stand between the text and icons inside
         // and the foreground they inherit (#614), and `none` inherits from any transparent row above it,
         // which a control, a target by definition, refuses.
-        css.AppendLine($".{WebLoweringVisitor.PressableReset} {{ padding: 0; background: none; border: none; font-family: inherit; "
-            + "color: inherit; text-align: start; pointer-events: auto; }");
+        // A press is a BOX, never a letter: a button is inline to the browser, which laid it on a line of text in every
+        // parent that is a plain block, a box or the cell of a Positioned, so the parent was as tall as that line and the
+        // press stood on its baseline (#2763). As a block it keeps the width of what it holds, as a button does, and in a
+        // flex or a grid parent nothing changes, since each makes a block of its item.
+        css.AppendLine($".{WebLoweringVisitor.PressableReset} {{ display: block; padding: 0; background: none; border: none; "
+            + "font-family: inherit; color: inherit; text-align: start; pointer-events: auto; }");
+        // One that holds a control and nothing else, a Button of the catalog, yields the button to it and is a span, and a
+        // span that is a block is as wide as its parent: the room beside the control pressed too. So it is an inline
+        // block, at the top of its line, which hugs the control. After the reset and at its weight.
+        css.AppendLine($".{WebLoweringVisitor.PressableAround} {{ display: inline-block; vertical-align: top; }}");
         // A pressable that IS a section's own element (#2300): its reset's `inherit` took the face from outside
         // the section, for the button and every label in it. At the reset's own weight and after it, so the scope's
         // face wins there, and a text's own face and an atomic class, both later, still outrank it.
@@ -293,7 +321,7 @@ public static class ThemeStylesheet
         // takes the ring from a rule of zero specificity that any list of its own outranks. A
         // SIMULATED focus (eq-focused) draws the same ring, as Photon's does.
         css.AppendLine("@property --eq-ring { syntax: \"*\"; inherits: false; }");
-        css.AppendLine(".eq-pressable:focus-visible > :first-child, .eq-focused > :first-child "
+        css.AppendLine(".eq-pressable:not([data-eq-ring]):focus-visible > :first-child, .eq-focused > :first-child "
             + "{ --eq-ring: 0 0 0 2px var(--eq-color-surface), 0 0 0 4px var(--eq-color-focus); }");
         css.AppendLine(":where(.eq-pressable:focus-visible > :first-child, .eq-focused > :first-child) "
             + "{ box-shadow: var(--eq-ring); }");
@@ -305,12 +333,35 @@ public static class ThemeStylesheet
             + "{ position: absolute; left: 50%; top: 50%; margin: 0; translate: -50% -50%; }");
         var sizedSurface = $"> .{WebLoweringVisitor.StateSlot}:first-child > .{WebLoweringVisitor.LayoutBox}";
         css.AppendLine($":where(.eq-pressable {sizedSurface}) {{ transition: background-color var(--eq-motion-fast) ease-out; }}");
-        css.AppendLine($".eq-pressable > .{WebLoweringVisitor.StateSlot}:first-child, .eq-focused > .{WebLoweringVisitor.StateSlot}:first-child "
-            + "{ --eq-ring: initial; }");
-        css.AppendLine($".eq-pressable:focus-visible {sizedSurface}, .eq-focused {sizedSurface} "
+        // Over the ring's own rule above, so it asks for the same focus.
+        css.AppendLine($".eq-pressable:not([data-eq-ring]):focus-visible > .{WebLoweringVisitor.StateSlot}:first-child, "
+            + $".eq-focused > .{WebLoweringVisitor.StateSlot}:first-child {{ --eq-ring: initial; }}");
+        css.AppendLine($".eq-pressable:not([data-eq-ring]):focus-visible {sizedSurface}, .eq-focused {sizedSurface} "
             + "{ --eq-ring: 0 0 0 2px var(--eq-color-surface), 0 0 0 4px var(--eq-color-focus); }");
         css.AppendLine($":where(.eq-pressable:focus-visible {sizedSurface}, .eq-focused {sizedSurface}) "
             + "{ box-shadow: var(--eq-ring); }");
+        // A control with no room for a ring outside it, one that fills a box that clips, has it inside, over what it
+        // holds (#2807): the runtime measures the room when the focus arrives and marks the control (focus-ring.ts), and
+        // says what the clips leave of it and how round its corners are. The focus colour is the outer line there, on the
+        // edge, and Surface parts it from the content. It is a border, which a high contrast mode of the system keeps
+        // where it drops shadows. The control is a stacking context of its own while it lasts, so no layer in it is drawn
+        // over the ring and the ring is over nothing else. One that holds a panel or an overlay is none, since those open
+        // over the page and could not leave it: its ring's layer is under theirs, which start at 1000, and under a pinned
+        // header's, 100, for a row half scrolled beneath one. A Link, a row of tabs or a table has the browser's own
+        // outline, which the same clip cuts, and which goes. A list that scrolls what it holds would scroll the ring away
+        // with it, so its ring is an outline of its own, inside its edge. One with room outside whose child draws no box to
+        // shadow, a picture that follows the theme's mode, has the theme's two lines around the box in it: a shadow too,
+        // since a box placed out there would make the list or the page around it scroll.
+        css.AppendLine(":where([data-eq-ring]:focus-visible) { position: relative; }");
+        css.AppendLine("[data-eq-ring]:focus-visible { outline: none; }");
+        css.AppendLine("[data-eq-ring]:not([data-eq-ring=edge], :has(.eq-anchor-panel, .eq-overlay)):focus-visible { isolation: isolate; }");
+        css.AppendLine(":is([data-eq-ring=over], [data-eq-ring=around]):focus-visible::after { content: \"\"; position: absolute; z-index: 99; "
+            + "inset: var(--eq-ring-inset, 0); border-radius: var(--eq-ring-radius, 0); pointer-events: none; "
+            + "box-shadow: 0 0 0 2px var(--eq-color-surface), 0 0 0 4px var(--eq-color-focus); }");
+        css.AppendLine("[data-eq-ring=over]:focus-visible::after { border: 2px solid var(--eq-color-focus); "
+            + "box-shadow: inset 0 0 0 2px var(--eq-color-surface); }");
+        css.AppendLine("[data-eq-ring=edge]:focus-visible { outline: 2px solid var(--eq-color-focus); outline-offset: -2px; "
+            + "border-radius: var(--eq-ring-radius, 0); }");
         // An input shape of a drawing (#674) has no box to ring, and a ring around its box would cross
         // its neighbours: the keyboard's focus strokes its own outline, 2px of the focus colour whatever
         // the drawing is scaled to, as Photon strokes it.
@@ -347,14 +398,21 @@ public static class ThemeStylesheet
         // by contract, and without this a child that hugs (Drawer's bare Stack) collapses to its
         // content while its Fill-sized descendants resolve against zero. Anchored and Positioned
         // children are absolute, so the stretch changes nothing they do.
-        css.AppendLine(".eq-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: grid; }");
+        css.AppendLine(".eq-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: grid; pointer-events: auto; }");
         // Non-modal layers (toasts): input passes through except on the layer's own pressables.
         css.AppendLine(".eq-overlay-passthrough { pointer-events: none; }");
         css.AppendLine(".eq-overlay-passthrough .eq-pressable { pointer-events: auto; }");
-        // Wave 3 anchored overlays: relative host, absolute panel (the placement classes place it, and
-        // dom/anchor-inset.ts moves it where CSS cannot know the page), invisible fixed scrim for tap-outside.
+        // Wave 3 anchored overlays: relative host, absolute panel, invisible fixed scrim for tap-outside. The placement
+        // classes put the panel at the side it names; the runtime then measures it, puts it where the window has room and
+        // draws it in the browser's top layer, which no box of the page cuts (`dom/anchor-panels.ts`, #2696, #2806).
         css.AppendLine(".eq-anchorhost { position: relative; display: flex; flex-direction: column; }");
         css.AppendLine(".eq-anchor-scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1040; background: transparent; border: none; padding: 0; margin: 0; appearance: none; }");
+        // What a browser's own sheet gives an element of its top layer: a popover is centred, framed and filled there, and an
+        // element of ours is raised as it is. At no weight at all, so every class it has still says what it said. The display is
+        // for the moment before it is shown, when that sheet lays a popover out nowhere: an element that was laid out nowhere
+        // starts its transitions over, and a hint would show at once instead of fading in.
+        css.AppendLine(":where([data-eq-raised]) { display: block; inset: auto; width: auto; height: auto; margin: 0; border: 0; padding: 0; "
+            + "overflow: visible; color: inherit; background: none; }");
         // `max-content`, and it is not a nicety: an absolutely positioned panel sizes shrink-to-fit
         // against its CONTAINING BLOCK, which here is the anchor — a 24dp icon button. Every menu
         // therefore collapsed onto its own min-width and wrapped any label longer than that ("
@@ -366,13 +424,18 @@ public static class ThemeStylesheet
         // and every menu, dropdown and picker in the library shares this rule.
         //
         // 100vh and not less, because CSS cannot know where the panel STARTS: it is positioned
-        // against its anchor, and the distance from there to the top of the window is a runtime
-        // fact. So the default is the safety net — never taller than the whole window, scrolls
-        // instead of overflowing — and an author who knows their own offset says it exactly:
-        // `MaxHeight = SizeValue.WindowMinus(88)`. The default protects everyone; the vocabulary
-        // is for being precise.
+        // against its anchor, and the distance from there to the edge of the window is a runtime
+        // fact, which the runtime reads to cut the panel to the room it has. Until it runs, this is
+        // the safety net: never taller than the whole window, scrolls instead of overflowing. An
+        // author who wants a list shorter than its room says it: `MaxHeight = SizeValue.WindowMinus(88)`.
+        //
+        // It takes the pointer over all of it, its scrollbar and what lies between its words included, wherever its anchor
+        // stands: a press there is the panel's and not the page's.
         css.AppendLine(".eq-anchor-panel { position: absolute; z-index: 1050; width: max-content; "
-            + "max-width: min(92vw, 420px); max-height: 100vh; overflow-y: auto; }");
+            + "max-width: min(92vw, 420px); max-height: 100vh; overflow-y: auto; pointer-events: auto; }");
+        // Raised, it is out of the page before it is placed: hung there under its anchor for the moment it is measured in, it
+        // gave a page no taller than the window a scrollbar, and the anchor was read with less room than it has.
+        css.AppendLine(".eq-anchor-panel[data-eq-raised] { position: fixed; }");
         // A PAINTED scrim (ScrimStyle) must dim the page, never its own anchor: the anchor lifts
         // between the scrim (1040) and the panel (1050).
         css.AppendLine(".eq-anchor-above { position: relative; z-index: 1045; }");
@@ -392,19 +455,26 @@ public static class ThemeStylesheet
         // visibility:hidden, which takes it out of the accessibility tree as opacity alone does not
         // (#1329); these rules outrank that class, and visibility rides the fade so it flips at its
         // start on the way in and at its end on the way out.
-        css.AppendLine($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out; }}");
+        // And at rest it takes no room: a hidden box still counts in what a scroller around it scrolls to, so a list ended in
+        // the height of its last row's hint, and lost it as the hint was raised, with the row leaving the pointer (#2806). It
+        // is scaled to nothing once the fade is over, and back before it starts.
+        css.AppendLine($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; scale: 0; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out, scale {TokenCss.MotionTime(120)} step-end; }}");
+        // The host is under the pointer over the whole of its box, as Flutter's Tooltip is: a row it is about paints
+        // nothing between its parts, and in a layer the hint closed while the pointer crossed from one to the next.
+        css.AppendLine(".eq-hoverreveal { pointer-events: auto; }");
         // The runtime places the panel as it shows, and an animation that moves nothing is how it hears of it, whatever
         // reveals the panel: the fade says nothing under Reduce Motion, where it takes no time (#2681).
         css.AppendLine("@keyframes eq-revealed { from { outline-offset: 0; } }");
-        css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; animation: eq-revealed 1ms; }");
+        css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; scale: none; transition-timing-function: ease-out, ease-out, step-start; animation: eq-revealed 1ms; }");
         // Keyboard FOCUS reveals the same panel — :focus-visible, not :focus-within, because a
         // tooltip popping on every mouse click sits in the way; keyboard users are the ones who
         // cannot hover. Still zero JS.
-        css.AppendLine(".eq-hoverreveal:has(:focus-visible) > .eq-anchor-panel { opacity: 1; visibility: visible; animation: eq-revealed 1ms; }");
+        css.AppendLine(".eq-hoverreveal:has(:focus-visible) > .eq-anchor-panel { opacity: 1; visibility: visible; scale: none; transition-timing-function: ease-out, ease-out, step-start; animation: eq-revealed 1ms; }");
         // WCAG 1.4.13: Escape hides a revealed panel WITHOUT moving pointer or focus. The class is
         // set by the runtime's suppression controller and cleared when the trigger condition ends
         // (mouseleave/focusout) — !important because it must beat both reveal rules above.
-        css.AppendLine(".eq-hoverreveal.eq-reveal-suppressed > .eq-anchor-panel { opacity: 0 !important; visibility: hidden !important; animation: none !important; }");
+        css.AppendLine(".eq-hoverreveal.eq-reveal-suppressed > .eq-anchor-panel { opacity: 0 !important; visibility: hidden !important; scale: 0 !important; "
+            + "transition-timing-function: ease-out, ease-out, step-end !important; animation: none !important; }");
 
         // Link mechanics: the anchor is pure semantics — the child owns every visual (the Pressable
         // contract). display:block keeps flex/stack sizing natural.
@@ -491,6 +561,13 @@ public static class ThemeStylesheet
         // and its placeholder is the document's, in the theme's Placeholder (above). Values are
         // tokens; only mechanics live here.
         css.AppendLine(".eq-entry { outline: none; }");
+        // A type handed down by a box whose states change it (#3010): a text inherits it as it is, and a field and a
+        // control, which the user agent gives a font of their own, are told to. At zero specificity on the control, so
+        // the reset's face and a section's scope stay over it.
+        css.AppendLine(".eq-entry.eq-type-inherit { font: inherit; letter-spacing: inherit; }");
+        css.AppendLine($":where(.{WebLoweringVisitor.PressableReset}:has(.eq-type-inherit)) {{ font: inherit; letter-spacing: inherit; }}");
+        // A placeholder the field draws itself: the words stay in the attribute, where assistive technology reads them.
+        css.AppendLine(".eq-entry.eq-quiet-placeholder::placeholder { opacity: 0; }");
         // The .eq-field shell FILLS its container and centres what is in it. Without this it was a
         // plain block of content height, so an entry dropped straight into a fixed-height Box —
         // which is what a hand-built field does, and what the framework's own TextInput avoids
@@ -564,6 +641,72 @@ public static class ThemeStylesheet
     {
         colors.Add((name, token));
         css.AppendLine($"  --eq-color-{name}: {TokenCss.ValueAt(token, ContrastLevel.Standard)};");
+    }
+
+    /// <summary>
+    /// The pieces that draw a border that states a cutout (#3011), placed by CSS anchor positioning around the child the box
+    /// claims, from the box's <c>--eq-cut-*</c> properties. <c>rest</c> is the whole line, shown while the gap is closed, and
+    /// <c>start</c> and <c>end</c> are windows on copies of it on each side of the gap, so a closed gap is the plain border;
+    /// <c>top</c> and <c>bottom</c> draw that side across the gap, and nothing where the child lies across it. The gap keeps
+    /// clear of the corners and the sides, and <c>--eq-cut-p</c> grows it from the start. A browser without anchor
+    /// positioning draws the border whole.
+    /// </summary>
+    private static void CutoutRules(StringBuilder css)
+    {
+        const string box = "." + WebLoweringVisitor.CutoutBox;
+        const string rest = box + " > " + box + "-rest";
+        const string start = box + " > " + box + "-start";
+        const string end = box + " > " + box + "-end";
+        const string top = box + " > " + box + "-top";
+        const string bottom = box + " > " + box + "-bottom";
+        const string pieces = $"{box} > :is({box}-rest, {box}-start, {box}-end, {box}-top, {box}-bottom)";
+        const string windows = $"{box} > :is({box}-start, {box}-end, {box}-top, {box}-bottom)";
+        const string outside = "calc(-1 * var(--eq-cut-o))";
+        // Where a gap may not start or end: a corner's radius, at most half the box's height, or the side's own width.
+        const string radius = "min(var(--eq-cut-x), anchor-size(--eq-cut-box height) / 2)";
+        const string first = $"calc(max({radius}, var(--eq-cut-s)) - var(--eq-cut-o))";
+        const string last = $"calc(max({radius}, var(--eq-cut-e)) - var(--eq-cut-o))";
+        const string length = "var(--eq-cut-p) * (anchor-size(--eq-cut width) + 2 * var(--eq-cut-pad))";
+        const string from = "calc(anchor(--eq-cut start) - var(--eq-cut-pad))";
+        const string to = $"calc(anchor(--eq-cut start) - var(--eq-cut-pad) + {length})";
+
+        css.AppendLine("@property --eq-cut-p { syntax: \"<number>\"; inherits: true; initial-value: 0; }");
+        css.AppendLine($"{box} {{ anchor-scope: --eq-cut, --eq-cut-box; }}");
+        // A line under the content (--eq-cut-z) goes no further down than its box; a box with none holds none of its
+        // content, so a raised child of it still stands over what follows the box.
+        css.AppendLine($".{WebLoweringVisitor.CutoutUnder} {{ isolation: isolate; }}");
+        css.AppendLine($".{WebLoweringVisitor.CutoutMark} {{ anchor-name: --eq-cut; }}");
+        css.AppendLine($"{pieces} {{ position: absolute; pointer-events: none; z-index: var(--eq-cut-z); "
+            + $"top: {outside}; bottom: {outside}; }}");
+        // The pieces glide by the list their box states for them: nothing where it states none, at no specificity of its own,
+        // and said by each cut box, so none is handed down to one inside it.
+        css.AppendLine($":where({box}) {{ --eq-cut-glide: none; }}");
+        css.AppendLine($"{pieces}, {pieces} > i {{ transition: var(--eq-cut-glide); }}");
+        css.AppendLine($"{rest}, {start} > i, {end} > i {{ box-sizing: border-box; "
+            + "border-block-width: var(--eq-cut-t) var(--eq-cut-b); border-inline-width: var(--eq-cut-s) var(--eq-cut-e); "
+            + "border-block-style: var(--eq-cut-yb); border-inline-style: var(--eq-cut-yi); "
+            + "border-block-color: var(--eq-cut-cb); border-inline-color: var(--eq-cut-ci); border-radius: var(--eq-cut-r); }");
+        css.AppendLine($"{rest} {{ anchor-name: --eq-cut-box; inset-inline: {outside}; opacity: calc(1 - sign(var(--eq-cut-p))); }}");
+        css.AppendLine($"{windows} {{ overflow: hidden; opacity: sign(var(--eq-cut-p)); }}");
+        css.AppendLine($"{start} {{ inset-inline-start: {outside}; "
+            + $"inset-inline-end: max({last}, min(calc(anchor(--eq-cut start) + var(--eq-cut-pad)), calc(100% - {first}))); }}");
+        css.AppendLine($"{end} {{ inset-inline-end: {outside}; inset-inline-start: min(max({to}, {first}), calc(100% - {last})); }}");
+        // Each window holds the whole line, long enough that only its own end of it shows.
+        css.AppendLine($"{start} > i, {end} > i {{ position: absolute; top: 0; height: 100%; width: 10000px; }}");
+        css.AppendLine($"{start} > i {{ inset-inline-start: 0; }}");
+        css.AppendLine($"{end} > i {{ inset-inline-end: 0; }}");
+        css.AppendLine($"{top}, {bottom} {{ inset-inline-start: min(max({from}, {first}), calc(100% - {last})); "
+            + $"inset-inline-end: max(min(calc(anchor(--eq-cut start) + var(--eq-cut-pad) - {length}), calc(100% - {first})), {last}); }}");
+        // A side's line across the gap, rounded down to nothing where the child lies across that side.
+        css.AppendLine($"{top} {{ bottom: calc(100% - round(down, max(0px, 100% - anchor(--eq-cut top) + var(--eq-cut-o)), "
+            + "var(--eq-cut-t)) + var(--eq-cut-o)); }");
+        css.AppendLine($"{bottom} {{ top: calc(100% - round(down, max(0px, 100% - anchor(--eq-cut bottom) + var(--eq-cut-o)), "
+            + "var(--eq-cut-b)) + var(--eq-cut-o)); }");
+        css.AppendLine($"{top} > i, {bottom} > i {{ position: absolute; left: 0; right: 0; box-sizing: border-box; "
+            + "border-block-style: var(--eq-cut-yb); border-block-color: var(--eq-cut-cb); }");
+        css.AppendLine($"{top} > i {{ top: 0; height: var(--eq-cut-t); border-block-width: var(--eq-cut-t) 0; }}");
+        css.AppendLine($"{bottom} > i {{ bottom: 0; height: var(--eq-cut-b); border-block-width: 0 var(--eq-cut-b); }}");
+        css.AppendLine($"@supports not (anchor-scope: --eq-cut) {{ {rest} {{ opacity: 1; }} {windows} {{ display: none; }} }}");
     }
 
     /// <summary>

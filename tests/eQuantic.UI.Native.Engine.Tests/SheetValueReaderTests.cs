@@ -205,6 +205,7 @@ public class SheetValueReaderTests
         Read("#nope", "en-US").Should().Be(SheetValue.FromText("#nope"));
         default(SheetValue).Text.Should().BeEmpty();
         default(SheetValue).Should().Be(SheetValue.Empty, "a value never built is the empty one, to equality too");
+        SheetValue.FromText("").Should().NotBe(SheetValue.Empty, "a text with no characters is a text still");
     }
 
     [Theory]

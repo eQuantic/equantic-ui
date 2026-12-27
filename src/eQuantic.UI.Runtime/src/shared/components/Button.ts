@@ -18,14 +18,8 @@ export class Button extends StatelessComponent {
     declare leading: any;
     declare loading: boolean;
 
-    constructor(child?: any, variant: any = 'primary', size: any = null, onPressed: any = null, style: any = null, leading: any = null, props?: any) {
+    constructor(child?: any, variant: any = 'primary', size: any = null, onPressed: any = null, style: any = null, leading: any = null, disabled: any = false, expand: any = false, loading: any = false, props?: any) {
         super();
-        if (child !== undefined) this.child = child;
-        if (variant !== undefined) this.variant = variant;
-        if (size !== undefined) this.size = size;
-        if (onPressed !== undefined) this.onPressed = onPressed;
-        if (style !== undefined) this.style = style;
-        if (leading !== undefined) this.leading = leading;
         if (this.variant === undefined) this.variant = 'primary';
         if (this.disabled === undefined) this.disabled = false;
         if (this.expand === undefined) this.expand = false;
@@ -36,6 +30,9 @@ export class Button extends StatelessComponent {
         this.size = size;
         this.onPressed = onPressed;
         this.style = style;
+        this.disabled = disabled;
+        this.expand = expand;
+        this.loading = loading;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -68,7 +65,7 @@ export class Button extends StatelessComponent {
         if (!(leading == null)) content.add(lead.statesNothing() ? leading : new Box(lead.applyTo(new BoxStyle(), theme, this.variant, inert), leading));
         content.add(this.child);
         let container = new Box(look.applyTo(new BoxStyle({ height: height, width: this.expand ? SizeValue.fill : SizeValue.hug, minWidth: this.style?.minWidth ?? (slot?.minWidth ?? (own.minWidth ?? 64)), padding: EdgeInsets.symmetric(padX, 0), content: new ContentStyle({ maxLines: 1, iconSize: iconSize }) }), theme, this.variant, inert), content);
-        return new Pressable(container, inert ? null : this.onPressed, { disabled: inert });
+        return new Pressable(container, inert ? null : this.onPressed, null, null, inert);
     }
 }
 

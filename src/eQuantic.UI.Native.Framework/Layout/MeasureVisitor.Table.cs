@@ -128,10 +128,10 @@ internal sealed partial class MeasureVisitor
             ? new TransitionSpec(StyleChannels.All, motion.DurationMs) { Easing = motion.Curve }
             : null;
         var (time, reduced) = (_ctx.TimeMs, _ctx.ReducedMotion);
-        var left = clock.Resolve(at, GlideChannel.Left, (float)place.Left, time, spec, reduced);
-        var top = clock.Resolve(at, GlideChannel.Top, (float)place.Top, time, spec, reduced);
-        var width = clock.Resolve(at, GlideChannel.Width, place.Width, time, spec, reduced);
-        var height = clock.Resolve(at, GlideChannel.Height, place.Height, time, spec, reduced);
+        var left = clock.Follow(at, GlideChannel.Left, (float)place.Left, time, spec, reduced);
+        var top = clock.Follow(at, GlideChannel.Top, (float)place.Top, time, spec, reduced);
+        var width = clock.Follow(at, GlideChannel.Width, place.Width, time, spec, reduced);
+        var height = clock.Follow(at, GlideChannel.Height, place.Height, time, spec, reduced);
         // Standing where it is laid out, the mark keeps the grid's double: a float holds no far row exactly.
         return new TablePlace(left == (float)place.Left ? place.Left : left, top == (float)place.Top ? place.Top : top,
             width, height);

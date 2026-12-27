@@ -49,9 +49,9 @@ public class SelectionControlSetsTests
         };
 
         Fills(Draw(new Checkbox(true, () => { }), slot), 22).Single().Paint.Color.Should().Be(Light(Variant.Success));
-        Fills(Draw(new Checkbox(true, () => { }) { Indeterminate = true }, slot), 22).Single()
+        Fills(Draw(new Checkbox(true, () => { }, indeterminate: true), slot), 22).Single()
             .Paint.Color.Should().Be(Light(Variant.Warning), "checked and indeterminate is indeterminate");
-        Fills(Draw(new Checkbox(false, () => { }) { Indeterminate = true }, slot), 22).Single()
+        Fills(Draw(new Checkbox(false, () => { }, indeterminate: true), slot), 22).Single()
             .Paint.Color.Should().Be(Light(Variant.Warning));
         Fills(Draw(new Checkbox(false, () => { }), slot), 22).Should().BeEmpty();
     }
@@ -76,7 +76,7 @@ public class SelectionControlSetsTests
         var style = new SelectionControlsTheme { Checkbox = new() { Rest = new() { Box = new() { Width = 30, Height = 30, Background = Role(Variant.Success) } } } };
 
         // A theme's With merges its slot into the one it derives from, so the farther layer here is the theme's.
-        Fills(Draw(new Checkbox(false, () => { }) { Style = style }, new SelectionControlsTheme(), Density.Compact), 30)
+        Fills(Draw(new Checkbox(false, () => { }, style: style), new SelectionControlsTheme(), Density.Compact), 30)
             .Should().ContainSingle("the instance states a size and no compact one, which the theme's does not take back");
     }
 
@@ -114,7 +114,7 @@ public class SelectionControlSetsTests
         {
             Checkbox = new() { Rest = new() { Mark = new() { Disabled = new PartDiff { Background = Role(Variant.Success) } } } },
         };
-        Color[] Drawn(bool disabled) => Draw(new Checkbox(true, () => { }) { Disabled = disabled }, slot)
+        Color[] Drawn(bool disabled) => Draw(new Checkbox(true, () => { }, disabled: disabled), slot)
             .Where(c => c.Kind == DrawCommandKind.FillRRect).Select(c => c.Paint.Color).ToArray();
 
         Drawn(true).Should().Contain(Light(Variant.Success));
@@ -145,7 +145,7 @@ public class SelectionControlSetsTests
             },
         };
 
-        Fills(Draw(new Checkbox(false, () => { }) { Disabled = true }, slot), 40).Single()
+        Fills(Draw(new Checkbox(false, () => { }, disabled: true), slot), 40).Single()
             .Paint.Color.Should().Be(Light(Variant.Success));
     }
 

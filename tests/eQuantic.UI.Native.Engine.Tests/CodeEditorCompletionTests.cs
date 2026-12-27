@@ -20,6 +20,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// a target under a finger or a pointer, and a press on it is that row's under both (#630).
 /// </para>
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeEditorCompletionTests
 {
     /// <summary>Answers when the test says so, as a language server answers after the keystroke.</summary>
@@ -558,6 +559,44 @@ public class CodeEditorCompletionTests
         editor.Editor.Completion.IsOpen.Should().BeFalse("accepting closes the list");
         host.CodeTarget.Should().NotBeNull("the code still has the keyboard");
         told.Should().Contain("Column", "the app hears of the edit as it does of a key's");
+    }
+
+    /// <summary>
+    /// An entry pressed before its provider has said what it writes is written after the press (#2933): the frame is asked for
+    /// and the app hears of the edit, as after a key's.
+    /// </summary>
+    [Fact]
+    public void ARowPressedBeforeItIsResolved_IsHeardOnceItIsWritten()
+    {
+        var provider = new LateText();
+        var editor = new CodeEditor(Lines(20), "csharp") { ShowLineNumbers = false, Height = SizeValue.Fill, Completions = [provider] };
+        string? told = null;
+        editor.OnChanged = text => told = text;
+        var host = Host(editor);
+        Settle(host);
+        ClickAt(host, editor, 1, 0);
+        Type(host, "To");
+        var row = host.Semantics().Single(node => node.Role == SemanticRole.Option);
+        PressAt(host, row.Bounds.X + 4, row.Bounds.Y + row.Bounds.Height / 2);
+        editor.Editor.Document.Line(1).Should().Be("To");
+        host.NeedsRender.Should().BeFalse("the frames after the press were drawn");
+
+        provider.Text.SetResult("ToString() => base");
+
+        editor.Editor.Document.Line(1).Should().Be("ToString() => base");
+        told.Should().Contain("ToString() => base");
+        host.NeedsRender.Should().BeTrue();
+    }
+
+    private sealed class LateText : ICodeCompletionProvider
+    {
+        public TaskCompletionSource<string> Text { get; } = new();
+
+        public Task<CodeCompletionList> CompleteAsync(CodeDocument document, CodePosition position, CodeCompletionContext context,
+            CancellationToken cancellation) => Task.FromResult(new CodeCompletionList([new("ToString()") { FilterText = "ToString", WrittenOnceResolved = true }]));
+
+        public async Task<CodeCompletionItem> ResolveAsync(CodeCompletionItem item, CancellationToken cancellation) =>
+            item with { InsertText = await Text.Task };
     }
 
     /// <summary>

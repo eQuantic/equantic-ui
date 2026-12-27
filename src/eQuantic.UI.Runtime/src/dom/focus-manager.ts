@@ -31,10 +31,11 @@
  * - CONTENT THE MANAGER DOES NOT OWN stays reachable in the browser's order: an escape hatch's raw `input` or link, a
  *   `select`, a media element's controls are stops of the snapshot like any other, since they are focusable elements
  *   in document order. An `iframe` is a stop too, but the outer page cannot walk the document inside it: when Tab goes
- *   on to the frame from the stop beside it, the browser's own Tab is let run, which enters the frame's document at its
- *   first control (its last, going back), and past the frame's last control the browser gives the focus back to the
- *   outer document, where the focus listener reports it. A frame reached any other way (a closed loop wrapping onto
- *   it, a request) is focused as an element.
+ *   on to the frame, the browser's own Tab is let run, with what the walk passes over on the way held out of it, which
+ *   enters the frame's document at its first control (its last, going back), and past the frame's last control the
+ *   browser gives the focus back to the outer document, where the focus listener reports it. A frame that Tab would not
+ *   reach (a closed loop wrapping onto it, a request) is focused as an element. A box that scrolls is a stop where the
+ *   engine makes it one, which differs between Chromium and Firefox (`scrollersUnder`, #2823).
  * - WRITES ARE ADOPTED. A `focusin`/`focusout` listener reports the stop that holds the focus, whatever moved it (a
  *   press, a field the browser focused, the sortable's refocus), and the manager notifies every node
  *   whose focus changed. A stop that left with the focus in it is found at the next write.
@@ -395,8 +396,9 @@ function onKeyDown(event: KeyboardEvent): void {
       event.preventDefault();
       return;
     }
-    // The browser's own Tab enters the frame's document, which the outer page cannot walk.
-    if (to instanceof HTMLIFrameElement && besideTheFocus(snapshot, to, forward)) return;
+    // The browser's own Tab enters the frame's document, which the outer page cannot walk. One a stylesheet hides it would
+    // pass, out of a closed loop too, so that one is asked for the focus below, refuses it, and the walk goes on.
+    if (to instanceof HTMLIFrameElement && isDrawn(to) && leaveTheWayTo(to, snapshot, forward)) return;
     if (focusOn(to)) {
       event.preventDefault();
       return;
@@ -410,17 +412,6 @@ function onKeyDown(event: KeyboardEvent): void {
     }
     refused.add(to);
   }
-}
-
-/** Whether `frame` is the next stop in document order from the focus, in the direction of the key, as the browser's
- * own Tab would reach it. */
-function besideTheFocus(snapshot: Snapshot, frame: Element, forward: boolean): boolean {
-  const elements = snapshot.elements;
-  const at = elements.indexOf(frame);
-  const active = focusedElement();
-  const from = active === null ? -1 : elements.indexOf(active);
-  if (from < 0) return forward ? at === 0 : at === elements.length - 1;
-  return at === (forward ? from + 1 : from - 1);
 }
 
 /**
@@ -442,26 +433,69 @@ function focusOn(element: HTMLElement, reveal = true): boolean {
 }
 
 /**
+ * Leaves the way from the focus to `frame` to the browser's own Tab: what it could land on between the two, which the
+ * walk passes over, is held out of this one key, and so is what the walk skips past the frame, where that Tab goes on
+ * when the browser would not enter the frame and could not say so (`isDrawn`). Answers false, holding nothing, when that
+ * Tab would not reach the frame: it stands the other way (a closed loop wrapping onto it), or nothing holds the focus.
+ */
+function leaveTheWayTo(frame: Element, snapshot: Snapshot, forward: boolean): boolean {
+  const from = focusedElement();
+  if (from === null || !isAhead(frame, from, forward)) return false;
+  const manager = theManager();
+  const passed = (element: Element) =>
+    element !== frame &&
+    isAhead(element, from, forward) &&
+    (isAhead(frame, element, forward) || (!manager.walks(element) && !element.contains(from)));
+  // The browser's own stops, and the snapshot's for the scrollers among them.
+  holdOut([...browserFocusablesUnder(document), ...snapshot.elements].filter(passed));
+  return true;
+}
+
+/** Whether the browser draws `frame`, as far as it says: one too old to be asked is taken to draw it. */
+function isDrawn(frame: Element): boolean {
+  return typeof frame.checkVisibility !== 'function' || frame.checkVisibility({ checkVisibilityCSS: true });
+}
+
+/** Whether `element` stands past `from` in the direction of the key, in document order. */
+function isAhead(element: Element, from: Element, forward: boolean): boolean {
+  const past = forward ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING;
+  return (from.compareDocumentPosition(element) & past) !== 0;
+}
+
+/**
  * The browser's own Tab runs for this key, at the root's edge from the focused element (`from`), or from its own
  * starting point when nothing holds the focus (`from` null): whatever it could land on in that direction that the walk
  * would never stop at (a control that skips traversal or may not take the focus, one in a layer leaving) is held out of
- * the browser's walk with `tabindex="-1"` for this key, and given back once the key is done. The walk's stops are
- * `FocusManager.Walks`'s, the one rule; at the edge none is left in that direction, or the walk would have answered it.
+ * this one key. The walk's stops are `FocusManager.Walks`'s, the one rule; at the edge none is left in that direction,
+ * or the walk would have answered it.
  */
 function holdOutOfTheWalk(forward: boolean, from: Element | null): void {
   const manager = theManager();
-  const rest = browserFocusablesUnder(document).filter((element) => {
-    if (manager.walks(element)) return false;
-    if (from === null) return true;
-    if (element === from || element.contains(from)) return false;
-    const position = from.compareDocumentPosition(element);
-    return forward ? (position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 : (position & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
-  });
-  if (rest.length === 0) return;
-  const held = rest.map((element) => ({ element, tabIndex: element.getAttribute('tabindex') }));
-  for (const { element } of held) element.setAttribute('tabindex', '-1');
+  holdOut(
+    browserFocusablesUnder(document).filter(
+      (element) =>
+        !manager.walks(element) && (from === null || (!element.contains(from) && isAhead(element, from, forward))),
+    ),
+  );
+}
+
+/**
+ * Takes `elements` out of the browser's Tab with `tabindex="-1"` for this key, and gives them back once it is done. With
+ * them goes a box that scrolls and becomes a stop because the only one it held was taken out: Chromium would stop there.
+ */
+function holdOut(elements: Element[]): void {
+  if (elements.length === 0) return;
+  const held = new Map<Element, string | null>();
+  const hold = (element: Element) => {
+    if (held.has(element)) return;
+    held.set(element, element.getAttribute('tabindex'));
+    element.setAttribute('tabindex', '-1');
+  };
+  const stops = scrollersUnder(document);
+  elements.forEach(hold);
+  for (const scroller of scrollersUnder(document)) if (!stops.includes(scroller)) hold(scroller);
   setTimeout(() => {
-    for (const { element, tabIndex } of held) {
+    for (const [element, tabIndex] of held) {
       // A write since (a render, the app) set the tabindex it wants: that one stands.
       if (element.getAttribute('tabindex') !== '-1') continue;
       if (tabIndex === null) element.removeAttribute('tabindex');

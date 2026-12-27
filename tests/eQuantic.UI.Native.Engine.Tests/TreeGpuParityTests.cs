@@ -32,7 +32,7 @@ public class TreeGpuParityTests : IClassFixture<MetalFixture>
 
     public TreeGpuParityTests(MetalFixture metal) => _metal = metal;
 
-    public static TheoryData<string> Trees => new() { "cards", "controls" };
+    public static TheoryData<string> Trees => new() { "cards", "controls", "cutouts" };
 
     [SkippableTheory]
     [MemberData(nameof(Trees))]
@@ -106,6 +106,22 @@ public class TreeGpuParityTests : IClassFixture<MetalFixture>
             }, page);
         }
 
+        if (name == "cutouts")
+        {
+            // Borders that leave a gap (#3011), which the shader cuts from the command's side bits and interval: the top
+            // side alone, the bottom side alone and both, each gap near one end so an end swapped for the other shows.
+            var cut = new Column(gap: Space.S6) { Width = SizeValue.Fill };
+            cut.Add(Cut(theme, -8));
+            cut.Add(Cut(theme, 48));
+            cut.Add(Cut(theme, -8, 72));
+
+            return new Box(new BoxStyle
+            {
+                Padding = EdgeInsets.All(Space.S4),
+                Background = theme.Background,
+            }, cut);
+        }
+
         var controls = new Column(gap: Space.S3) { Width = SizeValue.Fill };
         controls.Add(new Text("Controls", TypeRole.Heading, theme.TextPrimary));
         controls.Add(new Button("Primary", Variant.Primary));
@@ -120,5 +136,20 @@ public class TreeGpuParityTests : IClassFixture<MetalFixture>
             Padding = EdgeInsets.All(Space.S4),
             Background = theme.Background,
         }, controls);
+    }
+
+    /// <summary>A box of 200 by 56 with a border of 2 and a child of 60 by <paramref name="height"/> at
+    /// <paramref name="top"/>, which sits on its top side, its bottom side or both.</summary>
+    private static Box Cut(PhotonTheme theme, float top, float height = 16)
+    {
+        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        stack.Add(new Positioned(new BorderCutout(new Box(new BoxStyle { Width = 60, Height = height }), 4), top: top, start: 24));
+        return new Box(new BoxStyle
+        {
+            Width = 200,
+            Height = 56,
+            CornerRadius = new CornerRadii(8),
+            Border = new Border(2, theme.TextPrimary) { Cutout = true },
+        }, stack);
     }
 }

@@ -13,9 +13,6 @@ export class Switch extends StatelessComponent {
 
     constructor(on?: any, onChanged: any = null, style: any = null, props?: any) {
         super();
-        if (on !== undefined) this.on = on;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (style !== undefined) this.style = style;
         if (this.on === undefined) this.on = false;
         if (this.disabled === undefined) this.disabled = false;
         this.on = on;
@@ -40,7 +37,8 @@ export class Switch extends StatelessComponent {
         let stack = new Stack('topStart', { width: width, height: height });
         stack.add(new Box(track));
         stack.add(this.on ? new Positioned(draggableThumb, top, side) : new Positioned(draggableThumb, top, null, null, side));
-        return new Pressable(stack, this.disabled ? null : this.onChanged, { disabled: this.disabled, role: 'switch', selected: this.on, label: this.label });
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
+        return new Pressable(($n0 = stack, $n1 = this.disabled ? null : this.onChanged, $n2 = this.disabled, $n3 = this.on, $n4 = this.label, $n0), $n1, $n4, $n3, $n2, null, 'switch');
     }
 
     release(offset: number, travel: number) {

@@ -17,21 +17,19 @@ export class SegmentedControl extends StatelessComponent {
     declare disabled: boolean;
     declare stretch: boolean;
 
-    constructor(segments?: any, selectedIndex?: any, onChanged: any = null, style: any = null, segmentBuilder: any = null, props?: any) {
+    constructor(segments?: any, selectedIndex?: any, onChanged: any = null, style: any = null, segmentBuilder: any = null, stretch: any = true, size: any = null, disabled: any = false, props?: any) {
         super();
-        if (segments !== undefined) this.segments = segments;
-        if (selectedIndex !== undefined) this.selectedIndex = selectedIndex;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (style !== undefined) this.style = style;
-        if (segmentBuilder !== undefined) this.segmentBuilder = segmentBuilder;
         if (this.selectedIndex === undefined) this.selectedIndex = 0;
         if (this.disabled === undefined) this.disabled = false;
-        if (this.stretch === undefined) this.stretch = true;
+        if (this.stretch === undefined) this.stretch = false;
         this.segments = segments;
         this.selectedIndex = selectedIndex;
         this.onChanged = onChanged;
         this.style = style;
         this.segmentBuilder = segmentBuilder;
+        this.stretch = stretch;
+        this.size = size;
+        this.disabled = disabled;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -51,7 +49,8 @@ export class SegmentedControl extends StatelessComponent {
             let glyph: any; 
             let mark = (glyph = slot.selectedGlyph) != null ? SegmentedControl.mark(theme, slot.selectedMark, glyph, selected) : null;
             let content = this.content(context, segment, part, size, index, overflow, Math.fround(inner - segment.padding.vertical), mark);
-            let press = new Pressable(new Box(segment, content), this.disabled || selected ? null : () => this.onChanged?.(index), { disabled: this.disabled, label: $eq.collections.item(this.segments, index), role: 'radio', selected: selected });
+            let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
+            let press = new Pressable(($n1 = new Box(segment, content), $n2 = this.disabled || selected ? null : () => this.onChanged?.(index), $n3 = this.disabled, $n4 = $eq.collections.item(this.segments, index), $n1), $n2, $n4, selected, $n3, null, 'radio');
             row.add(new Flexible(press, this.stretch ? 1 : 0, 0, 1, overflow === 'wrap'));
         }
         let drawn = new Box(track, row);

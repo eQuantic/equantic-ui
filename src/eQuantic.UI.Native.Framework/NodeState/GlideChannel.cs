@@ -3,7 +3,7 @@ namespace eQuantic.UI.Native.Framework;
 /// <summary>
 /// What a transition track glides: one number a node lays out or paints with, under its
 /// <see cref="Primitives.TransitionSpec"/>. A colour is one channel and four tracks (red, green, blue
-/// and alpha, each retargeting on its own, as CSS interpolates a colour); a member of a list is one
+/// and alpha, each interpolated on its own, as CSS interpolates a colour, and all sent to their targets together); a member of a list is one
 /// channel at an index (<see cref="TrackKey"/>).
 /// </summary>
 public enum GlideChannel
@@ -63,4 +63,17 @@ public enum GlideChannel
 
     /// <summary>A box's corner radius, at its index: top left, top right, bottom right, bottom left (#2569).</summary>
     Corner,
+
+    /// <summary>The type a box hands down, gliding between its states' (#3010): the size, the line box, the tracking and
+    /// the weight, each on a track of its own.</summary>
+    TypeSize,
+
+    TypeLineHeight,
+
+    TypeTracking,
+
+    TypeWeight,
+
+    /// <summary>How far a box's border has opened the gap its <see cref="Primitives.BorderCutout"/> takes (#3011).</summary>
+    Cutout,
 }

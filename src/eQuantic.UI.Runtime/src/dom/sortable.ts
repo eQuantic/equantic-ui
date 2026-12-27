@@ -42,7 +42,6 @@ import { activeItemOf } from './active-item';
 import {
   carryByPointer,
   CarryController,
-  FIELD,
   followItem,
   Instructions,
   keepDimmed,
@@ -50,6 +49,7 @@ import {
   resetVoices,
   voiceOf,
 } from './carry';
+import { FIELD } from './field';
 import { readsRightToLeft } from './reading-direction';
 
 const controller = new CarryController({

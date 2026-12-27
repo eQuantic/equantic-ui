@@ -11,7 +11,8 @@ namespace eQuantic.UI.Web.Tests;
 /// </summary>
 internal static class HandWrittenMirrors
 {
-    private static readonly string[] Core = ["vocabulary.ts", "icon-glyph.ts", "value-types.ts", "primitive-values.ts", "route-values.ts"];
+    private static readonly string[] Core = ["vocabulary.ts", "icon-glyph.ts", "value-types.ts", "transition-spec.ts", "primitive-values.ts",
+        "route-values.ts"];
 
     private static readonly Regex Owner = new(@"deferredTo\('shared/(?<module>[a-z0-9-]+)'\)", RegexOptions.Compiled);
 

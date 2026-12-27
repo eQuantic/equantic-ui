@@ -48,6 +48,7 @@ export {
   MergeSemantics,
   ExcludeSemantics,
   Semantics,
+  BorderCutout,
   LabelPart,
   DescriptionPart,
   RangeValue,
@@ -70,7 +71,6 @@ export {
   Border,
   BorderSide,
   TextRun,
-  TransitionSpec,
   StyleChannels,
   Shortcut,
   KeyChord,
@@ -83,7 +83,6 @@ export {
   AdaptiveNode,
   LayoutId,
   Vector,
-  CanvasPointer,
   Drawing,
   VectorDrawing,
   VectorGradient,
@@ -91,6 +90,7 @@ export {
   VectorShape,
   VectorStop,
 } from './vocabulary';
+export { TransitionSpec } from './transition-spec';
 // No node class whose lowering is `deferredTo` its owner module is exported from here: the module of the node's class owns the
 // lowering, and a page that builds no such node never loads either (#2196). Its twins import the class from its file, and a
 // page's module from the runtime's set, where the manifest names the entry the class is in.
@@ -249,8 +249,6 @@ export {
 } from './primitive-values';
 // A file a person chose, which a page names in the handler a picker or a drop area calls.
 export { PickedFile } from './picked-file';
-// A file on its way to the server, which a page names when it holds one to show its progress.
-export { Upload } from './upload';
 export {
   Radius,
   IconSize,
@@ -283,7 +281,13 @@ export { CultureCalendar } from './culture-calendar';
 // The vocabulary's interface defaults (#414): a twin that relies on one delegates to it by the
 // interface's name, and an embedded twin imports from this aggregator, not from index (found in review,
 // #418). export-parity.spec.ts holds every one of them here.
-export { IAppTheme, ICodeCompletionProvider, ICodeLanguage, ICodeSignatureProvider } from './interface-defaults';
+export {
+  IAppTheme,
+  ICodeActionProvider,
+  ICodeCompletionProvider,
+  ICodeLanguage,
+  ICodeSignatureProvider,
+} from './interface-defaults';
 
 // The shared component LIBRARY is not here (#2196). Its twins are the modules of the runtime's set, each imported from its
 // file by a twin that needs it and by a page from the entry of the manifest that names it; a hand-written module of the core
@@ -318,16 +322,3 @@ import { registerValidationRefusal } from '../core/server-actions';
 registerValidationRefusal(
   (title, errors) => new ServerValidationException(title, errors.map(([path, message]) => new FieldError(path, message))),
 );
-
-// ---- Device capabilities ---------------------------------------------------------------------
-// A capability is a service on both sides: C# takes it through a constructor, and here it is
-// registered under the interface's own name so a transpiled page resolves the same thing.
-export { WebPhotoLibrary } from './devices/photo-library';
-export { registerDeviceCapabilities } from './devices/register';
-// The process's dispatcher, null where there is one thread: a twin that asks for it runs at once.
-export { UiDispatcher } from './devices/ui-dispatcher';
-// The twin of the C# relay every target reports its lifecycle through (#1566).
-export { AppLifecycleRelay } from './devices/app-lifecycle';
-
-// The bases an app's custom layout delegate extends (#1556).
-export { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';

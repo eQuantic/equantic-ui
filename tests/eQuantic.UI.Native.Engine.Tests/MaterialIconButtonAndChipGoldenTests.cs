@@ -28,8 +28,8 @@ public class MaterialIconButtonAndChipGoldenTests
            from toggle in Toggles
            let name = $"{kind} {toggle.Name}"
            select (name, (Func<bool, VisualNode>)(disabled => new IconButton(new Icon(Icons.Info), name, kind, size,
-               selectedIcon: toggle.Toggle is null ? null : new Icon(Icons.Check))
-           { Selected = toggle.Toggle == true, Disabled = disabled })),
+               selectedIcon: toggle.Toggle is null ? null : new Icon(Icons.Check),
+                    selected: toggle.Toggle == true, disabled: disabled))),
     ];
 
     private static readonly (string Name, Func<bool, VisualNode> Make)[] Chips =

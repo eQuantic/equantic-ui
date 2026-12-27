@@ -39,9 +39,6 @@ export class ProgressBar extends StatefulComponent {
 
     constructor(value: any = null, variant: any = 'primary', style: any = null, props?: any) {
         super();
-        if (value !== undefined) this.value = value;
-        if (variant !== undefined) this.variant = variant;
-        if (style !== undefined) this.style = style;
         if (this.variant === undefined) this.variant = 'primary';
         this.value = value;
         this.variant = variant;

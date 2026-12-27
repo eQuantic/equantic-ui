@@ -91,8 +91,11 @@ internal sealed class CollapsedLook
             yield return ("color", Mix(TokenCss.Value(foreground),
                 _resting.Foreground is { } ink ? TokenCss.Value(ink) : "currentcolor"));
         // Only the colours of a border blend: its widths and lines are the box's own, or the box is refused (#712).
+        // A cut-out box draws none of CSS's: its pieces read the colours from its custom properties (#3011).
         if (_collapsed.Border is { } border && !Shown(s => s.Border is not null))
-            foreach (var declaration in new CssBorder(_resting.Border).Blending(border, Mix))
+            foreach (var declaration in _resting.StatesCutout
+                         ? new CssCutout(_resting.Border).Blending(border, Mix)
+                         : new CssBorder(_resting.Border).Blending(border, Mix))
                 yield return declaration;
         if ((_collapsed.Elevation is not null || _collapsed.Shadows is not null)
             && !Shown(s => s.Elevation is not null || s.Shadows is not null)
@@ -114,7 +117,12 @@ internal sealed class CollapsedLook
         if (_collapsed.CornerRadius is not null && !Shown(s => s.CornerRadius is not null))
         {
             var corners = new StateCorners(_resting);
-            yield return ("border-radius", CornerBlend(corners.Resting, corners.Of(_collapsed)!.Value));
+            var (from, to) = (corners.Resting, corners.Of(_collapsed)!.Value);
+            yield return ("border-radius", CornerBlend(from, to));
+            if (_resting.StatesCutout)
+                foreach (var declaration in CssCutout.Corners(from, to,
+                             (start, end) => Blend(start, end, "px", TokenCss.Px)))
+                    yield return declaration;
         }
     }
 

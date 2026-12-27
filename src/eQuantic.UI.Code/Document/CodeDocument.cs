@@ -1,4 +1,5 @@
 using System.Text;
+using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Code;
 
@@ -17,6 +18,7 @@ namespace eQuantic.UI.Code;
 /// wrong on one of them.
 /// </para>
 /// </summary>
+[ToldByWhatItHolds]
 public sealed class CodeDocument
 {
     private readonly List<string> _lines;
@@ -153,29 +155,21 @@ public sealed class CodeDocument
         var start = Clamp(range.Start);
         var end = Clamp(range.End);
 
-        var inserted = FromText(text);
-        var lines = new List<string>(_lines.Count + inserted.LineCount);
+        // The inserted lines, which are this call's own, with what stays of the two lines the range ends in.
+        var inserted = FromText(text)._lines;
+        var last = inserted[inserted.Count - 1];
+        caret = inserted.Count == 1
+            ? new CodePosition(start.Line, start.Column + last.Length)
+            : new CodePosition(start.Line + inserted.Count - 1, last.Length);
+        inserted[inserted.Count - 1] = last + _lines[end.Line][end.Column..];
+        inserted[0] = _lines[start.Line][..start.Column] + inserted[0];
 
-        for (var i = 0; i < start.Line; i++) lines.Add(_lines[i]);
-
-        var head = _lines[start.Line][..start.Column];
-        var tail = _lines[end.Line][end.Column..];
-
-        if (inserted.LineCount == 1)
-        {
-            lines.Add(head + inserted.Line(0) + tail);
-            caret = new CodePosition(start.Line, start.Column + inserted.Line(0).Length);
-        }
-        else
-        {
-            lines.Add(head + inserted.Line(0));
-            for (var i = 1; i < inserted.LineCount - 1; i++) lines.Add(inserted.Line(i));
-            var last = inserted.Line(inserted.LineCount - 1);
-            lines.Add(last + tail);
-            caret = new CodePosition(start.Line + inserted.LineCount - 1, last.Length);
-        }
-
-        for (var i = end.Line + 1; i < _lines.Count; i++) lines.Add(_lines[i]);
+        // The lines are copied whole, in one step, and only the ones the range reaches are written: added one at a
+        // time they were a key's cost in a long file, and a hundred carets' a hundred times over (#3115).
+        var lines = _lines.GetRange(0, _lines.Count);
+        lines[start.Line] = inserted[0];
+        if (end.Line > start.Line) lines.RemoveRange(start.Line + 1, end.Line - start.Line);
+        if (inserted.Count > 1) lines.InsertRange(start.Line + 1, inserted.GetRange(1, inserted.Count - 1));
         return new CodeDocument(lines);
     }
 
@@ -234,6 +228,14 @@ public sealed class CodeDocument
         return new CodeRange(here with { Column = start }, here with { Column = end });
     }
 
+    /// <summary>The word a caret at <paramref name="position"/> is on, the one after it before the one it ends, or null
+    /// when it touches none: the name a language service is asked about.</summary>
+    internal CodeRange? NameAt(CodePosition position)
+    {
+        var word = WordAt(position);
+        return !word.IsEmpty && IsWordChar(_lines[word.Start.Line][word.Start.Column]) ? word : null;
+    }
+
     /// <summary>The leading whitespace of a line — what a new line inherits (auto-indent).</summary>
     public string IndentOf(int line)
     {
@@ -244,4 +246,16 @@ public sealed class CodeDocument
     }
 
     public static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_';
+
+    /// <summary>Whether <paramref name="range"/> cuts a word at either of its edges: a word character on both sides
+    /// of it. What a whole-word search leaves out.</summary>
+    internal bool CutsWord(CodeRange range) => InsideWord(range.Start) || InsideWord(range.End);
+
+    /// <summary>Whether <paramref name="position"/> stands between two characters of one word.</summary>
+    private bool InsideWord(CodePosition position)
+    {
+        var line = _lines[position.Line];
+        return position.Column > 0 && position.Column < line.Length && IsWordChar(line[position.Column - 1])
+            && IsWordChar(line[position.Column]);
+    }
 }

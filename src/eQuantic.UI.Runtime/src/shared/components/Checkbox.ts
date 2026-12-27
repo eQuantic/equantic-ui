@@ -15,12 +15,8 @@ export class Checkbox extends StatelessComponent {
     declare indeterminate: boolean;
     declare style: any;
 
-    constructor(checked?: any, onChanged: any = null, title: any = null, style: any = null, props?: any) {
+    constructor(checked?: any, onChanged: any = null, title: any = null, style: any = null, disabled: any = false, label: any = null, error: any = false, indeterminate: any = false, props?: any) {
         super();
-        if (checked !== undefined) this.checked = checked;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (title !== undefined) this.title = title;
-        if (style !== undefined) this.style = style;
         if (this.checked === undefined) this.checked = false;
         if (this.disabled === undefined) this.disabled = false;
         if (this.error === undefined) this.error = false;
@@ -29,6 +25,10 @@ export class Checkbox extends StatelessComponent {
         this.onChanged = onChanged;
         this.title = title;
         this.style = style;
+        this.disabled = disabled;
+        this.label = label;
+        this.error = error;
+        this.indeterminate = indeterminate;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -56,7 +56,8 @@ export class Checkbox extends StatelessComponent {
             row.add(new LabelPart(title));
             content = new Box((parts?.label ?? new PartStyle()).applyTo(new BoxStyle({ content: new ContentStyle({ maxLines: 2 }) }), theme, 'primary', this.disabled), row);
         }
-        return new Pressable(content, this.disabled ? null : this.onChanged, { disabled: this.disabled, role: 'checkbox', selected: this.checked, mixed: this.indeterminate, label: this.label });
+        let $n6: any; let $n7: any; let $n8: any; let $n9: any; let $n10: any; let $n11: any; 
+        return new Pressable(($n6 = content, $n7 = this.disabled ? null : this.onChanged, $n8 = this.disabled, $n9 = this.checked, $n10 = this.indeterminate, $n11 = this.label, $n6), $n7, $n11, $n9, $n8, null, 'checkbox', true, $n10);
     }
 }
 

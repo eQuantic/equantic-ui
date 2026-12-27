@@ -17,7 +17,8 @@ const longest = (page: Page): Promise<number[]> =>
     }),
   );
 
-for (const route of ['/', '/layout', '/clock']) {
+// /control-states holds boxes whose states state a motion of their own (#3012).
+for (const route of ['/', '/layout', '/clock', '/control-states']) {
   test(`${route}: under Reduce Motion no transition takes any time, and it takes its own again after`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto(route);

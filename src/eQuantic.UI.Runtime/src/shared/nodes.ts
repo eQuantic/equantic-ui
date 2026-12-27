@@ -313,6 +313,8 @@ export interface ShortcutNode extends VisualNodeValue {
   focusScoped?: boolean;
   /** Whether the chord answers at all (C# `Shortcut.Enabled`); absent is enabled. */
   enabled?: boolean;
+  /** The keyboard tradition the chord belongs to (C# `Shortcut.Convention`); absent or null is both. */
+  convention?: KeyboardConventionValue | null;
 }
 
 /** Spec S4 — the 2D grid container (auto-flow, explicit column tracks). */
@@ -330,6 +332,7 @@ export interface GridNode {
 
 /** The C# `ContentStyle` (#1577): the look a box hands the text and icons inside it. */
 export interface ContentStyleValue {
+  caret?: ColorTokenValue | null;
   role?: TypeRoleValue | null;
   type?: TypeStyleValue | null;
   maxLines?: number | null;
@@ -381,6 +384,8 @@ export interface BoxStyleValue {
   pressed?: StyleDiffValue | null;
   /** Style diff while the nearest pinned header around the box is scrolled (C# `BoxStyle.Scrolled`, #1769). */
   scrolled?: StyleDiffValue | null;
+  /** Style diff while the control holds text (C# `BoxStyle.Populated`, #3010). */
+  populated?: StyleDiffValue | null;
   /** Style diff the box blends into as the nearest collapsing header collapses (C# `BoxStyle.Collapsed`, #1558). */
   collapsed?: StyleDiffValue | null;
   /** CSS cursor mirror — the C# PointerCursor member name in camelCase ('crosshair', 'colResize'). */
@@ -389,6 +394,7 @@ export interface BoxStyleValue {
 
 /** Wire shape of the C# `StyleDiff` — only set members override the base. */
 export interface StyleDiffValue {
+  type?: TypeStyleValue | null;
   /** Replaces the base's whole fill while active. */
   background?: Brush | ColorTokenValue | null;
   /** C# `StyleDiff.Foreground` (#614). */
@@ -409,6 +415,8 @@ export interface StyleDiffValue {
   width?: number | null;
   /** The box's height while active (C# `StyleDiff.Height`, #2569). */
   height?: number | null;
+  /** How a change glides into the state, laid over the box's by channel (C# `StyleDiff.Transition`, #3012). */
+  transition?: TransitionSpecValue | null;
 }
 
 /** Wire shape of the C# `ShadowSpec`. */
@@ -441,6 +449,8 @@ export interface TransitionSpecValue {
   durationMs?: number;
   delayMs?: number;
   easing?: CurveValue;
+  /** C# `TransitionSpec.Others`: the entries after this one, none holding a list of its own (#2728). */
+  others?: readonly TransitionSpecValue[] | null;
 }
 
 /** The C# `TileLength`: auto, dp, or a fraction of the placing area. */
@@ -948,7 +958,11 @@ export interface TextEntryNode extends VisualNodeValue {
   kind?: TextEntryKindValue;
   /** The rule every edit passes through before it lands (C# `Formatter`, #1966); null takes edits as made. */
   formatter?: ITextInputFormatter | null;
-  role: string;
+  role?: TypeRoleValue | null;
+  /** False where the field draws the placeholder itself (C# `TextEntry.DrawsPlaceholder`, #3010). */
+  drawsPlaceholder?: boolean;
+  /** Read and not changed (C# `TextEntry.ReadOnly`, #3010). */
+  readOnly?: boolean;
   /** Takes focus on MOUNT (the command-palette contract) — the attribute alone only fires on the
    * initial document parse, so the client lowering focuses it too. */
   autofocus?: boolean;
@@ -1170,6 +1184,7 @@ export type { LiveRegionUrgencyValue } from './enums.generated';
 
 /** One control of several nodes (C# twin: Control): the boxes inside it follow its states. */
 export interface ControlNode extends VisualNodeValue {
+  populated?: boolean | null;
   nodeKind: 'control';
   child: VisualNodeValue;
   disabled?: boolean;
@@ -1205,6 +1220,14 @@ export interface LabelPartNode extends VisualNodeValue {
   child: VisualNodeValue;
   /** Whether it names only the container around it, never a control beside it; absent reads as false. */
   namesContainer?: boolean;
+}
+
+/** The child a border makes way for (C# twin: BorderCutout, #3011). */
+export interface BorderCutoutNode extends VisualNodeValue {
+  nodeKind: 'borderCutout';
+  child: VisualNodeValue;
+  /** How far the gap reaches past each end of the child; absent reads as 0. */
+  padding?: number;
 }
 
 /** The part that describes its nearest nameable (C# twin: DescriptionPart, #1916). */

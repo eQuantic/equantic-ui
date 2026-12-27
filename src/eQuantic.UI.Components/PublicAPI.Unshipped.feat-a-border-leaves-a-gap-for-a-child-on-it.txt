@@ -1,0 +1,2 @@
+#nullable enable
+static eQuantic.UI.Components.UI.BorderCutout(eQuantic.UI.Primitives.VisualNode! child, float padding = 0, string? key = null) -> eQuantic.UI.Primitives.BorderCutout!

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
@@ -19,7 +20,7 @@ internal sealed partial class EmitVisitor
     /// that draws nothing of its own (#506). A control's pending fill and ring are a BOX's to
     /// take, the first one under the control, so a header leaves them where they are.
     /// </summary>
-    private Border? EmitStyledChrome(BoxStyle style, Box? box, EmitState s)
+    private Border? EmitStyledChrome(BoxStyle style, in BoxMotion motion, Box? box, EmitState s)
     {
         if (style.Cursor != PointerCursor.Default)
             s.Input.Add(new CursorRegion(s.Node.Bounds, style.Cursor));
@@ -29,17 +30,15 @@ internal sealed partial class EmitVisitor
         if (style.BackdropBlur > 0)
             s.Builder.BackdropBlur(new RRect(s.Node.Bounds, style.CornerRadius), style.BackdropBlur);
 
-        // Spec S6 — honoured: `BoxStyle.Transition` glides colours, opacity, transform and
-        // shadow under the box's own spec (the Anchored/Pinned/Text siblings still snap, and
+        // Spec S6 — honoured: the box's motion glides colours, opacity, transform and
+        // shadow, each channel on its own (#2728) (the Anchored/Pinned/Text siblings still snap, and
         // a gradient fill snaps: only solid tokens interpolate). Size glides in layout.
         // Spec S1 FENCE: a gradient's `Via` midpoint is ignored — the shader interpolates two
         // stops, so native paints From→To until the 3-stop paint lands.
 
         // The box's shadows (#2482): its own over its elevation's, the outer ones under the fill, each drawn outside the
         // box alone. Under a Transition over the shadow channel the list GLIDES, by kind and then by position (#508).
-        var glide = s.Motion.Transitions is null
-            ? null
-            : TransitionClock.Only(style.Transition, StyleChannels.Shadow);
+        var glide = s.Motion.Transitions is null ? null : motion.Of(GlideChannel.ShadowColor);
         var shadows = BoxShadows.Of(s.Theme, style.Elevation, style.Shadows, s.Mode, s.Contrast);
         var drawn = glide is null ? null : s.Motion.Transitions!.ShadowsDrawn(s.Node.Element);
 
@@ -56,8 +55,7 @@ internal sealed partial class EmitVisitor
 
         // Colours glide as resolved sRGB (what CSS does), wrapped back into a token that
         // resolves the same in both modes — the interpolation already picked the mode.
-        if (TransitionClock.Only(style.Transition, StyleChannels.Colors) is { } colorSpec
-            && s.Motion.Transitions is { } colorClock)
+        if (motion.Of(GlideChannel.Background) is { } colorSpec && s.Motion.Transitions is { } colorClock)
         {
             var at = s.Node.Element;
             // A member the box's collapsed look names follows the scroll without the transition (#1558): the fill and the
@@ -75,6 +73,9 @@ internal sealed partial class EmitVisitor
                 border = Glided(border, colorClock, at, colorSpec, s);
         }
 
+        // The list is one property, both kinds: it is sent to its targets before either kind is resolved.
+        if (glide is { } moving) RetargetShadows(s, shadows, moving, drawn);
+
         // The outer shadows, under everything the box paints: after the colours are settled, since what covers the box's
         // edge decides how much shadow that edge's pixels keep.
         var covered = CoveredEdge(s, fill, border);
@@ -87,14 +88,9 @@ internal sealed partial class EmitVisitor
         if (glide is not null)
             s.Motion.Transitions!.RememberShadowsDrawn(s.Node.Element, outer, inner ?? drawn?.Inner ?? shadows.CountOf(true));
 
-        // Focus double ring (spec §01): 2dp Surface gap + 2dp FocusRing OUTSIDE the control,
-        // following the control's own radius — the first Box under the focused Pressable
-        // carries it (the same convention as the pressed fill swap).
-        if (box is not null && s.Press.PendingFocusRing)
-        {
-            s.Press.PendingFocusRing = false;
-            FocusRing(s, s.Node.Bounds, style.CornerRadius);
-        }
+        // Focus double ring (spec §01): 2dp Surface gap + 2dp FocusRing OUTSIDE the control, following the radius of
+        // the box that fills it, a state's and a glide's included (#2569).
+        if (box is not null) PlaceRing(s, style.CornerRadius);
 
         return IsDrawnOver(border) && !border.IsNone ? border : null;
     }
@@ -130,12 +126,7 @@ internal sealed partial class EmitVisitor
     private static void PaintBorder(in EmitState s, Rect bounds, CornerRadii radius, in Border border)
     {
         if (bounds.IsEmpty || border.IsNone) return;
-        var outside = border.Align switch
-        {
-            BorderAlign.Center => border.Start.Width / 2,
-            BorderAlign.Outside => border.Start.Width,
-            _ => 0f,
-        };
+        var outside = Outside(border);
         var outer = new RRect(bounds.Inflate(outside), new CornerRadii(
             Grown(radius.TopStart, outside), Grown(radius.TopEnd, outside),
             Grown(radius.BottomEnd, outside), Grown(radius.BottomStart, outside)));
@@ -146,6 +137,14 @@ internal sealed partial class EmitVisitor
         static float Grown(float radius, float by) => radius > 0 ? radius + by : 0;
     }
 
+    /// <summary>How far <paramref name="border"/>'s band reaches past the box's edge.</summary>
+    private static float Outside(in Border border) => border.Align switch
+    {
+        BorderAlign.Center => border.Start.Width / 2,
+        BorderAlign.Outside => border.Start.Width,
+        _ => 0f,
+    };
+
     /// <summary>
     /// The style a pinned header draws its chrome with (#506), or null when it draws none: its
     /// <c>ScrolledStyle</c> over no chrome of its own while the surface it pins to has
@@ -155,36 +154,78 @@ internal sealed partial class EmitVisitor
     /// colour rather than transparent black: Photon interpolates without premultiplying, and toward
     /// black the veil darkened as it faded, where the browser keeps its hue.
     /// </summary>
-    private static BoxStyle? PinnedStyle(Pinned pinned, bool scrolled)
+    private static BoxStyle? PinnedStyle(Pinned pinned, bool scrolled, out BoxMotion motion)
     {
+        // The header moves as a box does: its own motion, and into its scrolled look that look's (#3012).
+        motion = new BoxMotion(new BoxStyle { Transition = pinned.Transition, Scrolled = pinned.ScrolledStyle },
+            scrolled ? new ActiveStates(pinned.ScrolledStyle, null, null, null, null) : default);
         if (pinned.ScrolledStyle is not { IsEmpty: false } diff) return null;
-        if (!scrolled && pinned.Transition is null) return null;
+        if (!scrolled && !motion.Moves) return null;
         var resting = new BoxStyle
         {
             // A colour fades in from itself at alpha 0; any other fill swaps in when the surface scrolls (#2528).
             Background = diff.Background is SolidBrush veil ? veil.WithOpacity(0) : null,
-            Transition = pinned.Transition,
         };
         return scrolled ? Over(resting, diff) : resting;
     }
 
+    /// <summary>The pending ring is this node's when the node stands where the ring goes: drawn now, outside it, or kept
+    /// for the end of the control's subtree when the clips around it leave it no room there (#2807).</summary>
+    private static void PlaceRing(in EmitState s, CornerRadii radii)
+    {
+        if (s.Ring is not { Placed: false } ring || ring.Around != s.Node.Resting) return;
+        // A box a state resizes fills its control at rest, and the ring is around it as it is drawn (#2569).
+        ring.Around = s.Node.Bounds;
+        PlaceRing(s, ring, radii);
+    }
+
+    private static void PlaceRing(in EmitState s, PendingRing ring, CornerRadii radii)
+    {
+        ring.Placed = true;
+        ring.Under = s.Input.Transform;
+        ring.Inside = ClipRoom.InsideFor(ring.Room, ring.Around, ring.Under, radii);
+        if (ring.Inside is null) FocusRing(s, ring.Around, radii);
+    }
+
+    /// <summary>The focused control's subtree is drawn. One no box fills, a text, an image or a row of them, has its ring
+    /// around what it holds all the same, as the web's is on the control's child (#2830), and one with no room outside has
+    /// it over that, moved as the box it goes in was.</summary>
+    private static void EndRing(in EmitState s, PendingRing ring)
+    {
+        if (!ring.Placed) PlaceRing(s, ring, default);
+        if (ring.Inside is not { } inside || inside.Bounds.IsEmpty) return;
+        var moved = ring.Under != s.Input.Transform;
+        if (moved)
+        {
+            // From the box's own space to the control's: the ones around the control are drawn under already.
+            if ((s.Input.Transform ?? Matrix2D.Identity).Invert() is not { } toControl) return;
+            s.Builder.PushTransform((ring.Under ?? Matrix2D.Identity) * toControl);
+        }
+        var (bounds, radii) = inside;
+        // The middle of a line two wide: of a sliver thinner than that, its own middle.
+        var least = MathF.Min(bounds.Width, bounds.Height);
+        StrokeRing(s, bounds.Inflate(-MathF.Min(1, least / 2)), Grown(radii, -1), s.Theme.FocusRing);
+        // What is left of a sliver has no middle for the second line.
+        if (least > 6) StrokeRing(s, bounds.Inflate(-3), Grown(radii, -3), s.Theme.Surface);
+        if (moved) s.Builder.Pop();
+    }
+
     /// <summary>
     /// The focus ring of spec §01, from ONE place: 2dp of Surface then 2dp of FocusRing outside the
-    /// control, each following its radius. The Box arm draws it for every control that has a box;
-    /// a <see cref="Link"/> has none — it is words — and would otherwise leave the ring pending for
-    /// whatever box the tree emitted next, which is a ring drawn around the wrong control.
+    /// control, each following its radius.
     /// </summary>
     private static void FocusRing(in EmitState s, Rect bounds, CornerRadii radii)
     {
-        s.Builder.StrokeRRect(
-            new RRect(bounds.Inflate(1), new CornerRadii(
-                radii.TopStart + 1, radii.TopEnd + 1, radii.BottomEnd + 1, radii.BottomStart + 1)),
-            2, Paint.Solid(s.Theme.Surface.Resolve(s.Mode, s.Contrast)));
-        s.Builder.StrokeRRect(
-            new RRect(bounds.Inflate(3), new CornerRadii(
-                radii.TopStart + 3, radii.TopEnd + 3, radii.BottomEnd + 3, radii.BottomStart + 3)),
-            2, Paint.Solid(s.Theme.FocusRing.Resolve(s.Mode, s.Contrast)));
+        StrokeRing(s, bounds.Inflate(1), Grown(radii, 1), s.Theme.Surface);
+        StrokeRing(s, bounds.Inflate(3), Grown(radii, 3), s.Theme.FocusRing);
     }
+
+    private static void StrokeRing(in EmitState s, Rect bounds, CornerRadii radii, ColorToken color) =>
+        s.Builder.StrokeRRect(new RRect(bounds, radii), 2, Paint.Solid(color.Resolve(s.Mode, s.Contrast)));
+
+    private static CornerRadii Grown(CornerRadii radii, float by) => new(
+        MathF.Max(0, radii.TopStart + by), MathF.Max(0, radii.TopEnd + by),
+        MathF.Max(0, radii.BottomEnd + by), MathF.Max(0, radii.BottomStart + by));
 
     private void EmitFlexBackground(FlexNode flex, EmitState s)
     {
@@ -297,37 +338,73 @@ internal sealed partial class EmitVisitor
             var blurTrack = new TrackKey(GlideChannel.ShadowBlur, index);
             var spreadTrack = new TrackKey(GlideChannel.ShadowSpread, index);
             var colorTrack = new TrackKey(GlideChannel.ShadowColor, index);
-            var target = shadows.LayerOf(inner, i);
-            Color color;
-            if (target is { } shown)
-            {
-                color = shown.Color;
-                // New in a list drawn before: start from nothing, then glide to the target.
-                if (drawn is not null && clock.Target(at, offsetYTrack) is null)
-                {
-                    clock.Resolve(at, offsetXTrack, 0, time, spec, reduced);
-                    clock.Resolve(at, offsetYTrack, 0, time, spec, reduced);
-                    clock.Resolve(at, blurTrack, 0, time, spec, reduced);
-                    clock.Resolve(at, spreadTrack, 0, time, spec, reduced);
-                    clock.ResolveColor(at, colorTrack, color with { A = 0 }, time, spec, reduced);
-                }
-            }
-            else
-            {
-                // Gone from the list: fade the colour it had, rather than toward black.
-                color = (clock.TargetColor(at, colorTrack) ?? default) with { A = 0 };
-            }
+            var gone = shadows.LayerOf(inner, i) is null;
+            var target = ShadowTarget(s, shadows, spec, drawn is not null, inner, i);
             var layer = new ShadowLayer(inner,
-                clock.Resolve(at, offsetXTrack, target?.OffsetX ?? 0, time, spec, reduced),
-                clock.Resolve(at, offsetYTrack, target?.OffsetY ?? 0, time, spec, reduced),
-                clock.Resolve(at, blurTrack, target?.Blur ?? 0, time, spec, reduced),
-                clock.Resolve(at, spreadTrack, target?.Spread ?? 0, time, spec, reduced),
-                clock.ResolveColor(at, colorTrack, color, time, spec, reduced));
+                clock.Resolve(at, offsetXTrack, target.OffsetX, time, spec, reduced),
+                clock.Resolve(at, offsetYTrack, target.OffsetY, time, spec, reduced),
+                clock.Resolve(at, blurTrack, target.Blur, time, spec, reduced),
+                clock.Resolve(at, spreadTrack, target.Spread, time, spec, reduced),
+                clock.ResolveColor(at, colorTrack, target.Color, time, spec, reduced));
             var visible = (layer.OffsetX != 0 || layer.OffsetY != 0 || layer.Blur > 0 || layer.Spread != 0) && layer.Color.A > 0;
-            if (target is null && visible) leaving = true;
+            if (gone && visible) leaving = true;
             if (visible) layer.Paint(s.Builder, box, covered);
         }
         return leaving ? positions : listed;
+    }
+
+    /// <summary>
+    /// Where the shadow at position <paramref name="i"/> of a kind is going: its own numbers, or, gone from the list, its
+    /// last colour at no alpha, rather than toward black. One new to a list drawn before (<paramref name="seed"/>) is
+    /// first mounted at nothing, so it glides in.
+    /// </summary>
+    private static ShadowLayer ShadowTarget(in EmitState s, in BoxShadows shadows, in TransitionSpec spec, bool seed,
+        bool inner, int i)
+    {
+        var (clock, at, time, reduced) = (s.Motion.Transitions!, s.Node.Element, s.Motion.TimeMs, s.Motion.Reduced);
+        var index = i * 2 + (inner ? 1 : 0);
+        var colorTrack = new TrackKey(GlideChannel.ShadowColor, index);
+        if (shadows.LayerOf(inner, i) is not { } shown)
+            return new ShadowLayer(inner, 0, 0, 0, 0, (clock.TargetColor(at, colorTrack) ?? default) with { A = 0 });
+
+        if (seed && clock.Target(at, new TrackKey(GlideChannel.ShadowOffsetY, index)) is null)
+        {
+            clock.Resolve(at, new TrackKey(GlideChannel.ShadowOffsetX, index), 0, time, spec, reduced);
+            clock.Resolve(at, new TrackKey(GlideChannel.ShadowOffsetY, index), 0, time, spec, reduced);
+            clock.Resolve(at, new TrackKey(GlideChannel.ShadowBlur, index), 0, time, spec, reduced);
+            clock.Resolve(at, new TrackKey(GlideChannel.ShadowSpread, index), 0, time, spec, reduced);
+            clock.ResolveColor(at, colorTrack, shown.Color with { A = 0 }, time, spec, reduced);
+        }
+        return shown;
+    }
+
+    /// <summary>A box's shadow list is one property, <c>box-shadow</c>: every number of every shadow of both kinds is sent
+    /// to its target together, so the list turns round as one.</summary>
+    private static void RetargetShadows(in EmitState s, in BoxShadows shadows, in TransitionSpec spec,
+        (int Outer, int Inner)? drawn)
+    {
+        var clock = s.Motion.Transitions!;
+        var property = clock.Property;
+        property.Clear();
+        for (var kind = 0; kind < 2; kind++)
+        {
+            var inner = kind == 1;
+            var positions = Math.Max((inner ? drawn?.Inner : drawn?.Outer) ?? 0, shadows.CountOf(inner));
+            for (var i = 0; i < positions; i++)
+            {
+                var target = ShadowTarget(s, shadows, spec, drawn is not null, inner, i);
+                var index = i * 2 + kind;
+                property.Add((new TrackKey(GlideChannel.ShadowOffsetX, index), 0, target.OffsetX));
+                property.Add((new TrackKey(GlideChannel.ShadowOffsetY, index), 0, target.OffsetY));
+                property.Add((new TrackKey(GlideChannel.ShadowBlur, index), 0, target.Blur));
+                property.Add((new TrackKey(GlideChannel.ShadowSpread, index), 0, target.Spread));
+                property.Add((new TrackKey(GlideChannel.ShadowColor, index), 0, target.Color.R));
+                property.Add((new TrackKey(GlideChannel.ShadowColor, index), 1, target.Color.G));
+                property.Add((new TrackKey(GlideChannel.ShadowColor, index), 2, target.Color.B));
+                property.Add((new TrackKey(GlideChannel.ShadowColor, index), 3, target.Color.A));
+            }
+        }
+        clock.Retarget(s.Node.Element, CollectionsMarshal.AsSpan(property), s.Motion.TimeMs, spec, s.Motion.Reduced);
     }
 
     /// <summary>
@@ -340,27 +417,27 @@ internal sealed partial class EmitVisitor
     /// answer for both halves of the box, the wrapper that fades and moves it and the chrome that
     /// fills, borders and shadows it, so the two cannot disagree about what state the box is in.
     /// </summary>
-    private static BoxStyle EffectiveStyle(Box box, in EmitState s)
+    private static BoxStyle EffectiveStyle(Box box, in EmitState s, out BoxMotion motion)
     {
         var press = s.Press;
         // The states in force (ControlStates, which the measure asks too): the nearest header's scroll, the hover, the
         // control's focus and its press.
         var states = press.Of(box.Style, box, s.Node.Element);
+        // A member the collapsed look names follows the scroll exactly, so it leaves the box's motion wherever the box is,
+        // in a collapsing header or not (#1558).
+        motion = new BoxMotion(box.Style, states,
+            box.Style.Collapsed is { IsEmpty: false } followed ? CollapsedLook.Follows(followed) : StyleChannels.None);
         // The radii each look is drawn with (#2569), held as the web writes them.
         var corners = new StateCorners(box.Style);
         var style = box.Style with { CornerRadius = corners.Resting };
         // The nearest header's scroll, under every state of the box's own and its control's (#1769).
         if (states.Scrolled is { } scrolled) style = Lay(style, scrolled, corners);
-        // The nearest collapsing header's collapse, over the scroll and under every state (#1558). A member it names follows
-        // the scroll exactly, so it leaves the box's transition wherever the box is, in a header or not.
-        if (box.Style.Collapsed is { IsEmpty: false } collapsed)
-        {
-            if (press.CollapseFraction is { } fraction)
-                style = new CollapsedLook(box.Style, collapsed, fraction, states.Hover, states.Focus, states.Pressed,
-                    s.Ink(null), s.Theme, s.Mode, s.Contrast).Over(style);
-            if (style.Transition is { } transition)
-                style = style with { Transition = transition with { Channels = transition.Channels & ~CollapsedLook.Follows(collapsed) } };
-        }
+        // The nearest collapsing header's collapse, over the scroll and under every state (#1558).
+        if (box.Style.Collapsed is { IsEmpty: false } collapsed && press.CollapseFraction is { } fraction)
+            style = new CollapsedLook(box.Style, collapsed, fraction, states.Hover, states.Focus, states.Pressed,
+                s.Ink(null), s.Theme, s.Mode, s.Contrast).Over(style);
+        // The control holding text (#3010), over the scroll and the collapse and under every other state.
+        if (states.Populated is { } populated) style = Lay(style, populated, corners);
         if (states.Hover is { } hover) style = Lay(style, hover, corners);
         if (states.Focus is { } focus) style = Lay(style, focus, corners);
         if (states.Pressed is { } pressed) style = Lay(style, pressed, corners);
@@ -374,17 +451,17 @@ internal sealed partial class EmitVisitor
 
     /// <summary>
     /// The radii the chrome, the clip and the focus ring draw this frame (#2569): the effective style's, each corner gliding
-    /// on a track of its own under the geometry channel, and, for a box that holds its radii, none past half the shorter
+    /// on a track of its own under the corners' channel, and, for a box that holds its radii, none past half the shorter
     /// side of the rectangle this frame draws, which a size that is gliding passes through.
     /// </summary>
-    private static CornerRadii DrawnCorners(in BoxStyle style, Box? box, in EmitState s)
+    private static CornerRadii DrawnCorners(in BoxStyle style, in BoxMotion motion, Box? box, in EmitState s)
     {
         var radii = style.CornerRadius;
         var at = s.Node.Element;
         // Corners the box's collapsed look names follow the scroll without the transition, as its other members do (#1558).
         if (box?.Style.Collapsed?.CornerRadius is null
             && s.Motion.Transitions is { } clock
-            && TransitionClock.Only(style.Transition, StyleChannels.Size) is { } spec)
+            && motion.Of(GlideChannel.Corner) is { } spec)
         {
             var (time, reduced) = (s.Motion.TimeMs, s.Motion.Reduced);
             radii = new CornerRadii(
@@ -422,6 +499,13 @@ internal sealed partial class EmitVisitor
         double timeMs, TransitionSpec? spec, bool reduced)
     {
         if (clock is null) return target;
+        // The five components are one property (Retarget).
+        clock.Retarget(at,
+        [
+            (GlideChannel.TranslateX, 0, target.TranslateX), (GlideChannel.TranslateY, 0, target.TranslateY),
+            (GlideChannel.Rotation, 0, target.RotationDegrees), (GlideChannel.ScaleX, 0, target.ScaleX),
+            (GlideChannel.ScaleY, 0, target.ScaleY),
+        ], timeMs, spec, reduced);
         return new Transform2D(
             clock.Resolve(at, GlideChannel.TranslateX, target.TranslateX, timeMs, spec, reduced),
             clock.Resolve(at, GlideChannel.TranslateY, target.TranslateY, timeMs, spec, reduced),
@@ -441,12 +525,11 @@ internal sealed partial class EmitVisitor
     private static Matrix2D? DrawnUnder(LayoutNode node, in EmitState s)
     {
         if (node.Source is not Box box) return null;
-        var style = EffectiveStyle(box, s with { Node = node });
+        var style = EffectiveStyle(box, s with { Node = node }, out var motion);
         // A fraction is of the box as laid out, so it becomes units here, before the glide: the
         // transition then animates one offset, whatever mix of the two the states declare (#614).
         var transform = (style.Transform ?? IdentityTransform).Resolved(node.Bounds.Width, node.Bounds.Height);
-        if (style.Transition is { } glide && s.Motion.Transitions is { } store
-            && (glide.Channels & StyleChannels.Transform) != 0)
+        if (motion.Of(GlideChannel.TranslateX) is { } glide && s.Motion.Transitions is { } store)
             transform = GlideTransform(store, node.Element, transform, s.Motion.TimeMs, glide, s.Motion.Reduced);
         return transform.IsIdentity ? null : CenterAnchored(transform, node.Bounds.Center);
     }

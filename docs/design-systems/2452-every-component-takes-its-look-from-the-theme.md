@@ -312,7 +312,7 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R16 | A focus cannot be drawn as rings inside the box | Fluent's inset `boxShadow` of `colorStrokeFocus2`, two rings for `primary` | the theme's focus indicator and inner shadows, then a member of the part look | #2531, #2482 |
 | R17 | A press cannot spread from the pointer | Material's ripple | the press effect a language states; until then a press is the layer, whole | #2532 |
 | R18 | A button's shape does not change when it is pressed | `ButtonSmallTokens.PressedContainerShape` | the corner joins `StyleDiff`, and the mirror brings it to `PartDiff`, with the theme's step beside it (`PartDiff.Shape`) | 3 |
-| R20 | A box glides every channel on one motion | Compose glides a button's state layer in 15 ms, its shape on a spring of damping 1.0 and stiffness 1600, a switch's handle on one of 0.9 and 1400 (`Ripple.kt`, `Button.kt`, `Switch.kt`, read on 2026-12-22); `BoxStyle.Transition` is one `TransitionSpec` | a box's transition states a motion per channel | #2728 |
+| R20 | A box glides every channel on one motion | Compose glides a button's state layer in 15 ms, its shape on a spring of damping 1.0 and stiffness 1600, a switch's handle on one of 0.9 and 1400 (`Ripple.kt`, `Button.kt`, `Switch.kt`, read on 2026-12-22); `BoxStyle.Transition` was one `TransitionSpec` | closed: a transition states a motion per channel, and a state the motion into it | #2728, #3012 |
 | R19 | A look cannot take a member back: a style that is a whole kind restates the padding and the outline of every recipe it lies over | `MaterialButtons.Elevated` states `Padding`, `BorderWidth` and `BorderColor` for that, and its padding ignores the ladder's density | a member of `PartStyle` that says "the box's own", as `ThemeColor.None` does for a colour | 6 to 12 |
 
 ## 4. The surface that moves
@@ -441,11 +441,27 @@ family's slot record and its baseline are its own files.
   `OutlinedTextFieldTokens`: the label inside or cut into the border, the indicator, the two round
   corners, every part in rest, hover, focus, error and disabled. Cura's field is the brand's
   measure: a white field in a cream card, its label above in 16 over 22, bold, in the text colour.
+  Designed on 2026-12-26 (`openspec/changes/a-text-field-takes-every-parts-look-from-the-theme`): one
+  component, `Field`, draws every part around any control; the slot is a set of part looks with the sets laid
+  over it in error and read-only; and fidelity needed three things the vocabulary could not say, each closed
+  there: a control's parts follow whether its entry holds text (`Populated`, told by the realizer as a focus
+  is, so the server's first paint shows a field with a value with its label raised), a state changes a text's
+  type (`StyleDiff.Type`), and a border leaves a gap for a child that sits on it (`Border.Cutout`,
+  `BorderCutout`). The label is laid out once, at its raised place, and rests by a transform. By that design
+  the slice is over 13 points and is cut in three pull requests; `TextArea`, `PasswordInput` and `MaskedInput`
+  are not components of the tree; and it waits for #2728 (a motion per channel) for Material's label.
 - **Slice 8** is #814. No author read here wraps a segmented control: Compose's page sends more
   than five options to chips, Apple caps the count, Ant Design cuts the label. Wrapping is a brand's
   choice, which the slot states (`Overflow = Wrap`), and Material's package states `Clip`. The
   slice also gives the control Material's own anatomy (joined segments, the selected one filled,
   from `OutlinedSegmentedButtonTokens`), which the thumb over a track cannot draw.
+  Designed on 2026-12-26 (`openspec/changes/a-segmented-control-states-its-overflow-and-its-selection-mark`),
+  which corrects three things said here. Today's control cuts each label with an ellipsis, so the set is
+  `Truncate` and `Wrap`, not `Clip`. The thumb is the selected segment's own fill and never slid, so a thumb
+  over a track, joined segments and connected buttons are VALUES of one anatomy (a track, a gap that may be
+  negative, a look by place, a selected look) and C7's selection set is not written: the member a sliding
+  thumb needs arrives with the HIG in #2454. And Compose's page states its limit of five for the multi-select
+  button. By that design the slice is 8 points.
 - **Slice 12** is #813. Cura's header is the brand's measure, and Fluent's header cell and Ant
   Design's table tokens the two authors'. No data table was found in Material 3: Compose's token
   directory has no file for one, Material Web lists none, and Flutter's follows Material 2.

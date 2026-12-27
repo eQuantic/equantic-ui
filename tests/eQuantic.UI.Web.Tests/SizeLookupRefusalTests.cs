@@ -105,6 +105,20 @@ public class SizeLookupRefusalTests
             "a look with no border has none at any size");
     }
 
+    /// <summary>A state added to a look is widened with it: the populated one was not, once both had landed (#3010).</summary>
+    [Fact]
+    public void AnOutlineWidth_ReachesTheBorderOfEveryState()
+    {
+        var states = typeof(PartStyle).GetProperties().Where(property => property.PropertyType == typeof(PartDiff)).ToList();
+        states.Select(state => state.Name).Should().Contain([nameof(PartStyle.Hover), nameof(PartStyle.Populated)]);
+        var look = new PartStyle();
+        foreach (var state in states) state.SetValue(look, new PartDiff { Border = new ThemeBorder(1, ColorRole.Border) });
+
+        var wide = look.WithOutlineWidth(3);
+
+        states.Should().OnlyContain(state => ((PartDiff)state.GetValue(wide)!).Border!.Value.Start.Width == 3);
+    }
+
     [Fact]
     public void AWidthNoBorderCanHave_IsRefused()
     {

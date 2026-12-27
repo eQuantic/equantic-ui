@@ -20,16 +20,6 @@ export class Stepper extends StatelessComponent {
 
     constructor(value?: any, onChanged: any = null, style: any = null, min: any = -2147483648, max: any = 2147483647, step: any = 1, size: any = null, disabled: any = false, suffix: any = '', label: any = '', props?: any) {
         super();
-        if (value !== undefined) this.value = value;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (style !== undefined) this.style = style;
-        if (min !== undefined) this.min = min;
-        if (max !== undefined) this.max = max;
-        if (step !== undefined) this.step = step;
-        if (size !== undefined) this.size = size;
-        if (disabled !== undefined) this.disabled = disabled;
-        if (suffix !== undefined) this.suffix = suffix;
-        if (label !== undefined) this.label = label;
         if (this.value === undefined) this.value = 0;
         if (this.min === undefined) this.min = 0;
         if (this.max === undefined) this.max = 0;
@@ -78,7 +68,8 @@ export class Stepper extends StatelessComponent {
         let centered = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center' });
         centered.add(new Icon(IconGlyph.fromIcons(glyph), drawn.content?.iconSize ?? 20, recolours ? null : drawn.foreground));
         let box = new Box(recolours ? drawn : new BoxStyle({ ...drawn, foreground: null, content: null }), centered);
-        return new Pressable(box, enabled ? onPressed : null, { disabled: !enabled, label: label });
+        let $n3: any; let $n4: any; let $n5: any; 
+        return new Pressable(($n3 = box, $n4 = enabled ? onPressed : null, $n5 = !enabled, $n3), $n4, label, null, $n5);
     }
 }
 

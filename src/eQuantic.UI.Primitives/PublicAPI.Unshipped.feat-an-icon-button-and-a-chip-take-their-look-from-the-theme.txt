@@ -1,4 +1,5 @@
 #nullable enable
+*REMOVED*eQuantic.UI.Primitives.ThemeColor.ThemeColor(eQuantic.UI.Primitives.ColorToken? token, eQuantic.UI.Primitives.ColorRole? role, eQuantic.UI.Primitives.Variant? roleVariant, eQuantic.UI.Primitives.ThemeColor? layer, float opacity = 1, eQuantic.UI.Primitives.ThemeColor? under = null) -> void
 *REMOVED*eQuantic.UI.Primitives.IconButtonTheme.GlyphColor.get -> eQuantic.UI.Primitives.ColorToken?
 *REMOVED*eQuantic.UI.Primitives.IconButtonTheme.GlyphColor.init -> void
 *REMOVED*eQuantic.UI.Primitives.IconButtonTheme.IconSize.get -> eQuantic.UI.Primitives.SizeLadder?

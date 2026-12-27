@@ -16,11 +16,11 @@ public class SelectionControlGoldenTests
 {
     private static readonly (string Name, Func<bool, VisualNode> Make)[] Controls =
     [
-        ("Unchecked", disabled => new Checkbox(false, () => { }) { Label = "Unchecked", Disabled = disabled }),
-        ("Checked", disabled => new Checkbox(true, () => { }) { Label = "Checked", Disabled = disabled }),
-        ("Mixed", disabled => new Checkbox(false, () => { }) { Label = "Mixed", Indeterminate = true, Disabled = disabled }),
-        ("Unchecked in error", disabled => new Checkbox(false, () => { }) { Label = "Unchecked in error", Error = true, Disabled = disabled }),
-        ("Checked in error", disabled => new Checkbox(true, () => { }) { Label = "Checked in error", Error = true, Disabled = disabled }),
+        ("Unchecked", disabled => new Checkbox(false, () => { }, label: "Unchecked", disabled: disabled)),
+        ("Checked", disabled => new Checkbox(true, () => { }, label: "Checked", disabled: disabled)),
+        ("Mixed", disabled => new Checkbox(false, () => { }, label: "Mixed", indeterminate: true, disabled: disabled)),
+        ("Unchecked in error", disabled => new Checkbox(false, () => { }, label: "Unchecked in error", error: true, disabled: disabled)),
+        ("Checked in error", disabled => new Checkbox(true, () => { }, label: "Checked in error", error: true, disabled: disabled)),
         ("Card", disabled => new RadioGroup(["Card", "Cash"], 0, _ => { }) { Disabled = disabled }),
         ("Off", disabled => new Switch(false, () => { }) { Label = "Off", Disabled = disabled }),
         ("On", disabled => new Switch(true, () => { }) { Label = "On", Disabled = disabled }),

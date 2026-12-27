@@ -86,7 +86,10 @@ public static class MaterialIconButtons
                 Outline = quiet with
                 {
                     Border = outline,
-                    Disabled = new PartDiff { Foreground = ColorRole.TextPrimary.WithOpacity(DisabledIcon), Border = dimmed },
+                    Disabled = new PartDiff
+                    {
+                        Foreground = ColorRole.TextPrimary.WithOpacity(DisabledIcon), Border = dimmed, Transition = TransitionSpec.Snap(),
+                    },
                 },
             },
             Unselected = new IconButtonStyles
@@ -105,6 +108,7 @@ public static class MaterialIconButtons
                         Background = ColorRole.TextPrimary.WithOpacity(DisabledContainer),
                         Foreground = ColorRole.TextPrimary.WithOpacity(DisabledIcon),
                         Border = new ThemeBorder(0, ThemeColor.None),
+                        Transition = TransitionSpec.Snap(),
                     },
                 },
             },
@@ -120,9 +124,9 @@ public static class MaterialIconButtons
     {
         Foreground = ink,
         Hover = new PartDiff { Background = ink.WithOpacity(Hover) },
-        Focus = new PartDiff { Background = ink.WithOpacity(Focus) },
+        Focus = new PartDiff { Background = ink.WithOpacity(Focus), Transition = MaterialButtons.IntoFocus },
         Pressed = new PartDiff { Background = ink.WithOpacity(Pressed) },
-        Disabled = new PartDiff { Foreground = ColorRole.TextPrimary.WithOpacity(DisabledIcon) },
+        Disabled = new PartDiff { Foreground = ColorRole.TextPrimary.WithOpacity(DisabledIcon), Transition = TransitionSpec.Snap() },
     };
 
     // A container and the ink on it, with the ink's state layers over it, and OnSurface at 0.1 and 0.38 while disabled.
@@ -131,12 +135,13 @@ public static class MaterialIconButtons
         Background = container,
         Foreground = ink,
         Hover = new PartDiff { Background = ink.WithOpacity(Hover).Over(container) },
-        Focus = new PartDiff { Background = ink.WithOpacity(Focus).Over(container) },
+        Focus = new PartDiff { Background = ink.WithOpacity(Focus).Over(container), Transition = MaterialButtons.IntoFocus },
         Pressed = new PartDiff { Background = ink.WithOpacity(Pressed).Over(container) },
         Disabled = new PartDiff
         {
             Background = ColorRole.TextPrimary.WithOpacity(DisabledContainer),
             Foreground = ColorRole.TextPrimary.WithOpacity(DisabledIcon),
+            Transition = TransitionSpec.Snap(),
         },
     };
 }

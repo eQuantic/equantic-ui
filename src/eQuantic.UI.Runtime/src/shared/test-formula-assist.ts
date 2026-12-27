@@ -118,8 +118,8 @@ export class TestFormulaAssist implements ISheetEntryAssist {
   };
 
   readonly signatures = {
-    triggerCharacters: ['('],
-    retriggerCharacters: [','],
+    signatureTriggerCharacters: ['('],
+    signatureRetriggerCharacters: [','],
     signatureHelpAsync: async (document: CodeDocument, position: CodePosition) => this.hint(document.text, position),
   };
 

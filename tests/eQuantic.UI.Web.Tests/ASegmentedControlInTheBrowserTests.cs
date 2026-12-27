@@ -62,7 +62,7 @@ public class ASegmentedControlInTheBrowserTests
         Skip.If(Chrome() is null, "No Chrome on this host.");
 
         // The small size, as on Photon: at the default size three of the labels of 15 do not fit a line of 390.
-        var drawn = Draw(Chrome()!, Wrapping, new SegmentedControl(Filters, 0, _ => { }) { Size = SizeVariant.Small });
+        var drawn = Draw(Chrome()!, Wrapping, new SegmentedControl(Filters, 0, _ => { }, size: SizeVariant.Small));
 
         drawn.Segments.Should().OnlyContain(segment => !segment.Cut);
         drawn.Segments.GroupBy(segment => segment.Y).Select(line => line.Count()).Should().Equal(3, 2);
@@ -90,7 +90,7 @@ public class ASegmentedControlInTheBrowserTests
     {
         Skip.If(Chrome() is null, "No Chrome on this host.");
 
-        var drawn = Draw(Chrome()!, Photon, new SegmentedControl(Filters, 0, _ => { }) { Stretch = false });
+        var drawn = Draw(Chrome()!, Photon, new SegmentedControl(Filters, 0, _ => { }, stretch: false));
 
         (drawn.Segments[^1].X + drawn.Segments[^1].Width).Should().BeLessThanOrEqualTo(387.1f);
     }

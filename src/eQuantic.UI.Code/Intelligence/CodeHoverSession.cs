@@ -21,8 +21,7 @@ namespace eQuantic.UI.Code;
 public sealed class CodeHoverSession
 {
     private readonly CodeEditorController _editor;
-    private int _generation;
-    private CancellationTokenSource? _request;
+    private readonly ProviderQuestion _question;
     // What a request under way is for, from the wait until the card closes or another replaces it: the
     // pointer resting anywhere in it asks nothing again, a provider still answering included.
     private CodeRange? _pending;
@@ -44,6 +43,7 @@ public sealed class CodeHoverSession
     internal CodeHoverSession(CodeEditorController editor)
     {
         _editor = editor;
+        _question = new ProviderQuestion(error => Failed?.Invoke(error));
         // A card explains the code as it stood where it was asked: a caret that moves (a click
         // included) or text that changes closes it, and drops whatever was being waited for.
         editor.SelectionChanged += _ => Dismiss();
@@ -132,7 +132,7 @@ public sealed class CodeHoverSession
         if (!CanShowAt(position)) return false;
         var at = _editor.Document.Clamp(position);
         var explained = Explained(at, character: false);
-        _ = Rest(explained ?? new CodeRange(at), at, wait: false, keyboard: true, ask: true);
+        Rest(explained ?? new CodeRange(at), at, TimeSpan.Zero, keyboard: true, ask: true);
         return true;
     }
 
@@ -153,9 +153,7 @@ public sealed class CodeHoverSession
     /// showing, which is what Escape claims.</summary>
     public bool Dismiss()
     {
-        _generation++;
-        ProviderRequest.Cancel(_request, Failed);
-        _request = null;
+        _question.Drop();
         _pending = null;
         _requestByKeyboard = false;
         _cardAt = null;
@@ -196,7 +194,7 @@ public sealed class CodeHoverSession
         }
         if (_open && !_byKeyboard) Dismiss();
         _pending = explained;
-        _ = Rest(explained, position, wait: true, keyboard: false, ask: true);
+        Rest(explained, position, Delay, keyboard: false, ask: true);
     }
 
     /// <summary>
@@ -209,9 +207,7 @@ public sealed class CodeHoverSession
         if (_requestByKeyboard) return;
         if (_open && _byKeyboard)
         {
-            _generation++;
-            ProviderRequest.Cancel(_request, Failed);
-            _request = null;
+            _question.Drop();
             _pending = null;
             return;
         }
@@ -223,52 +219,23 @@ public sealed class CodeHoverSession
     internal void ShowProblems(CodePosition position)
     {
         var explained = Explained(position, character: false) ?? new CodeRange(position);
-        _ = Rest(explained, position, wait: false, keyboard: true, ask: false);
+        Rest(explained, position, TimeSpan.Zero, keyboard: true, ask: false);
     }
 
     // ---- the card ---------------------------------------------------------------------------------
 
-    /// <summary>
-    /// Waits for the pointer to rest when <paramref name="wait"/> says so, then shows the problems at
-    /// <paramref name="position"/> and asks the providers. Whatever was waiting or asked is cancelled
-    /// first; an answer is applied only while its generation is the latest.
-    /// </summary>
-    private async Task Rest(CodeRange explained, CodePosition position, bool wait, bool keyboard, bool ask)
+    /// <summary>Shows the problems at <paramref name="position"/> and asks the providers, once the pointer has rested there for
+    /// <paramref name="pause"/>. A card closed while the wait ended is never opened again.</summary>
+    private void Rest(CodeRange explained, CodePosition position, TimeSpan pause, bool keyboard, bool ask)
     {
         if (_editor.Completion.IsOpen) return;
-        var generation = ++_generation;
-        ProviderRequest.Cancel(_request, Failed);
-        var request = new CancellationTokenSource();
-        _request = request;
         _pending = explained;
         _requestByKeyboard = keyboard;
-        if (wait && Delay > TimeSpan.Zero)
-        {
-            var waited = true;
-            try
-            {
-                await Task.Delay(Delay, request.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                waited = false;
-            }
-            // Back where the editor lives: a timer ends the wait on a thread of its own, and the generation
-            // is read on the UI thread, so a card closed while the wait ended is never opened again (a
-            // Photon host has no synchronization context to bring an await back to it).
-            UiThread.Run(() =>
-            {
-                if (waited && generation == _generation) Show(explained, position, keyboard, ask, generation, request.Token);
-            });
-            return;
-        }
-        Show(explained, position, keyboard, ask, generation, request.Token);
+        _question.Start(pause, number => Show(number, explained, position, keyboard, ask));
     }
 
-    /// <summary>Shows the problems at <paramref name="position"/> at once and asks the providers, on the UI
-    /// thread, for the request numbered <paramref name="generation"/>.</summary>
-    private void Show(CodeRange explained, CodePosition position, bool keyboard, bool ask, int generation,
-        CancellationToken cancellation)
+    /// <summary>Shows the problems at <paramref name="position"/> at once and asks the providers.</summary>
+    private void Show(int number, CodeRange explained, CodePosition position, bool keyboard, bool ask)
     {
         var document = _editor.Document;
         var providers = ask ? Providers.ToList() : new List<ICodeHoverProvider>();
@@ -286,31 +253,10 @@ public sealed class CodeHoverSession
         var showed = _open;
         _open = _problems.Count > 0;
         if (_open || showed) Changed?.Invoke();
-        for (var slot = 0; slot < providers.Count; slot++)
-            _ = AskOne(slot, providers[slot], document, position, generation, cancellation);
-    }
-
-    private async Task AskOne(int slot, ICodeHoverProvider provider, CodeDocument document,
-        CodePosition position, int generation, CancellationToken cancellation)
-    {
-        CodeHover? answer;
-        try
+        _question.Each<ICodeHoverProvider, CodeHover>(number, providers,
+            (provider, cancellation) => provider.HoverAsync(document, position, cancellation), (slot, answer) =>
         {
-            answer = await provider.HoverAsync(document, position, cancellation);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            // Cancelled because the card was no longer wanted: its generation is gone.
-            return;
-        }
-        catch (Exception error)
-        {
-            UiThread.Run(() => Failed?.Invoke(error));
-            return;
-        }
-        UiThread.Run(() =>
-        {
-            if (generation != _generation || answer is null) return;
+            if (answer is null) return;
             _answers[slot] = answer;
             var shown = new List<CodeHover>();
             foreach (var held in _answers)

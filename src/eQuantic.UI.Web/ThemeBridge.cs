@@ -424,12 +424,7 @@ public static class ThemeBridge
                   .Append(Num(corners.BottomEnd)).Append(',').Append(Num(corners.BottomStart)).Append(']');
                 break;
             case TransitionSpec transition:
-                sb.Append("{\"channels\":").Append(((int)transition.Channels).ToString(CultureInfo.InvariantCulture))
-                  .Append(",\"durationMs\":").Append(Num(transition.DurationMs))
-                  .Append(",\"delayMs\":").Append(Num(transition.DelayMs))
-                  .Append(",\"easing\":{\"x1\":").Append(Exact(transition.Easing.X1)).Append(",\"y1\":").Append(Exact(transition.Easing.Y1))
-                  .Append(",\"x2\":").Append(Exact(transition.Easing.X2)).Append(",\"y2\":").Append(Exact(transition.Easing.Y2)).Append('}')
-                  .Append('}');
+                TransitionJson(sb, transition);
                 break;
             case EdgeInsets insets:
                 sb.Append('[').Append(Num(insets.Start)).Append(',').Append(Num(insets.Top)).Append(',')
@@ -458,6 +453,28 @@ public static class ThemeBridge
                     $"A slot member of type {value.GetType().Name} has no form in the theme's JSON: a slot holds "
                     + "numbers, enums, colours and lists of them, insets, type styles and records of them.");
         }
+    }
+
+    /// <summary>A transition's first entry, and the ones after it in <c>others</c> where it holds any (#2728), so one entry
+    /// keeps the bytes it had.</summary>
+    private static void TransitionJson(StringBuilder sb, in TransitionSpec entry)
+    {
+        sb.Append("{\"channels\":").Append(((int)entry.Channels).ToString(CultureInfo.InvariantCulture))
+          .Append(",\"durationMs\":").Append(Num(entry.DurationMs))
+          .Append(",\"delayMs\":").Append(Num(entry.DelayMs))
+          .Append(",\"easing\":{\"x1\":").Append(Exact(entry.Easing.X1)).Append(",\"y1\":").Append(Exact(entry.Easing.Y1))
+          .Append(",\"x2\":").Append(Exact(entry.Easing.X2)).Append(",\"y2\":").Append(Exact(entry.Easing.Y2)).Append('}');
+        if (entry.Others is { } others)
+        {
+            sb.Append(",\"others\":[");
+            for (var i = 0; i < others.Count; i++)
+            {
+                if (i > 0) sb.Append(',');
+                TransitionJson(sb, others[i]);
+            }
+            sb.Append(']');
+        }
+        sb.Append('}');
     }
 
     /// <summary>

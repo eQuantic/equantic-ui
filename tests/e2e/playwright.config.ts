@@ -7,8 +7,8 @@ const port = process.env.E2E_PORT ?? '5200';
 
 const config = defineConfig({
   testDir: './tests',
-  // The spacing scale's case reads a page of the hydration site, not the dashboard: playwright.space.config.ts runs it (#2448).
-  testIgnore: /space-scope\.spec\.ts/,
+  // These read pages of the hydration site, not the dashboard: playwright.space.config.ts runs them (#2448, #2922, #3013, #2967).
+  testIgnore: /(space-scope|held-objects|customer-search|own-capability)\.spec\.ts/,
   fullyParallel: false, // Run tests sequentially for better control
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -39,7 +39,7 @@ const config = defineConfig({
     // matches and glides there is read in both (#2569, #2602).
     {
       name: 'firefox',
-      testMatch: /(azulejo|brushes|control-states|field-guide-collapse|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
+      testMatch: /(azulejo|brushes|code-wide-letters|control-states|field-guide-collapse|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
       // A headless Firefox on a runner with no mouse reports no pointer that hovers, so no rule under
       // `@media (hover: hover)` applies in it. A desktop has one: fine and hovering (Gecko's bits 2 and 4).
       use: {

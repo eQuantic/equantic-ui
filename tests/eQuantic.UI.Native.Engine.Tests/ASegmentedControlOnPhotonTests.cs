@@ -97,7 +97,7 @@ public class ASegmentedControlOnPhotonTests
     [Fact]
     public void AHuggingControlWiderThanWhatHoldsIt_IsCutWithinIt()
     {
-        var drawn = Draw(new SegmentedControl(Filters, 0, _ => { }) { Stretch = false }, Photon);
+        var drawn = Draw(new SegmentedControl(Filters, 0, _ => { }, stretch: false), Photon);
 
         drawn.Track.Bounds.Width.Should().BeLessThanOrEqualTo(390);
         drawn.Segments[^1].Bounds.Right.Should().BeLessThanOrEqualTo(387.01f);
@@ -269,7 +269,7 @@ public class ASegmentedControlOnPhotonTests
     [Fact]
     public void ADisabledControl_DrawsEachPartsDisabledLook_AndNoOpacityOverTheWhole()
     {
-        var control = new SegmentedControl(Ranges, 0, _ => { }) { Disabled = true };
+        var control = new SegmentedControl(Ranges, 0, _ => { }, disabled: true);
         var drawn = Draw(control, MaterialTheme.Instance);
 
         (Style(drawn.Track).Opacity ?? 1).Should().Be(1);

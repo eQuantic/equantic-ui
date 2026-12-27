@@ -284,6 +284,35 @@ describe('PartStyle: a look laid over a box, and over another look', () => {
     }
   });
 
+  it('keeps the gap the box states under every border it draws, and states none of its own', () => {
+    const cut = (width: number, cutout = true) => Object.assign(new Border(width, photonTheme.border), { cutout });
+    const look = new PartStyle({
+      border: line(2),
+      hover: new PartDiff({ border: line(3) }),
+      focus: new PartDiff({ border: line(4) }),
+      pressed: new PartDiff({ background: ThemeBrush.fromColorRole('surfaceSubtle') }),
+      populated: new PartDiff({ border: line(5) }),
+      disabled: new PartDiff({ border: line(6) }),
+    });
+    const gaps = (box: BoxStyle) => [box.border, box.hover?.border, box.focus?.border, box.pressed?.border, box.populated?.border]
+      .map((border) => (border ? [border.start.width, border.cutout] : null));
+
+    expect(gaps(look.applyTo(new BoxStyle({ border: cut(1) }), photonTheme)), 'a gap at rest is there in each state')
+      .toEqual([[2, true], [3, true], [4, true], null, [5, true]]);
+    const opening = new BoxStyle({
+      border: cut(1, false),
+      focus: new StyleDiff({ border: cut(1) }),
+      populated: new StyleDiff({ border: cut(1) }),
+    });
+    expect(gaps(look.applyTo(opening, photonTheme)), 'one that opens with a state opens with it')
+      .toEqual([[2, false], [3, false], [4, true], null, [5, true]]);
+    const closing = new BoxStyle({ border: cut(1), hover: new StyleDiff({ border: cut(1, false) }) });
+    expect(gaps(look.applyTo(closing, photonTheme))[1], 'and one a state closes is closed').toEqual([3, false]);
+    expect(gaps(look.applyTo(new BoxStyle({ border: cut(1) }), photonTheme, 'primary', true))[0]).toEqual([6, true]);
+    expect(gaps(new PartStyle({ border: line(2) }).applyTo(new BoxStyle({ border: cut(1, false) }), photonTheme))[0]).toEqual([2, false]);
+    expect(() => ThemeBorder.fromBorder(cut(1))).toThrow('states no gap');
+  });
+
   it('merges a diff member by member, and a type rides the role it was written for', () => {
     const recipe = new PartStyle({
       background: ThemeBrush.fromColorRole('base'),

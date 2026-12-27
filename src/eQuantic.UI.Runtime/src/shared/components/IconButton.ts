@@ -16,15 +16,8 @@ export class IconButton extends StatelessComponent {
     declare selected: boolean;
     declare selectedIcon: any;
 
-    constructor(icon?: any, label?: any, kind: any = 'standard', size: any = null, onPressed: any = null, style: any = null, selectedIcon: any = null, props?: any) {
+    constructor(icon?: any, label?: any, kind: any = 'standard', size: any = null, onPressed: any = null, style: any = null, selectedIcon: any = null, disabled: any = false, selected: any = false, props?: any) {
         super();
-        if (icon !== undefined) this.icon = icon;
-        if (label !== undefined) this.label = label;
-        if (kind !== undefined) this.kind = kind;
-        if (size !== undefined) this.size = size;
-        if (onPressed !== undefined) this.onPressed = onPressed;
-        if (style !== undefined) this.style = style;
-        if (selectedIcon !== undefined) this.selectedIcon = selectedIcon;
         if (this.kind === undefined) this.kind = 'standard';
         if (this.disabled === undefined) this.disabled = false;
         if (this.selected === undefined) this.selected = false;
@@ -35,6 +28,8 @@ export class IconButton extends StatelessComponent {
         this.size = size;
         this.onPressed = onPressed;
         this.style = style;
+        this.disabled = disabled;
+        this.selected = selected;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -66,7 +61,8 @@ export class IconButton extends StatelessComponent {
         let shown = this.selected && (selectedIcon = this.selectedIcon) != null ? selectedIcon : this.icon;
         let content = VisualNodeExtensions.centered(new Box(new BoxStyle({ foreground: built.foreground, content: built.content, hover: IconButton.ink(built.hover), focus: IconButton.ink(built.focus), pressed: IconButton.ink(built.pressed) }), shown));
         let box = new Box(new BoxStyle({ ...built, foreground: null, content: null }), content);
-        return new Pressable(box, this.disabled ? null : this.onPressed, { disabled: this.disabled, label: this.label, selected: this.selectedIcon == null && !this.selected ? null : this.selected });
+        let $n7: any; let $n8: any; let $n9: any; let $n10: any; let $n11: any; 
+        return new Pressable(($n7 = box, $n8 = this.disabled ? null : this.onPressed, $n9 = this.disabled, $n10 = this.label, $n11 = this.selectedIcon == null && !this.selected ? null : this.selected, $n7), $n8, $n10, $n11, $n9);
     }
 
     toggled(size: $SizeVariantValue, ladder: any, layer: any, under: any) {

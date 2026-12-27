@@ -15,9 +15,6 @@ export class Slider extends StatelessComponent {
 
     constructor(value?: any, onChanged: any = null, style: any = null, props?: any) {
         super();
-        if (value !== undefined) this.value = value;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (style !== undefined) this.style = style;
         if (this.value === undefined) this.value = 0;
         if (this.min === undefined) this.min = 0;
         if (this.max === undefined) this.max = 1;
@@ -75,7 +72,7 @@ export class Slider extends StatelessComponent {
         let centered = new Column(0, 'start', 'stretch', false, null, null, { height: SizeValue.fill, main: 'center' });
         centered.add(new Box(drawn, mark));
         let target = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }), centered);
-        return this.disabled ? target : new Pressable(target, onPressed, { label: filled ? 'Decrease' : 'Increase' });
+        return this.disabled ? target : new Pressable(target, onPressed, filled ? 'Decrease' : 'Increase');
     }
 }
 

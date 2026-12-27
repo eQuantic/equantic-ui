@@ -6,9 +6,8 @@
 
 import { ColorToken, ShadowSpec, SpaceScale, ThemeValues, TypeScaling, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme } from './value-types';
-import type { ColorValue, CurveValue } from './nodes';
+import type { ColorValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
-import { MotionSpec } from './primitive-values';
 import { refusedValue } from '../utils/guards';
 import { ButtonTheme, ChipTheme, IconButtonTheme, SegmentedTheme, SelectionControlsTheme, badgeTheme, buttonTheme, calendarTheme, cardTheme, chipTheme, controlsTheme, iconButtonTheme, inputTheme, listTheme, markdownTheme, menuTheme, modalTheme, navigationTheme, noticeTheme, progressTheme, segmentedTheme, selectionControlsTheme, tableTheme } from './theme-slots';
 
@@ -52,24 +51,7 @@ export const Touch = {
   wheelLine: 16,
 } as const;
 
-export const Curve = {
-  standard: { x1: 0.20000000298023224, y1: 0, x2: 0, y2: 1 },
-  decelerate: { x1: 0, y1: 0, x2: 0, y2: 1 },
-  accelerate: { x1: 0.30000001192092896, y1: 0, x2: 1, y2: 1 },
-} as const;
-export type Curve = CurveValue;
-
-export const Motion = {
-  fastMs: 100,
-  baseMs: 200,
-  slowMs: 300,
-  reducedCrossfadeMs: 120,
-  press: new MotionSpec(100, Curve.standard),
-  state: new MotionSpec(200, Curve.standard),
-  enter: new MotionSpec(300, Curve.decelerate),
-  exit: new MotionSpec(200, Curve.accelerate),
-  exitFor: (enterMs: number): number => (Math.imul(enterMs, 2) / 3) | 0,
-} as const;
+export { Curve, Motion } from './motion.generated';
 
 /** The control ladder — every control of a given size measures the same (spec A12). */
 export const Sizing = {

@@ -111,6 +111,21 @@ public class ExplicitImplementationTests
             """, "run", 1, false
         },
         {
+            "an explicit one handing its out on, the caller's own variable under either name (#2653)", """
+            public class Outs : IOut
+            {
+                public void Run(out int value) { value = 42; }
+                void IOut.Run(out int result) => Run(out result);
+            }
+            """, "run", 1, false
+        },
+        {
+            "an explicit one whose default differs from the method's it hands on to (#3059)", """
+            public interface IStep { string Run(int by = 1); }
+            public class Step : IStep { public string Run(int by = 2) => "" + by; string IStep.Run(int by) => Run(by); }
+            """, "run", 1, false
+        },
+        {
             "an explicit one to a base's method", """
             public class Base { public string Run() => "base"; }
             public class Derived : Base, IFoo { string IFoo.Run() => Run(); }
@@ -137,6 +152,31 @@ public class ExplicitImplementationTests
         result.Errors.Should().BeEmpty(why);
         Declared(result.TypeScript, name).Should().Be(written, why);
         Declared(result.TypeScript, $"{name}$1").Should().Be(aside ? 1 : 0, why);
+    }
+
+    /// <summary>
+    /// An array handed between a params parameter and a plain one is a hand-off in an app, whose twins hold a params
+    /// parameter as the array it is (#1159): one member answers through both interfaces, where the build failed with
+    /// EQ1007 (#3059). A file compiled alone, as these tests compile, is held to the SDK's own twins, where one is a rest
+    /// parameter (<see cref="Kept"/>).
+    /// </summary>
+    [Theory]
+    [InlineData("int ICounts.Run(params int[] xs) => ((IPlain)this).Run(xs); int IPlain.Run(int[] xs) => xs.Length;")]
+    [InlineData("public int Run(params int[] xs) => xs.Length; int IPlain.Run(int[] xs) => Run(xs);")]
+    public void AnArrayHandedToOrFromAParamsParameter_IsAHandOffInAnApp(string members)
+    {
+        var source = $$"""
+            public interface ICounts { int Run(params int[] xs); }
+            public interface IPlain { int Run(int[] xs); }
+            public class Both : ICounts, IPlain { {{members}} }
+            """;
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Probe.cs"));
+        var result = compiler.CompileSource(source, "Probe.cs").Single(each => each.ComponentName == "Both");
+
+        result.Errors.Should().BeEmpty();
+        Declared(result.TypeScript, "run").Should().Be(1);
+        Declared(result.TypeScript, "run$1").Should().Be(0);
     }
 
     /// <summary>A method of the type's own beside an explicit one that hands off to ANOTHER member keeps
@@ -379,16 +419,7 @@ public class ExplicitImplementationTests
             """, "Split", "return 'client';"
         },
         {
-            "a hand-off of an out, whose results come back under the names of the method that wrote them", """
-            public class Outs : IOut
-            {
-                public void Run(out int value) { value = 42; }
-                void IOut.Run(out int result) => Run(out result);
-            }
-            """, "Outs", "run$1()"
-        },
-        {
-            "a hand-off of an array to a params parameter, which takes it as one element", """
+            "a hand-off of an array to a params parameter of the SDK's own twins, a rest parameter there", """
             public class Counted : ICount
             {
                 public int Run(params int[] xs) => xs.Length;

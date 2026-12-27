@@ -1,4 +1,5 @@
 #nullable enable
+const eQuantic.UI.Gtm.GtmOptions.SectionName = "Eq:Gtm" -> string!
 eQuantic.UI.Gtm.GtmConsentSignals
 eQuantic.UI.Gtm.GtmConsentSignals.AdPersonalization = 8 -> eQuantic.UI.Gtm.GtmConsentSignals
 eQuantic.UI.Gtm.GtmConsentSignals.AdStorage = 2 -> eQuantic.UI.Gtm.GtmConsentSignals
@@ -21,9 +22,4 @@ eQuantic.UI.Gtm.GtmOptions.RequireConsent.get -> bool
 eQuantic.UI.Gtm.GtmOptions.RequireConsent.set -> void
 eQuantic.UI.Gtm.GtmOptions.TrackSpaPageViews.get -> bool
 eQuantic.UI.Gtm.GtmOptions.TrackSpaPageViews.set -> void
-eQuantic.UI.Gtm.GtmOptions.WithConsentGrants(eQuantic.UI.Gtm.GtmConsentSignals grants) -> eQuantic.UI.Gtm.GtmOptions!
-eQuantic.UI.Gtm.GtmOptions.WithDataLayerName(string! name) -> eQuantic.UI.Gtm.GtmOptions!
-eQuantic.UI.Gtm.GtmOptions.WithEnvironment(string! auth, string! preview) -> eQuantic.UI.Gtm.GtmOptions!
-eQuantic.UI.Gtm.GtmOptions.WithoutConsent() -> eQuantic.UI.Gtm.GtmOptions!
-eQuantic.UI.Gtm.GtmOptions.WithoutSpaPageViews() -> eQuantic.UI.Gtm.GtmOptions!
 static eQuantic.UI.Gtm.GtmExtensions.UseGtm(this eQuantic.UI.Server.UIOptions! options, string! containerId, System.Action<eQuantic.UI.Gtm.GtmOptions!>? configure = null) -> eQuantic.UI.Server.UIOptions!

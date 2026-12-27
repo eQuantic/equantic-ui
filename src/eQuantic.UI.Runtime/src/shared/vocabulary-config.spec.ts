@@ -82,6 +82,8 @@ const abstractBases = new Set([
   'Pattern',
   'ArtworkPattern',
   'OpacityGradient',
+  'MultiChildLayoutDelegate',
+  'SingleChildLayoutDelegate',
 ]);
 
 /** The values eqc builds from their arguments alone. One added here is one `VocabularyConfigShapeTests` agrees with. */

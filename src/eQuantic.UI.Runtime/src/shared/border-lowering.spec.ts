@@ -62,6 +62,31 @@ const cases: Record<string, unknown> = {
     border: withPatch(new Border(1, edge), { overlay: true }),
     transition: { channels: StyleChannels.colors, durationMs: 200 },
   },
+  'cut-out': { cornerRadius: new CornerRadii(4), border: withPatch(new Border(1, edge), { overlay: true, cutout: true }) },
+  'cut-out-inside': {
+    padding: all(4),
+    cornerRadius: new CornerRadii(8),
+    border: withPatch(
+      new Border(new BorderSide(2, strong), new BorderSide(1, edge, 'dashed'), new BorderSide(2, strong), new BorderSide(1, edge)),
+      { cutout: true },
+    ),
+  },
+  'cut-out-on-focus': {
+    border: withPatch(new Border(1, edge), { overlay: true }),
+    focus: { border: withPatch(new Border(2, ring), { overlay: true, cutout: true }) },
+    transition: { channels: StyleChannels.size, durationMs: 200 },
+  },
+  'cut-out-states': {
+    cornerRadius: new CornerRadii(4),
+    border: withPatch(new Border(1, edge), { overlay: true }),
+    focus: { border: withPatch(new Border(2, ring), { align: 'outside', cutout: true }) },
+    pressed: { cornerRadius: new CornerRadii(12) },
+  },
+  'cut-out-collapsed': {
+    cornerRadius: new CornerRadii(4, 4, 0, 0),
+    border: withPatch(new Border(1, edge), { cutout: true }),
+    collapsed: { border: withPatch(new Border(1, strong), { cutout: true }), cornerRadius: new CornerRadii(8) },
+  },
 };
 
 /** A border, the web's two twins: each class names one declaration, so equal classes are equal bytes (#712). */
@@ -76,7 +101,10 @@ describe('a border’s lowering (C# cross-pin)', () => {
           child: { nodeKind: 'box', style: {} },
           scrolledStyle: { border: Border.only(4, 1, edge) },
         }
-      : { nodeKind: 'box', style: cases[name] };
+      : { nodeKind: 'box', style: cases[name], child: name.startsWith('cut-out') ? mark : undefined };
+
+  /** The child a cut-out box claims (C# twin). */
+  const mark = { nodeKind: 'borderCutout', padding: 4, child: { nodeKind: 'box', style: { height: { kind: 'fixed', value: 16 } } } };
 
   it('holds every case the server wrote', () => {
     expect([...Object.keys(cases), pinned].sort()).toEqual(Object.keys(fixture).sort());

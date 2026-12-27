@@ -228,7 +228,15 @@ public static class Sdf
 
         var over = horizontal * (top ? stroke.PaintedOver.Top : stroke.PaintedOver.Bottom)
             + vertical * (left ? stroke.PaintedOver.Start : stroke.PaintedOver.End);
-        return Math.Clamp(band * mine / MathF.Max(1f - band * over, 0.0001f), 0f, 1f);
+        var covered = Math.Clamp(band * mine / MathF.Max(1f - band * over, 0.0001f), 0f, 1f);
+        // The gap a cut side leaves (#3011), in the half of the box that side is in, its ends anti-aliased.
+        if (stroke.Cut is { } cut && (cut.Sides & horizontalSide) != 0)
+        {
+            var x = p.X + halfSize.Width;
+            covered *= 1f - Math.Clamp(0.5f + (x - cut.From) * deviceScale, 0f, 1f)
+                * Math.Clamp(0.5f + (cut.To - x) * deviceScale, 0f, 1f);
+        }
+        return covered;
     }
 
     /// <summary>

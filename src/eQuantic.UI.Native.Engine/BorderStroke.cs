@@ -13,4 +13,8 @@ namespace eQuantic.UI.Native.Engine;
 /// <param name="Line">How those sides are drawn.</param>
 /// <param name="PaintedOver">The alpha, 0 to 1, of each side a LATER command paints over this one, 0 for every other
 /// side: what <see cref="Sdf.Border"/> corrects its own coverage by, so two colours meet as a mix of the two.</param>
-public readonly record struct BorderStroke(EdgeInsets Widths, BorderSides Painted, BorderLine Line, EdgeInsets PaintedOver);
+public readonly record struct BorderStroke(EdgeInsets Widths, BorderSides Painted, BorderLine Line, EdgeInsets PaintedOver)
+{
+    /// <summary>The interval the command leaves undrawn (#3011), or null where it draws its sides whole.</summary>
+    public BorderCut? Cut { get; init; }
+}

@@ -43,13 +43,14 @@ public class EmailRefusalParityTests
     /// its child in the theme it holds, and a Directionality, which reaches a message as its child as every value for
     /// a subtree does (#1568), and an OpacityMask, which reaches it as the child it fades, since a mail client has no mask
     /// to composite it with (#1938), and an AnimatedBuilder, which reaches it as the child built for the value it
-    /// appears at, since a message is drawn once (#1559), and a Control, which draws nothing of its own and reaches it as
+    /// appears at, since a message is drawn once (#1559), a BorderCutout, which reaches it as its child, the box it sits on
+    /// drawing its border whole (#3011), and a Control, which draws nothing of its own and reaches it as
     /// what it holds (#2602). Everything else in the vocabulary is refused.</summary>
     private static readonly string[] Carried =
         ["Column", "Row", "Text", "Box", "Image", "Link", "UiComponent", "Group", "Sortable", "SortableItem", "DropZone", "DragItem",
             "ContextTarget", "Listener", "RawGestureDetector", "Focus", "FocusScope", "MergeSemantics", "ExcludeSemantics",
             "LabelPart", "DescriptionPart", "Semantics", "Theme", "Directionality", "OpacityMask", "AnimatedBuilder",
-            "Control"];
+            "Control", "BorderCutout"];
 
     /// <summary>
     /// The vocabulary, asked of the assembly. An instance with no constructor run is enough and is

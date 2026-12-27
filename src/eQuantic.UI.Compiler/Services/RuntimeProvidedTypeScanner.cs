@@ -54,9 +54,7 @@ public static class RuntimeProvidedTypeScanner
     /// question about what it carries asks the assembly too (found in review, #418).
     /// <c>VocabularyInterfaceDefaultsTests</c> holds this list to the assemblies it reads.
     /// </summary>
-    public static readonly IReadOnlyList<string> RuntimeAssemblies =
-        ["eQuantic.UI.Primitives", "eQuantic.UI.Code", "eQuantic.UI.Sheet", "eQuantic.UI.Masking", "eQuantic.UI.Components",
-            "eQuantic.UI.Charts", "eQuantic.UI.Spreadsheets"];
+    public static readonly IReadOnlyList<string> RuntimeAssemblies = RuntimeAssemblyNames.All;
 
     /// <summary>
     /// Every namespace whose types the runtime carries: the vocabulary's, and the component libraries' (the

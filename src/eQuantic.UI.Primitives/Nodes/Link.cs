@@ -12,16 +12,22 @@ public sealed class Link : SingleChildNode
 {
     public override string NodeKind => "link";
 
-    public Link(string destination, VisualNode child)
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2143).</summary>
+    public Link(string destination, VisualNode child, string? label = null, bool current = false,
+        bool opensBeside = false, bool keepsPosition = false)
         : base(child)
     {
         Destination = destination;
+        Label = label;
+        Current = current;
+        OpensBeside = opensBeside;
+        KeepsPosition = keepsPosition;
     }
 
-    public string Destination { get; init; }
+    public string Destination { get; }
 
     /// <summary>Accessible name when the child carries no text of its own (icon-only links).</summary>
-    public string? Label { get; init; }
+    public string? Label { get; }
 
     /// <summary>
     /// Keeps the reader WHERE THEY ARE instead of starting the new page at its top.
@@ -36,7 +42,7 @@ public sealed class Link : SingleChildNode
     /// for the layouts where the list and the content share one scroll.
     /// </para>
     /// </summary>
-    public bool KeepsPosition { get; init; }
+    public bool KeepsPosition { get; }
 
     /// <summary>
     /// This link points at the page the reader is ON — a sidebar's active row, a top bar's current
@@ -49,7 +55,7 @@ public sealed class Link : SingleChildNode
     /// reads out loud.
     /// </para>
     /// </summary>
-    public bool Current { get; init; }
+    public bool Current { get; }
 
     /// <summary>
     /// Opens the destination BESIDE the page rather than in its place, so the reader keeps what they
@@ -60,7 +66,7 @@ public sealed class Link : SingleChildNode
     /// to the system's browser (<see cref="IUrlLauncher"/>), and navigates in place to one of the app's
     /// own routes, since it has no second page to open it in.
     /// </summary>
-    public bool OpensBeside { get; init; }
+    public bool OpensBeside { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

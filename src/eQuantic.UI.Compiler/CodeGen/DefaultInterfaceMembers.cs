@@ -31,7 +31,8 @@ internal static class DefaultInterfaceMembers
     /// over the base's: skipping every interface the base implements dropped it, and the class
     /// answered with its base's default (found in review, #418).
     /// <para>
-    /// A default or a helper marked <c>[ServerOnly]</c> is none of them: no twin holds it, so it is left
+    /// A default or a helper marked <c>[ServerOnly]</c>, or one that fulfils a contract the server calls, is none of them: no
+    /// twin holds it, so it is left
     /// out here, before the helpers the defaults reach are collected, and every reader of the list (the
     /// emitters, the import scan, the EQ1007 guard) reads the same set. Left out by the emitters alone,
     /// a private helper only such a default calls still crossed with its server code, and a record whose

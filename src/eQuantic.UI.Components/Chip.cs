@@ -10,9 +10,10 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Chip : StatelessComponent
 {
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2143).</summary>
     public Chip(VisualNode child, ChipKind kind = ChipKind.Filter, bool selected = false,
         Action? onPressed = null, Action? onRemove = null, VisualNode? avatar = null, ChipTheme? style = null,
-        bool disabled = false)
+        Variant variant = Variant.Secondary, bool disabled = false)
     {
         Child = child;
         Avatar = avatar;
@@ -21,6 +22,7 @@ public sealed class Chip : StatelessComponent
         OnPressed = onPressed;
         OnRemove = onRemove;
         Style = style;
+        Variant = variant;
         Disabled = disabled;
     }
 
@@ -47,7 +49,7 @@ public sealed class Chip : StatelessComponent
     public bool Disabled { get; }
 
     /// <summary>Status tint for Tag chips (Subtle pair); ignored by Filter (Primary-driven).</summary>
-    public Variant Variant { get; init; } = Variant.Secondary;
+    public Variant Variant { get; }
 
     /// <summary>
     /// This chip's own style, member by member ahead of the theme's <see cref="IAppTheme.Chip"/>
@@ -111,23 +113,21 @@ public sealed class Chip : StatelessComponent
         // An input or a filter chip nobody can press is a plain box: disabled, it is said so as a pressed one is, the whole
         // of it, or its words where the box holds a control of its own. A tag is text, which nothing says is disabled.
         var announced = Disabled && !pressable && Kind != ChipKind.Tag;
-        content.Add(announced && removable ? new Pressable(Child, null) { Disabled = true } : Child);
+        content.Add(announced && removable ? new Pressable(Child, null, disabled: true) : Child);
         if (removable) content.Add(Removal(theme, floor?.Remove, slot?.Remove));
 
         var box = new Box(drawn, content);
 
         // Filter chips toggle; Tags are static annotations; Input chips act through the remove glyph.
         return pressable || announced && !removable
-            ? new Pressable(box, Disabled ? null : OnPressed)
-            {
+            ? new Pressable(box, Disabled ? null : OnPressed,
                 // No Label: the chip is named by the words of its child, as both targets name a control that
                 // states none (#1607).
                 // B8: a filter chip is a TOGGLE button — "Income, filter, selected". A filter chip
                 // always carries selection (that is what makes it a filter), so false is the honest
                 // answer for an unselected one rather than silence.
-                Selected = toggles ? Selected : null,
-                Disabled = Disabled,
-            }
+                selected: toggles ? Selected : null,
+                disabled: Disabled)
             : box;
     }
 
@@ -165,10 +165,6 @@ public sealed class Chip : StatelessComponent
         VisualNode glyph = onlyInk
             ? new Icon(Icons.Close, look.IconSize, ink)
             : new Box(look.ApplyTo(new BoxStyle(), theme, Variant, Disabled), new Icon(Icons.Close, look.IconSize));
-        return new Pressable(glyph, Disabled ? null : OnRemove)
-        {
-            Label = SdkStrings.Remove,
-            Disabled = Disabled,
-        };
+        return new Pressable(glyph, Disabled ? null : OnRemove, label: SdkStrings.Remove, disabled: Disabled);
     }
 }

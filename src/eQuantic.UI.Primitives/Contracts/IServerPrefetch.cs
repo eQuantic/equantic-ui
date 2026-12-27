@@ -39,11 +39,12 @@ namespace eQuantic.UI.Primitives;
 /// each component that loads a <see cref="VisualNode.Key"/>: the key moves the data with the component.
 /// Without one, a stateless component is known by its arguments, and one the server never drew shows what
 /// its place holds beside them. With one it has only its defaults, since the browser cannot run its
-/// prefetch. A value the parent hands is always the parent's (#2677).
+/// prefetch. A value the parent hands is always the parent's (#2677). A test that draws a page through
+/// <c>ComponentTester</c> keeps the data by the same rule (#2726).
 /// </para>
 /// <para>
-/// The implementation is SERVER-ONLY: mark it <c>[ServerOnly]</c> so the transpiler omits it from
-/// the client bundle, and it may use the whole server surface (HttpClient, EF, the request's
+/// The implementation is SERVER-ONLY, and the contract says it: the transpiler omits it from
+/// the client bundle with no attribute of the component's own, and it may use the whole server surface (HttpClient, EF, the request's
 /// services). Store results in ordinary FIELDS — those are what the hydration payload carries, by
 /// field name within the component's entry, into the identical fields of the transpiled twin. A
 /// field declared on a BASE class travels too, private ones included.
@@ -54,7 +55,6 @@ namespace eQuantic.UI.Primitives;
 /// {
 ///     private PackageStats _stats = PackageStats.Empty;
 ///
-///     [ServerOnly]
 ///     public async Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
 ///         => _stats = await services.GetRequiredService&lt;IPackageStats&gt;().LoadAsync(cancellationToken);
 ///
@@ -108,6 +108,8 @@ namespace eQuantic.UI.Primitives;
 [NotAService]
 public interface IServerPrefetch
 {
-    /// <summary>Loads this component's server data. Runs once per request, before the first build.</summary>
+    /// <summary>Loads this component's server data. Runs once per request, on the server alone, before the build that is served and
+    /// after the one that found the component, where a build did: nothing of it reaches the browser.</summary>
+    [ServerOnly]
     Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken);
 }

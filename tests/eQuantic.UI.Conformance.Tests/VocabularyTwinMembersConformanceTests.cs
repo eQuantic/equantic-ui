@@ -25,6 +25,9 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("var p = new Point(1, 2) { X = 3 }; return p.X + \"|\" + p.Y + \"|\" + (p == new Point(3, 2));")]
     [InlineData("var r = new Rect(1, 2, 3, 4) { Width = 9 }; return r.X + \"|\" + r.Y + \"|\" + r.Width + \"|\" + r.Height;")]
     [InlineData("var c = new CornerRadii(20) { TopStart = 0 } with { TopEnd = 5 }; return c.TopStart + \"|\" + c.TopEnd + \"|\" + c.BottomEnd;")]
+    // ---- a flexible track's least width, a part of the value ----
+    [InlineData("return GridTrack.Flex(1, 64).Min + \"|\" + GridTrack.Flex().Min + \"|\" + GridTrack.Fixed(64).Min;")]
+    [InlineData("return (GridTrack.Flex(1, 64) == GridTrack.Flex(1, 64)) + \"|\" + (GridTrack.Flex(1, 64) == GridTrack.Flex(1, 200)) + \"|\" + (GridTrack.Flex() == GridTrack.Flex(1, 0));")]
     // ---- the alpha of a colour's two modes, held in a byte ----
     [InlineData("return new ColorToken(new Color(1, 2, 3, 200), new Color(4, 5, 6, 100)).WithOpacity(2).Light.A;")]
     [InlineData("return new ColorToken(new Color(1, 2, 3, 200), new Color(4, 5, 6, 100)).WithOpacity(-1).Dark.A;")]
@@ -92,6 +95,9 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("var t = new ThemeBorder(1, ColorRole.BorderStrong) { Overlay = true }; var b = t.Resolve(PhotonTheme.Instance); return b.Overlay + \"|\" + b.Start.Width + \"|\" + b.Start.Color.Light.R + \"|\" + t.IsUniform + \"|\" + t.IsNone;")]
     [InlineData("ThemeBorder t = new Border(3, PhotonTheme.Instance.Border, BorderLine.Dotted); return t.Start.Width + \"|\" + t.Top.Line + \"|\" + t.Resolve(PhotonTheme.Instance).Bottom.Color.Light.R;")]
     [InlineData("var s = new BoxStyle { Width = 12, MaxHeight = 4 }; return s.Width.Kind + \"|\" + s.Width.Value + \"|\" + s.Height.Kind;")]
+    // A control's populated state, a state's type and an entry's look (#3010).
+    [InlineData("var e = new TextEntry(\"\", _ => { }); return (e.Role == null) + \"|\" + e.DrawsPlaceholder + \"|\" + e.ReadOnly + \"|\" + new Control(new Text(\"a\")).Populated.HasValue + \"|\" + new Control(new Text(\"a\"), populated: true).Populated;")]
+    [InlineData("var s = new BoxStyle { Populated = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) }, Content = new ContentStyle { Caret = PhotonTheme.Instance.Border } }; return s.Populated.Type.Value.Size + \"|\" + s.Populated.IsEmpty + \"|\" + StyleDiff.ChangesType(s) + \"|\" + StyleDiff.ChangesType(new BoxStyle()) + \"|\" + s.Content.Caret.HasValue;")]
     public void AMemberTheTwinLacked_AnswersAsInDotNet(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");

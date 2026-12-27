@@ -6,6 +6,7 @@
         <TargetFramework>net10.0</TargetFramework>
         <OutputType>Exe</OutputType>
         <ApplicationTitle>eQuantic Studio</ApplicationTitle>
+        <EqBundleId>com.equantic.photondesktop</EqBundleId>
 
         <!-- Published TRIMMED, deliberately: this sample is the repository's proving ground, and a
              shipped app is a published one. Trimming is where the framework's reflection seams show
@@ -18,6 +19,8 @@
     <ItemGroup>
         <!-- The spreadsheet section calculates: its controller is given a FormulaCalculator, the opt-in package. -->
         <ProjectReference Include="../../src/eQuantic.UI.Sheet.Formulas/eQuantic.UI.Sheet.Formulas.csproj" />
+        <!-- Material, for the button the shared control states screen draws under its theme. -->
+        <ProjectReference Include="../../src/eQuantic.UI.Material/eQuantic.UI.Material.csproj" />
     </ItemGroup>
 
     <ItemGroup>

@@ -6,7 +6,7 @@
 import type { HtmlNode } from '../../core/types';
 import type { ElementFrame } from '../element-frame';
 import type { PartsMark } from '../naming-parts';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, CameraPreviewNode, CanvasNodeValue, CodeSurfaceNode, ColorTokenValue, ComponentNode, ContentStyleValue, ContextTargetNode, ControlNode, CustomMultiChildLayoutValue, CustomSingleChildLayoutValue, DescriptionPartNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusScopeValueNode, FocusValueNode, GridNode, GroupNode, HoverableNode, IconNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutBuilderValue, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, NavigableNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SemanticsNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SortableItemNode, SortableNode, SpacerNode, SpinnerNode, StackNode, TableViewCellNode, TableViewportNode, TextEntryNode, TextNode, VectorNode, WebFrameNode } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BorderCutoutNode, BoxNode, CameraPreviewNode, CanvasNodeValue, CodeSurfaceNode, ColorTokenValue, ComponentNode, ContentStyleValue, ContextTargetNode, ControlNode, CustomMultiChildLayoutValue, CustomSingleChildLayoutValue, DescriptionPartNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusScopeValueNode, FocusValueNode, GridNode, GroupNode, HoverableNode, IconNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutBuilderValue, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, NavigableNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SemanticsNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SortableItemNode, SortableNode, SpacerNode, SpinnerNode, StackNode, TableViewCellNode, TableViewportNode, TextEntryNode, TextNode, VectorNode, WebFrameNode } from '../nodes';
 import type { NodeKind } from '../node-kinds.generated';
 import type { AppTheme } from '../value-types';
 import type { STRATEGIES } from './strategies';
@@ -35,6 +35,17 @@ export interface LoweringContext {
    * record keeps, as `content` is, so a component lowered again alone is lowered under the faces it first was.
    */
   faces?: AppTheme;
+  /**
+   * The box above whose border states a cutout, which claims the `BorderCutout`s below it (C# `WebLoweringVisitor`'s
+   * claim, #3011); a layer is a box of its own, so it starts with none.
+   */
+  cutout?: CutoutClaim | null;
+}
+
+/** What a box that states a cutout learns from the marks below it (C# `CutoutClaim`). */
+export interface CutoutClaim {
+  claimed: boolean;
+  padding: number;
 }
 
 // ---- the table: one strategy per node kind ----------------------------------------------------------
@@ -79,6 +90,7 @@ interface NodeOfKindMap {
   inView: InViewNode;
   inherited: InheritedNode;
   labelPart: LabelPartNode;
+  borderCutout: BorderCutoutNode;
   layoutBuilder: LayoutBuilderValue;
   layoutId: LayoutIdValue;
   link: LinkNode;

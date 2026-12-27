@@ -73,10 +73,8 @@ public sealed class SearchField : StatelessComponent
                     Hover = new StyleDiff { Background = fill.MidpointWith(theme.Border) },
                     Pressed = new StyleDiff { Background = theme.Border },
                 }, new Icon(Icons.Close, iconSize, theme.TextMuted).Centered()),
-                () => OnChanged?.Invoke(""))
-            {
-                Label = SdkStrings.ClearSearch,
-            });
+                () => OnChanged?.Invoke(""),
+                label: SdkStrings.ClearSearch));
         }
 
         return new Box(new BoxStyle
@@ -84,6 +82,7 @@ public sealed class SearchField : StatelessComponent
             Width = SizeValue.Fill,
             Height = height,
             Background = fill,
+            Foreground = theme.TextPrimary,
             CornerRadius = new CornerRadii(slot?.SearchRadius ?? theme.Shape(ShapeScale.Full)),
             Padding = EdgeInsets.Symmetric(slot?.PaddingX ?? 14, 0),
         }, row);

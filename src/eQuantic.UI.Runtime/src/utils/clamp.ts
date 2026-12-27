@@ -11,7 +11,8 @@
  * is why neither lives beside the arithmetic the formatter reads.
  */
 import { exception } from './exceptions';
-import { format, type NumberKind } from './format';
+import { format } from './format';
+import type { NumberKind } from './number-text';
 
 /** A number's clamp; `kind` is its .NET type, which the refusal writes it as. */
 export function clamp(value: number, min: number, max: number, kind: NumberKind): number {

@@ -22,12 +22,12 @@
  * server's markup. A module under the lowering, as the families are: it imports the style assembly and no family.
  */
 
-import { num, tokenValue } from './css-values';
+import { cornerList, num, tokenValue } from './css-values';
 import { CssBorder, NO_BORDER } from './lowering/borders';
+import { cutoutBlending, cutoutCornerBlend, statesCutout } from './lowering/cutout';
 import {
   blankLayer,
   blendedFill,
-  cornerList,
   BORDER_SLOT,
   px,
   RING_SLOT,
@@ -110,7 +110,12 @@ export function collapsedDeclarations(
     entries['color'] = mix(tokenValue(named.foreground), style.foreground ? tokenValue(style.foreground) : 'currentcolor');
   }
   // Only the colours of a border blend: its widths and lines are the box's own, or the box is refused (#712).
-  if (named.border) Object.assign(entries, new CssBorder(style.border ?? NO_BORDER).blending(named.border, mix));
+  // A cut-out box draws none of CSS's: its pieces read the colours from its custom properties (C# twin, #3011).
+  const cut = statesCutout(style);
+  if (named.border) {
+    const resting = style.border ?? NO_BORDER;
+    Object.assign(entries, cut ? cutoutBlending(resting, named.border, mix) : new CssBorder(resting).blending(named.border, mix));
+  }
   if (named.elevation != null || named.shadows != null) {
     const list = shadowBlend(style, named);
     if (list !== undefined) entries['box-shadow'] = list;
@@ -131,7 +136,10 @@ export function collapsedDeclarations(
   if (named.transform) entries['transform'] = transformBlend(style.transform, named.transform);
   if (named.cornerRadius != null) {
     const corners = new StateCorners(style);
-    entries['border-radius'] = cornerBlend(corners.resting ?? new CornerRadii(), corners.of(collapsed)!);
+    const from = corners.resting ?? new CornerRadii();
+    const to = corners.of(collapsed)!;
+    entries['border-radius'] = cornerBlend(from, to);
+    if (cut) Object.assign(entries, cutoutCornerBlend(from, to, (start, end) => blend(start, end, 'px', px)));
   }
   return entries;
 }

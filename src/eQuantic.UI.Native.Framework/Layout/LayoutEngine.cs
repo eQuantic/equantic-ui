@@ -194,6 +194,10 @@ public sealed class LayoutNode
     }
 
     public VisualNode Source { get; private set; }
+
+    /// <summary>The look a box whose states change the type handed down when it was measured (#3010), which the paint hands
+    /// down too, a type that is gliding included. Null where no state of the box's changes it.</summary>
+    internal ContentStyle? Handed { get; set; }
     public Rect Bounds { get; internal set; }
 
     /// <summary>
@@ -245,6 +249,20 @@ public sealed class LayoutNode
         if (dx == 0 && dy == 0) return;
         Bounds = Bounds with { X = Bounds.X + dx, Y = Bounds.Y + dy };
         foreach (var child in _children) child.Offset(dx, dy);
+    }
+
+    /// <summary>
+    /// Shows what this laid-out node holds through <paramref name="viewport"/>, scrolled by <paramref name="offset"/> of
+    /// <paramref name="range"/>: the node takes the viewport's bounds, and everything under it moves up by the offset. The
+    /// realizer's place to cut an anchored panel to the room it has in the window (#2696), which it knows only once the
+    /// panel is laid out. Laid out again as a scroll view, the panel would lose the height it decided for itself, and what
+    /// it holds would lose its place in the element tree, and its state with it.
+    /// </summary>
+    public void ShowThrough(Rect viewport, float range, float offset)
+    {
+        Bounds = viewport;
+        ScrollRange = range;
+        foreach (var child in _children) child.Offset(0, -offset);
     }
 
     /// <summary>
@@ -315,7 +333,8 @@ public sealed class LayoutNode
     /// <summary>How far a <see cref="ScrollView"/>'s content scrolls, from the measure that made this
     /// node: zero when it fits. The paint walk registers the view's region with it, so the region
     /// carries the range of the measure the tree KEEPS, which is this node's: a scroller measured
-    /// again (a wrapping line that resolved, a Flexible's ceiling) is a second node.</summary>
+    /// again (a wrapping line that resolved, a Flexible's ceiling) is a second node. An anchored panel cut to the room
+    /// the window has for it carries one too (<see cref="ShowThrough"/>).</summary>
     public float ScrollRange { get; internal set; }
 
     /// <summary>Where a <see cref="ScrollView"/> stands in this node, within <see cref="ScrollRange"/> and counted from the
@@ -347,6 +366,21 @@ public sealed class LayoutNode
     /// resting rectangle's centre once every ancestor is placed.</summary>
     internal Size? Drawn { get; set; }
 
+    /// <summary>The rectangle layout gave this node, which is what it takes among the others: its <see cref="Bounds"/>, but
+    /// for a box a state resizes, whose bounds are the ones it is drawn in.</summary>
+    internal Rect Resting => _resting ?? Bounds;
+
+    private Rect? _resting;
+
+    /// <summary>Draws the box in a rectangle of <paramref name="size"/> about the centre of the one layout gave it.</summary>
+    internal void DrawAt(Size size)
+    {
+        var resting = Bounds;
+        _resting = resting;
+        Bounds = new Rect(resting.X + (resting.Width - size.Width) / 2, resting.Y + (resting.Height - size.Height) / 2,
+            size.Width, size.Height);
+    }
+
     /// <summary>Back to factory state for the POOL: every field a layout pass stamps, cleared —
     /// the child list is kept (emptied), which is the allocation the pool exists to save.</summary>
     internal void Reset(VisualNode source)
@@ -362,8 +396,10 @@ public sealed class LayoutNode
         ScrollRange = 0f;
         ScrollOffset = 0f;
         CollapseFraction = null;
+        Handed = null;
         Element = null;
         Drawn = null;
+        _resting = null;
     }
 }
 
@@ -475,9 +511,7 @@ public static class LayoutEngine
             : node.Bounds with { X = node.Bounds.X + originX, Y = node.Bounds.Y + originY };
         // A state's size (#2569): the rectangle of that size about the centre of the one layout gave the box, which its
         // parent and its siblings were measured around. Its content was measured in it, and stands from its corner.
-        if (node.Drawn is { } drawn)
-            node.Bounds = new Rect(node.Bounds.X + (node.Bounds.Width - drawn.Width) / 2,
-                node.Bounds.Y + (node.Bounds.Height - drawn.Height) / 2, drawn.Width, drawn.Height);
+        if (node.Drawn is { } drawn) node.DrawAt(drawn);
         foreach (var child in node)
             Absolutize(child, node.Bounds.X, node.Bounds.Y, windowWidth);
     }

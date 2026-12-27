@@ -81,8 +81,8 @@ internal static class DictionaryLookup
         var at = arguments.IndexOf(valueArgument);
         var place = OutArgument.Place(valueArgument, context, part => parts.Add(at, $"t{parts.Count}", part));
         var fallback = OutArgument.Missed(method?.Parameters.ElementAtOrDefault(key + 1)?.Type, context);
-        return parts.Template(
-            $"({Has} ? (({place} = {Get}), {hit}) : (({place} = {fallback}), false))");
+        string Assigned(string value) => ValueCopies.Assigned(valueArgument.Expression, place, value);
+        return parts.Template($"({Has} ? (({Assigned(Get)}), {hit}) : (({Assigned(fallback)}), false))");
     }
 
     /// <summary>

@@ -17,7 +17,7 @@ export class StateCorners {
     const fixed = style.width?.kind === 'fixed' || style.height?.kind === 'fixed';
     this.holds =
       fixed &&
-      [style.scrolled, style.hover, style.focus, style.pressed, style.collapsed].some((diff) => diff?.cornerRadius != null);
+      [style.scrolled, style.populated, style.hover, style.focus, style.pressed, style.collapsed].some((diff) => diff?.cornerRadius != null);
   }
 
   /** The radii the box writes at rest, or undefined where it states none. */
@@ -39,7 +39,7 @@ export class StateCorners {
 
   /** Whether a state under `diff` in the cascade names corners: the header's scroll, the hover, the focus and the press. */
   private cornersStatedUnder(diff: StyleDiffValue): boolean {
-    for (const under of [this.style.scrolled, this.style.hover, this.style.focus, this.style.pressed]) {
+    for (const under of [this.style.scrolled, this.style.populated, this.style.hover, this.style.focus, this.style.pressed]) {
       if (under === diff) return false;
       if (under?.cornerRadius != null) return true;
     }
@@ -74,7 +74,7 @@ export class StateCorners {
     const own = side(look);
     let longest = own ?? rest;
     let over = false;
-    for (const state of [this.style.scrolled, this.style.hover, this.style.focus, this.style.pressed]) {
+    for (const state of [this.style.scrolled, this.style.populated, this.style.hover, this.style.focus, this.style.pressed]) {
       if (state === look) over = true;
       else if (state && (over || own == null)) longest = Math.max(longest, side(state) ?? 0);
     }

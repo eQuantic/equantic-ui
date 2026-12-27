@@ -16,12 +16,6 @@ export class RadioGroup extends StatelessComponent {
 
     constructor(options?: any, selected?: any, onChanged: any = null, title: any = null, optionBuilder: any = null, style: any = null, props?: any) {
         super();
-        if (options !== undefined) this.options = options;
-        if (selected !== undefined) this.selected = selected;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (title !== undefined) this.title = title;
-        if (optionBuilder !== undefined) this.optionBuilder = optionBuilder;
-        if (style !== undefined) this.style = style;
         if (this.selected === undefined) this.selected = 0;
         if (this.disabled === undefined) this.disabled = false;
         this.options = options;
@@ -56,7 +50,8 @@ export class RadioGroup extends StatelessComponent {
                 let text = new Text($eq.collections.item(this.options, i), label.content?.role ?? 'bodyM', label.foreground, 1, null, false, false, (label.content?.type ?? null));
                 row.add(SelectionParts$needsABox(label) ? new Box(label, text) : text);
             }
-            options.add(new Pressable(row, this.disabled || this.onChanged == null || isSelected ? null : () => this.onChanged!(index), { disabled: this.disabled, label: $eq.collections.item(this.options, i), role: 'radio', selected: isSelected }));
+            let $n4: any; let $n5: any; let $n6: any; let $n7: any; 
+            options.add(new Pressable(($n4 = row, $n5 = this.disabled || this.onChanged == null || isSelected ? null : () => this.onChanged!(index), $n6 = this.disabled, $n7 = $eq.collections.item(this.options, i), $n4), $n5, $n7, isSelected, $n6, null, 'radio'));
         }
         let group: VisualNode = options;
         let isGroup = false;
