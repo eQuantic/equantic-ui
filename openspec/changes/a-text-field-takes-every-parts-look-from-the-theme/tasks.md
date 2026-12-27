@@ -32,32 +32,32 @@ Delivered by #3011 (`openspec/changes/a-border-leaves-a-gap-for-a-child-that-sit
 
 ## 4. The slot
 
-- [ ] 4.1 `LabelPlacement`, `FieldParts` with its `Merge`, and `InputTheme` as `design.md` D2 writes it; the fifteen
+- [x] 4.1 `LabelPlacement`, `FieldParts` with its `Merge`, and `InputTheme` as `design.md` D2 writes it; the fifteen
       members go. Every construction in `src`, `tests`, `samples` and the templates moves by the proposal's lines.
-- [ ] 4.2 `ThemeBridge` and `shared/theme-slots.ts`: the record crosses member by member, a nested `InputTheme`
+- [x] 4.2 `ThemeBridge` and `shared/theme-slots.ts`: the record crosses member by member, a nested `InputTheme`
       included; the enum's union is generated.
-- [ ] 4.3 Proof: `ThemeSlotsTests` holds every member to its form and its `Merge`; `ThemeBridgeTests`' pin moves by
+- [x] 4.3 Proof: `ThemeSlotsTests` holds every member to its form and its `Merge`; `ThemeBridgeTests`' pin moves by
       the slot alone, read line by line; `EnumValueAbiTests` gains one enum and one node kind and changes no line;
       `./scripts/public-api.sh update` shows fifteen `*REMOVED*` pairs under `InputTheme` and no other removal.
 
 ## 5. `Field`
 
-- [ ] 5.1 The component, by `design.md` D1 and D5: the parts as boxes in a `Control`; the three placements; the
+- [x] 5.1 The component, by `design.md` D1 and D5: the parts as boxes in a `Control`; the three placements; the
       transforms of the label and its slot; the placeholder, the prefix and the suffix as parts; the indicator over
       the container; the supporting line in its live region; the counter. Its factory, and its line in
       `CatalogCustomizationTests`' family file.
-- [ ] 5.2 The parts' reach, by what 1.9 measured: the label names the entry and nothing else in every placement.
+- [x] 5.2 The parts' reach, by what 1.9 measured: the label names the entry and nothing else in every placement.
 - [ ] 5.3 Proof: the cross-pin of the label's rectangle in six cells on both targets, at the standard text size and
       at 1.5; the accessibility tree of the three placements equal, on the web (`axe`'s run included) and on Photon;
       a field with a value served with scripts off shows its label raised.
 
 ## 6. The family
 
-- [ ] 6.1 `TextInput` builds a `Field`: `_focused` and its `SetState` go, `lines`, `readOnly` and `counter` arrive,
+- [x] 6.1 `TextInput` builds a `Field`: `_focused` and its `SetState` go, `lines`, `readOnly` and `counter` arrive,
       `AdoptConfig` carries them. `NumberInput`, `MoneyInput`, `FormInput` and `DatePicker` follow.
-- [ ] 6.2 `SearchField` builds a `Field` from `InputTheme.Search`; its clear button is a part shown while populated,
+- [x] 6.2 `SearchField` builds a `Field` from `InputTheme.Search`; its clear button is a part shown while populated,
       and it is no longer built again to show it.
-- [ ] 6.3 `Select`'s and `TimePicker`'s closed field build a `Field` from `InputTheme.Picker`, populated as they
+- [x] 6.3 `Select`'s and `TimePicker`'s closed field build a `Field` from `InputTheme.Picker`, populated as they
       state. Their panels are untouched.
 - [ ] 6.4 Proof: a test counts `TextInput`'s builds across a focus, three keystrokes and a blur: one;
       `AdoptConfigCoverageTests` and the factory conformance pass; the variant matrix's diff for the family is read
@@ -65,7 +65,7 @@ Delivered by #3011 (`openspec/changes/a-border-leaves-a-gap-for-a-child-that-sit
 
 ## 7. Photon's theme and the handoff
 
-- [ ] 7.1 `PhotonTheme.Input` as `design.md` D8 writes it; `docs/design/tokens.json` gains the recipes, and
+- [x] 7.1 `PhotonTheme.Input` as `design.md` D8 writes it; `docs/design/tokens.json` gains the recipes, and
       `HandoffTokenPinTests` holds them.
 - [ ] 7.2 The census: `inputs-and-pickers.baseline.txt` loses every line of this slice; `Stepper`'s lines are
       retagged `#814` and `Select`'s panel lines `#2573`, by the owner's answers; the census draws the field in every
