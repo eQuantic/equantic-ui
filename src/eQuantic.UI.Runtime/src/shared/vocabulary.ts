@@ -699,6 +699,7 @@ interface GridConfig extends VisualNodeConfig {
   /** Also a constructor parameter: an initializer that sets it reaches the config (#1823). */
   gap?: number;
   rowGap?: number | null;
+  cross?: CrossAlignValue;
   padding?: EdgeInsetsValue;
   width?: SizeValue | number;
   height?: SizeValue | number;
@@ -710,11 +711,14 @@ export class Grid extends ContainerNode {
   columns: GridTrack[];
   gap: number;
   rowGap?: number | null;
+  /** Where an item shorter than its row stands in it (C# `Grid.Cross`). */
+  cross: CrossAlignValue;
   padding: EdgeInsetsValue = new EdgeInsets();
   width: SizeValue = SizeValue.hug;
   height: SizeValue = SizeValue.hug;
 
-  constructor(columns: GridTrack[], gap = 0, rowGap: number | null = null, config?: GridConfig) {
+  // `cross` is a plain string here: transpiled code hands the C# enum as one, as a line's (`flexArgs`).
+  constructor(columns: GridTrack[], gap = 0, rowGap: number | null = null, cross: string = 'stretch', config?: GridConfig) {
     super();
     // The C# constructor's refusal, word for word: an auto-fill track is the whole column list.
     if (receiver(columns).length > 1 && columns.some((c) => c.repeats))
@@ -725,6 +729,7 @@ export class Grid extends ContainerNode {
     this.columns = columns;
     this.gap = gap;
     this.rowGap = rowGap;
+    this.cross = cross as CrossAlignValue;
     assignSized(this, config);
   }
 }

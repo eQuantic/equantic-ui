@@ -61,7 +61,7 @@ public sealed class Table : StatelessComponent
         var gap = slot?.ColumnGap ?? Space.S3;
         var padding = EdgeInsets.Symmetric(slot?.CellPaddingX ?? Space.S3, slot?.CellPaddingY ?? Space.S2);
 
-        var header = new Grid(tracks, gap: gap) { Width = SizeValue.Fill };
+        var header = new Grid(tracks, gap: gap, cross: CrossAlign.Center) { Width = SizeValue.Fill };
         var headerColor = slot?.TableHeaderColor ?? theme.TextSecondary;
         for (var c = 0; c < Columns.Count; c++)
         {
@@ -86,7 +86,8 @@ public sealed class Table : StatelessComponent
 
         for (var r = 0; r < Rows.Count; r++)
         {
-            var row = new Grid(tracks, gap: gap) { Width = SizeValue.Fill };
+            // A cell shorter than the tallest of its row stands in the row's middle, as a DataTable's does (#3172).
+            var row = new Grid(tracks, gap: gap, cross: CrossAlign.Center) { Width = SizeValue.Fill };
             var cells = Rows[r];
             for (var c = 0; c < Columns.Count; c++)
             {

@@ -141,11 +141,11 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
   });
 
   it('Grid.Width', () => {
-    holdsFixed(new Grid([GridTrack.fixed(40)], 0, null, { width: 96 }).width, 96);
+    holdsFixed(new Grid([GridTrack.fixed(40)], 0, null, 'stretch', { width: 96 }).width, 96);
   });
 
   it('Grid.Height', () => {
-    holdsFixed(new Grid([GridTrack.fixed(40)], 0, null, { height: 48 }).height, 48);
+    holdsFixed(new Grid([GridTrack.fixed(40)], 0, null, 'stretch', { height: 48 }).height, 48);
   });
 
   it('ScrollView.Width', () => {

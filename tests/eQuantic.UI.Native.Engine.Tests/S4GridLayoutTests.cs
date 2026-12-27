@@ -42,6 +42,26 @@ public class S4GridLayoutTests
         node.Children[2].Bounds.Width.Should().Be(100);
     }
 
+    /// <summary>An item shorter than its row stands where <see cref="Grid.Cross"/> says, in each row by that row's own height: 24
+    /// in a row of 80 and in a row of 40, 10 apart (#3172). What is as tall as its row, or a row of one height, does not
+    /// move.</summary>
+    [Theory]
+    [InlineData(CrossAlign.Stretch, 0, 90)]
+    [InlineData(CrossAlign.Start, 0, 90)]
+    [InlineData(CrossAlign.Center, 28, 98)]
+    [InlineData(CrossAlign.End, 56, 106)]
+    public void Cross_PlacesAnItemShorterThanItsRow(CrossAlign cross, float first, float second)
+    {
+        var grid = new Grid([GridTrack.Flex(), GridTrack.Flex()], gap: 0, rowGap: 10, cross: cross) { Width = SizeValue.Fill };
+        grid.Add(Cell(80)); grid.Add(Cell()); grid.Add(Cell()); grid.Add(Cell(40)); grid.Add(Cell()); grid.Add(Cell());
+
+        var node = Layout(grid);
+
+        node.Children.Select(cell => cell.Bounds.Y).Should().Equal(0, first, second, 90, 140, 140);
+        node.Children.Select(cell => cell.Bounds.Height).Should().Equal(80, 24, 24, 40, 24, 24);
+        node.Bounds.Height.Should().Be(164);
+    }
+
     /// <summary>A flexible column whose share is under its minimum is its minimum, and the others share what is then left, until
     /// every share holds: 300 among three is 100 each, 50 each once the first took 200, and 40 for the second once the third
     /// took 60. Minimums that do not fit overflow (#2722).</summary>

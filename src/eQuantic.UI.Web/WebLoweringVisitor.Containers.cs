@@ -1488,13 +1488,7 @@ internal sealed partial class WebLoweringVisitor
                     MainAlign.SpaceBetween => JustifyContent.SpaceBetween,
                     _ => JustifyContent.FlexStart,
                 },
-                AlignItems = flex.Cross switch
-                {
-                    CrossAlign.Start => AlignItem.FlexStart,
-                    CrossAlign.Center => AlignItem.Center,
-                    CrossAlign.End => AlignItem.FlexEnd,
-                    _ => AlignItem.Stretch,
-                },
+                AlignItems = CrossItems(flex.Cross),
                 Width = Size(flex.Width),
                 Height = Size(flex.Height, vertical: true),
                 FlexShrink = Rigid(flex.Width, flex.Height),
@@ -1627,6 +1621,15 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement? Arm(VisualNode arm, Func<VisualNode, HtmlElement?> place, int index) =>
         At(LoweringPath.Item(index), () => place(arm));
 
+    /// <summary>Where a line's children stand across it, and a grid's items down their row.</summary>
+    private static AlignItem CrossItems(CrossAlign cross) => cross switch
+    {
+        CrossAlign.Start => AlignItem.FlexStart,
+        CrossAlign.Center => AlignItem.Center,
+        CrossAlign.End => AlignItem.FlexEnd,
+        _ => AlignItem.Stretch,
+    };
+
     /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(min, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
     /// per child.</summary>
     private HtmlElement LowerGrid(Grid grid)
@@ -1654,6 +1657,8 @@ internal sealed partial class WebLoweringVisitor
                 GridTemplateColumns = tracks,
                 Gap = rowGap != grid.Gap ? $"{TokenCss.Px(rowGap)} {TokenCss.Px(grid.Gap)}"
                     : grid.Gap > 0 ? TokenCss.Px(grid.Gap) : null,
+                // A grid stretches its items where nothing is said, so the default writes nothing.
+                AlignItems = grid.Cross == CrossAlign.Stretch ? null : CrossItems(grid.Cross),
                 Width = Size(grid.Width),
                 Height = Size(grid.Height, vertical: true),
                 FlexShrink = Rigid(grid.Width, grid.Height),

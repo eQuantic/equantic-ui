@@ -26,6 +26,16 @@ public class S4GridRealizerTests
         ((HtmlElement)element.Children[1]).Style!.ToCssString().Should().NotContain("grid-column");
     }
 
+    /// <summary>Where an item shorter than its row stands is the grid's own <c>align-items</c>, and a stretch, what a grid
+    /// does where nothing is said, writes none (#3172).</summary>
+    [Theory]
+    [InlineData(CrossAlign.Start, AlignItem.FlexStart)]
+    [InlineData(CrossAlign.Center, AlignItem.Center)]
+    [InlineData(CrossAlign.End, AlignItem.FlexEnd)]
+    [InlineData(CrossAlign.Stretch, null)]
+    public void Cross_LowersToAlignItems(CrossAlign cross, AlignItem? expected) =>
+        WebRealizer.Lower(new Grid([GridTrack.Flex()], cross: cross), PhotonTheme.Instance).Style!.AlignItems.Should().Be(expected);
+
     /// <summary>A flexible track's minimum is the first half of its minmax, and 0 with none (#2722).</summary>
     [Fact]
     public void FlexTrack_LowersToAMinmaxOfItsMinimum()

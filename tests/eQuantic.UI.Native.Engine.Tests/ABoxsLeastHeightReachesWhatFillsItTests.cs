@@ -98,6 +98,20 @@ public class ABoxsLeastHeightReachesWhatFillsItTests
             .Should().Equal((96, true));
     }
 
+    /// <summary>A cell shorter than the tallest one of its row, in its middle, in a row of a builder's cells and in the headings
+    /// a builder draws (#3172).</summary>
+    [Fact]
+    public void ATablesShorterCell_StandsInTheMiddleOfItsRow()
+    {
+        var table = new Table(["Photo", "Name"], [["", "Ana"]],
+            headerBuilder: column => Drawn(column == 0 ? 40 : 20), cellBuilder: (_, column) => Drawn(column == 0 ? 80 : 20));
+
+        var grids = Walk(Draw(table, 320)).Where(node => node.Source is Grid).ToList();
+
+        grids.Select(grid => grid.Children.Select(cell => cell.Bounds.Y - grid.Bounds.Y)).Should()
+            .BeEquivalentTo(new float[][] { [0, 10], [0, 30] }, options => options.WithStrictOrdering());
+    }
+
     /// <summary>Each row that states a least height: how tall it is, and whether as much is over what it draws as under.</summary>
     private static List<(float Height, bool Middle)> Rows(LayoutNode root) => Walk(root)
         .Where(node => node.Source is Box { Style.MinHeight: >= 40 })

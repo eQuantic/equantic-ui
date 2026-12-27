@@ -323,6 +323,7 @@ export interface GridNode {
   columns: GridTrackValue[];
   gap: number;
   rowGap?: number | null;
+  cross?: CrossAlignValue;
   padding?: EdgeInsetsValue;
   width?: SizeValueValue;
   height?: SizeValueValue;

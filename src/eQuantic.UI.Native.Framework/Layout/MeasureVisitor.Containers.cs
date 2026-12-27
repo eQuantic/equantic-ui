@@ -853,7 +853,9 @@ internal sealed partial class MeasureVisitor
             for (var i = 0; i < placements.Length; i++)
             {
                 if (placements[i].Row != r) continue;
-                laid[i].Bounds = laid[i].Bounds with { X = xStarts[placements[i].Column], Y = y };
+                var room = rowHeights[r] - laid[i].Bounds.Height;
+                var down = grid.Cross switch { CrossAlign.Center => room / 2, CrossAlign.End => room, _ => 0f };
+                laid[i].Bounds = laid[i].Bounds with { X = xStarts[placements[i].Column], Y = y + down };
                 result.Adopt(laid[i]);
             }
             y += rowHeights[r] + rowGap;

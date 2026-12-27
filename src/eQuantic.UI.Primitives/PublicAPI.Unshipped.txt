@@ -1,1 +1,5 @@
 #nullable enable
+*REMOVED*eQuantic.UI.Primitives.Grid.Grid(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GridTrack>! columns, float gap = 0, float? rowGap = null) -> void
+eQuantic.UI.Primitives.Grid.Cross.get -> eQuantic.UI.Primitives.CrossAlign
+eQuantic.UI.Primitives.Grid.Cross.init -> void
+eQuantic.UI.Primitives.Grid.Grid(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GridTrack>! columns, float gap = 0, float? rowGap = null, eQuantic.UI.Primitives.CrossAlign cross = eQuantic.UI.Primitives.CrossAlign.Stretch) -> void

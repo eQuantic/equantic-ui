@@ -1519,6 +1519,7 @@ export function lowerGrid(grid: GridNode, context: LoweringContext, path: string
         : grid.gap > 0
           ? px(grid.gap)
           : undefined,
+    'align-items': (grid.cross ?? 'stretch') === 'stretch' ? undefined : crossAlign(grid.cross!), // the default writes nothing
     width: sizeValue(grid.width),
     height: sizeValue(grid.height, true),
     'flex-shrink': rigid(grid.width, grid.height),

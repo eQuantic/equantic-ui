@@ -92,9 +92,9 @@ public static class UI
 
     /// <summary>True 2D layout (spec S4) — tracks first, then the auto-flowing children.</summary>
     public static Grid Grid(IReadOnlyList<GridTrack> columns, float gap = 0, float? rowGap = null,
-        SizeValue width = default, SizeValue height = default, string? key = null, VisualNode[]? children = null)
+        CrossAlign cross = CrossAlign.Stretch, SizeValue width = default, SizeValue height = default, string? key = null, VisualNode[]? children = null)
     {
-        var node = new Grid(columns, gap, rowGap) { Width = width, Height = height, Key = key };
+        var node = new Grid(columns, gap, rowGap, cross) { Width = width, Height = height, Key = key };
         if (children != null)
             foreach (var child in children)
                 node.Add(child);

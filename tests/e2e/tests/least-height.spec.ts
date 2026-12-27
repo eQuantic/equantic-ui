@@ -138,3 +138,41 @@ test("a list's rows and a table's draw in their middle (#3108)", async ({ page }
   // The last row is as tall as its tallest cell, 80, and its padding.
   expect(rows).toEqual([52, 52, 68, 88, 56, 44, 44, 96].map((height) => ({ height, off: 'in the middle' })));
 });
+
+test("a table's cell shorter than its row stands in the row's middle (#3172)", async ({ page }) => {
+  await open(page, '/');
+  await hydration(page);
+  await mounted(page, async () => {
+    const { StatefulComponent, SizeValue, Box, BoxStyle, Text } = (await import('@equantic/runtime')) as Record<string, any>;
+    const [{ Table }, { Button }] = await Promise.all(['Table', 'Button'].map((name) => import(`@equantic/runtime/${name}.js`)));
+    const tall = (height: number) => new Box(new BoxStyle({ width: SizeValue.fixed(20), height: SizeValue.fixed(height) }));
+    class Probe extends StatefulComponent {
+      build() {
+        const cells = [tall(80), new Text('Ana'), new Button(new Text('Pay'), 'primary', 'small', () => {})];
+        return new Table(['Photo', 'Name', 'Pay'], [['', '', '']],
+          (at: number) => (at === 0 ? tall(40) : new Text('Name')), (_row: number, at: number) => cells[at]);
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'cells-probe';
+    host.style.cssText = 'position: fixed; left: 0; top: 0; width: 360px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+  });
+  await nextFrames(page);
+
+  /** For each grid of cells, how tall it is and how far each cell's middle is from its own. */
+  const grids = await page.locator('#cells-probe').evaluate((host) =>
+    [...host.querySelectorAll('div')].filter((box) => getComputedStyle(box).display === 'grid' && box.childElementCount === 3).map((grid) => {
+      const outer = grid.getBoundingClientRect();
+      const middles = [...grid.children].map((cell) => {
+        let last = cell;
+        while (last.firstElementChild) last = last.firstElementChild;
+        const { top, bottom } = last.getBoundingClientRect();
+        return Math.abs((top + bottom) / 2 - (outer.top + outer.bottom) / 2) <= 1;
+      });
+      return { height: Math.round(outer.height), middles };
+    }));
+
+  expect(grids).toEqual([{ height: 40, middles: [true, true, true] }, { height: 80, middles: [true, true, true] }]);
+});
