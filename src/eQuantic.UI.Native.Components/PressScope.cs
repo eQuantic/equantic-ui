@@ -15,19 +15,19 @@ namespace eQuantic.UI.Native.Components;
 internal sealed class PressScope(FrameInput frame) : ControlStates(frame)
 {
     // What the host says for the whole frame, read here so that the walk asks one thing.
-    public Density Density => frame.Density;
-    public Pressable? Focused => frame.Focused;
-    public int FocusedId => frame.FocusedId;
-    public int HoveredPart => frame.HoveredPart;
-    public Element? TextAt => frame.TextAt;
-    public int CaretIndex => frame.CaretIndex;
-    public bool CaretVisible => frame.CaretVisible;
-    public int SelectionStart => frame.SelectionStart;
-    public int SelectionEnd => frame.SelectionEnd;
-    public string MarkedText => frame.MarkedText;
-    public (int Start, int End, string Text)? Composing => frame.Composing;
-    public Rect Window => frame.Window;
-    public bool ReportsInView => frame.ReportsInView;
+    public Density Density => Frame.Density;
+    public Pressable? Focused => Frame.Focused;
+    public int FocusedId => Frame.FocusedId;
+    public int HoveredPart => Frame.HoveredPart;
+    public Element? TextAt => Frame.TextAt;
+    public int CaretIndex => Frame.CaretIndex;
+    public bool CaretVisible => Frame.CaretVisible;
+    public int SelectionStart => Frame.SelectionStart;
+    public int SelectionEnd => Frame.SelectionEnd;
+    public string MarkedText => Frame.MarkedText;
+    public (int Start, int End, string Text)? Composing => Frame.Composing;
+    public Rect Window => Frame.Window;
+    public bool ReportsInView => Frame.ReportsInView;
 
     /// <summary>The surface an <see cref="Primitives.InView"/> is measured against: the window, until a scroller
     /// narrows it for what it holds.</summary>
