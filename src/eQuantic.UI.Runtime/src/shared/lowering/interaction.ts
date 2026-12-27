@@ -1037,7 +1037,7 @@ export const pressableStrategy: LoweringStrategy<'pressable'> = {
   settle: (node, lowered, mark) => {
     const role = node.role;
     if (role === 'checkbox' || role === 'radio' || role === 'switch') controlLowered(mark, lowered, !!node.label);
-    else otherLowered(mark, node.nodeKind);
+    else otherLowered(mark, node.nodeKind, walkState.controlDepth > 0);
   },
 };
 
@@ -1069,7 +1069,7 @@ export const adjustableStrategy: LoweringStrategy<'adjustable'> = {
   // A radio group is named as a field is, by the one part beside it, its heading (#1607).
   settle: (node, lowered, mark) => {
     if (node.role === 'radiogroup') controlLowered(mark, lowered, !!node.label);
-    else otherLowered(mark, node.nodeKind);
+    else otherLowered(mark, node.nodeKind, walkState.controlDepth > 0);
   },
 };
 

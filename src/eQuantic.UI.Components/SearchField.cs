@@ -4,12 +4,11 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Components;
 
 /// <summary>
-/// The design system's SearchField (spec B10): one size — a 40dp Radius.Full pill, SurfaceSubtle
-/// fill, no border (E0) — leading search glyph (Md, TextMuted), BodyM entry, and a clear button
-/// while the query is non-empty (clears through <see cref="OnChanged"/> — the controlled model).
-/// Enter fires <see cref="OnSubmit"/> immediately. v1 fences: the focused Cancel slide-in rides the
-/// state-transition motion system; the 300ms onChanged debounce is the app's until a shared timer
-/// primitive exists. Don't add labels/helpers; don't use it as a generic TextInput.
+/// The design system's SearchField (spec B10): a <see cref="Field"/> of one size drawn from the fields' search look
+/// (<see cref="InputTheme.Search"/>), with a leading search glyph, and a clear button while the query is non-empty (clears
+/// through <see cref="OnChanged"/>, the controlled model). Enter fires <see cref="OnSubmit"/> immediately. v1 fences: the
+/// focused Cancel slide-in rides the state-transition motion system; the 300ms onChanged debounce is the app's until a
+/// shared timer primitive exists. Don't add labels/helpers; don't use it as a generic TextInput.
 /// </summary>
 public sealed class SearchField : StatelessComponent
 {
@@ -37,54 +36,41 @@ public sealed class SearchField : StatelessComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The instance's style over the theme's Input slot, then its control ladder, then the component's own (§3.10).
-        var slot = InputTheme.Merge(theme.Input, Style);
-        var height = ControlMetrics.Height(context, SizeVariant.Medium, slot?.Controls);
-        var fill = slot?.SearchFill ?? theme.SurfaceSubtle;
-        var iconSize = slot?.IconSize ?? IconSize.Dense;
+        // The fields' slot with the search field's look over it, and this instance's over both (§3.10).
+        var themed = InputTheme.Merge(InputTheme.Default, theme.Input)!;
+        var style = InputTheme.Merge(InputTheme.Merge(themed.Search, Style), Style?.Search);
+        var slot = InputTheme.Merge(themed, style)!;
 
-        // Fill the pill's content box so Cross=Center truly centers within the 40dp frame.
-        var row = new Row(gap: slot?.Gap ?? 10) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
-        row.Add(new Icon(Icons.Search, iconSize, theme.TextMuted)); // spec B10: Md-20 glyph
-        row.Add(new Flexible(new TextEntry(Query, OnChanged,
-            // The pill has no visible label, so the placeholder text is PROMOTED to the real
-            // accessible name — a placeholder alone vanishes under text and names nothing.
+        var entry = new TextEntry(Query, OnChanged,
+            // The pill has no visible label, so the placeholder text is PROMOTED to the real accessible name — a
+            // placeholder alone vanishes under text and names nothing.
             label: Placeholder.Length > 0 ? Placeholder : null,
             placeholder: Placeholder,
             onSubmit: OnSubmit,
-            role: TypeRole.BodyM), 1));
-        if (Query.Length > 0)
+            drawsPlaceholder: false);
+        return new Field(entry, leading: new Icon(Icons.Search),
+            trailing: Query.Length > 0 ? ClearButton(context, slot) : null,
+            placeholder: Placeholder.Length > 0 ? new Text(Placeholder) : null,
+            size: SizeVariant.Medium, style: style)
         {
-            // B10: "glyph 20 in Full circle, hit 48". It was a bare Pressable around the glyph, so
-            // the hit rect WAS the 20dp glyph — a target you have to aim at, on the one control a
-            // one-handed user pokes at while walking.
-            //
-            // The circle takes the pill's whole height and, horizontally, the §08 minimum. The
-            // vertical falls 8dp short of 48 because the pill is 40 tall and nothing can escape it:
-            // Touch.MinTarget's own doc says "the framework expands hit-slop symmetrically" and NO
-            // realizer implements that — a framework-wide gap this component cannot close alone, and
-            // the reason Slider and PageIndicator each size their own target by hand.
-            row.Add(new Pressable(
-                new Box(new BoxStyle
-                {
-                    Width = Touch.MinTarget,
-                    Height = height,
-                    CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
-                    Hover = new StyleDiff { Background = fill.MidpointWith(theme.Border) },
-                    Pressed = new StyleDiff { Background = theme.Border },
-                }, new Icon(Icons.Close, iconSize, theme.TextMuted).Centered()),
-                () => OnChanged?.Invoke(""),
-                label: SdkStrings.ClearSearch));
-        }
+            TrailingDressed = true,
+        };
+    }
 
-        return new Box(new BoxStyle
+    /// <summary>
+    /// B10: "glyph 20 in Full circle, hit 48". The circle takes the pill's whole height and, horizontally, the §08 minimum.
+    /// The vertical falls 8dp short of 48 because the pill is 40 tall and nothing can escape it: Touch.MinTarget's own doc
+    /// says "the framework expands hit-slop symmetrically" and no realizer does, a gap this component cannot close alone.
+    /// </summary>
+    private Pressable ClearButton(ComponentContext context, InputTheme slot)
+    {
+        var look = slot.Rest?.Trailing ?? new PartStyle();
+        var box = look.ApplyTo(new BoxStyle
         {
-            Width = SizeValue.Fill,
-            Height = height,
-            Background = fill,
-            Foreground = theme.TextPrimary,
-            CornerRadius = new CornerRadii(slot?.SearchRadius ?? theme.Shape(ShapeScale.Full)),
-            Padding = EdgeInsets.Symmetric(slot?.PaddingX ?? 14, 0),
-        }, row);
+            Width = Touch.MinTarget,
+            Height = ControlMetrics.Height(context, SizeVariant.Medium, slot.Controls),
+        }, context.Theme);
+        return new Pressable(new Box(box, new Icon(Icons.Close).Centered()), () => OnChanged?.Invoke(""),
+            label: SdkStrings.ClearSearch);
     }
 }

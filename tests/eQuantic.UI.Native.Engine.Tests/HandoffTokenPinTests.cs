@@ -354,6 +354,34 @@ public class HandoffTokenPinTests
     }
 
     [Fact]
+    public void Fields()
+    {
+        var section = Handoff.GetProperty("field");
+        var field = InputTheme.Default;
+        var container = field.Rest!.Container!;
+        var picker = field.Picker!;
+        var search = field.Search!.Rest!.Container!;
+        var picked = section.GetProperty("picker");
+        foreach (var (parent, name, path, value) in new (JsonElement, string, string, float)[] {
+            (section, "paddingX", "field.paddingX", container.Padding!.Value.Start),
+            (section, "gap", "field.gap", field.Gap!.Value),
+            (section, "labelGap", "field.labelGap", field.LabelGap!.Value),
+            (section, "supportingGap", "field.supportingGap", field.SupportingGap!.Value),
+            (section, "cutoutPadding", "field.cutoutPadding", field.CutoutPadding!.Value),
+            (section, "border", "field.border", container.Border!.Value.Top.Width),
+            (section, "focusBorder", "field.focusBorder", container.Focus!.Border!.Value.Top.Width),
+            (section, "panelElevation", "field.panelElevation", field.PanelElevation!.Value),
+            (picked, "paddingX", "field.picker.paddingX", picker.Rest!.Container!.Padding!.Value.Start),
+            (picked, "gap", "field.picker.gap", picker.Gap!.Value),
+            (picked, "disabledOpacity", "field.picker.disabledOpacity", picker.Rest.Container.Disabled!.Opacity!.Value),
+            (section.GetProperty("search"), "border", "field.search.border", search.Border!.Value.Top.Width) })
+            if (Published(parent, name, path, out var want))
+                Value(path, value, want);
+
+        Settle(section, "field");
+    }
+
+    [Fact]
     public void RadiusAndShape()
     {
         var radius = Handoff.GetProperty("radius");

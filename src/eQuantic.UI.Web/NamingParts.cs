@@ -17,6 +17,11 @@ namespace eQuantic.UI.Web;
 /// </para>
 ///
 /// <para>
+/// Inside one <see cref="Primitives.Control"/>, a name and a description are two channels: a field whose label stands
+/// inside its container names its control there, and the line under the container still describes it (#815).
+/// </para>
+///
+/// <para>
 /// A node holding TWO candidate controls refuses, rather than naming the first: a developer composing a form of their own
 /// is told to give each field its own group, instead of having the wrong field named in silence.
 /// </para>
@@ -65,9 +70,10 @@ internal sealed class NamingParts
     internal void Control(Mark at, HtmlElement target, bool named)
     {
         var claimed = _pending.Count > at.Parts;
+        var described = Describing(at);
         Reach(at, target);
         _controls.RemoveRange(at.Controls, _controls.Count - at.Controls);
-        _controls.Add(new Candidate(target) { Claimed = claimed, Named = named });
+        _controls.Add(new Candidate(target) { Claimed = claimed, Named = named, Described = described });
     }
 
     /// <summary>A layer that is no dialog: a part inside it names nothing, and what it holds is no candidate outside it.</summary>
@@ -81,9 +87,11 @@ internal sealed class NamingParts
     /// Any other node: the parts past the mark reach the one candidate control past it, if there is one, which is then
     /// claimed. Two candidates are refused, naming <paramref name="kind"/>, the node that holds them. A control that
     /// names itself is a candidate for the description parts alone, and only as the node's one control: a field's own
-    /// helper beside it describes it, where a description beside two such fields is still the container's (#1609).
+    /// helper beside it describes it, where a description beside two such fields is still the container's (#1609). Inside
+    /// a <see cref="Primitives.Control"/> (<paramref name="inControl"/>), the one control a part inside already named is
+    /// still described by the description parts beside it, when nothing described it yet (#815).
     /// </summary>
-    internal void Other(Mark at, string kind)
+    internal void Other(Mark at, string kind, bool inControl)
     {
         if (_pending.Count == at.Parts) return;
         Candidate? only = null;
@@ -102,14 +110,20 @@ internal sealed class NamingParts
             throw new InvalidOperationException(Refusal(seeking.Describes, kind, count));
         if (count == 1 && seeking is not null)
         {
-            Reach(at, only!.Target, byCandidate: true);
+            only!.Described |= Describing(at);
+            Reach(at, only.Target, byCandidate: true);
             only.Claimed = true;
         }
         else if (count == 0 && _controls.Count - at.Controls == 1 && _controls[at.Controls] is { Claimed: false, Named: true } named
                  && Describing(at))
         {
             Reach(at, named.Target, byCandidate: true, describesOnly: true);
-            named.Claimed = true;
+            named.Claimed = named.Described = true;
+        }
+        else if (count == 0 && inControl && Describing(at) && Undescribed(at) is { } claimed)
+        {
+            Reach(at, claimed.Target, byCandidate: true, describesOnly: true);
+            claimed.Described = true;
         }
         // A node holding a control, claimed or not, leaves what still waits to a container alone: the controls beside
         // those parts named themselves, and a control in another branch further up is not theirs.
@@ -122,6 +136,19 @@ internal sealed class NamingParts
         $"A {(describes ? "DescriptionPart" : "LabelPart")} reaches a {kind} holding {count} controls it could "
         + $"{(describes ? "describe" : "name")}, and it {(describes ? "describes" : "names")} none of them: give each "
         + "field its own Column or Group, with its label and its control inside (#1916).";
+
+    /// <summary>The one control past the mark that a part named and none described, or null.</summary>
+    private Candidate? Undescribed(Mark at)
+    {
+        Candidate? only = null;
+        for (var i = at.Controls; i < _controls.Count; i++)
+        {
+            if (!_controls[i].Claimed || _controls[i].Described) continue;
+            if (only is not null) return null;
+            only = _controls[i];
+        }
+        return only;
+    }
 
     /// <summary>Whether a description part past the mark may still describe a control.</summary>
     private bool Describing(Mark at)
@@ -187,5 +214,7 @@ internal sealed class NamingParts
         public bool Claimed { get; set; }
 
         public bool Named { get; init; }
+
+        public bool Described { get; set; }
     }
 }

@@ -230,16 +230,20 @@ public sealed class MaterialTheme : IAppTheme
         {
             Height = OneSize(56),
         },
-        PaddingX = 16,
-        PickerPaddingX = 16,
         Gap = 16,
-        PickerGap = 16,
-        BorderWidth = 1,
-        FocusBorderWidth = 2,
-        Radius = 4,
-        SearchRadius = 999,
-        IconSize = 24,
-        CaptionGap = 4,
+        SupportingGap = 4,
+        MultilinePadding = EdgeInsets.Symmetric(16, 8),
+        Rest = new FieldParts
+        {
+            Container = new PartStyle { Padding = EdgeInsets.Symmetric(16, 0), CornerRadius = new CornerRadii(4) },
+            Leading = new PartStyle { IconSize = 24 },
+        },
+        Search = new InputTheme { Rest = new FieldParts { Trailing = new PartStyle { IconSize = 24 } } },
+        Picker = new InputTheme
+        {
+            Gap = 16,
+            Rest = new FieldParts { Container = new PartStyle { Padding = EdgeInsets.Symmetric(16, 0) } },
+        },
         PanelRowHeight = 48,
     };
 

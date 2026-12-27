@@ -144,6 +144,7 @@ export {
   ChipStyles,
   AppThemeExtensions,
   IconButtonTheme,
+  FieldParts,
   InputTheme,
   SelectionControlsTheme,
   CheckboxParts,

@@ -177,10 +177,6 @@
       "tableHeaderFill"
     ],
     "input": [
-      "borderColor",
-      "fill",
-      "disabledFill",
-      "searchFill",
       "panelBorderColor"
     ],
     "segmented": [

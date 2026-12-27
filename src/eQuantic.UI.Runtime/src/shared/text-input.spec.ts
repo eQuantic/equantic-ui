@@ -8,7 +8,7 @@ import { TypeScale } from './value-types';
  */
 
 import type { HtmlNode } from '../core/types';
-import { effectiveStyle, hashDeclaration } from './style-atomizer';
+import { effectiveStyle, hashDeclaration, stateStyle, NODE_FOCUS } from './style-atomizer';
 import { describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { photonTheme } from './design-system.generated';
@@ -407,36 +407,36 @@ describe('TextInput end to end (transpiled component, controlled loop)', () => {
     container.remove();
   });
 
-  it('focus swaps to the 2dp Primary border and blur restores it (internal state)', async () => {
+  it('focus is a rule of the 2dp Primary border, and focusing rebuilds no look', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
     new FormHost().mount(container);
 
     // Styles are atomic classes now — resolve a live element's effective declarations through
     // the registry seam before matching.
-    const liveStyle = (el: Element) =>
-      effectiveStyle({
-        attributes: {
-          class: el.getAttribute('class') ?? undefined,
-          style: el.getAttribute('style') ?? undefined,
-        },
-      });
+    const attributes = (el: Element) => ({
+      attributes: {
+        class: el.getAttribute('class') ?? undefined,
+        style: el.getAttribute('style') ?? undefined,
+      },
+    });
     const containerDiv = () =>
-      [...container.querySelectorAll('div')].find((d) => liveStyle(d).includes('border:'))!;
+      [...container.querySelectorAll('div')].find((d) => effectiveStyle(attributes(d)).includes('border:'))!;
     const primary = standardTokenValue(photonTheme.colors('primary').base);
     const strong = standardTokenValue(photonTheme.borderStrong);
 
-    expect(liveStyle(containerDiv())).toContain(`border: 1px solid ${strong}`);
-    expect(liveStyle(containerDiv())).toContain('padding: 0 14px 0 14px');
+    expect(effectiveStyle(attributes(containerDiv()))).toContain(`border: 1px solid ${strong}`);
+    expect(effectiveStyle(attributes(containerDiv()))).toContain('padding: 0 14px 0 14px');
+    // The focused 2dp takes the resting border's room (#712): the sides widen and the padding gives the room.
+    const focused = stateStyle(attributes(containerDiv()), NODE_FOCUS);
+    expect(focused).toContain(`border-color: ${primary}`);
+    expect(focused).toContain('border-width: 1px 2px 1px 2px');
+    expect(focused).toContain('padding: 0 13px 0 13px');
+    const rest = containerDiv().getAttribute('class');
 
     container.querySelector('input')!.dispatchEvent(new Event('focus', { bubbles: true }));
     await nextFrame();
-    expect(liveStyle(containerDiv())).toContain(`border: 2px solid ${primary}`);
-    expect(liveStyle(containerDiv())).toContain('padding: 0 13px 0 13px');
-
-    container.querySelector('input')!.dispatchEvent(new Event('blur', { bubbles: true }));
-    await nextFrame();
-    expect(liveStyle(containerDiv())).toContain(`border: 1px solid ${strong}`);
+    expect(containerDiv().getAttribute('class')).toBe(rest);
 
     container.remove();
   });

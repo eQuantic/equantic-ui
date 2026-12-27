@@ -1730,7 +1730,7 @@ export const anchoredStrategy: LoweringStrategy<'anchored'> = {
   settle: (node, lowered, mark) => {
     const combobox = node.panelRole === 'listbox' && node.anchor.nodeKind === 'pressable' ? comboboxOf(lowered) : null;
     if (combobox) controlLowered(mark, combobox, !!(node.anchor as PressableNode).label);
-    else otherLowered(mark, node.nodeKind);
+    else otherLowered(mark, node.nodeKind, walkState.controlDepth > 0);
   },
 };
 

@@ -213,26 +213,9 @@ public sealed class PhotonTheme : IAppTheme
     /// <summary>The IconButton (spec A13): the SDK's own recipes (<see cref="IconButtonTheme.Default"/>).</summary>
     public IconButtonTheme? IconButton => IconButtonTheme.Default;
 
-    /// <summary>The fields (spec B9, B10): 14 and 10 for a text field's padding and gap, 12 and 8 for
-    /// a picker's, a 1dp border that grows to 2 while focused, the medium corner, the search pill, and
-    /// the label 6 above and the helper 5 below.</summary>
-    public InputTheme? Input => field ??= new InputTheme
-    {
-        PaddingX = 14,
-        PickerPaddingX = Space.S3,
-        Gap = 10,
-        PickerGap = Space.S2,
-        BorderWidth = 1,
-        FocusBorderWidth = 2,
-        Radius = Radius.Md,
-        SearchRadius = Radius.Full,
-        IconSize = IconSize.Dense,
-        LabelGap = 6,
-        CaptionGap = 5,
-        LabelRole = TypeRole.Label,
-        CaptionRole = TypeRole.Caption,
-        PanelElevation = 2,
-    };
+    /// <summary>The fields (spec B9, B10): the SDK's own recipes (<see cref="InputTheme.Default"/>), whose colours are this
+    /// theme's roles.</summary>
+    public InputTheme? Input => InputTheme.Default;
 
     /// <summary>The selection controls (spec B11-B13, C7): the SDK's own recipes (<see cref="SelectionControlsTheme.Default"/>).
     /// </summary>

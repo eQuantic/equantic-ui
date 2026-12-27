@@ -41,6 +41,14 @@ export class ContentStyle implements ContentStyleValue, Settled {
    * inner box that names a role without a style does not inherit one cut for the outer box's role.
    */
   static merge(
+    under: ContentStyle | null | undefined,
+    over: ContentStyle | null | undefined,
+  ): ContentStyle | null;
+  static merge(
+    under: ContentStyleValue | null | undefined,
+    over: ContentStyleValue | null | undefined,
+  ): ContentStyleValue | null;
+  static merge(
     under: ContentStyleValue | null | undefined,
     over: ContentStyleValue | null | undefined,
   ): ContentStyleValue | null {

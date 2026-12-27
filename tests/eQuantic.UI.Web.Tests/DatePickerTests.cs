@@ -95,6 +95,8 @@ public class DatePickerTests
                 AdaptiveNode adaptive => new[] { adaptive.Compact, adaptive.Medium, adaptive.Expanded }.OfType<VisualNode>().ToArray(),
                 Shortcut shortcut => new[] { shortcut.Child },
                 UiComponent component => new[] { component.BuildContainedAlone(new ComponentContext(Theme)) },
+                Stack stack => stack.Children,
+                SingleChildNode single => new[] { single.Child },
                 _ => Array.Empty<VisualNode>(),
             };
             foreach (var child in children)
@@ -509,6 +511,9 @@ public class DatePickerTests
                 AdaptiveNode adaptive => new[] { adaptive.Compact, adaptive.Medium, adaptive.Expanded }.OfType<VisualNode>().ToArray(),
                 Shortcut shortcut => new[] { shortcut.Child },
                 ScrollView scroll => new[] { scroll.Child },
+                UiComponent nested => new[] { nested.BuildContainedAlone(new ComponentContext(Theme)) },
+                Stack stack => stack.Children,
+                SingleChildNode single => new[] { single.Child },
                 _ => Array.Empty<VisualNode>(),
             };
             foreach (var child in children)
@@ -559,6 +564,8 @@ public class DatePickerTests
             FlexNode flex => flex.Children,
             Flexible flexible => new[] { flexible.Child },
             Box box => box.Child is { } only ? new[] { only } : Array.Empty<VisualNode>(),
+            Stack stack => stack.Children,
+            SingleChildNode single => new[] { single.Child },
             _ => Array.Empty<VisualNode>(),
         };
         foreach (var child in children)

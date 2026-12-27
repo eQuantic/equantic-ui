@@ -1,5 +1,7 @@
-import { $eq, Anchored, Border, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, CornerRadii, DevelopmentNotices, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, ScrollView, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TimeOnly, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, Border, Box, BoxStyle, Brush, BuildContext, Column, DevelopmentNotices, EdgeInsets, Icon, IconGlyph, InputTheme, KeyChord, PartStyle, Pressable, Row, ScrollView, Shortcut, SizeValue, StatefulComponent, StyleDiff, Text, TimeOnly, UiComponent, VisualNode } from "../runtime-exports";
+import { ControlMetrics$corners } from "./ControlMetrics$corners";
 import { ControlMetrics$height } from "./ControlMetrics$height";
+import { Field } from "./Field";
 import { SdkStrings } from "./SdkStrings";
 import { TextInput } from "./TextInput";
 
@@ -48,23 +50,19 @@ export class TimePicker extends StatefulComponent {
         let named = !(!$eq.text.hasNonWhiteSpace(this.semanticLabel));
         let title = TextInput.drawn(this.title);
         let theme = context.theme;
-        let input = InputTheme.merge(theme.input, this.style);
-        let height = ControlMetrics$height(context, 'medium', (input?.controls ?? null));
-        let paddingX = input?.pickerPaddingX ?? 12;
-        let gap = input?.pickerGap ?? 8;
-        let radius = input?.radius ?? theme.shape('medium');
-        let borderWidth = input?.borderWidth ?? 1;
-        let rowHeight = input?.panelRowHeight ?? height;
+        let themed = InputTheme.merge(InputTheme.default, theme.input)!;
+        let style = InputTheme.merge(InputTheme.merge(themed.picker, this.style), (this.style?.picker ?? null));
+        let look = InputTheme.merge(themed, style)!;
+        let height = ControlMetrics$height(context, 'medium', look.controls);
+        let container = look.rest?.container ?? new PartStyle();
+        let paddingX = container.padding?.start ?? 12;
+        let gap = look.gap ?? 8;
+        let corners = ControlMetrics$corners(context, container, 'medium');
+        let borderWidth = container.border?.top.width ?? 1;
+        let rowHeight = look.panelRowHeight ?? height;
         let open = this._open && !this.disabled;
         let times = open ? this.slots() : [];
         let highlight = $eq.collections.count(times) > 0 ? Math.min(this._highlight, $eq.collections.count(times) - 1 | 0) : -1;
-        let field = new Row(gap, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
-        field.add(new Icon(IconGlyph.fromIcons('clock'), input?.iconSize ?? 20, theme.textMuted));
-        let value: any; 
-        field.add(new Text((value = this.selected) != null ? TimePicker.format(value) : SdkStrings.chooseTime, 'bodyM', this.selected == null ? theme.textMuted : theme.textPrimary, 1));
-        field.add(new Flexible(new Spacer()));
-        field.add(new Icon(IconGlyph.fromIcons('chevronDown'), 16, theme.textSecondary));
-        let box = new Box(new BoxStyle({ height: height, width: SizeValue.fill, padding: EdgeInsets.symmetric(paddingX, 0), background: input?.fill ?? theme.surface, cornerRadius: new CornerRadii(radius), border: new Border(borderWidth, input?.borderColor ?? theme.borderStrong), opacity: this.disabled ? theme.disabledOpacity : null, hover: this.disabled ? null : new StyleDiff({ border: new Border(borderWidth, theme.colors('primary').base) }) }), field);
         let list = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         for (let i = 0; i < $eq.collections.count(times); i = i + 1 | 0) {
             let slot = $eq.collections.item(times, i);
@@ -74,20 +72,17 @@ export class TimePicker extends StatefulComponent {
             row.add(new Text(TimePicker.format(slot), 'bodyM', picked ? theme.colors('primary').onSubtle : theme.textPrimary, 1));
             list.add(new Pressable(new Box(new BoxStyle({ height: rowHeight, padding: EdgeInsets.symmetric(paddingX, 0), width: SizeValue.fill, background: picked ? Brush.fromColorToken(theme.colors('primary').subtle) : highlighted ? Brush.fromColorToken(theme.surfaceSubtle) : null, hover: picked ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), () => this.pick(slot), null, picked, false, null, 'option'));
         }
-        let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), border: new Border(borderWidth, input?.panelBorderColor ?? theme.border), elevation: input?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), height: SizeValue.fixed(TimePicker.panelHeight), clip: true }), new ScrollView(list));
-        let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
-        let picker: VisualNode = new Anchored(new Pressable(($n0 = box, $n1 = this.disabled ? null : $eq.delegates.bound(this, this.toggle), $n2 = this.disabled, $n3 = named ? this.semanticLabel : title == null ? SdkStrings.chooseTime : null, $n4 = this._open && !this.disabled, $n0), $n1, $n3, null, $n2, $n4), panel, 'bottomStart', null, 4, open, $eq.delegates.bound(this, this.close), true, false, 'listbox', open ? highlight : -1);
+        let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: corners, border: new Border(borderWidth, look.panelBorderColor ?? theme.border), elevation: look.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), height: SizeValue.fixed(TimePicker.panelHeight), clip: true }), new ScrollView(list));
+        let value: any; 
+        let picker: VisualNode = new Field(new Text((value = this.selected) != null ? TimePicker.format(value) : SdkStrings.chooseTime), title, null, null, new Icon(IconGlyph.fromIcons('clock')), new Icon(IconGlyph.fromIcons('chevronDown')), null, null, null, null, !(this.selected == null), this.disabled, false, false, 'medium', style, !named, false, (surface: VisualNode) => {
+            let $n4: any; let $n5: any; let $n6: any; let $n7: any; let $n8: any; 
+            return new Anchored(new Pressable(($n4 = surface, $n5 = this.disabled ? null : $eq.delegates.bound(this, this.toggle), $n6 = this.disabled, $n7 = named ? this.semanticLabel : title == null ? SdkStrings.chooseTime : null, $n8 = this._open && !this.disabled, $n4), $n5, $n7, null, $n6, $n8), panel, 'bottomStart', null, 4, open, $eq.delegates.bound(this, this.close), true, false, 'listbox', open ? highlight : -1);
+        }, { childIsHint: this.selected == null });
         let moving = open && highlight >= 0;
         picker = new Shortcut(picker, KeyChord.escape, $eq.delegates.bound(this, this.close), false, open);
         picker = new Shortcut(picker, KeyChord.arrowDown, () => this.setState(() => this._highlight = Math.min($eq.collections.count(times) - 1 | 0, highlight + 1 | 0)), false, moving);
         picker = new Shortcut(picker, KeyChord.arrowUp, () => this.setState(() => this._highlight = Math.max(0, highlight - 1 | 0)), false, moving);
-        picker = new Shortcut(picker, KeyChord.enter, () => this.pick($eq.collections.item(times, highlight)), false, moving);
-        if (title == null) return picker;
-        let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        let drawn = new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: input?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, input?.labelGap ?? 6) }), title);
-        column.add(named ? drawn : new LabelPart(drawn));
-        column.add(picker);
-        return column;
+        return new Shortcut(picker, KeyChord.enter, () => this.pick($eq.collections.item(times, highlight)), false, moving);
     }
 
     adoptConfig(next: UiComponent) {

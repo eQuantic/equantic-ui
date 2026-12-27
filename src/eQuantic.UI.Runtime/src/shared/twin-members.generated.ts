@@ -20,7 +20,7 @@ import type { ContentStyle } from './content-style';
 import type { CultureCalendar } from './culture-calendar';
 import type { CustomMultiChildLayout, CustomSingleChildLayout } from './custom-layout-nodes';
 import type { DataPalette, DivergingScale, StatusScale } from './data-palette';
-import type { Curve, Motion, PhotonTheme, Sizing } from './design-system.generated';
+import type { PhotonTheme, Sizing } from './design-system.generated';
 import type { DevelopmentNotices } from './development-notices';
 import type { AppLifecycleRelay } from './devices/app-lifecycle';
 import type { UiDispatcher } from './devices/ui-dispatcher';
@@ -28,6 +28,7 @@ import type { Focus, FocusScope } from './focus-nodes';
 import type { LayoutBuilder } from './layout-builder-node';
 import type { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';
 import type { Listener } from './listener-node';
+import type { Curve, Motion } from './motion.generated';
 import type { Overlay } from './overlay-nodes';
 import type { ComponentContext } from './photon-context';
 import type { PickedFile } from './picked-file';
@@ -39,12 +40,12 @@ import type { SheetSurface } from './sheet-surface-node';
 import type { SheetTheme } from './sheet-theme';
 import type { Sortable, SortableItem } from './sortable-nodes';
 import type { TableViewCell, TableViewport } from './table-nodes';
-import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, CheckboxParts, CheckboxTheme, ChipStyles, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, IconButtonStyles, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, RadioParts, RadioTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SizeStyles, SliderTheme, SortableTheme, SwitchParts, SwitchTheme, TableTheme, ThemeBorder, ThemeBorderSide, ThemeBrush, ThemeColor, ThemeShadow, VariantStyles } from './theme-slots';
+import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, CheckboxParts, CheckboxTheme, ChipStyles, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, FieldParts, IconButtonStyles, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, RadioParts, RadioTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SizeStyles, SliderTheme, SortableTheme, SwitchParts, SwitchTheme, TableTheme, ThemeBorder, ThemeBorderSide, ThemeBrush, ThemeColor, ThemeShadow, VariantStyles } from './theme-slots';
+import type { TransitionSpec } from './transition-spec';
 import type { Upload } from './upload';
 import type { Border, BorderSide, BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeScale, TypeScaling, TypeStop, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
 import type { VisualNodeExtensions } from './visual-node-extensions';
 import type { AdaptiveNode, Adjustable, Anchored, ArtworkPattern, BorderCutout, Box, BoxStyle, Brush, Column, ContextTarget, Control, CuratedIcons, DescriptionPart, Directionality, DragDismiss, Draggable, Drawing, DrawingPattern, DropTarget, ExcludeSemantics, Flexible, GlobalKey, Gradient, GradientLine, GradientStop, Grid, GridPattern, GridTrack, Group, Hoverable, Icon, IconGlyph, Image, ImagePattern, InFlow, InView, InheritedComponent, KeyChord, LabelPart, LayeredBrush, LayoutId, LinearGradient, LinearOpacityGradient, Link, LiveRegion, LoopMotion, MergeSemantics, Navigable, OpacityGradient, OpacityMask, OpacityStop, Pattern, Pinned, Positioned, Presence, Pressable, Progress, RadialExtent, RadialGradient, RadialOpacityGradient, RangeValue, Row, SafeArea, ScrollView, Semantics, Shortcut, Simulated, SolidBrush, Spacer, Spinner, Stack, StyleDiff, TableSpans, Text, TextEntry, TextRun, Theme, TileLength, Vector, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop, VisualNode } from './vocabulary';
-import type { TransitionSpec } from './transition-spec';
 import type { WebFrame } from './web-frame-node';
 import type { DragItem, DropZone } from './zone-nodes';
 
@@ -391,6 +392,11 @@ export type FaceNameMembers = [
     Calls<typeof FaceName, 'isWellFormed'>,
 ];
 
+export type FieldPartsMembers = [
+    MayRead<FieldParts, 'container' | 'counter' | 'indicator' | 'input' | 'label' | 'leading' | 'placeholder' | 'prefix' | 'suffix' | 'supporting' | 'trailing'>,
+    Calls<typeof FieldParts, 'merge'>,
+];
+
 export type FileFilterMembers = [
     Reads<FileFilter, 'extensions' | 'label'>,
 ];
@@ -542,7 +548,8 @@ export type InheritedComponentMembers = [
 ];
 
 export type InputThemeMembers = [
-    MayRead<InputTheme, 'borderColor' | 'borderWidth' | 'captionGap' | 'captionRole' | 'controls' | 'disabledFill' | 'fill' | 'focusBorderWidth' | 'gap' | 'iconSize' | 'labelGap' | 'labelRole' | 'paddingX' | 'panelBorderColor' | 'panelElevation' | 'panelRowHeight' | 'pickerGap' | 'pickerPaddingX' | 'radius' | 'searchFill' | 'searchRadius'>,
+    MayRead<InputTheme, 'controls' | 'cutoutPadding' | 'error' | 'gap' | 'labelAlwaysRaised' | 'labelGap' | 'labelPlacement' | 'multilinePadding' | 'panelBorderColor' | 'panelElevation' | 'panelRowHeight' | 'picker' | 'readOnly' | 'rest' | 'search' | 'supportingGap' | 'unlabelledPadding' | 'upload'>,
+    Reads<typeof InputTheme, 'default'>,
     Calls<typeof InputTheme, 'merge'>,
 ];
 

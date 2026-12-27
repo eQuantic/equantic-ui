@@ -138,40 +138,20 @@ public sealed class Select : StatefulComponent
                 + "draws beside it, or show the title (#2061).");
         var title = TextInput.Drawn(Title);
         var theme = context.Theme;
-        // The instance's style over the theme's Input slot, then its control ladder, then the component's own (§3.10): the field
-        // and each row of its panel share the padding and the gap, and a row is the field's height
-        // unless the slot names its own.
-        var slot = InputTheme.Merge(theme.Input, Style);
-        var height = ControlMetrics.Height(context, SizeVariant.Medium, slot?.Controls);
-        var paddingX = slot?.PickerPaddingX ?? Space.S3;
-        var gap = slot?.PickerGap ?? Space.S2;
-        var radius = slot?.Radius ?? theme.Shape(ShapeScale.Medium);
-        var borderWidth = slot?.BorderWidth ?? 1;
-        var rowHeight = slot?.PanelRowHeight ?? height;
+        // The fields' slot with the picker's look over it, and this instance's over both (§3.10): the field and each row of
+        // its panel share the padding and the gap, and a row is the field's height unless the slot names its own.
+        var themed = InputTheme.Merge(InputTheme.Default, theme.Input)!;
+        var style = InputTheme.Merge(InputTheme.Merge(themed.Picker, Style), Style?.Picker);
+        var slot = InputTheme.Merge(themed, style)!;
+        var height = ControlMetrics.Height(context, SizeVariant.Medium, slot.Controls);
+        var container = slot.Rest?.Container ?? new PartStyle();
+        var paddingX = container.Padding?.Start ?? Space.S3;
+        var gap = slot.Gap ?? Space.S2;
+        var corners = ControlMetrics.Corners(context, container, SizeVariant.Medium);
+        var borderWidth = container.Border?.Top.Width ?? 1;
+        var rowHeight = slot.PanelRowHeight ?? height;
         var choices = _choices;
         var hasValue = SelectedIndex >= 0 && SelectedIndex < choices.Count;
-
-        var fieldRow = new Row(gap: gap) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
-        // The chosen option's text, or the hint: either takes the look the field states below when it names none.
-        fieldRow.Add(hasValue ? new Text(choices[SelectedIndex]) : Hint ?? new Text(SdkStrings.SelectHint));
-        fieldRow.Add(new Flexible(new Spacer()));
-        fieldRow.Add(new Icon(Icons.ChevronDown, IconSize.Sm, theme.TextSecondary));
-
-        var field = new Box(new BoxStyle
-        {
-            Height = height,
-            Width = SizeValue.Fill,
-            Padding = EdgeInsets.Symmetric(paddingX, 0),
-            Background = slot?.Fill ?? theme.Surface,
-            CornerRadius = new CornerRadii(radius),
-            Border = new Border(borderWidth, slot?.BorderColor ?? theme.BorderStrong),
-            Opacity = Disabled ? theme.DisabledOpacity : null,
-            Hover = Disabled ? null : new StyleDiff { Border = new Border(borderWidth, theme.Colors(Variant.Primary).Base) },
-            // The look the field hands what it shows: the choice in the primary colour, the hint in the muted
-            // one, both in the field's role on one line.
-            Foreground = hasValue ? theme.TextPrimary : theme.TextMuted,
-            Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 1 },
-        }, fieldRow);
 
         // One index across the groups: a row is numbered in reading order wherever it stands.
         var list = new Column(gap: 0) { Width = SizeValue.Fill };
@@ -199,48 +179,42 @@ public sealed class Select : StatefulComponent
         var panel = new Box(new BoxStyle
         {
             Background = theme.Surface,
-            CornerRadius = new CornerRadii(radius),
-            Border = new Border(borderWidth, slot?.PanelBorderColor ?? theme.Border),
-            Elevation = slot?.PanelElevation ?? 2,
+            CornerRadius = corners,
+            Border = new Border(borderWidth, slot.PanelBorderColor ?? theme.Border),
+            Elevation = slot.PanelElevation ?? 2,
             Padding = EdgeInsets.Symmetric(0, Space.S1),
             Clip = true,
         }, list);
 
-        // A disabled field is still the combobox, one that says it is disabled: a plain box there was
-        // static text to every reader on Photon, its role and its state gone.
-        var trigger = new Pressable(field, Disabled ? null : Toggle,
-            disabled: Disabled,
-            expanded: _open && !Disabled,
-            // The combobox's own name is its semantic label, and none without one: a drawn title names it through its
-            // part, and what the field shows is its value, never its name.
-            label: named ? SemanticLabel : null);
-
-        VisualNode select = new Anchored(trigger, panel,
-            open: _open && !Disabled,
-            onDismiss: () => SetState(() => _open = false),
-            matchAnchorWidth: true,
-            // The combobox pattern, whole: the FIELD becomes role=combobox with haspopup/controls,
-            // the panel a role=listbox of numbered options, and the keyboard highlight rides
-            // aria-activedescendant off the field — stated, not merely painted.
-            panelRole: AnchorPanelRole.Listbox,
-            // No option, no active one: an empty listbox names nothing.
-            activeIndex: _open && _choices.Count > 0 ? _highlight : -1);
-
-        // The title above the field, as a TextInput draws its own, and only when the form has not drawn one itself. It
-        // names the combobox through its part, the two in one column, unless a semantic label names it (#2061).
-        if (title is not null && !TitleHidden)
+        // The closed field is a Field: the chosen option's text, or the hint, drawn as the picker's parts, and the chevron at
+        // its end. Its container is what opens the panel.
+        VisualNode select = new Field(
+            // The chosen option's text, or the hint: either takes the look of its part when it names none.
+            hasValue ? new Text(choices[SelectedIndex]) : Hint ?? new Text(SdkStrings.SelectHint),
+            title: title, trailing: new Icon(Icons.ChevronDown), populated: hasValue, disabled: Disabled,
+            titleHidden: TitleHidden, size: SizeVariant.Medium, style: style, titleNames: !named,
+            containerBuilder: surface => new Anchored(
+                // A disabled field is still the combobox, one that says it is disabled: a plain box there was static text
+                // to every reader on Photon, its role and its state gone.
+                new Pressable(surface, Disabled ? null : Toggle,
+                    disabled: Disabled,
+                    expanded: _open && !Disabled,
+                    // The combobox's own name is its semantic label, and none without one: a drawn title names it
+                    // through its part, and what the field shows is its value, never its name.
+                    label: named ? SemanticLabel : null),
+                panel,
+                open: _open && !Disabled,
+                onDismiss: () => SetState(() => _open = false),
+                matchAnchorWidth: true,
+                // The combobox pattern, whole: the FIELD becomes role=combobox with haspopup/controls, the panel a
+                // role=listbox of numbered options, and the keyboard highlight rides aria-activedescendant off the field,
+                // stated, not merely painted.
+                panelRole: AnchorPanelRole.Listbox,
+                // No option, no active one: an empty listbox names nothing.
+                activeIndex: _open && _choices.Count > 0 ? _highlight : -1))
         {
-            var titled = new Column(gap: 0) { Width = SizeValue.Fill };
-            var drawn = new Box(new BoxStyle
-            {
-                Foreground = theme.TextSecondary,
-                Content = new ContentStyle { Role = slot?.LabelRole ?? TypeRole.Label },
-                Padding = new EdgeInsets(0, 0, 0, slot?.LabelGap ?? 6),
-            }, title);
-            titled.Add(named ? drawn : new LabelPart(drawn));
-            titled.Add(select);
-            select = titled;
-        }
+            ChildIsHint = !hasValue,
+        };
 
         // The keyboard, exactly while the panel is up. Nested Shortcuts share one child root — the
         // realizers LIST the chords on it — and one that is not enabled binds nothing, so a closed

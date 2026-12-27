@@ -406,7 +406,7 @@ export function lowerNode(
     // hands them on (`otherLowered`). A foreign node has no kind, so no strategy.
     const settle = node.nodeKind === undefined ? undefined : strategyOf(node.nodeKind)?.settle;
     if (settle) settle(node as never, lowered, mark, path);
-    else otherLowered(mark, node.nodeKind);
+    else otherLowered(mark, node.nodeKind, node.nodeKind === 'control' || walkState.controlDepth > 0);
   }
   return lowered;
 }

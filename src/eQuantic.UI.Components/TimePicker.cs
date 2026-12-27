@@ -96,16 +96,18 @@ public sealed class TimePicker : StatefulComponent
         var named = !string.IsNullOrWhiteSpace(SemanticLabel);
         var title = TextInput.Drawn(Title);
         var theme = context.Theme;
-        // The instance's style over the theme's Input slot, then its control ladder, then the component's own (§3.10): the field
-        // and each row of its panel share the padding and the gap, and a row is the field's height
-        // unless the slot names its own.
-        var input = InputTheme.Merge(theme.Input, Style);
-        var height = ControlMetrics.Height(context, SizeVariant.Medium, input?.Controls);
-        var paddingX = input?.PickerPaddingX ?? Space.S3;
-        var gap = input?.PickerGap ?? Space.S2;
-        var radius = input?.Radius ?? theme.Shape(ShapeScale.Medium);
-        var borderWidth = input?.BorderWidth ?? 1;
-        var rowHeight = input?.PanelRowHeight ?? height;
+        // The fields' slot with the picker's look over it, and this instance's over both (§3.10): the field and each row of
+        // its panel share the padding and the gap, and a row is the field's height unless the slot names its own.
+        var themed = InputTheme.Merge(InputTheme.Default, theme.Input)!;
+        var style = InputTheme.Merge(InputTheme.Merge(themed.Picker, Style), Style?.Picker);
+        var look = InputTheme.Merge(themed, style)!;
+        var height = ControlMetrics.Height(context, SizeVariant.Medium, look.Controls);
+        var container = look.Rest?.Container ?? new PartStyle();
+        var paddingX = container.Padding?.Start ?? Space.S3;
+        var gap = look.Gap ?? Space.S2;
+        var corners = ControlMetrics.Corners(context, container, SizeVariant.Medium);
+        var borderWidth = container.Border?.Top.Width ?? 1;
+        var rowHeight = look.PanelRowHeight ?? height;
         // A closed panel is never realized — the web target returns before it, and the native one
         // does not paint it — so the rows are built only when they will be seen. At a one-minute
         // step that is 1440 rows, each with its own closure, skipped on every render until the
@@ -118,25 +120,6 @@ public sealed class TimePicker : StatefulComponent
         // the trigger would name an option that does not exist, and an aria-activedescendant
         // pointing at nothing is worse for a screen reader than none at all.
         var highlight = times.Count > 0 ? Math.Min(_highlight, times.Count - 1) : -1;
-
-        var field = new Row(gap: gap) { Cross = CrossAlign.Center, Width = SizeValue.Fill, Height = SizeValue.Fill };
-        field.Add(new Icon(Icons.Clock, input?.IconSize ?? IconSize.Dense, theme.TextMuted));
-        field.Add(new Text(Selected is { } value ? Format(value) : SdkStrings.ChooseTime,
-            TypeRole.BodyM, Selected is null ? theme.TextMuted : theme.TextPrimary, maxLines: 1));
-        field.Add(new Flexible(new Spacer()));
-        field.Add(new Icon(Icons.ChevronDown, IconSize.Sm, theme.TextSecondary));
-
-        var box = new Box(new BoxStyle
-        {
-            Height = height,
-            Width = SizeValue.Fill,
-            Padding = EdgeInsets.Symmetric(paddingX, 0),
-            Background = input?.Fill ?? theme.Surface,
-            CornerRadius = new CornerRadii(radius),
-            Border = new Border(borderWidth, input?.BorderColor ?? theme.BorderStrong),
-            Opacity = Disabled ? theme.DisabledOpacity : null,
-            Hover = Disabled ? null : new StyleDiff { Border = new Border(borderWidth, theme.Colors(Variant.Primary).Base) },
-        }, field);
 
         var list = new Column(gap: 0) { Width = SizeValue.Fill };
         for (var i = 0; i < times.Count; i++)
@@ -167,30 +150,38 @@ public sealed class TimePicker : StatefulComponent
         var panel = new Box(new BoxStyle
         {
             Background = theme.Surface,
-            CornerRadius = new CornerRadii(radius),
-            Border = new Border(borderWidth, input?.PanelBorderColor ?? theme.Border),
-            Elevation = input?.PanelElevation ?? 2,
+            CornerRadius = corners,
+            Border = new Border(borderWidth, look.PanelBorderColor ?? theme.Border),
+            Elevation = look.PanelElevation ?? 2,
             Padding = EdgeInsets.Symmetric(0, Space.S1),
             // A day of half-hours is 48 rows; the panel scrolls rather than growing past the page.
             Height = SizeValue.Fixed(PanelHeight),
             Clip = true,
         }, new ScrollView(list));
 
-        VisualNode picker = new Anchored(
-            // Disabled, still the combobox, saying so, as the Select's field is.
-            new Pressable(box, Disabled ? null : Toggle,
-                disabled: Disabled,
-                // Its semantic label names it, or else its drawn title through its part, or else the SDK's word (#2061).
-                label: named ? SemanticLabel : title is null ? SdkStrings.ChooseTime : null,
-                expanded: _open && !Disabled),
-            panel,
-            open: open,
-            onDismiss: Close,
-            matchAnchorWidth: true,
-            panelRole: AnchorPanelRole.Listbox,
-            // The half of the combobox pattern a painted highlight cannot supply: the options are
-            // reachable by pointer only until the trigger SAYS which one the keyboard is on.
-            activeIndex: open ? highlight : -1);
+        // The closed field is a Field: the time, or the word for choosing one, between a clock and a chevron. Its container
+        // is what opens the panel.
+        VisualNode picker = new Field(new Text(Selected is { } value ? Format(value) : SdkStrings.ChooseTime),
+            title: title, leading: new Icon(Icons.Clock), trailing: new Icon(Icons.ChevronDown),
+            populated: Selected is not null, disabled: Disabled, size: SizeVariant.Medium, style: style, titleNames: !named,
+            containerBuilder: surface => new Anchored(
+                // Disabled, still the combobox, saying so, as the Select's field is.
+                new Pressable(surface, Disabled ? null : Toggle,
+                    disabled: Disabled,
+                    // Its semantic label names it, or else its drawn title through its part, or else the SDK's word (#2061).
+                    label: named ? SemanticLabel : title is null ? SdkStrings.ChooseTime : null,
+                    expanded: _open && !Disabled),
+                panel,
+                open: open,
+                onDismiss: Close,
+                matchAnchorWidth: true,
+                panelRole: AnchorPanelRole.Listbox,
+                // The half of the combobox pattern a painted highlight cannot supply: the options are reachable by pointer
+                // only until the trigger SAYS which one the keyboard is on.
+                activeIndex: open ? highlight : -1))
+        {
+            ChildIsHint = Selected is null,
+        };
 
         // The keyboard, exactly while the panel is up — a closed picker owns no keys at all.
         // Without this a keyboard user could open the list and then not move in it: the rows are
@@ -204,21 +195,7 @@ public sealed class TimePicker : StatefulComponent
             () => SetState(() => _highlight = Math.Min(times.Count - 1, highlight + 1)), enabled: moving);
         picker = new Shortcut(picker, KeyChord.ArrowUp,
             () => SetState(() => _highlight = Math.Max(0, highlight - 1)), enabled: moving);
-        picker = new Shortcut(picker, KeyChord.Enter, () => Pick(times[highlight]), enabled: moving);
-        if (title is null) return picker;
-
-        // The title above the picker, in a field's look and at a field's gap, naming the combobox through its part as a
-        // field's title names its entry, the two in one column, unless a semantic label names it (#2061).
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
-        var drawn = new Box(new BoxStyle
-        {
-            Foreground = theme.TextSecondary,
-            Content = new ContentStyle { Role = input?.LabelRole ?? TypeRole.Label },
-            Padding = new EdgeInsets(0, 0, 0, input?.LabelGap ?? 6),
-        }, title);
-        column.Add(named ? drawn : new LabelPart(drawn));
-        column.Add(picker);
-        return column;
+        return new Shortcut(picker, KeyChord.Enter, () => Pick(times[highlight]), enabled: moving);
     }
 
     /// <summary>Every slot the step lands on, inside the allowed span.</summary>

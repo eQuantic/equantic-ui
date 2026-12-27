@@ -1,3 +1,4 @@
+using eQuantic.UI.Material;
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
@@ -23,7 +24,12 @@ public class InputsTakeTheirOwnStyleTests
 
     private static readonly IAppTheme Photon = PhotonTheme.Instance;
 
-    private static InputTheme Input(ColorToken color) => new() { BorderColor = color, Fill = color, SearchFill = color };
+    /// <summary>Fields whose container is <paramref name="color"/>, fill and border, the search field's fill included.</summary>
+    private static InputTheme Input(ColorToken color) => new()
+    {
+        Rest = new FieldParts { Container = new PartStyle { Background = color, Border = new ThemeBorder(1, color) } },
+        Search = new InputTheme { Rest = new FieldParts { Container = new PartStyle { Background = color } } },
+    };
 
     public sealed record Case(string Name, Func<IAppTheme> Theme, Func<VisualNode> Styled, Func<VisualNode> Plain,
         Func<DisplayList, ColorToken?, float?, bool> Marked, bool Open = false)
@@ -54,31 +60,32 @@ public class InputsTakeTheirOwnStyleTests
     public static TheoryData<Case> Cases => new()
     {
         new Case("TextInput", () => Photon.With(input: Input(ThemeInk)),
-            () => new TextInput("ana", _ => { }, style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new TextInput("ana", _ => { }, style: Input(Ink)),
             () => new TextInput("ana", _ => { }), Paints),
         new Case("FormInput hands its style down", () => Photon.With(input: Input(ThemeInk)),
-            () => new FormInput(Form(), "email", "Email", style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new FormInput(Form(), "email", "Email", style: Input(Ink)),
             () => new FormInput(Form(), "email", "Email"), Paints),
         new Case("NumberInput hands its style down", () => Photon.With(input: Input(ThemeInk)),
-            () => new NumberInput(4, _ => { }, "Lead time", "days", style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new NumberInput(4, _ => { }, "Lead time", "days", style: Input(Ink)),
             () => new NumberInput(4, _ => { }, "Lead time", "days"), Paints),
         new Case("MoneyInput hands its style down", () => Photon.With(input: Input(ThemeInk)),
-            () => new MoneyInput(1250, _ => { }, "Price", new Currency("USD", "$", 2), style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new MoneyInput(1250, _ => { }, "Price", new Currency("USD", "$", 2), style: Input(Ink)),
             () => new MoneyInput(1250, _ => { }, "Price", new Currency("USD", "$", 2)), Paints),
         new Case("SearchField", () => Photon.With(input: Input(ThemeInk)),
-            () => new SearchField("", _ => { }, style: new InputTheme { SearchFill = Ink }),
+            () => new SearchField("", _ => { },
+                style: new InputTheme { Rest = new FieldParts { Container = new PartStyle { Background = Ink } } }),
             () => new SearchField("", _ => { }), Paints),
         new Case("Select", () => Photon.With(input: Input(ThemeInk)),
-            () => new Select(["A", "B"], 0, _ => { }, style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new Select(["A", "B"], 0, _ => { }, style: Input(Ink)),
             () => new Select(["A", "B"], 0, _ => { }), Paints),
         new Case("TimePicker", () => Photon.With(input: Input(ThemeInk)),
-            () => new TimePicker(null, _ => { }, style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new TimePicker(null, _ => { }, style: Input(Ink)),
             () => new TimePicker(null, _ => { }), Paints),
         new Case("DatePicker's field", () => Photon.With(input: Input(ThemeInk)),
-            () => new DatePicker(null, _ => { }, style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new DatePicker(null, _ => { }, style: Input(Ink)),
             () => new DatePicker(null, _ => { }), Paints),
         new Case("DateTimePicker's two fields", () => Photon.With(input: Input(ThemeInk)),
-            () => new DateTimePicker(null, _ => { }, style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new DateTimePicker(null, _ => { }, style: Input(Ink)),
             () => new DateTimePicker(null, _ => { }), Paints),
         new Case("Calendar", () => Photon.With(calendar: new CalendarTheme { CellSize = ThemeCell }),
             () => new Calendar(Day, _ => { }, style: new CalendarTheme { CellSize = OwnCell }),
@@ -145,13 +152,33 @@ public class InputsTakeTheirOwnStyleTests
     public void AFileUploadsAreaReadsTheMergedSlotBeforeTheTokens()
     {
         var policy = new UploadPolicy("models", [], 1024);
-        var theme = Photon.With(input: new InputTheme { BorderColor = ThemeInk });
+        var theme = Photon.With(input: new InputTheme
+        {
+            Rest = new FieldParts { Container = new PartStyle { Border = new ThemeBorder(1, ThemeInk) } },
+        });
 
-        var styled = Draw(new FileUpload(policy, _ => { }, style: new InputTheme { BorderColor = Ink, Fill = Ink }), theme, false);
+        var styled = Draw(new FileUpload(policy, _ => { }, style: Input(Ink)), theme, false);
         var plain = Draw(new FileUpload(policy, _ => { }), theme, false);
 
         Paints(styled, Ink, null).Should().BeTrue("the area's border and fill are the style's");
         Paints(styled, ThemeInk, null).Should().BeFalse();
         Paints(plain, ThemeInk, null).Should().BeTrue("an area with no style takes the theme's slot");
+    }
+
+    /// <summary>The area takes the fields' corners, which it read from the slot's radius: Photon's medium step and
+    /// Material's 4, never a step of its own.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFileUploadsAreaTakesTheFieldsCorners(bool material)
+    {
+        IAppTheme theme = material ? MaterialTheme.FromSeed(Color.FromRgb(0x6A, 0x3D, 0xC8)) : Photon;
+        var fill = theme.SurfaceSubtle.Resolve(ThemeMode.Light, ContrastLevel.Standard);
+
+        var drawn = Draw(new FileUpload(new UploadPolicy("models", [], 1024), _ => { }), theme, false);
+
+        var area = drawn.Commands.ToArray().Where(c => c.Kind == DrawCommandKind.FillRRect && c.Paint.Color == fill)
+            .MaxBy(c => c.Shape.Rect.Width * c.Shape.Rect.Height);
+        area.Shape.Radii.TopLeft.Should().Be(material ? 4 : theme.Shape(ShapeScale.Medium));
     }
 }

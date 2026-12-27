@@ -4,20 +4,13 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Components;
 
 /// <summary>
-/// The design system's TextInput (spec B9): single-line entry in a stateful container — title above
-/// (Label role, 6dp gap), Radius.Md box with 1dp BorderStrong on Surface (2dp Primary when focused,
-/// padding compensates -1dp; Destructive when errored, focus keeps it), leading icon slot, and the
-/// helper/error line ALWAYS reserved below (5dp gap) so error swaps never shift layout. The FIRST
-/// stateful library component: focus is INTERNAL state fed by the entry's focus callbacks — the
-/// positional reconciler retains the instance across the form's controlled re-renders while
-/// <see cref="AdoptConfig"/> carries each fresh value in. v1 fences: keyboard hints and the trailing
-/// slot (clear/eye/counter) land with IME at M4; disabled shows the SurfaceSubtle fill (the 38%
-/// opacity group joins with the engine's opacity primitive).
+/// The design system's TextInput (spec B9): a <see cref="TextEntry"/> in a <see cref="Field"/>, which draws its title,
+/// its container, what stands at each end and the helper or error line under it from the theme's fields
+/// (<see cref="IAppTheme.Input"/>). The line is ALWAYS reserved, so error swaps never shift layout. Neither the focus nor a
+/// keystroke builds it again: what its parts show of them is the theme's rules.
 /// </summary>
 public sealed class TextInput : StatefulComponent
 {
-    private bool _focused;
-
     /// <summary>
     /// The size a field of text is given, or null for the theme's. It has no small one (spec B9), which is refused where it
     /// is written, not at the first build, inside the page's error boundary.
@@ -35,7 +28,8 @@ public sealed class TextInput : StatefulComponent
         VisualNode? leading = null, SizeVariant? size = null, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
-        bool obscure = false, Action<bool>? onFocusChanged = null, ITextInputFormatter? formatter = null)
+        bool obscure = false, Action<bool>? onFocusChanged = null, ITextInputFormatter? formatter = null,
+        int lines = 1, bool readOnly = false, VisualNode? counter = null)
     {
         Value = value;
         OnChanged = onChanged;
@@ -56,6 +50,9 @@ public sealed class TextInput : StatefulComponent
         Obscure = obscure;
         OnFocusChanged = onFocusChanged;
         Formatter = formatter;
+        Lines = lines;
+        ReadOnly = readOnly;
+        Counter = counter;
     }
 
     public string Value { get; private set; }
@@ -157,11 +154,22 @@ public sealed class TextInput : StatefulComponent
     public bool Obscure { get; private set; }
 
     /// <summary>
-    /// Focus arrived or left. The input already tracks focus for its own border, and swallowed the
-    /// fact — but LEAVING a field is the moment a form is allowed to say what is wrong with it, so
-    /// the news has to reach whoever is holding the rules.
+    /// Focus arrived or left: LEAVING a field is the moment a form is allowed to say what is wrong with it, so the news
+    /// reaches whoever is holding the rules.
     /// </summary>
     public Action<bool>? OnFocusChanged { get; private set; }
+
+    /// <summary>How many lines the entry shows (<see cref="TextEntry.Lines"/>): more than one makes a text area, the same
+    /// field grown.</summary>
+    public int Lines { get; private set; }
+
+    /// <summary>Whether the text is read and not written (<see cref="TextEntry.ReadOnly"/>), drawn as the theme's read-only
+    /// parts state.</summary>
+    public bool ReadOnly { get; private set; }
+
+    /// <summary>A count at the end of the line under the field: <c>12/100</c>. Flutter's
+    /// <c>InputDecoration.counter</c>.</summary>
+    public VisualNode? Counter { get; private set; }
 
     public override void AdoptConfig(UiComponent next)
     {
@@ -186,6 +194,9 @@ public sealed class TextInput : StatefulComponent
         Autofocus = fresh.Autofocus;
         Obscure = fresh.Obscure;
         OnFocusChanged = fresh.OnFocusChanged;
+        Lines = fresh.Lines;
+        ReadOnly = fresh.ReadOnly;
+        Counter = fresh.Counter;
     }
 
     public override VisualNode Build(ComponentContext context)
@@ -198,58 +209,11 @@ public sealed class TextInput : StatefulComponent
             throw new InvalidOperationException(
                 "A field whose title is hidden is named by its semanticLabel (a DateTimePicker's dateSemanticLabel): "
                 + "give it one, with the words the form draws beside it, or show the title (#1609).");
-        var theme = context.Theme;
-        // The instance's style over the theme's Input slot, then its control ladder, then the component's own (§3.10).
-        var slot = InputTheme.Merge(theme.Input, Style);
-        var size = Size ?? ControlMetrics.DefaultSize(context, SizeVariant.Large, slot?.Controls);
-        // A theme's default may be a size a field has no rung for, one stated for every control of a subtree: the field
-        // takes its smallest.
-        if (size is SizeVariant.Small or SizeVariant.XSmall) size = SizeVariant.Medium;
-        var height = ControlMetrics.Height(context, size, slot?.Controls);
-
-        // An empty string draws nothing, as it did when these were strings: no error, no helper, no title above.
-        var title = Drawn(Title);
-        var error = Drawn(Error);
-        var hasError = error is not null;
-        var borderColor = hasError
-            ? theme.Colors(Variant.Destructive).Base
-            : _focused ? theme.Colors(Variant.Primary).Base : slot?.BorderColor ?? theme.BorderStrong;
-        var restBorder = slot?.BorderWidth ?? 1f;
-        var focusBorder = slot?.FocusBorderWidth ?? 2f;
-        var borderWidth = _focused ? focusBorder : restBorder;
-        // spec: the thicker focus border takes its extra width from the padding, so the text stays put
-        var restPadding = slot?.PaddingX ?? 14f;
-        var paddingX = _focused ? restPadding - (focusBorder - restBorder) : restPadding;
-
-        // The caption is both the VISIBLE helper/error line below and the entry's accessible description, through
-        // its part: what a screen reader hears is exactly what the sighted user reads.
-        var caption = error ?? Drawn(Helper) ?? new Text("");
-        // The title names the entry through its part, unless the app names the field itself (SemanticLabel), which
-        // then names it with the affixes in parentheses as the entry's own label. Beside a title the affixes are
-        // read where they stand: a part inside the row would reach the entry there first and claim it, and the
-        // title and the line below, one level out, would then name and describe the dialog around the field.
-
-        // Fill the container's content box so Cross=Center centers within the 48dp frame —
-        // a hug-height row would sit at the top of the Box on both targets.
-        var row = new Row(gap: slot?.Gap ?? 10) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
-        if (Leading is { } leading)
-        {
-            // Spec B9: the 20dp leading glyph in the muted colour, stated for whatever the node is (#2091).
-            row.Add(new Box(new BoxStyle
-            {
-                Foreground = theme.TextMuted,
-                Content = new ContentStyle { IconSize = slot?.IconSize ?? IconSize.Dense },
-            }, leading));
-        }
-        if (Prefix is { Length: > 0 } prefix) row.Add(Affix(prefix, theme));
-        // The field keeps what was typed on its position until the page builds it again (#996), and
-        // this component holds the field but not the value: it rebuilds on its own when the focus
-        // moves, from the value its parent last handed it. So it keeps the last value the field
-        // reported, until its parent configures it again (AdoptConfig) with what the page holds.
-        // Without it, a form that kept the value without SetState saw the field go back to the
-        // value it held before the typing the moment the focus left. With no handler there is no page
-        // to tell, and the field stays one nobody edits: it gets no handler of this component's either.
-        row.Add(new Flexible(new TextEntry(Value, OnChanged is null ? null : value =>
+        // The field keeps what was typed on its position until the page builds it again (#996), and this component holds the
+        // field but not the value: it keeps the last value the field reported, until its parent configures it again
+        // (AdoptConfig) with what the page holds, so a build of its own never brings an older value back. With no handler
+        // there is no page to tell, and the field stays one nobody edits.
+        var entry = new TextEntry(Value, OnChanged is null ? null : value =>
         {
             Value = value;
             OnChanged?.Invoke(value);
@@ -258,63 +222,22 @@ public sealed class TextInput : StatefulComponent
             placeholder: Placeholder,
             disabled: Disabled,
             obscure: Obscure,
-            invalid: hasError,
-            onFocusChanged: focused =>
-            {
-                SetState(() => _focused = focused);
-                OnFocusChanged?.Invoke(focused);
-            },
+            invalid: Drawn(Error) is not null,
+            onFocusChanged: OnFocusChanged,
             kind: Kind,
             formatter: Formatter,
-            role: TypeRole.BodyL,
-            autofocus: Autofocus), 1));
-        if (Suffix is { Length: > 0 } suffix) row.Add(Affix(suffix, theme));
-        if (Trailing is { } trailing)
-        {
-            row.Add(trailing);
-        }
-
-        var container = new Box(new BoxStyle
-        {
-            Width = SizeValue.Fill,
-            Height = height,
-            Background = Disabled ? (slot?.DisabledFill ?? theme.SurfaceSubtle) : (slot?.Fill ?? theme.Surface),
-            // The entry takes the ink and the type of the box it is in, so a field says both: the app may put it in a
-            // section of another ink.
-            Foreground = theme.TextPrimary,
-            CornerRadius = new CornerRadii(slot?.Radius ?? theme.Shape(ShapeScale.Medium)),
-            Border = new Border(borderWidth, borderColor),
-            Padding = EdgeInsets.Symmetric(paddingX, 0),
-        }, row);
-
-        // The title, the box and the line below it are one column's children, so the parts beside the entry reach it
-        // together: a part that reached it claims it, and one further out would describe the dialog around the
-        // field instead. The gaps are the title's and the line's own padding.
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
-        if (title is not null && !TitleHidden)
-        {
-            var drawn = new Box(new BoxStyle
-            {
-                Foreground = theme.TextSecondary,
-                Content = new ContentStyle { Role = slot?.LabelRole ?? TypeRole.Label },
-                Padding = new EdgeInsets(0, 0, 0, slot?.LabelGap ?? 6),
-            }, title);
-            column.Add(named ? drawn : new LabelPart(drawn));
-        }
-        column.Add(container);
-
-        // The helper/error line is ALWAYS reserved — swaps never shift the form (spec B9).
-        var captionColor = hasError ? theme.Colors(Variant.Destructive).Base : theme.TextMuted;
-        // The line is the field's LIVE REGION on every target (#1332): it is always there, so a message that
-        // appears in it is announced once, and it is read once where it stands. Its part describes the entry by
-        // the same words, around the region, since a part inside it would describe the region itself.
-        column.Add(new DescriptionPart(new LiveRegion(new Box(new BoxStyle
-        {
-            Foreground = captionColor,
-            Content = new ContentStyle { Role = slot?.CaptionRole ?? TypeRole.Caption, MaxLines = 1 },
-            Padding = new EdgeInsets(0, slot?.CaptionGap ?? 5, 0, 0),
-        }, caption))));
-        return column;
+            autofocus: Autofocus,
+            lines: Lines,
+            drawsPlaceholder: false,
+            readOnly: ReadOnly);
+        // The title names the entry through its part, unless the app names the field itself (SemanticLabel), which then
+        // names it with the affixes in parentheses as the entry's own label. Beside a title the affixes are read where they
+        // stand. An empty string draws nothing: no error, no helper, no title.
+        return new Field(entry, title: Title, helper: Drawn(Helper) ?? new Text(""), error: Error, leading: Leading,
+            trailing: Trailing, prefix: Affix(Prefix), suffix: Affix(Suffix),
+            placeholder: Placeholder is { Length: > 0 } hint ? new Text(hint) : null, counter: Counter, disabled: Disabled,
+            readOnly: ReadOnly, titleHidden: TitleHidden, size: Size, style: Style, titleNames: !named,
+            multiline: Lines > 1);
     }
 
     /// <summary>What a part draws: null for a text of nothing but spaces, which drew nothing when the parts were
@@ -323,10 +246,7 @@ public sealed class TextInput : StatefulComponent
     internal static VisualNode? Drawn(VisualNode? node) =>
         node is Text text && string.IsNullOrWhiteSpace(text.PlainContent) ? null : node;
 
-    /// <summary>A prefix or a suffix: the entry's type role, so the two share a baseline, in the muted
-    /// colour, and never wrapped.</summary>
-    private static Text Affix(string text, IAppTheme theme) =>
-        new Text(text, TypeRole.BodyL, theme.TextMuted, maxLines: 1);
+    private static Text? Affix(string? text) => text is { Length: > 0 } ? new Text(text) : null;
 
     /// <summary>
     /// The entry's name when the app names the field itself: <paramref name="label"/>, and the affixes in

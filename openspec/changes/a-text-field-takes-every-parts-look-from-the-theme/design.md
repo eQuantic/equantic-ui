@@ -369,6 +369,37 @@ Measured on 2026-12-27, on the base this slice is built on (#2570, #2728, #3010 
   (`AFieldsPartsNameAndDescribeItsEntryTests`, seen failing with `Description = null` before the change). The rule
   widens inside a `Control` alone: a name and a description are two channels there.
 
+## Changed while it was built
+
+Read on the base this slice is written on, with #2570, #2728, #3010 and #3011 in the tree.
+
+- **`Field` takes three parameters more than D1 writes.** `titleNames`, false where the input is named by its
+  `semanticLabel`, so the title is drawn and names nothing, as before; `multiline`, which keeps the parts' text on as
+  many lines as it has and holds the row to the top; and `containerBuilder`, which wraps the container alone, so a
+  picker's trigger and panel anchor on the surface and not on the label or the supporting line.
+- **The height floor is a strut.** A box that only states a minimum leaves a short row at its top, so a floored field
+  holds its row in a stack over a strut of the ladder's height less the padding. A single line under a label above keeps
+  `Height`, which 1.4 shows is enough.
+- **The slot gains three members D2 does not name.** `MultilinePadding` (several lines), `UnlabelledPadding` and
+  `Upload`: `FileUpload`'s area read the slot's fill, border and radius, so it takes them from a kind of its own,
+  laid over the slot as `Search` and `Picker` are.
+- **A picker's disabled field** states its surface and 0.38 in its own recipe, where it read the theme's
+  `DisabledOpacity`; its keyboard focus states the 1dp border it has at rest, and its pointer hover the primary.
+- **1.9 widened the naming rule** inside a `Control`: a name and a description are two channels there.
+- **A nested control's picture is the outer one's** (`Simulated`): a picture of a search field is the field's and no
+  longer its clear button's. A real press still fills the button.
+- **What moves besides the look**: the keyboard on a trailing button lights the field's border, and the pointer over a
+  picker's open panel hovers its field, both now inside the field's `Control`.
+- **Two gaps of the SDK the field met.** A lambda's parameter of a class the runtime provides crossed untyped, so a
+  lambda handed to a transpiled component's constructor failed the runtime's `tsc`; eqc annotates it with the twin. The
+  twin of `ContentStyle.Merge` answered only the hydrated shape; it answers a `ContentStyle` for two of them.
+- **Several lines rest the label by Compose's two rules, not one.** Cut out, at the top padding
+  (`OutlinedTextFieldMeasurePolicy`, `else -> topPadding`); inside, at the top padding and half a raised line
+  (`TextFieldMeasurePolicy`, `topPaddingValue + minimizedLabelHalfHeight`), as D3 writes. [`TextFieldImpl.kt`](https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/TextFieldImpl.kt),
+  `androidx-main`, read on 2026-12-27.
+- **The label rests under the entry** in the field's stack, so a press on the label's upper part above the entry's box
+  does not focus it. Material's group decides whether the container takes the press.
+
 ## Open, the owner's
 
 Each answered with the recommendation written beside it (2026-12-26).

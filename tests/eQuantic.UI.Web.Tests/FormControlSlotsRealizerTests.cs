@@ -125,7 +125,10 @@ public class FormControlSlotsRealizerTests
     [Fact]
     public void ASlotGivenToWith_LaysOverTheThemesOwn_MemberByMember()
     {
-        var theme = MaterialTheme.Instance.With(input: new InputTheme { PaddingX = 20 });
+        var theme = MaterialTheme.Instance.With(input: new InputTheme
+        {
+            Rest = new FieldParts { Container = new PartStyle { Padding = EdgeInsets.Symmetric(20, 0) } },
+        });
         var css = Css(new TextInput("ana", _ => { }, title: "Email"), theme, Density.Comfortable);
 
         css.Should().Contain("padding:0 20px", "the member the given slot names wins");
@@ -188,6 +191,8 @@ public class FormControlSlotsRealizerTests
             Anchored anchored => new[] { anchored.Anchor, anchored.Panel },
             Shortcut shortcut => new[] { shortcut.Child },
             UiComponent component => new[] { component.BuildContainedAlone(new ComponentContext(theme)) },
+            Stack stack => stack.Children,
+            SingleChildNode single => new[] { single.Child },
             _ => Array.Empty<VisualNode>(),
         };
         foreach (var child in children)

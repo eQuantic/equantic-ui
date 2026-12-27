@@ -314,24 +314,24 @@ describe('theme bridge: the form control slots cross (E6b, #1242)', () => {
     expect(theme.iconButton?.controls?.container?.small?.iconSize).toBe(16);
     expect(theme.selectionControls?.switch?.compact?.handle?.width?.value).toBe(20);
     expect(theme.selectionControls?.radio?.rowHeight).toBe(44);
-    expect(theme.input?.labelRole).toBe('label');
+    expect(theme.input?.rest?.label?.role).toBe('label');
     expect(theme.chip?.container?.all?.type?.weight).toBe('semiBold');
   });
 
   // Photon leaves a colour that is one of its roles null, so the control reads the role itself and a
   // theme that changes the role recolours it; a colour crosses when a theme names one of its own.
   it('carries a colour a theme names in a slot, and leaves a role Photon reads itself null', () => {
-    expect(theme.input?.borderColor).toBeNull();
+    expect(theme.input?.panelBorderColor).toBeNull();
     const green: [number[], number[]] = [
       [0, 128, 0, 255],
       [0, 160, 0, 255],
     ];
     const custom = materializeTheme({
       ...(photonData as unknown as ThemeData),
-      input: { borderColor: green },
+      input: { panelBorderColor: green },
     } as unknown as ThemeData);
-    expect(custom.input?.borderColor?.light).toEqual({ r: 0, g: 128, b: 0, a: 255 });
-    expect(custom.input?.borderColor?.dark).toEqual({ r: 0, g: 160, b: 0, a: 255 });
+    expect(custom.input?.panelBorderColor?.light).toEqual({ r: 0, g: 128, b: 0, a: 255 });
+    expect(custom.input?.panelBorderColor?.dark).toEqual({ r: 0, g: 160, b: 0, a: 255 });
   });
 
   it("answers a member the server's theme names, and leaves a slot it does not answer null", () => {

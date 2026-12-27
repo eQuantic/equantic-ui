@@ -46,6 +46,7 @@ import type {
   DensityValue,
   FontWeightValue,
   IconButtonKindValue,
+  LabelPlacementValue,
   ShapeScaleValue,
   SizeVariantValue,
   TypeRoleValue,
@@ -1211,26 +1212,48 @@ export class IconButtonTheme {
 
 let defaultIconButtonTheme: IconButtonTheme | null = null;
 
-/** The fields' slot: TextInput, SearchField, Select and TimePicker (E6b, #1242). */
+/** C# `FieldParts`: a field's parts, each a look (#815). */
+export class FieldParts {
+  container: PartStyle | null = null;
+  indicator: PartStyle | null = null;
+  label: PartStyle | null = null;
+  input: PartStyle | null = null;
+  placeholder: PartStyle | null = null;
+  prefix: PartStyle | null = null;
+  suffix: PartStyle | null = null;
+  leading: PartStyle | null = null;
+  trailing: PartStyle | null = null;
+  supporting: PartStyle | null = null;
+  counter: PartStyle | null = null;
+
+  constructor(config?: Partial<FieldParts>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `FieldParts.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: FieldParts | null | undefined, over: FieldParts | null | undefined): FieldParts | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(FieldParts);
+
+/** The fields' slot (C# `InputTheme`): what every `Field` draws, around a text input, a search field or a picker (#815). */
 export class InputTheme {
   controls: ControlsTheme | null = null;
-  paddingX: number | null = null;
-  pickerPaddingX: number | null = null;
+  labelPlacement: LabelPlacementValue | null = null;
+  labelAlwaysRaised: boolean | null = null;
+  rest: FieldParts | null = null;
+  error: FieldParts | null = null;
+  readOnly: FieldParts | null = null;
+  search: InputTheme | null = null;
+  picker: InputTheme | null = null;
+  upload: InputTheme | null = null;
   gap: number | null = null;
-  pickerGap: number | null = null;
-  borderWidth: number | null = null;
-  focusBorderWidth: number | null = null;
-  borderColor: ColorToken | null = null;
-  radius: number | null = null;
-  searchRadius: number | null = null;
-  fill: ColorToken | null = null;
-  disabledFill: ColorToken | null = null;
-  searchFill: ColorToken | null = null;
-  iconSize: number | null = null;
   labelGap: number | null = null;
-  captionGap: number | null = null;
-  labelRole: TypeRoleValue | null = null;
-  captionRole: TypeRoleValue | null = null;
+  supportingGap: number | null = null;
+  cutoutPadding: number | null = null;
+  unlabelledPadding: EdgeInsets | null = null;
+  multilinePadding: EdgeInsets | null = null;
   panelElevation: number | null = null;
   panelBorderColor: ColorToken | null = null;
   panelRowHeight: number | null = null;
@@ -1239,11 +1262,27 @@ export class InputTheme {
     if (config) Object.assign(this, config);
   }
 
+  /** C# `InputTheme.Default`, the generated design system's copy of the C# value. */
+  static get default(): InputTheme {
+    if (defaultInputTheme === null) {
+      throw new Error("InputTheme.default was read before the design system defined it: import './design-system.generated'.");
+    }
+    return defaultInputTheme;
+  }
+
+  /** The generated design system hands the twin of C# `InputTheme.Default` over, once. */
+  static defineDefault(theme: InputTheme): void {
+    defaultInputTheme = theme;
+  }
+
   /** C# `InputTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
   static merge(under: InputTheme | null | undefined, over: InputTheme | null | undefined): InputTheme | null {
     return mergeSlot(under, over);
   }
 }
+slotClasses.add(InputTheme);
+
+let defaultInputTheme: InputTheme | null = null;
 
 /** C# `CheckboxParts`: the parts of a checkbox (#2998). */
 export class CheckboxParts {
@@ -2297,27 +2336,45 @@ export function slotChipStyles(data: unknown): ChipStyles | null {
   });
 }
 
+/** `FieldParts` as the bridge wrote it. */
+export function slotFieldParts(data: unknown): FieldParts | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new FieldParts({
+    container: slotPartStyle(d.container),
+    indicator: slotPartStyle(d.indicator),
+    label: slotPartStyle(d.label),
+    input: slotPartStyle(d.input),
+    placeholder: slotPartStyle(d.placeholder),
+    prefix: slotPartStyle(d.prefix),
+    suffix: slotPartStyle(d.suffix),
+    leading: slotPartStyle(d.leading),
+    trailing: slotPartStyle(d.trailing),
+    supporting: slotPartStyle(d.supporting),
+    counter: slotPartStyle(d.counter),
+  });
+}
+
+const slotInput = (data: unknown): InputTheme | null => (data ? inputTheme(data as SlotData) : null);
+
 /** The fields' slot the bridge wrote. */
 export function inputTheme(data: SlotData): InputTheme {
   return new InputTheme({
     controls: slotControls(data.controls),
-    paddingX: slotValue<number>(data.paddingX),
-    pickerPaddingX: slotValue<number>(data.pickerPaddingX),
+    labelPlacement: slotValue<LabelPlacementValue>(data.labelPlacement),
+    labelAlwaysRaised: slotValue<boolean>(data.labelAlwaysRaised),
+    rest: slotFieldParts(data.rest),
+    error: slotFieldParts(data.error),
+    readOnly: slotFieldParts(data.readOnly),
+    search: slotInput(data.search),
+    picker: slotInput(data.picker),
+    upload: slotInput(data.upload),
     gap: slotValue<number>(data.gap),
-    pickerGap: slotValue<number>(data.pickerGap),
-    borderWidth: slotValue<number>(data.borderWidth),
-    focusBorderWidth: slotValue<number>(data.focusBorderWidth),
-    borderColor: slotToken(data.borderColor),
-    radius: slotValue<number>(data.radius),
-    searchRadius: slotValue<number>(data.searchRadius),
-    fill: slotToken(data.fill),
-    disabledFill: slotToken(data.disabledFill),
-    searchFill: slotToken(data.searchFill),
-    iconSize: slotValue<number>(data.iconSize),
     labelGap: slotValue<number>(data.labelGap),
-    captionGap: slotValue<number>(data.captionGap),
-    labelRole: slotValue<TypeRoleValue>(data.labelRole),
-    captionRole: slotValue<TypeRoleValue>(data.captionRole),
+    supportingGap: slotValue<number>(data.supportingGap),
+    cutoutPadding: slotValue<number>(data.cutoutPadding),
+    unlabelledPadding: slotInsets(data.unlabelledPadding),
+    multilinePadding: slotInsets(data.multilinePadding),
     panelElevation: slotValue<number>(data.panelElevation),
     panelBorderColor: slotToken(data.panelBorderColor),
     panelRowHeight: slotValue<number>(data.panelRowHeight),
@@ -2621,6 +2678,7 @@ export const slotDefaults: Record<string, () => unknown> = {
   button: () => ButtonTheme.default,
   iconButton: () => IconButtonTheme.default,
   chip: () => ChipTheme.default,
+  input: () => InputTheme.default,
   selectionControls: () => SelectionControlsTheme.default,
 };
 

@@ -22,7 +22,12 @@ public class InputsTakeTheirOwnStyleRealizerTests
 
     private static readonly IAppTheme Photon = PhotonTheme.Instance;
 
-    private static InputTheme Input(ColorToken color) => new() { BorderColor = color, Fill = color, SearchFill = color };
+    /// <summary>Fields whose container is <paramref name="color"/>, fill and border, the search field's fill included.</summary>
+    private static InputTheme Input(ColorToken color) => new()
+    {
+        Rest = new FieldParts { Container = new PartStyle { Background = color, Border = new ThemeBorder(1, color) } },
+        Search = new InputTheme { Rest = new FieldParts { Container = new PartStyle { Background = color } } },
+    };
 
     /// <summary>A case: the theme, the styled component and its sibling with no style, and the two words each
     /// writes into the page (the instance's and the theme's).</summary>
@@ -44,31 +49,32 @@ public class InputsTakeTheirOwnStyleRealizerTests
     public static TheoryData<Case> Cases => new()
     {
         new Case("TextInput", () => Photon.With(input: Input(ThemeInk)),
-            () => new TextInput("ana", _ => { }, style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new TextInput("ana", _ => { }, style: Input(Ink)),
             () => new TextInput("ana", _ => { })),
         new Case("FormInput hands its style down", () => Photon.With(input: Input(ThemeInk)),
-            () => new FormInput(Form(), "email", "Email", style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new FormInput(Form(), "email", "Email", style: Input(Ink)),
             () => new FormInput(Form(), "email", "Email")),
         new Case("NumberInput hands its style down", () => Photon.With(input: Input(ThemeInk)),
-            () => new NumberInput(4, _ => { }, "Lead time", "days", style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new NumberInput(4, _ => { }, "Lead time", "days", style: Input(Ink)),
             () => new NumberInput(4, _ => { }, "Lead time", "days")),
         new Case("MoneyInput hands its style down", () => Photon.With(input: Input(ThemeInk)),
-            () => new MoneyInput(1250, _ => { }, "Price", new Currency("USD", "$", 2), style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new MoneyInput(1250, _ => { }, "Price", new Currency("USD", "$", 2), style: Input(Ink)),
             () => new MoneyInput(1250, _ => { }, "Price", new Currency("USD", "$", 2))),
         new Case("SearchField", () => Photon.With(input: Input(ThemeInk)),
-            () => new SearchField("", _ => { }, style: new InputTheme { SearchFill = Ink }),
+            () => new SearchField("", _ => { },
+                style: new InputTheme { Rest = new FieldParts { Container = new PartStyle { Background = Ink } } }),
             () => new SearchField("", _ => { })),
         new Case("Select", () => Photon.With(input: Input(ThemeInk)),
-            () => new Select(["A", "B"], 0, _ => { }, style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new Select(["A", "B"], 0, _ => { }, style: Input(Ink)),
             () => new Select(["A", "B"], 0, _ => { })),
         new Case("TimePicker", () => Photon.With(input: Input(ThemeInk)),
-            () => new TimePicker(null, _ => { }, style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new TimePicker(null, _ => { }, style: Input(Ink)),
             () => new TimePicker(null, _ => { })),
         new Case("DatePicker's field", () => Photon.With(input: Input(ThemeInk)),
-            () => new DatePicker(null, _ => { }, style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new DatePicker(null, _ => { }, style: Input(Ink)),
             () => new DatePicker(null, _ => { })),
         new Case("DateTimePicker's two fields", () => Photon.With(input: Input(ThemeInk)),
-            () => new DateTimePicker(null, _ => { }, style: new InputTheme { BorderColor = Ink, Fill = Ink }),
+            () => new DateTimePicker(null, _ => { }, style: Input(Ink)),
             () => new DateTimePicker(null, _ => { })),
         new Case("Calendar", () => Photon.With(calendar: new CalendarTheme { CellSize = 30 }),
             () => new Calendar(Day, _ => { }, style: new CalendarTheme { CellSize = 46 }),
@@ -143,9 +149,12 @@ public class InputsTakeTheirOwnStyleRealizerTests
     public void AFileUploadsAreaReadsTheMergedSlotBeforeTheTokens()
     {
         var policy = new UploadPolicy("models", [], 1024);
-        var theme = Photon.With(input: new InputTheme { BorderColor = ThemeInk });
+        var theme = Photon.With(input: new InputTheme
+        {
+            Rest = new FieldParts { Container = new PartStyle { Border = new ThemeBorder(1, ThemeInk) } },
+        });
 
-        var styled = Lowered(new FileUpload(policy, _ => { }, style: new InputTheme { BorderColor = Ink, Fill = Ink }), theme, false);
+        var styled = Lowered(new FileUpload(policy, _ => { }, style: Input(Ink)), theme, false);
         var plain = Lowered(new FileUpload(policy, _ => { }), theme, false);
 
         styled.Should().Contain(OwnCss).And.NotContain(ThemeCss, "the area's border and fill are the style's");

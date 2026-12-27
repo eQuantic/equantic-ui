@@ -172,8 +172,10 @@ public class ThemeSlotsTests
         foreach (var property in SlotMembers(record.GetType()))
         {
             var name = char.ToLowerInvariant(property.Name[0]) + property.Name[1..];
+            // A member left null is not written: the ones a record that holds itself leaves a level down.
+            if (property.GetValue(record) is not { } held) continue;
             if (!written.TryGetProperty(name, out var value)) { missing.Add($"{path}.{name}"); continue; }
-            if (IsRecord(property.PropertyType)) Walk($"{path}.{name}", property.GetValue(record)!, value, missing);
+            if (IsRecord(property.PropertyType)) Walk($"{path}.{name}", held, value, missing);
         }
     }
 
@@ -184,12 +186,14 @@ public class ThemeSlotsTests
         type is { IsClass: true } && type.Assembly == typeof(IAppTheme).Assembly && type != typeof(string);
 
     /// <summary>A slot record with every member set to a value of its kind.</summary>
-    private static object Populated(Type record, int seed = 1)
+    private static object Populated(Type record, int seed = 1, bool nested = false)
     {
         var instance = Activator.CreateInstance(record)!;
         foreach (var property in SlotMembers(record))
         {
             var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+            // A record that holds itself (a field's kinds, InputTheme.Search) is set one level down.
+            if (nested && type == record) continue;
             object value = type switch
             {
                 _ when type == typeof(float) => (float)seed,
@@ -211,7 +215,7 @@ public class ThemeSlotsTests
                 {
                     new(seed, seed + 1, seed + 2, seed + 3, (ThemeColor)Enum.GetValues<ColorRole>()[seed - 1]),
                 },
-                _ when IsRecord(type) => Populated(type, seed),
+                _ when IsRecord(type) => Populated(type, seed, nested || type == record),
                 _ => throw new NotSupportedException($"{record.Name}.{property.Name} is a {type.Name}, which this test cannot set"),
             };
             property.SetValue(instance, value);

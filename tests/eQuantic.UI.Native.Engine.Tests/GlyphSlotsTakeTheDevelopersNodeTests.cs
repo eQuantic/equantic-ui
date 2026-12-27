@@ -116,7 +116,7 @@ public class GlyphSlotsTakeTheDevelopersNodeTests
     [Fact]
     public void AFieldsLeadingIcon_TakesTheSlotsSizeInTheMutedColour_OnBothTargets()
     {
-        var style = new InputTheme { IconSize = Step };
+        var style = new InputTheme { Rest = new FieldParts { Leading = new PartStyle { IconSize = Step } } };
         TheBareIconDrawsAsTheNamedOne(
             icon => new TextInput("ana", _ => { }, title: "Email", leading: icon, style: style),
             new Icon(Icons.Mail, Step, Theme.TextMuted),

@@ -230,7 +230,7 @@ internal sealed partial class WebLoweringVisitor(
                 _naming.Control(mark, combobox, named: trigger.Label is { Length: > 0 });
                 break;
             default:
-                _naming.Other(mark, node.NodeKind);
+                _naming.Other(mark, node.NodeKind, inControl: node is Control || _controlDepth > 0);
                 break;
         }
     }
