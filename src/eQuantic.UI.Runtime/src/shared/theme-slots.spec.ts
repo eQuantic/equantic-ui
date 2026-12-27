@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { withPatch } from '../eq';
-import { photonTheme } from './design-system.generated';
+import { Sizing, photonTheme } from './design-system.generated';
+import type { SizeVariantValue } from './enums.generated';
 import { Border, Color, ColorToken, CornerRadii, EdgeInsets, NO_COLOR, TypeScaling } from './value-types';
 import {
   AppThemeExtensions,
@@ -54,7 +55,25 @@ describe('theme slots: With lays a slot over the theme, member by member', () =>
     expect(taller.controls?.height?.comfortable?.medium).toBe(44);
     expect(taller.controls?.height?.comfortable?.small).toBe(photonTheme.controls?.height?.comfortable?.small);
     expect(taller.controls?.height?.compact).toEqual(photonTheme.controls?.height?.compact);
-    expect(taller.controls?.radius).toEqual(photonTheme.controls?.radius);
+    expect(taller.controls?.container).toEqual(photonTheme.controls?.container);
+  });
+
+  // What C# states for each size (#2570), read by the browser's twin from the theme it was handed.
+  it("reads each size's look as the theme states it, and refuses a value that is no size", () => {
+    const sizes: SizeVariantValue[] = ['xSmall', 'small', 'medium', 'large', 'xLarge'];
+    const looks = photonTheme.controls!.container!;
+    const compact = photonTheme.controls!.compactContainer!;
+
+    expect(sizes.map((size) => looks.of(size).iconSize)).toEqual([16, 16, 20, 20, 24]);
+    expect(sizes.map((size) => looks.of(size).type?.size)).toEqual([12, 13, 15, 16, 17]);
+    expect(sizes.map((size) => compact.of(size).type?.size)).toEqual([11, 11.5, 13, 14.5, 15.5]);
+    expect(sizes.map((size) => looks.of(size).shape)).toEqual(['small', 'medium', 'medium', 'medium', 'large']);
+    expect(sizes.map((size) => photonTheme.controls!.height!.of(size, 'comfortable'))).toEqual([24, 32, 40, 48, 56]);
+
+    const none = 'huge' as SizeVariantValue;
+    expect(() => looks.of(none)).toThrow('no member for');
+    expect(() => new SizeLadder().of(none)).toThrow('no rung for');
+    expect(() => Sizing.height(none)).toThrow('no rung for');
   });
 
   it('answers the same merged slot on every read, and forwards everything else', () => {
@@ -399,7 +418,8 @@ describe('ButtonTheme.default: the SDK\'s own button, from the C# value', () => 
     expect(container.of('primary').background?.equals(ThemeBrush.fromColorRole('base'))).toBe(true);
     expect(container.of('outline').border?.start.width).toBe(1);
     expect(container.of('link').padding).toEqual(EdgeInsets.symmetric(6, 0));
-    expect(container.of('primary').type?.weight).toBe('semiBold');
+    // The label's type is the size's, stated on the button's own ladder (#2570), not the kind's.
+    expect(ButtonTheme.default.controls?.container?.of('medium').type?.weight).toBe('semiBold');
   });
 });
 

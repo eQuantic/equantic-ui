@@ -17,20 +17,27 @@ namespace eQuantic.UI.Web.Tests;
 /// for the fill, a <c>switch</c> on the variant for the hover) fails this reader, which is held by a snippet of that shape
 /// in <see cref="TheInstrument_FindsASwitchOnTheVariant_WhereThereIsOne"/>, and the file as it is passes it.
 /// </para>
+/// <para>
+/// It decides nothing by its size either (#2570): what a size looks like is the look its ladder states, and the one member
+/// of <see cref="SizeVariant"/> the file names is the component's own default, handed to the theme's. The file as it stood
+/// before asked whether the size was XLarge to choose a shape, which fails that reading.
+/// </para>
 /// </summary>
 public class VariantSwitchTests
 {
     /// <summary>The members of <see cref="Variant"/> the source refers to, outside a parameter's default, as the compiler
     /// binds them.</summary>
-    private static List<string> Decisions(string source)
+    private static List<string> Decisions<TEnum>(string source)
+        where TEnum : struct, Enum
     {
         var tree = CSharpSyntaxTree.ParseText(source, ParseDefaults.Options);
         var compilation = CSharpCompilation.Create("Reading", [tree],
-            [TestReferences.Of(typeof(object).Assembly.Location), TestReferences.Of(typeof(Variant).Assembly.Location),
+            [TestReferences.Of(typeof(object).Assembly.Location), TestReferences.Of(typeof(TEnum).Assembly.Location),
              TestReferences.Of(typeof(System.Runtime.GCSettings).Assembly.Location)]);
         var model = compilation.GetSemanticModel(tree);
         return tree.GetRoot().DescendantNodes().OfType<MemberAccessExpressionSyntax>()
-            .Where(access => model.GetSymbolInfo(access).Symbol is IFieldSymbol { ContainingType.Name: nameof(Variant), IsConst: true })
+            .Where(access => model.GetSymbolInfo(access).Symbol is IFieldSymbol { IsConst: true } field
+                             && field.ContainingType.Name == typeof(TEnum).Name)
             .Where(access => access.FirstAncestorOrSelf<ParameterSyntax>() is null)
             .Select(access => access.ToString())
             .ToList();
@@ -46,9 +53,16 @@ public class VariantSwitchTests
     [Fact]
     public void Button_NamesNoVariant_ButItsConstructorsDefault()
     {
-        Decisions(ButtonSource()).Should().BeEmpty(
+        Decisions<Variant>(ButtonSource()).Should().BeEmpty(
             "a button's kind is the recipe its slot states for its variant; a decision made here by the variant is one a theme cannot state");
         ButtonSource().Should().Contain("Variant variant = Variant.Primary", "the default is the one member the constructor names");
+    }
+
+    [Fact]
+    public void Button_NamesNoSize_ButItsOwnDefault()
+    {
+        Decisions<SizeVariant>(ButtonSource()).Should().Equal(["SizeVariant.Medium"],
+            "what a size looks like is data the theme states; the one size named is the component's default, which the theme's beats");
     }
 
     [Fact]
@@ -68,7 +82,7 @@ public class VariantSwitchTests
             }
             """;
 
-        Decisions(before).Should().BeEquivalentTo(["Variant.Outline", "Variant.Ghost", "Variant.Link", "Variant.Link", "Variant.Outline",
+        Decisions<Variant>(before).Should().BeEquivalentTo(["Variant.Outline", "Variant.Ghost", "Variant.Link", "Variant.Link", "Variant.Outline",
             "Variant.Ghost", "Variant.Link"], "each member of the enum the file names, spelled as it is");
     }
 }

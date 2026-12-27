@@ -120,6 +120,19 @@ public readonly record struct ThemeBorder
             Overlay = _overlay,
         };
 
+    /// <summary>
+    /// This border with every side that has a width at <paramref name="width"/>: how a size states how wide the outline of a
+    /// control's kind is drawn (<see cref="ControlsTheme.OutlineWidth"/>). A side with no width keeps none, and where the
+    /// border sits is as it was.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A width below zero or not a number, naming <c>Width</c>.</exception>
+    public ThemeBorder WithWidth(float width) =>
+        new ThemeBorder(Start.WithWidth(width), Top.WithWidth(width), End.WithWidth(width), Bottom.WithWidth(width)) with
+        {
+            Align = _align,
+            Overlay = _overlay,
+        };
+
     /// <summary>Each side's colour at <paramref name="opacity"/>: how a disabled part with no look of its own is dimmed.</summary>
     internal ThemeBorder WithOpacity(float opacity) =>
         new ThemeBorder(Start.WithOpacity(opacity), Top.WithOpacity(opacity), End.WithOpacity(opacity),

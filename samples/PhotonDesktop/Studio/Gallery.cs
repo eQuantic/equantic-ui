@@ -289,8 +289,9 @@ public static partial class Gallery
         foreach (var variant in Enum.GetValues<Variant>())
             variants.Add(new Button(variant.ToString(), variant));
 
-        var ladder = new Row(gap: Space.S3) { Width = SizeValue.Fill, Wrap = true };
-        foreach (var size in Enum.GetValues<SizeVariant>())
+        // The five sizes, smallest first: the extra small is the enum's last member.
+        var ladder = new Row(gap: Space.S3) { Width = SizeValue.Fill, Wrap = true, Cross = CrossAlign.Center };
+        foreach (var size in Enum.GetValues<SizeVariant>().OrderBy(size => Sizing.Height(size, density)))
             ladder.Add(new Button($"{size} {Sizing.Height(size, density):0}", Variant.Primary, size));
 
         var kinds = new Row(gap: Space.S3) { Width = SizeValue.Fill, Wrap = true, Cross = CrossAlign.Center };

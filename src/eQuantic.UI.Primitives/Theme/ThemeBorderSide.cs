@@ -30,5 +30,13 @@ public readonly record struct ThemeBorderSide(float Width, ThemeColor Color, Bor
     public BorderSide Resolve(IAppTheme theme, Variant variant = Variant.Primary) =>
         !IsNone && Color.Resolve(theme, variant) is { } color ? new BorderSide(Width, color, Line) : default;
 
+    /// <summary>The side at <paramref name="width"/>: one with no width stays none, and a width that no side can have is
+    /// refused whether or not this side has one.</summary>
+    internal ThemeBorderSide WithWidth(float width)
+    {
+        var wide = this with { Width = width };
+        return IsNone ? this : wide;
+    }
+
     internal ThemeBorderSide WithOpacity(float opacity) => this with { Color = Color.WithOpacity(opacity) };
 }

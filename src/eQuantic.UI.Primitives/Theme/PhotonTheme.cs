@@ -177,15 +177,25 @@ public sealed class PhotonTheme : IAppTheme
     // Today's constants, now the design system's rather than each component's. The ladder is Sizing's
     // own, read rung by rung, so the slot and the fallback cannot disagree under this theme.
 
-    /// <summary>The control ladder (spec §09): <see cref="Sizing"/>, every rung of it.</summary>
-    public ControlsTheme? Controls { get; } = new()
+    /// <summary>The control ladder (spec §09): <see cref="Sizing"/>, every rung of it, and what every sized control of this
+    /// theme looks like at each size: the icon, the corners as steps of this theme's shape scale, and the label as its
+    /// <see cref="TypeRole.Label"/> at the rung's size, which a segment and a stepper draw, with the sizes a pointer changes
+    /// in the compact table. A button states its own, in <see cref="ButtonTheme.Default"/>.</summary>
+    public ControlsTheme? Controls => field ??= new ControlsTheme
     {
         Height = ByDensity(Sizing.Height),
         PaddingX = ByDensity(Sizing.PaddingX),
-        LabelSize = ByDensity(Sizing.LabelSize),
         Gap = BySize(Sizing.Gap),
-        Icon = BySize(Sizing.Icon),
-        Radius = BySize(Sizing.Radius),
+        Container = SizeStyles.Each(size => new PartStyle
+        {
+            Type = Type(TypeRole.Label).WithSize(Sizing.LabelSize(size, Density.Comfortable)),
+            IconSize = Sizing.Icon(size),
+            Shape = SizeStyles.CornerStep(size),
+        }),
+        CompactContainer = SizeStyles.Each(size => new PartStyle
+        {
+            Type = Type(TypeRole.Label).WithSize(Sizing.LabelSize(size, Density.Compact)),
+        }),
     };
 
     /// <summary>The Button (spec A12): the SDK's own ten kinds, as recipes in roles of this theme (the 64dp floor, the
@@ -204,7 +214,7 @@ public sealed class PhotonTheme : IAppTheme
     /// press at 24%.</summary>
     public IconButtonTheme? IconButton => field ??= new IconButtonTheme
     {
-        IconSize = new SizeLadder { Small = IconSize.Sm, Medium = IconSize.Dense, Large = IconSize.Md, XLarge = IconSize.Md },
+        IconSize = new SizeLadder { Small = IconSize.Sm, Medium = IconSize.Dense, Large = IconSize.Md, XLarge = IconSize.Md, XSmall = IconSize.Sm },
         Radius = Radius.Full,
         OutlineWidth = 1,
         TonalPressOpacity = 0.24f,
@@ -486,7 +496,7 @@ public sealed class PhotonTheme : IAppTheme
         AvatarSize = BySize(Sizing.Avatar),
         AvatarLabelSize = BySize(Sizing.AvatarInitials),
         AvatarLabelWeight = FontWeight.SemiBold,
-        AvatarGlyphSize = new SizeLadder { Small = IconSize.Sm, Medium = IconSize.Dense, Large = IconSize.Md, XLarge = IconSize.Lg },
+        AvatarGlyphSize = new SizeLadder { Small = IconSize.Sm, Medium = IconSize.Dense, Large = IconSize.Md, XLarge = IconSize.Lg, XSmall = IconSize.Sm },
         WellSize = 64,
         WellIconSize = IconSize.Lg,
         EmptyPaddingX = Space.S4,
@@ -559,6 +569,7 @@ public sealed class PhotonTheme : IAppTheme
         Medium = rung(SizeVariant.Medium),
         Large = rung(SizeVariant.Large),
         XLarge = rung(SizeVariant.XLarge),
+        XSmall = rung(SizeVariant.XSmall),
     };
 
     private static DensityLadder ByDensity(Func<SizeVariant, Density, float> rung) => new()

@@ -1,8 +1,8 @@
-import { $eq, $SizeVariantValue, Adjustable, Border, Box, BoxStyle, Brush, BuildContext, CornerRadii, EdgeInsets, Flexible, Motion, Pressable, Row, SegmentedTheme, SizeValue, StatelessComponent, Text, TransitionSpec, VisualNode } from "../runtime-exports";
-import { ControlMetrics$height } from "./ControlMetrics$height";
-import { ControlMetrics$labelSize } from "./ControlMetrics$labelSize";
+import { $eq, Adjustable, Border, Box, BoxStyle, Brush, BuildContext, EdgeInsets, Flexible, Motion, Pressable, Row, SizeValue, StatelessComponent, Text, TransitionSpec, VisualNode } from "../runtime-exports";
+import { ControlMetrics$corners } from "./ControlMetrics$corners";
+import { ControlMetrics$labelType } from "./ControlMetrics$labelType";
 import { ControlMetrics$paddingX } from "./ControlMetrics$paddingX";
-import { ControlMetrics$radius } from "./ControlMetrics$radius";
+import { ControlMetrics$segmented } from "./ControlMetrics$segmented";
 
 export class SegmentedControl extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.SegmentedControl';
@@ -11,7 +11,7 @@ export class SegmentedControl extends StatelessComponent {
     declare onChanged: ((int: number) => void) | null;
     declare style: any;
     declare segmentBuilder: ((value: number) => VisualNode) | null;
-    declare size: $SizeVariantValue;
+    declare size: any;
     declare disabled: boolean;
     declare stretch: boolean;
 
@@ -34,11 +34,10 @@ export class SegmentedControl extends StatelessComponent {
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let slot = SegmentedTheme.merge(theme.segmented, this.style);
-        let ladder = (slot?.controls ?? null);
-        let height = ControlMetrics$height(context, this.size, ladder);
+        let [slot, size, height, look] = ControlMetrics$segmented(context, this.size, this.style);
         let inset = slot?.inset ?? 3;
-        let trackRadius = ControlMetrics$radius(context, this.size, ladder);
+        let trackCorners = ControlMetrics$corners(context, look, size);
+        let labelType = ControlMetrics$labelType(context, look, size);
         let row = new Row(0, 'start', 'center', false, null, null, { width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, cross: 'stretch' });
         for (let i = 0; i < $eq.collections.count(this.segments); i = i + 1 | 0) {
             let index = i;
@@ -51,7 +50,7 @@ export class SegmentedControl extends StatelessComponent {
             let press = new Pressable(($n1 = segment, $n2 = this.disabled || selected ? null : () => this.onChanged?.(index), $n3 = this.disabled, $n4 = $eq.collections.item(this.segments, index), $n1), $n2, $n4, selected, $n3, null, 'radio');
             row.add(this.stretch ? new Flexible(press, 1) : press);
         }
-        let track = new Box(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, height: height, padding: EdgeInsets.all(inset), background: slot?.trackFill ?? theme.surfaceSubtle, cornerRadius: new CornerRadii(trackRadius), border: new Border(slot?.trackBorderWidth ?? 0, slot?.trackBorderColor ?? theme.borderStrong), opacity: this.disabled ? theme.disabledOpacity : 1 }), row);
+        let track = new Box(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, height: height, padding: EdgeInsets.all(inset), background: slot?.trackFill ?? theme.surfaceSubtle, cornerRadius: trackCorners, border: new Border(slot?.trackBorderWidth ?? 0, slot?.trackBorderColor ?? theme.borderStrong), opacity: this.disabled ? theme.disabledOpacity : 1 }), row);
         if (this.disabled || this.onChanged == null || $eq.collections.count(this.segments) === 0) return track;
         let count = $eq.collections.count(this.segments);
         return new Adjustable(track, (direction: number) => this.onChanged!($eq.num.intRem((this.selectedIndex + direction | 0) + count | 0, count)), null, 'radiogroup');

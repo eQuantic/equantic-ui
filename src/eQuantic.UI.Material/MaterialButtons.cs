@@ -36,10 +36,8 @@ public static class MaterialButtons
     // OutlineVariant is Border, SurfaceContainerLow is Surface, and a variant's container and the ink on it are its Subtle
     // and OnSubtle.
 
-    // A pressed button's shape (#2569): PressedContainerShape, CornerSmall for the 32 and the 40 high (ButtonSmallTokens,
-    // ButtonXSmallTokens), which is the theme's Small step. The corner glides to it beside the state layer's colour.
-    internal const ShapeScale PressedShape = ShapeScale.Small;
-
+    // A pressed button's shape (#2569) is its size's, PressedContainerShape of each size's token file, which the theme's
+    // ladder states (MaterialTheme.Button). The corner glides to it beside the state layer's colour.
     internal static TransitionSpec Morph { get; } = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Size, Motion.Press);
 
     /// <summary>
@@ -108,14 +106,13 @@ public static class MaterialButtons
     };
 
     /// <summary>
-    /// Text: no container, no outline, a label of <c>Primary</c> and 12dp of padding on each side
-    /// (<c>ButtonDefaults.TextButtonContentPadding</c>), with the label's colour as the state layer. Disabled dims the label
-    /// to 0.38 (<c>OnSurfaceVariant</c>, which the token file names).
+    /// Text: no container, no outline, a label of <c>Primary</c>, with the label's colour as the state layer. Its padding is
+    /// its size's, as Compose's overloads that take <c>shapes</c> pad every kind (<c>contentPaddingFor</c>). Disabled dims the
+    /// label to 0.38 (<c>OnSurfaceVariant</c>, which the token file names).
     /// </summary>
     internal static PartStyle Text { get; } = new()
     {
         Foreground = ThemeColor.Of(ColorRole.Base, Variant.Primary),
-        Padding = EdgeInsets.Symmetric(12, 0),
         Hover = new PartDiff { Background = ThemeColor.Of(ColorRole.Base, Variant.Primary).WithOpacity(Hover) },
         Focus = new PartDiff { Background = ThemeColor.Of(ColorRole.Base, Variant.Primary).WithOpacity(Focus) },
         Pressed = new PartDiff { Background = ThemeColor.Of(ColorRole.Base, Variant.Primary).WithOpacity(Pressed) },
@@ -126,23 +123,20 @@ public static class MaterialButtons
     /// The elevated button: <c>SurfaceContainerLow</c> under a <c>Primary</c> label, level 1 at rest, 2 hovered, 1 focused and
     /// pressed, 0 disabled, with the layer of the label over the container as the other filled buttons have it. It states a
     /// whole look in every variant (<see cref="VariantStyles.Every"/>), so it draws the same whatever variant the button
-    /// names, and it states the padding and the outline too, since a look cannot take a member back from the kind
-    /// it is laid over.
+    /// names, and it states the outline too, since a look cannot take a member back from the kind it is laid over. It states
+    /// each size's padding and pressed shape on its own ladder, so no kind's padding leaks into it and it takes its pressed
+    /// shape under any theme it is laid over.
     /// </summary>
     public static ButtonTheme Elevated { get; } = new()
     {
         Icon = new VariantStyles { All = Icon },
+        Controls = new ControlsTheme { Container = ElevatedSizes() },
         Container = VariantStyles.Every(Contained(ColorRole.Surface, ThemeColor.Of(ColorRole.Base, Variant.Primary), 1, 2, 1, 1) with
         {
-            // Material's 24dp, which the text kinds' 12 must not leak into: a look cannot un-state a member.
-            Padding = EdgeInsets.Symmetric(24, 0),
             Border = new ThemeBorder(0, ThemeColor.None),
             // Its own, so it takes its pressed shape under any theme it is laid over.
             Transition = Morph,
-            Pressed = Layer(ThemeColor.Of(ColorRole.Base, Variant.Primary), ColorRole.Surface, Pressed, 1) with
-            {
-                Shape = PressedShape,
-            },
+            Pressed = Layer(ThemeColor.Of(ColorRole.Base, Variant.Primary), ColorRole.Surface, Pressed, 1),
             Disabled = new PartDiff
             {
                 Background = ColorRole.TextPrimary.WithOpacity(DisabledContainer),
@@ -153,4 +147,38 @@ public static class MaterialButtons
             },
         }),
     };
+
+    /// <summary>
+    /// The square shape of each size (<c>ContainerShapeSquare</c>: the medium step, 12, at the extra small and the small, the
+    /// large one, 16, at the medium, and the extra large one, 28, at the large and the extra large), a style a button is
+    /// handed: <c>Button("Save", style: MaterialButtons.Square)</c>. Its pressed shape is its size's, as a round button's is.
+    /// </summary>
+    public static ButtonTheme Square { get; } = new()
+    {
+        Controls = new ControlsTheme
+        {
+            Container = new SizeStyles
+            {
+                XSmall = new PartStyle { Shape = ShapeScale.Medium },
+                Small = new PartStyle { Shape = ShapeScale.Medium },
+                Medium = new PartStyle { Shape = ShapeScale.Large },
+                Large = new PartStyle { Shape = ShapeScale.ExtraLarge },
+                XLarge = new PartStyle { Shape = ShapeScale.ExtraLarge },
+            },
+        },
+    };
+
+    // Each size's padding and pressed shape, which the elevated button states itself: it draws the same whatever variant it
+    // is handed to, a link's padding included, and takes its pressed shape under any theme it is laid over.
+    private static SizeStyles ElevatedSizes() => new()
+    {
+        XSmall = ElevatedSize(12, ShapeScale.Small),
+        Small = ElevatedSize(16, ShapeScale.Small),
+        Medium = ElevatedSize(24, ShapeScale.Medium),
+        Large = ElevatedSize(48, ShapeScale.Large),
+        XLarge = ElevatedSize(64, ShapeScale.Large),
+    };
+
+    private static PartStyle ElevatedSize(float padding, ShapeScale pressed) =>
+        new() { Padding = EdgeInsets.Symmetric(padding, 0), Pressed = new PartDiff { Shape = pressed } };
 }

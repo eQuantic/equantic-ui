@@ -1,5 +1,5 @@
-import { $SizeVariantValue, Border, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, IconButtonTheme, Pressable, StatelessComponent, StyleDiff, VisualNode, VisualNodeExtensions } from "../runtime-exports";
-import { ControlMetrics$atSize } from "./ControlMetrics$atSize";
+import { $eq, $SizeVariantValue, Border, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, IconButtonTheme, Pressable, StatelessComponent, StyleDiff, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { ControlMetrics$defaultSize } from "./ControlMetrics$defaultSize";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 
 export class IconButton extends StatelessComponent {
@@ -7,17 +7,16 @@ export class IconButton extends StatelessComponent {
     declare icon: VisualNode;
     declare label: string;
     declare kind: string;
-    declare size: $SizeVariantValue;
+    declare size: any;
     declare onPressed: (() => void) | null;
     declare disabled: boolean;
     declare style: any;
     declare selected: boolean;
     declare selectedIcon: any;
 
-    constructor(icon?: any, label?: any, kind: any = 'standard', size: any = 'medium', onPressed: any = null, style: any = null, selectedIcon: any = null, disabled: any = false, selected: any = false, props?: any) {
+    constructor(icon?: any, label?: any, kind: any = 'standard', size: any = null, onPressed: any = null, style: any = null, selectedIcon: any = null, disabled: any = false, selected: any = false, props?: any) {
         super();
         if (this.kind === undefined) this.kind = 'standard';
-        if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
         if (this.selected === undefined) this.selected = false;
         this.icon = icon;
@@ -36,8 +35,9 @@ export class IconButton extends StatelessComponent {
         let theme = context.theme;
         let primary = theme.colors('primary');
         let slot = IconButtonTheme.merge(theme.iconButton, this.style);
-        let side = ControlMetrics$height(context, this.size, (slot?.controls ?? null));
-        let iconSize = ControlMetrics$atSize((slot?.iconSize ?? null), this.size) ?? (() => { const $s = this.size; if ($s === 'small') return 16; if ($s === 'medium') return 20; return 24; })();
+        let size: $SizeVariantValue = this.size ?? ControlMetrics$defaultSize(context, 'medium', (slot?.controls ?? null));
+        let side = ControlMetrics$height(context, size, (slot?.controls ?? null));
+        let iconSize = slot?.iconSize?.of(size) ?? (() => { const $s = size; if ($s === 'xSmall') return 16; if ($s === 'small') return 16; if ($s === 'medium') return 20; if ($s === 'large') return 24; if ($s === 'xLarge') return 24; return $eq.exceptions.raise($eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A size an icon button has no glyph for.', { paramName: 'Size', actualValue: $eq.box(size, 'eQuantic.UI.Primitives.SizeVariant', { names: ['Small', 'Medium', 'Large', 'XLarge', 'XSmall'], keys: ['small', 'medium', 'large', 'xLarge', 'xSmall'], values: [0, 1, 2, 3, 4], flags: false, digits: 2, unsigned: true }) })); })();
         let quietFill = slot?.quietFill ?? theme.surfaceSubtle;
         let tonalPress = primary.pressed.withOpacity(slot?.tonalPressOpacity ?? Math.fround(0.24));
         let fill = (() => { const $s = this.kind; if ($s === 'tonal') return primary.subtle; if ($s === 'filled') return primary.base; return null; })();

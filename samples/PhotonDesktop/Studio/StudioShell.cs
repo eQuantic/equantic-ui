@@ -729,8 +729,10 @@ public sealed class StudioShell : StatefulComponent
     {
         var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         column.Add(Eyebrow("Size", theme));
-        column.Add(new SegmentedControl(["S", "M", "L", "XL"], (int)_size,
-            i => SetState(() => _size = (SizeVariant)i),
+        // Smallest first, the extra small before the small it was added after.
+        SizeVariant[] sizes = [SizeVariant.XSmall, SizeVariant.Small, SizeVariant.Medium, SizeVariant.Large, SizeVariant.XLarge];
+        column.Add(new SegmentedControl(["XS", "S", "M", "L", "XL"], Array.IndexOf(sizes, _size),
+            i => SetState(() => _size = sizes[i]),
             size: SizeVariant.Small));
         return Panel(theme, column);
     }

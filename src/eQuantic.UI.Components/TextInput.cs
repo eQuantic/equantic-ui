@@ -18,16 +18,25 @@ public sealed class TextInput : StatefulComponent
 {
     private bool _focused;
 
+    /// <summary>
+    /// The size a field of text is given, or null for the theme's. It has no small one (spec B9), which is refused where it
+    /// is written, not at the first build, inside the page's error boundary.
+    /// </summary>
+    internal static SizeVariant? FieldSize(SizeVariant? size)
+    {
+        if (size is SizeVariant.Small or SizeVariant.XSmall)
+            throw new ArgumentOutOfRangeException(nameof(size),
+                $"A text field has no Small or XSmall size: text and padding cannot fit 32dp or less (spec B9), and {size} was asked for.");
+        return size;
+    }
+
     public TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
-        VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
+        VisualNode? leading = null, SizeVariant? size = null, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
         bool obscure = false, Action<bool>? onFocusChanged = null, ITextInputFormatter? formatter = null)
     {
-        if (size == SizeVariant.Small)
-            throw new ArgumentOutOfRangeException(nameof(size),
-                "TextInput has no Small size — text + padding can't fit 32dp (spec B9).");
         Value = value;
         OnChanged = onChanged;
         Title = title;
@@ -37,7 +46,7 @@ public sealed class TextInput : StatefulComponent
         Error = error;
         Leading = leading;
         Trailing = trailing;
-        Size = size;
+        Size = FieldSize(size);
         Kind = kind;
         Prefix = prefix;
         Suffix = suffix;
@@ -105,7 +114,9 @@ public sealed class TextInput : StatefulComponent
     /// </summary>
     public VisualNode? Trailing { get; private set; }
 
-    public SizeVariant Size { get; private set; }
+    /// <summary>The field's size, or null for the theme's (<see cref="ControlsTheme.DefaultSize"/>), and
+    /// <see cref="SizeVariant.Large"/> where no theme states one. A field has no rung under the medium (spec B9).</summary>
+    public SizeVariant? Size { get; private set; }
 
     /// <summary>What the field takes (<see cref="TextEntry.Kind"/>): the keyboard a phone opens, the
     /// autofill offered, and whether the text is prose.</summary>
@@ -190,7 +201,11 @@ public sealed class TextInput : StatefulComponent
         var theme = context.Theme;
         // The instance's style over the theme's Input slot, then its control ladder, then the component's own (§3.10).
         var slot = InputTheme.Merge(theme.Input, Style);
-        var height = ControlMetrics.Height(context, Size, slot?.Controls);
+        var size = Size ?? ControlMetrics.DefaultSize(context, SizeVariant.Large, slot?.Controls);
+        // A theme's default may be a size a field has no rung for, one stated for every control of a subtree: the field
+        // takes its smallest.
+        if (size is SizeVariant.Small or SizeVariant.XSmall) size = SizeVariant.Medium;
+        var height = ControlMetrics.Height(context, size, slot?.Controls);
 
         // An empty string draws nothing, as it did when these were strings: no error, no helper, no title above.
         var title = Drawn(Title);

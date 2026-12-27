@@ -1748,7 +1748,7 @@ export interface AppTheme {
   /** The spreadsheet's slot (C# `IAppTheme.Sheet`), absent or null for its own colours. */
   sheet?: SheetTheme | null;
   /** The control ladder (C# `IAppTheme.Controls`), absent or null for `Sizing`'s. */
-  controls?: ControlsTheme | null;
+  controls: ControlsTheme | null;
   /** The Button's slot (C# `IAppTheme.Button`), absent or null for its own defaults. */
   button?: ButtonTheme | null;
   /** The IconButton's slot (C# `IAppTheme.IconButton`), absent or null for its own defaults. */

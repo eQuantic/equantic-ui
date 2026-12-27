@@ -7,7 +7,8 @@ namespace eQuantic.Samples;
 /// What a control's state reaches (#2569, #2602): Material 3's switch composed of the vocabulary, a handle that is 16,
 /// 24 selected and 28 while pressed; a button whose corners morph from full to 8 under a press; and a field of several
 /// nodes inside a <c>Control</c>, whose label, box and line follow the entry's focus, beside a button that is a
-/// part of it and one that is a control of its own. The same controls are pictured with <c>Simulated</c>.
+/// part of it and one that is a control of its own. The same controls are pictured with <c>Simulated</c>. A button at
+/// each of the five sizes stands between them (#2570), its corners morphing under a press where the theme states it.
 /// <para>
 /// One file, compiled into both samples: the dashboard's <c>/control-states</c> page and the Studio's gallery.
 /// </para>
@@ -40,6 +41,15 @@ public sealed class ControlStatesScreen : StatefulComponent
             [
                 Morph(primary, "Morph"),
                 Simulated(SimulatedState.Pressed, Morph(primary, "Pictured pressed")),
+            ]),
+            // A button at each of the five sizes (#2570), as the theme in effect states each one's look.
+            Row(gap: Space.S3, cross: CrossAlign.Center, children:
+            [
+                Button("Extra small", size: SizeVariant.XSmall, onPressed: () => { }),
+                Button("Small", size: SizeVariant.Small, onPressed: () => { }),
+                Button("Medium", size: SizeVariant.Medium, onPressed: () => { }),
+                Button("Large", size: SizeVariant.Large, onPressed: () => { }),
+                Button("Extra large", size: SizeVariant.XLarge, onPressed: () => { }),
             ]),
             Field(theme, primary),
             // A label that follows whether its field holds text (#3010), one empty and one the server sends a value in.

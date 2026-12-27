@@ -10,9 +10,8 @@ namespace eQuantic.UI.Web.Tests;
 /// Photon's shows through; the elevated button draws the same whatever variant it is handed to; and each value the design
 /// states is asserted by its name against the theme's role.
 /// <para>
-/// A/B (<c>docs/PROVING.md</c>): a text recipe that leaves its <c>Padding</c> out fails
-/// <see cref="EveryRecipe_IsComplete_LaidOverThePhotonDefault"/> on the link (Default's 6 shows through the 12 that was
-/// not stated), and an elevated look that leaves its outline out fails
+/// A/B (<c>docs/PROVING.md</c>): a text recipe that states a padding of its own fails
+/// <see cref="Text_HasNoContainer_APrimaryLabel_AndItsSizesPadding"/>, and an elevated look that leaves its outline out fails
 /// <see cref="TheElevatedButton_DrawsTheSame_InEveryVariant"/> on the outline variant.
 /// </para>
 /// </summary>
@@ -51,11 +50,29 @@ public class MaterialButtonsTests
 
     [Theory]
     [MemberData(nameof(Cells))]
+    public void EveryRecipe_IsCompleteAtEverySize_LaidOverThePhotonDefault(int themeIndex, Variant variant, bool disabled)
+    {
+        var theme = Themes[themeIndex];
+        foreach (var size in Enum.GetValues<SizeVariant>())
+        {
+            // Within a layer the size's look and then the kind's, as the button lays them (#2570).
+            PartStyle Layer(ButtonTheme slot) =>
+                PartStyle.Merge(slot.Controls!.Container!.Of(size), slot.Container!.Of(variant))!;
+            var alone = Layer(theme.Button!);
+            var over = PartStyle.Merge(Layer(ButtonTheme.Default), alone)!;
+
+            over.ApplyTo(Anatomy, theme, variant, disabled).Should().Be(alone.ApplyTo(Anatomy, theme, variant, disabled),
+                $"{variant} {size}{(disabled ? " disabled" : "")}: a member Photon's button states and Material's does not would show through");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Cells))]
     public void TheElevatedButton_DrawsTheSame_InEveryVariant(int themeIndex, Variant variant, bool disabled)
     {
         var theme = Themes[themeIndex];
-        ButtonTheme Slot(Variant of) => ButtonTheme.Merge(ButtonTheme.Default, ButtonTheme.Merge(theme.Button, MaterialButtons.Elevated))!;
-        BoxStyle Drawn(Variant of) => Slot(of).Container!.Of(of).ApplyTo(Anatomy, theme, of, disabled);
+        BoxStyle Drawn(Variant of) => ((Box)((Pressable)new Components.Button("Save", of, style: MaterialButtons.Elevated)
+            { Disabled = disabled }.BuildContainedAlone(new ComponentContext(theme))).Child).Style;
 
         Drawn(variant).Should().Be(Drawn(Variant.Primary), $"{variant}: a style that is a whole kind draws as itself in every variant");
     }
@@ -63,14 +80,10 @@ public class MaterialButtonsTests
     [Fact]
     public void TheButtonsFloor_AndLabel_AreMaterials()
     {
-        var slot = MaterialTheme.Instance.Button!;
-        slot.MinWidth.Should().Be(58, "ButtonDefaults.MinWidth");
+        MaterialTheme.Instance.Button!.MinWidth.Should().Be(58, "ButtonDefaults.MinWidth");
         foreach (var variant in Enum.GetValues<Variant>())
-        {
-            var look = slot.Container!.Of(variant);
-            look.Role.Should().Be(TypeRole.Label);
-            look.Type.Should().Be(TypeStyle.OfSize(14, FontWeight.Medium, 0.1f, TypeScaling.Platform), "Label large: 14, weight 500, tracking 0.1, in sp");
-        }
+            Built(variant).Content!.Type.Should().Be(new TypeStyle(14, 20, FontWeight.Medium, 0.1f, TypeScaling.Platform),
+                $"{variant}: Label large, the small button's: 14, weight 500, tracking 0.1, in sp");
     }
 
     // ---- each value of the design's table, by its name --------------------------------------------------------------
@@ -84,16 +97,20 @@ public class MaterialButtonsTests
 
     private static readonly IAppTheme M = MaterialTheme.Instance;
 
+    /// <summary>The box a button that states no size builds, its size's look and its kind's.</summary>
+    private static BoxStyle Built(Variant variant, ButtonTheme? style = null) =>
+        ((Box)((Pressable)new Components.Button("Save", variant, style: style).BuildContainedAlone(new ComponentContext(M))).Child).Style;
+
     [Fact]
     public void APressedButton_TakesTheSmallShape_AndGlidesToItOnTheGeometryChannel()
     {
         foreach (var variant in Enum.GetValues<Variant>())
         {
-            var box = Drawn(variant);
+            var box = Built(variant);
             box.Pressed!.CornerRadius.Should().Be(new CornerRadii(8), $"{variant}: PressedContainerShape is CornerSmall");
             box.Transition!.Value.Channels.Should().HaveFlag(StyleChannels.Size, $"{variant}: a corner glides with the geometry");
         }
-        Drawn(Variant.Primary, style: MaterialButtons.Elevated).Pressed!.CornerRadius.Should().Be(new CornerRadii(8));
+        Built(Variant.Primary, MaterialButtons.Elevated).Pressed!.CornerRadius.Should().Be(new CornerRadii(8));
     }
 
     [Fact]
@@ -175,14 +192,18 @@ public class MaterialButtonsTests
     [Theory]
     [InlineData(Variant.Ghost)]
     [InlineData(Variant.Link)]
-    public void Text_HasNoContainer_APrimaryLabel_AndTwelveDpOfPadding(Variant variant)
+    public void Text_HasNoContainer_APrimaryLabel_AndItsSizesPadding(Variant variant)
     {
+        // A link is the package's own, padded by 12 at every size, where a text button is padded as its size is.
+        var (stated, built) = variant == Variant.Link ? (12f, 12f) : (24f, 16f);
+
         var box = Drawn(variant);
 
         box.Background.Should().BeNull();
         box.Border.IsNone.Should().BeTrue();
         box.Foreground.Should().Be(M.Colors(Variant.Primary).Base, "TextButtonTokens.LabelTextColor is Primary");
-        box.Padding.Should().Be(EdgeInsets.Symmetric(12, 0), "ButtonDefaults.TextButtonContentPadding");
+        box.Padding.Should().Be(EdgeInsets.Symmetric(stated, 0), "the recipe states none for a text button, so the box's holds");
+        Built(variant).Padding.Should().Be(EdgeInsets.Symmetric(built, 0), "contentPaddingFor the small button");
         box.Hover!.Background.Should().Be(Brush.Solid(M.Colors(Variant.Primary).Base.WithOpacity(0.08f)));
         Drawn(variant, disabled: true).Foreground.Should().Be(M.TextSecondary.WithOpacity(0.38f));
     }
