@@ -1,6 +1,7 @@
 name: Benchmarks
 
-# BenchBoard in eQuantic.UI, Blazor Server and Blazor WebAssembly, measured (benchmarks/README.md). It is not
+# BenchBoard in eQuantic.UI, Blazor Server and Blazor WebAssembly, measured (benchmarks/README.md), or, asked for by
+# hand, the code editor beside Monaco and CodeMirror 6 (benchmarks/editors/README.md). It is not
 # part of CI: a pull request never runs it and no required check names it, because a run takes a long while
 # and its numbers are read by a person before they are published. It runs by hand, and on each release tag,
 # on a GitHub-hosted runner, which is the machine the report states and anyone can use.
@@ -24,11 +25,20 @@ on:
         description: "A smoke run (two rounds, never publishable) instead of the main matrix"
         type: boolean
         default: false
+      editors:
+        description: "The code editor beside Monaco and CodeMirror 6, in place of the frameworks"
+        type: boolean
+        default: false
   push:
     tags: ["v*"]
 
 permissions:
   contents: read
+
+env:
+  # Which of the two benchmarks: nothing is the frameworks'.
+  SUITE: ${{ inputs.editors && '--editors' || '' }}
+  RESULTS: ${{ inputs.editors && 'benchmarks/editors/results' || 'benchmarks/results' }}
 
 concurrency:
   group: benchmarks-${{ github.run_id }}
@@ -58,12 +68,12 @@ jobs:
       - name: Build, serve, measure and write the report
         env:
           BENCH_PLAYWRIGHT_DEPS: "1"
-        run: ./benchmarks/run.sh ${{ inputs.quick && '--quick' || '' }}
+        run: ./benchmarks/run.sh $SUITE ${{ inputs.quick && '--quick' || '' }}
 
       - name: Name the run that is to be published
         id: run
         run: |
-          name=$(./benchmarks/publish-run.sh name)
+          name=$(./benchmarks/publish-run.sh $SUITE name)
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
       - name: The run's raw data and report
@@ -72,10 +82,12 @@ jobs:
         with:
           name: benchmark-${{ github.run_id }}
           path: |
-            benchmarks/results/
+            ${{ env.RESULTS }}/
             benchmarks/.smoke/
             benchmarks/REPORT.md
             benchmarks/REPORT.json
+            benchmarks/editors/REPORT.md
+            benchmarks/editors/REPORT.json
             README.md
           # A quick run writes to a folder with a dot, which the action leaves out unless it is told.
           include-hidden-files: true
@@ -115,15 +127,17 @@ jobs:
       - name: Write the report where it is published
         env:
           RUN: ${{ needs.benchmark.outputs.run }}
-        run: ./benchmarks/publish-run.sh report "$RUNNER_TEMP/measured/benchmarks/results" "$RUN"
+        run: ./benchmarks/publish-run.sh $SUITE report "$RUNNER_TEMP/measured/$RESULTS" "$RUN"
 
       - uses: actions/upload-artifact@v4
         with:
           name: published-${{ github.run_id }}
           path: |
-            benchmarks/results/${{ needs.benchmark.outputs.run }}/
+            ${{ env.RESULTS }}/${{ needs.benchmark.outputs.run }}/
             benchmarks/REPORT.md
             benchmarks/REPORT.json
+            benchmarks/editors/REPORT.md
+            benchmarks/editors/REPORT.json
             README.md
           if-no-files-found: error
           overwrite: true
@@ -151,4 +165,4 @@ jobs:
           RUN: ${{ needs.benchmark.outputs.run }}
           BASE: ${{ github.ref_type == 'branch' && github.ref_name || 'main' }}
           EQ_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: ./benchmarks/publish-run.sh open "$RUN" "$BASE"
+        run: ./benchmarks/publish-run.sh $SUITE open "$RUN" "$BASE"

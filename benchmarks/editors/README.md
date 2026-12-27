@@ -17,7 +17,8 @@ whether a long file scrolls without a hole, what the page weighs before it takes
 
 - **Opening a file** of 1,000, 20,000 and 100,000 lines: from the navigation to the first line drawn, and to the first
   key that writes.
-- **Bytes on the wire** until that key, cold and warm, with the encoding of every response.
+- **Bytes on the wire** until that key, cold and warm, with the encoding of every response. Warm is a second opening in the
+  same browser, with what the server let it keep.
 - **Typing**: from the key to the frame that shows it, median and p95, in the file of 1,000 lines and in the middle of the
   one of 20,000 and of 100,000. The main thread's time per key is beside it, because a frame is 16.7 ms wide and hides what
   happens inside it.
@@ -68,13 +69,16 @@ A second, labelled run leaves each editor as it ships (`--setup defaults`). It i
 5. The file comes in the page the server answers, for the three. eQuantic.UI can then draw its first lines on the server,
    which the other two do not do. That is what its model buys, and the report says so beside the figure.
 6. The keys and the wheel are the browser's own input, sent through the DevTools protocol. A script that does not know which
-   editor it is in watches the page. No editor is asked how fast it was.
-7. Where another editor wins, it goes in the main table, and it becomes an issue here. Monaco and CodeMirror have been in
+   editor it is in watches the page. No editor is asked how fast it was. The same turn of the wheel takes one editor further
+   than another, so the harness tries the wheel in each first, and turns it as much as takes the three the same distance.
+7. A gesture starts when the page's main thread has nothing left to do. Each editor goes on reading a long file after it shows
+   it, in its own way, and no gesture is charged for that. The first key of an opening waits for nothing.
+8. Where another editor wins, it goes in the main table, and it becomes an issue here. Monaco and CodeMirror have been in
    production for years and ours is a preview. That asymmetry is stated, not buried.
-8. No inherited numbers. Only what the harness measured in a given run, with pinned versions and a date.
-9. Everything here is open. If a rival's page looks unfair, open a pull request. The run is repeated and the report
+9. No inherited numbers. Only what the harness measured in a given run, with pinned versions and a date.
+10. Everything here is open. If a rival's page looks unfair, open a pull request. The run is repeated and the report
    updated, with credit.
-10. Same machine, same browser, same session, same proxy over HTTP/2, and the order shuffled in every round, as
+11. Same machine, same browser, same session, same proxy over HTTP/2, and the order shuffled in every round, as
     [the frameworks' benchmark](../README.md) does. The published run is on a GitHub-hosted runner.
 
 ## What a run cannot say
@@ -90,6 +94,8 @@ A second, labelled run leaves each editor as it ships (`--setup defaults`). It i
 ```bash
 ./benchmarks/run.sh --editors            # the whole run, written to benchmarks/editors/results/<run>/
 ./benchmarks/run.sh --editors --quick    # two rounds, under benchmarks/.smoke/, never published
+./benchmarks/run.sh --editors --setup defaults    # each editor as it ships, under benchmarks/.smoke/ too
 ```
 
-It needs what the frameworks' run needs, and Node with npm for the two npm packages and their bundler.
+It needs what the frameworks' run needs, and Node with npm for the two npm packages and their bundler. On GitHub it is the
+`Benchmarks` workflow with its `editors` box ticked, and a whole run opens the pull request that publishes it.

@@ -12,6 +12,9 @@
 #                                            pushes it and opens the pull request into <base>.
 #   publish-run.sh --self-test               the three, over a repository of its own, with a gh that answers here.
 #
+# After --editors, the first three are the code editors' benchmark's (benchmarks/editors): its own runs, under
+# benchmarks/editors/results/, and its own REPORT.md and REPORT.json, with nothing written in the README.
+#
 # Environment of `open`:
 #   GH_TOKEN       a token that may push a branch and open a pull request (contents and pull-requests: write)
 #   EQ_RUN_URL     the Actions run, which the pull request links: its artifact holds the servers' logs too
@@ -19,7 +22,20 @@ set -euo pipefail
 
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 RESULTS=benchmarks/results
+REPORTS=benchmarks
 PUBLISHED=(benchmarks/REPORT.md benchmarks/REPORT.json README.md)
+SUITE=()
+BRANCH=docs/benchmark-run
+WHAT="the benchmark"
+if [ "${1:-}" = --editors ]; then
+  shift
+  RESULTS=benchmarks/editors/results
+  REPORTS=benchmarks/editors
+  PUBLISHED=(benchmarks/editors/REPORT.md benchmarks/editors/REPORT.json)
+  SUITE=(--editors)
+  BRANCH=docs/editors-run
+  WHAT="the code editors' benchmark"
+fi
 
 die() { echo "publish-run.sh: $*" >&2; exit 1; }
 
@@ -58,7 +74,13 @@ report() {
   # A folder's name begins with its run's start, so the last name is the latest run, as the harness's tests read it.
   latest="$(basename "$(dirname "$(find "$RESULTS" -mindepth 2 -maxdepth 2 -name run.json | sort | tail -n 1)")")"
   known "$latest"
-  ${EQ_BENCH_HARNESS:-harness} report --repo "$PWD" --out "$RESULTS/$latest" --publish
+  ${EQ_BENCH_HARNESS:-harness} report --repo "$PWD" --out "$RESULTS/$latest" --publish "${SUITE[@]+"${SUITE[@]}"}"
+}
+
+# The table a person reads first, as the harness wrote it: the README's own, or how the three editors compare.
+table() {
+  if [ "${#SUITE[@]}" = 0 ]; then sed -n '/<!-- eq:bench-summary -->/,/<!-- \/eq:bench-summary -->/p' README.md
+  else sed -n '/^## The three$/,/^## [^T]/p' "$REPORTS/REPORT.md"; fi | grep '^|'
 }
 
 # What was measured, in words: the release when the commit is one, or the commit.
@@ -66,11 +88,11 @@ measured() { jq -r 'if .releaseTag then .releaseTag else "commit " + .commit[0:9
 
 body() {
   local run="$1" base="$2"
-  echo "The benchmark's run \`$run\`, of $(measured "$run"), as the harness wrote it from the raw data in \`$RESULTS/$run\`."
+  echo "A run of $WHAT, \`$run\`, of $(measured "$run"), as the harness wrote it from the raw data in \`$RESULTS/$run\`."
   echo "Merging this publishes its numbers, so read them first."
   echo
-  # The table is the README's own, from the run's report: nothing here writes a number.
-  sed -n '/<!-- eq:bench-summary -->/,/<!-- \/eq:bench-summary -->/p' README.md | grep '^|'
+  # The harness's own table, from the run's report: nothing here writes a number.
+  table
   echo
   echo "- Measured on: $(jq -r '.run.machine' "$RESULTS/$run/REPORT.json")"
   echo "- The run, with the servers' logs in its artifact: ${EQ_RUN_URL:?}"
@@ -80,7 +102,7 @@ body() {
   else
     echo "- CI runs for pull requests into \`main\`, so these files are checked with \`$base\`'s own."
   fi
-  if [ "$(jq -r '.run.id' benchmarks/REPORT.json)" != "$run" ]; then
+  if [ "$(jq -r '.run.id' "$REPORTS/REPORT.json")" != "$run" ]; then
     echo "- A newer run is published on \`$base\` already, so the report and the table above stay that one's, and this adds the"
     echo "  run to the history."
   fi
@@ -89,11 +111,11 @@ body() {
 open() {
   local run="$1" base="$2" branch text title
   known "$run"
-  branch="docs/benchmark-run-$run"
+  branch="$BRANCH-$run"
   if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
     die "$branch is there already: open its pull request from it, or delete it and run this again"
   fi
-  title="📝 docs: the benchmark's run of $(measured "$run") is published"
+  title="📝 docs: $WHAT's run of $(measured "$run") is published"
   text="$(mktemp)"
   body "$run" "$base" >"$text"
 
@@ -125,6 +147,11 @@ self_test() {
   cat >"$root/bin/harness" <<'H'
 #!/usr/bin/env bash
 run="$(basename "$5")"
+if [ "${7:-}" = --editors ]; then
+  cp "$5/REPORT.json" benchmarks/editors/REPORT.json
+  printf '## This run\n\n| no | row |\n\n## The three\n\n| run | %s |\n\n## Opening\n\n| no | row |\n' "$run" >benchmarks/editors/REPORT.md
+  exit 0
+fi
 cp "$5/REPORT.json" benchmarks/REPORT.json
 echo "report of $run" >benchmarks/REPORT.md
 printf '# App\n<!-- eq:bench-summary -->\n| run | %s |\n\n[a link](benchmarks/REPORT.md)\n<!-- /eq:bench-summary -->\n' "$run" >README.md
@@ -147,6 +174,7 @@ G
     git switch --quiet --orphan main 2>/dev/null || true
     mkdir -p benchmarks/results
     echo '*.log' >.gitignore; echo '# App' >README.md; echo '{}' >benchmarks/REPORT.json; echo pending >benchmarks/REPORT.md; touch benchmarks/results/.keep
+    mkdir -p benchmarks/editors/results; echo '{}' >benchmarks/editors/REPORT.json; echo pending >benchmarks/editors/REPORT.md; touch benchmarks/editors/results/.keep
     git add -A
     git -c user.name=t -c user.email=t@t commit --quiet -m seed
     git push --quiet origin main
@@ -197,6 +225,21 @@ G
   check "a quick run handed by name is refused" "$("$SELF" report "$root/artifact" "$run" >/dev/null 2>&1 && echo taken || echo refused)" refused
   check "a name that is a path is refused" "$("$SELF" open '../../x' main >/dev/null 2>&1 && echo taken || echo refused)" refused
 
+  seed
+  written benchmarks/results "$run" 2026-01-02T03:04:05.1234567+00:00 false null
+  check "a run of the frameworks is none of the editors'" "$("$SELF" --editors name)" ""
+  written benchmarks/editors/results "$older" 2025-01-02T03:04:05.7654321+00:00 false null
+  check "the editors' run is named" "$("$SELF" --editors name)" "$older"
+  seed
+  written "$root/artifact" "$older" 2025-01-02T03:04:05.7654321+00:00 false '"v1.2.3"'
+  "$SELF" --editors report "$root/artifact" "$older"
+  "$SELF" --editors open "$older" main
+  check "the editors' commit holds its run and its two files, and nothing else" "$(git show --name-only --format= HEAD | sort | tr '\n' ' ')" \
+    "benchmarks/editors/REPORT.json benchmarks/editors/REPORT.md benchmarks/editors/results/$older/REPORT.json benchmarks/editors/results/$older/rounds/round-01.json benchmarks/editors/results/$older/run.json "
+  check "its branch is its own" "$(git ls-remote --heads origin "docs/editors-run-$older" | wc -l | tr -d ' ')" 1
+  check "its title says which benchmark" "$(git log -1 --format=%s)" "📝 docs: the code editors' benchmark's run of v1.2.3 is published"
+  check "its body carries the table of the three, and no other" "$(grep '^|' "$ASKED.body")" "| run | $older |"
+
   cd /
   [ "$failures" = 0 ] || die "$failures case(s) failed"
   echo "every case holds"
@@ -207,5 +250,5 @@ case "${1:-}" in
   report) report "${2:?the folder of results}" "${3:?the run}" ;;
   open) open "${2:?the run}" "${3:?the base branch}" ;;
   --self-test) self_test ;;
-  *) sed -n '2,17p' "$SELF" >&2; exit 64 ;;
+  *) sed -n '2,20p' "$SELF" >&2; exit 64 ;;
 esac
