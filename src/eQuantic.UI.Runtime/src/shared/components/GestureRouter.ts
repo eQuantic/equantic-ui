@@ -1,4 +1,10 @@
 import { PointerEvent } from "../runtime-exports";
+import { GestureArena } from "./GestureArena";
+import { GestureArenaEntry } from "./GestureArenaEntry";
+import { GestureDeadline } from "./GestureDeadline";
+import { GestureRecognizer } from "./GestureRecognizer";
+import { GestureRecognizerFactory } from "./GestureRecognizerFactory";
+import { GestureRecognizerMember } from "./GestureRecognizerMember";
 import { count as $eq$collections$count, item as $eq$collections$item, remove as $eq$collections$remove } from "../../utils/collections";
 import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
 import { listCapacity as $eq$collections$listCapacity, listCopy as $eq$collections$listCopy, removeAt as $eq$collections$listRemoveAt, removeAll as $eq$collections$removeAll } from "../../utils/list";
@@ -6,12 +12,6 @@ import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet,
 import { liftCmp as $eq$nullable$cmp } from "../../utils/nullable";
 import { mapSet as $eq$mapSet } from "../../utils/overflow";
 import { of as $eq$types$of, same as $eq$types$same } from "../../utils/runtime-types";
-import { GestureArena } from "./GestureArena";
-import { GestureArenaEntry } from "./GestureArenaEntry";
-import { GestureDeadline } from "./GestureDeadline";
-import { GestureRecognizer } from "./GestureRecognizer";
-import { GestureRecognizerFactory } from "./GestureRecognizerFactory";
-import { GestureRecognizerMember } from "./GestureRecognizerMember";
 
 export class GestureRouter {
     constructor() {

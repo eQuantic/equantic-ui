@@ -1,10 +1,10 @@
 import { Column, SizeValue } from "../runtime-exports";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { Sliver } from "./Sliver";
 import { SliverConstraints } from "./SliverConstraints";
 import { SliverContext } from "./SliverContext";
 import { SliverGeometry } from "./SliverGeometry";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export class SliverSequence {
     constructor(slivers: Sliver[]) {

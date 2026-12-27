@@ -1,6 +1,6 @@
+import { SortWords$holeBetween } from "./SortWords$holeBetween";
 import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
 import { indexOfChar as $eq$text$indexOfChar } from "../../utils/string-search";
-import { SortWords$holeBetween } from "./SortWords$holeBetween";
 
 export function SortWords$fill(text: string, holes: string[]) {
     let filled = $eq$text$stringBuilder(text.length);

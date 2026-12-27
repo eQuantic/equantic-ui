@@ -1,7 +1,7 @@
-import { removeRange as $eq$collections$listRemoveRange } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet } from "../../utils/list-version";
 import { CodeDocument } from "./CodeDocument";
 import { CodeToken } from "./CodeToken";
+import { removeRange as $eq$collections$listRemoveRange } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet } from "../../utils/list-version";
 
 export class CodeHighlighter {
     constructor(language: any) {

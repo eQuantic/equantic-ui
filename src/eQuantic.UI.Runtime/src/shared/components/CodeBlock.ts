@@ -1,17 +1,4 @@
 import { $CodeDecorationKindValue, $CodeGutterKindValue, $CodeTokenKindValue, $SizeVariantValue, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Drawing, EdgeInsets, Flexible, Icon, IconGlyph, Positioned, Pressable, Rect, Row, ScrollView, SizeValue, Spacer, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VectorDrawing, VectorPaint, VectorShape, VisualNode } from "../runtime-exports";
-import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
-import { clamp as $eq$num$clamp } from "../../utils/clamp";
-import { count as $eq$collections$count } from "../../utils/collections";
-import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
-import { equals as $eq$equals } from "../../utils/equals";
-import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
-import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
-import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { mapSet as $eq$mapSet, saturate as $eq$num$saturate, substring as $eq$text$substring } from "../../utils/overflow";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
-import { roundSingle as $eq$math$roundSingle } from "../../utils/rounding";
-import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeDecoration } from "./CodeDecoration";
 import { CodeDocument } from "./CodeDocument";
@@ -25,6 +12,19 @@ import { CodeRow } from "./CodeRow";
 import { ControlMetrics$labelSize } from "./ControlMetrics$labelSize";
 import { IconButton } from "./IconButton";
 import { SdkStrings } from "./SdkStrings";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { equals as $eq$equals } from "../../utils/equals";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { mapSet as $eq$mapSet, saturate as $eq$num$saturate, substring as $eq$text$substring } from "../../utils/overflow";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import { roundSingle as $eq$math$roundSingle } from "../../utils/rounding";
+import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeBlock extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.CodeBlock';

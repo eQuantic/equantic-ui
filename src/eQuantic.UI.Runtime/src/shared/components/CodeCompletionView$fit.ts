@@ -1,7 +1,7 @@
-import { substring as $eq$text$substring } from "../../utils/overflow";
 import { CodeCompletionView$cellsOf } from "./CodeCompletionView$cellsOf";
 import { CodeCompletionView$labelTabSize } from "./CodeCompletionView$labelTabSize";
 import { CodeLineCells } from "./CodeLineCells";
+import { substring as $eq$text$substring } from "../../utils/overflow";
 
 export function CodeCompletionView$fit(text: string, columns: number) {
     if (CodeCompletionView$cellsOf(text) <= columns) return text;

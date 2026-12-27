@@ -1,5 +1,4 @@
 import { BuildContext, StatefulComponent, VisualNode } from "@equantic/runtime";
-import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
 import { FocusNode } from "../components/FocusNode";
 import { FocusScopeNode } from "../components/FocusScopeNode";
 import { UI$button } from "../components/UI$button";
@@ -7,6 +6,7 @@ import { UI$column } from "../components/UI$column";
 import { UI$focus } from "../components/UI$focus";
 import { UI$focusScope } from "../components/UI$focusScope";
 import { UI$text } from "../components/UI$text";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
 
 export class FocusSearch extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Web.Tests.Fixtures.FocusSearch';

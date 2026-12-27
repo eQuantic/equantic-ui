@@ -1,13 +1,13 @@
 import { $SizeVariantValue, BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { NumberEntry } from "./NumberEntry";
+import { SdkStrings } from "./SdkStrings";
+import { TextInput } from "./TextInput";
 import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
 import { create as $eq$exceptions$create } from "../../utils/exceptions";
 import { format as $eq$text$format } from "../../utils/format";
 import { long as $eq$num$long } from "../../utils/long";
 import { intTryParse as $eq$num$intTryParse } from "../../utils/number-parse";
 import { trim as $eq$text$trim } from "../../utils/white-space";
-import { NumberEntry } from "./NumberEntry";
-import { SdkStrings } from "./SdkStrings";
-import { TextInput } from "./TextInput";
 
 export class NumberInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.NumberInput';

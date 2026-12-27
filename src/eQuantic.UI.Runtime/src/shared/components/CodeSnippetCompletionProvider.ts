@@ -1,5 +1,3 @@
-import { CancellationToken } from "../runtime-exports";
-import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { CodeCompletionContext } from "./CodeCompletionContext";
 import { CodeCompletionItem } from "./CodeCompletionItem";
 import { CodeCompletionList } from "./CodeCompletionList";
@@ -7,6 +5,8 @@ import { CodeDocument } from "./CodeDocument";
 import { CodePosition } from "./CodePosition";
 import { CodeSnippet } from "./CodeSnippet";
 import { CodeSnippetDefinition } from "./CodeSnippetDefinition";
+import { CancellationToken } from "../../utils/cancellation";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export class CodeSnippetCompletionProvider {
     static $interfaces = ['eQuantic.UI.Code.ICodeCompletionProvider'];

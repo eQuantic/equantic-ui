@@ -1,7 +1,6 @@
-import { DateTime, Decimal, TimeSpan } from "@equantic/runtime";
 import { linkedList as $eq$collections$linkedList, linkedListNode as $eq$collections$linkedListNode, queue as $eq$collections$queue, setAdd as $eq$collections$setAdd, stack as $eq$collections$stack } from "../../utils/collections";
-import { dateTime as $eq$time$dateTime, timeSpan as $eq$time$timeSpan } from "../../utils/datetime";
-import { dec as $eq$num$dec } from "../../utils/decimal";
+import { dateTime as $eq$time$dateTime, timeSpan as $eq$time$timeSpan, DateTime, TimeSpan } from "../../utils/datetime";
+import { dec as $eq$num$dec, Decimal } from "../../utils/decimal";
 import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
 import { hashSet as $eq$collections$hashSet, hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
 import { mapGet as $eq$mapGet, mapSet as $eq$mapSet } from "../../utils/overflow";

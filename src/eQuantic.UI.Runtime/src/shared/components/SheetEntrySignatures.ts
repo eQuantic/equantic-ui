@@ -1,8 +1,8 @@
-import { CancellationToken } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodePosition } from "./CodePosition";
 import { CodeSignatureContext } from "./CodeSignatureContext";
 import { SheetDocument } from "./SheetDocument";
+import { CancellationToken } from "../../utils/cancellation";
 
 export class SheetEntrySignatures {
     static $interfaces = ['eQuantic.UI.Code.ICodeSignatureProvider'];

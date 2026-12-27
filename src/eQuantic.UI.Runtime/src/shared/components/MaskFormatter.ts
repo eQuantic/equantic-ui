@@ -1,9 +1,9 @@
 import { $InsertKeyModeValue, $TextCommandValue, TextEdit, TextEditingValue } from "../runtime-exports";
-import { dateTimeFormatInfo as $eq$text$dateTimeFormat, numberFormatInfo as $eq$text$numberFormat } from "../../utils/format-culture";
 import { MaskEditor } from "./MaskEditor";
 import { MaskedText } from "./MaskedText";
 import { MaskEngine } from "./MaskEngine";
 import { MaskHistory } from "./MaskHistory";
+import { dateTimeFormatInfo as $eq$text$dateTimeFormat, numberFormatInfo as $eq$text$numberFormat } from "../../utils/format-culture";
 
 export class MaskFormatter {
     constructor(mask: string, asciiOnly: boolean = false, insertKeyMode: $InsertKeyModeValue = 'default') {

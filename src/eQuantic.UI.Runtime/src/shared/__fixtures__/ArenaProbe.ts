@@ -1,8 +1,8 @@
 import { $GestureDispositionValue, $PointerPhaseValue, PointerEvent } from "@equantic/runtime";
+import { GestureRecognizer } from "../components/GestureRecognizer";
 import { count as $eq$collections$count } from "../../utils/collections";
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { plain as $eq$text$plain } from "../../utils/plain-text";
-import { GestureRecognizer } from "../components/GestureRecognizer";
 
 export class ArenaProbe extends GestureRecognizer {
     static $interfaces = ['eQuantic.UI.Primitives.IGestureArenaMember'];

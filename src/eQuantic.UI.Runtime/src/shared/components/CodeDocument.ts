@@ -1,3 +1,5 @@
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
 import { clamp as $eq$num$clamp } from "../../utils/clamp";
 import { count as $eq$collections$count } from "../../utils/collections";
 import { equals as $eq$equals } from "../../utils/equals";
@@ -8,8 +10,6 @@ import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-buil
 import { join as $eq$text$join } from "../../utils/string-statics";
 import { isWhiteSpace as $eq$text$isWhiteSpace } from "../../utils/white-space";
 import { withPatch as $eq$withPatch } from "../../utils/with-patch";
-import { CodePosition } from "./CodePosition";
-import { CodeRange } from "./CodeRange";
 
 export class CodeDocument {
     constructor(lines: string[]) {

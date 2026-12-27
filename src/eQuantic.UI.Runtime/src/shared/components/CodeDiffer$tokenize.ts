@@ -1,9 +1,9 @@
+import { CodeDiffer$innerTokenLimit } from "./CodeDiffer$innerTokenLimit";
+import { CodeDocument } from "./CodeDocument";
 import { item as $eq$collections$item } from "../../utils/collections";
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { substring as $eq$text$substring } from "../../utils/overflow";
 import { isWhiteSpace as $eq$text$isWhiteSpace } from "../../utils/white-space";
-import { CodeDiffer$innerTokenLimit } from "./CodeDiffer$innerTokenLimit";
-import { CodeDocument } from "./CodeDocument";
 
 export function CodeDiffer$tokenize(lines: string[], start: number, count: number, texts: string[], tokenLines: number[], tokenColumns: number[]) {
     for (let line = start; line < (start + count | 0); line = line + 1 | 0) {

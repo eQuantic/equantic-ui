@@ -1,5 +1,5 @@
-import { combineDelegate as $eq$delegates$combine, removeDelegate as $eq$delegates$remove } from "../../utils/delegates";
 import { SheetController } from "./SheetController";
+import { combineDelegate as $eq$delegates$combine, removeDelegate as $eq$delegates$remove } from "../../utils/delegates";
 
 export class SheetSubscription {
     constructor(rebuild: () => void, joined: ((sheetController: SheetController) => void) | null = null, left: ((sheetController: SheetController) => void) | null = null) {

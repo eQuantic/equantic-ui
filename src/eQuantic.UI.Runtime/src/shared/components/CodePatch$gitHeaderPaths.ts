@@ -1,5 +1,5 @@
-import { lastIndexOf as $eq$text$lastIndexOf } from "../../utils/string-search";
 import { CodePatch$pathOf } from "./CodePatch$pathOf";
+import { lastIndexOf as $eq$text$lastIndexOf } from "../../utils/string-search";
 
 export function CodePatch$gitHeaderPaths(text: string): [string | null, string | null] {
     let split = $eq$text$lastIndexOf(text, ' b/', 'ordinal');

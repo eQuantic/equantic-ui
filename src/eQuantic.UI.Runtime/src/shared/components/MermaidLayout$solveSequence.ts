@@ -1,6 +1,3 @@
-import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
-import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
-import { mapGet as $eq$mapGet, mapSet as $eq$mapSet } from "../../utils/overflow";
 import { MermaidArrowhead } from "./MermaidArrowhead";
 import { MermaidGraph } from "./MermaidGraph";
 import { MermaidLabel } from "./MermaidLabel";
@@ -13,6 +10,9 @@ import { MermaidLayout$nodeHeight } from "./MermaidLayout$nodeHeight";
 import { MermaidLayout$participantGap } from "./MermaidLayout$participantGap";
 import { MermaidPlacedNode } from "./MermaidPlacedNode";
 import { MermaidScene } from "./MermaidScene";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { mapGet as $eq$mapGet, mapSet as $eq$mapSet } from "../../utils/overflow";
 
 export function MermaidLayout$solveSequence(graph: MermaidGraph) {
     let scene = new MermaidScene();

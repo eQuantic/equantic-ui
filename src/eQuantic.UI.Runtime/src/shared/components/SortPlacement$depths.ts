@@ -1,5 +1,5 @@
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { SortPlacement$depthRange } from "./SortPlacement$depthRange";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 
 export function SortPlacement$depths(wants: number, above: number | null, below: number | null) {
     let [shallowest, deepest] = SortPlacement$depthRange(above, below);

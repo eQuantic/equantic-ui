@@ -1,6 +1,6 @@
+import { CodeLineCells } from "./CodeLineCells";
 import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
 import { substring as $eq$text$substring } from "../../utils/overflow";
-import { CodeLineCells } from "./CodeLineCells";
 
 export class CodeLineAdvances {
     constructor(cells: CodeLineCells, measure: (value: string) => number) {

@@ -1,7 +1,7 @@
 import { Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, MenuTheme, Pressable, Row, SizeValue, StyleDiff, Text, VisualNode } from "../runtime-exports";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { MenuItem } from "./MenuItem";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 
 export function MenuPanel$build(context: BuildContext, items: MenuItem[], open: boolean, highlight: number, choose: (int: number) => void, style: MenuTheme | null, itemBuilder: ((value: number) => VisualNode) | null) {
     let theme = context.theme;

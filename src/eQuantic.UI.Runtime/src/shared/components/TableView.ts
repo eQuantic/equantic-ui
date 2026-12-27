@@ -1,4 +1,5 @@
 import { $TableRoleValue, Box, BuildContext, Size, SizeValue, StatefulComponent, TableOffset, TableSpans, UiComponent, VisualNode } from "../runtime-exports";
+import { TableScroll } from "./TableScroll";
 import { clamp as $eq$num$clamp } from "../../utils/clamp";
 import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
@@ -6,7 +7,6 @@ import { equals as $eq$equals } from "../../utils/equals";
 import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
 import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 import { plain as $eq$text$plain } from "../../utils/plain-text";
-import { TableScroll } from "./TableScroll";
 import { TableViewCell } from "../table-nodes";
 import { TableViewport } from "../table-nodes";
 

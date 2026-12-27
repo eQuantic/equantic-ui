@@ -1,11 +1,11 @@
 import { AdaptiveNode, AppThemeExtensions, Box, BoxStyle, BuildContext, Column, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Row, Shortcut, SizeValue, StatelessComponent, Text, Theme, VisualNode } from "../runtime-exports";
-import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace } from "../../utils/white-space";
 import { AppBar } from "./AppBar";
 import { Divider } from "./Divider";
 import { EmptyState } from "./EmptyState";
 import { IconButton } from "./IconButton";
 import { NavigationToolbar } from "./NavigationToolbar";
 import { SdkStrings } from "./SdkStrings";
+import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace } from "../../utils/white-space";
 
 export class ListDetail extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.ListDetail';

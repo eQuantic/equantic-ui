@@ -1,7 +1,7 @@
 import { AppThemeExtensions, BuildContext, Column, ListTheme, SizeValue, StatelessComponent, Theme } from "../runtime-exports";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 import { Divider } from "./Divider";
 import { ListItem } from "./ListItem";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 
 export class List extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.List';

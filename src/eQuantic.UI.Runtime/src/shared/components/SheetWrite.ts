@@ -1,9 +1,9 @@
-import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 import { CellRef } from "./CellRef";
 import { SheetDocument } from "./SheetDocument";
 import { SheetEdit } from "./SheetEdit";
 import { SheetRange } from "./SheetRange";
 import { SheetSelection } from "./SheetSelection";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 
 export class SheetWrite {
     constructor(document: SheetDocument, selectionBefore: SheetSelection) {

@@ -1,11 +1,11 @@
 import { $GestureDispositionValue, PointerEvent } from "../runtime-exports";
+import { GestureArenaEntry } from "./GestureArenaEntry";
+import { GestureRouter } from "./GestureRouter";
 import { remove as $eq$collections$remove } from "../../utils/collections";
 import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
 import { listCopy as $eq$collections$listCopy } from "../../utils/list";
 import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 import { mapSet as $eq$mapSet } from "../../utils/overflow";
-import { GestureArenaEntry } from "./GestureArenaEntry";
-import { GestureRouter } from "./GestureRouter";
 
 export abstract class GestureRecognizer {
     static $interfaces = ['eQuantic.UI.Primitives.IGestureArenaMember'];

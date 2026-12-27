@@ -1,12 +1,12 @@
 import { Box, BoxStyle, BuildContext, SizeValue, Text, VisualNode } from "../runtime-exports";
-import { count as $eq$collections$count } from "../../utils/collections";
-import { sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeHoverCard$mark } from "./CodeHoverCard$mark";
 import { CodeHoverCard$problem } from "./CodeHoverCard$problem";
 import { CodeHoverCard$said } from "./CodeHoverCard$said";
 import { CodeHoverSession } from "./CodeHoverSession";
 import { CodeNoteBuilder } from "./CodeNoteBuilder";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export function CodeHoverCard$build(context: BuildContext, hover: CodeHoverSession, metrics: CodeBlock$CodeMetrics, viewWidth: number): [VisualNode, number, number] {
     let theme = context.theme;

@@ -1,11 +1,11 @@
 import { $CodeCommandValue, $KeyboardConventionValue, KeyChord } from "../runtime-exports";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeKeyBinding } from "./CodeKeyBinding";
 import { toLower as $eq$text$toLower } from "../../utils/casing";
 import { count as $eq$collections$count } from "../../utils/collections";
 import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
 import { listCopy as $eq$collections$listCopy } from "../../utils/list";
 import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { CodeEditorController } from "./CodeEditorController";
-import { CodeKeyBinding } from "./CodeKeyBinding";
 
 export class CodeKeymap {
     static $slots: any = null;

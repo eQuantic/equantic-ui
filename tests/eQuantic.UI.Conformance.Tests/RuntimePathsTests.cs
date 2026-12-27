@@ -49,7 +49,7 @@ public class RuntimePathsTests
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
 
         var helpers = typeof(Eq).GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(field => field is { IsLiteral: true, Name: not nameof(Eq.Import) } && field.FieldType == typeof(string))
+            .Where(field => field.IsLiteral && field.FieldType == typeof(string))
             .Select(field => (string)field.GetRawConstantValue()!)
             .ToList();
 

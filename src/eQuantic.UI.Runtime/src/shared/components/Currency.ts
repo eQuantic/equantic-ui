@@ -1,5 +1,5 @@
-import { Decimal, NumberFormatInfo } from "../runtime-exports";
-import { dec as $eq$num$dec } from "../../utils/decimal";
+import { NumberFormatInfo } from "../runtime-exports";
+import { dec as $eq$num$dec, Decimal } from "../../utils/decimal";
 import { equals as $eq$equals } from "../../utils/equals";
 import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
 import { format as $eq$text$format } from "../../utils/format";

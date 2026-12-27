@@ -1,6 +1,6 @@
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 import { BarChartGeometry } from "./BarChartGeometry";
 import { BarChartLayout$hitSlack } from "./BarChartLayout$hitSlack";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 
 export function BarChartLayout$hitTest(geometry: BarChartGeometry, x: number, y: number) {
     let bars = geometry.bars;

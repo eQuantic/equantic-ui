@@ -1,9 +1,9 @@
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { unwrap as $eq$nullable$value } from "../../utils/nullable";
 import { ChartSeries } from "./ChartSeries";
 import { ValueAxis } from "./ValueAxis";
 import { ValueScale$fixed } from "./ValueScale$fixed";
 import { ValueScale$nice } from "./ValueScale$nice";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { unwrap as $eq$nullable$value } from "../../utils/nullable";
 
 export function BarChartLayout$ticks(series: ChartSeries[], visible: boolean[], categoryCount: number, layout: string, axis: ValueAxis) {
     if ((axis.min != null) && (axis.max != null)) return ValueScale$fixed($eq$nullable$value(axis.min), $eq$nullable$value(axis.max), axis.ticks);

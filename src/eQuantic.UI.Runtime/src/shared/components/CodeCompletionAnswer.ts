@@ -1,10 +1,10 @@
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { equals as $eq$equals } from "../../utils/equals";
-import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { CodeCompletionList } from "./CodeCompletionList";
 import { CodeCompletionOffer } from "./CodeCompletionOffer";
 import { CodeEdit } from "./CodeEdit";
 import { CodeRange } from "./CodeRange";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { equals as $eq$equals } from "../../utils/equals";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export class CodeCompletionAnswer {
     constructor(provider: any, askedWord: string, asked: number, list: CodeCompletionList) {

@@ -1,7 +1,7 @@
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
-import { trim as $eq$text$trim } from "../../utils/white-space";
 import { MarkdownBlock } from "./MarkdownBlock";
 import { MarkdownParser$inline } from "./MarkdownParser$inline";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { trim as $eq$text$trim } from "../../utils/white-space";
 
 export function MarkdownParser$flushParagraph(paragraph: string, blocks: MarkdownBlock[]) {
     let joined = $eq$text$trim(paragraph);

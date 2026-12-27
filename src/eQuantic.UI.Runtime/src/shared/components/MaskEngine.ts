@@ -1,4 +1,5 @@
 import { $MaskCaseConversionValue, $MaskResultHintValue } from "../runtime-exports";
+import { MaskCharDescriptor } from "./MaskCharDescriptor";
 import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
 import { toLower as $eq$text$toLower, toUpper as $eq$text$toUpper } from "../../utils/casing";
 import { create as $eq$exceptions$create } from "../../utils/exceptions";
@@ -7,7 +8,6 @@ import { throwIfNull as $eq$guard$throwIfNull, throwIfNullOrEmpty as $eq$guard$t
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
 import { chars as $eq$text$chars } from "../../utils/string-statics";
-import { MaskCharDescriptor } from "./MaskCharDescriptor";
 
 export class MaskEngine {
     constructor(mask: string, allowPromptAsInput: boolean = true, promptChar: string = '_', passwordChar: string = '\u0000', asciiOnly: boolean = false) {

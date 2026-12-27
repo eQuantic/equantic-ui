@@ -1,13 +1,13 @@
-import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
-import { count as $eq$collections$count } from "../../utils/collections";
-import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
-import { listCopy as $eq$collections$listCopy, listSortBy as $eq$collections$listSortBy } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { CodeChange } from "./CodeChange";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeSnippetStop } from "./CodeSnippetStop";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { listCopy as $eq$collections$listCopy, listSortBy as $eq$collections$listSortBy } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export class CodeSnippetSession {
     constructor(editor: CodeEditorController) {

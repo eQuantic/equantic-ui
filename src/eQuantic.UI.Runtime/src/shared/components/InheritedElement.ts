@@ -1,7 +1,7 @@
 import { InheritedComponent, VisualNode } from "../runtime-exports";
+import { ComponentElement } from "./ComponentElement";
 import { setAdd as $eq$collections$setAdd } from "../../utils/collections";
 import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
-import { ComponentElement } from "./ComponentElement";
 import { Element } from "./Element";
 
 export class InheritedElement extends Element {

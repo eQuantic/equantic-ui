@@ -1,7 +1,7 @@
+import { MermaidGraph } from "./MermaidGraph";
 import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
 import { listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 import { mapGet as $eq$mapGet } from "../../utils/overflow";
-import { MermaidGraph } from "./MermaidGraph";
 
 export function MermaidLayout$sortByNeighbors(rankOrder: number[], graph: MermaidGraph, index: any, position: number[], byPredecessors: boolean) {
     let sums = new Array(rankOrder.length).fill(0);

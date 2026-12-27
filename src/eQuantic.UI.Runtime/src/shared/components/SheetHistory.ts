@@ -1,6 +1,6 @@
+import { SheetEdit } from "./SheetEdit";
 import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
 import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear } from "../../utils/list-version";
-import { SheetEdit } from "./SheetEdit";
 
 export class SheetHistory {
     constructor() {

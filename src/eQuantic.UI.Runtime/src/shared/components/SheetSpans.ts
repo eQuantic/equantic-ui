@@ -1,9 +1,9 @@
 import { $SheetAxisValue, TableSpans } from "../runtime-exports";
+import { SheetDocument } from "./SheetDocument";
 import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
 import { clamp as $eq$num$clamp } from "../../utils/clamp";
 import { listCopy as $eq$collections$listCopy, listSort as $eq$collections$listSort, order as $eq$collections$order } from "../../utils/list";
 import { mapGet as $eq$mapGet } from "../../utils/overflow";
-import { SheetDocument } from "./SheetDocument";
 
 export class SheetSpans extends TableSpans {
     constructor(document: SheetDocument, axis: $SheetAxisValue) {

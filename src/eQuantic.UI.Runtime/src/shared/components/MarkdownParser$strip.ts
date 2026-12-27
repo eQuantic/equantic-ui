@@ -1,5 +1,5 @@
-import { listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 import { MarkdownParser$inline } from "./MarkdownParser$inline";
+import { listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 
 export function MarkdownParser$strip(text: string) {
     let flat = '';

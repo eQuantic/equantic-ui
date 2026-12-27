@@ -1,6 +1,6 @@
-import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
 import { CodeDiffer$diff } from "./CodeDiffer$diff";
 import { CodeDiffer$maxRounds } from "./CodeDiffer$maxRounds";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
 
 export function CodeDiffer$bisect(a: number[], aLo: number, aHi: number, b: number[], bLo: number, bHi: number, removed: boolean[], added: boolean[]) {
     let n = aHi - aLo | 0;

@@ -26,7 +26,8 @@ internal sealed class TwinModules
     private static readonly Regex Reexported = new(@"^export \{ ([^}]*) \} from '\./[^']+';", RegexOptions.Multiline);
     private static readonly Regex Semantic = new(@"^export \{([^}]*)\} from '\.\./([^']+)';", RegexOptions.Multiline);
     private static readonly Regex SemanticModule = new(@"^export \* as (\S+) from '\.\./([^']+)';", RegexOptions.Multiline);
-    private static readonly Regex QuotedModule = new(@"'([^']+)'", RegexOptions.CultureInvariant);
+    /// <summary>A module of the list, on a line of its own: a comment beside one holds an apostrophe of its own.</summary>
+    private static readonly Regex QuotedModule = new(@"^\s*'([^']+)',\r?$", RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
     private TwinModules(
         IReadOnlyDictionary<string, string> entryOf,

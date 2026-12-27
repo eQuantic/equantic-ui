@@ -1,9 +1,9 @@
+import { FocusNode } from "../components/FocusNode";
 import { combineDelegate as $eq$delegates$combine, removeDelegate as $eq$delegates$remove } from "../../utils/delegates";
 import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { mapSet as $eq$mapSet } from "../../utils/overflow";
 import { twinJson as $eq$json } from "../../utils/twin-json";
-import { FocusNode } from "../components/FocusNode";
 
 export class FocusProbe {
     constructor(name: string, heard: string[], node: FocusNode) {

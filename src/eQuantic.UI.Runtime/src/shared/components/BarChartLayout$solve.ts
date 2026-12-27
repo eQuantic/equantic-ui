@@ -1,5 +1,3 @@
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 import { BarChartGeometry } from "./BarChartGeometry";
 import { BarChartLayout$gap } from "./BarChartLayout$gap";
 import { BarChartLayout$maxThickness } from "./BarChartLayout$maxThickness";
@@ -9,6 +7,8 @@ import { BarChartLayout$ticks } from "./BarChartLayout$ticks";
 import { BarRect } from "./BarRect";
 import { ChartSeries } from "./ChartSeries";
 import { ValueAxis } from "./ValueAxis";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 
 export function BarChartLayout$solve(series: ChartSeries[], visible: boolean[], categoryCount: number, layout: string, orientation: string, axis: ValueAxis, width: number, height: number) {
     let ticks = BarChartLayout$ticks(series, visible, categoryCount, layout, axis);

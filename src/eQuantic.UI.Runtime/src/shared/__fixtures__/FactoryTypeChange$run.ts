@@ -1,8 +1,8 @@
+import { GestureRecognizerFactoryWithHandlers } from "../components/GestureRecognizerFactoryWithHandlers";
+import { GestureRouter } from "../components/GestureRouter";
 import { closing as $eq$closing } from "../../utils/closures";
 import { item as $eq$collections$item } from "../../utils/collections";
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
-import { GestureRecognizerFactoryWithHandlers } from "../components/GestureRecognizerFactoryWithHandlers";
-import { GestureRouter } from "../components/GestureRouter";
 import { ArenaProbe } from "./ArenaProbe";
 import { HoldThenDrag } from "./HoldThenDrag";
 

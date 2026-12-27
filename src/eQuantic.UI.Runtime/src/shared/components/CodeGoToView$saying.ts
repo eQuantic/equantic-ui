@@ -1,9 +1,9 @@
-import { count as $eq$collections$count } from "../../utils/collections";
-import { substring as $eq$text$substring } from "../../utils/overflow";
-import { trim as $eq$text$trim } from "../../utils/white-space";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeGoToView$lists } from "./CodeGoToView$lists";
 import { SdkStrings } from "./SdkStrings";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { substring as $eq$text$substring } from "../../utils/overflow";
+import { trim as $eq$text$trim } from "../../utils/white-space";
 
 export function CodeGoToView$saying(editor: CodeEditorController) {
     let goTo = editor.goTo;

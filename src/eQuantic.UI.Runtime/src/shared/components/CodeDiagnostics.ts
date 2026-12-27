@@ -1,15 +1,3 @@
-import { CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
-import { cancellationSource as $eq$cancellation$source, delay as $eq$task$delay } from "../../utils/cancellation";
-import { count as $eq$collections$count } from "../../utils/collections";
-import { timeSpan as $eq$time$timeSpan } from "../../utils/datetime";
-import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
-import { equalsInstance as $eq$equalsInstance } from "../../utils/equals";
-import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
-import { toArray as $eq$linq$toArray } from "../../utils/linq";
-import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
-import * as $eq$query from "../../utils/query";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeChange } from "./CodeChange";
 import { CodeDiagnostic } from "./CodeDiagnostic";
 import { CodeDocument } from "./CodeDocument";
@@ -20,6 +8,17 @@ import { CodeRange } from "./CodeRange";
 import { CodeShift } from "./CodeShift";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
+import { cancellationSource as $eq$cancellation$source, delay as $eq$task$delay, CancellationToken, CancellationTokenSource } from "../../utils/cancellation";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { timeSpan as $eq$time$timeSpan, TimeSpan } from "../../utils/datetime";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { equalsInstance as $eq$equalsInstance } from "../../utils/equals";
+import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
+import { toArray as $eq$linq$toArray } from "../../utils/linq";
+import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import * as $eq$query from "../../utils/query";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeDiagnostics {
     constructor(editor: CodeEditorController) {

@@ -1,12 +1,12 @@
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
-import { replace as $eq$text$replace, startsWith as $eq$text$startsWith } from "../../utils/string-search";
-import { split as $eq$text$split } from "../../utils/string-split";
 import { CodePatch$gitHeaderPaths } from "./CodePatch$gitHeaderPaths";
 import { CodePatch$header } from "./CodePatch$header";
 import { CodePatch$pathOf } from "./CodePatch$pathOf";
 import { CodePatch$readHunk } from "./CodePatch$readHunk";
 import { CodePatchFile } from "./CodePatchFile";
 import { CodePatchHunk } from "./CodePatchHunk";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { replace as $eq$text$replace, startsWith as $eq$text$startsWith } from "../../utils/string-search";
+import { split as $eq$text$split } from "../../utils/string-split";
 
 export function CodePatch$parse(text: string) {
     const close = () => {

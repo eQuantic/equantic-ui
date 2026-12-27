@@ -1,9 +1,4 @@
 import { $CodeCommandValue, $IconsValue, $KeyboardConventionValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, KeyChord, LiveRegion, Row, Shortcut, SizeValue, Text, TextEntry, VisualNode } from "../runtime-exports";
-import { count as $eq$collections$count } from "../../utils/collections";
-import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
-import { sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { Button } from "./Button";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeFind } from "./CodeFind";
@@ -11,6 +6,11 @@ import { CodeKeymap } from "./CodeKeymap";
 import { FocusNode } from "./FocusNode";
 import { IconButton } from "./IconButton";
 import { SdkStrings } from "./SdkStrings";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { Focus } from "../focus-nodes";
 
 export class CodeFindBar {

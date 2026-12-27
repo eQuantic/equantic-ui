@@ -1,6 +1,6 @@
+import { MarkdownBulletMatch } from "./MarkdownBulletMatch";
 import { startsWith as $eq$text$startsWith } from "../../utils/string-search";
 import { trim as $eq$text$trim, trimStart as $eq$text$trimStart } from "../../utils/white-space";
-import { MarkdownBulletMatch } from "./MarkdownBulletMatch";
 
 export function MarkdownParser$bulletOf(line: string) {
     let t = $eq$text$trimStart(line);

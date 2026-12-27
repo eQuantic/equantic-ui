@@ -1,4 +1,8 @@
 import { BuildContext, DevelopmentNotices, GlobalKey, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { ComponentElement } from "./ComponentElement";
+import { Element } from "./Element";
+import { ElementIds } from "./ElementIds";
+import { NodeElement } from "./NodeElement";
 import { remove as $eq$collections$remove, setAdd as $eq$collections$setAdd } from "../../utils/collections";
 import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
 import { equals as $eq$equals } from "../../utils/equals";
@@ -10,10 +14,6 @@ import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listCl
 import { mapSet as $eq$mapSet } from "../../utils/overflow";
 import { of as $eq$types$of, same as $eq$types$same } from "../../utils/runtime-types";
 import { equals as $eq$text$equals } from "../../utils/string-statics";
-import { ComponentElement } from "./ComponentElement";
-import { Element } from "./Element";
-import { ElementIds } from "./ElementIds";
-import { NodeElement } from "./NodeElement";
 
 export class BuildOwner {
     constructor(buildComponent: (arg1: UiComponent, arg2: BuildContext, arg3: number) => VisualNode = undefined!, holdsEveryArm: boolean = undefined!, ids: ElementIds | null = undefined!, live: boolean = undefined!) {

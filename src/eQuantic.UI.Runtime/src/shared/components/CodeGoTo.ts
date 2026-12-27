@@ -1,19 +1,4 @@
-import { $CodeDefinitionKindValue, $CodeGoToModeValue, CancellationToken, CancellationTokenSource, Rect } from "../runtime-exports";
-import { cancellationSource as $eq$cancellation$source } from "../../utils/cancellation";
-import { clamp as $eq$num$clamp } from "../../utils/clamp";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
-import { equals as $eq$equals } from "../../utils/equals";
-import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
-import { addRange as $eq$collections$addRange, listSort as $eq$collections$listSort, listSortBy as $eq$collections$listSortBy, order as $eq$collections$order } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { abs as $eq$num$abs, intRem as $eq$num$intRem, saturate as $eq$num$saturate, substring as $eq$text$substring } from "../../utils/overflow";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
-import { replace as $eq$text$replace } from "../../utils/string-search";
-import { split as $eq$text$split } from "../../utils/string-split";
-import { join as $eq$text$join } from "../../utils/string-statics";
-import { isWhiteSpace as $eq$text$isWhiteSpace, trim as $eq$text$trim, trimEnd as $eq$text$trimEnd } from "../../utils/white-space";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
+import { $CodeDefinitionKindValue, $CodeGoToModeValue, Rect } from "../runtime-exports";
 import { CodeChange } from "./CodeChange";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
@@ -28,6 +13,21 @@ import { CodeShift } from "./CodeShift";
 import { CodeSymbol } from "./CodeSymbol";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
+import { cancellationSource as $eq$cancellation$source, CancellationToken, CancellationTokenSource } from "../../utils/cancellation";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { equals as $eq$equals } from "../../utils/equals";
+import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
+import { addRange as $eq$collections$addRange, listSort as $eq$collections$listSort, listSortBy as $eq$collections$listSortBy, order as $eq$collections$order } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { abs as $eq$num$abs, intRem as $eq$num$intRem, saturate as $eq$num$saturate, substring as $eq$text$substring } from "../../utils/overflow";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import { replace as $eq$text$replace } from "../../utils/string-search";
+import { split as $eq$text$split } from "../../utils/string-split";
+import { join as $eq$text$join } from "../../utils/string-statics";
+import { isWhiteSpace as $eq$text$isWhiteSpace, trim as $eq$text$trim, trimEnd as $eq$text$trimEnd } from "../../utils/white-space";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeGoTo {
     constructor(editor: CodeEditorController) {

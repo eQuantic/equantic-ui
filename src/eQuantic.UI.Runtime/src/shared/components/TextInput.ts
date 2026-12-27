@@ -1,8 +1,8 @@
 import { $SizeVariantValue, $TextEntryKindValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DescriptionPart, EdgeInsets, Flexible, InputTheme, LabelPart, LiveRegion, Row, SizeValue, StatefulComponent, Text, TextEntry, UiComponent } from "../runtime-exports";
-import { create as $eq$exceptions$create } from "../../utils/exceptions";
-import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace } from "../../utils/white-space";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { SdkStrings } from "./SdkStrings";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
+import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace } from "../../utils/white-space";
 
 export class TextInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TextInput';

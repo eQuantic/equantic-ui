@@ -1,9 +1,9 @@
-import { CancellationToken } from "../runtime-exports";
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
-import { trim as $eq$text$trim } from "../../utils/white-space";
 import { CodeDocument } from "./CodeDocument";
 import { CodeFold } from "./CodeFold";
 import { CodeLineCells } from "./CodeLineCells";
+import { CancellationToken } from "../../utils/cancellation";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { trim as $eq$text$trim } from "../../utils/white-space";
 
 export class IndentationFoldProvider {
     static $interfaces = ['eQuantic.UI.Code.ICodeFoldProvider'];

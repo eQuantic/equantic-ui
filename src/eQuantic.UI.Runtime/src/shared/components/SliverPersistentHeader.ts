@@ -1,10 +1,10 @@
 import { Box, BoxStyle, Column, Pinned, SizeValue, Spacer, VisualNode } from "../runtime-exports";
-import { box as $eq$box } from "../../utils/box";
-import { clamp as $eq$num$clamp } from "../../utils/clamp";
-import { create as $eq$exceptions$create } from "../../utils/exceptions";
 import { SliverConstraints } from "./SliverConstraints";
 import { SliverContext } from "./SliverContext";
 import { SliverGeometry } from "./SliverGeometry";
+import { box as $eq$box } from "../../utils/box";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
 import { Sliver } from "./Sliver";
 
 export class SliverPersistentHeader extends Sliver {

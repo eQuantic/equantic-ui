@@ -1,11 +1,11 @@
 import { $AnchorPlacementValue, Anchored, BuildContext, Pressable, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
 import { MenuItem } from "./MenuItem";
 import { MenuPanel$build } from "./MenuPanel$build";
 import { MenuPanel$firstEnabled } from "./MenuPanel$firstEnabled";
 import { MenuPanel$step } from "./MenuPanel$step";
 import { MenuPanel$withKeys } from "./MenuPanel$withKeys";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
 
 export class Menu extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Menu';

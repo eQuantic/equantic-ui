@@ -1,7 +1,7 @@
+import { CodePatch$range } from "./CodePatch$range";
 import { indexOf as $eq$text$indexOf } from "../../utils/string-search";
 import { split as $eq$text$split } from "../../utils/string-split";
 import { trimStart as $eq$text$trimStart } from "../../utils/white-space";
-import { CodePatch$range } from "./CodePatch$range";
 
 export function CodePatch$header(line: string): [number, number, number, number, string] | null {
     let close = $eq$text$indexOf(line, ' @@', 3, 'ordinal');

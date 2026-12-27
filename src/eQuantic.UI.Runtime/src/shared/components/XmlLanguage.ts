@@ -1,9 +1,9 @@
 import { $CodeTokenKindValue } from "../runtime-exports";
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
-import { indexOf as $eq$text$indexOf, startsWith as $eq$text$startsWith } from "../../utils/string-search";
 import { CodeDocument } from "./CodeDocument";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeToken } from "./CodeToken";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { indexOf as $eq$text$indexOf, startsWith as $eq$text$startsWith } from "../../utils/string-search";
 
 export class XmlLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];

@@ -1,12 +1,12 @@
 import { $GestureDispositionValue } from "../runtime-exports";
+import { GestureArenaEntry } from "./GestureArenaEntry";
+import { GestureArenaPointer } from "./GestureArenaPointer";
 import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
 import { create as $eq$exceptions$create } from "../../utils/exceptions";
 import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
 import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 import { mapSet as $eq$mapSet } from "../../utils/overflow";
 import { plain as $eq$text$plain } from "../../utils/plain-text";
-import { GestureArenaEntry } from "./GestureArenaEntry";
-import { GestureArenaPointer } from "./GestureArenaPointer";
 
 export class GestureArena {
     constructor() {

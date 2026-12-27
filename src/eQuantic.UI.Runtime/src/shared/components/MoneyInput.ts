@@ -1,4 +1,8 @@
 import { $SizeVariantValue, BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { Currency } from "./Currency";
+import { NumberEntry } from "./NumberEntry";
+import { SdkStrings } from "./SdkStrings";
+import { TextInput } from "./TextInput";
 import { dec as $eq$num$dec, decTryParse as $eq$num$decTryParse } from "../../utils/decimal";
 import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
 import { create as $eq$exceptions$create } from "../../utils/exceptions";
@@ -7,10 +11,6 @@ import { numberFormatInfo as $eq$text$numberFormat } from "../../utils/format-cu
 import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { replace as $eq$text$replace } from "../../utils/string-search";
 import { trim as $eq$text$trim } from "../../utils/white-space";
-import { Currency } from "./Currency";
-import { NumberEntry } from "./NumberEntry";
-import { SdkStrings } from "./SdkStrings";
-import { TextInput } from "./TextInput";
 
 export class MoneyInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.MoneyInput';

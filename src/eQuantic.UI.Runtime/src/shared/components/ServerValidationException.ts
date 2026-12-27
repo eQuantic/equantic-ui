@@ -1,5 +1,5 @@
-import { Exception as $eq$exceptions$Exception } from "../../utils/exceptions";
 import { FieldError } from "./FieldError";
+import { Exception as $eq$exceptions$Exception } from "../../utils/exceptions";
 
 export class ServerValidationException extends $eq$exceptions$Exception {
     static $types = ['eQuantic.UI.Primitives.ServerValidationException', 'System.Exception'];

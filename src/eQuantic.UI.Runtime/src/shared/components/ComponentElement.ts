@@ -1,7 +1,7 @@
 import { BuildContext, ComponentContext, InheritedComponent, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { InheritedElement } from "./InheritedElement";
 import { setAdd as $eq$collections$setAdd } from "../../utils/collections";
 import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
-import { InheritedElement } from "./InheritedElement";
 import { Element } from "./Element";
 
 export class ComponentElement extends Element {

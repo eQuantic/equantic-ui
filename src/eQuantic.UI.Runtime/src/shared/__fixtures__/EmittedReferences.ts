@@ -1,5 +1,4 @@
-import { DateTime } from "@equantic/runtime";
-import { dateTime as $eq$time$dateTime } from "../../utils/datetime";
+import { dateTime as $eq$time$dateTime, DateTime } from "../../utils/datetime";
 import { dec as $eq$num$dec } from "../../utils/decimal";
 import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
 import { arrayResize as $eq$collections$arrayResize } from "../../utils/list";

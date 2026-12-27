@@ -1,4 +1,7 @@
 import { $CodeTokenKindValue } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeLanguageRules } from "./CodeLanguageRules";
+import { CodeToken } from "./CodeToken";
 import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
 import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
 import { toArray as $eq$linq$toArray } from "../../utils/linq";
@@ -7,9 +10,6 @@ import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet 
 import * as $eq$query from "../../utils/query";
 import { indexOf as $eq$text$indexOf } from "../../utils/string-search";
 import { withPatch as $eq$withPatch } from "../../utils/with-patch";
-import { CodeDocument } from "./CodeDocument";
-import { CodeLanguageRules } from "./CodeLanguageRules";
-import { CodeToken } from "./CodeToken";
 
 export class PythonLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];

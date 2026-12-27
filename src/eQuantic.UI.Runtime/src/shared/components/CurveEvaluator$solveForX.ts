@@ -1,11 +1,11 @@
 import { Curve } from "../runtime-exports";
-import { clamp as $eq$num$clamp } from "../../utils/clamp";
 import { CurveEvaluator$bezier } from "./CurveEvaluator$bezier";
 import { CurveEvaluator$bezierSlope } from "./CurveEvaluator$bezierSlope";
 import { CurveEvaluator$bisectionIterations } from "./CurveEvaluator$bisectionIterations";
 import { CurveEvaluator$newtonIterations } from "./CurveEvaluator$newtonIterations";
 import { CurveEvaluator$newtonMinSlope } from "./CurveEvaluator$newtonMinSlope";
 import { CurveEvaluator$precision } from "./CurveEvaluator$precision";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
 
 export function CurveEvaluator$solveForX(curve: Curve, x: number) {
     let s = x;

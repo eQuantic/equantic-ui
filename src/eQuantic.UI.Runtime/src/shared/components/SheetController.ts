@@ -1,20 +1,4 @@
 import { $CodeCommandValue, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, Point, Rect, Size } from "../runtime-exports";
-import { clamp as $eq$num$clamp } from "../../utils/clamp";
-import { add as $eq$collections$add, clear as $eq$collections$clear, count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { dec as $eq$num$dec, decFromDouble as $eq$num$decFromDouble } from "../../utils/decimal";
-import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
-import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
-import { equals as $eq$equals } from "../../utils/equals";
-import { format as $eq$text$format } from "../../utils/format";
-import { addRange as $eq$collections$addRange, arrayIndexOf as $eq$collections$arrayIndexOf, listCapacity as $eq$collections$listCapacity } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { unwrap as $eq$nullable$value } from "../../utils/nullable";
-import { mapGet as $eq$mapGet, mapSet as $eq$mapSet, abs as $eq$num$abs, intRem as $eq$num$intRem, substring as $eq$text$substring } from "../../utils/overflow";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
-import { startsWith as $eq$text$startsWith } from "../../utils/string-search";
-import { equals as $eq$text$equals } from "../../utils/string-statics";
-import { trim as $eq$text$trim } from "../../utils/white-space";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CellRef } from "./CellRef";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
@@ -43,6 +27,22 @@ import { SheetSummary } from "./SheetSummary";
 import { SheetValue } from "./SheetValue";
 import { SheetWrite } from "./SheetWrite";
 import { TsvCodec$parse } from "./TsvCodec$parse";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { add as $eq$collections$add, clear as $eq$collections$clear, count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { dec as $eq$num$dec, decFromDouble as $eq$num$decFromDouble } from "../../utils/decimal";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { equals as $eq$equals } from "../../utils/equals";
+import { format as $eq$text$format } from "../../utils/format";
+import { addRange as $eq$collections$addRange, arrayIndexOf as $eq$collections$arrayIndexOf, listCapacity as $eq$collections$listCapacity } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { unwrap as $eq$nullable$value } from "../../utils/nullable";
+import { mapGet as $eq$mapGet, mapSet as $eq$mapSet, abs as $eq$num$abs, intRem as $eq$num$intRem, substring as $eq$text$substring } from "../../utils/overflow";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import { startsWith as $eq$text$startsWith } from "../../utils/string-search";
+import { equals as $eq$text$equals } from "../../utils/string-statics";
+import { trim as $eq$text$trim } from "../../utils/white-space";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class SheetController {
     constructor(rows: number = 1000, cols: number = 26, calculator: any = null) {

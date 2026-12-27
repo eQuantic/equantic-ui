@@ -1,9 +1,9 @@
 import { Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, LiveRegion, Point, Rect, SizeValue, TypeStyle, VisualNode } from "../runtime-exports";
+import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { create as $eq$exceptions$create } from "../../utils/exceptions";
 import { saturate as $eq$num$saturate } from "../../utils/overflow";
 import { split as $eq$text$split } from "../../utils/string-split";
 import { withPatch as $eq$withPatch } from "../../utils/with-patch";
-import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 
 export class CodeNoteBuilder {
     constructor(context: BuildContext, metrics: CodeBlock$CodeMetrics, viewWidth: number) {

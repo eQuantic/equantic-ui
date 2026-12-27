@@ -1,8 +1,8 @@
-import { sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { CodeCompletionMatch } from "./CodeCompletionMatch";
 import { CodeCompletionView$entryColumns } from "./CodeCompletionView$entryColumns";
 import { CodeCompletionView$maxColumns } from "./CodeCompletionView$maxColumns";
 import { CodeCompletionView$minColumns } from "./CodeCompletionView$minColumns";
+import { sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export function CodeCompletionView$columnsOf(items: CodeCompletionMatch[]) {
     let widest = CodeCompletionView$minColumns;

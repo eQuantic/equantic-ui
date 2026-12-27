@@ -1,6 +1,6 @@
 import { VisualNode } from "../runtime-exports";
-import { count as $eq$collections$count } from "../../utils/collections";
 import { NodeSlots } from "./NodeSlots";
+import { count as $eq$collections$count } from "../../utils/collections";
 
 export function ChildSlots$offeringSlots(child: VisualNode, options: VisualNode | null, notes: VisualNode[]) {
     let offered: any; 

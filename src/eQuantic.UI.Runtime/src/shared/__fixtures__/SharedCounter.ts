@@ -1,9 +1,9 @@
 import { BuildContext, Column, StatefulComponent, Text, VisualNode } from "@equantic/runtime";
+import { Button } from "../components/Button";
 import { delay as $eq$task$delay } from "../../utils/cancellation";
 import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
 import { sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { plain as $eq$text$plain } from "../../utils/plain-text";
-import { Button } from "../components/Button";
 
 export class SharedCounter extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Web.Tests.Fixtures.SharedCounter';

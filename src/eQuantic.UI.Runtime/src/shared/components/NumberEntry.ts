@@ -1,6 +1,6 @@
+import { SdkStrings } from "./SdkStrings";
 import { unwrap as $eq$nullable$value } from "../../utils/nullable";
 import { trim as $eq$text$trim } from "../../utils/white-space";
-import { SdkStrings } from "./SdkStrings";
 
 export class NumberEntry {
     constructor(read: (value: string) => bigint | null, write: (value: bigint) => string, expected: () => string, name: (value: bigint) => string) {

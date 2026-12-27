@@ -1,8 +1,8 @@
 import { $CodeCompletionKindValue, Row, SizeValue, Text } from "../runtime-exports";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeCompletionView$glyphOf } from "./CodeCompletionView$glyphOf";
 import { CodeCompletionView$inkOf } from "./CodeCompletionView$inkOf";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export function CodeCompletionView$glyph(theme: any, metrics: CodeBlock$CodeMetrics, kind: $CodeCompletionKindValue) {
     let cell = new Row(0, 'center', 'center', false, null, null, { width: SizeValue.fixed(metrics.lineHeight), height: SizeValue.fixed(metrics.lineHeight) });

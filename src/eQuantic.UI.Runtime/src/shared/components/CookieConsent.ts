@@ -1,8 +1,8 @@
 import { Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Link, NoticeTheme, Row, SizeValue, Spacer, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
-import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
-import { provideService as $eq$services$provide } from "../../utils/services";
 import { Button } from "./Button";
 import { SdkStrings } from "./SdkStrings";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { provideService as $eq$services$provide } from "../../utils/services";
 import { WebConsent as $WebConsent } from "../devices/consent";
 
 export class CookieConsent extends StatefulComponent {

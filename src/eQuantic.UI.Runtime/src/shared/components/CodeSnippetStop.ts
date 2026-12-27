@@ -1,6 +1,6 @@
+import { CodeRange } from "./CodeRange";
 import { insert as $eq$collections$listInsert, removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
 import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
-import { CodeRange } from "./CodeRange";
 
 export class CodeSnippetStop {
     constructor(index: number, final: boolean) {

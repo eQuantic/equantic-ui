@@ -13,7 +13,7 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
         """
         {
           "set": "0123456789abcdef",
-          "core": ["$eq$starts", "$eq$equals", "$eq$services$resolve", "$eq$services$provide", "Text", "StatelessComponent", "VisualNode", "BuildContext"],
+          "core": ["$eq$starts", "$eq$equals", "$eq$json", "$eq$withPatch", "$eq$hash$combine", "$eq$text$record", "$eq$services$resolve", "$eq$services$provide", "Text", "StatelessComponent", "VisualNode", "BuildContext"],
           "entries": { "WebCamera": "WebCamera", "WebClock": "WebClock", "WebTextClipboard": "WebTextClipboard", "WebAppStorage": "WebAppStorage", "WebMaps": "WebMaps" },
           "closure": ["runtime.js"],
           "devClosure": ["runtime.dev.js"],

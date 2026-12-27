@@ -1,10 +1,10 @@
 import { $TypeRoleValue, Box, BoxStyle, BuildContext, ColorToken, Directionality, Point, Positioned, Rect, SizeValue, Stack, StatelessComponent, Text, TextRun } from "../runtime-exports";
-import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { substring as $eq$text$substring } from "../../utils/overflow";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeGrid } from "./CodeGrid";
 import { SheetPalette } from "./SheetPalette";
 import { SheetReferenceMark } from "./SheetReferenceMark";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { substring as $eq$text$substring } from "../../utils/overflow";
 
 export class EntryLines extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Spreadsheets.EntryLines';

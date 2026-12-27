@@ -1,11 +1,11 @@
-import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
-import { removeAt as $eq$collections$listRemoveAt, removeRange as $eq$collections$listRemoveRange } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { abs as $eq$num$abs } from "../../utils/overflow";
 import { CodeChange } from "./CodeChange";
 import { CodeEdit } from "./CodeEdit";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeRange } from "./CodeRange";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { removeAt as $eq$collections$listRemoveAt, removeRange as $eq$collections$listRemoveRange } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { abs as $eq$num$abs } from "../../utils/overflow";
 
 export class CodeJumpList {
     constructor(editor: CodeEditorController) {

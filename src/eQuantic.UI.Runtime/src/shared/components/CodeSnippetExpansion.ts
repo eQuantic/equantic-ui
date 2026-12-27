@@ -1,14 +1,13 @@
-import { StringBuilder } from "../runtime-exports";
+import { CodePosition } from "./CodePosition";
+import { CodeSnippet } from "./CodeSnippet";
+import { CodeSnippetPart } from "./CodeSnippetPart";
+import { CodeSnippetPlace } from "./CodeSnippetPlace";
 import { count as $eq$collections$count, item as $eq$collections$item, remove as $eq$collections$remove } from "../../utils/collections";
 import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
 import { listCopy as $eq$collections$listCopy, removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
 import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { mapSet as $eq$mapSet } from "../../utils/overflow";
-import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
-import { CodePosition } from "./CodePosition";
-import { CodeSnippet } from "./CodeSnippet";
-import { CodeSnippetPart } from "./CodeSnippetPart";
-import { CodeSnippetPlace } from "./CodeSnippetPlace";
+import { stringBuilder as $eq$text$stringBuilder, StringBuilder } from "../../utils/string-builder";
 
 export class CodeSnippetExpansion {
     constructor(variable: (value: string) => string | null, indent: string, step: string) {

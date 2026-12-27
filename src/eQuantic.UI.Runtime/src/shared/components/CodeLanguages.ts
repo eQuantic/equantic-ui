@@ -1,14 +1,14 @@
-import { toLower as $eq$text$toLower } from "../../utils/casing";
-import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
-import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
-import { mapSet as $eq$mapSet } from "../../utils/overflow";
-import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace, trimStart as $eq$text$trimStart } from "../../utils/white-space";
 import { CSharpLanguage } from "./CSharpLanguage";
 import { JsonLanguage } from "./JsonLanguage";
 import { PlainTextLanguage } from "./PlainTextLanguage";
 import { PythonLanguage } from "./PythonLanguage";
 import { TypeScriptLanguage } from "./TypeScriptLanguage";
 import { XmlLanguage } from "./XmlLanguage";
+import { toLower as $eq$text$toLower } from "../../utils/casing";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { mapSet as $eq$mapSet } from "../../utils/overflow";
+import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace, trimStart as $eq$text$trimStart } from "../../utils/white-space";
 
 export class CodeLanguages {
     static $slots: any = null;

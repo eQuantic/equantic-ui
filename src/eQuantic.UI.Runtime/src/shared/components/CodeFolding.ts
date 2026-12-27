@@ -1,13 +1,3 @@
-import { CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
-import { cancellationSource as $eq$cancellation$source, delay as $eq$task$delay } from "../../utils/cancellation";
-import { item as $eq$collections$item } from "../../utils/collections";
-import { timeSpan as $eq$time$timeSpan } from "../../utils/datetime";
-import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
-import { equals as $eq$equals } from "../../utils/equals";
-import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
-import { listCopy as $eq$collections$listCopy, removeAt as $eq$collections$listRemoveAt, listSortBy as $eq$collections$listSortBy } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeChange } from "./CodeChange";
 import { CodeCollapse } from "./CodeCollapse";
 import { CodeDocument } from "./CodeDocument";
@@ -20,6 +10,15 @@ import { CodeShift } from "./CodeShift";
 import { IndentationFoldProvider } from "./IndentationFoldProvider";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
+import { cancellationSource as $eq$cancellation$source, delay as $eq$task$delay, CancellationToken, CancellationTokenSource } from "../../utils/cancellation";
+import { item as $eq$collections$item } from "../../utils/collections";
+import { timeSpan as $eq$time$timeSpan, TimeSpan } from "../../utils/datetime";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { equals as $eq$equals } from "../../utils/equals";
+import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
+import { listCopy as $eq$collections$listCopy, removeAt as $eq$collections$listRemoveAt, listSortBy as $eq$collections$listSortBy } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeFolding {
     constructor(editor: CodeEditorController) {

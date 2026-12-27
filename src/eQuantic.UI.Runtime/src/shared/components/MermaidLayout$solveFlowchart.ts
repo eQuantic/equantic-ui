@@ -1,7 +1,3 @@
-import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
-import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
-import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
-import { mapGet as $eq$mapGet, mapSet as $eq$mapSet } from "../../utils/overflow";
 import { MermaidGraph } from "./MermaidGraph";
 import { MermaidLayout$labelChipWidth } from "./MermaidLayout$labelChipWidth";
 import { MermaidLayout$margin } from "./MermaidLayout$margin";
@@ -15,6 +11,10 @@ import { MermaidLayout$siblingGap } from "./MermaidLayout$siblingGap";
 import { MermaidLayout$sortByNeighbors } from "./MermaidLayout$sortByNeighbors";
 import { MermaidPlacedNode } from "./MermaidPlacedNode";
 import { MermaidScene } from "./MermaidScene";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { mapGet as $eq$mapGet, mapSet as $eq$mapSet } from "../../utils/overflow";
 
 export function MermaidLayout$solveFlowchart(graph: MermaidGraph) {
     let count = graph.nodes.length;

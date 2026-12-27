@@ -1,8 +1,8 @@
 import { TextRun } from "../runtime-exports";
+import { CodeSignature } from "./CodeSignature";
 import { item as $eq$collections$item } from "../../utils/collections";
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { substring as $eq$text$substring } from "../../utils/overflow";
-import { CodeSignature } from "./CodeSignature";
 
 export function CodeSignatureCard$marked(theme: any, signature: CodeSignature, active: number) {
     let start = signature.parameterStart(active);

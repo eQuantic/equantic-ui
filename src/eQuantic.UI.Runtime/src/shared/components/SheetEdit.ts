@@ -1,9 +1,9 @@
 import { $SheetEditKindValue } from "../runtime-exports";
-import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
 import { CellRef } from "./CellRef";
 import { SheetCellSnapshot } from "./SheetCellSnapshot";
 import { SheetRange } from "./SheetRange";
 import { SheetSelection } from "./SheetSelection";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
 
 export class SheetEdit {
     constructor() {

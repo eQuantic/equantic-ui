@@ -1,9 +1,9 @@
-import { $TypeRoleValue, Box, BoxStyle, BuildContext, Decimal, EdgeInsets, Row, SizeValue, Spacer, Text } from "../runtime-exports";
-import { dec as $eq$num$dec, decParse as $eq$num$decParse } from "../../utils/decimal";
-import { format as $eq$text$format } from "../../utils/format";
+import { $TypeRoleValue, Box, BoxStyle, BuildContext, EdgeInsets, Row, SizeValue, Spacer, Text } from "../runtime-exports";
 import { SdkStrings } from "./SdkStrings";
 import { SheetPalette } from "./SheetPalette";
 import { SheetView } from "./SheetView";
+import { dec as $eq$num$dec, decParse as $eq$num$decParse, Decimal } from "../../utils/decimal";
+import { format as $eq$text$format } from "../../utils/format";
 
 export class StatusBar extends SheetView {
     static $typeId = 'eQuantic.UI.Spreadsheets.StatusBar';

@@ -1,13 +1,13 @@
 import { $CodeRowKindValue } from "../runtime-exports";
+import { CodeCollapse } from "./CodeCollapse";
+import { CodeFiller } from "./CodeFiller";
+import { CodeRow } from "./CodeRow";
 import { clamp as $eq$num$clamp } from "../../utils/clamp";
 import { create as $eq$exceptions$create } from "../../utils/exceptions";
 import { toArray as $eq$linq$toArray } from "../../utils/linq";
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { plain as $eq$text$plain } from "../../utils/plain-text";
 import * as $eq$query from "../../utils/query";
-import { CodeCollapse } from "./CodeCollapse";
-import { CodeFiller } from "./CodeFiller";
-import { CodeRow } from "./CodeRow";
 
 export class CodeRows {
     constructor(lineCount: number, fillers: CodeFiller[], collapses: CodeCollapse[]) {

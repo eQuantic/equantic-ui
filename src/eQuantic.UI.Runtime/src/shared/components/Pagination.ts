@@ -1,10 +1,10 @@
 import { Box, BoxStyle, BuildContext, CornerRadii, Motion, NavigationTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TransitionSpec, VisualNode } from "../runtime-exports";
+import { Button } from "./Button";
+import { SdkStrings } from "./SdkStrings";
 import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
 import { clamp as $eq$num$clamp } from "../../utils/clamp";
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { plain as $eq$text$plain } from "../../utils/plain-text";
-import { Button } from "./Button";
-import { SdkStrings } from "./SdkStrings";
 
 export class Pagination extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Pagination';

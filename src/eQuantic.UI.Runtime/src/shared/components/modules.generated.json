@@ -819,6 +819,223 @@
   ],
   "standalone": [
     {
+      "module": "semantics/async",
+      "entry": "semantics.async",
+      "exports": [
+        "CancellationToken",
+        "CancellationTokenRegistration",
+        "CancellationTokenSource",
+        "$eq$cancellation$linked",
+        "$eq$cancellation$none",
+        "$eq$cancellation$registration",
+        "$eq$cancellation$source",
+        "$eq$cancellation$token",
+        "$eq$task$delay",
+        "$eq$task$fromCanceled",
+        "$eq$task$fromException"
+      ]
+    },
+    {
+      "module": "semantics/collections",
+      "entry": "semantics.collections",
+      "exports": [
+        "$eq$collections$arrayIndex",
+        "$eq$collections$arraySet",
+        "$eq$collections$rectangular",
+        "$eq$collections$rectangularOf",
+        "$eq$collections$sortedDictionary",
+        "$eq$collections$sortedList",
+        "$eq$collections$sortedSet",
+        "$eq$hydrate$sortedDictionary",
+        "$eq$hydrate$sortedList",
+        "$eq$hydrate$sortedSet"
+      ]
+    },
+    {
+      "module": "semantics/convert",
+      "entry": "semantics.convert",
+      "exports": [
+        "$eq$bool$convert",
+        "$eq$bool$parse",
+        "$eq$bool$tryParse",
+        "$eq$num$fromBase",
+        "$eq$num$toBase",
+        "$eq$convert$toBase64CharArray",
+        "$eq$convert$toBase64String",
+        "$eq$convert$toHexString",
+        "$eq$convert$toHexStringLower",
+        "$eq$bool$fromObject",
+        "$eq$num$charFrom",
+        "$eq$num$charFromObject",
+        "$eq$num$charFromText",
+        "$eq$num$integerFrom",
+        "$eq$num$integerFromDecimal",
+        "$eq$num$integerFromDouble",
+        "$eq$num$integerFromObject",
+        "$eq$num$realFromObject",
+        "$eq$num$truncatedFromDecimal",
+        "$eq$num$intConvert",
+        "$eq$num$intParse",
+        "$eq$num$intTryParse",
+        "$eq$num$realConvert",
+        "$eq$num$realParse",
+        "$eq$num$realTryParse"
+      ]
+    },
+    {
+      "module": "semantics/decimal",
+      "entry": "semantics.decimal",
+      "exports": [
+        "Decimal",
+        "$eq$num$dec",
+        "$eq$num$decConvert",
+        "$eq$num$decFromDouble",
+        "$eq$num$decFromSingle",
+        "$eq$num$decParse",
+        "$eq$num$decTryParse",
+        "$eq$hydrate$decimal",
+        "$eq$num$decClamp"
+      ]
+    },
+    {
+      "module": "semantics/format",
+      "entry": "semantics.format",
+      "exports": [
+        "$eq$text$asNumber",
+        "$eq$text$format",
+        "$eq$text$stringFormat",
+        "$eq$text$stringFormatInvariant",
+        "$eq$text$dateTimeFormat",
+        "$eq$text$numberFormat",
+        "$eq$text$textInfo"
+      ]
+    },
+    {
+      "module": "semantics/language",
+      "entry": "semantics.language",
+      "exports": [
+        "$eq$delegates$addToEvent",
+        "$eq$delegates$bound",
+        "$eq$delegates$combine",
+        "$eq$delegates$over",
+        "$eq$delegates$remove",
+        "$eq$delegates$removeFromEvent",
+        "$eq$starts$back",
+        "$eq$starts$hand",
+        "$eq$starts$take",
+        "$eq$lockGate",
+        "$eq$newObject",
+        "$eq$json"
+      ]
+    },
+    {
+      "module": "semantics/linq",
+      "entry": "semantics.linq",
+      "exports": [
+        "$eq$linq$average",
+        "$eq$linq$enumerable",
+        "$eq$linq$firstOrDefault",
+        "$eq$linq$iterate",
+        "$eq$linq$lastOrDefault",
+        "$eq$linq$max",
+        "$eq$linq$min",
+        "$eq$linq$seq",
+        "$eq$linq$sequenceEqual",
+        "$eq$linq$singleOrDefault",
+        "$eq$linq$toArray",
+        "$eq$linq$toDictionary",
+        "$eq$linq$zipTuples",
+        "$eq$linq$range",
+        "$eq$linq$repeat",
+        "$eq$query"
+      ]
+    },
+    {
+      "module": "semantics/math",
+      "entry": "semantics.math",
+      "exports": [
+        "$eq$bits$leadingZeroCount64",
+        "$eq$bits$log2Of64",
+        "$eq$bits$popCount32",
+        "$eq$bits$popCount64",
+        "$eq$bits$rotateLeft64",
+        "$eq$bits$rotateRight64",
+        "$eq$bits$trailingZeroCount64",
+        "$eq$num$clamp",
+        "$eq$num$clampLong",
+        "$eq$math$bitDecrement",
+        "$eq$math$bitDecrementSingle",
+        "$eq$math$bitIncrement",
+        "$eq$math$bitIncrementSingle",
+        "$eq$math$cosPi",
+        "$eq$math$fma",
+        "$eq$math$fmaSingle",
+        "$eq$math$hypotSingle",
+        "$eq$math$ieeeRemainder",
+        "$eq$math$ilogb",
+        "$eq$math$logBase",
+        "$eq$math$maxMagnitude",
+        "$eq$math$maxMagnitudeNumber",
+        "$eq$math$maxNumber",
+        "$eq$math$minMagnitude",
+        "$eq$math$minMagnitudeNumber",
+        "$eq$math$minNumber",
+        "$eq$math$pow",
+        "$eq$math$rootN",
+        "$eq$math$scaleB",
+        "$eq$math$sinPi",
+        "$eq$math$tanPi"
+      ]
+    },
+    {
+      "module": "semantics/styles",
+      "entry": "semantics.styles",
+      "exports": [
+        "$eq$css$classBuilder",
+        "$eq$css$joinClasses",
+        "$eq$css$whenClass",
+        "$eq$css$styleBuilder"
+      ]
+    },
+    {
+      "module": "semantics/text",
+      "entry": "semantics.text",
+      "exports": [
+        "StringBuilder",
+        "$eq$guid$of",
+        "$eq$guid$parse",
+        "$eq$guid$tryParse",
+        "$eq$text$stringBuilder",
+        "$eq$text$split",
+        "$eq$text$splitAny",
+        "$eq$text$unicodeCategory",
+        "$eq$uri$escapeData",
+        "$eq$uri$escapeUri",
+        "$eq$uri$unescapeData"
+      ]
+    },
+    {
+      "module": "semantics/time",
+      "entry": "semantics.time",
+      "exports": [
+        "DateTime",
+        "DateOnly",
+        "TimeOnly",
+        "TimeSpan",
+        "DateTimeOffset",
+        "$eq$hydrate$dateOnly",
+        "$eq$hydrate$dateTime",
+        "$eq$hydrate$dateTimeOffset",
+        "$eq$hydrate$timeOnly",
+        "$eq$hydrate$timeSpan",
+        "$eq$time$dateOnly",
+        "$eq$time$dateTime",
+        "$eq$time$dateTimeOffset",
+        "$eq$time$timeOnly",
+        "$eq$time$timeSpan"
+      ]
+    },
+    {
       "module": "shared/devices/analytics",
       "entry": "WebAnalytics",
       "exports": [

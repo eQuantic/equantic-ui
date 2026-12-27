@@ -1,20 +1,4 @@
-import { $CodeCompletionTriggerValue, CancellationToken, CancellationTokenSource } from "../runtime-exports";
-import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
-import { cancellationSource as $eq$cancellation$source } from "../../utils/cancellation";
-import { toLower as $eq$text$toLower } from "../../utils/casing";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
-import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
-import { equals as $eq$equals } from "../../utils/equals";
-import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
-import { indexOf as $eq$collections$indexOf, insert as $eq$collections$listInsert, removeAt as $eq$collections$listRemoveAt, listSortBy as $eq$collections$listSortBy } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { mapSet as $eq$mapSet, intRem as $eq$num$intRem, substring as $eq$text$substring } from "../../utils/overflow";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
-import * as $eq$query from "../../utils/query";
-import { startsWith as $eq$text$startsWith } from "../../utils/string-search";
-import { compare as $eq$text$compare } from "../../utils/string-statics";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
+import { $CodeCompletionTriggerValue } from "../runtime-exports";
 import { CodeChange } from "./CodeChange";
 import { CodeChoiceProvider } from "./CodeChoiceProvider";
 import { CodeCompletionAnswer } from "./CodeCompletionAnswer";
@@ -32,6 +16,22 @@ import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { cancellationSource as $eq$cancellation$source, CancellationToken, CancellationTokenSource } from "../../utils/cancellation";
+import { toLower as $eq$text$toLower } from "../../utils/casing";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { equals as $eq$equals } from "../../utils/equals";
+import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
+import { indexOf as $eq$collections$indexOf, insert as $eq$collections$listInsert, removeAt as $eq$collections$listRemoveAt, listSortBy as $eq$collections$listSortBy } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { mapSet as $eq$mapSet, intRem as $eq$num$intRem, substring as $eq$text$substring } from "../../utils/overflow";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import * as $eq$query from "../../utils/query";
+import { startsWith as $eq$text$startsWith } from "../../utils/string-search";
+import { compare as $eq$text$compare } from "../../utils/string-statics";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeCompletion {
     constructor(editor: CodeEditorController) {

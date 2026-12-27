@@ -1,6 +1,4 @@
 import { Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Flexible, Row, SizeValue } from "../runtime-exports";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { saturate as $eq$num$saturate } from "../../utils/overflow";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeCompletion } from "./CodeCompletion";
 import { CodeCompletionView$border } from "./CodeCompletionView$border";
@@ -8,6 +6,8 @@ import { CodeCompletionView$documentation } from "./CodeCompletionView$documenta
 import { CodeCompletionView$option } from "./CodeCompletionView$option";
 import { CodeCompletionView$pageMark } from "./CodeCompletionView$pageMark";
 import { CodeCompletionView$widthOf } from "./CodeCompletionView$widthOf";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { saturate as $eq$num$saturate } from "../../utils/overflow";
 
 export function CodeCompletionView$build(context: BuildContext, completion: CodeCompletion, metrics: CodeBlock$CodeMetrics, top: number, rows: number, width: number, above: boolean, documentation: string | null, documentationLines: number, pick: (int: number) => void) {
     let theme = context.theme;

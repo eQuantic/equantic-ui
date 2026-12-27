@@ -1,5 +1,4 @@
-import { CancellationTokenSource } from "../runtime-exports";
-import { cancellationSource as $eq$cancellation$source } from "../../utils/cancellation";
+import { cancellationSource as $eq$cancellation$source, CancellationTokenSource } from "../../utils/cancellation";
 
 export class CodeCompletionRequest {
     constructor(provider: any, word: string) {

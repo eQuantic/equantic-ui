@@ -1,10 +1,10 @@
 import { $KeyboardConventionValue } from "../runtime-exports";
-import { toLower as $eq$text$toLower } from "../../utils/casing";
 import { SheetController } from "./SheetController";
 import { SheetKeymap$handleAtRest } from "./SheetKeymap$handleAtRest";
 import { SheetKeymap$handleEntry } from "./SheetKeymap$handleEntry";
 import { SheetKeymap$isDateOrTime } from "./SheetKeymap$isDateOrTime";
 import { SheetKeymap$isModifierKey } from "./SheetKeymap$isModifierKey";
+import { toLower as $eq$text$toLower } from "../../utils/casing";
 
 export function SheetKeymap$handle(sheet: SheetController, key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any = null) {
     if (SheetKeymap$isModifierKey(key)) return false;

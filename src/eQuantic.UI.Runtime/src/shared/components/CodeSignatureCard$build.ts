@@ -1,12 +1,12 @@
 import { BuildContext, Flexible, Row, SizeValue, Text, VisualNode } from "../runtime-exports";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeNoteBuilder } from "./CodeNoteBuilder";
 import { CodeSignatureCard$described } from "./CodeSignatureCard$described";
 import { CodeSignatureCard$marked } from "./CodeSignatureCard$marked";
 import { CodeSignatureCard$said } from "./CodeSignatureCard$said";
 import { CodeSignatureHelpSession } from "./CodeSignatureHelpSession";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 
 export function CodeSignatureCard$build(context: BuildContext, session: CodeSignatureHelpSession, metrics: CodeBlock$CodeMetrics, viewWidth: number): [VisualNode, number, number] {
     let theme = context.theme;

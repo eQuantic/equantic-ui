@@ -1,7 +1,7 @@
 import { Anchored, Box, BoxStyle, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, ScrollView, Size, SizeValue, Text, VisualNode } from "../runtime-exports";
-import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
 import { SheetController } from "./SheetController";
 import { SheetPalette } from "./SheetPalette";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
 import { CodeSurface } from "../code-surface-node";
 
 export class EntryDecorator {

@@ -1,8 +1,8 @@
 import { $SizeVariantValue, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { ControlMetrics$atSize } from "./ControlMetrics$atSize";
 import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
 import { intRem as $eq$num$intRem } from "../../utils/overflow";
 import { roundSingle as $eq$math$roundSingle } from "../../utils/rounding";
-import { ControlMetrics$atSize } from "./ControlMetrics$atSize";
 
 export class Avatar extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Avatar';

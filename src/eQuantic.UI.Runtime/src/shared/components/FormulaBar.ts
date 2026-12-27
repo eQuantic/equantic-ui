@@ -1,8 +1,4 @@
 import { $SheetEntryProblemValue, $TypeRoleValue, Anchored, Box, BoxStyle, BuildContext, Column, EdgeInsets, Point, Rect, Size, SizeValue, Text, TypeStyle, VisualNode } from "../runtime-exports";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { listCapacity as $eq$collections$listCapacity } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
-import { split as $eq$text$split } from "../../utils/string-split";
 import { CodeBlock } from "./CodeBlock";
 import { CodeDocument } from "./CodeDocument";
 import { CodeGrid } from "./CodeGrid";
@@ -12,6 +8,10 @@ import { EntryLines } from "./EntryLines";
 import { SdkStrings } from "./SdkStrings";
 import { SheetPalette } from "./SheetPalette";
 import { SheetView } from "./SheetView";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { listCapacity as $eq$collections$listCapacity } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { split as $eq$text$split } from "../../utils/string-split";
 
 export class FormulaBar extends SheetView {
     static $typeId = 'eQuantic.UI.Spreadsheets.FormulaBar';

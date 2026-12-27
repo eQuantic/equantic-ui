@@ -1,12 +1,11 @@
-import { StringBuilder } from "../runtime-exports";
+import { CodeSnippetPart } from "./CodeSnippetPart";
 import { setAdd as $eq$collections$setAdd } from "../../utils/collections";
 import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
 import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { mapGet as $eq$mapGet, mapSet as $eq$mapSet, substring as $eq$text$substring } from "../../utils/overflow";
-import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
+import { stringBuilder as $eq$text$stringBuilder, StringBuilder } from "../../utils/string-builder";
 import { indexOfChar as $eq$text$indexOfChar } from "../../utils/string-search";
-import { CodeSnippetPart } from "./CodeSnippetPart";
 
 export class CodeSnippetParser {
     constructor(source: string) {

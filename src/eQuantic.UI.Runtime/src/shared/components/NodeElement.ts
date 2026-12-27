@@ -1,12 +1,12 @@
 import { AdaptiveNode, VisualNode } from "../runtime-exports";
+import { ChildSlots$of } from "./ChildSlots$of";
+import { NodeSlots } from "./NodeSlots";
 import { create as $eq$exceptions$create } from "../../utils/exceptions";
 import { throwIfNegative as $eq$guard$throwIfNegative } from "../../utils/guards";
 import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
 import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { implementsInterface as $eq$types$implements } from "../../utils/runtime-types";
-import { ChildSlots$of } from "./ChildSlots$of";
-import { NodeSlots } from "./NodeSlots";
 import { Element } from "./Element";
 
 export class NodeElement extends Element {

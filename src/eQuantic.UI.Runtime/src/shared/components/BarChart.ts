@@ -1,7 +1,4 @@
 import { Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Flexible, GridTrack, Point, Positioned, Pressable, Rect, Row, SizeValue, Stack, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
-import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { BarChartLayout$hitTest } from "./BarChartLayout$hitTest";
 import { BarChartLayout$solve } from "./BarChartLayout$solve";
 import { BarChartLayout$tickOffset } from "./BarChartLayout$tickOffset";
@@ -15,6 +12,9 @@ import { DataTable } from "./DataTable";
 import { SdkStrings } from "./SdkStrings";
 import { ValueAxis } from "./ValueAxis";
 import { ValueTicks } from "./ValueTicks";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { Canvas } from "../canvas-node";
 import { CanvasPointer } from "../canvas-node";
 

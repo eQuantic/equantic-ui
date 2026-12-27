@@ -154,8 +154,13 @@ public class ServedRuntimeCoreTests
     [Fact]
     public void TheCoreHoldsNoSemanticOfAnotherDomain()
     {
-        // What brings each of them: the calendar of a culture (`shared/culture-calendar`), whose twins leave with #3047.
-        string[] still = [PENDING];
+        string[] still =
+        [
+            "utils/convert-encoding",   // reads the bytes a page's state holds (`shared/primitive-values`)
+            "utils/datetime",           // the calendar of a culture (`shared/culture-calendar`), whose twins leave with #3047
+            "utils/format-culture",     // the symbols a value's own text is written with (`utils/plain-text`)
+            "utils/rectangular-array",  // reads one back from a page's state (`utils/hydrate`)
+        ];
         var domains = Path.Combine(Repository.Root(), "src", "eQuantic.UI.Runtime", "src", "semantics");
         var modules = Directory.GetFiles(domains, "*.ts")
             .Where(file => !file.EndsWith(".spec.ts", StringComparison.Ordinal) && Path.GetFileName(file) != "core.ts")

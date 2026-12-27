@@ -1,10 +1,10 @@
+import { FieldError } from "./FieldError";
+import { FieldRule } from "./FieldRule";
+import { FormField } from "./FormField";
 import { count as $eq$collections$count } from "../../utils/collections";
 import { is as $eq$exceptions$is } from "../../utils/exceptions";
 import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { join as $eq$text$join } from "../../utils/string-statics";
-import { FieldError } from "./FieldError";
-import { FieldRule } from "./FieldRule";
-import { FormField } from "./FormField";
 
 export class FormController {
     constructor() {

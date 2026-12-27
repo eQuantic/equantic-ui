@@ -1,9 +1,9 @@
+import { SheetCalendarNames } from "./SheetCalendarNames";
 import { numberFormatInfo as $eq$text$numberFormat } from "../../utils/format-culture";
 import { substring as $eq$text$substring } from "../../utils/overflow";
 import { endsWith as $eq$text$endsWith, startsWith as $eq$text$startsWith } from "../../utils/string-search";
 import { equals as $eq$text$equals } from "../../utils/string-statics";
 import { isWhiteSpace as $eq$text$isWhiteSpace, trimEnd as $eq$text$trimEnd } from "../../utils/white-space";
-import { SheetCalendarNames } from "./SheetCalendarNames";
 
 export class SheetClock {
     constructor(text: string, names: SheetCalendarNames, start: number) {

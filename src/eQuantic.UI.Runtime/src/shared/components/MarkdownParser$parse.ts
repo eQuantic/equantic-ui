@@ -1,11 +1,3 @@
-import { setAdd as $eq$collections$setAdd } from "../../utils/collections";
-import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
-import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
-import { replace as $eq$text$replace, startsWith as $eq$text$startsWith } from "../../utils/string-search";
-import { split as $eq$text$split } from "../../utils/string-split";
-import { join as $eq$text$join } from "../../utils/string-statics";
-import { trim as $eq$text$trim, trimStart as $eq$text$trimStart } from "../../utils/white-space";
 import { MarkdownBlock } from "./MarkdownBlock";
 import { MarkdownCell } from "./MarkdownCell";
 import { MarkdownListItem } from "./MarkdownListItem";
@@ -18,6 +10,14 @@ import { MarkdownParser$splitRow } from "./MarkdownParser$splitRow";
 import { MarkdownParser$strip } from "./MarkdownParser$strip";
 import { MarkdownParser$stripComments } from "./MarkdownParser$stripComments";
 import { MarkdownRow } from "./MarkdownRow";
+import { setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import { replace as $eq$text$replace, startsWith as $eq$text$startsWith } from "../../utils/string-search";
+import { split as $eq$text$split } from "../../utils/string-split";
+import { join as $eq$text$join } from "../../utils/string-statics";
+import { trim as $eq$text$trim, trimStart as $eq$text$trimStart } from "../../utils/white-space";
 
 export function MarkdownParser$parse(source: string) {
     let blocks: MarkdownBlock[] = [];

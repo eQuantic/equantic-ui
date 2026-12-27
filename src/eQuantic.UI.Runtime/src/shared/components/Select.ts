@@ -1,14 +1,14 @@
 import { Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, Group, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { ControlMetrics$height } from "./ControlMetrics$height";
+import { OptionGroup } from "./OptionGroup";
+import { SdkStrings } from "./SdkStrings";
+import { TextInput } from "./TextInput";
 import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
 import { create as $eq$exceptions$create } from "../../utils/exceptions";
 import { sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import * as $eq$query from "../../utils/query";
 import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace } from "../../utils/white-space";
-import { ControlMetrics$height } from "./ControlMetrics$height";
-import { OptionGroup } from "./OptionGroup";
-import { SdkStrings } from "./SdkStrings";
-import { TextInput } from "./TextInput";
 
 export class Select extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Select';

@@ -1,5 +1,4 @@
 import { Anchored, Box, BoxStyle, BuildContext, SizeValue, TextEntry } from "../runtime-exports";
-import { count as $eq$collections$count } from "../../utils/collections";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeFindBar } from "./CodeFindBar";
@@ -9,6 +8,7 @@ import { CodeGoToView$said } from "./CodeGoToView$said";
 import { CodeGoToView$saying } from "./CodeGoToView$saying";
 import { CodeGoToView$title } from "./CodeGoToView$title";
 import { SdkStrings } from "./SdkStrings";
+import { count as $eq$collections$count } from "../../utils/collections";
 
 export function CodeGoToView$build(context: BuildContext, editor: CodeEditorController, metrics: CodeBlock$CodeMetrics, width: number, top: number, typed: (string: string) => void, accept: () => void, dismiss: () => void, pick: (int: number) => void) {
     let goTo = editor.goTo;

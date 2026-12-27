@@ -1,8 +1,4 @@
 import { $TraversalDirectionValue, $TraversalEdgeBehaviorValue, Point, Rect } from "../runtime-exports";
-import { contains as $eq$collections$contains, count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
-import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { mapSet as $eq$mapSet } from "../../utils/overflow";
 import { DirectionalStep } from "./DirectionalStep";
 import { FocusAttachment } from "./FocusAttachment";
 import { FocusEvent } from "./FocusEvent";
@@ -13,6 +9,10 @@ import { FocusScopeNode } from "./FocusScopeNode";
 import { LayerFocus } from "./LayerFocus";
 import { ModalLayer } from "./ModalLayer";
 import { TraversalStop } from "./TraversalStop";
+import { contains as $eq$collections$contains, count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { mapSet as $eq$mapSet } from "../../utils/overflow";
 
 export class FocusManager {
     constructor(leavesViewAtRoot: boolean, boundsOf: (value: any) => Rect) {

@@ -1,13 +1,13 @@
-import { CancellationToken } from "../runtime-exports";
-import { setAdd as $eq$collections$setAdd } from "../../utils/collections";
-import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
-import { substring as $eq$text$substring } from "../../utils/overflow";
 import { CodeCompletionContext } from "./CodeCompletionContext";
 import { CodeCompletionItem } from "./CodeCompletionItem";
 import { CodeCompletionList } from "./CodeCompletionList";
 import { CodeDocument } from "./CodeDocument";
 import { CodePosition } from "./CodePosition";
+import { CancellationToken } from "../../utils/cancellation";
+import { setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { substring as $eq$text$substring } from "../../utils/overflow";
 
 export class CodeWordCompletionProvider {
     static $interfaces = ['eQuantic.UI.Code.ICodeCompletionProvider'];

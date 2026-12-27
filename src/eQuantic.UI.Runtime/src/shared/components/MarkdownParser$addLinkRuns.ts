@@ -1,6 +1,6 @@
-import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 import { MarkdownParser$inline } from "./MarkdownParser$inline";
 import { MarkdownRun } from "./MarkdownRun";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 
 export function MarkdownParser$addLinkRuns(runs: MarkdownRun[], label: string, href: string) {
     let inner = MarkdownParser$inline(label);

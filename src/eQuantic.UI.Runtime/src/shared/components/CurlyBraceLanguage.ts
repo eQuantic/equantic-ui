@@ -1,4 +1,7 @@
 import { $CodeTokenKindValue } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeLanguageRules } from "./CodeLanguageRules";
+import { CodeToken } from "./CodeToken";
 import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
 import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
 import { toArray as $eq$linq$toArray } from "../../utils/linq";
@@ -8,9 +11,6 @@ import { indexOf as $eq$text$indexOf, indexOfChar as $eq$text$indexOfChar } from
 import { twinJson as $eq$json } from "../../utils/twin-json";
 import { isWhiteSpace as $eq$text$isWhiteSpace } from "../../utils/white-space";
 import { withPatch as $eq$withPatch } from "../../utils/with-patch";
-import { CodeDocument } from "./CodeDocument";
-import { CodeLanguageRules } from "./CodeLanguageRules";
-import { CodeToken } from "./CodeToken";
 
 export abstract class CurlyBraceLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];

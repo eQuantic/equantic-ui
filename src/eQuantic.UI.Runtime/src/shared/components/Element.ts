@@ -1,9 +1,9 @@
 import { ComponentElement, InFlow, InheritedComponent, InheritedElement, NodeElement, UiComponent, VisualNode } from "../runtime-exports";
+import { BuildOwner } from "./BuildOwner";
 import { listReverse as $eq$collections$listReverse } from "../../utils/list";
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { join as $eq$text$join } from "../../utils/string-statics";
-import { BuildOwner } from "./BuildOwner";
 
 export abstract class Element {
     constructor(configuration: VisualNode) {

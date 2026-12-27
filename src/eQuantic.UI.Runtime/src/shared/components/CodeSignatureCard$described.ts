@@ -1,6 +1,6 @@
 import { TextRun } from "../runtime-exports";
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { CodeSignatureParameter } from "./CodeSignatureParameter";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 
 export function CodeSignatureCard$described(theme: any, parameter: CodeSignatureParameter) {
     let runs = [new TextRun(parameter.label, theme.textPrimary)];

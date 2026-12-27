@@ -1,14 +1,14 @@
-import { Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DevelopmentNotices, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, ScrollView, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TimeOnly, UiComponent, VisualNode } from "../runtime-exports";
+import { Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DevelopmentNotices, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, ScrollView, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { ControlMetrics$height } from "./ControlMetrics$height";
+import { SdkStrings } from "./SdkStrings";
+import { TextInput } from "./TextInput";
 import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { timeOnly as $eq$time$timeOnly } from "../../utils/datetime";
+import { timeOnly as $eq$time$timeOnly, TimeOnly } from "../../utils/datetime";
 import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
 import { equals as $eq$equals } from "../../utils/equals";
 import { format as $eq$text$format } from "../../utils/format";
 import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace } from "../../utils/white-space";
-import { ControlMetrics$height } from "./ControlMetrics$height";
-import { SdkStrings } from "./SdkStrings";
-import { TextInput } from "./TextInput";
 
 export class TimePicker extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TimePicker';

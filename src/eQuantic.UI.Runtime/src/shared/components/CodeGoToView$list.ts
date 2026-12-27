@@ -1,6 +1,4 @@
 import { Box, BoxStyle, Column, EdgeInsets, SizeValue, Text } from "../runtime-exports";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { saturate as $eq$num$saturate } from "../../utils/overflow";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeGoTo } from "./CodeGoTo";
 import { CodeGoToView$entry } from "./CodeGoToView$entry";
@@ -9,6 +7,8 @@ import { CodeGoToView$pageRows } from "./CodeGoToView$pageRows";
 import { CodeGoToView$panel } from "./CodeGoToView$panel";
 import { CodeGoToView$title } from "./CodeGoToView$title";
 import { SdkStrings } from "./SdkStrings";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { saturate as $eq$num$saturate } from "../../utils/overflow";
 
 export function CodeGoToView$list(theme: any, metrics: CodeBlock$CodeMetrics, goTo: CodeGoTo, width: number, top: number, pick: (int: number) => void) {
     let entries = goTo.entries;

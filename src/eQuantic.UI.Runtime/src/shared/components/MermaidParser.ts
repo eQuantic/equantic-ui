@@ -1,14 +1,14 @@
-import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
-import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
-import { endsWith as $eq$text$endsWith, indexOf as $eq$text$indexOf, indexOfChar as $eq$text$indexOfChar, replace as $eq$text$replace, startsWith as $eq$text$startsWith } from "../../utils/string-search";
-import { split as $eq$text$split } from "../../utils/string-split";
-import { trim as $eq$text$trim } from "../../utils/white-space";
 import { MermaidEdge } from "./MermaidEdge";
 import { MermaidEdgeRef } from "./MermaidEdgeRef";
 import { MermaidGraph } from "./MermaidGraph";
 import { MermaidMessage } from "./MermaidMessage";
 import { MermaidNode } from "./MermaidNode";
 import { MermaidNodeRef } from "./MermaidNodeRef";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { endsWith as $eq$text$endsWith, indexOf as $eq$text$indexOf, indexOfChar as $eq$text$indexOfChar, replace as $eq$text$replace, startsWith as $eq$text$startsWith } from "../../utils/string-search";
+import { split as $eq$text$split } from "../../utils/string-split";
+import { trim as $eq$text$trim } from "../../utils/white-space";
 
 export class MermaidParser {
     static $slots: any = null;

@@ -1,13 +1,13 @@
 import { $TypeRoleValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Grid, GridTrack, MarkdownTheme, Row, SizeValue, StatelessComponent, Text, TextRun } from "../runtime-exports";
-import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
-import { provideService as $eq$services$provide } from "../../utils/services";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeBlock } from "./CodeBlock";
 import { Divider } from "./Divider";
 import { MarkdownBlock } from "./MarkdownBlock";
 import { MarkdownParser$parse } from "./MarkdownParser$parse";
 import { MarkdownRun } from "./MarkdownRun";
 import { Mermaid } from "./Mermaid";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { provideService as $eq$services$provide } from "../../utils/services";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { WebTextClipboard as $WebTextClipboard } from "../devices/text-clipboard";
 
 export class Markdown extends StatelessComponent {

@@ -1,5 +1,5 @@
-import { toLower as $eq$text$toLower } from "../../utils/casing";
 import { MarkdownParser$strip } from "./MarkdownParser$strip";
+import { toLower as $eq$text$toLower } from "../../utils/casing";
 
 export function MarkdownParser$slug(text: string) {
     let plain = $eq$text$toLower(MarkdownParser$strip(text), true);

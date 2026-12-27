@@ -1,7 +1,7 @@
-import { equals as $eq$equals } from "../../utils/equals";
 import { CodeEdit } from "./CodeEdit";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
+import { equals as $eq$equals } from "../../utils/equals";
 
 export class CodeShift {
     constructor(edit: CodeEdit) {

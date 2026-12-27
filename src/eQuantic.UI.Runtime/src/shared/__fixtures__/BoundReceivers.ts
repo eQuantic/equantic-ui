@@ -1,5 +1,5 @@
-import { BuildContext, Decimal, StatelessComponent, Text } from "@equantic/runtime";
-import { dec as $eq$num$dec } from "../../utils/decimal";
+import { BuildContext, StatelessComponent, Text } from "@equantic/runtime";
+import { dec as $eq$num$dec, Decimal } from "../../utils/decimal";
 import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
 import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
 import { average as $eq$linq$average, firstOrDefault as $eq$linq$firstOrDefault, lastOrDefault as $eq$linq$lastOrDefault, seq as $eq$linq$seq, sequenceEqual as $eq$linq$sequenceEqual, singleOrDefault as $eq$linq$singleOrDefault, zipTuples as $eq$linq$zipTuples } from "../../utils/linq";

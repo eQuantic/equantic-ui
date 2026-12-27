@@ -1,6 +1,4 @@
 import { BuildContext, Point, Positioned, Rect, VisualNode } from "../runtime-exports";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeCompletionMatch } from "./CodeCompletionMatch";
 import { CodeCompletionView$build } from "./CodeCompletionView$build";
@@ -19,6 +17,8 @@ import { CodeHoverCard$message } from "./CodeHoverCard$message";
 import { CodeNoteBuilder } from "./CodeNoteBuilder";
 import { CodePosition } from "./CodePosition";
 import { CodeSignatureCard$build } from "./CodeSignatureCard$build";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 
 export class CodeOffers {
     constructor() {

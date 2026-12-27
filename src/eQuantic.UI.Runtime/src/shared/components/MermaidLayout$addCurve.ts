@@ -1,11 +1,11 @@
-import { asNumber as $eq$text$asNumber, stringFormatInvariant as $eq$text$stringFormatInvariant } from "../../utils/format";
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { MermaidCurve } from "./MermaidCurve";
 import { MermaidLayout$curvePad } from "./MermaidLayout$curvePad";
 import { MermaidLayout$max4 } from "./MermaidLayout$max4";
 import { MermaidLayout$min4 } from "./MermaidLayout$min4";
 import { MermaidLayout$whole } from "./MermaidLayout$whole";
 import { MermaidScene } from "./MermaidScene";
+import { asNumber as $eq$text$asNumber, stringFormatInvariant as $eq$text$stringFormatInvariant } from "../../utils/format";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 
 export function MermaidLayout$addCurve(scene: MermaidScene, x0: number, y0: number, c1x: number, c1y: number, c2x: number, c2y: number, x1: number, y1: number) {
     let sx = MermaidLayout$whole(x0);

@@ -1,3 +1,5 @@
+import { SheetValue } from "./SheetValue";
+import { SheetValueReader } from "./SheetValueReader";
 import { toLower as $eq$text$toLower, toUpper as $eq$text$toUpper } from "../../utils/casing";
 import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 import { dateTime as $eq$time$dateTime } from "../../utils/datetime";
@@ -9,8 +11,6 @@ import { intRem as $eq$num$intRem, saturate as $eq$num$saturate, saturateLong as
 import { round as $eq$math$round } from "../../utils/rounding";
 import { equals as $eq$text$equals } from "../../utils/string-statics";
 import { trim as $eq$text$trim } from "../../utils/white-space";
-import { SheetValue } from "./SheetValue";
-import { SheetValueReader } from "./SheetValueReader";
 
 export class SheetSeries {
     constructor(inputs: string[], values: SheetValue[], reader: SheetValueReader, series: boolean = true) {

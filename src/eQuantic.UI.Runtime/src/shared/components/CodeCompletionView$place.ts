@@ -1,10 +1,10 @@
 import { Rect } from "../runtime-exports";
-import { saturate as $eq$num$saturate } from "../../utils/overflow";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeCompletionView$documentationChrome } from "./CodeCompletionView$documentationChrome";
 import { CodeCompletionView$documentationHeightOf } from "./CodeCompletionView$documentationHeightOf";
 import { CodeCompletionView$heightOf } from "./CodeCompletionView$heightOf";
 import { CodeCompletionView$labelInset } from "./CodeCompletionView$labelInset";
+import { saturate as $eq$num$saturate } from "../../utils/overflow";
 
 export function CodeCompletionView$place(metrics: CodeBlock$CodeMetrics, word: Rect, viewTop: number, viewBottom: number, viewLeft: number, viewWidth: number, wanted: number, width: number, documentation: number, documentationLine: number): [number, number, number, boolean, number] {
     let below = Math.fround(viewBottom - Math.fround(word.y + word.height));

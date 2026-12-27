@@ -1,11 +1,11 @@
-import { CancellationToken } from "../runtime-exports";
-import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
-import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeLocation } from "./CodeLocation";
 import { CodePosition } from "./CodePosition";
 import { UiThread$run } from "./UiThread$run";
+import { CancellationToken } from "../../utils/cancellation";
+import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export class CodeReferences {
     constructor(editor: CodeEditorController) {

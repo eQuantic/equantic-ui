@@ -1,6 +1,6 @@
 import { $MaskResultHintValue } from "../runtime-exports";
-import { receiver as $eq$receiver } from "../../utils/exceptions";
 import { MaskEngine } from "./MaskEngine";
+import { receiver as $eq$receiver } from "../../utils/exceptions";
 
 export class MaskEditor {
     constructor(engine: MaskEngine = null!) {

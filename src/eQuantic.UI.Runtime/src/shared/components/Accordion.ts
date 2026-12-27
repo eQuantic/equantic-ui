@@ -1,8 +1,8 @@
 import { Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Flexible, Icon, IconGlyph, ListTheme, Pressable, Row, SizeValue, Sizing, Spacer, StatefulComponent, StyleDiff, UiComponent } from "../runtime-exports";
-import { count as $eq$collections$count, item as $eq$collections$item, setAdd as $eq$collections$setAdd } from "../../utils/collections";
-import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
 import { AccordionItem } from "./AccordionItem";
 import { Divider } from "./Divider";
+import { count as $eq$collections$count, item as $eq$collections$item, setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
 
 export class Accordion extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Accordion';

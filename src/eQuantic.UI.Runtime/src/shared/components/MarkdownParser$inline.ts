@@ -1,9 +1,9 @@
-import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
-import { indexOf as $eq$text$indexOf, indexOfChar as $eq$text$indexOfChar } from "../../utils/string-search";
 import { MarkdownParser$addLinkRuns } from "./MarkdownParser$addLinkRuns";
 import { MarkdownParser$flushText } from "./MarkdownParser$flushText";
 import { MarkdownParser$matchLink } from "./MarkdownParser$matchLink";
 import { MarkdownRun } from "./MarkdownRun";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { indexOf as $eq$text$indexOf, indexOfChar as $eq$text$indexOfChar } from "../../utils/string-search";
 
 export function MarkdownParser$inline(text: string): MarkdownRun[] {
     let runs: MarkdownRun[] = [];

@@ -1,6 +1,6 @@
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeToken } from "./CodeToken";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 
 export class PlainTextLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];

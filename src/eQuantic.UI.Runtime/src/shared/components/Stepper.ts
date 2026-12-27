@@ -1,8 +1,8 @@
 import { $IconsValue, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Icon, IconGlyph, Pressable, Row, SegmentedTheme, SizeValue, StatelessComponent, Text } from "../runtime-exports";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { ControlMetrics$labelSize } from "./ControlMetrics$labelSize";
 import { ControlMetrics$radius } from "./ControlMetrics$radius";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 
 export class Stepper extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Stepper';

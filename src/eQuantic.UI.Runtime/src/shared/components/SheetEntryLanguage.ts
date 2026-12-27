@@ -1,7 +1,7 @@
-import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeToken } from "./CodeToken";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 
 export class SheetEntryLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];

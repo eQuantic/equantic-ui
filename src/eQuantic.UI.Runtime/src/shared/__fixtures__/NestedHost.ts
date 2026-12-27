@@ -1,6 +1,6 @@
 import { BuildContext, Column, StatefulComponent, VisualNode } from "@equantic/runtime";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { Button } from "../components/Button";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { NestedChild } from "./NestedChild";
 
 export class NestedHost extends StatefulComponent {

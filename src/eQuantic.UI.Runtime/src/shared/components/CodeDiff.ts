@@ -1,8 +1,4 @@
 import { $SizeVariantValue, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Flexible, Icon, IconGlyph, KeyChord, Point, Row, ScrollView, Shortcut, Size, SizeValue, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
-import { count as $eq$collections$count, item as $eq$collections$item, setAdd as $eq$collections$setAdd } from "../../utils/collections";
-import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
-import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { Button } from "./Button";
 import { CodeBlock } from "./CodeBlock";
 import { CodeDecoration } from "./CodeDecoration";
@@ -18,6 +14,10 @@ import { CodeRange } from "./CodeRange";
 import { CodeRow } from "./CodeRow";
 import { IconButton } from "./IconButton";
 import { SdkStrings } from "./SdkStrings";
+import { count as $eq$collections$count, item as $eq$collections$item, setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { CodeSurface } from "../code-surface-node";
 
 export class CodeDiff extends StatefulComponent {

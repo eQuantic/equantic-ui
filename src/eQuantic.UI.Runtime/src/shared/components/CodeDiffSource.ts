@@ -1,11 +1,11 @@
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { CodeDiffer$compare } from "./CodeDiffer$compare";
 import { CodeDiffer$innerChanges } from "./CodeDiffer$innerChanges";
 import { CodeDiffGap } from "./CodeDiffGap";
 import { CodeDocument } from "./CodeDocument";
 import { CodeLineChange } from "./CodeLineChange";
 import { CodePatchFile } from "./CodePatchFile";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export class CodeDiffSource {
     constructor(original: CodeDocument, originalLineCount: number, modified: CodeDocument, modifiedLineCount: number, changes: CodeLineChange[], originalNumbers: number[] | null, modifiedNumbers: number[] | null, gaps: CodeDiffGap[]) {

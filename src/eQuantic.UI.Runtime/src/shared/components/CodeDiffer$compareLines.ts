@@ -1,10 +1,10 @@
-import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
-import { create as $eq$exceptions$create } from "../../utils/exceptions";
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { CodeDiffer$diff } from "./CodeDiffer$diff";
 import { CodeDiffer$idsOf } from "./CodeDiffer$idsOf";
 import { CodeDiffer$innerChanges } from "./CodeDiffer$innerChanges";
 import { CodeLineChange } from "./CodeLineChange";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 
 export function CodeDiffer$compareLines(original: string[], modified: string[]) {
     let ids: any = $eq$collections$dictionary<string, number>();

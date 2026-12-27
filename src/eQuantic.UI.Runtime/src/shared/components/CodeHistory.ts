@@ -1,13 +1,13 @@
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { equals as $eq$equals } from "../../utils/equals";
-import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEdit } from "./CodeEdit";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeStep } from "./CodeStep";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { equals as $eq$equals } from "../../utils/equals";
+import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 
 export class CodeHistory {
     constructor() {

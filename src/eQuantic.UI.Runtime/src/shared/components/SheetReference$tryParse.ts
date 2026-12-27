@@ -1,6 +1,3 @@
-import { toUpper as $eq$text$toUpper } from "../../utils/casing";
-import { substring as $eq$text$substring } from "../../utils/overflow";
-import { trim as $eq$text$trim } from "../../utils/white-space";
 import { CellRef } from "./CellRef";
 import { SheetRange } from "./SheetRange";
 import { SheetReference$inside } from "./SheetReference$inside";
@@ -8,6 +5,9 @@ import { SheetReference$ordered } from "./SheetReference$ordered";
 import { SheetReference$readCell } from "./SheetReference$readCell";
 import { SheetReference$readColumn } from "./SheetReference$readColumn";
 import { SheetReference$readRow } from "./SheetReference$readRow";
+import { toUpper as $eq$text$toUpper } from "../../utils/casing";
+import { substring as $eq$text$substring } from "../../utils/overflow";
+import { trim as $eq$text$trim } from "../../utils/white-space";
 
 export function SheetReference$tryParse(text: string, rows: number, cols: number, range: { v: SheetRange }) {
     range.v = new SheetRange(new CellRef(0, 0));

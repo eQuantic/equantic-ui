@@ -1,13 +1,13 @@
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { equals as $eq$equals } from "../../utils/equals";
-import { replace as $eq$text$replace } from "../../utils/string-search";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeSearch } from "./CodeSearch";
 import { CodeSearchPattern } from "./CodeSearchPattern";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { equals as $eq$equals } from "../../utils/equals";
+import { replace as $eq$text$replace } from "../../utils/string-search";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { Regex } from "../../utils/regex";
 
 export class CodeFind {

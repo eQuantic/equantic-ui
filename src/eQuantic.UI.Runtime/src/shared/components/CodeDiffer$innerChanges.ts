@@ -1,13 +1,13 @@
-import { item as $eq$collections$item } from "../../utils/collections";
-import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
-import { create as $eq$exceptions$create } from "../../utils/exceptions";
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { CodeDiffer$diff } from "./CodeDiffer$diff";
 import { CodeDiffer$idsOf } from "./CodeDiffer$idsOf";
 import { CodeDiffer$span } from "./CodeDiffer$span";
 import { CodeDiffer$tokenize } from "./CodeDiffer$tokenize";
 import { CodeInnerChange } from "./CodeInnerChange";
 import { CodePosition } from "./CodePosition";
+import { item as $eq$collections$item } from "../../utils/collections";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 
 export function CodeDiffer$innerChanges(original: string[], originalStart: number, originalCount: number, modified: string[], modifiedStart: number, modifiedCount: number) {
     if (originalCount === 0 || modifiedCount === 0) return [];

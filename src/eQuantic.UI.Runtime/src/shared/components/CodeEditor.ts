@@ -1,13 +1,4 @@
 import { $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Directionality, Flexible, KeyChord, Point, Positioned, Rect, Row, ScrollView, Shortcut, Size, SizeValue, Stack, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
-import { add as $eq$collections$add, count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
-import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
-import { equals as $eq$equals, equalsInstance as $eq$equalsInstance } from "../../utils/equals";
-import { listCopy as $eq$collections$listCopy, removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
-import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
-import { mapSet as $eq$mapSet } from "../../utils/overflow";
-import * as $eq$query from "../../utils/query";
-import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeBlock } from "./CodeBlock";
 import { CodeCompletion } from "./CodeCompletion";
 import { CodeDecoration } from "./CodeDecoration";
@@ -29,6 +20,15 @@ import { CodeRange } from "./CodeRange";
 import { CodeWordCompletionProvider } from "./CodeWordCompletionProvider";
 import { FocusNode } from "./FocusNode";
 import { SdkStrings } from "./SdkStrings";
+import { add as $eq$collections$add, count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { equals as $eq$equals, equalsInstance as $eq$equalsInstance } from "../../utils/equals";
+import { listCopy as $eq$collections$listCopy, removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { mapSet as $eq$mapSet } from "../../utils/overflow";
+import * as $eq$query from "../../utils/query";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeSurface } from "../code-surface-node";
 
 export class CodeEditor extends StatefulComponent {

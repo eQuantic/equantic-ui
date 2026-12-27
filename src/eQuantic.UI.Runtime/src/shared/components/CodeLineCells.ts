@@ -1,8 +1,8 @@
+import { CodeCell } from "./CodeCell";
 import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
 import { intRem as $eq$num$intRem } from "../../utils/overflow";
 import { textElementStarts as $eq$text$textElementStarts } from "../../utils/text-elements";
 import { unicodeCategory as $eq$text$unicodeCategory } from "../../utils/unicode-category";
-import { CodeCell } from "./CodeCell";
 
 export class CodeLineCells {
     constructor(text: string, tabSize: number) {

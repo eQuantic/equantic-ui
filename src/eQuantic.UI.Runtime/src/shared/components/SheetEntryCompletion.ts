@@ -1,10 +1,10 @@
-import { CancellationToken } from "../runtime-exports";
 import { CodeCompletionContext } from "./CodeCompletionContext";
 import { CodeCompletionItem } from "./CodeCompletionItem";
 import { CodeCompletionList } from "./CodeCompletionList";
 import { CodeDocument } from "./CodeDocument";
 import { CodePosition } from "./CodePosition";
 import { SheetDocument } from "./SheetDocument";
+import { CancellationToken } from "../../utils/cancellation";
 
 export class SheetEntryCompletion {
     static $interfaces = ['eQuantic.UI.Code.ICodeCompletionProvider'];

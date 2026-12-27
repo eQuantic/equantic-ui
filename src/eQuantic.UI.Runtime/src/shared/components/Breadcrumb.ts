@@ -1,6 +1,6 @@
 import { Box, BoxStyle, BuildContext, ContentStyle, Icon, IconGlyph, Link, NavigationTheme, Row, StatelessComponent, Text, VisualNode } from "../runtime-exports";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 import { Crumb } from "./Crumb";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 
 export class Breadcrumb extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Breadcrumb';

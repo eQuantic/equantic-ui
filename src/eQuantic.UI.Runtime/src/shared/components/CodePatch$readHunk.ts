@@ -1,6 +1,6 @@
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { CodePatchHunk } from "./CodePatchHunk";
 import { CodePatchLine } from "./CodePatchLine";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 
 export function CodePatch$readHunk(lines: string[], at: number, header: [number, number, number, number, string], headerLine: string, hunks: CodePatchHunk[]) {
     let body: CodePatchLine[] = [];

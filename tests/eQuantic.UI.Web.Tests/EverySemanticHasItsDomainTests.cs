@@ -15,6 +15,9 @@ public class EverySemanticHasItsDomainTests
 {
     private static readonly string Domains = Path.Combine(RepoRoot(), "src", "eQuantic.UI.Runtime", "src", "semantics");
 
+    /// <summary>What every name of a semantic starts with, <c>$eq$&lt;domain&gt;$&lt;name&gt;</c>.</summary>
+    private const string Prefix = "$eq$";
+
     private static readonly Regex Named = new(@"(?<=[\s{,])\$eq\$[\w$]+(?=[\s,}])", RegexOptions.CultureInvariant);
 
     private static string RepoRoot([CallerFilePath] string sourcePath = "") =>
@@ -29,7 +32,7 @@ public class EverySemanticHasItsDomainTests
         typeof(Eq).GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
             .Where(field => field.IsLiteral && field.FieldType == typeof(string))
             .Select(field => (string)field.GetRawConstantValue()!)
-            .Where(name => name.StartsWith(Eq.Prefix, StringComparison.Ordinal) && name != Eq.Prefix).ToList();
+            .Where(name => name.StartsWith(Prefix, StringComparison.Ordinal) && name != Prefix).ToList();
 
     [Fact]
     public void EveryNameEqcWrites_IsExportedByADomain()

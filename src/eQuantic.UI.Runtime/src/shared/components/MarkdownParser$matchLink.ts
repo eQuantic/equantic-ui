@@ -1,5 +1,5 @@
-import { indexOfChar as $eq$text$indexOfChar } from "../../utils/string-search";
 import { MarkdownLinkMatch } from "./MarkdownLinkMatch";
+import { indexOfChar as $eq$text$indexOfChar } from "../../utils/string-search";
 
 export function MarkdownParser$matchLink(text: string, open: number) {
     let close = $eq$text$indexOfChar(text, ']', open + 1 | 0);

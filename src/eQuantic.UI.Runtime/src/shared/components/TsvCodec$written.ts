@@ -1,10 +1,10 @@
-import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
-import { join as $eq$text$join } from "../../utils/string-statics";
 import { CellRef } from "./CellRef";
 import { SheetDocument } from "./SheetDocument";
 import { SheetRange } from "./SheetRange";
 import { TsvCodec$escape } from "./TsvCodec$escape";
 import { TsvCodec$maxLength } from "./TsvCodec$maxLength";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { join as $eq$text$join } from "../../utils/string-statics";
 
 export function TsvCodec$written(document: SheetDocument, range: SheetRange, held: CellRef[]) {
     let bottom = range.topRow;

@@ -1,8 +1,8 @@
+import { MermaidGraph } from "./MermaidGraph";
 import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
 import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
 import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet } from "../../utils/list-version";
 import { mapGet as $eq$mapGet } from "../../utils/overflow";
-import { MermaidGraph } from "./MermaidGraph";
 
 export function MermaidLayout$markBackEdges(graph: MermaidGraph, index: any, count: number) {
     let back = new Array(graph.edges.length).fill(false);

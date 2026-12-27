@@ -1,15 +1,14 @@
-import { TimeSpan } from "../runtime-exports";
-import { toLower as $eq$text$toLower } from "../../utils/casing";
-import { timeSpan as $eq$time$timeSpan } from "../../utils/datetime";
-import { is as $eq$exceptions$is, typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
-import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear } from "../../utils/list-version";
-import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
-import { indexOf as $eq$text$indexOf } from "../../utils/string-search";
 import { CodeDocument } from "./CodeDocument";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeRewrite } from "./CodeRewrite";
 import { CodeSearch } from "./CodeSearch";
+import { toLower as $eq$text$toLower } from "../../utils/casing";
+import { timeSpan as $eq$time$timeSpan, TimeSpan } from "../../utils/datetime";
+import { is as $eq$exceptions$is, typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear } from "../../utils/list-version";
+import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
+import { indexOf as $eq$text$indexOf } from "../../utils/string-search";
 import { Regex } from "../../utils/regex";
 import { RegexMatch } from "../../utils/regex";
 

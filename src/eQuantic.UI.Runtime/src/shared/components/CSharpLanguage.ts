@@ -1,6 +1,6 @@
+import { CodeLanguageRules } from "./CodeLanguageRules";
 import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
 import { twinJson as $eq$json } from "../../utils/twin-json";
-import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class CSharpLanguage extends CurlyBraceLanguage {

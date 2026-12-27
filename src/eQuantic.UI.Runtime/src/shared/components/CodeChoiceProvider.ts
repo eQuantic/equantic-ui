@@ -1,12 +1,12 @@
-import { CancellationToken } from "../runtime-exports";
-import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
-import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
-import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { CodeCompletionContext } from "./CodeCompletionContext";
 import { CodeCompletionItem } from "./CodeCompletionItem";
 import { CodeCompletionList } from "./CodeCompletionList";
 import { CodeDocument } from "./CodeDocument";
 import { CodePosition } from "./CodePosition";
+import { CancellationToken } from "../../utils/cancellation";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 
 export class CodeChoiceProvider {
     static $interfaces = ['eQuantic.UI.Code.ICodeCompletionProvider'];
