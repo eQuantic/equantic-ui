@@ -39,7 +39,6 @@ public class EnumHasFlagStrategy : IConversionStrategy
         var flagType = context.SemanticHelper.GetType(flagSyntax) ?? context.SemanticHelper.GetConvertedType(flagSyntax);
         if (Boxing.IsHeldAsEnum(receiverType) || Boxing.IsHeldAsEnum(flagType))
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExprWriter.Write(JsExpr.Call(JsExpr.Identifier(Eq.EnumHasFlag),
                 Boxing.Carries(receiverType) ? Boxing.Box(receiverType!, receiver, context) : receiver, flag));
         }

@@ -36,9 +36,9 @@ public class RangeIndexerTests
     /// so it resolves against the length the way Index.GetOffset does.
     /// </summary>
     [Theory]
-    [InlineData("text[..^0]", "$eq.slice(text, 0, false, 0, true)")]
-    [InlineData("text[..^n]", "$eq.slice(text, 0, false, n, true)")]
-    [InlineData("text[^n..]", "$eq.slice(text, n, true, null, false)")]
+    [InlineData("text[..^0]", "$eq$slice(text, 0, false, 0, true)")]
+    [InlineData("text[..^n]", "$eq$slice(text, 0, false, n, true)")]
+    [InlineData("text[^n..]", "$eq$slice(text, n, true, null, false)")]
     public void AnEndpointThatMightBeZeroFromTheEnd_GoesThroughTheRuntime(string csharp, string expected)
     {
         TestHelper.ConvertExpression(csharp).Should().Be(expected);

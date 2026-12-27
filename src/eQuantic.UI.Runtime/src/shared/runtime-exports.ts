@@ -14,7 +14,6 @@
 // declared with (see enums.generated.ts).
 export type * from './enums.generated';
 
-export { $eq } from '../eq';
 export type { ICanvasPainter } from './nodes';
 export { Component, HtmlElement } from '../core/types';
 // The C# `UiComponent` base as it surfaces in transpiled signatures (AdoptConfig, composition): the
@@ -237,21 +236,8 @@ export {
 } from './design-system.generated';
 export { VisualNodeComponent } from './visual-node-component';
 
-// The .NET-compat value types a twin can NAME in an annotation (`selected: DateOnly | null`).
-// The values are built through `$eq.time.*`, but the TYPE has to resolve or the generated module
-// does not compile — and a page that does not compile is a page that does not render.
-export { DateTime, DateOnly, TimeOnly, TimeSpan, DateTimeOffset } from '../utils/datetime';
-export { Decimal } from '../utils/decimal';
 // A culture's `NumberFormatInfo` is its data under .NET's names, which a transpiled method names as a type (#1765).
 export type { NumberFormatData as NumberFormatInfo } from '../utils/culture';
-// The cancellation pair, built through `$eq.cancellation` and NAMED by a twin's annotations.
-export {
-  CancellationToken,
-  CancellationTokenRegistration,
-  CancellationTokenSource,
-} from '../utils/cancellation';
-// The builder, built through `$eq.text.stringBuilder` and NAMED by a field or a parameter that holds one.
-export { StringBuilder } from '../utils/string-builder';
 export { CalendarNames } from './calendar-names';
 export { CultureCalendar } from './culture-calendar';
 // The vocabulary's interface defaults (#414): a twin that relies on one delegates to it by the

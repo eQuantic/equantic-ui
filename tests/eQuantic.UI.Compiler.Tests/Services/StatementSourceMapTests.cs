@@ -554,7 +554,7 @@ public class StatementSourceMapTests
     [InlineData("let bumped = value + 5 | 0;", "var bumped = value + 5;")]
     [InlineData("let twiceOver = Math.imul(value, 2);", "var twiceOver = value * 2;")]
     [InlineData("let number: any;", "int.TryParse(candidate, out var number) ? number : 0;")]
-    [InlineData("return ((number = $eq.num.intTryParse(candidate", "int.TryParse(candidate, out var number) ? number : 0;")]
+    [InlineData("return ((number = $eq$num$intTryParse(candidate", "int.TryParse(candidate, out var number) ? number : 0;")]
     public void AStatementInALambdasBlock_MapsToItsOwnCSharpLine(string emitted, string written) =>
         AssertMapped(Compile(LambdaSource, "Lambdas.cs"), emitted, written, LambdaSource);
 

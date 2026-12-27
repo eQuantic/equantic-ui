@@ -65,9 +65,8 @@ public class InlinedConstantStrategy : IConversionStrategy
         }
 
         // The inlined `new IconGlyph(...)` references a runtime-provided type the COMPONENT never
-        // named itself — register it so the emitter adds the import (the same channel UsedHelpers
-        // uses for runtime symbols).
-        context.UsedHelpers.Add(glyphTypeName);
+        // named itself — register it so the emitter adds the import.
+        context.UsedRuntimeTypes.Add(glyphTypeName);
         return inlined;
     }
 

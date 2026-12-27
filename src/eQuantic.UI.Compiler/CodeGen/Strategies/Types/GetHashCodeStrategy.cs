@@ -41,7 +41,6 @@ public class GetHashCodeStrategy : IExpressionIrStrategy
 
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         if (node is MemberAccessExpressionSyntax group)
             return Group(group, (IMethodSymbol)context.SemanticHelper.GetSymbol(group)!, context);
         if (node is IdentifierNameSyntax) return JsExpr.Call(JsExpr.Identifier(Eq.HashGroup), JsExpr.Identifier("this"));

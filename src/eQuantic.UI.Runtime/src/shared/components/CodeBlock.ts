@@ -1,4 +1,17 @@
-import { $CodeDecorationKindValue, $CodeGutterKindValue, $CodeTokenKindValue, $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Drawing, EdgeInsets, Flexible, Icon, IconGlyph, Positioned, Pressable, Rect, Row, ScrollView, SizeValue, Spacer, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VectorDrawing, VectorPaint, VectorShape, VisualNode } from "../runtime-exports";
+import { $CodeDecorationKindValue, $CodeGutterKindValue, $CodeTokenKindValue, $SizeVariantValue, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Drawing, EdgeInsets, Flexible, Icon, IconGlyph, Positioned, Pressable, Rect, Row, ScrollView, SizeValue, Spacer, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VectorDrawing, VectorPaint, VectorShape, VisualNode } from "../runtime-exports";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { equals as $eq$equals } from "../../utils/equals";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { mapSet as $eq$mapSet, saturate as $eq$num$saturate, substring as $eq$text$substring } from "../../utils/overflow";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import { roundSingle as $eq$math$roundSingle } from "../../utils/rounding";
+import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeDecoration } from "./CodeDecoration";
 import { CodeDocument } from "./CodeDocument";
@@ -89,7 +102,7 @@ export class CodeBlock extends StatelessComponent {
                 $slots.codeSlabActive = new ColorToken({ r: 0x1B, g: 0x22, b: 0x2B, a: 0xFF });
             } catch ($error) {
                 CodeBlock.$slots = null;
-                throw CodeBlock.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Components.CodeBlock', $error);
+                throw CodeBlock.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Components.CodeBlock', $error);
             }
         }
         return CodeBlock.$slots;
@@ -145,8 +158,8 @@ export class CodeBlock extends StatelessComponent {
         this.fillerDecorations = [];
         this.folds = [];
         this.foldedLines = [];
-        this._cells = $eq.collections.dictionary<number, CodeLineCells>();
-        this._fillerCells = $eq.collections.dictionary<number, CodeLineCells>();
+        this._cells = $eq$collections$dictionary<number, CodeLineCells>();
+        this._fillerCells = $eq$collections$dictionary<number, CodeLineCells>();
         if (this.showLineNumbers === undefined) this.showLineNumbers = true;
         if (this.firstLineNumber === undefined) this.firstLineNumber = 1;
         if (this.maxHeight === undefined) this.maxHeight = 0;
@@ -180,7 +193,7 @@ export class CodeBlock extends StatelessComponent {
             }
         }
         let codeWidth = CodeBlock.widthFor(Math.fround(Math.fround(widest) * metrics.columnWidth), metrics);
-        for (const header of $eq.collections.sequenceWalk(this.foldedLines)) {
+        for (const header of $eq$collections$sequenceWalk(this.foldedLines)) {
             let fold: any; 
             if (header < 0 || header >= this.document.lineCount || !((fold = this.foldAt(header)) != null)) continue;
             let cells = CodeLineCells.widthOf(this.document.line(header), this.tabSize) + CodeLineCells.widthOf(CodeBlock.markerOf(fold), this.tabSize) | 0;
@@ -195,16 +208,16 @@ export class CodeBlock extends StatelessComponent {
         let width = Math.max(codeWidth, this.viewportWidth);
         let marks = new Stack('topStart', { width: SizeValue.fill });
         this.addMarks(marks, CodeBlock.linePass, metrics, theme, first, last, firstLine, lastLine, width);
-        for (const activeLine of $eq.collections.sequenceWalk(this.activeLines)) {
+        for (const activeLine of $eq$collections$sequenceWalk(this.activeLines)) {
             if (activeLine < 0 || activeLine >= this.document.lineCount || !this.shows(activeLine)) continue;
             marks.add(new Positioned(new Box(new BoxStyle({ width: width, height: lineHeight, background: this.inverse ? CodeBlock.codeSlabActive : theme.colors('primary').subtle })), Math.fround(metrics.contentTop + Math.fround(Math.fround(this.rowOf(activeLine)) * lineHeight)), null, null, 0));
         }
         this.addMarks(marks, CodeBlock.highlightPass, metrics, theme, first, last, firstLine, lastLine, width);
-        if ($eq.collections.count(this.selectionBands) > 0) {
+        if ($eq$collections$count(this.selectionBands) > 0) {
             let band = CodeBlock.selectionFor(this.inverse, theme);
             let windowTop = Math.fround(metrics.contentTop + Math.fround(Math.fround(first) * lineHeight));
             let windowBottom = Math.fround(metrics.contentTop + Math.fround(Math.fround(last + 1 | 0) * lineHeight));
-            for (const rect of $eq.collections.sequenceWalk(this.selectionBands)) {
+            for (const rect of $eq$collections$sequenceWalk(this.selectionBands)) {
                 if (Math.fround(rect.y + rect.height) <= windowTop || rect.y >= windowBottom) continue;
                 marks.add(new Positioned(new Box(new BoxStyle({ width: rect.width, height: rect.height, background: band, cornerRadius: new CornerRadii(1) })), rect.y, null, null, rect.x));
             }
@@ -246,13 +259,13 @@ export class CodeBlock extends StatelessComponent {
         let given: any; 
         if ((given = this.metrics) != null) return given;
         let own = CodeBlock.metricsFor(context, this.size, this.showLineNumbers, (this.firstLineNumber + this.document.lineCount | 0) - 1 | 0);
-        return this.showLineNumbers && ($eq.collections.count(this.folds) > 0 || !(this.onFoldPressed == null)) ? own.with({ gutterWidth: Math.fround(own.gutterWidth + CodeBlock.foldSlot) }) : own;
+        return this.showLineNumbers && ($eq$collections$count(this.folds) > 0 || !(this.onFoldPressed == null)) ? own.with({ gutterWidth: Math.fround(own.gutterWidth + CodeBlock.foldSlot) }) : own;
     }
 
     static metricsFor(context: BuildContext, size: $SizeVariantValue, showLineNumbers: boolean, lastLineNumber: number) {
-        let style = $eq.withPatch(TypeStyle.ofSize(ControlMetrics$labelSize(context, size), 'regular', 0, TypeScaling.linear(1, Math.fround(1.3))), { mono: true });
-        let gutter = showLineNumbers ? Math.fround(Math.ceil(context.measureText($eq.text.plain(lastLineNumber, 'int32') + '0', style)) + 12) : 0;
-        return new CodeBlock$CodeMetrics(style, $eq.math.roundSingle(Math.fround(style.scaledLineHeight(context.typeScale) * Math.fround(1.15))), context.monoAdvance(style), gutter);
+        let style = $eq$withPatch(TypeStyle.ofSize(ControlMetrics$labelSize(context, size), 'regular', 0, TypeScaling.linear(1, Math.fround(1.3))), { mono: true });
+        let gutter = showLineNumbers ? Math.fround(Math.ceil(context.measureText($eq$text$plain(lastLineNumber, 'int32') + '0', style)) + 12) : 0;
+        return new CodeBlock$CodeMetrics(style, $eq$math$roundSingle(Math.fround(style.scaledLineHeight(context.typeScale) * Math.fround(1.15))), context.monoAdvance(style), gutter);
     }
 
     static corner(caption: any, onCopy: (() => void) | null, inverse: boolean, theme: any) {
@@ -286,7 +299,7 @@ export class CodeBlock extends StatelessComponent {
         let isLine = shown.kind === 'line';
         let index = shown.line;
         let number: any; 
-        let label = (number = numberOf) != null ? number(shown) : isLine ? $eq.text.plain((this.firstLineNumber + index | 0), 'int32') : null;
+        let label = (number = numberOf) != null ? number(shown) : isLine ? $eq$text$plain((this.firstLineNumber + index | 0), 'int32') : null;
         let numbers = new Row(4, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'end', cross: 'center' });
         let mark: any; 
         if (isLine && (mark = this.markerFor(index)) != null) {
@@ -294,10 +307,10 @@ export class CodeBlock extends StatelessComponent {
         }
         let text: any; 
         if ((text = label) != null) {
-            numbers.add(new Text(text, 'labelSmall', this.inverse ? CodeBlock.codeInkMuted : theme.textMuted, 1, null, false, false, null, 0, false, false, null, null, null, { mono: true, tabular: true, styleOverride: $eq.withPatch(metrics.style, { weight: 'regular' }) }));
+            numbers.add(new Text(text, 'labelSmall', this.inverse ? CodeBlock.codeInkMuted : theme.textMuted, 1, null, false, false, null, 0, false, false, null, null, null, { mono: true, tabular: true, styleOverride: $eq$withPatch(metrics.style, { weight: 'regular' }) }));
         }
         let cell = new Box(new BoxStyle({ width: SizeValue.fixed(metrics.gutterWidth), height: SizeValue.fixed(metrics.lineHeight), padding: new EdgeInsets(0, 0, 12, 0), background: !isLine ? this.fillerColor : this.activeLines.includes(index) ? this.inverse ? CodeBlock.codeSlabActive : theme.colors('primary').subtle : null }), numbers);
-        if ($eq.collections.count(this.folds) === 0 && this.onFoldPressed == null) {
+        if ($eq$collections$count(this.folds) === 0 && this.onFoldPressed == null) {
             let pressed: any; 
             return isLine && (pressed = this.onGutterPressed) != null ? new Pressable(cell, () => pressed(index), SdkStrings.lineNumbered(this.firstLineNumber + index | 0)) : cell;
         }
@@ -312,15 +325,15 @@ export class CodeBlock extends StatelessComponent {
 
     foldAt(line: number) {
         if (this._foldsByHeader == null) {
-            this._foldsByHeader = $eq.collections.dictionary<number, CodeFold>();
-            for (const fold of $eq.collections.sequenceWalk(this.folds)) $eq.mapSet(this._foldsByHeader, fold.startLine, fold);
+            this._foldsByHeader = $eq$collections$dictionary<number, CodeFold>();
+            for (const fold of $eq$collections$sequenceWalk(this.folds)) $eq$mapSet(this._foldsByHeader, fold.startLine, fold);
         }
         let found!: CodeFold; 
         return (($0) => ($0.has(line) ? ((found = $0.get(line)), true) : ((found = null!), false)))(this._foldsByHeader) ? found : null;
     }
 
     isFolded(line: number) {
-        this._foldedHeaders ?? (this._foldedHeaders = $eq.collections.hashSetOf<number>([...this.foldedLines]));
+        this._foldedHeaders ?? (this._foldedHeaders = $eq$collections$hashSetOf<number>([...this.foldedLines]));
         return this._foldedHeaders.has(line);
     }
 
@@ -391,9 +404,9 @@ export class CodeBlock extends StatelessComponent {
         let tokens = highlighter.tokensFor(document, index);
         let [inkAt, inks] = this.inksOn(selectable ? this.decorations : this.fillerDecorations, selectable, index, text.length, ink, theme);
         let at = 0;
-        for (const token of $eq.collections.sequenceWalk(tokens)) {
-            let start = $eq.num.clamp(token.start, at, text.length, 'int32');
-            let end = $eq.num.clamp(token.end, start, text.length, 'int32');
+        for (const token of $eq$collections$sequenceWalk(tokens)) {
+            let start = $eq$num$clamp(token.start, at, text.length, 'int32');
+            let end = $eq$num$clamp(token.end, start, text.length, 'int32');
             if (start > at) CodeBlock.addSpans(code, cells, at, start, ink, style, columnWidth, inkAt, inks);
             CodeBlock.addSpans(code, cells, start, end, this.inverse ? CodeBlock.inverseCode(token.kind, theme) : theme.code(token.kind), style, columnWidth, inkAt, inks);
             at = end;
@@ -410,7 +423,7 @@ export class CodeBlock extends StatelessComponent {
         let cells!: CodeLineCells; 
         if ((($0) => ($0.has(line) ? ((cells = $0.get(line)), true) : ((cells = null!), false)))(this._cells)) return cells;
         cells = new CodeLineCells(this.document.line(line), this.tabSize);
-        $eq.mapSet(this._cells, line, cells);
+        $eq$mapSet(this._cells, line, cells);
         return cells;
     }
 
@@ -418,7 +431,7 @@ export class CodeBlock extends StatelessComponent {
         let cells!: CodeLineCells; 
         if ((($0) => ($0.has(line) ? ((cells = $0.get(line)), true) : ((cells = null!), false)))(this._fillerCells)) return cells;
         cells = new CodeLineCells((this.fillerDocument!).line(line), this.tabSize);
-        $eq.mapSet(this._fillerCells, line, cells);
+        $eq$mapSet(this._fillerCells, line, cells);
         return cells;
     }
 
@@ -447,8 +460,8 @@ export class CodeBlock extends StatelessComponent {
         if (viewportHeight <= 0 || lineHeight <= 0) return [0, lineCount - 1 | 0];
         offset = Math.min(offset, Math.max(0, Math.fround(Math.fround(Math.fround(lineCount) * lineHeight) - viewportHeight)));
         let margin = 8;
-        let first = Math.max(0, $eq.num.saturate(Math.floor(Math.fround(offset / lineHeight))) - margin | 0);
-        let visible = $eq.num.saturate(Math.ceil(Math.fround(viewportHeight / lineHeight))) + margin * 2 | 0;
+        let first = Math.max(0, $eq$num$saturate(Math.floor(Math.fround(offset / lineHeight))) - margin | 0);
+        let visible = $eq$num$saturate(Math.ceil(Math.fround(viewportHeight / lineHeight))) + margin * 2 | 0;
         return [first, Math.min(lineCount - 1 | 0, first + visible | 0)];
     }
 
@@ -457,12 +470,12 @@ export class CodeBlock extends StatelessComponent {
     }
 
     addMarks(marks: Stack, pass: number, metrics: CodeBlock$CodeMetrics, theme: any, first: number, last: number, firstLine: number, lastLine: number, width: number) {
-        for (const decoration of $eq.collections.sequenceWalk(this.decorations)) {
+        for (const decoration of $eq$collections$sequenceWalk(this.decorations)) {
             if (CodeBlock.passOf(decoration.kind) !== pass) continue;
-            for (const mark of $eq.collections.sequenceWalk(this.marks(decoration, this.document, (line: number) => this.cellsOf(line), (line: number) => this.shows(line) ? this.rowOf(line) : -1, firstLine, lastLine, metrics, theme, width))) marks.add(mark);
+            for (const mark of $eq$collections$sequenceWalk(this.marks(decoration, this.document, (line: number) => this.cellsOf(line), (line: number) => this.shows(line) ? this.rowOf(line) : -1, firstLine, lastLine, metrics, theme, width))) marks.add(mark);
         }
         let fillers: any; 
-        if (!((fillers = this.fillerDocument) != null) || $eq.collections.count(this.fillerDecorations) === 0) return;
+        if (!((fillers = this.fillerDocument) != null) || $eq$collections$count(this.fillerDecorations) === 0) return;
         let sources: number[] = [];
         let rows: number[] = [];
         let lowest = 2147483647;
@@ -470,15 +483,15 @@ export class CodeBlock extends StatelessComponent {
         for (let row = first; row <= last; row = row + 1 | 0) {
             let shown = this.rowAt(row);
             if (shown.kind !== 'filler' || shown.sourceLine < 0) continue;
-            $eq.collections.listAdd(sources, shown.sourceLine);
-            $eq.collections.listAdd(rows, row);
+            $eq$collections$listAdd(sources, shown.sourceLine);
+            $eq$collections$listAdd(rows, row);
             lowest = Math.min(lowest, shown.sourceLine);
             highest = Math.max(highest, shown.sourceLine);
         }
         if (sources.length === 0) return;
-        for (const decoration of $eq.collections.sequenceWalk(this.fillerDecorations)) {
+        for (const decoration of $eq$collections$sequenceWalk(this.fillerDecorations)) {
             if (CodeBlock.passOf(decoration.kind) !== pass) continue;
-            for (const mark of $eq.collections.sequenceWalk(this.marks(decoration, fillers, (line: number) => this.fillerCellsOf(line), (line: number) => CodeBlock.rowOfSource(sources, rows, line), lowest, highest, metrics, theme, width))) marks.add(mark);
+            for (const mark of $eq$collections$sequenceWalk(this.marks(decoration, fillers, (line: number) => this.fillerCellsOf(line), (line: number) => CodeBlock.rowOfSource(sources, rows, line), lowest, highest, metrics, theme, width))) marks.add(mark);
         }
     }
 
@@ -505,7 +518,7 @@ export class CodeBlock extends StatelessComponent {
             }
             let from = line === start.line ? start.column : 0;
             let to = line === end.line ? end.column : document.line(line).length;
-            let point = $eq.equals(start, end) && (($0) => ($0 === 'squiggle' || $0 === 'dots'))(decoration.kind);
+            let point = $eq$equals(start, end) && (($0) => ($0 === 'squiggle' || $0 === 'dots'))(decoration.kind);
             if (to <= from && !point) continue;
             let cells = cellsOf(line);
             let left = Math.fround(metrics.contentLeft + Math.fround(Math.fround(cells.cellOf(from)) * metrics.columnWidth));
@@ -521,8 +534,8 @@ export class CodeBlock extends StatelessComponent {
     }
 
     static wave(width: number, color: ColorToken) {
-        let path = $eq.text.stringBuilder('M0 2');
-        for (let x = 0; Math.fround(x) < width; x = x + CodeBlock.wavePeriod | 0) path.append(' L').append($eq.text.plain(x + Math.trunc(CodeBlock.wavePeriod / 2) | 0, 'int32')).append(' 0 L').append($eq.text.plain(x + CodeBlock.wavePeriod | 0, 'int32')).append(' 2');
+        let path = $eq$text$stringBuilder('M0 2');
+        for (let x = 0; Math.fround(x) < width; x = x + CodeBlock.wavePeriod | 0) path.append(' L').append($eq$text$plain(x + Math.trunc(CodeBlock.wavePeriod / 2) | 0, 'int32')).append(' 0 L').append($eq$text$plain(x + CodeBlock.wavePeriod | 0, 'int32')).append(' 2');
         let wave = new VectorDrawing(0, -1, width, CodeBlock.waveHeight, [new VectorShape(path.toString(), VectorPaint.none, VectorPaint.inherit, 1)]);
         return new Drawing(wave, width, CodeBlock.waveHeight, color);
     }
@@ -534,7 +547,7 @@ export class CodeBlock extends StatelessComponent {
             let element = cells.elementAt(i);
             if (element.start >= to) break;
             if (element.start < from) continue;
-            let text = $eq.text.substring(cells.text, element.start, element.end - element.start | 0);
+            let text = $eq$text$substring(cells.text, element.start, element.end - element.start | 0);
             if (text === '\t') {
                 for (let space = 0; space < element.width; space = space + 1 | 0) run += ' ';
             } else if (element.width === 2) {
@@ -550,12 +563,12 @@ export class CodeBlock extends StatelessComponent {
         let stretches: [number, number][] = [];
         let on: any; 
         if (!selectable || !((on = theme.onSelection) != null)) return [stretches, ink];
-        for (const selection of $eq.collections.sequenceWalk(this.selections)) {
+        for (const selection of $eq$collections$sequenceWalk(this.selections)) {
             if (selection.isEmpty) continue;
             let start = selection.start;
             let end = selection.end;
             if (line < start.line || line > end.line) continue;
-            $eq.collections.listAdd(stretches, [line === start.line ? start.column : 0, line === end.line ? end.column : length]);
+            $eq$collections$listAdd(stretches, [line === start.line ? start.column : 0, line === end.line ? end.column : length]);
         }
         return [stretches, this.inverse ? new ColorToken(on.dark, on.dark) : on];
     }
@@ -563,23 +576,23 @@ export class CodeBlock extends StatelessComponent {
     inksOn(decorations: CodeDecoration[], selectable: boolean, line: number, length: number, ink: ColorToken, theme: any): [number[] | null, ColorToken[]] {
         let inks = [ink];
         let covered: [number, number, ColorToken][] = [];
-        for (const decoration of $eq.collections.sequenceWalk(decorations)) {
+        for (const decoration of $eq$collections$sequenceWalk(decorations)) {
             let own: any; 
             if (!((own = decoration.ink) != null)) continue;
             let start = decoration.range.start;
             let end = decoration.range.end;
             if (line < start.line || line > end.line) continue;
-            $eq.collections.listAdd(covered, [line === start.line ? start.column : 0, line === end.line ? end.column : length, this.inverse ? new ColorToken(own.dark, own.dark) : own]);
+            $eq$collections$listAdd(covered, [line === start.line ? start.column : 0, line === end.line ? end.column : length, this.inverse ? new ColorToken(own.dark, own.dark) : own]);
         }
         let [selected, selectedInk] = this.selectedOn(selectable, line, length, ink, theme);
-        for (const stretch of $eq.collections.listWalk(selected)) $eq.collections.listAdd(covered, [stretch[0], stretch[1], selectedInk]);
+        for (const stretch of $eq$collections$listWalk(selected)) $eq$collections$listAdd(covered, [stretch[0], stretch[1], selectedInk]);
         if (covered.length === 0) return [null, inks];
         let at = new Array(length).fill(0);
-        for (const stretch of $eq.collections.listWalk(covered)) {
-            $eq.collections.listAdd(inks, stretch[2]);
-            let from = $eq.num.clamp(stretch[0], 0, length, 'int32');
-            let to = $eq.num.clamp(stretch[1], from, length, 'int32');
-            for (let i = from; i < to; i = i + 1 | 0) $eq.collections.arraySet(at, i, inks.length - 1 | 0);
+        for (const stretch of $eq$collections$listWalk(covered)) {
+            $eq$collections$listAdd(inks, stretch[2]);
+            let from = $eq$num$clamp(stretch[0], 0, length, 'int32');
+            let to = $eq$num$clamp(stretch[1], from, length, 'int32');
+            for (let i = from; i < to; i = i + 1 | 0) $eq$collections$arraySet(at, i, inks.length - 1 | 0);
         }
         return [at, inks];
     }
@@ -604,7 +617,7 @@ export class CodeBlock extends StatelessComponent {
     }
 
     markerFor(line: number) {
-        for (const marker of $eq.collections.sequenceWalk(this.gutterMarkers)) if (marker.line === line) return marker;
+        for (const marker of $eq$collections$sequenceWalk(this.gutterMarkers)) if (marker.line === line) return marker;
         return null;
     }
 

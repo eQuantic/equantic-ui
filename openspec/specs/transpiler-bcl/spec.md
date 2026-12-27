@@ -2082,8 +2082,8 @@ hold, as in .NET.
 #### Scenario: Classes joined in a page
 
 - **WHEN** a page writes `ClassBuilderExtensions.JoinClasses("a", "b")` or hands it one array
-- **THEN** the module calls `$eq.css.joinClasses` with each class, where it called a member of
-  `$eq.css.classBuilderExtensions`, which the runtime does not have
+- **THEN** the module calls `$eq$css$joinClasses` with each class, where it called a member of
+  `$eq$css$classBuilderExtensions`, which the runtime does not have
 
 #### Scenario: Classes that may be none
 

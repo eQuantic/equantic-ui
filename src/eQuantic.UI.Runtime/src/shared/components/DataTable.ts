@@ -1,4 +1,11 @@
-import { $eq, $TextAlignmentValue, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, ScrollView, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
+import { $TextAlignmentValue, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, ScrollView, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { toUpper as $eq$text$toUpper } from "../../utils/casing";
+import { contains as $eq$collections$contains, count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { insert as $eq$collections$listInsert } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { Checkbox } from "./Checkbox";
 import { DataColumn } from "./DataColumn";
 import { DataRow } from "./DataRow";
@@ -61,12 +68,12 @@ export class DataTable extends StatefulComponent {
         let tracks = this.tracks(slot, order);
         let rows = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         rows.add(this.header(theme, tracks, order));
-        for (let i = 0; i < $eq.collections.count(this._config.rows); i = i + 1 | 0) rows.add(this.body(theme, tracks, order, $eq.collections.item(this._config.rows, i), i));
+        for (let i = 0; i < $eq$collections$count(this._config.rows); i = i + 1 | 0) rows.add(this.body(theme, tracks, order, $eq$collections$item(this._config.rows, i), i));
         for (let i = 0; i < this._config.pendingRows; i = i + 1 | 0) rows.add(this.pending(theme, tracks, order, i));
         let table = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         table.add(DataTable.scrolled(rows, this.leastWidth(slot, order)));
         let empty: any; 
-        if ($eq.collections.count(this._config.rows) === 0 && this._config.pendingRows === 0 && (empty = this._config.empty) != null) table.add(empty);
+        if ($eq$collections$count(this._config.rows) === 0 && this._config.pendingRows === 0 && (empty = this._config.empty) != null) table.add(empty);
         return table;
     }
 
@@ -86,8 +93,8 @@ export class DataTable extends StatefulComponent {
     leastWidth(slot: any, order: number[]) {
         let least = Math.fround(2 * (slot?.borderWidth ?? 1));
         if (this.selectable) least = Math.fround(least + (slot?.selectionColumnWidth ?? 44));
-        for (const index of $eq.collections.listWalk(order)) {
-            let column = $eq.collections.item(this._config.columns, index);
+        for (const index of $eq$collections$listWalk(order)) {
+            let column = $eq$collections$item(this._config.columns, index);
             least = Math.fround(least + (column.track.kind === 'fixed' ? column.track.value : DataTable.least(column)));
         }
         return least;
@@ -101,12 +108,12 @@ export class DataTable extends StatefulComponent {
         let order: number[] = [];
         let given: any; 
         if ((given = this._config.columnOrder) != null) {
-            for (const position of $eq.collections.sequenceWalk(given)) {
-                if (position >= 0 && position < $eq.collections.count(this._config.columns) && !order.includes(position)) $eq.collections.listAdd(order, position);
+            for (const position of $eq$collections$sequenceWalk(given)) {
+                if (position >= 0 && position < $eq$collections$count(this._config.columns) && !order.includes(position)) $eq$collections$listAdd(order, position);
             }
         }
-        for (let i = 0; i < $eq.collections.count(this._config.columns); i = i + 1 | 0) {
-            if (!order.includes(i)) $eq.collections.listAdd(order, i);
+        for (let i = 0; i < $eq$collections$count(this._config.columns); i = i + 1 | 0) {
+            if (!order.includes(i)) $eq$collections$listAdd(order, i);
         }
         return order;
     }
@@ -114,8 +121,8 @@ export class DataTable extends StatefulComponent {
     tracks(slot: any, order: number[]) {
         let tracks = new Array(order.length + (this.selectable ? 1 : 0) | 0).fill(undefined);
         let offset = 0;
-        if (this.selectable) $eq.collections.arraySet(tracks, (($old) => (offset = $old + 1 | 0, $old))(offset), GridTrack.fixed(slot?.selectionColumnWidth ?? 44));
-        for (let i = 0; i < order.length; i = i + 1 | 0) $eq.collections.arraySet(tracks, offset + i | 0, DataTable.track($eq.collections.item(this._config.columns, order[i])));
+        if (this.selectable) $eq$collections$arraySet(tracks, (($old) => (offset = $old + 1 | 0, $old))(offset), GridTrack.fixed(slot?.selectionColumnWidth ?? 44));
+        for (let i = 0; i < order.length; i = i + 1 | 0) $eq$collections$arraySet(tracks, offset + i | 0, DataTable.track($eq$collections$item(this._config.columns, order[i])));
         return tracks;
     }
 
@@ -127,9 +134,9 @@ export class DataTable extends StatefulComponent {
         let slot = this.slot(theme);
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
         if (this.selectable) {
-            let anySelected = $eq.collections.count(this._config.selection!) > 0;
+            let anySelected = $eq$collections$count(this._config.selection!) > 0;
             let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
-            grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(($n0 = anySelected, $n1 = this._config.onToggleAll, $n2 = anySelected && $eq.collections.count(this._config.selection) < $eq.collections.count(this._config.rows), $n3 = SdkStrings.selectAllRows, $n0), $n1, null, null, false, $n3, false, $n2)), 'center', slot, false));
+            grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(($n0 = anySelected, $n1 = this._config.onToggleAll, $n2 = anySelected && $eq$collections$count(this._config.selection) < $eq$collections$count(this._config.rows), $n3 = SdkStrings.selectAllRows, $n0), $n1, null, null, false, $n3, false, $n2)), 'center', slot, false));
         }
         let others = this._carried >= 0 ? DataTable.without(order, this._carried) : order;
         for (let i = 0; i < order.length; i = i + 1 | 0) {
@@ -137,7 +144,7 @@ export class DataTable extends StatefulComponent {
             let heading = this.heading(theme, slot, index);
             let lineAtStart = this._landing >= 0 && this._landing < others.length && others[this._landing] === index;
             let lineAtEnd = this._landing >= 0 && this._landing === others.length && others.length > 0 && others[others.length - 1 | 0] === index;
-            let resizes = this.resizes($eq.collections.item(this._config.columns, index));
+            let resizes = this.resizes($eq$collections$item(this._config.columns, index));
             if (!lineAtStart && !lineAtEnd && !resizes) {
                 grid.add(heading);
                 continue;
@@ -149,18 +156,18 @@ export class DataTable extends StatefulComponent {
             if (resizes) cell.add(new Positioned(this.resizeHandle(theme, slot, index), 0, 0, 0));
             grid.add(cell);
         }
-        let row = !this.reorders ? grid : new Sortable(grid, DataTable.headerListId, $eq.delegates.bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'horizontal', label: SdkStrings.tableColumns, onHovered: $eq.delegates.bound(this, this.hovered).bind(this) });
+        let row = !this.reorders ? grid : new Sortable(grid, DataTable.headerListId, $eq$delegates$bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'horizontal', label: SdkStrings.tableColumns, onHovered: $eq$delegates$bound(this, this.hovered).bind(this) });
         return new Box(new BoxStyle({ width: SizeValue.fill, background: slot?.headerFill ?? theme.surfaceSubtle, borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border }), row);
     }
 
     heading(theme: any, slot: any, index: number) {
-        let column = $eq.collections.item(this._config.columns, index);
+        let column = $eq$collections$item(this._config.columns, index);
         let sorted = index === this._config.sortColumn && this._config.sortDirection !== 'none';
         let label = new Row(slot?.headerIconGap ?? 4, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center', main: column.align === 'start' ? 'start' : 'end' });
         let sortedColor = slot?.sortedHeaderColor ?? theme.textPrimary;
         let headerColor = sorted ? sortedColor : slot?.dataHeaderColor ?? theme.textMuted;
         let build: any; 
-        label.add((build = this._config.headerBuilder) != null ? new Box(new BoxStyle({ foreground: headerColor, content: new ContentStyle({ role: 'caption', maxLines: 1 }) }), build(index)) : new Text(slot?.headerUppercase ?? true ? $eq.text.toUpper(column.header, true) : column.header, 'caption', headerColor, 1));
+        label.add((build = this._config.headerBuilder) != null ? new Box(new BoxStyle({ foreground: headerColor, content: new ContentStyle({ role: 'caption', maxLines: 1 }) }), build(index)) : new Text(slot?.headerUppercase ?? true ? $eq$text$toUpper(column.header, true) : column.header, 'caption', headerColor, 1));
         if (sorted) {
             label.add(new Icon(IconGlyph.fromIcons(this._config.sortDirection === 'ascending' ? 'chevronUp' : 'chevronDown'), slot?.sortIconSize ?? 16, sortedColor));
         }
@@ -174,7 +181,7 @@ export class DataTable extends StatefulComponent {
     }
 
     resizeHandle(theme: any, slot: any, index: number) {
-        let column = $eq.collections.item(this._config.columns, index);
+        let column = $eq$collections$item(this._config.columns, index);
         let min = column.minWidth;
         let max = Math.max(min, column.maxWidth);
         let width = Math.min(max, Math.max(min, column.track.value));
@@ -193,11 +200,11 @@ export class DataTable extends StatefulComponent {
     }
 
     static columnId(index: number) {
-        return `${$eq.text.plain(index, 'int32')}`;
+        return `${$eq$text$plain(index, 'int32')}`;
     }
 
     columnOf(id: string) {
-        for (let i = 0; i < $eq.collections.count(this._config.columns); i = i + 1 | 0) {
+        for (let i = 0; i < $eq$collections$count(this._config.columns); i = i + 1 | 0) {
             if (DataTable.columnId(i) === id) return i;
         }
         return -1;
@@ -205,15 +212,15 @@ export class DataTable extends StatefulComponent {
 
     static without(order: number[], column: number) {
         let others: number[] = [];
-        for (const index of $eq.collections.listWalk(order)) {
-            if (index !== column) $eq.collections.listAdd(others, index);
+        for (const index of $eq$collections$listWalk(order)) {
+            if (index !== column) $eq$collections$listAdd(others, index);
         }
         return others;
     }
 
     static reordered(order: number[], column: number, at: number) {
         let next = DataTable.without(order, column);
-        $eq.collections.listInsert(next, Math.min(next.length, Math.max(0, at)), column);
+        $eq$collections$listInsert(next, Math.min(next.length, Math.max(0, at)), column);
         return next;
     }
 
@@ -249,15 +256,15 @@ export class DataTable extends StatefulComponent {
 
     body(theme: any, tracks: GridTrack[], order: number[], row: DataRow, rowIndex: number) {
         let $n5: any; 
-        let selected = (($n5 = this._config.selection) == null ? null : $eq.collections.contains($n5, row.key)) === true;
+        let selected = (($n5 = this._config.selection) == null ? null : $eq$collections$contains($n5, row.key)) === true;
         let slot = this.slot(theme);
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
         if (this.selectable) {
             let toggle = this._config.onToggleRow;
             grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(selected, () => toggle?.(row), null, null, toggle == null, SdkStrings.selectRow(rowIndex + 1 | 0))), 'center', slot, false));
         }
-        for (const index of $eq.collections.listWalk(order)) {
-            grid.add(DataTable.cell(index < $eq.collections.count(row.cells) ? $eq.collections.item(row.cells, index) : new Box(new BoxStyle()), $eq.collections.item(this._config.columns, index).align, slot));
+        for (const index of $eq$collections$listWalk(order)) {
+            grid.add(DataTable.cell(index < $eq$collections$count(row.cells) ? $eq$collections$item(row.cells, index) : new Box(new BoxStyle()), $eq$collections$item(this._config.columns, index).align, slot));
         }
         let box = new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.dataRowHeight ?? 52, background: selected ? theme.colors('primary').subtle : null, borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border, hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }), transition: TransitionSpec.of(1, Motion.press) }), grid, { key: row.key });
         let onRowPressed = this._config.onRowPressed;
@@ -269,9 +276,9 @@ export class DataTable extends StatefulComponent {
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
         if (this.selectable) grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('block', 16, 16)), 'center', slot, false));
         for (let i = 0; i < order.length; i = i + 1 | 0) {
-            grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('line', i % 2 === 0 ? 96 : 64)), $eq.collections.item(this._config.columns, order[i]).align, slot));
+            grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('line', i % 2 === 0 ? 96 : 64)), $eq$collections$item(this._config.columns, order[i]).align, slot));
         }
-        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.dataRowHeight ?? 52, borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border }), grid, { key: `pending-${$eq.text.plain(index, 'int32')}` });
+        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.dataRowHeight ?? 52, borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border }), grid, { key: `pending-${$eq$text$plain(index, 'int32')}` });
     }
 
     static cell(child: VisualNode, align: $TextAlignmentValue, slot: any, cut: boolean = true) {

@@ -1,4 +1,6 @@
-import { $eq, Box, BoxStyle, ColorToken, ContentStyle, EdgeInsets, Flexible, MergeSemantics, NavigationTheme, Row, SizeValue, Spacer, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, ColorToken, ContentStyle, EdgeInsets, Flexible, MergeSemantics, NavigationTheme, Row, SizeValue, Spacer, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
+import { create as $eq$exceptions$create, raise as $eq$exceptions$raise } from "../../utils/exceptions";
+import { sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 
 export class NavigationToolbar {
     constructor(theme: any, slot: NavigationTheme | null, leading: VisualNode | null, actions: VisualNode[] | null, headingLevel: number) {
@@ -33,7 +35,7 @@ export class NavigationToolbar {
     }
 
     static level(headingLevel: number) {
-        return (headingLevel >= 1 && headingLevel <= 6) ? headingLevel : $eq.exceptions.raise($eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A bar\'s title is a heading of level 1 to 6.', { paramName: 'headingLevel', actualValue: headingLevel }));
+        return (headingLevel >= 1 && headingLevel <= 6) ? headingLevel : $eq$exceptions$raise($eq$exceptions$create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A bar\'s title is a heading of level 1 to 6.', { paramName: 'headingLevel', actualValue: headingLevel }));
     }
 
     heading(title: VisualNode) {
@@ -53,7 +55,7 @@ export class NavigationToolbar {
         }
         let actions: any; 
         if ((actions = this._actions) != null) {
-            for (const action of $eq.collections.sequenceWalk(actions)) row.add(action);
+            for (const action of $eq$collections$sequenceWalk(actions)) row.add(action);
         }
         return row;
     }

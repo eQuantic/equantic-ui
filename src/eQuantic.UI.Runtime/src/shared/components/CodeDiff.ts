@@ -1,4 +1,8 @@
-import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Flexible, Icon, IconGlyph, KeyChord, Point, Row, ScrollView, Shortcut, Size, SizeValue, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { $SizeVariantValue, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Flexible, Icon, IconGlyph, KeyChord, Point, Row, ScrollView, Shortcut, Size, SizeValue, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { count as $eq$collections$count, item as $eq$collections$item, setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { Button } from "./Button";
 import { CodeBlock } from "./CodeBlock";
 import { CodeDecoration } from "./CodeDecoration";
@@ -67,7 +71,7 @@ export class CodeDiff extends StatefulComponent {
 
     constructor(original: any = '', modified: any = '', language: any = null, props?: any) {
         super();
-        this._expanded = $eq.collections.hashSet<number>();
+        this._expanded = $eq$collections$hashSet<number>();
         this.height = SizeValue.hug;
         if (this.inline === undefined) this.inline = false;
         if (this.context === undefined) this.context = 3;
@@ -93,12 +97,12 @@ export class CodeDiff extends StatefulComponent {
         let opened = false;
         let holding: any; 
         if ((holding = layout.foldOfModified(modified.caret.line)) != null) {
-            $eq.collections.setAdd(this._expanded, holding.originalLine);
+            $eq$collections$setAdd(this._expanded, holding.originalLine);
             opened = true;
         }
         let held: any; 
         if (!inline && (held = layout.foldOfOriginal(original.caret.line)) != null) {
-            $eq.collections.setAdd(this._expanded, held.originalLine);
+            $eq$collections$setAdd(this._expanded, held.originalLine);
             opened = true;
         }
         if (opened) layout = this.layoutOf(source, inline);
@@ -131,7 +135,7 @@ export class CodeDiff extends StatefulComponent {
         let body = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'stretch' });
         if (inline) {
             body.add(modifiedBlock.gutter(context, (row) => CodeDiff.originalNumberOf(source, row)));
-            body.add(modifiedBlock.gutter(context, (row) => row.kind === 'line' ? $eq.text.plain(source.modifiedNumber(row.line), 'int32') : null));
+            body.add(modifiedBlock.gutter(context, (row) => row.kind === 'line' ? $eq$text$plain(source.modifiedNumber(row.line), 'int32') : null));
             body.add(new Flexible(modifiedScroll));
         } else {
             let originalLines = layout.original.linesIn(first, last);
@@ -142,10 +146,10 @@ export class CodeDiff extends StatefulComponent {
                 this.setState(() => this._originalWidth = viewport.width);
             } });
             let originalSide = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'start' });
-            originalSide.add(originalBlock.gutter(context, (row) => row.kind === 'line' ? $eq.text.plain(source.originalNumber(row.line), 'int32') : null));
+            originalSide.add(originalBlock.gutter(context, (row) => row.kind === 'line' ? $eq$text$plain(source.originalNumber(row.line), 'int32') : null));
             originalSide.add(new Flexible(originalScroll));
             let modifiedSide = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'start' });
-            modifiedSide.add(modifiedBlock.gutter(context, (row) => row.kind === 'line' ? $eq.text.plain(source.modifiedNumber(row.line), 'int32') : null));
+            modifiedSide.add(modifiedBlock.gutter(context, (row) => row.kind === 'line' ? $eq$text$plain(source.modifiedNumber(row.line), 'int32') : null));
             modifiedSide.add(new Flexible(modifiedScroll));
             body.add(new Flexible(originalSide));
             body.add(new Box(new BoxStyle({ width: 1, background: theme.border })));
@@ -248,8 +252,8 @@ export class CodeDiff extends StatefulComponent {
     }
 
     startAtTheFirstChange(source: CodeDiffSource) {
-        if ($eq.collections.count(source.changes) === 0) return;
-        let change = $eq.collections.item(source.changes, 0);
+        if ($eq$collections$count(source.changes) === 0) return;
+        let change = $eq$collections$item(source.changes, 0);
         (this._modified!).selection = new CodeRange(new CodePosition(Math.min(change.modifiedStart, this._modified.document.lineCount - 1 | 0), 0));
         (this._original!).selection = new CodeRange(new CodePosition(Math.min(change.originalStart, this._original.document.lineCount - 1 | 0), 0));
     }
@@ -268,16 +272,16 @@ export class CodeDiff extends StatefulComponent {
     toolbar(theme: any, source: CodeDiffSource, inline: boolean) {
         let addedLines = 0;
         let removedLines = 0;
-        for (const change of $eq.collections.sequenceWalk(source.changes)) {
+        for (const change of $eq$collections$sequenceWalk(source.changes)) {
             addedLines = addedLines + change.modifiedCount | 0;
             removedLines = removedLines + change.originalCount | 0;
         }
         let bar = new Row(8, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center' });
         let title = this.modifiedCaption ?? this.originalCaption;
         bar.add(new Flexible(new Text(title ?? '', 'label', theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, null, { mono: true })));
-        bar.add(new Text(`+${$eq.text.plain(addedLines, 'int32')}`, 'labelSmall', theme.colors('success').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
-        bar.add(new Text(`−${$eq.text.plain(removedLines, 'int32')}`, 'labelSmall', theme.colors('destructive').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
-        let none = $eq.collections.count(source.changes) === 0;
+        bar.add(new Text(`+${$eq$text$plain(addedLines, 'int32')}`, 'labelSmall', theme.colors('success').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
+        bar.add(new Text(`−${$eq$text$plain(removedLines, 'int32')}`, 'labelSmall', theme.colors('destructive').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
+        let none = $eq$collections$count(source.changes) === 0;
         bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', 'medium', null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(false) }));
         bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', 'medium', null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(true) }));
         bar.add(new Button(VisualNode.fromString(inline ? SdkStrings.showSideBySide : SdkStrings.showInline), 'ghost', 'small', null, null, null, false, false, false, { onPressed: () => this.setState(() => {
@@ -292,19 +296,19 @@ export class CodeDiff extends StatefulComponent {
             return Math.min(change.modifiedStart, modified.document.lineCount - 1 | 0);
         };
         let source: any; let modified: any; let original: any; 
-        if ((($0) => !((($0 != null && $0.changes != null && $eq.collections.count($0.changes) > 0) && (source = $0, true))))(this._source) || !((modified = this._modified) != null) || !((original = this._original) != null)) return;
+        if ((($0) => !((($0 != null && $0.changes != null && $eq$collections$count($0.changes) > 0) && (source = $0, true))))(this._source) || !((modified = this._modified) != null) || !((original = this._original) != null)) return;
         let caret = modified.caret.line;
-        let target = forward ? $eq.collections.item(source.changes, 0) : $eq.collections.item(source.changes, $eq.collections.count(source.changes) - 1 | 0);
+        let target = forward ? $eq$collections$item(source.changes, 0) : $eq$collections$item(source.changes, $eq$collections$count(source.changes) - 1 | 0);
         if (forward) {
-            for (const change of $eq.collections.sequenceWalk(source.changes)) {
+            for (const change of $eq$collections$sequenceWalk(source.changes)) {
                 if (lineOf(change) <= caret) continue;
                 target = change;
                 break;
             }
         } else {
-            for (let i = $eq.collections.count(source.changes) - 1 | 0; i >= 0; i = i - 1 | 0) {
-                if (lineOf($eq.collections.item(source.changes, i)) >= caret) continue;
-                target = $eq.collections.item(source.changes, i);
+            for (let i = $eq$collections$count(source.changes) - 1 | 0; i >= 0; i = i - 1 | 0) {
+                if (lineOf($eq$collections$item(source.changes, i)) >= caret) continue;
+                target = $eq$collections$item(source.changes, i);
                 break;
             }
         }
@@ -319,35 +323,35 @@ export class CodeDiff extends StatefulComponent {
         if (!((layout = this._layout) != null)) return;
         let fold = modifiedSide ? layout.foldOfModified(line) : layout.foldOfOriginal(line);
         let found: any; 
-        if ((found = fold) != null) $eq.collections.setAdd(this._expanded, found.originalLine);
+        if ((found = fold) != null) $eq$collections$setAdd(this._expanded, found.originalLine);
         (modifiedSide ? this._modified : this._original)?.requestFocus();
     }
 
     static marksOf(source: CodeDiffSource, modifiedSide: boolean, first: number, last: number, line: ColorToken, word: ColorToken, wordInk: ColorToken, composition: any) {
         let marks: CodeDecoration[] = [];
         let document = modifiedSide ? source.modified : source.original;
-        for (const change of $eq.collections.sequenceWalk(source.changes)) {
+        for (const change of $eq$collections$sequenceWalk(source.changes)) {
             let start = modifiedSide ? change.modifiedStart : change.originalStart;
             let count = modifiedSide ? change.modifiedCount : change.originalCount;
             if (count === 0 || ((start + count | 0) - 1 | 0) < first || start > last) continue;
             let end = Math.min((start + count | 0) - 1 | 0, document.lineCount - 1 | 0);
             let $n5: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n5 = new CodeDecoration(new CodeRange(new CodePosition(start, 0), new CodePosition(end, document.line(end).length)), 'line'), $n5.color = line, $n5));
-            for (const inner of $eq.collections.sequenceWalk(change.inner)) {
+            $eq$collections$listAdd(marks, ($n5 = new CodeDecoration(new CodeRange(new CodePosition(start, 0), new CodePosition(end, document.line(end).length)), 'line'), $n5.color = line, $n5));
+            for (const inner of $eq$collections$sequenceWalk(change.inner)) {
                 let $n6: CodeDecoration; 
-                $eq.collections.listAdd(marks, ($n6 = new CodeDecoration(modifiedSide ? inner.modified : inner.original), $n6.color = word, $n6.ink = wordInk, $n6));
+                $eq$collections$listAdd(marks, ($n6 = new CodeDecoration(modifiedSide ? inner.modified : inner.original), $n6.color = word, $n6.ink = wordInk, $n6));
             }
         }
         let composing: any; 
-        if ((composing = composition) != null) $eq.collections.listAdd(marks, new CodeDecoration(composing, 'underline'));
+        if ((composing = composition) != null) $eq$collections$listAdd(marks, new CodeDecoration(composing, 'underline'));
         return marks;
     }
 
     static originalNumberOf(source: CodeDiffSource, row: CodeRow) {
-        if (row.kind === 'filler' && row.sourceLine >= 0) return $eq.text.plain(source.originalNumber(row.sourceLine), 'int32');
+        if (row.kind === 'filler' && row.sourceLine >= 0) return $eq$text$plain(source.originalNumber(row.sourceLine), 'int32');
         if (row.kind !== 'line') return null;
         let line = source.originalLineOf(row.line);
-        return line < 0 ? null : $eq.text.plain(source.originalNumber(line), 'int32');
+        return line < 0 ? null : $eq$text$plain(source.originalNumber(line), 'int32');
     }
 }
 

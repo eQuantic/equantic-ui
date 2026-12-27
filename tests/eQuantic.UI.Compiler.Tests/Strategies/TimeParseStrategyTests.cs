@@ -20,48 +20,48 @@ public class TimeParseStrategyTests
     /// where the text is no value of it.</summary>
     [Theory]
     [InlineData("DateTime.TryParse(str, out var d)",
-        "((d = $eq.time.dateTime.tryParse(this.str)) !== undefined || ((d = $eq.time.dateTime.minValue()), false))")]
+        "((d = $eq$time$dateTime.tryParse(this.str)) !== undefined || ((d = $eq$time$dateTime.minValue()), false))")]
     [InlineData("DateTimeOffset.TryParse(str, out var d)",
-        "((d = $eq.time.dateTimeOffset.tryParse(this.str)) !== undefined || ((d = $eq.time.dateTimeOffset.minValue()), false))")]
+        "((d = $eq$time$dateTimeOffset.tryParse(this.str)) !== undefined || ((d = $eq$time$dateTimeOffset.minValue()), false))")]
     [InlineData("DateOnly.TryParse(str, out var d)",
-        "((d = $eq.time.dateOnly.tryParse(this.str)) !== undefined || ((d = $eq.time.dateOnly.minValue()), false))")]
+        "((d = $eq$time$dateOnly.tryParse(this.str)) !== undefined || ((d = $eq$time$dateOnly.minValue()), false))")]
     [InlineData("TimeOnly.TryParse(str, out var d)",
-        "((d = $eq.time.timeOnly.tryParse(this.str)) !== undefined || ((d = $eq.time.timeOnly.minValue()), false))")]
+        "((d = $eq$time$timeOnly.tryParse(this.str)) !== undefined || ((d = $eq$time$timeOnly.minValue()), false))")]
     [InlineData("TimeSpan.TryParse(str, out var d)",
-        "((d = $eq.time.timeSpan.tryParse(this.str)) !== undefined || ((d = $eq.time.timeSpan.zero), false))")]
-    [InlineData("TimeSpan.TryParse(str, out _)", "($eq.time.timeSpan.tryParse(this.str) !== undefined)")]
+        "((d = $eq$time$timeSpan.tryParse(this.str)) !== undefined || ((d = $eq$time$timeSpan.zero), false))")]
+    [InlineData("TimeSpan.TryParse(str, out _)", "($eq$time$timeSpan.tryParse(this.str) !== undefined)")]
     public void ATryParse_AnswersOverTheTwinsReader(string code, string expected) =>
         TestHelper.ConvertExpression(code).Should().Be(expected);
 
     /// <summary>With no provider, the current culture's and a null one, the twin reads the page's
     /// culture, which is the current one; styles that are white space are what Parse does anyway.</summary>
     [Theory]
-    [InlineData("DateTime.Parse(str)", "$eq.time.dateTime.parse(this.str)")]
-    [InlineData("DateTime.Parse(str, null)", "$eq.time.dateTime.parse(this.str)")]
+    [InlineData("DateTime.Parse(str)", "$eq$time$dateTime.parse(this.str)")]
+    [InlineData("DateTime.Parse(str, null)", "$eq$time$dateTime.parse(this.str)")]
     [InlineData("DateTimeOffset.Parse(str, " + Globalization + "CultureInfo.CurrentCulture)",
-        "$eq.time.dateTimeOffset.parse(this.str)")]
+        "$eq$time$dateTimeOffset.parse(this.str)")]
     [InlineData("DateOnly.Parse(str, " + Globalization + "CultureInfo.CurrentCulture, " + Globalization
-        + "DateTimeStyles.AllowWhiteSpaces)", "$eq.time.dateOnly.parse(this.str)")]
+        + "DateTimeStyles.AllowWhiteSpaces)", "$eq$time$dateOnly.parse(this.str)")]
     [InlineData("TimeOnly.Parse(str, null, " + Globalization + "DateTimeStyles.AllowLeadingWhite | "
-        + Globalization + "DateTimeStyles.AllowTrailingWhite)", "$eq.time.timeOnly.parse(this.str)")]
-    [InlineData("TimeSpan.Parse(str, null)", "$eq.time.timeSpan.parse(this.str)")]
+        + Globalization + "DateTimeStyles.AllowTrailingWhite)", "$eq$time$timeOnly.parse(this.str)")]
+    [InlineData("TimeSpan.Parse(str, null)", "$eq$time$timeSpan.parse(this.str)")]
     [InlineData("DateTime.TryParse(str, null, " + Globalization + "DateTimeStyles.None, out var d)",
-        "((d = $eq.time.dateTime.tryParse(this.str)) !== undefined || ((d = $eq.time.dateTime.minValue()), false))")]
+        "((d = $eq$time$dateTime.tryParse(this.str)) !== undefined || ((d = $eq$time$dateTime.minValue()), false))")]
     public void AParse_InTheCurrentCulture_ReadsThePagesCulture(string code, string expected) =>
         TestHelper.ConvertExpression(code).Should().Be(expected);
 
     /// <summary>The invariant culture is the twin's second argument, wherever C# places the provider.</summary>
     [Theory]
     [InlineData("DateTime.Parse(str, " + Globalization + "CultureInfo.InvariantCulture)",
-        "$eq.time.dateTime.parse(this.str, true)")]
+        "$eq$time$dateTime.parse(this.str, true)")]
     [InlineData("TimeSpan.Parse(str, " + Globalization + "CultureInfo.InvariantCulture)",
-        "$eq.time.timeSpan.parse(this.str, true)")]
+        "$eq$time$timeSpan.parse(this.str, true)")]
     [InlineData("DateOnly.TryParse(str, " + Globalization + "CultureInfo.InvariantCulture, " + Globalization
         + "DateTimeStyles.None, out var d)",
-        "((d = $eq.time.dateOnly.tryParse(this.str, true)) !== undefined || ((d = $eq.time.dateOnly.minValue()), false))")]
+        "((d = $eq$time$dateOnly.tryParse(this.str, true)) !== undefined || ((d = $eq$time$dateOnly.minValue()), false))")]
     [InlineData("DateTimeOffset.TryParse(result: out var d, styles: " + Globalization + "DateTimeStyles.None, "
         + "formatProvider: " + Globalization + "CultureInfo.InvariantCulture, input: str)",
-        "((d = $eq.time.dateTimeOffset.tryParse(this.str, true)) !== undefined || ((d = $eq.time.dateTimeOffset.minValue()), false))")]
+        "((d = $eq$time$dateTimeOffset.tryParse(this.str, true)) !== undefined || ((d = $eq$time$dateTimeOffset.minValue()), false))")]
     public void AParse_InTheInvariantCulture_SaysSo(string code, string expected) =>
         TestHelper.ConvertExpression(code).Should().Be(expected);
 
@@ -98,10 +98,10 @@ public class TimeParseStrategyTests
     /// <c>TryParse(text, out value)</c>.</summary>
     [Theory]
     [InlineData("DateOnly.TryParse(s, out var d)",
-        "((d = $eq.time.dateOnly.tryParse(s)) !== undefined || ((d = $eq.time.dateOnly.minValue()), false))")]
+        "((d = $eq$time$dateOnly.tryParse(s)) !== undefined || ((d = $eq$time$dateOnly.minValue()), false))")]
     [InlineData("System.TimeSpan.TryParse(result: out var d, s: s)",
-        "((d = $eq.time.timeSpan.tryParse(s)) !== undefined || ((d = $eq.time.timeSpan.zero), false))")]
-    [InlineData("DateTime.Parse(s)", "$eq.time.dateTime.parse(s)")]
+        "((d = $eq$time$timeSpan.tryParse(s)) !== undefined || ((d = $eq$time$timeSpan.zero), false))")]
+    [InlineData("DateTime.Parse(s)", "$eq$time$dateTime.parse(s)")]
     public void AParse_WithNoModel_ReadsTheTypesSpelling(string code, string expected) =>
         new CSharpToJsConverter().ConvertExpression(SyntaxFactory.ParseExpression(code)).Should().Be(expected);
 

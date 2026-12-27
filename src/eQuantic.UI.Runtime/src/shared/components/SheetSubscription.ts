@@ -1,4 +1,4 @@
-import { $eq } from "../runtime-exports";
+import { combineDelegate as $eq$delegates$combine, removeDelegate as $eq$delegates$remove } from "../../utils/delegates";
 import { SheetController } from "./SheetController";
 
 export class SheetSubscription {
@@ -20,12 +20,12 @@ export class SheetSubscription {
     listen(controller: SheetController | null) {
         if ((this._listening === controller)) return;
         if (!(this._listening == null)) {
-            this._listening.refreshed = $eq.delegates.remove(this._listening.refreshed, this._rebuild);
+            this._listening.refreshed = $eq$delegates$remove(this._listening.refreshed, this._rebuild);
             this._left?.(this._listening);
         }
         this._listening = controller;
         if (controller == null) return;
-        controller.refreshed = $eq.delegates.combine(controller.refreshed, this._rebuild);
+        controller.refreshed = $eq$delegates$combine(controller.refreshed, this._rebuild);
         this._joined?.(controller);
     }
 

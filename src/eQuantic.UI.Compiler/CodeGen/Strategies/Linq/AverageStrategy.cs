@@ -5,7 +5,7 @@ using eQuantic.UI.Compiler.CodeGen.Ir;
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 
 /// <summary>
-/// LINQ's <c>Average()</c> and <c>Average(selector)</c>, through the runtime's <c>$eq.linq.average</c>
+/// LINQ's <c>Average()</c> and <c>Average(selector)</c>, through the runtime's <c>$eq$linq$average</c>
 /// with what only the bound overload says: the type of the values it means, which decides how they add
 /// (a long's total exact as a BigInt, a float's in a double rounded once, a decimal's as a Decimal), and
 /// whether they are nullable, which passes a null over and answers null for a sequence with no value
@@ -70,7 +70,6 @@ public class AverageStrategy : IExpressionIrStrategy
             : context.SemanticHelper.GetType(memberAccess.Expression).GetEnumerableElementType()).IsLong();
         // A long's total is checked, as the runtime's mean checks it (LinqAccumulation).
         var accumulation = exact ? "decimal" : longElements ? "long" : "number";
-        if (LinqAccumulation.ReadsTheRuntime(accumulation)) context.UsedHelpers.Add(Eq.Import);
 
         // The accumulator starts as the Decimal seed and each element IS a Decimal (typed world).
         // The COUNT is a plain number, so the divisor converts — that one dec() is a conversion.

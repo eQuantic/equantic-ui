@@ -99,7 +99,6 @@ internal static class ExceptionTypes
     {
         var chain = ChainOf(type);
         if (chain.SequenceEqual(ChainOf(type.OriginalDefinition))) return null;
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Array(chain.Select(name => JsExpr.Literal(JsStringLiteral.Quote(name))).ToList());
     }
 
@@ -194,7 +193,6 @@ internal static class ExceptionTypes
         var constructor = context.SemanticHelper.GetSymbol(creation) as IMethodSymbol;
         var fallback = constructor is null ? null : DefaultMessage(constructor, arguments.Count);
         if (arguments.Count == 0 && fallback is null) return Construction(chain, (JsExpr?)null, context);
-        context.UsedHelpers.Add(Eq.Import);
         var message = arguments.Count == 0 ? -1 : Expressions.ExceptionCreationStrategy.MessageIndex(creation, context);
         var taken = new HashSet<int> { message };
         // What a framework constructor takes besides the message, each by its parameter: the message
@@ -306,7 +304,6 @@ internal static class ExceptionTypes
     /// <summary>The construction from a chain the caller already has.</summary>
     public static JsExpr Construction(IReadOnlyList<string> chain, JsExpr? message, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var types = JsExpr.Array(chain.Select(name => JsExpr.Literal(JsStringLiteral.Quote(name))).ToList());
         return message is null
             ? JsExpr.Call(JsExpr.Identifier(Eq.ExceptionCreate), types)
@@ -320,16 +317,14 @@ internal static class ExceptionTypes
     /// </summary>
     public static JsExpr Known(string type, string message, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.ExceptionOf),
             JsExpr.Literal(JsStringLiteral.Quote(type)), JsExpr.Literal(JsStringLiteral.Quote(message)));
     }
 
     /// <summary>Whether the value at <paramref name="access"/> is a <paramref name="type"/>:
-    /// <c>$eq.exceptions.is(access, 'System.ArgumentException')</c>.</summary>
+    /// <c>$eq$exceptions$is(access, 'System.ArgumentException')</c>.</summary>
     public static string Test(string access, INamedTypeSymbol type, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return $"{Eq.ExceptionIs}({access}, {JsStringLiteral.Quote(NameOf(type))})";
     }
 }

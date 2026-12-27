@@ -656,7 +656,7 @@ public sealed class ReferencedProjectRefusalTests
         {
             // The control, and what the page was before: built, with the record a shape and no twin.
             built.Failed.Should().BeFalse(built.Errors);
-            built.Module("Home").Should().Contain("{ members: { total: 'decimal', number: 'long' } }");
+            built.Module("Home").Should().Contain("{ members: { total: $eq$hydrate$decimal, number: $eq$hydrate$long } }");
             built.Modules.Should().BeEquivalentTo(["Home"]);
         }
     }

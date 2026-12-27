@@ -29,7 +29,7 @@ describe('the equality a type compares by', () => {
     expect(same(dec('1.0'), dec('1.00'))).toBe(false);
   });
 
-  it('is $eq.equals by value, and the value\'s own where the type does not decide', () => {
+  it('is $eq$equals by value, and the value\'s own where the type does not decide', () => {
     expect(sameBy(true)).toBe(equals);
     expect(sameBy('own')).toBe(sameKey);
     expect(sameKey(dec('1.0'), dec('1.00'))).toBe(true);

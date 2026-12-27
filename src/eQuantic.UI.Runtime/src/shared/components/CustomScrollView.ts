@@ -1,4 +1,7 @@
-import { $eq, BuildContext, Pinned, ScrollView, Size, SizeValue, StatefulComponent, UiComponent } from "../runtime-exports";
+import { BuildContext, Pinned, ScrollView, Size, SizeValue, StatefulComponent, UiComponent } from "../runtime-exports";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 import { Sliver } from "./Sliver";
 import { SliverConstraints } from "./SliverConstraints";
 import { SliverContext } from "./SliverContext";
@@ -71,11 +74,11 @@ export class CustomScrollView extends StatefulComponent {
         this._sliverContext = sliverContext;
         let laid = this.layOut(this._offset, sliverContext);
         let built: SliverGeometry[] = [];
-        for (const sliver of $eq.collections.listWalk(laid)) $eq.collections.listAdd(built, sliver[1]);
+        for (const sliver of $eq$collections$listWalk(laid)) $eq$collections$listAdd(built, sliver[1]);
         this._built = built;
         let content = null;
-        if ($eq.collections.count(this.slivers) === 1) {
-            let lone = $eq.collections.item(this.slivers, 0).build(laid[0][0], sliverContext);
+        if ($eq$collections$count(this.slivers) === 1) {
+            let lone = $eq$collections$item(this.slivers, 0).build(laid[0][0], sliverContext);
             if (lone instanceof Pinned) {
                 let holder = SliverSequence.holder();
                 holder.add(lone);
@@ -86,7 +89,7 @@ export class CustomScrollView extends StatefulComponent {
         } else {
             content = this._sequence.build(laid, sliverContext);
         }
-        return new ScrollView(content, 'vertical', { width: this.width, height: this.height, onScrolled: $eq.delegates.bound(this, this.onScrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.onViewportChanged).bind(this) });
+        return new ScrollView(content, 'vertical', { width: this.width, height: this.height, onScrolled: $eq$delegates$bound(this, this.onScrolled).bind(this), onViewportChanged: $eq$delegates$bound(this, this.onViewportChanged).bind(this) });
     }
 
     adoptConfig(next: UiComponent) {
@@ -105,7 +108,7 @@ export class CustomScrollView extends StatefulComponent {
         let laid = this.layOutAt(offset, context);
         if (this._viewport.height <= 0) return laid;
         let extent = 0;
-        for (const sliver of $eq.collections.listWalk(laid)) extent = Math.fround(extent + sliver[1].scrollExtent);
+        for (const sliver of $eq$collections$listWalk(laid)) extent = Math.fround(extent + sliver[1].scrollExtent);
         let farthest = Math.max(0, Math.fround(extent - this._viewport.height));
         return offset > farthest ? this.layOutAt(farthest, context) : laid;
     }
@@ -133,8 +136,8 @@ export class CustomScrollView extends StatefulComponent {
     }
 
     sameRanges(laid: any[]) {
-        if (laid.length !== $eq.collections.count(this._built)) return false;
-        for (let i = 0; i < laid.length; i = i + 1 | 0) if (!laid[i][1].buildsTheSameAs($eq.collections.item(this._built, i))) return false;
+        if (laid.length !== $eq$collections$count(this._built)) return false;
+        for (let i = 0; i < laid.length; i = i + 1 | 0) if (!laid[i][1].buildsTheSameAs($eq$collections$item(this._built, i))) return false;
         return true;
     }
 

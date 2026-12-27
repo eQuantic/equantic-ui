@@ -1,4 +1,5 @@
-import { $eq, BuildContext, ComponentContext } from "@equantic/runtime";
+import { BuildContext, ComponentContext } from "@equantic/runtime";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 
 export class EmittedContexts {
     constructor() {
@@ -12,7 +13,7 @@ export class EmittedContexts {
     }
 
     toJSON() {
-        return $eq.json(this, []);
+        return $eq$json(this, []);
     }
 
     toString(): string {

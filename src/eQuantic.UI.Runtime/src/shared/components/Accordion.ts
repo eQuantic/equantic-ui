@@ -1,11 +1,13 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Flexible, Icon, IconGlyph, ListTheme, Pressable, Row, SizeValue, Sizing, Spacer, StatefulComponent, StyleDiff, UiComponent } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Flexible, Icon, IconGlyph, ListTheme, Pressable, Row, SizeValue, Sizing, Spacer, StatefulComponent, StyleDiff, UiComponent } from "../runtime-exports";
+import { count as $eq$collections$count, item as $eq$collections$item, setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
 import { AccordionItem } from "./AccordionItem";
 import { Divider } from "./Divider";
 
 export class Accordion extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Accordion';
     _openSingle: number = -1;
-    _openMulti: any = $eq.collections.hashSet<number>();
+    _openMulti: any = $eq$collections$hashSet<number>();
     _multiple: boolean = false;
     declare items: AccordionItem[];
 
@@ -32,8 +34,8 @@ export class Accordion extends StatefulComponent {
         let slot = ListTheme.merge(theme.list, this.style);
         let paddingX = slot?.sectionPaddingX ?? 12;
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        for (let i = 0; i < $eq.collections.count(this.items); i = i + 1 | 0) {
-            let item = $eq.collections.item(this.items, i);
+        for (let i = 0; i < $eq$collections$count(this.items); i = i + 1 | 0) {
+            let item = $eq$collections$item(this.items, i);
             let index = i;
             let open = this.isOpen(i);
             let header = new Row(slot?.headerGap ?? 8, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
@@ -45,7 +47,7 @@ export class Accordion extends StatefulComponent {
             if (open && (content = item.content) != null) {
                 column.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: new EdgeInsets(paddingX, 0, paddingX, slot?.sectionPaddingBottom ?? 12) }), content));
             }
-            if (i < ($eq.collections.count(this.items) - 1 | 0)) column.add(new Divider('none', 'horizontal', this.style));
+            if (i < ($eq$collections$count(this.items) - 1 | 0)) column.add(new Divider('none', 'horizontal', this.style));
         }
         return column;
     }
@@ -65,7 +67,7 @@ export class Accordion extends StatefulComponent {
     toggle(index: number) {
         this.setState(() => {
             if (this.multiple) {
-                if (!$eq.collections.setAdd(this._openMulti, index)) this._openMulti.delete(index);
+                if (!$eq$collections$setAdd(this._openMulti, index)) this._openMulti.delete(index);
             } else {
                 this._openSingle = this._openSingle === index ? -1 : index;
             }

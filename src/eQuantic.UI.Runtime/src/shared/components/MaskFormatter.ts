@@ -1,4 +1,5 @@
-import { $eq, $InsertKeyModeValue, $TextCommandValue, TextEdit, TextEditingValue } from "../runtime-exports";
+import { $InsertKeyModeValue, $TextCommandValue, TextEdit, TextEditingValue } from "../runtime-exports";
+import { dateTimeFormatInfo as $eq$text$dateTimeFormat, numberFormatInfo as $eq$text$numberFormat } from "../../utils/format-culture";
 import { MaskEditor } from "./MaskEditor";
 import { MaskedText } from "./MaskedText";
 import { MaskEngine } from "./MaskEngine";
@@ -59,8 +60,8 @@ export class MaskFormatter {
     }
 
     static symbols() {
-        let number = $eq.text.numberFormat(false);
-        let date = $eq.text.dateTimeFormat(false);
+        let number = $eq$text$numberFormat(false);
+        let date = $eq$text$dateTimeFormat(false);
         return number.numberDecimalSeparator + '\n' + number.numberGroupSeparator + '\n' + date.timeSeparator + '\n' + date.dateSeparator + '\n' + number.currencySymbol;
     }
 

@@ -12,7 +12,7 @@ namespace eQuantic.UI.Web.Tests;
 /// its own still announces "Marcado" to a pt-BR screen reader. On server and native that is the
 /// real <c>ResourceManager</c> over satellite assemblies, which is what these assert; the web half
 /// rides eqc's accessor rewrite and is pinned by the transpilation fixture (SdkStrings.ts carries
-/// <c>$eq.str("SdkResources", …)</c>, never a literal).
+/// <c>$eq$str("SdkResources", …)</c>, never a literal).
 /// </summary>
 public class SdkStringsLocalizationTests
 {

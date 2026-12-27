@@ -236,7 +236,7 @@ public static class TypeDeclarationExtensions
     /// TS type for a value member's TYPE-ONLY declaration, from the declared type syntax (name-based —
     /// this emitter runs pre-symbol). Only types whose TS counterpart is certain WITHOUT an import are
     /// named; everything else (records, enums, vocabulary types, and <c>decimal</c>/<c>long</c>, which
-    /// lower to <c>$eq</c> objects rather than JS numbers) stays <c>any</c>, since a name the emitted
+    /// lower to objects of the runtime rather than JS numbers) stays <c>any</c>, since a name the emitted
     /// module cannot resolve would just trade one error for another. A member that defaults to null is
     /// declared nullable, matching the constructor's own default.
     /// </summary>
@@ -305,8 +305,8 @@ public static class TypeDeclarationExtensions
             "double" or "Double" or "float" or "Single" => "0",
             "bool" or "Boolean" => "false",
             "char" or "Char" => JsStringLiteral.Quote("\0"),
-            "decimal" or "Decimal" => "$eq.num.dec(0)",
-            "long" or "Int64" or "ulong" or "UInt64" => "$eq.num.long(0)",
+            "decimal" or "Decimal" => "$eq$num$dec(0)",
+            "long" or "Int64" or "ulong" or "UInt64" => "$eq$num$long(0)",
             _ => "null",
         };
     }

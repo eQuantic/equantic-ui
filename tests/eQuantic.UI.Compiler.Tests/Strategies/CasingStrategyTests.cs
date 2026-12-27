@@ -16,10 +16,10 @@ public class CasingStrategyTests
     /// <summary>The current culture and a null one are the page's, which the twin reads with no flag;
     /// the invariant one is its second argument.</summary>
     [Theory]
-    [InlineData("str.ToUpper(" + Globalization + "CultureInfo.CurrentCulture)", "$eq.text.toUpper(this.str)")]
-    [InlineData("str.ToLower(null)", "$eq.text.toLower(this.str)")]
-    [InlineData("str.ToUpper(" + Globalization + "CultureInfo.InvariantCulture)", "$eq.text.toUpper(this.str, true)")]
-    [InlineData("str.ToLower(culture: " + Globalization + "CultureInfo.InvariantCulture)", "$eq.text.toLower(this.str, true)")]
+    [InlineData("str.ToUpper(" + Globalization + "CultureInfo.CurrentCulture)", "$eq$text$toUpper(this.str)")]
+    [InlineData("str.ToLower(null)", "$eq$text$toLower(this.str)")]
+    [InlineData("str.ToUpper(" + Globalization + "CultureInfo.InvariantCulture)", "$eq$text$toUpper(this.str, true)")]
+    [InlineData("str.ToLower(culture: " + Globalization + "CultureInfo.InvariantCulture)", "$eq$text$toLower(this.str, true)")]
     public void AString_IsCasedInTheCultureTheCallNames(string code, string expected) =>
         TestHelper.ConvertExpression(code).Should().Be(expected);
 
@@ -27,12 +27,12 @@ public class CasingStrategyTests
     /// not, and a null one is handed on for the twin to refuse after the char is evaluated, as .NET
     /// refuses it.</summary>
     [Theory]
-    [InlineData("char.ToUpper('a')", "$eq.text.toUpper('a')")]
-    [InlineData("char.ToLowerInvariant('A')", "$eq.text.toLower('A', true)")]
-    [InlineData("char.ToUpper('a', " + Globalization + "CultureInfo.CurrentCulture)", "$eq.text.toUpper('a')")]
-    [InlineData("char.ToLower('A', " + Globalization + "CultureInfo.InvariantCulture)", "$eq.text.toLower('A', true)")]
-    [InlineData("char.ToUpper(culture: " + Globalization + "CultureInfo.InvariantCulture, c: 'a')", "$eq.text.toUpper('a', true)")]
-    [InlineData("char.ToUpper('a', null)", "$eq.text.toUpper('a', null)")]
+    [InlineData("char.ToUpper('a')", "$eq$text$toUpper('a')")]
+    [InlineData("char.ToLowerInvariant('A')", "$eq$text$toLower('A', true)")]
+    [InlineData("char.ToUpper('a', " + Globalization + "CultureInfo.CurrentCulture)", "$eq$text$toUpper('a')")]
+    [InlineData("char.ToLower('A', " + Globalization + "CultureInfo.InvariantCulture)", "$eq$text$toLower('A', true)")]
+    [InlineData("char.ToUpper(culture: " + Globalization + "CultureInfo.InvariantCulture, c: 'a')", "$eq$text$toUpper('a', true)")]
+    [InlineData("char.ToUpper('a', null)", "$eq$text$toUpper('a', null)")]
     public void AChar_IsCasedInTheCultureTheCallNames(string code, string expected) =>
         TestHelper.ConvertExpression(code).Should().Be(expected);
 
@@ -56,5 +56,5 @@ public class CasingStrategyTests
     [Fact]
     public void AChar_TakenAsADelegate_IsCased() =>
         TestHelper.ConvertExpression("new Func<char, char>(char.ToUpperInvariant)")
-            .Should().Contain("$eq.text.toUpper(c, true)");
+            .Should().Contain("$eq$text$toUpper(c, true)");
 }

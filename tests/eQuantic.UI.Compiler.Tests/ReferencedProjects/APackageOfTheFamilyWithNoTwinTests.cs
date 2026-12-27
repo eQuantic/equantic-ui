@@ -179,14 +179,14 @@ public class APackageOfTheFamilyWithNoTwinTests
     /// nodes and the class names it joins.</summary>
     [Theory]
     [InlineData("Said(new DynamicElement { TagName = \"p\", Style = new HtmlStyle { ZIndex = \"2\" } })", "DynamicElement")]
-    [InlineData("eQuantic.UI.Web.Styling.ClassBuilder.Create().Add(\"a\").Build()", "$eq.css.classBuilder.create()")]
+    [InlineData("eQuantic.UI.Web.Styling.ClassBuilder.Create().Add(\"a\").Build()", "$eq$css$classBuilder.create()")]
     [InlineData("Said(new eQuantic.UI.Web.Styling.ClassBuilder().Add(\"a\"))", "new ClassBuilder()")]
     [InlineData("Said(new HtmlNode { Tag = \"p\" })", "tag: 'p'")]
     [InlineData("Said(HtmlNode.Text(\"p\"))", "textContent: 'p'")]
-    [InlineData("eQuantic.UI.Web.Styling.ClassBuilderExtensions.JoinClasses(\"a\", \"b\")", "$eq.css.joinClasses('a', 'b')")]
-    [InlineData("eQuantic.UI.Web.Styling.ClassBuilderExtensions.WhenClass(true, \"a\") ?? \"\"", "$eq.css.whenClass(true, 'a'")]
-    [InlineData("eQuantic.UI.Web.Styling.ClassBuilderExtensions.JoinClasses(new string?[] { \"a\", null })", "$eq.css.joinClasses(...['a', null])")]
-    [InlineData("eQuantic.UI.Web.Styling.ClassBuilderExtensions.WhenClass(fallback: \"b\", condition: false, className: \"a\") ?? \"\"", "$eq.css.whenClass(false, 'a', 'b')")]
+    [InlineData("eQuantic.UI.Web.Styling.ClassBuilderExtensions.JoinClasses(\"a\", \"b\")", "$eq$css$joinClasses('a', 'b')")]
+    [InlineData("eQuantic.UI.Web.Styling.ClassBuilderExtensions.WhenClass(true, \"a\") ?? \"\"", "$eq$css$whenClass(true, 'a'")]
+    [InlineData("eQuantic.UI.Web.Styling.ClassBuilderExtensions.JoinClasses(new string?[] { \"a\", null })", "$eq$css$joinClasses(...['a', null])")]
+    [InlineData("eQuantic.UI.Web.Styling.ClassBuilderExtensions.WhenClass(fallback: \"b\", condition: false, className: \"a\") ?? \"\"", "$eq$css$whenClass(false, 'a', 'b')")]
     public void AWebTypeTheRuntimeHas_Builds(string expression, string written)
     {
         using var solution = With($"Text({expression}, TypeRole.BodyM)");

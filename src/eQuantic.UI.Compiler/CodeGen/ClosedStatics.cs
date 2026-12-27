@@ -11,7 +11,7 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// Where a static member of a static generic class, or of a generic interface (#2655), is reached (#1855). C# keeps
 /// one set of statics per closed type: <c>Cache&lt;int&gt;.Last</c> and <c>Cache&lt;string&gt;.Last</c> are two fields, each type initialized on its
 /// own first use. The twin is one class for every type argument, so each closed type is an object the runtime
-/// makes from the class once (<c>$eq.statics(Cache, 'int')</c>), and the class's static members, reached on it,
+/// makes from the class once (<c>$eq$statics(Cache, 'int')</c>), and the class's static members, reached on it,
 /// keep their state on it: a static's getter and setter, its type initializer and a static method read
 /// <c>this</c>, which is the closed type they were reached through.
 /// <para>
@@ -78,7 +78,6 @@ internal static class ClosedStatics
             : Registered(definition, context);
         if (ClosureOf(declaring) is { } closure)
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.Statics), JsExpr.Identifier(twin), JsExpr.Literal(JsStringLiteral.Quote(closure)));
         }
         context.Report(context.SemanticHelper.Original(at), ConversionSeverity.Error, "EQ2018",

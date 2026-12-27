@@ -33,7 +33,7 @@ public abstract record JsExpr
     /// — safe as a receiver, safe as any operand, never parenthesized by anyone.</summary>
     public static JsExpr Callish(string text) => new JsOpaque(text, JsPrecedence.Call);
 
-    /// <summary>A name — or a resolved dotted path (<c>$eq.collections.count</c>, <c>this</c>)
+    /// <summary>A name — or a resolved dotted path (<c>$eq$collections$count</c>, <c>this</c>)
     /// the writer never splits.</summary>
     public static JsExpr Identifier(string name) => new JsIdentifier(name);
 

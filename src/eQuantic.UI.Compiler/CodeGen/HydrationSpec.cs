@@ -13,11 +13,11 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// "9007199254740993", a <c>decimal</c> as "0.1", the date/time family as ISO text. The compiler
 /// KNOWS the C# type of every state field and every Server Action's return, so it writes that
 /// knowledge down as a small JS literal — this class computes it — and the runtime's
-/// <c>$eq.hydrate</c> coerces the value ONCE at the boundary, instead of every use site coercing
+/// <c>$eq$hydrate</c> coerces the value ONCE at the boundary, instead of every use site coercing
 /// defensively.
 /// <para>
-/// The spec language mirrors <c>utils/hydrate.ts</c>: a tag (<c>'long'</c>, <c>'decimal'</c>,
-/// <c>'single'</c>, <c>'dateTime'</c>…) for a compat scalar, <c>[spec]</c> for a list,
+/// The spec language mirrors <c>utils/hydrate.ts</c>: a restorer
+/// (<c>$eq$hydrate$long</c>, <c>$eq$hydrate$decimal</c>…) for a compat scalar, <c>[spec]</c> for a list,
 /// <c>{ dict: spec, key, byValue, sorted }</c> for a dictionary, <c>{ collection, of }</c> for a
 /// collection the browser holds as its own class (a set, a queue…), and a bare class NAME for an
 /// in-source record/struct, whose emitted twin carries its own <c>static $hydration</c>.
@@ -28,6 +28,10 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// </summary>
 public static class HydrationSpec
 {
+    /// <summary>What reads a value of one type back, by the name the runtime exports it under: a module imports the ones its
+    /// specs write, so the page brings the types it hydrates and no other's code (#3046).</summary>
+    private static string Restorer(string type) => $"{Eq.Hydrate}${type}";
+
     /// <summary>The JS spec literal for <paramref name="type"/>, or null when hydration is the
     /// identity. Record/struct names the spec references are added to <paramref name="referenced"/>
     /// so the caller can import their modules, and <paramref name="wrote"/> is told of each type of the
@@ -38,16 +42,13 @@ public static class HydrationSpec
         Func<ITypeSymbol, string?>? partsOf = null) =>
         Written(type, table => new References(referenced, runtime, wrote, table, PartsOf: partsOf));
 
-    /// <summary>The spec with each class it describes written once. One that names itself calls the runtime
-    /// (<see cref="NamesItself"/>), which the module that holds it imports.</summary>
+    /// <summary>The spec with each class it describes written once. One that names itself calls the runtime,
+    /// which the module that holds it imports.</summary>
     private static string? Written(ITypeSymbol? type, Func<SpecTable, References> referencedIn)
     {
         var table = new SpecTable();
         return Of(type, referencedIn(table), new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default)) is { } spec ? table.Written(spec) : null;
     }
-
-    /// <summary>Whether a spec, or a map of them, calls <c>$eq</c>.</summary>
-    internal static bool NamesItself(string spec) => spec.Contains(Eq.NestedSpec, StringComparison.Ordinal);
 
     /// <summary>
     /// What a component is told of a value it holds, or that its Server Action answers with, which says too how a plain
@@ -77,13 +78,13 @@ public static class HydrationSpec
             case null:
                 return null;
             case SpecialType.System_Decimal:
-                return "'decimal'";
+                return Restorer("decimal");
             case SpecialType.System_Int64 or SpecialType.System_UInt64 or SpecialType.System_IntPtr or SpecialType.System_UIntPtr:
-                return "'long'";
+                return Restorer("long");
             // A float arrives as the shortest text that names the SINGLE, which JavaScript parses
             // as the nearest double — a different number until it is rounded back (SinglePrecision).
             case SpecialType.System_Single:
-                return "'single'";
+                return Restorer("single");
             // A string is IEnumerable<char> to the walk below, and already itself on the wire.
             case SpecialType.System_String:
                 return null;
@@ -129,7 +130,7 @@ public static class HydrationSpec
                 : collection == "set" && ElementEquality.Of(named.TypeArguments[0]) is { } equality
                     ? $", byValue: {equality}"
                     : "";
-            return $"{{ collection: '{collection}', of: {Of(named.TypeArguments[0], referenced, visiting) ?? "null"}{order} }}";
+            return $"{{ collection: {Restorer(collection)}, of: {Of(named.TypeArguments[0], referenced, visiting) ?? "null"}{order} }}";
         }
 
         if (ElementType(named) is { } element)
@@ -223,7 +224,7 @@ public static class HydrationSpec
 
         // A data type from a REFERENCED assembly has no twin to name — a page library's domain
         // record is the ordinary case — but the model still knows its members, so the boundary
-        // stays typed STRUCTURALLY: `{ members: { downloads: 'long' } }` coerces the named members
+        // stays typed STRUCTURALLY: `{ members: { downloads: $eq$hydrate$long } }` coerces the named members
         // onto a copy of the plain object, no prototype involved. Without this, a foreign record's long crossed as the
         // string EqJson wrote and met BigInt arithmetic in the browser — on a page the build had
         // accepted and the server had rendered perfectly.
@@ -429,11 +430,11 @@ public static class HydrationSpec
     /// <summary>The date/time compat scalars, by their one full name each.</summary>
     private static string? Scalar(INamedTypeSymbol named) => named.ToDisplayString() switch
     {
-        "System.DateTime" => "'dateTime'",
-        "System.TimeSpan" => "'timeSpan'",
-        "System.DateOnly" => "'dateOnly'",
-        "System.TimeOnly" => "'timeOnly'",
-        "System.DateTimeOffset" => "'dateTimeOffset'",
+        "System.DateTime" => Restorer("dateTime"),
+        "System.TimeSpan" => Restorer("timeSpan"),
+        "System.DateOnly" => Restorer("dateOnly"),
+        "System.TimeOnly" => Restorer("timeOnly"),
+        "System.DateTimeOffset" => Restorer("dateTimeOffset"),
         _ => null,
     };
 
@@ -441,7 +442,7 @@ public static class HydrationSpec
         Of(element, referenced, visiting) is { } inner ? $"[{inner}]" : null;
 
     /// <summary>
-    /// <c>{ dict: values, key: tag, byValue: …, sorted: 'dictionary' | 'list', order: …, parts: … }</c>: how each value hydrates
+    /// <c>{ dict: values, key: tag, byValue: …, sorted: $eq$hydrate$sortedDictionary, order: …, parts: … }</c>: how each value hydrates
     /// (null when it arrives as it is), how a property name becomes the key, and which class holds the
     /// entries — a sorted one's own, in its key type's order (<see cref="ValueOrdering"/>), or the
     /// runtime's <c>Dictionary</c>, finding its keys by value
@@ -458,7 +459,7 @@ public static class HydrationSpec
         if (dictionary.DictionaryFactory() is Eq.SortedDictionary or Eq.SortedList)
         {
             // Which of the two: a SortedList refuses a key already there in its own words.
-            parts.Add(dictionary.DictionaryFactory() == Eq.SortedList ? "sorted: 'list'" : "sorted: 'dictionary'");
+            parts.Add($"sorted: {Restorer(dictionary.DictionaryFactory() == Eq.SortedList ? "sortedList" : "sortedDictionary")}");
             if (ValueOrdering.Of(key) is { } ordering) parts.Add($"order: {ordering}");
         }
         else if (ElementEquality.Of(key) is { } equality) parts.Add($"byValue: {equality}");
@@ -475,8 +476,8 @@ public static class HydrationSpec
     /// </summary>
     private static string? EnumTag(INamedTypeSymbol enumType, string? flagsNarrow) =>
         enumType.IsFlagsEnum()
-            ? Strategies.Types.EnumShape.IsWide(enumType) ? "'long'" : flagsNarrow
-            : Strategies.Types.EnumShape.IsWide(enumType) ? "'enumLong'" : "'enum'";
+            ? Strategies.Types.EnumShape.IsWide(enumType) ? Restorer("long") : flagsNarrow
+            : Strategies.Types.EnumShape.IsWide(enumType) ? Restorer("enumLong") : Restorer("enum");
 
     /// <summary>
     /// How the property name System.Text.Json writes for a key of this type becomes the key (a
@@ -496,11 +497,11 @@ public static class HydrationSpec
             case SpecialType.System_Boolean:
                 return "'bool'";
             case SpecialType.System_Decimal:
-                return "'decimal'";
+                return Restorer("decimal");
             case SpecialType.System_Int64 or SpecialType.System_UInt64 or SpecialType.System_IntPtr or SpecialType.System_UIntPtr:
-                return "'long'";
+                return Restorer("long");
             case SpecialType.System_Single:
-                return "'single'";
+                return Restorer("single");
             case SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16
                 or SpecialType.System_UInt16 or SpecialType.System_Int32 or SpecialType.System_UInt32
                 or SpecialType.System_Double:
@@ -548,7 +549,7 @@ public static class HydrationSpec
             .OfType<(string, ITypeSymbol)>();
 
     /// <summary>
-    /// The member map for a record/struct twin — <c>{ id: 'long', price: Money }</c> with the twin's camelCased member
+    /// The member map for a record/struct twin — <c>{ id: $eq$hydrate$long, price: Money }</c> with the twin's camelCased member
     /// names, its bases' members included — or null when the twin needs none of its own. <paramref name="wrote"/> is told
     /// of what it writes, as <see cref="Of(ITypeSymbol?, ISet{string}, ISet{string}, Action{INamedTypeSymbol}?, Func{ITypeSymbol, string?}?)"/> tells it.
     /// <para>

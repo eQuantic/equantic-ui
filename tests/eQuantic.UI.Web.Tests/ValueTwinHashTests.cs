@@ -5,7 +5,7 @@ using FluentAssertions;
 namespace eQuantic.UI.Web.Tests;
 
 /// <summary>
-/// A vocabulary value type's HAND-WRITTEN twin hashes by its members, as <c>$eq.equals</c> compares
+/// A vocabulary value type's HAND-WRITTEN twin hashes by its members, as <c>$eq$equals</c> compares
 /// it. <c>Point</c>, <c>Size</c>, <c>Rect</c> and <c>TypeStyle</c> are record structs in C#, so two
 /// <c>new Point(1, 2)</c> are equal and hash equal there, and their twins are runtime classes, which
 /// the runtime's hash takes by identity unless the class is registered with <c>hashesByValue</c>
@@ -58,7 +58,7 @@ public class ValueTwinHashTests
 
         twins.Should().BeGreaterThan(10, "the scan has to find the hand-written twins at all");
         string.Join(Environment.NewLine, offenders).Should().BeEmpty(
-            "a value type's twin hashes as `$eq.equals` compares it, member by member; register it with "
+            "a value type's twin hashes as `$eq$equals` compares it, member by member; register it with "
             + "`hashesByValue` in its own file (utils/hash.ts)");
     }
 

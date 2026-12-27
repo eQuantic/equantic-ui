@@ -78,7 +78,6 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
         if (definition.StartsWith("System.Collections.Generic.SortedSet"))
         {
             // In its element type's order (ValueOrdering), as a constructed one is.
-            context.UsedHelpers.Add(Eq.Import);
             var sorted = JsExpr.Identifier(Eq.SortedSet + TsNamedType.TypeArguments(target, context));
             return target is INamedTypeSymbol { TypeArguments: [var element] } && ValueOrdering.Of(element) is { } ordering
                 ? JsExpr.Call(sorted, array, JsExpr.Literal(ordering))
@@ -88,7 +87,6 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
             || definition.StartsWith("System.Collections.Generic.ISet")
             || definition.StartsWith("System.Collections.Generic.IReadOnlySet"))
         {
-            context.UsedHelpers.Add(Eq.Import);
             var element = target is INamedTypeSymbol { TypeArguments: [var item] } ? item : null;
             var set = JsExpr.Identifier(Eq.HashSetOf + TsNamedType.TypeArguments(target, context));
             return ElementEquality.Of(element, node, context) is { } equality

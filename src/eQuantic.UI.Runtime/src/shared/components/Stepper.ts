@@ -1,4 +1,5 @@
-import { $eq, $IconsValue, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Icon, IconGlyph, Pressable, Row, SegmentedTheme, SizeValue, StatelessComponent, Text } from "../runtime-exports";
+import { $IconsValue, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Icon, IconGlyph, Pressable, Row, SegmentedTheme, SizeValue, StatelessComponent, Text } from "../runtime-exports";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { ControlMetrics$labelSize } from "./ControlMetrics$labelSize";
 import { ControlMetrics$radius } from "./ControlMetrics$radius";
@@ -48,7 +49,7 @@ export class Stepper extends StatelessComponent {
         let row = new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
         row.add(Stepper.arm(theme, 'minus', height, iconSize, canDecrement, () => this.onChanged?.(this.value - this.step | 0), this.action('Decrease')));
         let reading = new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill, main: 'center', cross: 'center' });
-        reading.add(new Text(`${$eq.text.plain(this.value, 'int32')}${this.suffix}`, 'label', this.disabled ? theme.textMuted : theme.textPrimary, 1, null, false, false, null, 0, false, false, null, null, null, { align: 'center', tabular: true, styleOverride: theme.type('label').withSize(ControlMetrics$labelSize(context, this.size, ladder)) }));
+        reading.add(new Text(`${$eq$text$plain(this.value, 'int32')}${this.suffix}`, 'label', this.disabled ? theme.textMuted : theme.textPrimary, 1, null, false, false, null, 0, false, false, null, null, null, { align: 'center', tabular: true, styleOverride: theme.type('label').withSize(ControlMetrics$labelSize(context, this.size, ladder)) }));
         row.add(new Box(new BoxStyle({ minWidth: height, height: SizeValue.fill }), reading));
         row.add(Stepper.arm(theme, 'plus', height, iconSize, canIncrement, () => this.onChanged?.(this.value + this.step | 0), this.action('Increase')));
         return new Box(new BoxStyle({ width: SizeValue.hug, height: height, background: this.disabled ? theme.surfaceSubtle : theme.surface, cornerRadius: new CornerRadii(ControlMetrics$radius(context, this.size, ladder)), borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.borderStrong, opacity: this.disabled ? theme.disabledOpacity : 1 }), row);

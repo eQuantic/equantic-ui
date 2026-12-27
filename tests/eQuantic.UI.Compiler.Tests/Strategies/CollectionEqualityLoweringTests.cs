@@ -18,33 +18,33 @@ public class CollectionEqualityLoweringTests
     {
         // By identity (nothing passed), by value, and by what an element of a type that does not
         // decide turns out to be.
-        TestHelper.ConvertExpression("new HashSet<int>()").Should().Be("$eq.collections.hashSet()");
-        TestHelper.ConvertExpression("new HashSet<(int, string)>()").Should().Be("$eq.collections.hashSet(true)");
-        TestHelper.ConvertExpression("new HashSet<object>()").Should().Be("$eq.collections.hashSet('own')");
-        TestHelper.ConvertExpression("new HashSet<DistinctPoint>(10)").Should().Be("$eq.collections.hashSet(true, 10)");
-        TestHelper.ConvertExpression("new HashSet<TestClass>(list)").Should().Be("$eq.collections.hashSet('item', this.list)");
+        TestHelper.ConvertExpression("new HashSet<int>()").Should().Be("$eq$collections$hashSet()");
+        TestHelper.ConvertExpression("new HashSet<(int, string)>()").Should().Be("$eq$collections$hashSet(true)");
+        TestHelper.ConvertExpression("new HashSet<object>()").Should().Be("$eq$collections$hashSet('own')");
+        TestHelper.ConvertExpression("new HashSet<DistinctPoint>(10)").Should().Be("$eq$collections$hashSet(true, 10)");
+        TestHelper.ConvertExpression("new HashSet<TestClass>(list)").Should().Be("$eq$collections$hashSet('item', this.list)");
     }
 
     [Fact]
     public void ATupleHoldingAnArray_GetsAComparisonGeneratedFromItsElements()
     {
-        // ValueTuple.Equals compares an array element by reference, where $eq.equals walks it: the
+        // ValueTuple.Equals compares an array element by reference, where $eq$equals walks it: the
         // comparison is generated from the element types, for a set's elements and a dictionary's
         // keys alike.
         TestHelper.ConvertExpression("new HashSet<(int[], int)>()")
-            .Should().Be("$eq.collections.hashSet($eq.collections.tupleEquality(false, false))");
+            .Should().Be("$eq$collections$hashSet($eq$collections$tupleEquality(false, false))");
         // And then how a refusal writes the key (#3037), which DictionaryStrategyTests pins.
         TestHelper.ConvertExpression("new Dictionary<(int[], int), int>()")
-            .Should().StartWith("$eq.collections.dictionary(null, $eq.collections.tupleEquality(false, false), undefined, [($v) => $eq.text.tuple(");
+            .Should().StartWith("$eq$collections$dictionary(null, $eq$collections$tupleEquality(false, false), undefined, [($v) => $eq$text$tuple(");
     }
 
     [Fact]
     public void AnAnonymousTypeAndAPair_CompareEachMemberByItsOwnType()
     {
         TestHelper.ConvertExpression("new[] { new { A = 1, B = new[] { 1 } } }.ToList().IndexOf(new { A = 1, B = new[] { 1 } })")
-            .Should().Contain("$eq.collections.memberEquality({ a: false, b: false })");
+            .Should().Contain("$eq$collections$memberEquality({ a: false, b: false })");
         TestHelper.ConvertExpression("new List<KeyValuePair<string, int[]>>().IndexOf(new KeyValuePair<string, int[]>(\"a\", null))")
-            .Should().Contain("$eq.collections.pairComparer(false, false)");
+            .Should().Contain("$eq$collections$pairComparer(false, false)");
         TestHelper.ConvertExpression("new List<KeyValuePair<string, int>>().IndexOf(new KeyValuePair<string, int>(\"a\", 1))")
             .Should().EndWith(", true)");
     }
@@ -65,7 +65,7 @@ public class CollectionEqualityLoweringTests
     {
         // A set member is the set's own; an extension on a set receiver goes where LINQ goes.
         TestHelper.ConvertExpression("tags.ToList()").Should().NotContain("toList");
-        TestHelper.ConvertExpression("numbers.ToHashSet()").Should().Be("$eq.collections.hashSet(false, this.numbers)");
+        TestHelper.ConvertExpression("numbers.ToHashSet()").Should().Be("$eq$collections$hashSet(false, this.numbers)");
     }
 
     [Fact]
@@ -101,35 +101,35 @@ public class CollectionEqualityLoweringTests
     public void ArraysStatics_SearchSortAndFindThroughTheRuntime()
     {
         TestHelper.ConvertExpression("Array.Sort(new[] { 3, 1 })")
-            .Should().Be("$eq.collections.arraySort([3, 1], $eq.collections.order('value', 'comparable'))");
-        TestHelper.ConvertExpression("Array.IndexOf(new[] { 1.5 }, 1.5)").Should().Be("$eq.collections.arrayIndexOf([1.5], 1.5)");
-        TestHelper.ConvertExpression("Array.Find(new[] { 1 }, x => x > 0)").Should().Be("$eq.collections.arrayFind([1], (x) => x > 0, 0)");
+            .Should().Be("$eq$collections$arraySort([3, 1], $eq$collections$order('value', 'comparable'))");
+        TestHelper.ConvertExpression("Array.IndexOf(new[] { 1.5 }, 1.5)").Should().Be("$eq$collections$arrayIndexOf([1.5], 1.5)");
+        TestHelper.ConvertExpression("Array.Find(new[] { 1 }, x => x > 0)").Should().Be("$eq$collections$arrayFind([1], (x) => x > 0, 0)");
         TestHelper.ConvertExpression("Array.FindLastIndex(new[] { 1 }, 0, 1, x => x > 0)")
-            .Should().Be("$eq.collections.arrayFindLastIndex([1], (x) => x > 0, 0, 1)");
+            .Should().Be("$eq$collections$arrayFindLastIndex([1], (x) => x > 0, 0, 1)");
     }
 
     [Fact]
     public void AComparerCreatedFromAComparison_Crosses()
     {
         TestHelper.ConvertExpression("numbers.BinarySearch(0, 1, 5, Comparer<int>.Create((a, b) => a - b))")
-            .Should().Be("$eq.collections.binarySearch(this.numbers, 5, $eq.collections.comparerOrder({ compare: ((a, b) => a - b | 0) }, "
-                + "$eq.collections.order('value', 'comparable'), 'System.Collections.Generic.ComparisonComparer`1[System.Int32]'), 0, 1)");
+            .Should().Be("$eq$collections$binarySearch(this.numbers, 5, $eq$collections$comparerOrder({ compare: ((a, b) => a - b | 0) }, "
+                + "$eq$collections$order('value', 'comparable'), 'System.Collections.Generic.ComparisonComparer`1[System.Int32]'), 0, 1)");
     }
 
     [Fact]
     public void NamedArguments_FillTheirParameters()
     {
         TestHelper.ConvertExpression("numbers.CopyTo(arrayIndex: 1, array: new int[3])")
-            .Should().Be("$eq.collections.copyTo(this.numbers, new Array(3).fill(0), 1)");
+            .Should().Be("$eq$collections$copyTo(this.numbers, new Array(3).fill(0), 1)");
         TestHelper.ConvertExpression("numbers.FindIndex(count: 1, startIndex: 0, match: x => x > 0)")
-            .Should().Be("$eq.collections.findIndex(this.numbers, (x) => x > 0, 0, 1)");
+            .Should().Be("$eq$collections$findIndex(this.numbers, (x) => x > 0, 0, 1)");
     }
 
     [Theory]
     // `findIndex` takes its predicate first, so `FindIndex(1, x => x > 4)` handed it the index (#488).
     // The overloads' shapes say where each argument goes even with no model to bind them.
-    [InlineData("items.FindIndex(1, x => x > 4)", "$eq.collections.findIndex(items, (x) => x > 4, 1)")]
-    [InlineData("items.FindLastIndex(3, 2, x => x > 4)", "$eq.collections.findLastIndex(items, (x) => x > 4, 3, 2)")]
+    [InlineData("items.FindIndex(1, x => x > 4)", "$eq$collections$findIndex(items, (x) => x > 4, 1)")]
+    [InlineData("items.FindLastIndex(3, 2, x => x > 4)", "$eq$collections$findLastIndex(items, (x) => x > 4, 3, 2)")]
     [InlineData("items.FindIndex(x => x > 4)", "items.findIndex((x) => x > 4)")]
     public void WithNoModel_ARangedFindIndex_TakesItsRangeWhereDotNetDoes(string code, string expected) =>
         new CSharpToJsConverter().ConvertExpression(SyntaxFactory.ParseExpression(code)).Should().Be(expected);

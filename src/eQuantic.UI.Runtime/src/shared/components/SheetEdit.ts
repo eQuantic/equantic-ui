@@ -1,4 +1,5 @@
-import { $eq, $SheetEditKindValue } from "../runtime-exports";
+import { $SheetEditKindValue } from "../runtime-exports";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
 import { CellRef } from "./CellRef";
 import { SheetCellSnapshot } from "./SheetCellSnapshot";
 import { SheetRange } from "./SheetRange";
@@ -12,7 +13,7 @@ export class SheetEdit {
         this.at = 0;
         this.count = 0;
         this.removed = [];
-        this.removedSizes = $eq.collections.dictionary<number, number>();
+        this.removedSizes = $eq$collections$dictionary<number, number>();
         this.rowsBefore = null;
         this.colsBefore = null;
         this.rowsAfter = null;

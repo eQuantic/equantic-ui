@@ -1,4 +1,7 @@
-import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Grid, GridTrack, MarkdownTheme, Row, SizeValue, StatelessComponent, Text, TextRun } from "../runtime-exports";
+import { $TypeRoleValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Grid, GridTrack, MarkdownTheme, Row, SizeValue, StatelessComponent, Text, TextRun } from "../runtime-exports";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { provideService as $eq$services$provide } from "../../utils/services";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeBlock } from "./CodeBlock";
 import { Divider } from "./Divider";
 import { MarkdownBlock } from "./MarkdownBlock";
@@ -24,7 +27,7 @@ export class Markdown extends StatelessComponent {
         let style = MarkdownTheme.merge(theme.markdown, this.style) ?? new MarkdownTheme();
         let blocks = MarkdownParser$parse(this.source);
         let column = new Column(style.blockGap ?? 14, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        for (const block of $eq.collections.listWalk(blocks)) column.add(Markdown.blockView(block, theme, style, context));
+        for (const block of $eq$collections$listWalk(blocks)) column.add(Markdown.blockView(block, theme, style, context));
         return column;
     }
 
@@ -44,7 +47,7 @@ export class Markdown extends StatelessComponent {
                 return Markdown.listView(block, theme, style);
             case 'code':
                 if (block.lang === 'mermaid') return new Mermaid(block.raw);
-                return new CodeBlock(block.raw, block.lang, { showLineNumbers: style.codeLineNumbers ?? false, inverse: style.codeInverse ?? false, onCopy: () => context.getService($eq.services.provide('ITextClipboard', () => new $WebTextClipboard(), 'singleton'))?.write(block.raw) });
+                return new CodeBlock(block.raw, block.lang, { showLineNumbers: style.codeLineNumbers ?? false, inverse: style.codeInverse ?? false, onCopy: () => context.getService($eq$services$provide('ITextClipboard', () => new $WebTextClipboard(), 'singleton'))?.write(block.raw) });
             case 'quote':
                 return new Box(new BoxStyle({ width: SizeValue.fill, padding: new EdgeInsets(style.quoteIndent ?? 16, style.quotePaddingY ?? 2, 0, style.quotePaddingY ?? 2), borderColor: style.quoteRuleColor ?? theme.borderStrong, borderWidth: style.quoteRuleWidth ?? 3, borderSides: 8 }), Markdown.paragraph(block.runs, theme, style));
             case 'table':
@@ -61,10 +64,10 @@ export class Markdown extends StatelessComponent {
         let prose = theme.type(body);
         let codeMax = style.inlineCodeMaxSize ?? 13.5;
         let codeSize = prose.size < codeMax ? prose.size : codeMax;
-        let code = $eq.withPatch(prose.withSize(codeSize), { mono: true, tracking: 0 });
+        let code = $eq$withPatch(prose.withSize(codeSize), { mono: true, tracking: 0 });
         let spans: TextRun[] = [];
-        for (const run of $eq.collections.listWalk(runs)) {
-            $eq.collections.listAdd(spans, $eq.withPatch(new TextRun(run.text), { mono: run.code, styleOverride: run.code ? code : null, color: run.code ? style.inlineCodeColor ?? theme.textPrimary : null, weight: run.bold ? 'bold' : null, italic: run.italic, destination: run.isLink ? run.href : null }));
+        for (const run of $eq$collections$listWalk(runs)) {
+            $eq$collections$listAdd(spans, $eq$withPatch(new TextRun(run.text), { mono: run.code, styleOverride: run.code ? code : null, color: run.code ? style.inlineCodeColor ?? theme.textPrimary : null, weight: run.bold ? 'bold' : null, italic: run.italic, destination: run.isLink ? run.href : null }));
         }
         return new Text('', body, style.bodyColor ?? theme.textSecondary, 0, null, false, false, null, 0, false, false, spans);
     }
@@ -72,7 +75,7 @@ export class Markdown extends StatelessComponent {
     static listView(block: MarkdownBlock, theme: any, style: MarkdownTheme) {
         let indent = style.listIndent ?? 20;
         let list = new Column(style.listGap ?? 8, 'start', 'stretch', false, null, null, { width: SizeValue.fill, cross: 'start' });
-        for (const item of $eq.collections.listWalk(block.items)) {
+        for (const item of $eq$collections$listWalk(block.items)) {
             let row = new Row(style.markerGap ?? 10, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'start' });
             row.add(new Box(new BoxStyle({ padding: new EdgeInsets(Math.fround(Math.fround(item.depth) * indent), 0, 0, 0) }), new Text(item.marker, Markdown.bodyRole(style), style.markerColor ?? theme.textMuted, 1)));
             row.add(new Box(new BoxStyle({ width: SizeValue.fill }), Markdown.paragraph(item.runs, theme, style)));
@@ -86,15 +89,15 @@ export class Markdown extends StatelessComponent {
         let headerY = style.tableHeaderPaddingY ?? 10;
         let cellY = style.tableCellPaddingY ?? 11;
         let tracks: GridTrack[] = [];
-        for (let i = 0; i < block.head.length; i = i + 1 | 0) $eq.collections.listAdd(tracks, GridTrack.flex(1));
+        for (let i = 0; i < block.head.length; i = i + 1 | 0) $eq$collections$listAdd(tracks, GridTrack.flex(1));
         let rows = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         let head = new Grid(tracks, 0, null, { width: SizeValue.fill });
-        for (const cell of $eq.collections.listWalk(block.head)) head.add(new Box(new BoxStyle({ padding: new EdgeInsets(paddingX, headerY, paddingX, headerY) }), Markdown.paragraph(cell.runs, theme, style)));
+        for (const cell of $eq$collections$listWalk(block.head)) head.add(new Box(new BoxStyle({ padding: new EdgeInsets(paddingX, headerY, paddingX, headerY) }), Markdown.paragraph(cell.runs, theme, style)));
         rows.add(new Box(new BoxStyle({ width: SizeValue.fill, background: style.tableHeaderFill ?? theme.surfaceSubtle }), head));
-        for (const row of $eq.collections.listWalk(block.rows)) {
+        for (const row of $eq$collections$listWalk(block.rows)) {
             rows.add(new Divider());
             let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
-            for (const cell of $eq.collections.listWalk(row.cells)) grid.add(new Box(new BoxStyle({ padding: new EdgeInsets(paddingX, cellY, paddingX, cellY) }), Markdown.paragraph(cell.runs, theme, style)));
+            for (const cell of $eq$collections$listWalk(row.cells)) grid.add(new Box(new BoxStyle({ padding: new EdgeInsets(paddingX, cellY, paddingX, cellY) }), Markdown.paragraph(cell.runs, theme, style)));
             rows.add(grid);
         }
         return new Box(new BoxStyle({ width: SizeValue.fill, cornerRadius: new CornerRadii(style.tableRadius ?? 12), borderColor: style.tableBorderColor ?? theme.border, borderWidth: style.tableBorderWidth ?? 1, clip: true }), rows);

@@ -52,7 +52,6 @@ internal static class NullableLift
     public static JsExpr Relation(JsExpr left, JsExpr right, Func<JsExpr, JsExpr, JsExpr> rule,
         ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.LiftCmp), left, right,
             JsExpr.Arrow("$a, $b", rule(JsExpr.Identifier("$a"), JsExpr.Identifier("$b"))));
     }
@@ -79,7 +78,6 @@ internal static class NullableLift
     public static JsExpr Binary(JsExpr left, JsExpr right, Func<JsExpr, JsExpr, JsExpr> rule,
         ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var body = JsExprWriter.Write(rule(JsExpr.Identifier("$a"), JsExpr.Identifier("$b")));
         return JsExpr.Callish(
             $"{Eq.LiftArith}({JsExprWriter.WriteIn(left, JsPrecedence.Assignment)}, {JsExprWriter.WriteIn(right, JsPrecedence.Assignment)}, ($a, $b) => {body})");
@@ -89,7 +87,6 @@ internal static class NullableLift
     /// value, or null when the operand is.</summary>
     public static JsExpr Unary(JsExpr operand, Func<JsExpr, JsExpr> rule, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var body = JsExprWriter.Write(rule(JsExpr.Identifier("$a")));
         return JsExpr.Callish($"{Eq.LiftUnary}({JsExprWriter.WriteIn(operand, JsPrecedence.Assignment)}, ($a) => {body})");
     }

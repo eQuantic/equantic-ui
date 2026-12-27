@@ -85,8 +85,8 @@ public sealed class AnInterfacesStaticIsAModuleTests
             data.Add("using static NS.IShape;", "Of(2)", "IShape", "IShape.of(2)", inALibrary);
             data.Add("using static NS.IShape;", "Max", "IShape", "IShape.max", inALibrary);
             data.Add("", "ISquare.Of(2)", "IShape", "IShape.of(2)", inALibrary);
-            data.Add("", "IBox<int>.Of(2)", "IBox$1", "$eq.statics(IBox$1, 'int').of(2)", inALibrary);
-            data.Add("", "Crate<int>.ILid.Of(2)", "Crate$1$ILid", "$eq.statics(Crate$1$ILid, 'int').of(2)", inALibrary);
+            data.Add("", "IBox<int>.Of(2)", "IBox$1", "$eq$statics(IBox$1, 'int').of(2)", inALibrary);
+            data.Add("", "Crate<int>.ILid.Of(2)", "Crate$1$ILid", "$eq$statics(Crate$1$ILid, 'int').of(2)", inALibrary);
             data.Add("", "Rack.ISlot.Of(2)", "Rack$ISlot", "Rack$ISlot.of(2)", inALibrary);
         }
         return data;

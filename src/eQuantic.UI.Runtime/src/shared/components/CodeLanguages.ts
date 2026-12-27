@@ -1,4 +1,8 @@
-import { $eq } from "../runtime-exports";
+import { toLower as $eq$text$toLower } from "../../utils/casing";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { mapSet as $eq$mapSet } from "../../utils/overflow";
+import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace, trimStart as $eq$text$trimStart } from "../../utils/white-space";
 import { CSharpLanguage } from "./CSharpLanguage";
 import { JsonLanguage } from "./JsonLanguage";
 import { PlainTextLanguage } from "./PlainTextLanguage";
@@ -28,10 +32,10 @@ export class CodeLanguages {
                 $slots.json = new JsonLanguage();
                 $slots.xml = new XmlLanguage();
                 $slots.plainText = new PlainTextLanguage();
-                $slots.known = $eq.collections.dictionary<string, any>().set('c#', CodeLanguages.cSharp).set('csharp', CodeLanguages.cSharp).set('cs', CodeLanguages.cSharp).set('typescript', CodeLanguages.typeScript).set('ts', CodeLanguages.typeScript).set('javascript', CodeLanguages.typeScript).set('js', CodeLanguages.typeScript).set('tsx', CodeLanguages.typeScript).set('jsx', CodeLanguages.typeScript).set('python', CodeLanguages.python).set('py', CodeLanguages.python).set('json', CodeLanguages.json).set('xml', CodeLanguages.xml).set('csproj', CodeLanguages.xml).set('html', CodeLanguages.xml).set('plist', CodeLanguages.xml).set('text', CodeLanguages.plainText).set('txt', CodeLanguages.plainText).set('plain', CodeLanguages.plainText);
+                $slots.known = $eq$collections$dictionary<string, any>().set('c#', CodeLanguages.cSharp).set('csharp', CodeLanguages.cSharp).set('cs', CodeLanguages.cSharp).set('typescript', CodeLanguages.typeScript).set('ts', CodeLanguages.typeScript).set('javascript', CodeLanguages.typeScript).set('js', CodeLanguages.typeScript).set('tsx', CodeLanguages.typeScript).set('jsx', CodeLanguages.typeScript).set('python', CodeLanguages.python).set('py', CodeLanguages.python).set('json', CodeLanguages.json).set('xml', CodeLanguages.xml).set('csproj', CodeLanguages.xml).set('html', CodeLanguages.xml).set('plist', CodeLanguages.xml).set('text', CodeLanguages.plainText).set('txt', CodeLanguages.plainText).set('plain', CodeLanguages.plainText);
             } catch ($error) {
                 CodeLanguages.$slots = null;
-                throw CodeLanguages.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Code.CodeLanguages', $error);
+                throw CodeLanguages.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Code.CodeLanguages', $error);
             }
         }
         return CodeLanguages.$slots;
@@ -94,17 +98,17 @@ export class CodeLanguages {
     }
 
     static register(name: string, language: any) {
-        return $eq.mapSet(CodeLanguages.known, CodeLanguages.keyOf(name), language);
+        return $eq$mapSet(CodeLanguages.known, CodeLanguages.keyOf(name), language);
     }
 
     static for(name: string | null) {
-        if ((!$eq.text.hasNonWhiteSpace(name))) return CodeLanguages.plainText;
+        if ((!$eq$text$hasNonWhiteSpace(name))) return CodeLanguages.plainText;
         let language: any; 
         return (($0, $1) => ($0.has($1) ? ((language = $0.get($1)), true) : ((language = null!), false)))(CodeLanguages.known, CodeLanguages.keyOf(name)) ? language : CodeLanguages.plainText;
     }
 
     static keyOf(name: string) {
-        return $eq.text.toLower($eq.text.trimStart(name, '.'), true);
+        return $eq$text$toLower($eq$text$trimStart(name, '.'), true);
     }
 }
 

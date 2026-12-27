@@ -48,7 +48,7 @@ internal static class Boxing
     /// from it: <c>Convert</c>'s <c>object</c> overloads, which read an enum and a nullable as they are written, and
     /// the BCL's <c>CompareTo(object)</c> (an enum's, a float's) and an enum's <c>HasFlag(Enum)</c>, which read a member
     /// by its value. What they answer was already .NET's. Called on a value held as <c>Enum</c>, those two ask the box
-    /// (<c>$eq.enums</c>), so the argument is boxed as C# boxes it, and so is a flag or a value a cast already made an
+    /// (<c>$eq$enums$…</c>), so the argument is boxed as C# boxes it, and so is a flag or a value a cast already made an
     /// <c>Enum</c> or an <c>object</c>. An app's own <c>CompareTo(object)</c> is handed the box, as .NET hands it.
     /// </summary>
     internal static bool ReadThrough(IConversionOperation conversion) =>
@@ -73,10 +73,9 @@ internal static class Boxing
         conversion.Parent is IArgumentOperation { Parent: IInvocationOperation { TargetMethod: { IsStatic: true, ContainingType.SpecialType: SpecialType.System_Object } } }
         || conversion.Parent is IBinaryOperation { OperatorKind: BinaryOperatorKind.Equals or BinaryOperatorKind.NotEquals, OperatorMethod: null };
 
-    /// <summary><c>$eq.box(value, type[, shape])</c>: the boxing of an enum member or a float.</summary>
+    /// <summary><c>$eq$box(value, type[, shape])</c>: the boxing of an enum member or a float.</summary>
     internal static JsExpr Box(ITypeSymbol type, JsExpr value, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var underlying = type.UnwrapNullable() ?? type;
         var name = JsExpr.Literal(JsStringLiteral.Quote(NameOf(underlying)));
         return underlying is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType
@@ -96,7 +95,6 @@ internal static class Boxing
         var nullable = type is not null && !ReferenceEquals(underlying, type);
         if (underlying is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType)
         {
-            context.UsedHelpers.Add(Eq.Import);
             var shape = JsExpr.Literal(EnumShape.Of(enumType));
             var name = JsExpr.Literal(JsStringLiteral.Quote(NameOf(enumType)));
             // A nullable target lets null through, and unboxes a value.
@@ -107,7 +105,6 @@ internal static class Boxing
         // A struct of the app's is an instance of its twin's class, which `instanceof` reads, as a type pattern reads it.
         if (underlying is INamedTypeSymbol { TypeKind: TypeKind.Struct } structType && PatternConverter.IsAJsClass(structType))
         {
-            context.UsedHelpers.Add(Eq.Import);
             var twin = JsExpr.Identifier(structType.IntroduceTwin(context));
             var structName = JsExpr.Literal(JsStringLiteral.Quote(NameOf(structType)));
             return nullable
@@ -119,7 +116,6 @@ internal static class Boxing
             or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64 or SpecialType.System_Single
             or SpecialType.System_Double or SpecialType.System_Decimal))
             return null;
-        context.UsedHelpers.Add(Eq.Import);
         return nullable
             ? JsExpr.Call(JsExpr.Identifier(Eq.Unbox), value, JsExpr.Literal(JsStringLiteral.Quote(NameOf(underlying))), JsExpr.Literal("true"))
             : JsExpr.Call(JsExpr.Identifier(Eq.Unbox), value, JsExpr.Literal(JsStringLiteral.Quote(NameOf(underlying))));
@@ -174,10 +170,9 @@ internal static class Boxing
         };
     }
 
-    /// <summary><c>$eq.isBox(value, type)</c>: the test of a boxed value for an enum or a float.</summary>
+    /// <summary><c>$eq$isBox(value, type)</c>: the test of a boxed value for an enum or a float.</summary>
     internal static string IsBox(ITypeSymbol type, string access, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return $"{Eq.IsBox}({access}, {JsStringLiteral.Quote(NameOf(type.UnwrapNullable()!))})";
     }
 
@@ -199,10 +194,9 @@ internal static class Boxing
         return constant?.Type is { } type && Carries(type) && !type.IsNullableValue() && IsABox(input) ? type : null;
     }
 
-    /// <summary><c>$eq.reference(value)</c>: the list or the array, marked.</summary>
+    /// <summary><c>$eq$reference(value)</c>: the list or the array, marked.</summary>
     internal static JsExpr Mark(JsExpr value, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.Reference), value);
     }
 }

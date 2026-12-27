@@ -27,7 +27,7 @@ import { changed } from './list-version';
 import { RectangularArray } from './rectangular-array';
 import { refuseAResize } from './view';
 import { binarySearchIn, introSort, type SortOrder } from './sort';
-import { readAsACollection } from './sorted';
+import { readAsACollection } from './read-as-a-collection';
 import { comparerOf, type Ordering } from './ordering';
 import { compare as compareStrings, type StringComparison } from './string-statics';
 

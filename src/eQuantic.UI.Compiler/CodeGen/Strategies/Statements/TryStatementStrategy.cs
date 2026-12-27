@@ -14,8 +14,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Statements;
 /// <code>
 /// } catch ($e) {
 ///     let e = $e;
-///     if ($eq.exceptions.is($e, 'System.InvalidOperationException')) { … }
-///     else if ($eq.exceptions.is($e, 'System.ArgumentException') &amp;&amp; $eq.exceptions.filter(() => e.message === 'b')) { … }
+///     if ($eq$exceptions$is($e, 'System.InvalidOperationException')) { … }
+///     else if ($eq$exceptions$is($e, 'System.ArgumentException') &amp;&amp; $eq$exceptions$filter(() => e.message === 'b')) { … }
 ///     else { throw $e; }
 /// }
 /// </code>
@@ -113,7 +113,6 @@ public class TryStatementStrategy : IStatementStrategy
             : JsExpr.Opaque(PatternConverter.TypeCheck(clause.Declaration!.Type, Caught, context));
         if (clause.Filter is not { } filter) return type;
 
-        context.UsedHelpers.Add(Eq.Import);
         var filtered = JsExpr.Call(JsExpr.Identifier(Eq.ExceptionFilter),
             JsExpr.Arrow("", context.Converter.ConvertIr(filter.FilterExpression)));
         return type is null ? filtered : JsExpr.Binary(type, "&&", filtered);

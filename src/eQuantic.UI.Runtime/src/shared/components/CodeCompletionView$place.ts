@@ -1,4 +1,5 @@
-import { $eq, Rect } from "../runtime-exports";
+import { Rect } from "../runtime-exports";
+import { saturate as $eq$num$saturate } from "../../utils/overflow";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeCompletionView$documentationChrome } from "./CodeCompletionView$documentationChrome";
 import { CodeCompletionView$documentationHeightOf } from "./CodeCompletionView$documentationHeightOf";
@@ -15,13 +16,13 @@ export function CodeCompletionView$place(metrics: CodeBlock$CodeMetrics, word: R
         if (CodeCompletionView$heightOf(metrics, wanted) <= above) up = true; else {
             up = above > below;
             let room = Math.fround((up ? above : below) - CodeCompletionView$heightOf(metrics, 0));
-            rows = Math.max(1, Math.min(wanted, $eq.num.saturate(Math.floor(Math.fround(room / metrics.lineHeight)))));
+            rows = Math.max(1, Math.min(wanted, $eq$num$saturate(Math.floor(Math.fround(room / metrics.lineHeight)))));
         }
     }
     let lines = documentation;
     if (shown) {
         let spare = Math.fround(Math.fround((up ? above : below) - CodeCompletionView$heightOf(metrics, rows)) - CodeCompletionView$documentationChrome);
-        lines = Math.max(0, Math.min(lines, $eq.num.saturate(Math.floor(Math.fround(spare / documentationLine)))));
+        lines = Math.max(0, Math.min(lines, $eq$num$saturate(Math.floor(Math.fround(spare / documentationLine)))));
     }
     let x = Math.fround(word.x - CodeCompletionView$labelInset(metrics));
     if (viewWidth > 0) x = Math.min(x, Math.fround(Math.fround(viewLeft + viewWidth) - width));

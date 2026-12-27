@@ -7,7 +7,7 @@ namespace eQuantic.UI.Conformance.Tests;
 
 /// <summary>
 /// The runtime keeps a table of the .NET exceptions it throws itself, each with the type it derives
-/// from (<c>$eq.exceptions.bases</c>), and a typed catch over one of them reads its chain from there.
+/// from (<c>$eq$exceptions$bases</c>), and a typed catch over one of them reads its chain from there.
 /// A base written wrong is a clause that takes what .NET's would not, or lets through what it would,
 /// with nothing to say so; this reads the table out of the served bundle and compares every entry
 /// with .NET's own type.
@@ -20,7 +20,7 @@ public class RuntimeExceptionHierarchyTests
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         var url = ConformanceRunner.RuntimeJsUrl()
             ?? throw new InvalidOperationException("Could not locate the bundled runtime.js.");
-        var json = JsExecutor.Run($"import {{ $eq }} from '{url}';\nconsole.log(JSON.stringify($eq.exceptions.bases));");
+        var json = JsExecutor.Run($"import {{ $eq$exceptions$bases }} from '{url}';\nconsole.log(JSON.stringify($eq$exceptions$bases));");
         var table = JsonSerializer.Deserialize<Dictionary<string, string?>>(json)!;
 
         table.Should().ContainKey("System.Exception", "every chain ends at the root");

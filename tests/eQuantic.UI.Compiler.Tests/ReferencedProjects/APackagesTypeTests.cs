@@ -355,7 +355,7 @@ public class APackagesTypeTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("QuotaExceeded").Should().Contain("extends $eq.exceptions.Exception").And.Contain("'Vendor.Refused'");
+        built.Module("QuotaExceeded").Should().Contain("extends $eq$exceptions$Exception").And.Contain("'Vendor.Refused'");
     }
 
     /// <summary>A target-typed construction names the class as surely as one that spells it.</summary>

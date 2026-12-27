@@ -11,7 +11,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 /// queue, stack and linked list as the runtime's classes, a string as a string. Each threw, the string
 /// on its first character. A source the model says is an array, a list or a list's face, or a LINQ
 /// operator's own result, which the lowering makes an array, is read as it is; any other is read
-/// through <c>$eq.linq.seq</c>, which hands an array back unchanged.
+/// through <c>$eq$linq$seq</c>, which hands an array back unchanged.
 /// <para>
 /// ONE place for every operator. Each strategy converted its receiver on its own, and that is twenty
 /// places a rule like this one would have had to be remembered in.
@@ -35,7 +35,6 @@ internal static class LinqSource
         if (IsArray(source, context)) return converted;
         if (context.Diagnostics.Count == before)
             IterableTwin.FenceEnumeration(context.SemanticHelper.GetType(source), source, context);
-        context.UsedHelpers.Add(Eq.Import);
         return parameter is null or "source"
             ? JsExpr.Call(JsExpr.Identifier(Eq.LinqSeq), converted)
             : JsExpr.Call(JsExpr.Identifier(Eq.LinqSeq), converted, JsExpr.Literal(JsStringLiteral.Quote(parameter)));
@@ -67,7 +66,7 @@ internal static class LinqSource
             : context.Converter.ConvertIr(argument.Expression);
 
     /// <summary>Whether <paramref name="source"/> is a query the runtime walks lazily: the result of an operator
-    /// <see cref="LinqTableStrategy"/> hands to <c>$eq.query</c> (#685). An operator that answers from it walks
+    /// <see cref="LinqTableStrategy"/> hands to <c>$eq$query</c> (#685). An operator that answers from it walks
     /// it too, and stops where .NET's stops, where reading it as an array ran every callback upstream first.</summary>
     internal static bool IsQuery(ExpressionSyntax source, ConversionContext context) =>
         source is InvocationExpressionSyntax
@@ -101,7 +100,7 @@ internal static class LinqSource
 
     /// <summary>
     /// <paramref name="template"/>, whose <c>{0}</c> is the source, run when its query is walked: wrapped in
-    /// <c>$eq.query.defer</c>, which refuses a null source when the operator is called, by the name its
+    /// <c>$eq$query.defer</c>, which refuses a null source when the operator is called, by the name its
     /// receiver binds to, and reads it into a new array each time the query is walked, for the template to
     /// answer from (#685). The source goes in as <see cref="Lazy"/> reads it, and every other part is
     /// evaluated when the operator is called, as C# evaluates an argument: the writer binds a part a
@@ -109,7 +108,6 @@ internal static class LinqSource
     /// </summary>
     internal static string Defer(string template, ExpressionSyntax source, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         // `$src` carries no annotation: the runtime's `defer` types it as an array of the source's elements,
         // which TypeScript reads from the source, so the template answers that element type, where an `any`
         // lost it at every operator after it.
@@ -129,7 +127,7 @@ internal static class LinqSource
     /// A NEW array of the source's elements, as <c>ToList</c> and <c>ToArray</c> make: the source was
     /// handed back as it was, so the copy and the original were one array, and sorting or adding to the
     /// copy changed the original. An array or a list is sliced, and anything else is read into a new
-    /// array by <c>$eq.linq.toArray</c>, which copies an array too: an <c>IEnumerable</c> or an
+    /// array by <c>$eq$linq$toArray</c>, which copies an array too: an <c>IEnumerable</c> or an
     /// <c>IReadOnlyCollection</c> may hold a list, and <c>seq</c> hands an array back as it is. Always,
     /// even after an operator that builds its result anew: <c>Cast</c>, <c>AsEnumerable</c> and
     /// <c>DefaultIfEmpty</c> hand their source back, and a list of the ones that do not is a list.
@@ -145,7 +143,6 @@ internal static class LinqSource
             if (IsArray(source, context)) return JsExpr.Call(JsExpr.Member(converted, "slice"));
             if (context.Diagnostics.Count == before)
                 IterableTwin.FenceEnumeration(sequenceType, source, context);
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.LinqToArray), converted);
         }
         // Still with no model, a source an operator answers by name is a query the runtime walks (#685), which
@@ -155,7 +152,6 @@ internal static class LinqSource
             && (LinqTableStrategy.Lazy(access.Name.Identifier.ValueText, call.ArgumentList.Arguments.Count) is not null
                 || Deferred(access.Name.Identifier.ValueText)))
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.LinqToArray), converted);
         }
         return converted;

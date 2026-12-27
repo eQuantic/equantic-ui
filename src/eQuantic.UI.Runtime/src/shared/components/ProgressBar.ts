@@ -1,4 +1,7 @@
-import { $eq, $VariantValue, Box, BoxStyle, BuildContext, CornerRadii, Flexible, LoopMotion, Progress, ProgressTheme, RangeValue, Row, SizeValue, Spacer, StatefulComponent, UiComponent } from "../runtime-exports";
+import { $VariantValue, Box, BoxStyle, BuildContext, CornerRadii, Flexible, LoopMotion, Progress, ProgressTheme, RangeValue, Row, SizeValue, Spacer, StatefulComponent, UiComponent } from "../runtime-exports";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { saturate as $eq$num$saturate } from "../../utils/overflow";
+import { roundSingle as $eq$math$roundSingle } from "../../utils/rounding";
 
 export class ProgressBar extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.ProgressBar';
@@ -56,8 +59,8 @@ export class ProgressBar extends StatefulComponent {
         if ((value = this.value) != null) {
             let animate = !this._snapNext;
             this._snapNext = false;
-            let clamped = $eq.num.clamp(value, 0, 1, 'single');
-            let filledWeight = $eq.num.saturate($eq.math.roundSingle(Math.fround(clamped * 1000)));
+            let clamped = $eq$num$clamp(value, 0, 1, 'single');
+            let filledWeight = $eq$num$saturate($eq$math$roundSingle(Math.fround(clamped * 1000)));
             let track = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: height, background: trackColor, cornerRadius: ends });
             if (filledWeight > 0) {
                 track.add(new Flexible(new Box(new BoxStyle({ height: height, background: theme.colors(this.variant).base, cornerRadius: ends })), filledWeight, 0, 1, { animateChanges: animate }));

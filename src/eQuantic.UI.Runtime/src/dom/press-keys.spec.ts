@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
-import { withPatch } from '../eq';
+import { withPatch } from '../utils/with-patch';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
 import { Column, Drawing, Link, Pressable, Row, Text, TextEntry, VectorDrawing, VectorPaint, VectorShape } from '../shared/vocabulary';

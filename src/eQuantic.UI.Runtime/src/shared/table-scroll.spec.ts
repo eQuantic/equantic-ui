@@ -10,7 +10,7 @@ import { TableScroll } from './components/TableScroll';
 import { UniformTableSpans } from './components/UniformTableSpans';
 import { Dictionary } from '../utils/dictionary';
 import { Point, Rect, Size, TableOffset, TableRange, TableScrollRequest } from './value-types';
-import { withPatch } from '../eq';
+import { withPatch } from '../utils/with-patch';
 
 const EXCEL_ROWS = 1_048_576;
 const EXCEL_COLUMNS = 16_384;

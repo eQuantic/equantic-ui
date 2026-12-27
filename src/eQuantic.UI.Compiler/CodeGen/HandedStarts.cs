@@ -18,9 +18,9 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// </para>
 /// <para>
 /// So the derived constructor HANDS its starts over: it evaluates them where C# does, gives the runtime a function that
-/// writes them (<c>$eq.starts.hand</c>), and calls its base inside a <c>try</c> that takes the function back whatever
+/// writes them (<c>$eq$starts$hand</c>), and calls its base inside a <c>try</c> that takes the function back whatever
 /// happens. The topmost type of the chain whose constructor can reach a member another type supplies TAKES them, once its
-/// own members are started and before its body runs (<c>$eq.starts.take</c>): every write, the derived types' first, then
+/// own members are started and before its body runs (<c>$eq$starts$take</c>): every write, the derived types' first, then
 /// lands before any code that could read it, and what the body then writes stands, as in C#.
 /// </para>
 /// <para>

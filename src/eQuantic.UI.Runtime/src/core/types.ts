@@ -178,8 +178,8 @@ export abstract class HtmlElement extends Component {
   declare onSubmit?: Action<any> | null;
 
   // Both builders answer the runtime's `Dictionary`, as their C# signatures say: the caller is a
-  // consumer's own subclass, whose transpiled code writes an entry with `$eq.mapSet` and reads one
-  // with `$eq.mapGet`. The bags they read arrive in either form, a dictionary from transpiled C# and
+  // consumer's own subclass, whose transpiled code writes an entry with `$eq$mapSet` and reads one
+  // with `$eq$mapGet`. The bags they read arrive in either form, a dictionary from transpiled C# and
   // a plain object from the runtime's own code.
   protected buildAttributes(): Dictionary<string, string | undefined> {
     const attrs = dictionary<string, string | undefined>();

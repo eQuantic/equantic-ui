@@ -175,7 +175,6 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         // EventSubscriptionStrategy's, whose accessors are called.
         if (op is "+=" or "-=" && leftType is { TypeKind: TypeKind.Delegate })
         {
-            context.UsedHelpers.Add(Eq.Import);
             var composed = JsExpr.Identifier(op == "+=" ? Eq.CombineDelegate : Eq.RemoveDelegate);
             return (current, operand) => JsExpr.Call(composed, current, operand);
         }
@@ -197,7 +196,6 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
                     || rightType is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T }
                     || liftedBound)
                 {
-                    context.UsedHelpers.Add(Eq.Import);
                     // The operator over the two values the lift hands it, and nothing else: an IR arrow,
                     // whose writer is the one that writes every arrow, holding no C# of its own.
                     var body = BinaryExpressionStrategy.ConvertDateTimeOrTimeSpan("$a", "$b", op[..^1], bound.Left, bound.Right);

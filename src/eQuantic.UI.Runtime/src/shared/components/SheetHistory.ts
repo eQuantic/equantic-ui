@@ -1,4 +1,5 @@
-import { $eq } from "../runtime-exports";
+import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear } from "../../utils/list-version";
 import { SheetEdit } from "./SheetEdit";
 
 export class SheetHistory {
@@ -19,29 +20,29 @@ export class SheetHistory {
     }
 
     push(edit: SheetEdit) {
-        $eq.collections.listAdd(this._undo, edit);
-        $eq.collections.listClear(this._redo);
+        $eq$collections$listAdd(this._undo, edit);
+        $eq$collections$listClear(this._redo);
     }
 
     popUndo() {
         if (this._undo.length === 0) return null;
         let edit = (($0) => $0[$0.length - 1])(this._undo);
-        $eq.collections.listRemoveAt(this._undo, this._undo.length - 1 | 0);
-        $eq.collections.listAdd(this._redo, edit);
+        $eq$collections$listRemoveAt(this._undo, this._undo.length - 1 | 0);
+        $eq$collections$listAdd(this._redo, edit);
         return edit;
     }
 
     popRedo() {
         if (this._redo.length === 0) return null;
         let edit = (($0) => $0[$0.length - 1])(this._redo);
-        $eq.collections.listRemoveAt(this._redo, this._redo.length - 1 | 0);
-        $eq.collections.listAdd(this._undo, edit);
+        $eq$collections$listRemoveAt(this._redo, this._redo.length - 1 | 0);
+        $eq$collections$listAdd(this._undo, edit);
         return edit;
     }
 
     clear() {
-        $eq.collections.listClear(this._undo);
-        $eq.collections.listClear(this._redo);
+        $eq$collections$listClear(this._undo);
+        $eq$collections$listClear(this._redo);
     }
 
     toString(): string {

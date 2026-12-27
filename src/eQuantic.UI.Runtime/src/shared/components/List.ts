@@ -1,4 +1,5 @@
-import { $eq, AppThemeExtensions, BuildContext, Column, ListTheme, SizeValue, StatelessComponent, Theme } from "../runtime-exports";
+import { AppThemeExtensions, BuildContext, Column, ListTheme, SizeValue, StatelessComponent, Theme } from "../runtime-exports";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 import { Divider } from "./Divider";
 import { ListItem } from "./ListItem";
 
@@ -20,9 +21,9 @@ export class List extends StatelessComponent {
     build(context: BuildContext) {
         let theme = this.style == null ? context.theme : AppThemeExtensions.with(context.theme, null, null, null, null, null, null, null, null, null, null, null, null, null, ListTheme.merge(context.theme.list, this.style));
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        for (let i = 0; i < $eq.collections.count(this.items); i = i + 1 | 0) {
-            column.add($eq.collections.item(this.items, i));
-            if (this.dividers && i < ($eq.collections.count(this.items) - 1 | 0)) column.add(new Divider('leading', 'horizontal', null, { leadingInset: $eq.collections.item(this.items, i).contentInset(theme) }));
+        for (let i = 0; i < $eq$collections$count(this.items); i = i + 1 | 0) {
+            column.add($eq$collections$item(this.items, i));
+            if (this.dividers && i < ($eq$collections$count(this.items) - 1 | 0)) column.add(new Divider('leading', 'horizontal', null, { leadingInset: $eq$collections$item(this.items, i).contentInset(theme) }));
         }
         return this.style == null ? column : new Theme(theme, column);
     }

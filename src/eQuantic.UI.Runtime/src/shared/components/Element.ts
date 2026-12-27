@@ -1,4 +1,8 @@
-import { $eq, ComponentElement, InFlow, InheritedComponent, InheritedElement, NodeElement, UiComponent, VisualNode } from "../runtime-exports";
+import { ComponentElement, InFlow, InheritedComponent, InheritedElement, NodeElement, UiComponent, VisualNode } from "../runtime-exports";
+import { listReverse as $eq$collections$listReverse } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import { join as $eq$text$join } from "../../utils/string-statics";
 import { BuildOwner } from "./BuildOwner";
 
 export abstract class Element {
@@ -31,9 +35,9 @@ export abstract class Element {
 
     slotsBelow(depth: number) {
         let slots: number[] = [];
-        for (let at: Element | null = this; !(at == null) && at.depth > depth; at = at.parent) $eq.collections.listAdd(slots, at.slot);
-        $eq.collections.listReverse(slots);
-        return $eq.text.join('.', slots, ($value) => $eq.text.plain($value, 'int32'));
+        for (let at: Element | null = this; !(at == null) && at.depth > depth; at = at.parent) $eq$collections$listAdd(slots, at.slot);
+        $eq$collections$listReverse(slots);
+        return $eq$text$join('.', slots, ($value) => $eq$text$plain($value, 'int32'));
     }
 
     abstract childAt(slot: number): Element | null;

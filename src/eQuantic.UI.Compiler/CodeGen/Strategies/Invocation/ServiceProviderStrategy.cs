@@ -119,7 +119,6 @@ public class ServiceProviderStrategy : IConversionStrategy
                 return "null";
             }
 
-            context.UsedHelpers.Add(Eq.Import);
             return $"{Eq.ResolveService}({BrowserServices.Key(capability, ServiceOf(invocation, context), null, node, context)})";
         }
 

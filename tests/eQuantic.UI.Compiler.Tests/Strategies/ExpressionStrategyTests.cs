@@ -17,7 +17,7 @@ public class ExpressionStrategyTests
     public void ListAdd_MovesTheListsVersion()
     {
         var result = TestHelper.ConvertExpression("list.Add(item)");
-        result.Should().Be("$eq.collections.listAdd(this.list, this.item)");
+        result.Should().Be("$eq$collections$listAdd(this.list, this.item)");
     }
 
     [Fact]
@@ -25,7 +25,7 @@ public class ExpressionStrategyTests
     {
         // Any sequence, each value written as .NET writes it (#429, #441).
         var result = TestHelper.ConvertExpression("string.Join(\", \", list)");
-        result.Should().Be("$eq.text.join(', ', this.list)");
+        result.Should().Be("$eq$text$join(', ', this.list)");
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class ExpressionStrategyTests
     public void ObjectCreation_Dictionary_IsTheRuntimesDictionary()
     {
         var result = TestHelper.ConvertExpression("new Dictionary<string, int>()");
-        result.Should().Be("$eq.collections.dictionary()");
+        result.Should().Be("$eq$collections$dictionary()");
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public class ExpressionStrategyTests
     {
         var result = TestHelper.ConvertExpression("list.Any()");
         // list is a property in TestHelper
-        result.Should().Be("$eq.query.any(this.list)");
+        result.Should().Be("$eq$query.any(this.list)");
     }
 
     [Fact]

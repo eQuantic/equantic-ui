@@ -7,8 +7,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// <summary>
 /// How a dictionary ENTRY — <c>d[k]</c> — is read and written. Every dictionary is a runtime class on
 /// this side (the runtime's <c>Dictionary</c>, or the <c>SortedMap</c> of a sorted one): the read goes
-/// through <c>$eq.mapGet</c>, which throws for a key that is not there as .NET's indexer does, and the
-/// write through <c>$eq.mapSet</c>, which answers the value written as C#'s assignment does where the
+/// through <c>$eq$mapGet</c>, which throws for a key that is not there as .NET's indexer does, and the
+/// write through <c>$eq$mapSet</c>, which answers the value written as C#'s assignment does where the
 /// class's own <c>set</c> answers the dictionary.
 /// <para>
 /// Everything else about an entry is written once, by whoever computes it: the value a compound takes

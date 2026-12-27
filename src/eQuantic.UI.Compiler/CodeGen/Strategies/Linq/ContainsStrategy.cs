@@ -117,7 +117,6 @@ public class ContainsStrategy : IConversionStrategy
         // this call arrives on the conditional-access strategy's `$r` placeholder, and that strategy
         // wraps the helper in its own null-answering arrow — nothing guarded reaches here in binding
         // shape.)
-        context.UsedHelpers.Add(Eq.Import);
         var receiver = context.Converter.ConvertExpression(receiverExpression);
         return equality is null
             ? $"{Eq.Contains}({receiver}, {value})"

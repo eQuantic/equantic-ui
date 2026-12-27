@@ -14,7 +14,7 @@ public class NumberNarrowingConformanceTests
 
     /// <summary>
     /// <c>Convert.To&lt;integer&gt;</c> of what is not text rounds as .NET's overload rounds and checks its
-    /// range in .NET's words, which differ by overload (#401): it was <c>$eq.math.round</c> for every
+    /// range in .NET's words, which differ by overload (#401): it was <c>$eq$math$round</c> for every
     /// source and target, with no range, no BigInt, a decimal handed back and a char read as a number.
     /// </summary>
     [SkippableTheory]

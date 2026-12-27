@@ -9,15 +9,15 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// How .NET's <c>EqualityComparer&lt;T&gt;.Default</c> finds two values of a type equal, written as the
 /// runtime's <c>KeyEquality</c> (<c>utils/key-equality.ts</c>): null for IDENTITY (SameValueZero: a
 /// number with NaN equal to NaN, a string, a char, a bool, a long, an enum, a Guid, an array, a
-/// delegate), <c>true</c> for VALUE (<c>$eq.equals</c>: a record, a struct, a decimal, a date, and a
+/// delegate), <c>true</c> for VALUE (<c>$eq$equals</c>: a record, a struct, a decimal, a date, and a
 /// tuple, an anonymous type or a pair whose members all compare so), <c>'own'</c> where the type does not
 /// decide (<c>object</c>, an interface a tuple implements), <c>'gen'</c> for a type parameter, whose value's
 /// own <c>IEquatable&lt;T&gt;</c> .NET settles at run time, <c>'item'</c> for a class and an interface no tuple
 /// implements, whose value is found by reference or by its own <c>Equals</c> and never by its members (a
 /// <c>List&lt;int&gt;</c> is an array on the web, and two lists of the same items were one key), the typed
 /// <c>Equals</c> of the app's own for a type that answers <c>IEquatable&lt;T&gt;</c> over itself
-/// (<c>$eq.collections.equatable</c>), and a comparison GENERATED from the member
-/// types for a tuple, an anonymous type or a pair with a member <c>$eq.equals</c> would compare otherwise.
+/// (<c>$eq$collections$equatable</c>), and a comparison GENERATED from the member
+/// types for a tuple, an anonymous type or a pair with a member <c>$eq$equals</c> would compare otherwise.
 /// <para>
 /// ONE decision for every search the comparer decides in .NET: a dictionary's keys and its
 /// <c>ContainsValue</c>, a set's elements, a list's and an array's <c>IndexOf</c>, <c>LastIndexOf</c>,
@@ -27,7 +27,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// </para>
 /// <para>
 /// A tuple is the reason for the generated form: its <c>Equals</c> compares each element with that
-/// element type's own comparer, so an array element by REFERENCE, and <c>$eq.equals</c> walks an array
+/// element type's own comparer, so an array element by REFERENCE, and <c>$eq$equals</c> walks an array
 /// element by element: <c>list.Contains((new[] { 1 }, 1))</c> answered true over a list holding another
 /// array of 1. A tuple is an array here, so only its static type can say which of its members are
 /// arrays.
@@ -41,13 +41,13 @@ internal static class ElementEquality
 
     /// <summary>
     /// JavaScript asking whether two values of <paramref name="type"/> are equal as
-    /// <c>EqualityComparer&lt;T&gt;.Default.Equals</c> answers it: <c>$eq.equals</c> where that answers
+    /// <c>EqualityComparer&lt;T&gt;.Default.Equals</c> answers it: <c>$eq$equals</c> where that answers
     /// what .NET answers, an array and a class by reference or the class's own <c>Equals</c>, a type
     /// that does not decide by what the value turns out to be, and a tuple holding an array by the
     /// comparison generated from its element types. A record's member and a tuple's <c>Equals</c> are
-    /// compared through it: <c>$eq.equals</c> walks an array element by element, so two records holding
+    /// compared through it: <c>$eq$equals</c> walks an array element by element, so two records holding
     /// two arrays of the same items were equal where .NET compares the arrays by reference (#554).
-    /// A type the model could not give keeps <c>$eq.equals</c>, what every member was compared by.
+    /// A type the model could not give keeps <c>$eq$equals</c>, what every member was compared by.
     /// <paramref name="hoist"/> names a generated comparison once, where a caller can hold it, so it is
     /// not rebuilt on every call.
     /// </summary>
@@ -56,7 +56,7 @@ internal static class ElementEquality
 
     /// <summary>
     /// The function <see cref="Compare"/> calls for a value of <paramref name="type"/>, named on its own
-    /// where a caller hands the comparison over rather than calling it (<c>$eq.equalsInstance</c>'s).
+    /// where a caller hands the comparison over rather than calling it (<c>$eq$equalsInstance</c>'s).
     /// <paramref name="equatable"/> false leaves <c>IEquatable&lt;T&gt;</c> out, for what a value's own
     /// <c>Equals(object)</c> answers, which never asks it: <c>object.Equals(a, b)</c> and the call through
     /// <c>object</c>.
@@ -255,10 +255,10 @@ internal static class ElementEquality
 
     /// <summary>
     /// The JavaScript of the function a tuple's or an anonymous type's own <c>Equals(object)</c> compares
-    /// by, which its call and its method group both use, or null where <c>$eq.equals</c> answers it: a
+    /// by, which its call and its method group both use, or null where <c>$eq$equals</c> answers it: a
     /// tuple's whose elements all compare by value. An anonymous type's is always the comparison generated
     /// from its members, which takes only an anonymous object of the same members, in the same order, for
-    /// one of its type, as .NET checks the type before it reads a member: <c>$eq.equals</c> matches two
+    /// one of its type, as .NET checks the type before it reads a member: <c>$eq$equals</c> matches two
     /// plain objects by their keys in any order, and a record by its members (#743).
     /// </summary>
     internal static string? OwnEquals(INamedTypeSymbol type)
@@ -389,8 +389,8 @@ internal static class ElementEquality
             method is { IsStatic: false, Parameters: [{ Type.SpecialType: SpecialType.System_Object }] };
     }
 
-    /// <summary>The equality, and whether <c>$eq.equals</c> answers what it answers for a value of the
-    /// type: what lets a tuple of such members be compared by <c>$eq.equals</c> whole. <paramref name="equatable"/>
+    /// <summary>The equality, and whether <c>$eq$equals</c> answers what it answers for a value of the
+    /// type: what lets a tuple of such members be compared by <c>$eq$equals</c> whole. <paramref name="equatable"/>
     /// false leaves <c>IEquatable&lt;T&gt;</c> out (<see cref="Comparer"/>).</summary>
     private static (string? Equality, bool ValueSafe) Describe(ITypeSymbol? type, bool equatable = true)
     {
@@ -399,7 +399,7 @@ internal static class ElementEquality
         {
             case null:
                 return (null, false);
-            // An array is found by reference, which `$eq.equals` would walk element by element.
+            // An array is found by reference, which `$eq$equals` would walk element by element.
             case IArrayTypeSymbol:
                 return (null, false);
             case INamedTypeSymbol { IsTupleType: true } tuple:
@@ -433,12 +433,12 @@ internal static class ElementEquality
             // equal to another list of the same items, in a set or a Contains alike.
             INamedTypeSymbol { TypeKind: TypeKind.Class, SpecialType: SpecialType.None } named =>
                 (OverridesEquals(named) ? "'own'" : "'item'", false),
-            // Everything else by identity, a delegate included, which `$eq.equals` compares the same way.
+            // Everything else by identity, a delegate included, which `$eq$equals` compares the same way.
             _ => (null, true),
         };
     }
 
-    /// <summary>A tuple's, an anonymous type's or a pair's equality from its members': <c>$eq.equals</c>
+    /// <summary>A tuple's, an anonymous type's or a pair's equality from its members': <c>$eq$equals</c>
     /// whole when every member compares as it compares them, and the generated comparison otherwise.</summary>
     private static (string? Equality, bool ValueSafe) Composite(IEnumerable<ITypeSymbol> members,
         Func<IReadOnlyList<string>, string> generated)

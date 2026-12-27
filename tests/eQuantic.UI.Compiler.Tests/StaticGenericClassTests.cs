@@ -6,7 +6,7 @@ namespace eQuantic.UI.Compiler.Tests;
 /// <summary>
 /// A static generic class keeps its statics per closed type (#1855): its own members reach them through
 /// <c>this</c>, the closed type they were reached through, and other code through the closed type it names,
-/// <c>$eq.statics(Cache, 'int')</c>. The twin declares no type parameters, which TypeScript refuses a static member
+/// <c>$eq$statics(Cache, 'int')</c>. The twin declares no type parameters, which TypeScript refuses a static member
 /// to read (TS2302), and a type argument known only at run time names no closed type (EQ2018).
 /// </summary>
 public class StaticGenericClassTests
@@ -50,9 +50,9 @@ public class StaticGenericClassTests
 
         user.Errors.Should().BeEmpty();
         user.TypeScript.Should().Contain("import { Cache } from \"./Cache\";")
-            .And.Contain("$eq.statics(Cache, 'int').keep(1);")
-            .And.Contain("$eq.delegates.bound($0, $0.keep))($eq.statics(Cache, 'string'))")
-            .And.Contain("$eq.statics(Cache, 'global::System.Collections.Generic.List<int>').last");
+            .And.Contain("$eq$statics(Cache, 'int').keep(1);")
+            .And.Contain("$eq$delegates$bound($0, $0.keep))($eq$statics(Cache, 'string'))")
+            .And.Contain("$eq$statics(Cache, 'global::System.Collections.Generic.List<int>').last");
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class StaticGenericClassTests
 
         var user = results.Single(result => result.ComponentName == "User");
         user.Errors.Should().BeEmpty();
-        user.TypeScript.Should().Contain("Cache$Inner.size").And.NotContain("$eq.statics", "a type declared inside it is its own module, not one of its statics");
+        user.TypeScript.Should().Contain("Cache$Inner.size").And.NotContain("$eq$statics", "a type declared inside it is its own module, not one of its statics");
     }
 
     [Fact]
@@ -99,8 +99,8 @@ public class StaticGenericClassTests
             }
             """).Single(result => result.ComponentName == "Pick").TypeScript;
 
-        pick.Should().Contain("$eq.delegates.bound(this, this.echo)")
-            .And.Contain("import { $eq } from \"@equantic/runtime\";", "nothing else in the class names $eq");
+        pick.Should().Contain("$eq$delegates$bound(this, this.echo)")
+            .And.Contain("import { $eq$delegates$bound } from \"@equantic/runtime\";", "nothing else in the class names one of the semantics");
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class StaticGenericClassTests
             """).Single(result => result.ComponentName == "User");
 
         user.Errors.Should().BeEmpty();
-        user.TypeScript.Should().Contain("$eq.statics(Cache, 'int').keep(1);").And.Contain("$eq.statics(Cache, 'string').last");
+        user.TypeScript.Should().Contain("$eq$statics(Cache, 'int').keep(1);").And.Contain("$eq$statics(Cache, 'string').last");
     }
 
     [Theory]
@@ -124,7 +124,7 @@ public class StaticGenericClassTests
             """).Single(result => result.ComponentName == "User");
 
         user.Errors.Should().BeEmpty();
-        user.TypeScript.Should().Contain("$eq.statics(Cache, 'int').keep(1);").And.Contain("return $eq.statics(Cache, 'int').last;");
+        user.TypeScript.Should().Contain("$eq$statics(Cache, 'int').keep(1);").And.Contain("return $eq$statics(Cache, 'int').last;");
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public class StaticGenericClassTests
             """);
 
         results.SelectMany(result => result.Errors).Should().BeEmpty();
-        results.Single(result => result.ComponentName == "User").TypeScript.Should().NotContain("$eq.statics");
+        results.Single(result => result.ComponentName == "User").TypeScript.Should().NotContain("$eq$statics");
         results.Should().OnlyContain(result => !result.TypeScript.Contains("this.n"),
             "a class nested in a generic type keeps the statics on its class, as before");
     }

@@ -7,7 +7,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 
 /// <summary>
 /// LINQ's <c>Min()</c>, <c>Min(selector)</c>, <c>Max()</c> and <c>Max(selector)</c>, through the
-/// runtime's <c>$eq.linq.min</c>/<c>max</c> with the ordering the answered type calls for. Only a call
+/// runtime's <c>$eq$linq$min</c>/<c>max</c> with the ordering the answered type calls for. Only a call
 /// no model binds keeps the old numeric answer of <c>Math.min</c>/<c>Math.max</c>, folded over the values:
 /// spread into the call, they were its arguments, and an engine caps those (#1060).
 /// </summary>
@@ -49,7 +49,6 @@ public class MinMaxStrategy : IConversionStrategy
         // The fold is IR, an arrow that holds no C#: the selector is mapped over the values before it. The
         // values are the runtime's sequence of the source, an array as it is, since no model says the
         // source is one: a set's spread worked, and a set has no `reduce`.
-        context.UsedHelpers.Add(Eq.Import);
         var source = JsExpr.Call(JsExpr.Identifier(Eq.LinqSeq), LinqSource.Ir(memberAccess.Expression, context));
         var args = invocation.ArgumentList.Arguments;
         var (extreme, none) = methodName == "Min" ? ("min", "Infinity") : ("max", "-Infinity");
@@ -86,7 +85,6 @@ public class MinMaxStrategy : IConversionStrategy
         if (OrderingOf(method.ReturnType) is not var (ordering, nullable))
             return context.Unhandled(invocation, $"LINQ Max/Min over {method.ReturnType.ToDisplayString()}");
 
-        context.UsedHelpers.Add(Eq.Import);
         var how = $"{ordering}, {(nullable ? "true" : "false")}";
         if (staticForm)
         {

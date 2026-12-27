@@ -1,4 +1,4 @@
-import { $eq } from "@equantic/runtime";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 import { EmittedBase } from "./EmittedBase";
 
 export class EmittedBag extends EmittedBase {
@@ -15,7 +15,7 @@ export class EmittedBag extends EmittedBase {
     }
 
     toJSON() {
-        return $eq.json(this, ['count', 'name']);
+        return $eq$json(this, ['count', 'name']);
     }
 
     toString(): string {

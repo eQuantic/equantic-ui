@@ -11,7 +11,7 @@ import { installFocusManager, resetFocusManager, type FocusHostAnswer } from './
 import { FocusAttachment } from '../shared/components/FocusAttachment';
 import { FocusNode } from '../shared/components/FocusNode';
 import { StatefulComponent, StatelessComponent } from '../core/component';
-import { withPatch } from '../eq';
+import { withPatch } from '../utils/with-patch';
 import { Focus } from '../shared/focus-nodes';
 import { Overlay } from '../shared/overlay-nodes';
 import {

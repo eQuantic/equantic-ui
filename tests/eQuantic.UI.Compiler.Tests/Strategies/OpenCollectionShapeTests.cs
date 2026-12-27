@@ -16,7 +16,7 @@ public class OpenCollectionShapeTests
     public void Contains_OnACollectionInterface_AsksTheValueWhatItIs()
     {
         var result = TestHelper.ConvertExpression("selection.Contains(\"a\")");
-        result.Should().Be("$eq.collections.contains(this.selection, 'a')");
+        result.Should().Be("$eq$collections$contains(this.selection, 'a')");
     }
 
     [Fact]
@@ -29,7 +29,7 @@ public class OpenCollectionShapeTests
         // the receiver is bound by the arrow an initializer takes (#539).
         var result = TestHelper.ConvertExpression("selection?.Contains(\"a\") == true");
         result.Should().Be(
-            "(($n0) => $n0 == null ? null : $eq.collections.contains($n0, 'a'))(this.selection) === true");
+            "(($n0) => $n0 == null ? null : $eq$collections$contains($n0, 'a'))(this.selection) === true");
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public class OpenCollectionShapeTests
     public void Count_OnACollectionInterface_AsksTheValueWhatItIs()
     {
         TestHelper.ConvertExpression("selection.Count > 0")
-            .Should().Be("$eq.collections.count(this.selection) > 0");
+            .Should().Be("$eq$collections$count(this.selection) > 0");
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public class OpenCollectionShapeTests
         // A JS Set.add returns the SET — always truthy — so `if (!set.Add(x)) set.Remove(x)` became
         // "add, and never remove": a checkbox that ticks once and then ignores you.
         TestHelper.ConvertExpression("tags.Add(\"a\")")
-            .Should().Be("$eq.collections.setAdd(this.tags, 'a')");
+            .Should().Be("$eq$collections$setAdd(this.tags, 'a')");
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class OpenCollectionShapeTests
     public void ASequence_IsAsOpenAsACollection()
     {
         TestHelper.ConvertExpression("sequence.Contains(\"a\")")
-            .Should().Be("$eq.collections.contains(this.sequence, 'a')");
+            .Should().Be("$eq$collections$contains(this.sequence, 'a')");
     }
 
     [Fact]
@@ -94,14 +94,14 @@ public class OpenCollectionShapeTests
         // `_selected.Add(...)` threw — which is what a checkbox that never responds looks like.
         // A collection expression adds each element to a set made empty, as C# lowers it.
         TestHelper.ConvertStatement("HashSet<string> picked = [\"a\", \"b\"];")
-            .Should().Be("let picked = $eq.collections.hashSetOf(['a', 'b']);");
+            .Should().Be("let picked = $eq$collections$hashSetOf(['a', 'b']);");
     }
 
     [Fact]
     public void ASetInterfaceTarget_IsStillASet()
     {
         TestHelper.ConvertStatement("ISet<string> picked = [\"a\"];")
-            .Should().Be("let picked = $eq.collections.hashSetOf(['a']);");
+            .Should().Be("let picked = $eq$collections$hashSetOf(['a']);");
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class OpenCollectionShapeTests
     {
         // The set takes the element type's equality, as a dictionary's keys do (#531).
         TestHelper.ConvertStatement("ISet<DistinctPoint> picked = [new DistinctPoint(1)];")
-            .Should().Be("let picked = $eq.collections.hashSetOf([new DistinctPoint(1)], true);");
+            .Should().Be("let picked = $eq$collections$hashSetOf([new DistinctPoint(1)], true);");
     }
 
     [Fact]

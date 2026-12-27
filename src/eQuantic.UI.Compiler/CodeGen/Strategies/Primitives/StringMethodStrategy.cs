@@ -10,19 +10,19 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Primitives;
 /// <summary>
 /// Converts C# string instance methods to JavaScript equivalents.
 /// Handles:
-/// - Split -> $eq.text.split (one separator) or splitAny (a set, white space where there is none),
+/// - Split -> $eq$text$split (one separator) or splitAny (a set, white space where there is none),
 ///   chosen by the bound overload, with its count and options
 /// - Replace(old, new) -> replaceAll(old, new)
 /// - StartsWith(prefix) -> startsWith(prefix)
 /// - EndsWith(suffix) -> endsWith(suffix)
 /// - Contains(substring) -> includes(substring)
 /// - Substring(start, length?) -> substring(start, start + length) or slice(start)
-/// - IndexOf(value) -> indexOf(value); with a start or a count -> $eq.text.indexOf, ordinal
-/// - LastIndexOf(value) -> lastIndexOf(value); with a start or a count -> $eq.text.lastIndexOf, ordinal
+/// - IndexOf(value) -> indexOf(value); with a start or a count -> $eq$text$indexOf, ordinal
+/// - LastIndexOf(value) -> lastIndexOf(value); with a start or a count -> $eq$text$lastIndexOf, ordinal
 /// - PadLeft(width, char?) -> padStart(width, char)
 /// - PadRight(width, char?) -> padEnd(width, char)
-/// - Trim(), TrimStart(), TrimEnd() -> $eq.text.trim/trimStart/trimEnd, .NET's white space
-/// - ToUpper(), ToLower() and their invariant pair -> $eq.text.toUpper/toLower, .NET's casing in a culture
+/// - Trim(), TrimStart(), TrimEnd() -> $eq$text$trim/trimStart/trimEnd, .NET's white space
+/// - ToUpper(), ToLower() and their invariant pair -> $eq$text$toUpper/toLower, .NET's casing in a culture
 /// - an overload that compares (a StringComparison, a CultureInfo) and Replace(string, string) ->
 ///   the runtime's searches, chosen by the bound method
 /// </summary>
@@ -155,7 +155,6 @@ public class StringMethodStrategy : IConversionStrategy
         var invariant = methodName.EndsWith("Invariant", StringComparison.Ordinal)
             || invocation.ArgumentList.Arguments is [var culture]
                 && NamedCulture.ReadsInvariant(invocation, culture.Expression, context, ChangingCase);
-        context.UsedHelpers.Add(Eq.Import);
         var twin = methodName.StartsWith("ToUpper", StringComparison.Ordinal) ? Eq.ToUpper : Eq.ToLower;
         return invariant ? $"{twin}({caller}, true)" : $"{twin}({caller})";
     }
@@ -361,7 +360,6 @@ public class StringMethodStrategy : IConversionStrategy
     private static string RuntimeCall(InvocationExpressionSyntax invocation, string helper, int arity, string extra,
         IMethodSymbol? bound, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var parameters = Enumerable.Range(0, arity).Select(slot => $"{{{slot}}}");
         var template = $"{helper}({{R}}, {string.Join(", ", parameters)}{extra})";
         var access = (MemberAccessExpressionSyntax)invocation.Expression;
@@ -422,7 +420,6 @@ public class StringMethodStrategy : IConversionStrategy
     /// </summary>
     private string ConvertTrim(string caller, List<string> args, string mode, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var helper = mode switch
         {
             "start" => Eq.TrimStart,
@@ -453,7 +450,6 @@ public class StringMethodStrategy : IConversionStrategy
     {
         var receiver = context.Converter.ConvertIr(((MemberAccessExpressionSyntax)invocation.Expression).Expression);
         var arguments = invocation.ArgumentList.Arguments;
-        context.UsedHelpers.Add(Eq.Import);
         if (context.SemanticHelper.GetSymbol(invocation) is not IMethodSymbol { Parameters.Length: > 0 } method)
             return GuessedSplit(invocation, receiver, context);
 
@@ -628,7 +624,6 @@ public class StringMethodStrategy : IConversionStrategy
     /// </summary>
     private string ConvertSubstring(string caller, List<string> args, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return args.Count switch
         {
             0 => $"{Eq.Substring}({caller}, 0)",
@@ -686,7 +681,6 @@ public class StringMethodStrategy : IConversionStrategy
     /// one that leaves the string.</summary>
     private static string CharRange(string caller, IReadOnlyList<string> args, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return $"{Eq.TextChars}({caller}, {args[0]}, {args[1]})";
     }
 

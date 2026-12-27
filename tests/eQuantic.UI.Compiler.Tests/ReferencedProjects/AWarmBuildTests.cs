@@ -120,14 +120,14 @@ public class AWarmBuildTests
         ]);
         var cold = solution.Build();
         CompilerErrors(cold).Should().BeEmpty();
-        cold.Module("Welcome").Should().Contain("$eq.services.provide('IGreeting', () => new Greeting(), 'singleton')");
+        cold.Module("Welcome").Should().Contain("$eq$services$provide('IGreeting', () => new Greeting(), 'singleton')");
 
         solution.Write("Shop", "Program.cs", Registrations.Replace("AddSingleton", "AddScoped"));
         var (warm, wasWarm) = solution.Rebuild(cold);
 
         wasWarm.Should().BeTrue("only a file's text changed, and the compilation before it is kept");
         CompilerErrors(warm).Should().BeEmpty();
-        warm.Module("Welcome").Should().Contain("$eq.services.provide('IGreeting', () => new Greeting(), 'scoped')",
+        warm.Module("Welcome").Should().Contain("$eq$services$provide('IGreeting', () => new Greeting(), 'scoped')",
             "the registrations are read from the compilation the warm build kept, with the saved file in it");
         ModulesOf(warm).Should().Equal(ModulesOf(solution.Build()),
             "a warm build writes what a cold build writes after the same edit");

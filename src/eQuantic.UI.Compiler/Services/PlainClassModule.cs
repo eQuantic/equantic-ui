@@ -94,7 +94,7 @@ internal static class PlainClassModule
     /// <c>new Hollow()</c> (found by Copilot's review of #608). The type's symbol counts its
     /// declarations; a host with no compilation counts the scan's, by name.
     /// <para>
-    /// A resx Designer class is no module: every read of it is rewritten to <c>$eq.str</c>, and the
+    /// A resx Designer class is no module: every read of it is rewritten to <c>$eq$str</c>, and the
     /// parser writes none, while the scan took it for a plain class, so the module that read a string
     /// imported <c>./Strings</c>, which nothing wrote (#824). Only a compilation tells one, as only a
     /// compilation rewrites a read of one.

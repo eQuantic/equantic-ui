@@ -177,7 +177,7 @@ public class TypeScriptEmitter
     }
 
     /// <summary>
-    /// The class's TYPED BOUNDARY: <c>static get $hydration() { return { total: 'decimal', … }; }</c>,
+    /// The class's TYPED BOUNDARY: <c>static get $hydration() { return { total: $eq$hydrate$decimal, … }; }</c>,
     /// naming the values the server carries to this component (the hydration manifest) and how each is
     /// coerced: by its wire spec where its JSON form differs from its runtime type (HydrationSpec), and
     /// <c>'declared'</c> otherwise. The runtime adopts exactly the keys this map lists, so a value the
@@ -196,7 +196,6 @@ public class TypeScriptEmitter
                 ? ProjectionSpec(value.Type, projection, held)
                 : HeldSpec(value, held) ?? "'declared'")}")
             .ToList();
-        if (entries.Any(HydrationSpec.NamesItself)) component.UsedHelpers.Add(Eq.Import);
         // A GETTER, never a field: the map can name a class (`_geometry: BarChartGeometry`), and a
         // static field initializer runs when THIS class is defined — which, inside the runtime
         // bundle's import cycles, came before the named class was, and the whole bundle failed to
@@ -329,10 +328,6 @@ public class TypeScriptEmitter
     private IEnumerable<JsStatement> Resolution(ParameterDefinition service, ComponentDefinition component, string local, bool mayBePassed,
         bool leavesTheMissingToItsReads = false)
     {
-        // Emitting any `$eq.*` REQUIRES the module to import `$eq` — the strategies signal that through
-        // UsedHelpers, and this one did not: the resolve line shipped, the import did not, and the page
-        // died on "$eq is not defined" the moment it constructed.
-        component.UsedHelpers.Add(Eq.Import);
         // The key is written by the one writer of it: an app's own service carries the implementation its
         // registration names, so the browser builds the class the server's container hands out (#1335).
         var key = _converter.ServiceKey(service.ServiceKey!, service.ServiceType,
@@ -506,7 +501,7 @@ public class TypeScriptEmitter
     private (Compilation Compilation, ComponentDependencyResolver Modules)? _scanOfTheCompilation;
 
     /// <summary>
-    /// C# primitive and .NET-compat type names that map to JS primitives or the <c>$eq.*</c> runtime,
+    /// C# primitive and .NET-compat type names that map to JS primitives or the <c>$eq$…</c> runtime,
     /// excluded from generated <c>import { X } from "./X"</c> lines. A NAME, so it yields to what the
     /// module's own symbols say (<see cref="NamesAppType"/>): a class of the app or of a project it
     /// references that is called <c>Type</c> or <c>Uri</c> is a module the build writes, and a page that
@@ -526,7 +521,7 @@ public class TypeScriptEmitter
 
     /// <summary>
     /// The .NET-compat VALUE TYPES the runtime exports. Their values are built through
-    /// <c>$eq.time.*</c> / <c>$eq.num.*</c>, so they look like helpers rather than types — but an
+    /// <c>$eq$time$…</c> / <c>$eq$num$…</c>, so they look like helpers rather than types — but an
     /// annotation can NAME one (<c>selected: DateOnly | null</c>, from a <c>DateOnly?</c>
     /// parameter), and a named type that nothing imports is a module that does not compile. That
     /// reaches a user as a blank page, never as an error, which is why both import paths consult
@@ -535,10 +530,10 @@ public class TypeScriptEmitter
     internal static readonly IReadOnlySet<string> RuntimeValueTypes = new HashSet<string>(StringComparer.Ordinal)
     {
         "DateTime", "DateOnly", "TimeOnly", "TimeSpan", "DateTimeOffset", "Decimal",
-        // The cancellation trio (utils/cancellation.ts): built through `$eq.cancellation`, named by
+        // The cancellation trio (utils/cancellation.ts): built through `$eq$cancellation$…`, named by
         // the parameter a provider takes its token in.
         "CancellationToken", "CancellationTokenSource", "CancellationTokenRegistration",
-        // A culture's number format, read through `$eq.text.numberFormat` and named by the parameter a
+        // A culture's number format, read through `$eq$text$numberFormat` and named by the parameter a
         // method takes it in: the culture's data under .NET's names (utils/culture.ts, #1765).
         "NumberFormatInfo",
     };
@@ -654,15 +649,12 @@ public class TypeScriptEmitter
     {
         BeginModule(semanticModel, component.Name);
         _builder = new TypeScriptCodeBuilder { TypeAnnotations = TypeAnnotations, Layout = _converter.Layout };
-        component.UsedHelpers.Clear();
         if (component.ClassSyntax is { } componentClass)
         {
             TwinOwnMembers.RefuseKeptOnTheServer(componentClass, semanticModel, _converter);
             TwinBase.RefuseOneWithNoTwin(componentClass, semanticModel, _converter);
         }
 
-        // Note: We'll emit imports AFTER generating component code
-        // to ensure UsedHelpers is populated
 
         // Define component class
         var baseClass = component.BaseClassName ?? (component.IsPrimitive ? "HtmlElement" : (component.IsStateful ? "StatefulComponent" : "StatelessComponent"));
@@ -727,7 +719,6 @@ public class TypeScriptEmitter
                             Recorded(DeclarationType(component, member.Type.ValueText()), member.Type), overABase)
                             with { RunsCode = member.RunsCode, WrittenByTheBase = overABase })
                         .ToList();
-                if (started.Any(start => JsExprWriter.Write(start.Value).Contains("$eq."))) component.UsedHelpers.Add(Eq.Import);
                 var startedSlots = started.Select(start => start.Slot).ToHashSet(StringComparer.Ordinal);
                 if (component.ComponentFields.Count > 0)
                 {
@@ -752,8 +743,6 @@ public class TypeScriptEmitter
                         // C# value types default without an initializer (`private int _count;` is 0);
                         // an uninitialized TS field is `undefined` and would poison arithmetic (NaN).
                         tsDefault ??= ValueTypeDefault(field.Type, field.TypeNode);
-                        if (tsDefault is not null && tsDefault.Contains("$eq."))
-                            component.UsedHelpers.Add(Eq.Import);
                         // A struct whose twin cannot build its zero answers `undefined`, which is the
                         // slot left alone, as a property of one is (ImplicitDefault). Written out,
                         // `_width: SizeValue = undefined` is a value tsc refuses for the type it names
@@ -808,7 +797,6 @@ public class TypeScriptEmitter
                 EmitComponentProperties(component, c, slots);
                 if (orderedStatics)
                 {
-                    component.UsedHelpers.Add(Eq.Import);
                     foreach (var member in TypeInitializer.Members(component.ClassSyntax!, component.Name, initializedStatics,
                                  _converter, Lowering, TypeAnnotations, _converter.Layout))
                         c.Member(member, member.Origin?.Member);
@@ -862,11 +850,6 @@ public class TypeScriptEmitter
                         if (prop.DefaultValueNode is not { } declaredDefault) continue;
                         var camelName = prop.Name.ToCamelCase();
                         var tsDefault = _converter.InConstructor(ConstructorPhase.OnTheInstance, () => Initializer(declaredDefault, prop.Type));
-                        // The default rides into the CONSTRUCTOR as text, past the converter's
-                        // helper tracking — `$eq.num.long(0)` in a module that never imported $eq
-                        // was "ReferenceError: $eq is not defined" at `new`, containing the
-                        // component on a page the server had rendered perfectly.
-                        if (tsDefault.Contains("$eq.")) component.UsedHelpers.Add(Eq.Import);
                         defaults.Add(DefaultIfUndefined(camelName, tsDefault));
                     }
                     List<JsStatement> ctorStatements = [.. BeforeTheBody(component, ctor, twin, reached =>
@@ -1170,7 +1153,6 @@ public class TypeScriptEmitter
                     var resultSpec = held is null
                         ? HydrationSpec.Of(result, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote, _converter.PairParts)
                         : SpecOf(result, held, isHeld: false);
-                    if (resultSpec is not null) component.UsedHelpers.Add(Eq.Import);
 
                     c.Member(JsClassMember.Method("async ", action.MethodName.ToCamelCase(), "", paramsList, "", JsStatement.Block(new[]
                     {
@@ -1201,14 +1183,7 @@ public class TypeScriptEmitter
         // (`Section$Copy`, #584): it was written into this module unexported, where a reference from
         // anywhere else named a class nothing wrote.
 
-        // The helpers the converter collected, transferred once ALL code is generated.
-        foreach (var helper in _converter.UsedHelpers)
-        {
-            component.UsedHelpers.Add(helper);
-        }
-
-        // Generate imports based on populated UsedHelpers. The emitted body is the authority on what is
-        // actually referenced, so it is passed in to drop imports the scan over-collected.
+        // The emitted body is the authority on what is actually referenced, so it is passed in to drop imports the scan over-collected.
         var imports = Imports(component, componentCode);
 
         // The builder recorded its mappings against its own text, and the module puts the imports above
@@ -1221,7 +1196,7 @@ public class TypeScriptEmitter
     
     /// <summary>Every identifier the emitted body mentions — the authority on which imports are live.</summary>
     private static HashSet<string> ReferencedIdentifiers(string emittedBody) =>
-        // Outside string literals: the catalogue id in `$eq.str('Strings', 'Hero.Title')` is text, and was
+        // Outside string literals: the catalogue id in `$eq$str('Strings', 'Hero.Title')` is text, and was
         // read as a reference to a type of that name, which the module then imported (#824).
         System.Text.RegularExpressions.Regex
             .Matches(WithoutStrings(emittedBody), @"[A-Za-z_$][A-Za-z0-9_$]*")
@@ -1438,7 +1413,7 @@ public class TypeScriptEmitter
             if (string.IsNullOrEmpty(cleanType) || cleanType == "string" || cleanType == "number" || cleanType == "boolean" || cleanType == "any")
                 continue;
 
-            // C# primitives and .NET-compat types map to JS primitives or the `$eq.*` runtime, so a stray
+            // C# primitives and .NET-compat types map to JS primitives or the `$eq$…` runtime, so a stray
             // reference (an `int` property type, a `DateTime`/`Math` usage) must not become
             // `import { int } from "./int"`. Unless this module names a type of the app that is called
             // so: then it is the app's own, whatever .NET calls one of its own (#888).
@@ -1455,10 +1430,6 @@ public class TypeScriptEmitter
 
             // Skip HtmlNode - it's a type-only interface, not a runtime class
             if (cleanType == "HtmlNode")
-                continue;
-
-            // Skip runtime utilities - they're added from UsedHelpers below
-            if (component.UsedHelpers.Contains(cleanType))
                 continue;
 
             // Enum members lower to string literals — the enum type name never appears in emitted code,
@@ -1507,19 +1478,8 @@ public class TypeScriptEmitter
             }
         }
 
-        // Note: .NET-compat helpers (format, round, dec, long, dateTime, timeSpan, stringBuilder,
-        // parseEnum) are emitted as `$eq.*` and provided by the global `$eq` namespace, so they are
-        // NOT imported here. Only the remaining runtime utilities (e.g. StyleBuilder/ClassBuilder,
-        // tracked in UsedHelpers by RuntimeUtilityStrategy) are imported.
-        // `$eq` itself is imported wherever the body names it, whoever wrote the name: a strategy that
-        // writes a `$eq.*` call without registering the import (a dictionary's ContainsValue handed a
-        // generated tuple equality, a hydration map's `byValue`) is otherwise a module that fails to
-        // load on "$eq is not defined", which this emitter has met more than once.
-        if (referenced.Contains(Eq.Import)) coreImports.Add(Eq.Import);
-        foreach (var helper in component.UsedHelpers)
-        {
-            coreImports.Add(helper);
-        }
+        // The .NET semantics the body calls (`$eq$…`), read from the text whoever wrote the name.
+        coreImports.UnionWith(SemanticsIn(emittedBody));
 
         // Create a temporary builder for imports only
         var imports = new List<JsImport>();
@@ -1654,8 +1614,8 @@ public class TypeScriptEmitter
         "int" or "Int32" or "short" or "Int16" or "byte" or "sbyte" or "uint" or "UInt32"
             or "ushort" or "UInt16" or "float" or "Single" or "double" or "Double" => "0",
         "bool" or "Boolean" => "false",
-        "decimal" or "Decimal" => "$eq.num.dec(0)",
-        "long" or "Int64" or "ulong" or "UInt64" => "$eq.num.long(0)",
+        "decimal" or "Decimal" => "$eq$num$dec(0)",
+        "long" or "Int64" or "ulong" or "UInt64" => "$eq$num$long(0)",
         _ => null,
     };
 
@@ -1671,7 +1631,7 @@ public class TypeScriptEmitter
             "getServerActionsClient" or "getRootServiceProvider" => true,
             // The .NET-compat VALUE TYPES — see RuntimeValueTypes.
             _ when RuntimeValueTypes.Contains(typeName) => true,
-            // StyleBuilder/ClassBuilder are now emitted as `$eq.css.*` (global), not imported.
+            // StyleBuilder/ClassBuilder are now emitted as `$eq$css$…` (global), not imported.
             _ => false
         };
     }
@@ -2107,7 +2067,6 @@ public class TypeScriptEmitter
         var initial = prop.DefaultValueNode is { Parent: EqualsValueClauseSyntax given } && prop.Node is { } declared
             ? StaticValue(given, declared.Type)
             : ValueTypeDefault(prop.Type, prop.Node?.Type);
-        if (initial is not null && initial.Contains("$eq.")) component.UsedHelpers.Add(Eq.Import);
         return initial;
     }
 
@@ -2285,7 +2244,6 @@ public class TypeScriptEmitter
                     c.Member(member, member.Origin?.Member);
             if (ordered)
             {
-                _converter.UsedHelpers.Add(Eq.Import);
                 // A static generic class keeps its slots on the closed type its members were reached through (#1855).
                 foreach (var member in TypeInitializer.Members(cls, StaticsHome(cls, name), initialized, _converter, Lowering, TypeAnnotations, _converter.Layout))
                     c.Member(member, member.Origin?.Member);
@@ -2296,7 +2254,7 @@ public class TypeScriptEmitter
                 EmitIndexer(indexer, c);
             // A sequence of the app's is iterable as its own GetEnumerator() says (#612).
             if (!asStatic && ModelFor(cls)?.GetDeclaredSymbol(cls) is INamedTypeSymbol sequence
-                && IterableTwin.IteratorOf(sequence, _converter.UsedHelpers) is { } iterator)
+                && IterableTwin.IteratorOf(sequence) is { } iterator)
                 c.Member(iterator, cls);
             EmitOperators(cls, c);
 
@@ -2315,7 +2273,6 @@ public class TypeScriptEmitter
                         .SelectMany(field => field.Declaration.Variables)
                         .Any(variable => variable.SlotOf(ModelFor(cls)).EndsWith('$')))))
             {
-                _converter.UsedHelpers.Add(Eq.Import);
                 c.Member(JsClassMember.Method("", "toJSON", "", "", "",
                     JsStatement.Return(written is null
                         ? JsExpr.Call(JsExpr.Opaque(Eq.Json), JsExpr.This)
@@ -2934,7 +2891,7 @@ public class TypeScriptEmitter
             { TypeKind: TypeKind.TypeParameter } => resolved!.Name,
             // A nested type is its twin, named by its owner (#584).
             INamedTypeSymbol nested when nested.RenamedTwin() is { } twin => Annotated(nested, twin),
-            // .NET's builder (utils/string-builder.ts), built through `$eq.text.stringBuilder` and named by a field
+            // .NET's builder (utils/string-builder.ts), built through `$eq$text$stringBuilder` and named by a field
             // or a parameter that holds one: imported where a member names it (#1074). Asked of the symbol, so an
             // app's own `StringBuilder` stays the app's (Copilot on #1079).
             INamedTypeSymbol { Name: "StringBuilder" } builder
@@ -3253,6 +3210,16 @@ public class TypeScriptEmitter
         System.Text.RegularExpressions.Regex.IsMatch(WithoutStrings(emitted),
             $@"(?<![\w$]){System.Text.RegularExpressions.Regex.Escape(name)}(?![\w$])");
 
+    /// <summary>
+    /// The .NET semantics <paramref name="emitted"/> calls, each by its name (<c>$eq$num$dec</c>), outside string
+    /// literals: a module imports what its text names, whoever wrote it. The import came from the strategies that
+    /// registered it once, and one that forgot shipped a module that threw a ReferenceError the first time the
+    /// line ran, after hydration (#1882).
+    /// </summary>
+    internal static IReadOnlyList<string> SemanticsIn(string emitted) =>
+        System.Text.RegularExpressions.Regex.Matches(WithoutStrings(emitted), @"(?<![\w$])\$eq\$[\w$]+")
+            .Select(match => match.Value).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+
     /// <summary>Replaces the literal text of single-, double- and backtick-quoted strings with spaces,
     /// leaving template interpolation holes (<c>${…}</c>) intact, so a string literal never counts as a
     /// type or identifier reference.</summary>
@@ -3369,7 +3336,7 @@ public class TypeScriptEmitter
         // What the member names: the runtime's types the scan and the conversion found, the enum unions, the value
         // types .NET names, and then the app's and the referenced projects' modules, each only where the text
         // names it. A class module imports what its whole class names, which is what this is for.
-        var core = new HashSet<string>(_converter.UsedHelpers);
+        var core = new HashSet<string>();
         var runtimeProvided = new HashSet<string>();
         var referencedEnums = new HashSet<string>();
         var hostOnlyInSignatures = new Dictionary<string, SyntaxNode>();
@@ -3384,7 +3351,7 @@ public class TypeScriptEmitter
         runtimeProvided.Remove(name);
         SeedEnumUnions(emitted, semanticModel?.Compilation, runtimeProvided);
         foreach (var compat in RuntimeValueTypes) runtimeProvided.Add(compat);
-        runtimeProvided.Add(Eq.Import);
+        runtimeProvided.UnionWith(SemanticsIn(emitted));
         runtimeProvided.RemoveWhere(referenced => !NamedIn(emitted, referenced));
         core.UnionWith(runtimeProvided);
         var imports = new List<JsImport>();
@@ -3531,11 +3498,11 @@ public class TypeScriptEmitter
         // walk a page's frame back to C# and had to stop dead on a helper's.
         _builder = builder;
 
-        // Imports: $eq (if used) + runtime-provided references (the same semantic routing components
+        // Imports: the .NET semantics its text calls + runtime-provided references (the same semantic routing components
         // get — a static helper composing the shared vocabulary/library imports it from the runtime)
         // + any record/component/static-helper this class references as per-app modules.
         var imports = new List<JsImport>();
-        var core = new HashSet<string>(_converter.UsedHelpers);
+        var core = new HashSet<string>();
         var runtimeProvided = new HashSet<string>();
         var referencedEnums = new HashSet<string>();
         var hostOnlyInSignatures = new Dictionary<string, SyntaxNode>();
@@ -3583,26 +3550,18 @@ public class TypeScriptEmitter
         var baseThroughTheRuntime = baseName is not null && BaseComesThroughTheRuntime(cls);
         if (baseName is not null && !baseThroughTheRuntime) runtimeProvided.Remove(baseName);
         if (baseThroughTheRuntime) runtimeProvided.Add(baseName!);
-        // The runtime's exception base is reached through `$eq`, which the module imports, and is no
+        // The runtime's exception base is a name of the semantics, imported as every other one, and is no
         // module of its own (#611).
-        if (baseName == Eq.ExceptionBase)
-        {
-            core.Add(Eq.Import);
-            baseName = null;
-        }
+        if (baseName == Eq.ExceptionBase) baseName = null;
         // Only what the emitted text NAMES. A type the C# mentions and the emission erases (an
         // interface, an enum) would otherwise import a name nothing uses — which the runtime's own
-        // build rejects. Lookarounds rather than `\b`: `$eq` starts with a non-word character.
+        // build rejects. Lookarounds rather than `\b`: `$eq$…` starts with a non-word character.
         SeedEnumUnions(emitted, semanticModel?.Compilation, runtimeProvided);
         // A compat value type is not in an eQuantic namespace, so the scanner above never buckets
         // it — but a factory's `DateOnly? selected` annotates with the name all the same.
         foreach (var compat in RuntimeValueTypes) runtimeProvided.Add(compat);
-        // `$eq` is a candidate of every class module, as it is of a record's and a component's, and stays where the
-        // emitted text names it: the import follows from what the module writes, whoever wrote it. It came only from
-        // the strategies that registered it, and `Uri.EscapeDataString` wrote `$eq.uri.escapeData(…)` without doing
-        // so, which a static class whose one runtime call it was shipped with no import: the page threw
-        // "$eq is not defined" the first time the method ran, after hydration (#1882).
-        runtimeProvided.Add(Eq.Import);
+        // The .NET semantics the module calls, read from its text as a record's and a component's are (#1882).
+        runtimeProvided.UnionWith(SemanticsIn(emitted));
         runtimeProvided.RemoveWhere(referenced => !NamedIn(emitted, referenced));
         core.UnionWith(runtimeProvided);
         if (core.Count > 0) imports.AddRange(RuntimeImportsOf(core.ToList(), cls));
@@ -3884,7 +3843,7 @@ public class TypeScriptEmitter
             // one reached TypeScript verbatim (`static get top(): byte`), naming nothing there.
             "int" or "double" or "float" or "number" or "uint" or "short" or "ushort" or "byte" or "sbyte" => "number",
             // NOT `number`, either of them. A long is a JS bigint on this side and a decimal is the
-            // runtime's Decimal class — `$eq.num.long(0)` and `$eq.num.dec(0)` are what the emitter
+            // runtime's Decimal class — `$eq$num$long(0)` and `$eq$num$dec(0)` are what the emitter
             // writes for their literals, and a `number` annotation over either is a lie the rest of
             // the file then typechecks against: `unit.mul(...)` on a "number" is the shape it takes.
             "long" or "ulong" or "nint" or "nuint" => "bigint",

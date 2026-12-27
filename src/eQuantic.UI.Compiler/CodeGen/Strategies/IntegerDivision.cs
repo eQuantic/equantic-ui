@@ -42,7 +42,6 @@ internal static class IntegerDivision
             return op == "/"
                 ? JsExpr.Call(JsExpr.Identifier("Math.trunc"), JsExpr.Binary(left, "/", right))
                 : JsExpr.Binary(left, "%", right);
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(op == "/" ? Eq.IntDiv : Eq.IntRem), left, right);
     }
 
@@ -50,7 +49,6 @@ internal static class IntegerDivision
     public static JsExpr OfLongs(string op, JsExpr left, JsExpr right, bool check, ConversionContext context)
     {
         if (!check) return JsExpr.Binary(left, op, right);
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(op == "/" ? Eq.LongDiv : Eq.LongRem), left, right);
     }
 }

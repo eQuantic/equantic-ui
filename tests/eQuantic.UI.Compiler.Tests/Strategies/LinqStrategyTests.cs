@@ -12,7 +12,7 @@ public class LinqStrategyTests
     public void Select_IsALazyQuery()
     {
         var result = TestHelper.ConvertExpression("list.Select(x => x.Id)");
-        result.Should().Be("$eq.query.select(this.list, (x) => x.id)");
+        result.Should().Be("$eq$query.select(this.list, (x) => x.id)");
     }
 
     /// <summary>A filter is the runtime's lazy query, read one element at a time when walked (#685).</summary>
@@ -20,7 +20,7 @@ public class LinqStrategyTests
     public void Where_IsALazyQuery()
     {
         var result = TestHelper.ConvertExpression("list.Where(x => x.Active)");
-        result.Should().Be("$eq.query.where(this.list, (x) => x.active)");
+        result.Should().Be("$eq$query.where(this.list, (x) => x.active)");
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class LinqStrategyTests
     public void Any_NoPredicate_StopsAtTheFirstElement()
     {
         var result = TestHelper.ConvertExpression("list.Any()");
-        result.Should().Be("$eq.query.any(this.list)");
+        result.Should().Be("$eq$query.any(this.list)");
     }
 
     /// <summary>Any with a predicate is the runtime's walk, which stops at the first match (#685).</summary>
@@ -50,7 +50,7 @@ public class LinqStrategyTests
     public void Any_WithPredicate_StopsAtTheFirstMatch()
     {
         var result = TestHelper.ConvertExpression("list.Any(x => x.Active)");
-        result.Should().Be("$eq.query.any(this.list, (x) => x.active)");
+        result.Should().Be("$eq$query.any(this.list, (x) => x.active)");
     }
 
     /// <summary>All is the runtime's walk, which stops at the first element that fails (#685).</summary>
@@ -58,7 +58,7 @@ public class LinqStrategyTests
     public void All_StopsAtTheFirstFailure()
     {
         var result = TestHelper.ConvertExpression("list.All(x => x.Active)");
-        result.Should().Be("$eq.query.all(this.list, (x) => x.active)");
+        result.Should().Be("$eq$query.all(this.list, (x) => x.active)");
     }
 
     /// <summary>OrderBy sorts a COPY of its source (it is non-mutating in C#), when its query is walked (#685).</summary>
@@ -66,7 +66,7 @@ public class LinqStrategyTests
     public void OrderBy_SortsACopyWhenWalked()
     {
         var result = TestHelper.ConvertExpression("list.OrderBy(x => x.Id)");
-        result.Should().StartWith("$eq.query.defer(($src) => [...$src].sort(");
+        result.Should().StartWith("$eq$query.defer(($src) => [...$src].sort(");
         result.Should().Contain("const $k = ((x) => x.id);");
         result.Should().EndWith(", this.list)");
     }
@@ -78,9 +78,9 @@ public class LinqStrategyTests
 
         // Check structural correctness of the chain: each operator wraps the one before it, and
         // OrderBy sorts a copy of the filtered query when it is walked (#685).
-        result.Should().StartWith("$eq.query.select($eq.query.defer(($src) => [...$src].sort(");
+        result.Should().StartWith("$eq$query.select($eq$query.defer(($src) => [...$src].sort(");
         result.Should().Contain("const $k = ((x) => x.name);");
-        result.Should().EndWith("}), $eq.query.where(this.list, (x) => x.active)), (x) => x.id)");
+        result.Should().EndWith("}), $eq$query.where(this.list, (x) => x.active)), (x) => x.id)");
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public class LinqStrategyTests
         // This validates that the inner .Where() is correctly converted inside the .Select() callback.
         // o.Total is a decimal — a real Decimal in the typed world — so the > comparison routes
         // through compareTo, and the int literal converts at the bound tree's seam (ValueFlow).
-        result.Should().Be("$eq.query.select(this.list, (u) => $eq.query.where(u.orders, (o) => (o.total.compareTo($eq.num.dec(100)) > 0)))");
+        result.Should().Be("$eq$query.select(this.list, (u) => $eq$query.where(u.orders, (o) => (o.total.compareTo($eq$num$dec(100)) > 0)))");
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public class LinqStrategyTests
         var result = TestHelper.ConvertExpression("list.Where(x => x.Active && otherList.Any(y => y.Id == x.Id))");
 
         // This validates that variable 'x' from outer scope is accessible in inner 'Any'
-        result.Should().Be("$eq.query.where(this.list, (x) => x.active && $eq.query.any(this.otherList, (y) => y.id === x.id))");
+        result.Should().Be("$eq$query.where(this.list, (x) => x.active && $eq$query.any(this.otherList, (y) => y.id === x.id))");
     }
 
     /// <summary>Skip is the runtime's lazy query, which reads past the skipped elements when walked (#685).</summary>
@@ -110,7 +110,7 @@ public class LinqStrategyTests
     public void Skip_WalksLazily()
     {
         var result = TestHelper.ConvertExpression("list.Skip(5)");
-        result.Should().Be("$eq.query.skip(this.list, 5)");
+        result.Should().Be("$eq$query.skip(this.list, 5)");
     }
 
     /// <summary>Take is the runtime's lazy query, whose walk stops once it has the count (#685).</summary>
@@ -118,14 +118,14 @@ public class LinqStrategyTests
     public void Take_WalksLazily()
     {
         var result = TestHelper.ConvertExpression("list.Take(10)");
-        result.Should().Be("$eq.query.take(this.list, 10)");
+        result.Should().Be("$eq$query.take(this.list, 10)");
     }
 
     [Fact]
     public void Skip_Take_Chain_ForPagination()
     {
         var result = TestHelper.ConvertExpression("list.Skip(20).Take(10)");
-        result.Should().Be("$eq.query.take($eq.query.skip(this.list, 20), 10)");
+        result.Should().Be("$eq$query.take($eq$query.skip(this.list, 20), 10)");
     }
 
     /// <summary>Distinct spreads the runtime's set of the source when its query is walked (#685).</summary>
@@ -133,7 +133,7 @@ public class LinqStrategyTests
     public void Distinct_OfAClass_DefersTheRuntimesSetSpread()
     {
         var result = TestHelper.ConvertExpression("list.Distinct()");
-        result.Should().Be("$eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)], this.list)");
+        result.Should().Be("$eq$query.defer(($src) => [...$eq$collections$hashSet('item', $src)], this.list)");
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public class LinqStrategyTests
         // A class may override Equals, as its subclasses may: the element's own equality is asked,
         // as EqualityComparer<T>.Default asks it (#425).
         var result = TestHelper.ConvertExpression("list.Contains(item)");
-        result.Should().Be("$eq.collections.contains(this.list, this.item, 'item')");
+        result.Should().Be("$eq$collections$contains(this.list, this.item, 'item')");
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public class LinqStrategyTests
     public void SelectMany_IsALazyQuery()
     {
         var result = TestHelper.ConvertExpression("list.SelectMany(x => x.Items)");
-        result.Should().Be("$eq.query.selectMany(this.list, (x) => x.items)");
+        result.Should().Be("$eq$query.selectMany(this.list, (x) => x.items)");
     }
 
     /// <summary>An int's sum adds through the runtime's checked addition, which .NET's Sum is whatever the
@@ -209,7 +209,7 @@ public class LinqStrategyTests
     public void Sum_NoPredicate_MapsToReduce()
     {
         var result = TestHelper.ConvertExpression("numbers.Sum()");
-        result.Should().Be("this.numbers.reduce(($a, $b) => $eq.num.addInt($a, $b), 0)");
+        result.Should().Be("this.numbers.reduce(($a, $b) => $eq$num$addInt($a, $b), 0)");
     }
 
     [Fact]
@@ -225,9 +225,9 @@ public class LinqStrategyTests
     public void Sum_AndAverage_WithABlockSelector_CallTheLambda()
     {
         TestHelper.ConvertExpression("numbers.Sum(x => { return x * 2; })")
-            .Should().Contain("$eq.num.addInt($sum, ((x) => {").And.Contain("return Math.imul(x, 2);");
+            .Should().Contain("$eq$num$addInt($sum, ((x) => {").And.Contain("return Math.imul(x, 2);");
         TestHelper.ConvertExpression("numbers.Average(x => { return x * 2; })")
-            .Should().Contain("$eq.linq.average(this.numbers, (x) => {").And.Contain("return Math.imul(x, 2);");
+            .Should().Contain("$eq$linq$average(this.numbers, (x) => {").And.Contain("return Math.imul(x, 2);");
     }
 
     /// <summary>The mean is the runtime's, told how the values add and whether they are nullable,
@@ -236,7 +236,7 @@ public class LinqStrategyTests
     public void Average_NoPredicate_IsTheRuntimesMean()
     {
         var result = TestHelper.ConvertExpression("numbers.Average()");
-        result.Should().Be("$eq.linq.average(this.numbers, undefined, 'int', false)");
+        result.Should().Be("$eq$linq$average(this.numbers, undefined, 'int', false)");
     }
 
     [Fact]
@@ -244,7 +244,7 @@ public class LinqStrategyTests
     {
         // An int: ordered by `<`, and an empty list throws, where Math.min() answered Infinity.
         var result = TestHelper.ConvertExpression("numbers.Min()");
-        result.Should().Be("$eq.linq.min(this.numbers, undefined, 'value', false)");
+        result.Should().Be("$eq$linq$min(this.numbers, undefined, 'value', false)");
     }
 
     [Fact]
@@ -253,14 +253,14 @@ public class LinqStrategyTests
         // A comparable type of the app's own: ordered by the compareTo its twin carries, a null passed
         // over, an empty list answering null. (A class that is not comparable is refused, below.)
         var result = TestHelper.ConvertExpression("new List<Grade>().Max()");
-        result.Should().Be("$eq.linq.max([], undefined, 'comparable', true)");
+        result.Should().Be("$eq$linq$max([], undefined, 'comparable', true)");
     }
 
     [Fact]
     public void Min_WithSelector_OrdersByTheTypeItSelects()
     {
         var result = TestHelper.ConvertExpression("list.Min(x => x.Value)");
-        result.Should().Be("$eq.linq.min(this.list, (x) => x.value, 'value', false)");
+        result.Should().Be("$eq$linq$min(this.list, (x) => x.value, 'value', false)");
     }
 
     /// <summary>
@@ -271,8 +271,8 @@ public class LinqStrategyTests
     /// (found by Copilot's review of #1161).
     /// </summary>
     [Theory]
-    [InlineData("values.Max()", "$eq.linq.seq(values).reduce(($m, $v) => Math.max($m, $v), -Infinity)")]
-    [InlineData("values.Min(x => x.Size)", "$eq.linq.seq(values).map((x) => x.size).reduce(($m, $v) => Math.min($m, $v), Infinity)")]
+    [InlineData("values.Max()", "$eq$linq$seq(values).reduce(($m, $v) => Math.max($m, $v), -Infinity)")]
+    [InlineData("values.Min(x => x.Size)", "$eq$linq$seq(values).map((x) => x.size).reduce(($m, $v) => Math.min($m, $v), Infinity)")]
     public void MaxMin_WithNoModel_FoldTheValues(string code, string expected) =>
         new CSharpToJsConverter().ConvertExpression(SyntaxFactory.ParseExpression(code)).Should().Be(expected);
 
@@ -282,7 +282,7 @@ public class LinqStrategyTests
         // An enum's values cross as member NAMES, which order alphabetically where .NET orders by
         // value, so the call carries its members' values (it was refused until it did).
         TestHelper.ConvertExpression("new[] { Size.Small, Size.Large }.Max()")
-            .Should().Be("$eq.linq.max(['small', 'large'], undefined, { 'small': 0, 'medium': 1, 'large': 2 }, false)");
+            .Should().Be("$eq$linq$max(['small', 'large'], undefined, { 'small': 0, 'medium': 1, 'large': 2 }, false)");
     }
 
     [Fact]
@@ -398,9 +398,9 @@ public class LinqStrategyTests
                 .Should().NotContain(d => d.Code == "EQ1004", $"the dictionary class holds the key of `{key}`");
         }
         TestHelper.ConvertStatement("var r = Orders.ToDictionary(o => new DateTime(2026, 1, o.Id));")
-            .Should().Contain("$eq.linq.toDictionary(").And.Contain(", null, true)");
+            .Should().Contain("$eq$linq$toDictionary(").And.Contain(", null, true)");
         TestHelper.ConvertStatement("var r = Orders.ToDictionary(o => o.Id, o => o);")
-            .Should().Contain("$eq.linq.toDictionary(").And.NotContain("true)");
+            .Should().Contain("$eq$linq$toDictionary(").And.NotContain("true)");
     }
 
     /// <summary>A list's own Reverse reverses it in place, and answers nothing (#1076): it was LINQ's reversed
@@ -408,7 +408,7 @@ public class LinqStrategyTests
     [Fact]
     public void AListsReverse_ReversesItInPlace()
     {
-        TestHelper.ConvertExpression("list.Reverse()").Should().Be("$eq.collections.listReverse(this.list)");
-        TestHelper.ConvertExpression("list.Reverse(1, 2)").Should().Be("$eq.collections.listReverse(this.list, 1, 2)");
+        TestHelper.ConvertExpression("list.Reverse()").Should().Be("$eq$collections$listReverse(this.list)");
+        TestHelper.ConvertExpression("list.Reverse(1, 2)").Should().Be("$eq$collections$listReverse(this.list, 1, 2)");
     }
 }

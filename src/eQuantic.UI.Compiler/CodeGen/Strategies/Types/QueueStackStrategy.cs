@@ -12,7 +12,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 /// Maps the sequence-shaped <c>System.Collections.Generic</c> compat collections —
 /// <c>Queue&lt;T&gt;</c>, <c>Stack&lt;T&gt;</c>, <c>LinkedList&lt;T&gt;</c> with its
 /// <c>LinkedListNode&lt;T&gt;</c>, and <c>SortedSet&lt;T&gt;</c> — to their runtime twins:
-/// <c>new Queue&lt;T&gt;(...)</c> -> <c>$eq.collections.queue(...)</c> (and <c>stack</c>,
+/// <c>new Queue&lt;T&gt;(...)</c> -> <c>$eq$collections$queue(...)</c> (and <c>stack</c>,
 /// <c>linkedList</c>, <c>linkedListNode</c>, <c>sortedSet</c>), and each member a twin carries to that
 /// twin's member. Priority 15, type-gated. (The key-sorted <c>SortedDictionary</c>/<c>SortedList</c> are
 /// handled by their own dictionary strategy.)
@@ -191,12 +191,11 @@ public class QueueStackStrategy : IExpressionIrStrategy
     /// ordering beside its elements, and then the initializer's elements, one <c>Add</c> each.</summary>
     private static JsExpr Creation(BaseObjectCreationExpressionSyntax creation, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var resolved = context.SemanticHelper.GetType(creation);
         var kind = KindOfCreation(creation, context) ?? "queue";
         JsExpr construction = kind == "sortedSet" && SortedSetConstruction(creation, resolved, context) is { } sorted
             ? sorted
-            : JsExpr.Call(JsExpr.Identifier($"$eq.collections.{kind}{TsNamedType.TypeArguments(resolved, context)}"),
+            : JsExpr.Call(JsExpr.Identifier($"$eq$collections${kind}{TsNamedType.TypeArguments(resolved, context)}"),
                 (creation.ArgumentList?.Arguments ?? default).Select(argument => context.Converter.ConvertIr(argument.Expression)).ToList());
         // `new SortedSet<int> { 2, 1 }` is a construction and then one Add per element, as C# runs it.
         // The initializer was dropped, so the set began empty in the browser alone. A node's `Value` is
@@ -214,8 +213,7 @@ public class QueueStackStrategy : IExpressionIrStrategy
     /// went out as an array (#1144).</summary>
     internal static JsExpr Empty(string kind, ITypeSymbol? type, JsExpr? capacity, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
-        var factory = JsExpr.Identifier($"$eq.collections.{kind}{TsNamedType.TypeArguments(type, context)}");
+        var factory = JsExpr.Identifier($"$eq$collections${kind}{TsNamedType.TypeArguments(type, context)}");
         return capacity is null ? JsExpr.Call(factory) : JsExpr.Call(factory, capacity);
     }
 
@@ -248,7 +246,7 @@ public class QueueStackStrategy : IExpressionIrStrategy
                 parameter = argument.Parameter?.Name;
             }
         }
-        var factory = JsExpr.Identifier($"$eq.collections.sortedSet{TsNamedType.TypeArguments(type, context)}");
+        var factory = JsExpr.Identifier($"$eq$collections$sortedSet{TsNamedType.TypeArguments(type, context)}");
         if (source is not null && parameter is not null)
             return JsExpr.Call(factory, source, JsExpr.Literal(ordering ?? "undefined"), JsExpr.Literal($"'{parameter}'"));
         if (ordering is null)

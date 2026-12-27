@@ -5,13 +5,12 @@ import { Dictionary } from '../utils/dictionary';
 import { valueTwinNamed, valueTwinOf } from '../utils/hash';
 import {
   hydrate,
-  scalarTagOf,
   type DictionarySpec,
   type HydratableConstructor,
   type HydrationKey,
   type HydrationSpec,
-  type HydrationTag,
 } from '../utils/hydrate';
+import { restorerNamed, scalarNameOf, scalarNamed, type ScalarName } from './restorers';
 import type { Equality, KeyEquality } from '../utils/key-equality';
 import { RectangularArray } from '../utils/rectangular-array';
 
@@ -43,21 +42,24 @@ function runtimeKeys(page: object): Set<string> {
   return new Set();
 }
 
+/** How a carried dictionary's key is revived: {@link HydrationKey}, a scalar by its name. */
+type CarriedKey = ScalarName | 'number' | 'bool';
+
 /**
  * How a carried value is rebuilt: the hydration spec of its runtime type, in the language `hydrate`
  * reads and the compiler writes for the server's payload (`utils/hydrate.ts`), with one difference. No
- * class crosses a document reload, so a class is written by its NAME: `twin` names a vocabulary value
+ * function crosses a document reload, so a scalar's restorer (`restorers.ts`) and a class are written by NAME: `twin` names a vocabulary value
  * type, which the runtime registers and which is the same class after the reload (`valueTwinNamed`),
  * and `record` names a record or a struct of the app's, whose class only the reloaded page can hand
  * back.
  */
 export type CarriedSpec =
-  | HydrationTag
+  | ScalarName
   | readonly [CarriedSpec]
   | { readonly tuple: readonly (CarriedSpec | null)[] }
   | {
       readonly dict: CarriedSpec | null;
-      readonly key?: HydrationKey;
+      readonly key?: CarriedKey;
       readonly byValue?: Exclude<KeyEquality, false | Equality>;
     }
   | { readonly rectangular: CarriedSpec | null }
@@ -142,7 +144,7 @@ function isPlain(value: unknown): value is Record<string, unknown> {
  */
 function carry(value: unknown, placed: boolean, depth: number): Carried | typeof NOT_DATA {
   if (value === null || value === undefined) return NOTHING;
-  const tag = scalarTagOf(value);
+  const tag = scalarNameOf(value);
   if (tag !== undefined) {
     return {
       spec: tag,
@@ -217,7 +219,7 @@ function dictionary(map: Dictionary<unknown, unknown>, depth: number): Carried |
   // A comparison the compiler generated for a tuple's keys is a function, which no JSON holds.
   const equality = map.equality;
   if (typeof equality === 'function') return NOT_DATA;
-  let key: HydrationKey | null | undefined;
+  let key: CarriedKey | null | undefined;
   for (const item of map.keys()) {
     const spec = keySpec(item);
     if (spec === NOT_DATA || (key !== undefined && spec !== key)) return NOT_DATA;
@@ -245,11 +247,11 @@ const digits = (_: string, value: unknown): unknown =>
   typeof value === 'bigint' ? value.toString() : value;
 
 /**
- * How a dictionary's key is revived ({@link HydrationKey}): none for a string, whose wire form is
+ * How a dictionary's key is revived ({@link CarriedKey}): none for a string, whose wire form is
  * itself, a number, a bool or a compat scalar by its tag, and NOT_DATA for anything else, a negative
  * zero included, which a key's text writes as 0.
  */
-function keySpec(key: unknown): HydrationKey | null | typeof NOT_DATA {
+function keySpec(key: unknown): CarriedKey | null | typeof NOT_DATA {
   switch (typeof key) {
     case 'string':
       return null;
@@ -258,7 +260,7 @@ function keySpec(key: unknown): HydrationKey | null | typeof NOT_DATA {
     case 'boolean':
       return 'bool';
     default:
-      return scalarTagOf(key) ?? NOT_DATA;
+      return scalarNameOf(key) ?? NOT_DATA;
   }
 }
 
@@ -402,7 +404,7 @@ function resolve(
   declared: Declared,
   held: unknown,
 ): HydrationSpec | typeof UNRESOLVED {
-  if (typeof spec === 'string') return spec;
+  if (typeof spec === 'string') return restorerNamed(spec);
   if (isList(spec)) {
     const element = resolve(spec[0], undefined, undefined, undefined);
     return element === UNRESOLVED ? UNRESOLVED : [element];
@@ -425,7 +427,7 @@ function resolve(
     return {
       dict: values,
       ...(parts !== undefined ? { parts } : {}),
-      ...(spec.key !== undefined ? { key: spec.key } : {}),
+      ...(spec.key !== undefined ? { key: keyNamed(spec.key) } : {}),
       ...(spec.byValue !== undefined ? { byValue: spec.byValue } : {}),
     };
   }
@@ -457,6 +459,9 @@ function resolve(
     ? { members: specs }
     : { members: specs, of: owner as HydratableConstructor };
 }
+
+/** A carried key as `hydrate` reads one: a scalar's restorer in place of its name. */
+const keyNamed = (key: CarriedKey): HydrationKey => (key === 'number' || key === 'bool' ? key : restorerNamed(key));
 
 /** The record class named `name` the reloaded page hands back: declared there, or held there. */
 function recordClass(
@@ -545,14 +550,16 @@ function agrees(value: unknown, declared: Declared, held: unknown): boolean {
 
 /** A rebuilt value against a declared spec; the initializer is the evidence for what it leaves out. */
 function fits(value: unknown, declared: HydrationSpec, held: unknown): boolean {
-  if (typeof declared === 'string')
-    return declared === 'single' ? typeof value === 'number' : scalarTagOf(value) === declared;
   if (typeof declared === 'function') {
     const type = declared as unknown as { readonly prototype: object };
     return (
       Object.getPrototypeOf(value) === type.prototype &&
       membersAgree(value as object, declared, held)
     );
+  }
+  if ('restore' in declared) {
+    const name = scalarNamed(declared);
+    return name === 'single' ? typeof value === 'number' : name !== undefined && scalarNameOf(value) === name;
   }
   if (Array.isArray(declared)) {
     const element = (declared as readonly [HydrationSpec])[0];
@@ -611,7 +618,7 @@ function sameShape(value: unknown, held: unknown): boolean {
   const prototype = Object.getPrototypeOf(value) as { constructor?: unknown } | null;
   if (prototype !== Object.getPrototypeOf(held)) return false;
   if (value instanceof Dictionary) return dictionaryAgrees(value, undefined, held);
-  if (scalarTagOf(value) !== undefined) return true;
+  if (scalarNameOf(value) !== undefined) return true;
   return membersAgree(value, isRecord(prototype) ? prototype!.constructor : undefined, held);
 }
 
@@ -657,7 +664,8 @@ function dictionaryAgrees(
   for (const key of value.keys()) {
     const kind = keySpec(key);
     if (declared !== undefined) {
-      const expected = declared.key === 'single' ? 'number' : (declared.key ?? null);
+      const name = typeof declared.key === 'object' ? scalarNamed(declared.key) : declared.key;
+      const expected = name === 'single' ? 'number' : (name ?? null);
       if (kind !== expected) return false;
     } else if (keyWitness !== undefined) {
       if (kind !== keySpec(keyWitness)) return false;

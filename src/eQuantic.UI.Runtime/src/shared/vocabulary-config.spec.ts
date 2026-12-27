@@ -14,7 +14,7 @@
  *
  * A record or a struct with a primary constructor is the exception, because its C# constructor is its
  * whole construction: eqc builds it from its arguments and lays what the initializer set over the copy
- * (`$eq.withPatch(new ShadowSpec(…), { blur: 4 })`), so its twin takes no config. Which C# types those
+ * (`$eq$withPatch(new ShadowSpec(…), { blur: 4 })`), so its twin takes no config. Which C# types those
  * are is asked of the types themselves by `VocabularyConfigShapeTests`, both ways.
  */
 

@@ -55,7 +55,6 @@ public class FirstStrategy : IConversionStrategy
         // Over a query the runtime walks lazily, the walk stops at the first element that answers (#685).
         if (LinqSource.IsQuery(memberAccess.Expression, context))
         {
-            context.UsedHelpers.Add(Eq.Import);
             var query = JsExprWriter.Write(LinqSource.Lazy(memberAccess.Expression, context));
             var test = args.Count > 0 ? context.Converter.ConvertExpression(args[0].Expression) : "undefined";
             return orDefaultName

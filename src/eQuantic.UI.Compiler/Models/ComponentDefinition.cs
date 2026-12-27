@@ -120,11 +120,6 @@ public class ComponentDefinition
     public Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax? ClassSyntax { get; set; }
 
     /// <summary>
-    /// Runtime helpers used by the component (ClassBuilder, StyleBuilder, etc.)
-    /// </summary>
-    public HashSet<string> UsedHelpers { get; set; } = new();
-
-    /// <summary>
     /// True when this definition is a user value type (a record or struct) emitted as a named JS class
     /// rather than a UI component. Discovered by scanning for record/struct declarations.
     /// </summary>

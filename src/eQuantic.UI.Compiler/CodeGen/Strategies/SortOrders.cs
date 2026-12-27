@@ -85,7 +85,6 @@ internal static class SortOrders
     /// </summary>
     internal static string? Default(ITypeSymbol? element, SyntaxNode at, ConversionContext context, bool report)
     {
-        context.UsedHelpers.Add(Eq.Import);
         if (element is not null && ValueOrdering.Of(element) is { } ordering)
             return $"{Eq.SortOrder}({ordering}, '{Kind(element)}')";
         if (element is not null && !MayCompare(element)) return $"{Eq.SortOrder}(null)";

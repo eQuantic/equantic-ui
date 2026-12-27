@@ -41,7 +41,6 @@ internal static class BoolLogic
     internal static JsExpr Combined(string op, JsExpr left, JsExpr right, ConversionContext context)
     {
         if (op == "^") return JsExpr.Binary(left, "!==", right);
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(op == "|" ? Eq.LogicOr : Eq.LogicAnd), left, right);
     }
 

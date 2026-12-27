@@ -11,7 +11,7 @@ import type { HtmlNode } from '../core/types';
 
 /**
  * The browser's pager speaks the reader's language (#1874): the transpiled `Pagination` reads its steps and
- * its pages' names through `$eq.str` from the culture's catalog, as the server reads them from the
+ * its pages' names through `$eq$str` from the culture's catalog, as the server reads them from the
  * `ResourceManager` (`PaginationTests`). The catalog here holds the Brazilian Portuguese the SDK ships,
  * read from its resx, so a literal written back into the twin fails.
  */

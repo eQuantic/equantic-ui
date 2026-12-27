@@ -9,7 +9,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 /// System.Threading's cancellation trio as the runtime's (<c>utils/cancellation.ts</c>), which keeps
 /// .NET's behaviour, measured: <c>CancellationTokenSource</c>, <c>CancellationToken</c> and the
 /// <c>CancellationTokenRegistration</c> a callback is given back as. What C# BUILDS is built through
-/// <c>$eq.cancellation</c>: <c>new CancellationTokenSource(delay?)</c>, <c>CancellationToken.None</c>
+/// <c>$eq$cancellation$…</c>: <c>new CancellationTokenSource(delay?)</c>, <c>CancellationToken.None</c>
 /// (and <c>default</c>, see <see cref="DefaultValue"/>), <c>new CancellationToken(canceled)</c>, the
 /// default registration and <c>CreateLinkedTokenSource</c>. A member the runtime's twin carries is
 /// that twin's member in camelCase, and any other member of the three is refused (EQ2004), where it
@@ -57,9 +57,8 @@ public class CancellationStrategy : IExpressionIrStrategy
         && Members.ContainsKey(declaring.OriginalDefinition.ToDisplayString());
 
     /// <summary>
-    /// The import of <c>$eq</c> is added where a name of it is written, and only there: a member of a source
-    /// or a token is the twin's own (<c>source.cancel()</c>), and a module whose cancellation is only that
-    /// imported a <c>$eq</c> it never read, which a type-checked module refuses (TS6133).
+    /// A member of a source or a token is the twin's own (<c>source.cancel()</c>), so a module whose cancellation is only
+    /// that names none of the runtime's functions and imports none.
     /// </summary>
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
@@ -75,7 +74,6 @@ public class CancellationStrategy : IExpressionIrStrategy
                     .Select(argument => context.Converter.ConvertIr(argument.Expression)).ToList();
                 if (symbol is { IsStatic: true, Name: "CreateLinkedTokenSource" })
                 {
-                    context.UsedHelpers.Add(Eq.Import);
                     return JsExpr.Call(JsExpr.Identifier(Eq.CancellationLinked), arguments);
                 }
                 if (!Supported(symbol))
@@ -90,7 +88,6 @@ public class CancellationStrategy : IExpressionIrStrategy
                 var symbol = context.SemanticHelper.GetSymbol(access)!;
                 if (symbol is { IsStatic: true, Name: "None" })
                 {
-                    context.UsedHelpers.Add(Eq.Import);
                     return JsExpr.Identifier(Eq.CancellationNone);
                 }
                 if (!Supported(symbol)) return Refused(access, symbol, context);
@@ -104,7 +101,6 @@ public class CancellationStrategy : IExpressionIrStrategy
     /// <c>new CancellationToken(canceled)</c>: the one cancelled token, or the one that never is.</summary>
     private static JsExpr Creation(BaseObjectCreationExpressionSyntax creation, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         // The runtime's source takes a delay or nothing, and its token a flag. A constructor that takes
         // more (a TimeProvider beside the delay) went out without it, and the source was timed by the
         // real clock where the C# chose another.

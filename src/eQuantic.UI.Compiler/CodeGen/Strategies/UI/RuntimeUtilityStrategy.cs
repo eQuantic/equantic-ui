@@ -6,9 +6,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.UI;
 
 /// <summary>
-/// The class builder of the web's escape hatch, whose twin is on the runtime's <c>$eq.css</c>: <c>ClassBuilder.Create()</c>
+/// The class builder of the web's escape hatch, whose twin is one of the runtime's <c>$eq$css$…</c>: <c>ClassBuilder.Create()</c>
 /// starts a chain there, a member of a builder is the twin's own, and the functions of <c>ClassBuilderExtensions</c> are
-/// functions of the namespace.
+/// functions of their own.
 /// </summary>
 public class RuntimeUtilityStrategy : IExpressionIrStrategy
 {
@@ -31,29 +31,25 @@ public class RuntimeUtilityStrategy : IExpressionIrStrategy
         if (context.SemanticHelper.GetSymbol(invocation) is not IMethodSymbol method)
             return context.Unhandled(invocation, "runtime utility");
 
-        // Emitting $eq.* requires the single $eq import (resolved by the page import map).
-        context.UsedHelpers.Add(Eq.Import);
-
-        var receiver = method.IsStatic ? Home(method.ContainingType)
-            : invocation.Expression is MemberAccessExpressionSyntax access ? context.Converter.ConvertIr(access.Expression)
-            : null;
+        var member = method.Name.ToCamelCase();
         // A shape neither covers, `builder?.When(…)`, arrives as a member BINDING, not a member access, and used to
         // ship raw C# here.
-        return receiver is null
+        var called = method.IsStatic ? OfStatic(method.ContainingType, member)
+            : invocation.Expression is MemberAccessExpressionSyntax access ? JsExpr.Member(context.Converter.ConvertIr(access.Expression), member)
+            : null;
+        return called is null
             ? context.Unhandled(invocation, "runtime utility")
-            : JsExpr.Call(JsExpr.Member(receiver, method.Name.ToCamelCase()), Arguments(invocation, method, context));
+            : JsExpr.Call(called, Arguments(invocation, method, context));
     }
 
     /// <summary>
-    /// What a static of <paramref name="type"/> is a member of: the class on the namespace, or the namespace itself
-    /// for a static class's function. <c>ClassBuilderExtensions.JoinClasses</c> is <c>$eq.css.joinClasses</c>, and
-    /// written through its class it named <c>$eq.css.classBuilderExtensions</c>, which the runtime does not have (#2552).
+    /// What a static of <paramref name="type"/> is: a member of its class (<c>$eq$css$classBuilder.create</c>), or a
+    /// function of its own for a static class's, <c>ClassBuilderExtensions.JoinClasses</c> being <c>$eq$css$joinClasses</c>
+    /// (#2552).
     /// </summary>
-    private static JsExpr Home(INamedTypeSymbol type)
-    {
-        var css = JsExpr.Member(JsExpr.Identifier(Eq.Import), "css");
-        return type.IsStatic ? css : JsExpr.Member(css, type.Name.ToCamelCase());
-    }
+    private static JsExpr OfStatic(INamedTypeSymbol type, string member) => type.IsStatic
+        ? JsExpr.Identifier(Eq.Css + member)
+        : JsExpr.Member(JsExpr.Identifier(Eq.Css + type.Name.ToCamelCase()), member);
 
     /// <summary>The call's arguments in their parameters' places, an array handed whole to the classes spread.</summary>
     private static List<JsExpr> Arguments(InvocationExpressionSyntax invocation, IMethodSymbol method, ConversionContext context)

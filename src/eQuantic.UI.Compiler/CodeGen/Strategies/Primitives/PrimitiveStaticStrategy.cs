@@ -16,8 +16,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Primitives;
 /// The table admits only translations that are FAITHFUL and evaluate every argument exactly once:
 /// char predicates go through single-evaluation regexes, template parts the writer binds to
 /// temps, and what needs bit access or exact argument reduction goes through a runtime helper
-/// (<c>$eq.math.sinPi</c> is 0 at integers where <c>Math.sin(Math.PI)</c> is 1.22e-16;
-/// <c>$eq.bits.rotateLeft64</c> rotates the long's two's-complement bits). One generated
+/// (<c>$eq$math$sinPi</c> is 0 at integers where <c>Math.sin(Math.PI)</c> is 1.22e-16;
+/// <c>$eq$bits$rotateLeft64</c> rotates the long's two's-complement bits). One generated
 /// conformance case per entry proves each mapping against .NET (NumericBclConformanceTests).
 /// What stays fenced is impossible BY CONSTRUCTION or deliberately out of scope:
 /// <c>Int64.BigMul</c> returns an Int128 (a type with no twin), <c>Char.GetNumericValue</c>
@@ -69,7 +69,6 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
         // Templates say what they compute; the writer decides what to evaluate once.
         var emit = BindNamedArguments(TemplateFor(method, method.ContainingType.SpecialType, args.Length)!,
             invocation, method);
-        if (emit.Contains("$eq.")) context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Template(emit, args);
     }
 
@@ -139,12 +138,12 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
     /// narrow quotient back into its width, as the BCL's own cast does.</summary>
     private static string DivRem(SpecialType home) => home switch
     {
-        SpecialType.System_SByte => "$eq.num.divRem({0}, {1}, 8)",
-        SpecialType.System_Byte => "$eq.num.divRem({0}, {1}, 8, true)",
-        SpecialType.System_Int16 => "$eq.num.divRem({0}, {1}, 16)",
-        SpecialType.System_UInt16 => "$eq.num.divRem({0}, {1}, 16, true)",
-        SpecialType.System_UInt32 => "$eq.num.divRem({0}, {1}, 32, true)",
-        _ => "$eq.num.divRem({0}, {1}, 32)",
+        SpecialType.System_SByte => "$eq$num$divRem({0}, {1}, 8)",
+        SpecialType.System_Byte => "$eq$num$divRem({0}, {1}, 8, true)",
+        SpecialType.System_Int16 => "$eq$num$divRem({0}, {1}, 16)",
+        SpecialType.System_UInt16 => "$eq$num$divRem({0}, {1}, 16, true)",
+        SpecialType.System_UInt32 => "$eq$num$divRem({0}, {1}, 32, true)",
+        _ => "$eq$num$divRem({0}, {1}, 32)",
     };
 
     /// <summary>The float members whose answer on a single IS a single, with nothing to round: a
@@ -185,8 +184,8 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
     /// </summary>
     private static string? SingleTable(string name, int argCount) => name switch
     {
-        "BitIncrement" => "$eq.math.bitIncrementSingle({0})",
-        "BitDecrement" => "$eq.math.bitDecrementSingle({0})",
+        "BitIncrement" => "$eq$math$bitIncrementSingle({0})",
+        "BitDecrement" => "$eq$math$bitDecrementSingle({0})",
         "IsNormal" => "(Number.isFinite({0}) && {0} !== 0 && Math.abs({0}) >= 1.1754943508222875e-38)",
         "IsSubnormal" => "({0} !== 0 && Math.abs({0}) < 1.1754943508222875e-38)",
         "ExpM1" => "Math.fround(Math.fround(Math.exp({0})) - 1)",
@@ -195,7 +194,7 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
         "LogP1" => "Math.fround(Math.log(Math.fround({0} + 1)))",
         "Log2P1" => "Math.fround(Math.log2(Math.fround({0} + 1)))",
         "Log10P1" => "Math.fround(Math.log10(Math.fround({0} + 1)))",
-        "Log" when argCount == 2 => "$eq.math.logBase({0}, {1}, true)",
+        "Log" when argCount == 2 => "$eq$math$logBase({0}, {1}, true)",
         "AcosPi" => $"Math.fround(Math.fround(Math.acos({{0}})) / {SinglePi})",
         "AsinPi" => $"Math.fround(Math.fround(Math.asin({{0}})) / {SinglePi})",
         "AtanPi" => $"Math.fround(Math.fround(Math.atan({{0}})) / {SinglePi})",
@@ -203,11 +202,11 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
         "DegreesToRadians" => $"Math.fround(Math.fround({{0}} * {SinglePi}) / 180)",
         "RadiansToDegrees" => $"Math.fround(Math.fround({{0}} * 180) / {SinglePi})",
         "SinCos" => "[Math.fround(Math.sin({0})), Math.fround(Math.cos({0}))]",
-        "SinCosPi" => "[Math.fround($eq.math.sinPi({0})), Math.fround($eq.math.cosPi({0}))]",
-        "Hypot" => "$eq.math.hypotSingle({0}, {1})",
-        "FusedMultiplyAdd" or "MultiplyAddEstimate" => "$eq.math.fmaSingle({0}, {1}, {2})",
-        "Lerp" => "$eq.math.fmaSingle({0}, Math.fround(1 - {2}), Math.fround({1} * {2}))",
-        "Ieee754Remainder" or "IEEERemainder" => "$eq.math.ieeeRemainder({0}, {1}, true)",
+        "SinCosPi" => "[Math.fround($eq$math$sinPi({0})), Math.fround($eq$math$cosPi({0}))]",
+        "Hypot" => "$eq$math$hypotSingle({0}, {1})",
+        "FusedMultiplyAdd" or "MultiplyAddEstimate" => "$eq$math$fmaSingle({0}, {1}, {2})",
+        "Lerp" => "$eq$math$fmaSingle({0}, Math.fround(1 - {2}), Math.fround({1} * {2}))",
+        "Ieee754Remainder" or "IEEERemainder" => "$eq$math$ieeeRemainder({0}, {1}, true)",
         _ => null,
     };
 
@@ -288,7 +287,7 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
                 "Hypot" => "Math.hypot({0}, {1})",
                 "Log" when argCount == 1 => "Math.log({0})",
                 // A base of 1, 0 or +∞ answers NaN in .NET where the quotient would answer a number.
-                "Log" when argCount == 2 => "$eq.math.logBase({0}, {1})",
+                "Log" when argCount == 2 => "$eq$math$logBase({0}, {1})",
                 "Log10" => "Math.log10({0})",
                 "Log2" => "Math.log2({0})",
                 "LogP1" => "Math.log({0} + 1)",
@@ -312,16 +311,16 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
                 "IsInteger" => "Number.isInteger({0})",
                 // The *Pi family reduces its argument EXACTLY before the plain function — the
                 // point of these members is SinPi(1) being 0 where Math.sin(Math.PI) is 1.22e-16.
-                "SinPi" => "$eq.math.sinPi({0})",
-                "CosPi" => "$eq.math.cosPi({0})",
-                "TanPi" => "$eq.math.tanPi({0})",
+                "SinPi" => "$eq$math$sinPi({0})",
+                "CosPi" => "$eq$math$cosPi({0})",
+                "TanPi" => "$eq$math$tanPi({0})",
                 "AcosPi" => "(Math.acos({0}) / Math.PI)",
                 "AsinPi" => "(Math.asin({0}) / Math.PI)",
                 "AtanPi" => "(Math.atan({0}) / Math.PI)",
                 "Atan2Pi" => "(Math.atan2({0}, {1}) / Math.PI)",
                 // Tuples cross as arrays; the shared argument binds once (JsTemplate).
                 "SinCos" => "[Math.sin({0}), Math.cos({0})]",
-                "SinCosPi" => "[$eq.math.sinPi({0}), $eq.math.cosPi({0})]",
+                "SinCosPi" => "[$eq$math$sinPi({0}), $eq$math$cosPi({0})]",
                 // Composed exponentials and logs.
                 "Exp10M1" => $"({Eq.Pow}(10, {{0}}) - 1)",
                 "Exp2M1" => "(Math.pow(2, {0}) - 1)",
@@ -342,34 +341,34 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
                 // subnormals included, and off-by-anything for every non-power.
                 "IsPow2" => "({0} > 0 && Number.isFinite({0}) && Math.pow(2, Math.round(Math.log2({0}))) === {0})",
                 // The bit-adjacent surface rides the runtime's Float64 view.
-                "BitIncrement" => "$eq.math.bitIncrement({0})",
-                "BitDecrement" => "$eq.math.bitDecrement({0})",
-                "ILogB" => "$eq.math.ilogb({0})",
+                "BitIncrement" => "$eq$math$bitIncrement({0})",
+                "BitDecrement" => "$eq$math$bitDecrement({0})",
+                "ILogB" => "$eq$math$ilogb({0})",
                 // One rounding, per contract: FMA via TwoProduct/TwoSum; the ESTIMATE member's
                 // contract allows any of its implementations, and the fused one matches .NET
                 // wherever the host has hardware FMA (this Mac does).
-                "FusedMultiplyAdd" => "$eq.math.fma({0}, {1}, {2})",
-                "MultiplyAddEstimate" => "$eq.math.fma({0}, {1}, {2})",
+                "FusedMultiplyAdd" => "$eq$math$fma({0}, {1}, {2})",
+                "MultiplyAddEstimate" => "$eq$math$fma({0}, {1}, {2})",
                 // .NET's IEEE remainder, ported: from the exact `x % y`, never from x - y·round(x/y),
                 // which rounds three times and answers a different last bit.
-                "Ieee754Remainder" or "IEEERemainder" => "$eq.math.ieeeRemainder({0}, {1})",
+                "Ieee754Remainder" or "IEEERemainder" => "$eq$math$ieeeRemainder({0}, {1})",
                 // .NET's formula: MultiplyAddEstimate(v1, 1 - t, v2 * t) — fused wherever the host
                 // has FMA, which is every host this SDK runs on.
-                "Lerp" => "$eq.math.fma({0}, 1 - {2}, {1} * {2})",
+                "Lerp" => "$eq$math$fma({0}, 1 - {2}, {1} * {2})",
                 "ScaleB" => $"{Eq.ScaleB}({{0}}, {{1}})",
-                "RootN" => "$eq.math.rootN({0}, {1})",
+                "RootN" => "$eq$math$rootN({0}, {1})",
                 // Native = the platform's plain comparison; no NaN promises to keep.
                 "MaxNative" => "Math.max({0}, {1})",
                 "MinNative" => "Math.min({0}, {1})",
                 // Refused as Clamp refuses a minimum above the maximum, measured on .NET 10 (#1824).
                 "ClampNative" when argCount == 3 => Clamp(home),
                 // The tie-and-NaN rule set lives once, in the runtime.
-                "MaxMagnitude" => "$eq.math.maxMagnitude({0}, {1})",
-                "MinMagnitude" => "$eq.math.minMagnitude({0}, {1})",
-                "MaxMagnitudeNumber" => "$eq.math.maxMagnitudeNumber({0}, {1})",
-                "MinMagnitudeNumber" => "$eq.math.minMagnitudeNumber({0}, {1})",
-                "MaxNumber" => "$eq.math.maxNumber({0}, {1})",
-                "MinNumber" => "$eq.math.minNumber({0}, {1})",
+                "MaxMagnitude" => "$eq$math$maxMagnitude({0}, {1})",
+                "MinMagnitude" => "$eq$math$minMagnitude({0}, {1})",
+                "MaxMagnitudeNumber" => "$eq$math$maxMagnitudeNumber({0}, {1})",
+                "MinMagnitudeNumber" => "$eq$math$minMagnitudeNumber({0}, {1})",
+                "MaxNumber" => "$eq$math$maxNumber({0}, {1})",
+                "MinNumber" => "$eq$math$minNumber({0}, {1})",
                 _ => null,
             };
         }
@@ -398,8 +397,8 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
             {
                 var signed = name switch
                 {
-                    "Abs" => $"$eq.num.abs({{0}}, {bits})",
-                    "CopySign" when argCount == 2 => $"$eq.num.copySign({{0}}, {{1}}, {bits})",
+                    "Abs" => $"$eq$num$abs({{0}}, {bits})",
+                    "CopySign" when argCount == 2 => $"$eq$num$copySign({{0}}, {{1}}, {bits})",
                     _ => null,
                 };
                 if (signed is not null) return signed;
@@ -420,7 +419,7 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
                     "IsPow2" => "({0} > 0 && ({0} & ({0} - 1)) === 0)",
                     "LeadingZeroCount" => "Math.clz32({0})",
                     "Log2" => "({0} === 0 ? 0 : 31 - Math.clz32({0}))",
-                    "PopCount" => "$eq.bits.popCount32({0})",
+                    "PopCount" => "$eq$bits$popCount32({0})",
                     // JS masks shift counts to 5 bits exactly as the IL does, so the count wraps
                     // for free, and `|` lands the result back in signed int32.
                     "RotateLeft" when argCount == 2 => "(({0} << {1}) | ({0} >>> (32 - {1})))",
@@ -456,7 +455,7 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
         {
             // A long IS a BigInt on this side, so the shared Math.* table cannot serve — BigInt
             // has no Math. Templates keep every argument single-evaluation; Sign answers a NUMBER
-            // (C#'s long.Sign returns int). The 64-bit bit surface rides $eq.bits, which counts
+            // (C#'s long.Sign returns int). The 64-bit bit surface rides $eq$bits$…, which counts
             // and rotates the two's-complement bits .NET sees. BigMul stays fenced: it returns an
             // Int128, a type with no twin. A ulong is a BigInt too and never negative, so every template
             // answers it as it answers a long but the rotations, which hand back a signed long.
@@ -467,28 +466,28 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
             var unsigned64 = home is SpecialType.System_UInt64 or SpecialType.System_UIntPtr;
             return name switch
             {
-                "Abs" when !unsigned64 => "$eq.num.absLong({0})",
-                "CopySign" when argCount == 2 && !unsigned64 => "$eq.num.copySignLong({0}, {1})",
+                "Abs" when !unsigned64 => "$eq$num$absLong({0})",
+                "CopySign" when argCount == 2 && !unsigned64 => "$eq$num$copySignLong({0}, {1})",
                 "Abs" => "({0} < 0n ? -{0} : {0})",
                 "Max" when argCount == 2 => "({0} > {1} ? {0} : {1})",
                 "Min" when argCount == 2 => "({0} < {1} ? {0} : {1})",
-                "Clamp" when argCount == 3 => "$eq.num.clampLong({0}, {1}, {2})",
+                "Clamp" when argCount == 3 => "$eq$num$clampLong({0}, {1}, {2})",
                 "Sign" => "({0} < 0n ? -1 : {0} > 0n ? 1 : 0)",
                 "IsPositive" => "({0} >= 0n)",
                 "IsNegative" => "({0} < 0n)",
                 "IsEvenInteger" => "({0} % 2n === 0n)",
                 "IsOddInteger" => "({0} % 2n !== 0n)",
                 "CopySign" when argCount == 2 => "({1} < 0n ? ({0} > 0n ? -{0} : {0}) : ({0} < 0n ? -{0} : {0}))",
-                "DivRem" when argCount == 2 => "$eq.num.divRemLong({0}, {1})",
+                "DivRem" when argCount == 2 => "$eq$num$divRemLong({0}, {1})",
                 "IsPow2" => "({0} > 0n && ({0} & ({0} - 1n)) === 0n)",
-                "LeadingZeroCount" => "$eq.bits.leadingZeroCount64({0})",
-                "Log2" => "$eq.bits.log2Of64({0})",
-                "PopCount" => "$eq.bits.popCount64({0})",
-                "RotateLeft" when argCount == 2 => "$eq.bits.rotateLeft64({0}, {1})",
-                "RotateRight" when argCount == 2 => "$eq.bits.rotateRight64({0}, {1})",
-                "TrailingZeroCount" => "$eq.bits.trailingZeroCount64({0})",
-                "MaxMagnitude" when argCount == 2 => "$eq.math.maxMagnitude({0}, {1})",
-                "MinMagnitude" when argCount == 2 => "$eq.math.minMagnitude({0}, {1})",
+                "LeadingZeroCount" => "$eq$bits$leadingZeroCount64({0})",
+                "Log2" => "$eq$bits$log2Of64({0})",
+                "PopCount" => "$eq$bits$popCount64({0})",
+                "RotateLeft" when argCount == 2 => "$eq$bits$rotateLeft64({0}, {1})",
+                "RotateRight" when argCount == 2 => "$eq$bits$rotateRight64({0}, {1})",
+                "TrailingZeroCount" => "$eq$bits$trailingZeroCount64({0})",
+                "MaxMagnitude" when argCount == 2 => "$eq$math$maxMagnitude({0}, {1})",
+                "MinMagnitude" when argCount == 2 => "$eq$math$minMagnitude({0}, {1})",
                 _ => null,
             };
         }
@@ -540,7 +539,7 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
                 // .NET answers the DIFFERENCE of the first two code units that differ, or of the
                 // lengths, and orders a null first: `CompareOrdinal("a", "c")` is -2, where a
                 // three-way comparison said -1, and a null compared as nothing at all.
-                "CompareOrdinal" when argCount == 2 => "$eq.text.compare({0}, {1}, 'ordinal')",
+                "CompareOrdinal" when argCount == 2 => "$eq$text$compare({0}, {1}, 'ordinal')",
                 // Over two ranges (#2223): the runtime's, which clamps a length past the end, orders a null
                 // first before any range is read, and throws ArgumentOutOfRangeException naming the argument
                 // .NET names, in .NET's order.
@@ -583,7 +582,7 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
     /// otherwise, which keeps a NaN bound from turning the answer into NaN and a negative zero its sign,
     /// where <c>Math.min(Math.max(…))</c> did both.
     /// </summary>
-    private static string Clamp(SpecialType home) => $"$eq.num.clamp({{0}}, {{1}}, {{2}}, '{FormatKind.Of(home)}')";
+    private static string Clamp(SpecialType home) => $"$eq$num$clamp({{0}}, {{1}}, {{2}}, '{FormatKind.Of(home)}')";
 
     /// <summary>
     /// The static values of a primitive that are not constants: null = fenced. Every CONSTANT

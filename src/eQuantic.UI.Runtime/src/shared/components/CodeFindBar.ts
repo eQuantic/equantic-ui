@@ -1,4 +1,9 @@
-import { $CodeCommandValue, $eq, $IconsValue, $KeyboardConventionValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, KeyChord, LiveRegion, Row, Shortcut, SizeValue, Text, TextEntry, VisualNode } from "../runtime-exports";
+import { $CodeCommandValue, $IconsValue, $KeyboardConventionValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, KeyChord, LiveRegion, Row, Shortcut, SizeValue, Text, TextEntry, VisualNode } from "../runtime-exports";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { Button } from "./Button";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeFind } from "./CodeFind";
@@ -25,7 +30,7 @@ export class CodeFindBar {
                 $slots.conventions = ['apple', 'standard'];
             } catch ($error) {
                 CodeFindBar.$slots = null;
-                throw CodeFindBar.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Components.CodeFindBar', $error);
+                throw CodeFindBar.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Components.CodeFindBar', $error);
             }
         }
         return CodeFindBar.$slots;
@@ -47,11 +52,11 @@ export class CodeFindBar {
         let fieldWidth = narrow ? Math.max(CodeFindBar.leastFieldWidth, Math.min(CodeFindBar.fieldWidth, Math.fround(available - CodeFindBar.besideField))) : CodeFindBar.fieldWidth;
         let row = new Row(4, 'start', 'center', false, null, null, { cross: 'center' });
         if (!editor.readOnly) row.add(CodeFindBar.press(replacing ? 'chevronDown' : 'chevronRight', SdkStrings.toggleReplace, () => act(() => find.isReplacing = !replacing)));
-        row.add(new Shortcut(new Focus(new Box(new BoxStyle({ width: fieldWidth }), new TextEntry(find.search.text, (typed: string) => act(() => find.search = $eq.withPatch(find.search, { text: typed })), SdkStrings.find, SdkStrings.find, false, false, find.error, !(find.error == null), () => act(() => find.next()), null, 'text', null, 'bodyL', true, true)), field), new KeyChord('Enter', 1), () => act(() => find.previous()), true));
+        row.add(new Shortcut(new Focus(new Box(new BoxStyle({ width: fieldWidth }), new TextEntry(find.search.text, (typed: string) => act(() => find.search = $eq$withPatch(find.search, { text: typed })), SdkStrings.find, SdkStrings.find, false, false, find.error, !(find.error == null), () => act(() => find.next()), null, 'text', null, 'bodyL', true, true)), field), new KeyChord('Enter', 1), () => act(() => find.previous()), true));
         let choices = new Row(4, 'start', 'center', false, null, null, { cross: 'center' });
-        choices.add(CodeFindBar.choice('Aa', SdkStrings.matchCase, find.search.matchCase, () => act(() => find.search = $eq.withPatch(find.search, { matchCase: !find.search.matchCase }))));
-        choices.add(CodeFindBar.choice('ab', SdkStrings.wholeWord, find.search.wholeWord, () => act(() => find.search = $eq.withPatch(find.search, { wholeWord: !find.search.wholeWord }))));
-        choices.add(CodeFindBar.choice('.*', SdkStrings.useRegex, find.search.isRegex, () => act(() => find.search = $eq.withPatch(find.search, { isRegex: !find.search.isRegex }))));
+        choices.add(CodeFindBar.choice('Aa', SdkStrings.matchCase, find.search.matchCase, () => act(() => find.search = $eq$withPatch(find.search, { matchCase: !find.search.matchCase }))));
+        choices.add(CodeFindBar.choice('ab', SdkStrings.wholeWord, find.search.wholeWord, () => act(() => find.search = $eq$withPatch(find.search, { wholeWord: !find.search.wholeWord }))));
+        choices.add(CodeFindBar.choice('.*', SdkStrings.useRegex, find.search.isRegex, () => act(() => find.search = $eq$withPatch(find.search, { isRegex: !find.search.isRegex }))));
         if (!narrow) row.add(choices);
         row.add(new LiveRegion(new Text(CodeFindBar.counted(find), 'labelSmall', theme.textMuted, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true })));
         row.add(CodeFindBar.press('chevronUp', SdkStrings.previousMatch, () => act(() => find.previous())));
@@ -73,7 +78,7 @@ export class CodeFindBar {
     static keyed(child: VisualNode, editor: CodeEditorController, which: (value: $CodeCommandValue) => boolean, act: (action: () => void) => void) {
         let keyed = child;
         for (const convention of CodeFindBar.conventions) {
-            for (const binding of $eq.collections.sequenceWalk(CodeKeymap.bindings(editor, convention))) {
+            for (const binding of $eq$collections$sequenceWalk(CodeKeymap.bindings(editor, convention))) {
                 if (!(binding.first == null) || !which(binding.command)) continue;
                 keyed = new Shortcut(keyed, binding.chord, () => act(() => editor.execute(binding.command)), true, editor.canExecute(binding.command), convention);
             }
@@ -100,10 +105,10 @@ export class CodeFindBar {
 
     static counted(find: CodeFind) {
         if (find.search.text.length === 0) return '';
-        let count = $eq.collections.count(find.matches);
+        let count = $eq$collections$count(find.matches);
         if (count === 0) return SdkStrings.noMatches;
         let current = find.current;
-        return SdkStrings.matchPosition(current < 0 ? '?' : `${$eq.text.plain(current + 1 | 0, 'int32')}`, `${$eq.text.plain(count, 'int32')}`);
+        return SdkStrings.matchPosition(current < 0 ? '?' : `${$eq$text$plain(current + 1 | 0, 'int32')}`, `${$eq$text$plain(count, 'int32')}`);
     }
 
     static press(icon: $IconsValue, label: string, pressed: () => void) {

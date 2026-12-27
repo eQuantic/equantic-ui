@@ -7,7 +7,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 /// <summary>
 /// Converts LINQ .Sum() to JavaScript .reduce(), adding by the type of the values the bound overload adds
 /// (<see cref="LinqAccumulation"/>), as <see cref="AverageStrategy"/> reads it:
-/// - Sum() over ints -> array.reduce(($a, $b) => $eq.num.addInt($a, $b), 0)
+/// - Sum() over ints -> array.reduce(($a, $b) => $eq$num$addInt($a, $b), 0)
 /// - Sum(x => x.Price) over doubles -> array.reduce(($sum, x) => $sum + x.price, 0), the lambda's body the callback's
 /// - Sum(selector) -> array.reduce(($sum, $x) => $sum + selector($x), 0), the selector evaluated once
 /// An int and a long add in a checked context whatever the context of the call, so a total past the range
@@ -67,7 +67,6 @@ public class SumStrategy : IExpressionIrStrategy
             var summed = context.SemanticHelper.GetType(invocation);
             mean = summed.IsDecimal() ? "decimal" : summed.IsLong() ? "long" : SinglePrecision.Is(summed) ? "single" : "number";
         }
-        if (LinqAccumulation.ReadsTheRuntime(mean)) context.UsedHelpers.Add(Eq.Import);
         var seed = LinqAccumulation.Zero(mean);
 
         // A FLOAT sum is .NET's: accumulated in a DOUBLE and converted once at the end

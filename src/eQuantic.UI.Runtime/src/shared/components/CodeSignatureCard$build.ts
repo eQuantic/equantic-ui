@@ -1,4 +1,6 @@
-import { $eq, BuildContext, Flexible, Row, SizeValue, Text, VisualNode } from "../runtime-exports";
+import { BuildContext, Flexible, Row, SizeValue, Text, VisualNode } from "../runtime-exports";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeNoteBuilder } from "./CodeNoteBuilder";
 import { CodeSignatureCard$described } from "./CodeSignatureCard$described";
@@ -10,11 +12,11 @@ export function CodeSignatureCard$build(context: BuildContext, session: CodeSign
     let theme = context.theme;
     let signature = session.signature!;
     let note = new CodeNoteBuilder(context, metrics, viewWidth);
-    let count = $eq.collections.count((session.help!).signatures);
-    let counter = count > 1 ? `${$eq.text.plain(session.activeSignature + 1 | 0, 'int32')}/${$eq.text.plain(count, 'int32')}` : null;
+    let count = $eq$collections$count((session.help!).signatures);
+    let counter = count > 1 ? `${$eq$text$plain(session.activeSignature + 1 | 0, 'int32')}/${$eq$text$plain(count, 'int32')}` : null;
     let counterWidth = counter == null ? 0 : Math.fround(context.measureText(counter, note.prose) + 8);
     let active = session.activeParameter;
-    let parameter = active >= 0 && active < $eq.collections.count(signature.parameters) ? $eq.collections.item(signature.parameters, active) : null;
+    let parameter = active >= 0 && active < $eq$collections$count(signature.parameters) ? $eq$collections$item(signature.parameters, active) : null;
     let about = parameter == null ? null : CodeSignatureCard$said(parameter);
     note.want(Math.fround(note.widest(signature.label, note.code) + counterWidth));
     if (!(about == null)) note.want(note.widest(about, note.prose));

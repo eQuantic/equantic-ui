@@ -1,4 +1,7 @@
-import { $eq } from "../runtime-exports";
+import { setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { replace as $eq$text$replace } from "../../utils/string-search";
 import { CellRef } from "./CellRef";
 import { SheetCellInput } from "./SheetCellInput";
 import { SheetDocument } from "./SheetDocument";
@@ -17,7 +20,7 @@ export class SheetCopy {
         this._cut = cut;
         let held = document.heldIn(source);
         this.text = TsvCodec$written(document, source, held);
-        for (const cell of $eq.collections.listWalk(held)) $eq.collections.listAdd(this._cells, new SheetCellInput(cell, document.getCell(cell)));
+        for (const cell of $eq$collections$listWalk(held)) $eq$collections$listAdd(this._cells, new SheetCellInput(cell, document.getCell(cell)));
     }
 
     _source!: SheetRange;
@@ -48,18 +51,18 @@ export class SheetCopy {
     }
 
     pasteInto(document: SheetDocument, landed: SheetRange, write: SheetWrite) {
-        let kept: Set<bigint> = $eq.collections.hashSet<bigint>();
-        for (const held of $eq.collections.listWalk(this._cells)) {
+        let kept: Set<bigint> = $eq$collections$hashSet<bigint>();
+        for (const held of $eq$collections$listWalk(this._cells)) {
             let to = new CellRef((landed.topRow + held.cell.row | 0) - this._source.topRow | 0, (landed.leftCol + held.cell.col | 0) - this._source.leftCol | 0);
             if (!landed.contains(to)) continue;
-            $eq.collections.setAdd(kept, to.key);
+            $eq$collections$setAdd(kept, to.key);
             write.put(to, this._cut ? held.input : document.relocated(held.input, held.cell, to));
         }
-        for (const cell of $eq.collections.listWalk(document.heldIn(landed))) if (!kept.has(cell.key)) write.put(cell, '');
+        for (const cell of $eq$collections$listWalk(document.heldIn(landed))) if (!kept.has(cell.key)) write.put(cell, '');
     }
 
     static plain(text: string) {
-        return $eq.text.replace(text, '\r', '', 'ordinal');
+        return $eq$text$replace(text, '\r', '', 'ordinal');
     }
 
     toString(): string {

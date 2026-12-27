@@ -9,7 +9,7 @@ using eQuantic.UI.Compiler.CodeGen.Ir;
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 
 /// <summary>
-/// The argument guards .NET 8 added to its argument exceptions, as the runtime's <c>$eq.guard</c>
+/// The argument guards .NET 8 added to its argument exceptions, as the runtime's <c>$eq$guard$…</c>
 /// (<c>utils/guards.ts</c>), which throws where .NET throws, the exception .NET throws, with its words
 /// in the current culture (#1202): <c>ArgumentNullException.ThrowIfNull</c>,
 /// <c>ArgumentException.ThrowIfNullOrEmpty</c> and <c>ThrowIfNullOrWhiteSpace</c>, and the nine range
@@ -103,7 +103,6 @@ internal sealed class ArgumentGuardStrategy : IExpressionIrStrategy
             return Refused(invocation, method, "a pointer never reaches the browser", context);
         }
 
-        context.UsedHelpers.Add(Eq.Import);
         var arguments = invocation.ArgumentList.Arguments;
         var written = ParameterTemplate.WrittenFor(arguments, method);
         var parts = arguments.Select(argument => context.Converter.ConvertIr(argument.Expression)).ToList();
@@ -125,7 +124,7 @@ internal sealed class ArgumentGuardStrategy : IExpressionIrStrategy
             holes.Add("{" + parts.Count + "}");
             parts.Add(part);
         }
-        return JsExpr.Template($"{Eq.Guard}.{method.Name.ToCamelCase()}({string.Join(", ", holes)})", parts);
+        return JsExpr.Template($"{Eq.Guard}{method.Name.ToCamelCase()}({string.Join(", ", holes)})", parts);
     }
 
     /// <summary>

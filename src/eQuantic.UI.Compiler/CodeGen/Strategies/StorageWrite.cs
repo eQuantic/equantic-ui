@@ -295,7 +295,6 @@ internal sealed class StorageWrite : IDisposable
     /// <summary>The position of an element, counted from the end where the C# counts it, and one its array has.</summary>
     private JsExpr Position(IArrayElementReferenceOperation element, ExpressionSyntax key)
     {
-        _context.UsedHelpers.Add(Eq.Import);
         var array = ArrayOf(element);
         return JsExpr.Call(JsExpr.Identifier(Eq.ArrayIndex), array, key is PrefixUnaryExpressionSyntax hat && hat.IsKind(SyntaxKind.IndexExpression)
             ? JsExpr.Binary(JsExpr.Member(array, "length"), "-", _context.Converter.ConvertIr(hat.Operand))

@@ -27,7 +27,6 @@ public class ElementAtStrategy : IConversionStrategy
         // Over a query the runtime walks lazily, the walk stops at the element (#685).
         if (args.Count == 1 && LinqSource.IsQuery(memberAccess.Expression, context))
         {
-            context.UsedHelpers.Add(Eq.Import);
             var query = JsExprWriter.Write(LinqSource.Lazy(memberAccess.Expression, context));
             var at = context.Converter.ConvertExpression(args[0].Expression);
             return memberAccess.Name.Identifier.ValueText != "ElementAtOrDefault"

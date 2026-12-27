@@ -33,6 +33,6 @@ public class EnumMemberNameTests
         js.Should().NotContain("cachedCount.hasValue").And.NotContain("cachedCount.value",
             "a nullable is its value or null in the browser, with no members of its own");
         // Its Value is the unwrap, which throws for an empty one as .NET's does (#967).
-        js.Should().Contain("$eq.nullable.value(this.cachedCount)");
+        js.Should().Contain("$eq$nullable$value(this.cachedCount)");
     }
 }

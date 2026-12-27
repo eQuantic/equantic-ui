@@ -125,7 +125,7 @@ public class TupleAndAnonymousObjectConformanceTests
     /// <summary>
     /// An anonymous object as a KEY: a set's element, <c>Distinct</c>'s and <c>GroupBy</c>'s key. Two keys of
     /// one anonymous type are always of the same members in the same order, so the comparison that refuses
-    /// another member set must still find them equal, whether the members compare by value (<c>$eq.equals</c>)
+    /// another member set must still find them equal, whether the members compare by value (<c>$eq$equals</c>)
     /// or one of them by reference (the comparison generated from the member types).
     /// </summary>
     public static readonly string[] AnonymousKeys =
@@ -165,7 +165,7 @@ public class TupleAndAnonymousObjectConformanceTests
 
     /// <summary>
     /// An anonymous object or a tuple as the KEY of a LINQ operator: found as the key type's default
-    /// comparer finds it, an array member by reference, where the operators compared by `$eq.equals`, which
+    /// comparer finds it, an array member by reference, where the operators compared by `$eq$equals`, which
     /// walks an array element by element, or by a JavaScript `Map` or `Set`, which compares by reference.
     /// </summary>
     public static readonly string[] LinqKeys =

@@ -26,7 +26,7 @@ public class EveryTypeOfTheFamilyHasATwinOrIsRefusedTests
     private static readonly Dictionary<string, string> WrittenAsSomethingElse = new(StringComparer.Ordinal)
     {
         ["eQuantic.UI.Web.RenderContext"] = "the runtime declares its shape, and a construction is an object that answers no service",
-        ["eQuantic.UI.Web.Styling.ClassBuilderExtensions"] = "its functions are `$eq.css`'s own",
+        ["eQuantic.UI.Web.Styling.ClassBuilderExtensions"] = "its functions are the runtime's own, `$eq$css$…`",
         ["eQuantic.UI.Primitives.FrameTick"] = "a tick is its data",
     };
 

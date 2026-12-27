@@ -51,7 +51,6 @@ public class MathStrategy : IExpressionIrStrategy
             && PrimitiveStaticStrategy.TemplateFor(method, method.Parameters[0].Type.SpecialType, arguments.Count)
                 is { } template)
         {
-            if (template.Contains("$eq.")) context.UsedHelpers.Add(Eq.Import);
             var irArgs = arguments.Select(a => context.Converter.ConvertIr(a.Expression)).ToArray();
             return JsExpr.Template(PrimitiveStaticStrategy.BindNamedArguments(template, invocation, method),
                 irArgs);
@@ -86,7 +85,6 @@ public class MathStrategy : IExpressionIrStrategy
             // no method to ask, a named argument is a build error rather than a guessed placement.
             if (bound is null && arguments.Any(argument => argument.NameColon is not null))
                 return JsExpr.Opaque(context.Unhandled(node, "Math"));
-            if (byName.Contains("$eq.")) context.UsedHelpers.Add(Eq.Import);
             var irArgs = arguments.Select(a => context.Converter.ConvertIr(a.Expression)).ToArray();
             // With no model, nothing converted MathF's arguments: its parameters are floats, and
             // an int past 2^24 is not one until C# rounds it (MathF.Sqrt(16777217) takes
@@ -159,7 +157,6 @@ public class MathStrategy : IExpressionIrStrategy
             if (single && value is { } singled) parts[singled] = Singled(parts[singled]);
             if (value is not { } at)
             {
-                context.UsedHelpers.Add(Eq.Import);
                 return JsExpr.Callish($"{round}({string.Join(", ", argsList)})");
             }
             var rest = mode is { } m
@@ -167,7 +164,6 @@ public class MathStrategy : IExpressionIrStrategy
                 : digits is { } only ? $"{{{only}}}" : "";
             if (context.SemanticHelper.GetType(arguments[at].Expression).IsDecimal())
                 return JsExpr.Template($"{{{at}}}.round({rest})", parts);
-            context.UsedHelpers.Add(Eq.Import);
             var written = mode is { } onlyMode && digits is null
                 ? $"{(single ? Eq.RoundSingleWithMode : Eq.RoundWithMode)}({{{at}}}, {{{onlyMode}}})"
                 : rest.Length == 0 ? $"{round}({{{at}}})" : $"{round}({{{at}}}, {rest})";

@@ -13,7 +13,7 @@ namespace eQuantic.UI.Conformance.Tests;
 /// is null. A page rendered on the server and died on hydration.
 /// </para>
 /// <para>
-/// The primitives were never affected (their lift already routed through <c>$eq.nullable.*</c>);
+/// The primitives were never affected (their lift already routed through <c>$eq$nullable$…</c>);
 /// this is the compat family — DateTime, DateOnly, TimeOnly, TimeSpan, DateTimeOffset — whose
 /// operators are METHODS on a runtime class.
 /// </para>

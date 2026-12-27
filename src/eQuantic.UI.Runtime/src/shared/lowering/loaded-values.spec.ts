@@ -18,6 +18,11 @@ import { twinJson } from '../../utils/twin-json';
 import { ColorToken } from '../value-types';
 import { Column, Text } from '../vocabulary';
 import type { VisualNodeValue } from '../nodes';
+import { hydratedQueue } from '../../utils/collections';
+import { dateOnlyRestorer, dateTimeRestorer, timeSpanRestorer } from '../../utils/datetime';
+import { decimalRestorer } from '../../utils/decimal';
+import { hydratedSet } from '../../utils/hash-set';
+import { enumRestorer, longRestorer, singleRestorer } from '../../utils/hydrate-scalars';
 
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -82,7 +87,7 @@ function over(
 }
 
 class Item {
-  static $hydration = { price: 'decimal' } as const;
+  static $hydration = { price: decimalRestorer } as const;
   constructor(
     public name: string,
     public price: unknown,
@@ -91,7 +96,7 @@ class Item {
 
 /** A record that derives from another: .NET writes its own members first, and its twin holds the base's first. */
 class Stock extends Item {
-  static $hydration = { price: 'decimal' } as const;
+  static $hydration = { price: decimalRestorer } as const;
   constructor(
     name: string,
     price: unknown,
@@ -220,14 +225,14 @@ describe('what a page hands a component that loads', () => {
       () => new Stock('Acme', dec('1.50'), 'acme'),
       { symbol: 'acme', label: 'acme Acme', name: 'Acme', price: '1.50' },
     ],
-    ['a list of floats', ['single'], () => [Math.fround(0.1)], [0.1]],
-    ['a float past the digits a single is written in', ['single'], () => [134217728], [134217730]],
-    ['a float in an object with no twin', [{ members: { weight: 'single' } }], () => [{ weight: Math.fround(0.1) }], [{ weight: 0.1 }]],
+    ['a list of floats', [singleRestorer], () => [Math.fround(0.1)], [0.1]],
+    ['a float past the digits a single is written in', [singleRestorer], () => [134217728], [134217730]],
+    ['a float in an object with no twin', [{ members: { weight: singleRestorer } }], () => [{ weight: Math.fround(0.1) }], [{ weight: 0.1 }]],
     ['numbers JSON has no word for', 'declared', () => [NaN, -Infinity, 0.1], ['NaN', '-Infinity', 0.1]],
-    ['an enum’s value no member names', ['enum'], () => ['data', 7], ['data', '7']],
+    ['an enum’s value no member names', [enumRestorer], () => ['data', 7], ['data', '7']],
     [
       'the scalars of .NET',
-      { tuple: ['long', 'dateTime', 'dateOnly', 'timeSpan'] },
+      { tuple: [longRestorer, dateTimeRestorer, dateOnlyRestorer, timeSpanRestorer] },
       () => [long('9007199254740993'), dateTime.fromJson('2026-12-25T10:00:00.1234567'), dateOnly.parse('2026-12-25'), timeSpan.parse('1.02:03:04')],
       ['9007199254740993', '2026-12-25T10:00:00.1234567', '2026-12-25', '1.02:03:04'],
     ],
@@ -241,16 +246,16 @@ describe('what a page hands a component that loads', () => {
     // A known limit: nothing tells a member of the base that is null now from one the base does not have.
     ['the same, with a member of the base cleared', [Order], () => [new Priority('acme', 'call', 1)], [{ name: 'acme' }]],
     ['a dictionary', { dict: null }, () => new Dictionary([['acme', 1]]), [['acme', 1]]],
-    ['a set', { collection: 'set', of: null }, () => hashSet(false, ['acme']), ['acme']],
+    ['a set', { collection: hydratedSet, of: null }, () => hashSet(false, ['acme']), ['acme']],
     [
       'a dictionary of floats',
-      { dict: 'single' },
+      { dict: singleRestorer },
       () => new Dictionary([['acme', Math.fround(0.1)]]),
       [['acme', 0.1]],
     ],
     [
       'a set of floats',
-      { collection: 'set', of: 'single' },
+      { collection: hydratedSet, of: singleRestorer },
       () => hashSet(false, [Math.fround(0.1)]),
       [0.1],
     ],
@@ -283,8 +288,8 @@ describe('what a page hands a component that loads', () => {
     ['a number to the digits a float of it is written in', 'declared', () => [134217728], [134217730]],
     ['a double, rounded', 'declared', () => [0.1 + 0.2], [0.3]],
     ['a double made from a float, rounded', 'declared', () => [Math.fround(0.1)], [0.1]],
-    ['a double in an object beside a float', [{ members: { weight: 'single' } }], () => [{ weight: 1, price: 1.1 * 3 }], [{ weight: 1, price: 3.3 }]],
-    ['another enum’s value no member names', ['enum'], () => [7], ['8']],
+    ['a double in an object beside a float', [{ members: { weight: singleRestorer } }], () => [{ weight: 1, price: 1.1 * 3 }], [{ weight: 1, price: 3.3 }]],
+    ['another enum’s value no member names', [enumRestorer], () => [7], ['8']],
     ['a member that was null, of a record that cannot compute it again', [Counted], () => [new Counted(null)], [{ count: 2 }]],
     ['a member that was null, of a name the record does not say', [Order], () => [new Order('acme', null)], [{ name: 'acme', note_text: 'call' }]],
   ])('is what the server loaded where its code changed %s, on every instance', async (_, spec, make, carried) => {
@@ -743,8 +748,8 @@ describe('what the server loaded for a component', () => {
     ['a list of records', [Item], [{ name: 'tea', price: '1' }], (held: Item[]) => (held[0].name = 'milk')],
     ['a dictionary', { dict: null }, [['tea', 1]], (held: Dictionary<string, number>) => held.set('milk', 2)],
     ['a dictionary of lists', { dict: null }, [['hot', ['tea']]], (held: Dictionary<string, string[]>) => held.get('hot')!.push('milk')],
-    ['a set', { collection: 'set', of: null }, ['tea'], (held: Set<string>) => held.add('milk')],
-    ['a queue of lists', { collection: 'queue', of: null }, [['tea']], (held: Iterable<string[]>) => [...held][0].push('milk')],
+    ['a set', { collection: hydratedSet, of: null }, ['tea'], (held: Set<string>) => held.add('milk')],
+    ['a queue of lists', { collection: hydratedQueue, of: null }, [['tea']], (held: Iterable<string[]>) => [...held][0].push('milk')],
     ['a record with a list', Tagged, { name: 'tea', tags: ['hot'] }, (held: Tagged) => held.tags.push('black')],
     ['a tuple with a list', { tuple: [null, null] }, ['tea', ['hot']], (held: [string, string[]]) => held[1].push('black')],
     ['an object with no twin', 'declared', { name: 'tea', tags: ['hot'] }, (held: Tagged) => held.tags.push('black')],

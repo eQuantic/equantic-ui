@@ -20,7 +20,7 @@ import { sameBy } from './key-equality';
 import { comparerOf, type Ordering } from './ordering';
 import { checked } from './overflow';
 import { Query } from './query';
-import { readAsACollection } from './sorted';
+import { readAsACollection } from './read-as-a-collection';
 
 /**
  * How the values a `Max` or `Min` answers are ordered, the table every ordering of the runtime reads

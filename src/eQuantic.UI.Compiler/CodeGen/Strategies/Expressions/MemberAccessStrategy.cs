@@ -186,7 +186,6 @@ public class MemberAccessStrategy : IExpressionIrStrategy
                 // The receiver is read ONCE, as C# reads it when the delegate is made: written twice,
                 // a receiver that is a call ran twice (`make().value.bind(make())`, #619). The
                 // template binds a part used twice and inlines a plain name (`this.value.bind(this)`).
-                context.UsedHelpers.Add(Eq.Import);
                 return JsExpr.Template($"{Eq.DelegateBound}({{0}}, {{0}}.{name})", receiver);
             }
         }
@@ -198,8 +197,8 @@ public class MemberAccessStrategy : IExpressionIrStrategy
     /// The method group of a record member of a value the browser holds as DATA (<c>[TwinIsData]</c>,
     /// <c>Color</c> and <c>Curve</c>), of a value tuple's or an anonymous object's <c>Equals</c>, and the
     /// <c>ToString</c> of every value whose type writes its text: the delegate its call is, made by the
-    /// runtime as <c>$eq.hash.group</c> makes <c>GetHashCode</c>'s. <c>Equals</c> compares as the call
-    /// compares (<c>StructuralEqualsStrategy</c>), by <c>$eq.equals</c> or by the comparison a tuple's or an
+    /// runtime as <c>$eq$hash$group</c> makes <c>GetHashCode</c>'s. <c>Equals</c> compares as the call
+    /// compares (<c>StructuralEqualsStrategy</c>), by <c>$eq$equals</c> or by the comparison a tuple's or an
     /// anonymous type's members are compared by, and <c>ToString</c> writes what the call writes
     /// (<c>StringConversion.TextGroup</c>): a record's text with each member's number kind, so a
     /// <c>Curve</c>'s points print as singles, a tuple as <c>(1, 2)</c>, an array as <c>System.Int32[]</c> and
@@ -226,7 +225,6 @@ public class MemberAccessStrategy : IExpressionIrStrategy
         // receiver is null, and asking the implementation with whatever argument the delegate is called with.
         if (ElementEquality.ContractKey(method) is { } contract)
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.EqualsGroup), JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver),
                 JsExpr.Call(JsExpr.Identifier(Eq.EquatableCall), JsExpr.Literal(JsStringLiteral.Quote(contract))));
         }
@@ -236,7 +234,6 @@ public class MemberAccessStrategy : IExpressionIrStrategy
         {
             // A Nullable tuple's or data value's group is its value's, and an empty one is refused where the
             // delegate is made: bound to the value, the group named an `equals` no array has, and threw there.
-            context.UsedHelpers.Add(Eq.Import);
             var held = data.IsAnonymousType || type.IsNullableValue()
                 ? JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver)
                 : receiver;
@@ -249,7 +246,6 @@ public class MemberAccessStrategy : IExpressionIrStrategy
             // A Nullable enum's group is Nullable's Equals, its value's, and an empty one boxes to null,
             // which .NET refuses to make the delegate of, as GetHashCode's group refuses it. Bound to the
             // value, the group named an `equals` no string has, and threw where it was made.
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.EqualsGroup),
                 type.IsNullableValue() ? JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver) : receiver);
         }
@@ -258,7 +254,6 @@ public class MemberAccessStrategy : IExpressionIrStrategy
         if ((type.SpecialType == SpecialType.System_Object || type.TypeKind is TypeKind.Interface or TypeKind.TypeParameter)
             && method.ContainingType.SpecialType == SpecialType.System_Object)
         {
-            context.UsedHelpers.Add(Eq.Import);
             var checkedReceiver = JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver);
             var comparator = type is INamedTypeSymbol { TypeKind: TypeKind.Interface } face && ElementEquality.Of(face) == "'item'"
                 ? Eq.SameItem
@@ -267,7 +262,6 @@ public class MemberAccessStrategy : IExpressionIrStrategy
         }
         if (!type.IsNullableValue() && method.ContainingType.SpecialType == SpecialType.System_Object)
         {
-            context.UsedHelpers.Add(Eq.Import);
             var checkedReceiver = JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver);
             return JsExpr.Call(JsExpr.Identifier(Eq.EqualsGroup), checkedReceiver, JsExpr.Identifier(Eq.SameItem));
         }

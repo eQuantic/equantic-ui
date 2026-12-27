@@ -12,7 +12,7 @@ namespace eQuantic.UI.Compiler.Tests.Coverage;
 /// The BCL half of the coverage denominator: for every public member of the surface a CLIENT
 /// component may reasonably touch, a minimal probe is transpiled under an AUTHORITATIVE model and
 /// the verdict recorded — <c>native</c> (a strategy mapped it to plain JS), <c>eq</c> (routed
-/// through a $eq compat helper), <c>fenced:EQxxxx</c> (refused with a diagnostic), or
+/// through a `$eq$…` compat helper), <c>fenced:EQxxxx</c> (refused with a diagnostic), or
 /// <c>invalid-probe</c> (the generated snippet itself doesn't compile — signature outside the
 /// probe generator's reach, not evidence about coverage).
 /// <para>
@@ -298,7 +298,7 @@ public class BclSurfaceAuditTests
 
         var report = new StringBuilder();
         report.AppendLine("# eqc BCL surface audit — the coverage DENOMINATOR, one verdict per probed member.");
-        report.AppendLine("# native = a strategy mapped it to plain JS · eq = routed through a $eq compat helper");
+        report.AppendLine("# native = a strategy mapped it to plain JS · eq = routed through a `$eq$…` compat helper");
         report.AppendLine("# fenced:EQxxxx = refused with that diagnostic · invalid-probe = the probe itself doesn't compile");
         report.AppendLine($"# totals: {string.Join(" · ", verdicts.Values.GroupBy(v => v.Split(':')[0]).OrderBy(g => g.Key).Select(g => $"{g.Key}={g.Count()}"))}");
         foreach (var (id, verdict) in verdicts)
@@ -330,8 +330,8 @@ public class BclSurfaceAuditTests
     private static void AuditChunk(Probe[] chunk, SortedDictionary<string, string> verdicts)
     {
         // Receivers are FIELDS, initialized once at class level: a per-probe local declaration
-        // would put every receiver's own emission (decimal → $eq.num.dec, DateTime → $eq.time.*)
-        // inside every probe body and poison the per-member $eq verdict.
+        // would put every receiver's own emission (decimal → $eq$num$dec, DateTime → $eq$time$…)
+        // inside every probe body and poison the per-member verdict.
         var body = new StringBuilder();
         foreach (var receiver in InstanceReceivers)
             body.AppendLine("    private " + receiver.Declaration);
@@ -389,7 +389,7 @@ public class BclSurfaceAuditTests
                 failing.TryAdd(probeOfLine[error.Line], error.Code);
         }
 
-        // $eq detection per probe: the emitted method bodies appear in declaration order.
+        // The runtime's functions, detected per probe: the emitted method bodies appear in declaration order.
         var emitted = result.TypeScript;
         for (var i = 0; i < chunk.Length; i++)
         {
@@ -401,7 +401,7 @@ public class BclSurfaceAuditTests
                 var start = emitted.IndexOf($"__probe_{i}()", StringComparison.Ordinal);
                 var end = emitted.IndexOf($"__probe_{i + 1}()", StringComparison.Ordinal);
                 var slice = start < 0 ? "" : end < 0 ? emitted[start..] : emitted[start..end];
-                verdict = slice.Contains("$eq.") ? "eq" : "native";
+                verdict = slice.Contains("$eq$") ? "eq" : "native";
             }
 
             verdicts[chunk[i].Id] = verdict;

@@ -47,7 +47,7 @@ public static class UserDefinedOperators
 
     /// <summary>Whether the operator is an equality, <c>==</c> or <c>!=</c>. A vocabulary record's is the compiler's, which
     /// read from a library's metadata is no implicitly declared symbol; its twin carries no static for it, and the equality
-    /// is <c>$eq.equals</c>'s, as for a record declared in source.</summary>
+    /// is <c>$eq$equals</c>'s, as for a record declared in source.</summary>
     private static bool IsEquality(IMethodSymbol method) => method.Name is "op_Equality" or "op_Inequality";
 
     /// <summary>

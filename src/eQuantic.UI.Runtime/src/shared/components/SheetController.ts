@@ -1,4 +1,20 @@
-import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, Point, Rect, Size } from "../runtime-exports";
+import { $CodeCommandValue, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, Point, Rect, Size } from "../runtime-exports";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { add as $eq$collections$add, clear as $eq$collections$clear, count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { dec as $eq$num$dec, decFromDouble as $eq$num$decFromDouble } from "../../utils/decimal";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { equals as $eq$equals } from "../../utils/equals";
+import { format as $eq$text$format } from "../../utils/format";
+import { addRange as $eq$collections$addRange, arrayIndexOf as $eq$collections$arrayIndexOf, listCapacity as $eq$collections$listCapacity } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { unwrap as $eq$nullable$value } from "../../utils/nullable";
+import { mapGet as $eq$mapGet, mapSet as $eq$mapSet, abs as $eq$num$abs, intRem as $eq$num$intRem, substring as $eq$text$substring } from "../../utils/overflow";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import { startsWith as $eq$text$startsWith } from "../../utils/string-search";
+import { equals as $eq$text$equals } from "../../utils/string-statics";
+import { trim as $eq$text$trim } from "../../utils/white-space";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CellRef } from "./CellRef";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
@@ -92,10 +108,10 @@ export class SheetController {
         this.document.calculator = calculator;
         this.entry = new CodeEditorController('', new SheetEntryLanguage());
         this.entry.folding.enabled = false;
-        $eq.collections.add(this.entry.completion.providers, new SheetEntryCompletion(this.document));
-        $eq.collections.add(this.entry.signatureHelp.providers, new SheetEntrySignatures(this.document));
-        this.entry.completion.changed = $eq.delegates.combine(this.entry.completion.changed, $eq.delegates.bound(this, this.refresh));
-        this.entry.signatureHelp.changed = $eq.delegates.combine(this.entry.signatureHelp.changed, $eq.delegates.bound(this, this.refresh));
+        $eq$collections$add(this.entry.completion.providers, new SheetEntryCompletion(this.document));
+        $eq$collections$add(this.entry.signatureHelp.providers, new SheetEntrySignatures(this.document));
+        this.entry.completion.changed = $eq$delegates$combine(this.entry.completion.changed, $eq$delegates$bound(this, this.refresh));
+        this.entry.signatureHelp.changed = $eq$delegates$combine(this.entry.signatureHelp.changed, $eq$delegates$bound(this, this.refresh));
         this.formulaBar = new SheetFormulaBar(this);
         this.nameBox = new SheetNameBox(this);
     }
@@ -165,7 +181,7 @@ export class SheetController {
         let calculator: any; 
         if (!((calculator = this.document.calculator) != null)) return null;
         let cells = calculator.circular;
-        return $eq.collections.count(cells) === 0 ? null : $eq.collections.item(cells, 0);
+        return $eq$collections$count(cells) === 0 ? null : $eq$collections$item(cells, 0);
     }
 
     get selection(): SheetRange {
@@ -178,9 +194,9 @@ export class SheetController {
     }
 
     get ranges(): SheetRange[] {
-        let ranges: SheetRange[] = ($eq.collections.listCapacity(this._others.length + 1 | 0), []);
-        $eq.collections.addRange(ranges, this._others);
-        $eq.collections.listAdd(ranges, this._selection);
+        let ranges: SheetRange[] = ($eq$collections$listCapacity(this._others.length + 1 | 0), []);
+        $eq$collections$addRange(ranges, this._others);
+        $eq$collections$listAdd(ranges, this._selection);
         return ranges;
     }
 
@@ -198,20 +214,20 @@ export class SheetController {
                 fits = false;
                 return;
             }
-            let number = $eq.num.decFromDouble(value.number);
-            if ((number.compareTo($eq.num.dec(0)) > 0) ? (sum.compareTo($eq.num.dec("79228162514264337593543950335").sub(number)) > 0) : (sum.compareTo($eq.num.dec("-79228162514264337593543950335").sub(number)) < 0)) fits = false; else sum = sum.add(number);
+            let number = $eq$num$decFromDouble(value.number);
+            if ((number.compareTo($eq$num$dec(0)) > 0) ? (sum.compareTo($eq$num$dec("79228162514264337593543950335").sub(number)) > 0) : (sum.compareTo($eq$num$dec("-79228162514264337593543950335").sub(number)) < 0)) fits = false; else sum = sum.add(number);
         };
         let ranges = this.ranges;
         if (this._summaryAt === this.document.version && this.sameRanges(ranges)) return this._summary;
         let count = 0;
         let numbers = 0;
-        let sum = $eq.num.dec("0");
+        let sum = $eq$num$dec("0");
         let fits = true;
         let area = 0;
-        for (const range of $eq.collections.sequenceWalk(ranges)) area += range.rowCount * range.colCount;
+        for (const range of $eq$collections$sequenceWalk(ranges)) area += range.rowCount * range.colCount;
         if (area <= this.document.cells.size) {
-            for (let i = 0; i < $eq.collections.count(ranges); i = i + 1 | 0) {
-                let range = $eq.collections.item(ranges, i);
+            for (let i = 0; i < $eq$collections$count(ranges); i = i + 1 | 0) {
+                let range = $eq$collections$item(ranges, i);
                 for (let row = range.topRow; row <= range.bottomRow; row = row + 1 | 0) {
                     for (let col = range.leftCol; col <= range.rightCol; col = col + 1 | 0) {
                         this.summaryReads = this.summaryReads + 1 | 0;
@@ -224,14 +240,14 @@ export class SheetController {
         } else {
             for (const [key, value] of this.document.values) {
                 this.summaryReads = this.summaryReads + 1 | 0;
-                if (SheetController.coveredBefore(ranges, $eq.collections.count(ranges), CellRef.fromKey(key))) read(value);
+                if (SheetController.coveredBefore(ranges, $eq$collections$count(ranges), CellRef.fromKey(key))) read(value);
             }
         }
         let total = fits ? sum : null;
-        this._summary = new SheetSummary(count, numbers, total, fits && numbers > 0 ? sum.div($eq.num.dec(numbers)) : null);
+        this._summary = new SheetSummary(count, numbers, total, fits && numbers > 0 ? sum.div($eq$num$dec(numbers)) : null);
         this._summaryAt = this.document.version;
-        $eq.collections.listClear(this._summaryRanges);
-        $eq.collections.addRange(this._summaryRanges, ranges);
+        $eq$collections$listClear(this._summaryRanges);
+        $eq$collections$addRange(this._summaryRanges, ranges);
         return this._summary;
     }
 
@@ -331,8 +347,8 @@ export class SheetController {
         if (caret.bottom > bottom) rise = Math.fround(rise + Math.fround(caret.bottom - bottom)); else if (caret.y < top) rise = Math.fround(rise - Math.fround(top - caret.y));
         slide = Math.min(slide, Math.fround(Math.fround(caret.x + this._slide) - left));
         rise = Math.min(rise, Math.fround(Math.fround(caret.y + this._rise) - top));
-        slide = $eq.num.clamp(slide, 0, Math.max(0, Math.fround(this.widestEntryLine() - Math.fround(right - left))), 'single');
-        rise = $eq.num.clamp(rise, 0, Math.max(0, Math.fround(Math.fround(Math.fround(this.entry.document.lineCount) * this.lineHeight) - Math.fround(bottom - top))), 'single');
+        slide = $eq$num$clamp(slide, 0, Math.max(0, Math.fround(this.widestEntryLine() - Math.fround(right - left))), 'single');
+        rise = $eq$num$clamp(rise, 0, Math.max(0, Math.fround(Math.fround(Math.fround(this.entry.document.lineCount) * this.lineHeight) - Math.fround(bottom - top))), 'single');
         if (slide !== this._slide || rise !== this._rise) {
             this._slide = slide;
             this._rise = rise;
@@ -346,16 +362,16 @@ export class SheetController {
         this.cellEditorGrid;
         let shown = this.editorBounds.intersect(this.body());
         let carets: Rect[] = [];
-        for (const caret of $eq.collections.sequenceWalk(this.entry.carets)) {
+        for (const caret of $eq$collections$sequenceWalk(this.entry.carets)) {
             let clipped = caret.intersect(shown);
-            if (clipped.width > 0 && clipped.height > 0) $eq.collections.listAdd(carets, clipped);
+            if (clipped.width > 0 && clipped.height > 0) $eq$collections$listAdd(carets, clipped);
         }
         return carets;
     }
 
     get inputBounds(): Rect {
         let carets: any; 
-        return (($0) => (($0 != null && $eq.collections.count($0) > 0) && (carets = $0, true)))(this.carets) ? $eq.collections.item(carets, 0) : this.boundsOf(new SheetRange(this._active));
+        return (($0) => (($0 != null && $eq$collections$count($0) > 0) && (carets = $0, true)))(this.carets) ? $eq$collections$item(carets, 0) : this.boundsOf(new SheetRange(this._active));
     }
 
     get focusVersion(): number {
@@ -363,9 +379,9 @@ export class SheetController {
     }
 
     refresh() {
-        if (!$eq.equals(this._selection, this._refreshedSelection) && !this._selection.isSingleCell) this.moved = 'activeRange'; else if (!$eq.equals(this._active, this._refreshedActive)) this.moved = 'activeCell';
+        if (!$eq$equals(this._selection, this._refreshedSelection) && !this._selection.isSingleCell) this.moved = 'activeRange'; else if (!$eq$equals(this._active, this._refreshedActive)) this.moved = 'activeCell';
         let circular = this.circular;
-        if (circular == null) this.circularNoticed = false; else if (!$eq.equals(circular, this._refreshedCircular)) this.circularNoticed = true; else if (!$eq.equals(this._active, this._refreshedActive) || !$eq.equals(this._selection, this._refreshedSelection)) this.circularNoticed = false;
+        if (circular == null) this.circularNoticed = false; else if (!$eq$equals(circular, this._refreshedCircular)) this.circularNoticed = true; else if (!$eq$equals(this._active, this._refreshedActive) || !$eq$equals(this._selection, this._refreshedSelection)) this.circularNoticed = false;
         this._refreshedCircular = circular;
         this._refreshedActive = this._active;
         this._refreshedSelection = this._selection;
@@ -377,15 +393,15 @@ export class SheetController {
     }
 
     restore(selection: SheetSelection) {
-        $eq.collections.listClear(this._others);
+        $eq$collections$listClear(this._others);
         this._tabRun = null;
-        for (let i = 0; i < ($eq.collections.count(selection.ranges) - 1 | 0); i = i + 1 | 0) $eq.collections.listAdd(this._others, $eq.collections.item(selection.ranges, i));
+        for (let i = 0; i < ($eq$collections$count(selection.ranges) - 1 | 0); i = i + 1 | 0) $eq$collections$listAdd(this._others, $eq$collections$item(selection.ranges, i));
         this._selection = selection.range;
         this._active = selection.active;
     }
 
     select(range: SheetRange) {
-        $eq.collections.listClear(this._others);
+        $eq$collections$listClear(this._others);
         this._tabRun = null;
         this.setActiveRange(range);
     }
@@ -400,7 +416,7 @@ export class SheetController {
     }
 
     addRange(range: SheetRange) {
-        $eq.collections.listAdd(this._others, this._selection);
+        $eq$collections$listAdd(this._others, this._selection);
         this.setActiveRange(range);
     }
 
@@ -415,7 +431,7 @@ export class SheetController {
 
     land(landed: CellRef, extend: boolean) {
         if (!extend) {
-            $eq.collections.listClear(this._others);
+            $eq$collections$listClear(this._others);
             this._selection = new SheetRange(landed);
             this._active = landed;
             return;
@@ -443,7 +459,7 @@ export class SheetController {
 
     moveTo(cell: CellRef) {
         let landed = this.document.clamp(cell);
-        $eq.collections.listClear(this._others);
+        $eq$collections$listClear(this._others);
         this._selection = new SheetRange(landed);
         this._active = landed;
         this._tabRun = null;
@@ -457,12 +473,12 @@ export class SheetController {
     nextCorner() {
         let range = this._selection;
         let corners = [new CellRef(range.topRow, range.leftCol), new CellRef(range.topRow, range.rightCol), new CellRef(range.bottomRow, range.rightCol), new CellRef(range.bottomRow, range.leftCol)];
-        let at = $eq.collections.arrayIndexOf(corners, this._active, true);
+        let at = $eq$collections$arrayIndexOf(corners, this._active, true);
         let next = corners[0];
         if (at >= 0) {
             for (let step = 1; step <= 4; step = step + 1 | 0) {
                 next = corners[(at + step | 0) % 4];
-                if (!$eq.equals(next, this._active)) break;
+                if (!$eq$equals(next, this._active)) break;
             }
         }
         this._active = next;
@@ -496,7 +512,7 @@ export class SheetController {
 
     selectRegionThenSheet() {
         let region = this.currentRegion(this._active);
-        if ($eq.equals(region, this._selection) || region.isSingleCell && !this.document.hasValue(this._active)) {
+        if ($eq$equals(region, this._selection) || region.isSingleCell && !this.document.hasValue(this._active)) {
             this.selectAll();
             return;
         }
@@ -543,13 +559,13 @@ export class SheetController {
     }
 
     static coveredBefore(ranges: SheetRange[], before: number, cell: CellRef) {
-        for (let i = 0; i < before; i = i + 1 | 0) if ($eq.collections.item(ranges, i).contains(cell)) return true;
+        for (let i = 0; i < before; i = i + 1 | 0) if ($eq$collections$item(ranges, i).contains(cell)) return true;
         return false;
     }
 
     sameRanges(ranges: SheetRange[]) {
-        if ($eq.collections.count(ranges) !== this._summaryRanges.length) return false;
-        for (let i = 0; i < $eq.collections.count(ranges); i = i + 1 | 0) if (!$eq.equals($eq.collections.item(ranges, i), this._summaryRanges[i])) return false;
+        if ($eq$collections$count(ranges) !== this._summaryRanges.length) return false;
+        for (let i = 0; i < $eq$collections$count(ranges); i = i + 1 | 0) if (!$eq$equals($eq$collections$item(ranges, i), this._summaryRanges[i])) return false;
         return true;
     }
 
@@ -557,7 +573,7 @@ export class SheetController {
         if (this._lastInUseAt === this.document.version) return this._lastInUse;
         let row = 0;
         let col = 0;
-        for (const key of $eq.collections.sequenceWalk(this.document.cells.keys())) {
+        for (const key of $eq$collections$sequenceWalk(this.document.cells.keys())) {
             let cell = CellRef.fromKey(key);
             row = Math.max(row, cell.row);
             col = Math.max(col, cell.col);
@@ -595,13 +611,13 @@ export class SheetController {
         if (this._selection.isSingleCell) {
             if (dRow === 0 && dCol > 0) {
                 let run: any; 
-                let start = (run = this._tabRun) != null && $eq.equals(run[1], this._active) ? run[0] : this._active.col;
+                let start = (run = this._tabRun) != null && $eq$equals(run[1], this._active) ? run[0] : this._active.col;
                 this.move(0, dCol);
                 this._tabRun = [start, this._active];
                 return;
             }
             let ended: any; 
-            if (dRow > 0 && dCol === 0 && (ended = this._tabRun) != null && $eq.equals(ended[1], this._active)) {
+            if (dRow > 0 && dCol === 0 && (ended = this._tabRun) != null && $eq$equals(ended[1], this._active)) {
                 this.moveTo(new CellRef(this._active.row + dRow | 0, ended[0]));
                 return;
             }
@@ -663,7 +679,7 @@ export class SheetController {
     }
 
     selectAll() {
-        $eq.collections.listClear(this._others);
+        $eq$collections$listClear(this._others);
         this._selection = new SheetRange(new CellRef(0, 0), new CellRef(this.document.rows - 1 | 0, this.document.cols - 1 | 0));
         this._active = this.document.clamp(this._active);
     }
@@ -703,7 +719,7 @@ export class SheetController {
         let range!: SheetRange; 
         if (!SheetReference$tryParse(reference, this.document.rows, this.document.cols, { get v() { return range; }, set v($v) { range = $v; } })) return false;
         if (!this.closeEntry()) return false;
-        $eq.collections.listClear(this._others);
+        $eq$collections$listClear(this._others);
         this._selection = range;
         this._active = range.topLeft;
         this.reveal();
@@ -772,11 +788,11 @@ export class SheetController {
     pointedText() {
         let range = this.pointedRange();
         let bottomRight = new CellRef(range.bottomRow, range.rightCol);
-        return (() => { const $s = this._pointBand; if ($s === 'cols') return CellRef.columnName(range.leftCol) + ':' + CellRef.columnName(range.rightCol); if ($s === 'rows') return $eq.text.plain(range.topRow + 1 | 0, 'int32') + ':' + $eq.text.plain(range.bottomRow + 1 | 0, 'int32'); return range.isSingleCell ? range.topLeft.toA1() : range.topLeft.toA1() + ':' + bottomRight.toA1(); })();
+        return (() => { const $s = this._pointBand; if ($s === 'cols') return CellRef.columnName(range.leftCol) + ':' + CellRef.columnName(range.rightCol); if ($s === 'rows') return $eq$text$plain(range.topRow + 1 | 0, 'int32') + ':' + $eq$text$plain(range.bottomRow + 1 | 0, 'int32'); return range.isSingleCell ? range.topLeft.toA1() : range.topLeft.toA1() + ':' + bottomRight.toA1(); })();
     }
 
     writePointed() {
-        let span = $eq.nullable.value(this._pointSpan!);
+        let span = $eq$nullable$value(this._pointSpan!);
         this.entry.apply(span, this.pointedText());
         this._pointSpan = new CodeRange(span.start, this.entry.caret);
     }
@@ -837,7 +853,7 @@ export class SheetController {
     pointByPress(band: $SheetAxisValue | null, cell: CellRef, stretch: boolean) {
         let resume = this._hintAtPress;
         if (this.editMode !== 'point' || this._pointSpan == null) {
-            this.startPoint($eq.nullable.value(this.pointSlot()!), cell, cell, band);
+            this.startPoint($eq$nullable$value(this.pointSlot()!), cell, cell, band);
         } else {
             if (!stretch || this._pointBand !== band) {
                 this._pointBand = band;
@@ -863,14 +879,14 @@ export class SheetController {
         let end = 0;
         while (end < (before.length - start | 0) && end < (text.length - start | 0) && before[(before.length - 1 | 0) - end | 0] === text[(text.length - 1 | 0) - end | 0]) end = end + 1 | 0;
         let document = this.entry.document;
-        this.entry.apply(new CodeRange(document.positionOf(start), document.positionOf(before.length - end | 0)), $eq.text.substring(text, start, (text.length - end | 0) - start | 0));
+        this.entry.apply(new CodeRange(document.positionOf(start), document.positionOf(before.length - end | 0)), $eq$text$substring(text, start, (text.length - end | 0) - start | 0));
         this.entry.selection = selected;
         if (!(pointed == null)) this._pointSpan = selected;
         return true;
     }
 
     typeNow(time: boolean) {
-        let text = $eq.text.format(this.document.now(), time ? 't' : 'd');
+        let text = $eq$text$format(this.document.now(), time ? 't' : 'd');
         if (!this.editing) this.beginEdit(text, 'enter'); else {
             this.leavePoint();
             this.entry.insert(text);
@@ -918,7 +934,7 @@ export class SheetController {
         {
             const $disposable = this.document.beginStep();
             try {
-                for (const range of $eq.collections.sequenceWalk(this.ranges)) write.putRange(range, value, this._active);
+                for (const range of $eq$collections$sequenceWalk(this.ranges)) write.putRange(range, value, this._active);
             } finally {
                 if ($disposable && typeof $disposable.dispose === 'function') {
                     $disposable.dispose();
@@ -949,7 +965,7 @@ export class SheetController {
         this.endCopy();
         let inserting = delta > 0;
         let $n3: SheetEdit; 
-        let edit = ($n3 = new SheetEdit(), $n3.kind = axis === 'rows' ? inserting ? 'insertRows' : 'deleteRows' : inserting ? 'insertCols' : 'deleteCols', $n3.at = at, $n3.count = $eq.num.abs(delta, 32), $n3.rowsBefore = this.document.rows, $n3.colsBefore = this.document.cols, $n3.selectionBefore = this.selected(), $n3);
+        let edit = ($n3 = new SheetEdit(), $n3.kind = axis === 'rows' ? inserting ? 'insertRows' : 'deleteRows' : inserting ? 'insertCols' : 'deleteCols', $n3.at = at, $n3.count = $eq$num$abs(delta, 32), $n3.rowsBefore = this.document.rows, $n3.colsBefore = this.document.cols, $n3.selectionBefore = this.selected(), $n3);
         {
             const $disposable = this.document.beginStep();
             try {
@@ -962,7 +978,7 @@ export class SheetController {
         }
         this.document.settle(edit);
         if (!inserting) {
-            for (let i = 0; i < this._others.length; i = i + 1 | 0) $eq.collections.listSet(this._others, i, new SheetRange(this.document.clamp(this._others[i].anchor), this.document.clamp(this._others[i].focus)));
+            for (let i = 0; i < this._others.length; i = i + 1 | 0) $eq$collections$listSet(this._others, i, new SheetRange(this.document.clamp(this._others[i].anchor), this.document.clamp(this._others[i].focus)));
             this.setActiveRange(this._selection);
         }
         edit.selectionAfter = this.selected();
@@ -1026,7 +1042,7 @@ export class SheetController {
         this._copy = copy;
         let origin = this._selection.topLeft;
         let cols = copy == null ? 0 : copy.cols;
-        for (const line of $eq.collections.listWalk(grid)) cols = Math.max(cols, line.length);
+        for (const line of $eq$collections$listWalk(grid)) cols = Math.max(cols, line.length);
         let write = new SheetWrite(this.document, this.selected());
         if ((origin.row + rows | 0) > this.document.rows) this.document.rows = origin.row + rows | 0;
         if ((origin.col + cols | 0) > this.document.cols) this.document.cols = origin.col + cols | 0;
@@ -1053,7 +1069,7 @@ export class SheetController {
 
     landed(write: SheetWrite, selection: SheetRange, active: CellRef) {
         write.settle();
-        $eq.collections.listClear(this._others);
+        $eq$collections$listClear(this._others);
         this._selection = selection;
         this._active = active;
         this.reveal();
@@ -1067,16 +1083,16 @@ export class SheetController {
 
     moveRange(source: SheetRange, to: CellRef) {
         let target = new SheetRange(to, new CellRef((to.row + source.rowCount | 0) - 1 | 0, (to.col + source.colCount | 0) - 1 | 0));
-        if ($eq.equals(to, source.topLeft) || !this.inBounds(to) || !this.inBounds(target.focus)) return false;
+        if ($eq$equals(to, source.topLeft) || !this.inBounds(to) || !this.inBounds(target.focus)) return false;
         this.endCopy();
-        let inputs: any = $eq.collections.dictionary<bigint, string>();
+        let inputs: any = $eq$collections$dictionary<bigint, string>();
         let moving = this.document.heldIn(source);
-        for (const cell of $eq.collections.listWalk(moving)) $eq.mapSet(inputs, cell.key, '');
-        for (const cell of $eq.collections.listWalk(this.document.heldIn(target))) $eq.mapSet(inputs, cell.key, '');
-        for (const cell of $eq.collections.listWalk(moving)) $eq.mapSet(inputs, new CellRef((cell.row + to.row | 0) - source.topRow | 0, (cell.col + to.col | 0) - source.leftCol | 0).key, this.document.getCell(cell));
+        for (const cell of $eq$collections$listWalk(moving)) $eq$mapSet(inputs, cell.key, '');
+        for (const cell of $eq$collections$listWalk(this.document.heldIn(target))) $eq$mapSet(inputs, cell.key, '');
+        for (const cell of $eq$collections$listWalk(moving)) $eq$mapSet(inputs, new CellRef((cell.row + to.row | 0) - source.topRow | 0, (cell.col + to.col | 0) - source.leftCol | 0).key, this.document.getCell(cell));
         let calculator: any; 
         if ((calculator = this.document.calculator) != null) {
-            for (const formula of $eq.collections.sequenceWalk(calculator.move(source.onTheGrid(this.document.rows, this.document.cols), to))) $eq.mapSet(inputs, formula.cell.key, formula.input);
+            for (const formula of $eq$collections$sequenceWalk(calculator.move(source.onTheGrid(this.document.rows, this.document.cols), to))) $eq$mapSet(inputs, formula.cell.key, formula.input);
         }
         let write = new SheetWrite(this.document, this.selected());
         {
@@ -1112,7 +1128,7 @@ export class SheetController {
             if (rows > 0 && rows >= cols) this.fillClear = new SheetRange(new CellRef(at.row + 1 | 0, source.leftCol), new CellRef(source.bottomRow, source.rightCol)); else if (cols > 0) this.fillClear = new SheetRange(new CellRef(source.topRow, at.col + 1 | 0), new CellRef(source.bottomRow, source.rightCol));
             return;
         }
-        this.fillTarget = $eq.num.abs(dRow, 32) >= $eq.num.abs(dCol, 32) ? dRow > 0 ? new SheetRange(new CellRef(source.bottomRow + 1 | 0, source.leftCol), new CellRef(at.row, source.rightCol)) : new SheetRange(new CellRef(at.row, source.leftCol), new CellRef(source.topRow - 1 | 0, source.rightCol)) : dCol > 0 ? new SheetRange(new CellRef(source.topRow, source.rightCol + 1 | 0), new CellRef(source.bottomRow, at.col)) : new SheetRange(new CellRef(source.topRow, at.col), new CellRef(source.bottomRow, source.leftCol - 1 | 0));
+        this.fillTarget = $eq$num$abs(dRow, 32) >= $eq$num$abs(dCol, 32) ? dRow > 0 ? new SheetRange(new CellRef(source.bottomRow + 1 | 0, source.leftCol), new CellRef(at.row, source.rightCol)) : new SheetRange(new CellRef(at.row, source.leftCol), new CellRef(source.topRow - 1 | 0, source.rightCol)) : dCol > 0 ? new SheetRange(new CellRef(source.topRow, source.rightCol + 1 | 0), new CellRef(source.bottomRow, at.col)) : new SheetRange(new CellRef(source.topRow, at.col), new CellRef(source.bottomRow, source.leftCol - 1 | 0));
     }
 
     commitFill(swapped: boolean = false) {
@@ -1126,10 +1142,10 @@ export class SheetController {
         if ((kept = source) != null && (gone = clear) != null) return this.clearBack(kept, gone);
         if (source == null || target == null) return false;
         let selectionBefore = this.selected();
-        $eq.collections.listClear(this._others);
-        this._selection = new SheetRange(new CellRef(Math.min($eq.nullable.value(source).topRow, $eq.nullable.value(target).topRow), Math.min($eq.nullable.value(source).leftCol, $eq.nullable.value(target).leftCol)), new CellRef(Math.max($eq.nullable.value(source).bottomRow, $eq.nullable.value(target).bottomRow), Math.max($eq.nullable.value(source).rightCol, $eq.nullable.value(target).rightCol)));
-        this._active = $eq.nullable.value(source).topLeft;
-        return this.fill($eq.nullable.value(source), $eq.nullable.value(target), selectionBefore, true, swapped);
+        $eq$collections$listClear(this._others);
+        this._selection = new SheetRange(new CellRef(Math.min($eq$nullable$value(source).topRow, $eq$nullable$value(target).topRow), Math.min($eq$nullable$value(source).leftCol, $eq$nullable$value(target).leftCol)), new CellRef(Math.max($eq$nullable$value(source).bottomRow, $eq$nullable$value(target).bottomRow), Math.max($eq$nullable$value(source).rightCol, $eq$nullable$value(target).rightCol)));
+        this._active = $eq$nullable$value(source).topLeft;
+        return this.fill($eq$nullable$value(source), $eq$nullable$value(target), selectionBefore, true, swapped);
     }
 
     clearBack(source: SheetRange, gone: SheetRange) {
@@ -1145,7 +1161,7 @@ export class SheetController {
             }
         }
         write.settle();
-        $eq.collections.listClear(this._others);
+        $eq$collections$listClear(this._others);
         this._selection = gone.topRow > source.topRow ? new SheetRange(source.topLeft, new CellRef(gone.topRow - 1 | 0, source.rightCol)) : new SheetRange(source.topLeft, new CellRef(source.bottomRow, gone.leftCol - 1 | 0));
         this._active = source.topLeft;
         this.reveal();
@@ -1179,7 +1195,7 @@ export class SheetController {
 
     fill(source: SheetRange, target: SheetRange, selectionBefore: SheetSelection | null = null, series: boolean = false, swapped: boolean = false) {
         let down = target.topRow > source.bottomRow || target.bottomRow < source.topRow;
-        let lines: any = $eq.collections.dictionary<number, SheetSeries | null>();
+        let lines: any = $eq$collections$dictionary<number, SheetSeries | null>();
         let write = new SheetWrite(this.document, selectionBefore ?? this.selected());
         let sourceRows = (source.bottomRow - source.topRow | 0) + 1 | 0;
         let sourceCols = (source.rightCol - source.leftCol | 0) + 1 | 0;
@@ -1189,8 +1205,8 @@ export class SheetController {
                 for (let cell = target.topLeft; target.contains(cell); cell = target.after(cell)) {
                     if (!this.inBounds(cell) || source.contains(cell)) continue;
                     let line = down ? cell.col : cell.row;
-                    if (series && !lines.has(line)) $eq.mapSet(lines, line, this.line(source, line, down, swapped));
-                    let run = series ? $eq.mapGet(lines, line) : null;
+                    if (series && !lines.has(line)) $eq$mapSet(lines, line, this.line(source, line, down, swapped));
+                    let run = series ? $eq$mapGet(lines, line) : null;
                     if (!(run == null)) {
                         write.put(cell, run.at(down ? cell.row - source.topRow | 0 : cell.col - source.leftCol | 0));
                         continue;
@@ -1213,7 +1229,7 @@ export class SheetController {
     }
 
     static mod(value: number, size: number) {
-        return $eq.num.intRem($eq.num.intRem(value, size) + size | 0, size);
+        return $eq$num$intRem($eq$num$intRem(value, size) + size | 0, size);
     }
 
     line(source: SheetRange, line: number, down: boolean, swapped: boolean) {
@@ -1225,8 +1241,8 @@ export class SheetController {
             let cell = down ? new CellRef(at, line) : new CellRef(line, at);
             let input = this.document.getCell(cell);
             if (this.document.claims(input)) return null;
-            $eq.collections.listAdd(inputs, input);
-            $eq.collections.listAdd(values, this.document.getValue(cell));
+            $eq$collections$listAdd(inputs, input);
+            $eq$collections$listAdd(values, this.document.getValue(cell));
         }
         return new SheetSeries(inputs, values, this.document.reader, !swapped);
     }
@@ -1344,15 +1360,15 @@ export class SheetController {
     complete() {
         let document = this.entry.document;
         let end = document.end;
-        if (document.lineCount !== 1 || !$eq.equals(this.entry.selection, new CodeRange(end, end))) return;
+        if (document.lineCount !== 1 || !$eq$equals(this.entry.selection, new CodeRange(end, end))) return;
         let typed = document.text;
-        if ($eq.text.trim(typed).length === 0 || this.document.reader.read(typed).isNumeric) return;
+        if ($eq$text$trim(typed).length === 0 || this.document.reader.read(typed).isNumeric) return;
         let calculator: any; 
         if ((calculator = this.document.calculator) != null && calculator.claims(typed)) return;
         let found: string | null = null;
-        for (const candidate of $eq.collections.listWalk(this.columnTexts(this.activeCell))) {
-            if (candidate.length <= typed.length || !$eq.text.startsWith(candidate, typed, 'ordinalIgnoreCase')) continue;
-            if (found == null) found = candidate; else if (!$eq.text.equals(found, candidate, 'ordinalIgnoreCase')) return;
+        for (const candidate of $eq$collections$listWalk(this.columnTexts(this.activeCell))) {
+            if (candidate.length <= typed.length || !$eq$text$startsWith(candidate, typed, 'ordinalIgnoreCase')) continue;
+            if (found == null) found = candidate; else if (!$eq$text$equals(found, candidate, 'ordinalIgnoreCase')) return;
         }
         if (found == null) return;
         this.entry.apply(new CodeRange(CodePosition.start, end), found);
@@ -1364,12 +1380,12 @@ export class SheetController {
         for (let row = cell.row - 1 | 0; row >= 0 && (cell.row - row | 0) <= SheetController.completionReach; row = row - 1 | 0) {
             let at = new CellRef(row, cell.col);
             if (!this.document.hasValue(at)) break;
-            if (this.isWord(at)) $eq.collections.listAdd(texts, this.document.getCell(at));
+            if (this.isWord(at)) $eq$collections$listAdd(texts, this.document.getCell(at));
         }
         for (let row = cell.row + 1 | 0; row < this.document.rows && (row - cell.row | 0) <= SheetController.completionReach; row = row + 1 | 0) {
             let at = new CellRef(row, cell.col);
             if (!this.document.hasValue(at)) break;
-            if (this.isWord(at)) $eq.collections.listAdd(texts, this.document.getCell(at));
+            if (this.isWord(at)) $eq$collections$listAdd(texts, this.document.getCell(at));
         }
         return texts;
     }
@@ -1410,9 +1426,9 @@ export class SheetController {
 
     entryKey(key: string, modifiers: number, convention: $KeyboardConventionValue) {
         if (this._entryKeysFor !== convention) {
-            $eq.collections.clear(this.entry.keyBindings);
-            for (const binding of $eq.collections.sequenceWalk(CodeKeymap.defaults(convention))) {
-                if (SheetController.notACellsCommand(binding.command)) $eq.collections.add(this.entry.keyBindings, $eq.withPatch(binding, { command: 'none' }));
+            $eq$collections$clear(this.entry.keyBindings);
+            for (const binding of $eq$collections$sequenceWalk(CodeKeymap.defaults(convention))) {
+                if (SheetController.notACellsCommand(binding.command)) $eq$collections$add(this.entry.keyBindings, $eq$withPatch(binding, { command: 'none' }));
             }
             this._entryKeysFor = convention;
         }
@@ -1589,7 +1605,7 @@ export class SheetController {
         let cell = this.cellAt(this.insideTheCells(position));
         if (this._pointing) {
             let focus = (() => { const $s = this._pointBand; if ($s === 'cols') return new CellRef(0, cell.col); if ($s === 'rows') return new CellRef(cell.row, 0); return cell; })();
-            if ($eq.equals(focus, this._pointFocus)) return false;
+            if ($eq$equals(focus, this._pointFocus)) return false;
             this._pointFocus = focus;
             this.writePointed();
             return true;
@@ -1598,7 +1614,7 @@ export class SheetController {
         if ((axis = this._headerDrag) != null) {
             let active = this._active;
             let band = axis === 'cols' ? this.columnBand(this._selection.anchor.col, cell.col) : this.rowBand(this._selection.anchor.row, cell.row);
-            if ($eq.equals(band, this._selection)) return false;
+            if ($eq$equals(band, this._selection)) return false;
             this.setActiveRange(band);
             this._active = active;
             return true;
@@ -1606,9 +1622,9 @@ export class SheetController {
         if (this.filling) {
             let before = this.fillTarget;
             this.updateFill(cell);
-            return !$eq.equals(this.fillTarget, before);
+            return !$eq$equals(this.fillTarget, before);
         }
-        if ($eq.equals(cell, this._selection.focus)) return false;
+        if ($eq$equals(cell, this._selection.focus)) return false;
         this.setActiveRange(new SheetRange(this._selection.anchor, cell));
         return true;
     }
@@ -1621,12 +1637,12 @@ export class SheetController {
         let offset = this.grid.offset;
         if (overColumns) {
             let col = this.document.columnSpans.indexAt(Math.max(0, Math.fround(point.x - this.grid.headerWidth)) + offset.across);
-            col = $eq.num.clamp(col, 0, this.document.cols - 1 | 0, 'int32');
+            col = $eq$num$clamp(col, 0, this.document.cols - 1 | 0, 'int32');
             let right = this.grid.headerWidth + this.document.columnSpans.offsetOf(col + 1 | 0) - offset.across;
             return ['cols', col, false, this.grid.resizeGrip > 0 && point.x >= right - this.grid.resizeGrip];
         }
         let row = this.document.rowSpans.indexAt(Math.max(0, Math.fround(point.y - this.grid.headerHeight)) + offset.down);
-        row = $eq.num.clamp(row, 0, this.document.rows - 1 | 0, 'int32');
+        row = $eq$num$clamp(row, 0, this.document.rows - 1 | 0, 'int32');
         let bottom = this.grid.headerHeight + this.document.rowSpans.offsetOf(row + 1 | 0) - offset.down;
         return ['rows', row, false, this.grid.resizeGrip > 0 && point.y >= bottom - this.grid.resizeGrip];
     }
@@ -1658,7 +1674,7 @@ export class SheetController {
     insideTheCells(position: Point) {
         let scroll: any; 
         if (!((scroll = this.grid.scroll) != null) || scroll.viewport.width <= 0 || scroll.viewport.height <= 0) return position;
-        return new Point($eq.num.clamp(position.x, this.grid.headerWidth, Math.max(this.grid.headerWidth, Math.fround(scroll.viewport.width - 1)), 'single'), $eq.num.clamp(position.y, this.grid.headerHeight, Math.max(this.grid.headerHeight, Math.fround(scroll.viewport.height - 1)), 'single'));
+        return new Point($eq$num$clamp(position.x, this.grid.headerWidth, Math.max(this.grid.headerWidth, Math.fround(scroll.viewport.width - 1)), 'single'), $eq$num$clamp(position.y, this.grid.headerHeight, Math.max(this.grid.headerHeight, Math.fround(scroll.viewport.height - 1)), 'single'));
     }
 
     stopDrag() {
@@ -1718,7 +1734,7 @@ export class SheetController {
         switch (edit.kind) {
             case 'setCells':
                 let cells = forward ? edit.after : edit.before;
-                for (const snapshot of $eq.collections.listWalk(cells)) this.document.restore(snapshot);
+                for (const snapshot of $eq$collections$listWalk(cells)) this.document.restore(snapshot);
                 break;
             case 'insertRows':
             case 'deleteRows':
@@ -1741,14 +1757,14 @@ export class SheetController {
         let deleting = edit.kind === 'deleteRows' || edit.kind === 'deleteCols';
         let grows = deleting !== forward;
         if (!forward) {
-            for (const snapshot of $eq.collections.listWalk(edit.before)) this.document.restore(snapshot);
+            for (const snapshot of $eq$collections$listWalk(edit.before)) this.document.restore(snapshot);
         }
         this.document.shift(axis, edit.at, grows ? edit.count : -edit.count | 0, null);
         if (forward) {
-            for (const snapshot of $eq.collections.listWalk(edit.after)) this.document.restore(snapshot);
+            for (const snapshot of $eq$collections$listWalk(edit.after)) this.document.restore(snapshot);
         } else {
             this.document.restoreSizes(axis, edit.removedSizes);
-            for (const snapshot of $eq.collections.listWalk(edit.removed)) this.document.restore(snapshot);
+            for (const snapshot of $eq$collections$listWalk(edit.removed)) this.document.restore(snapshot);
         }
     }
 

@@ -7,7 +7,7 @@ namespace eQuantic.UI.Conformance.Tests;
 /// <summary>
 /// Conformance for dictionaries keyed by a structural value type — <c>Dictionary&lt;Point, V&gt;</c>
 /// with <c>record Point(int X, int Y)</c>. The runtime's dictionary finds such a key by value
-/// (<c>$eq.equals</c>) where a primitive key is found by identity, so two equal-but-distinct keys
+/// (<c>$eq$equals</c>) where a primitive key is found by identity, so two equal-but-distinct keys
 /// collide exactly as in .NET.
 /// </summary>
 public class RecordKeyedDictionaryConformanceTests
@@ -91,18 +91,18 @@ public class RecordKeyedDictionaryConformanceTests
     {
         var recordKeyed = Transpiler.TranspileStatements(
             "var d = new Dictionary<Point, int>(); d[new Point(1, 2)] = 10; return d.Count;", Point);
-        recordKeyed.Should().Contain("$eq.collections.dictionary(null, true)");
+        recordKeyed.Should().Contain("$eq$collections$dictionary(null, true)");
         // The entry is written through the class's set, by the helper that answers the value written.
-        recordKeyed.Should().Contain("$eq.mapSet(");
+        recordKeyed.Should().Contain("$eq$mapSet(");
         recordKeyed.Should().Contain(".size");
 
         var stringKeyed = Transpiler.TranspileExpression(
             "new Dictionary<string, int> { { \"a\", 1 }, { \"b\", 2 } }[\"a\"]");
-        stringKeyed.Should().Contain("$eq.mapGet($eq.collections.dictionary().add('a', 1).add('b', 2), 'a')");
+        stringKeyed.Should().Contain("$eq$mapGet($eq$collections$dictionary().add('a', 1).add('b', 2), 'a')");
 
         var intKeyed = Transpiler.TranspileStatements(
             "var d = new Dictionary<int, int>(); d[1] = 10; return d.Count;");
-        intKeyed.Should().Contain("$eq.collections.dictionary()");
+        intKeyed.Should().Contain("$eq$collections$dictionary()");
         intKeyed.Should().Contain(".size");
         intKeyed.Should().NotContain("Object.keys");
     }

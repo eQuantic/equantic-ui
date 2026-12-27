@@ -10,16 +10,16 @@ namespace eQuantic.UI.Compiler.Tests;
 public class RectangularArrayTests
 {
     [Theory]
-    [InlineData("var g = new int[2, 3]", "$eq.collections.rectangular([2, 3], () => 0)")]
-    [InlineData("var g = new string[1, 2, 3]", "$eq.collections.rectangular([1, 2, 3], () => null)")]
-    [InlineData("var g = new (int, bool)[1, 2]", "$eq.collections.rectangular([1, 2], () => [0, false])")]
-    [InlineData("var g = new int[1, 2][]", "$eq.collections.rectangular([1, 2], () => null)")]
-    [InlineData("var g = new[,] { { 1, 2 }, { 3, 4 } }", "$eq.collections.rectangularOf([2, 2], [1, 2, 3, 4])")]
-    [InlineData("int[,] g = { { 1 }, { 2 } }", "$eq.collections.rectangularOf([2, 1], [1, 2])")]
+    [InlineData("var g = new int[2, 3]", "$eq$collections$rectangular([2, 3], () => 0)")]
+    [InlineData("var g = new string[1, 2, 3]", "$eq$collections$rectangular([1, 2, 3], () => null)")]
+    [InlineData("var g = new (int, bool)[1, 2]", "$eq$collections$rectangular([1, 2], () => [0, false])")]
+    [InlineData("var g = new int[1, 2][]", "$eq$collections$rectangular([1, 2], () => null)")]
+    [InlineData("var g = new[,] { { 1, 2 }, { 3, 4 } }", "$eq$collections$rectangularOf([2, 2], [1, 2, 3, 4])")]
+    [InlineData("int[,] g = { { 1 }, { 2 } }", "$eq$collections$rectangularOf([2, 1], [1, 2])")]
     // A size that is written is the dimension's, where the level holds no row that says it.
-    [InlineData("var g = new int[0, 2] { }", "$eq.collections.rectangularOf([0, 2], [])")]
-    [InlineData("const int Across = 3; var g = new int[2, 0, Across] { { }, { } }", "$eq.collections.rectangularOf([2, 0, 3], [])")]
-    [InlineData("var g = new int[,] { }", "$eq.collections.rectangularOf([0, 0], [])")]
+    [InlineData("var g = new int[0, 2] { }", "$eq$collections$rectangularOf([0, 2], [])")]
+    [InlineData("const int Across = 3; var g = new int[2, 0, Across] { { }, { } }", "$eq$collections$rectangularOf([2, 0, 3], [])")]
+    [InlineData("var g = new int[,] { }", "$eq$collections$rectangularOf([0, 0], [])")]
     // An array of rectangular arrays is a JavaScript array, one dimension of nulls.
     [InlineData("var g = new int[2][,]", "new Array(2).fill(null)")]
     public void ItsCreation_IsTheRuntimesClass(string code, string written) =>
@@ -74,7 +74,7 @@ public class RectangularArrayTests
     public void AClearThatNamesItsType_Crosses(string use)
     {
         TestHelper.DiagnosticsFor(use).Should().BeEmpty();
-        TestHelper.ConvertExpression(use).Should().StartWith("$eq.collections.arrayClear(").And.EndWith(", () => 0)");
+        TestHelper.ConvertExpression(use).Should().StartWith("$eq$collections$arrayClear(").And.EndWith(", () => 0)");
     }
 
     /// <summary>

@@ -60,7 +60,6 @@ public class OfTypeStrategy : IExpressionIrStrategy
         var walked = LinqSource.Lazy(source, context);
         if (Read(written, element, context) is not var (test, value))
             return JsExpr.Opaque(context.Unhandled(node, $"OfType<{written.ValueText()}> over elements of any type"));
-        context.UsedHelpers.Add(Eq.Import);
         // The runtime walks it one element at a time, as .NET's iterator does (#685).
         var kept = JsExpr.Call(JsExpr.Identifier($"{Eq.Query}.where"), walked, ElementFunction.Of(test, context));
         return ReferenceEquals(value, ElementFunction.Element)

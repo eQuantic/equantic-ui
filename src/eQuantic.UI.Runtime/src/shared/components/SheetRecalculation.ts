@@ -1,4 +1,5 @@
-import { $eq, DateTime } from "../runtime-exports";
+import { DateTime } from "../runtime-exports";
+import { dateTime as $eq$time$dateTime } from "../../utils/datetime";
 import { CellRef } from "./CellRef";
 import { SheetDocument } from "./SheetDocument";
 import { SheetValue } from "./SheetValue";
@@ -7,7 +8,7 @@ export class SheetRecalculation {
     constructor(document: SheetDocument, written: CellRef[], owed: any) {
         this._owed = null;
         this._read = false;
-        this._now = $eq.time.dateTime.minValue();
+        this._now = $eq$time$dateTime.minValue();
         this.document = null!;
         this.written = null!;
         this.document = document;

@@ -22,7 +22,7 @@ public class RecordPipelineTests
 
         result.Success.Should().BeTrue();
         var ts = result.TypeScript;
-        ts.Should().Contain("import { $eq } from \"@equantic/runtime\"");
+        ts.Should().MatchRegex(@"import \{[^}]*\$eq\$equals[^}]*\} from ""@equantic/runtime""");
         ts.Should().Contain("export class Point");
         ts.Should().Contain("constructor(x: any = 0, y: any = 0)"); // per-member defaults cover omitted args
         ts.Should().Contain("equals(o: unknown)");

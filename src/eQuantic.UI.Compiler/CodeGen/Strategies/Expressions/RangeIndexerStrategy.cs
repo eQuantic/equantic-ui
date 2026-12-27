@@ -20,7 +20,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// <para>
 /// One shape JS cannot say directly: a from-end endpoint that may be ZERO. <c>slice(0, -0)</c> is
 /// <c>slice(0, 0)</c> — empty — where C#'s <c>[..^0]</c> means the whole value. Anything but a
-/// positive literal after <c>^</c> therefore goes through <c>$eq.slice</c>, which resolves both
+/// positive literal after <c>^</c> therefore goes through <c>$eq$slice</c>, which resolves both
 /// endpoints against the length exactly as <c>Index.GetOffset</c> does.
 /// </para>
 /// <para>
@@ -71,8 +71,7 @@ public class RangeIndexerStrategy : IExpressionIrStrategy
             return JsExpr.Call(JsExpr.Member(receiver, "slice"), only);
 
         // The endpoint could be zero-from-the-end, where a negative index would mean the opposite.
-        context.UsedHelpers.Add(Eq.Import);
-        return JsExpr.Call(JsExpr.Identifier("$eq.slice"), receiver, start.Value, JsExpr.Literal(start.FromEnd ? "true" : "false"),
+        return JsExpr.Call(JsExpr.Identifier("$eq$slice"), receiver, start.Value, JsExpr.Literal(start.FromEnd ? "true" : "false"),
             end.Value, JsExpr.Literal(end.FromEnd ? "true" : "false"));
     }
 

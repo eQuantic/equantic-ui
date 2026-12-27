@@ -1,26 +1,10 @@
-import { dec, Decimal } from './decimal';
-import { long } from './long';
-import {
-  dateTime,
-  timeSpan,
-  dateOnly,
-  timeOnly,
-  dateTimeOffset,
-  DateOnly,
-  DateTime,
-  DateTimeOffset,
-  TimeOnly,
-  TimeSpan,
-} from './datetime';
 import { adoptMember, keepMember } from './adopt-member';
 import { hydrateValue } from './hydrate-value';
+import type { Restorer } from './hydrate-scalars';
 import { closing } from './closures';
 import { Dictionary, type PairParts } from './dictionary';
 import { refilled } from './refilled';
-import { SortedMap, SortedSet } from './sorted';
-import { comparerOf, type Ordering } from './ordering';
-import { LinkedList, Queue, Stack } from './collections';
-import { hashSet } from './hash-set';
+import type { Ordering } from './ordering';
 import { sameKey, type KeyEquality } from './key-equality';
 import { RectangularArray } from './rectangular-array';
 
@@ -34,10 +18,9 @@ import { RectangularArray } from './rectangular-array';
  * input — and the value is coerced ONCE, here, instead of defensively at every use site.
  *
  * A spec says what a value IS:
- *  - a tag (`'long'`, `'decimal'`, `'dateTime'`, …) — a compat scalar, restored by its factory;
- *    `'single'` is the one whose wire form is already a number: a C# `float` travels as the
- *    shortest text that names IT, which JavaScript reads as the nearest DOUBLE — so it rounds back
- *    to the single here, before any arithmetic sees the difference;
+ *  - a restorer (`$eq$hydrate$long`, `$eq$hydrate$decimal`, `$eq$hydrate$dateTime`, …) — a compat scalar,
+ *    which reads its own wire form (`hydrate-scalars.ts`). The spec NAMES it, so a page's module imports the
+ *    types it hydrates and no page downloads the decimal or the dates for having a spec (#3046);
  *  - `[spec]` — a list whose every element hydrates by the inner spec;
  *  - `{ collection, of, order, byValue }` — a collection the browser holds as its own class: the JSON
  *    array becomes the runtime's `HashSet` (its elements found as `byValue` says), `SortedSet` (in its
@@ -69,32 +52,20 @@ import { RectangularArray } from './rectangular-array';
  */
 
 /**
- * The scalar compat types whose wire form is a string, and an enum's that is not a flags one: its member's
- * name, which the browser holds as it is, or, for a value no member names, its digits, which the browser
- * holds as a number (`'enum'`), or as a BigInt for one over a long (`'enumLong'`) (#1238).
- */
-export type HydrationTag =
-  | 'decimal'
-  | 'long'
-  | 'single'
-  | 'dateTime'
-  | 'timeSpan'
-  | 'dateOnly'
-  | 'timeOnly'
-  | 'dateTimeOffset'
-  | 'enum'
-  | 'enumLong';
-
-/** An enum's value as EqJson writes one no member names: its digits, a sign in front of a negative one. A
- * member's name is a C# identifier, which never starts with a digit or a sign. */
-const UNNAMED_ENUM = /^-?\d+$/;
-
-/**
- * How a dictionary's key is revived from the wire: a number, a bool, or a compat scalar by its tag. A
+ * How a dictionary's key is revived from the wire: a number, a bool, or a compat scalar by its restorer. A
  * spec that names none keeps what arrived, which is the key of a string, a char, a `Guid` and an enum
  * (its camelCase member name, the value transpiled code compares).
  */
-export type HydrationKey = HydrationTag | 'number' | 'bool';
+export type HydrationKey = Restorer | 'number' | 'bool';
+
+/** What builds a sorted dictionary from its entries (`$eq$hydrate$sortedDictionary`, `$eq$hydrate$sortedList`). */
+export type SortedBuilder = (
+  entries: Iterable<readonly [unknown, unknown]>,
+  spec: Pick<DictionarySpec, 'order' | 'parts'>,
+) => object;
+
+/** What builds a collection the browser holds as a class of its own from its elements (`$eq$hydrate$set`…). */
+export type CollectionBuilder = (items: unknown[], spec: Pick<CollectionSpec, 'order' | 'byValue'>) => object;
 
 /** A dictionary: how its values hydrate, how its keys are revived, and which class holds it. */
 export interface DictionarySpec {
@@ -103,8 +74,8 @@ export interface DictionarySpec {
   /** How a key that is more than a scalar hydrates, which only a pair can carry: a record's or a struct's twin. */
   readonly keyOf?: HydrationSpec;
   readonly byValue?: KeyEquality;
-  /** A sorted one, and which of .NET's two: a `SortedList` refuses a key already there in its own words. */
-  readonly sorted?: 'dictionary' | 'list';
+  /** A sorted one, by what builds it: a `SortedList` refuses a key already there in its own words. */
+  readonly sorted?: SortedBuilder;
   /** How a sorted one orders its keys, by their type; absent for a type with no order of its own here. */
   readonly order?: Ordering;
   /** How a refusal writes its key, and a sorted one's its value, where the type decides it ({@link PairParts}). */
@@ -113,7 +84,7 @@ export interface DictionarySpec {
 
 /** A collection the browser holds as one of its own classes, and how each element hydrates. */
 export interface CollectionSpec {
-  readonly collection: 'set' | 'sortedSet' | 'queue' | 'stack' | 'linkedList';
+  readonly collection: CollectionBuilder;
   readonly of: HydrationSpec | null;
   /** How a sorted set orders its elements, by their type; absent for a type with no order of its own here. */
   readonly order?: Ordering;
@@ -148,7 +119,7 @@ export interface HydratableConstructor {
 }
 
 export type HydrationSpec =
-  | HydrationTag
+  | Restorer
   | readonly [HydrationSpec]
   | DictionarySpec
   | CollectionSpec
@@ -179,8 +150,8 @@ export type HydrationSpec =
  */
 export function hydrate(incoming: unknown, spec: HydrationSpec, held?: unknown, stays = false): unknown {
   if (incoming == null) return incoming;
-  if (typeof spec === 'string') return scalar(incoming, spec);
   if (typeof spec === 'function') return instance(incoming, spec as HydratableConstructor, held, stays);
+  if ('restore' in spec) return spec.restore(incoming);
   if ('same' in spec) return hydrate(incoming, spec.same, held, true);
   if (Array.isArray(spec)) {
     const inner = (spec as readonly [HydrationSpec])[0];
@@ -305,34 +276,13 @@ export function nestedSpec(describe: (...selves: HydrationSpec[]) => HydrationSp
 }
 
 /**
- * A collection from the array System.Text.Json wrote for it, in the order the collection enumerates
- * on the server. A stack enumerates from its top, which the runtime's `Stack` keeps at the END of its
- * items, so it is pushed from the array's end and its top still comes off first. A queue and a stack
- * grow one element at a time, as System.Text.Json reads them: the payload carries no capacity, and
- * .NET's reading of `[1]` holds it in an array of 4, where one sized to the elements held 1 (#866). A
- * value that is already its class is not an array, and passes through.
+ * A collection from the array System.Text.Json wrote for it, in the order the collection enumerates on the server, built
+ * by the class the spec names. A value that is already its class is not an array, and passes through.
  */
 function collection(incoming: unknown, spec: CollectionSpec, held: readonly unknown[], stays: boolean): unknown {
   if (!Array.isArray(incoming)) return incoming;
   const items = spec.of == null ? incoming : incoming.map((element, i) => hydrate(element, spec.of!, held[i], stays));
-  switch (spec.collection) {
-    case 'set':
-      return hashSet(spec.byValue ?? false, items);
-    case 'sortedSet':
-      return new SortedSet(items, spec.order === undefined ? undefined : comparerOf(spec.order));
-    case 'queue': {
-      const queue = new Queue<unknown>();
-      for (const item of items) queue.enqueue(item);
-      return queue;
-    }
-    case 'stack': {
-      const stack = new Stack<unknown>();
-      for (let at = items.length - 1; at >= 0; at--) stack.push(items[at]);
-      return stack;
-    }
-    case 'linkedList':
-      return new LinkedList(items);
-  }
+  return spec.collection(items as unknown[], spec);
 }
 
 /** A rectangular array from the lengths and the elements the server writes for it; one already built passes through. */
@@ -353,9 +303,10 @@ function rectangularArray(incoming: unknown, element: HydrationSpec | null, held
  * order it was written in.
  */
 function dictionary(incoming: unknown, spec: DictionarySpec, held: unknown, stays: boolean): unknown {
-  if (incoming instanceof Dictionary || incoming instanceof SortedMap) return incoming;
+  // The wire writes a list of pairs or a plain object: an object of a class is the dictionary already, sorted or not.
   if (typeof incoming !== 'object' || incoming === null) return incoming;
-  const made = held instanceof Dictionary || held instanceof SortedMap ? held : undefined;
+  if (!Array.isArray(incoming) && Object.getPrototypeOf(incoming) !== Object.prototype) return incoming;
+  const made = isKeyed(held) ? held : undefined;
   const entry = (key: unknown, item: unknown): readonly [unknown, unknown] => [
     key,
     spec.dict == null ? item : hydrate(item, spec.dict, made?.get(key), stays),
@@ -367,98 +318,30 @@ function dictionary(incoming: unknown, spec: DictionarySpec, held: unknown, stay
     : Object.keys(incoming).map((name) =>
         entry(spec.key === undefined ? name : dictionaryKey(name, spec.key), (incoming as Record<string, unknown>)[name]),
       );
-  return spec.sorted
-    ? new SortedMap(
-        entries,
-        spec.order === undefined ? undefined : comparerOf(spec.order),
-        spec.sorted,
-        spec.parts,
-      )
-    : new Dictionary(entries, spec.byValue ?? false, spec.parts);
+  return spec.sorted ? spec.sorted(entries, spec) : new Dictionary(entries, spec.byValue ?? false, spec.parts);
 }
+
+/** Whether what the browser holds is a dictionary, sorted or not, asked of the object: neither class is named here. */
+const isKeyed = (held: unknown): held is { get(key: unknown): unknown } =>
+  typeof (held as { get?: unknown } | null | undefined)?.get === 'function';
 
 /**
  * A dictionary key from the value the server wrote for it in a pair: a number and a bool are already
- * themselves, a NaN or an infinite number arrives as its text ("NaN", "Infinity", "-Infinity"), a
- * single rounds back to the single it was, and a compat scalar is revived from its text.
+ * themselves, a NaN or an infinite number arrives as its text ("NaN", "Infinity", "-Infinity"), and any
+ * other is revived by its restorer.
  */
-function pairKey(key: unknown, tag: HydrationKey | undefined): unknown {
-  switch (tag) {
-    case undefined:
-    case 'bool':
-      return key;
-    case 'number':
-      return typeof key === 'string' ? Number(key) : key;
-    case 'single':
-      return Math.fround(typeof key === 'string' ? Number(key) : (key as number));
-    default:
-      return scalar(key, tag);
-  }
+function pairKey(key: unknown, kind: HydrationKey | undefined): unknown {
+  if (kind === undefined || kind === 'bool') return key;
+  if (kind === 'number') return typeof key === 'string' ? Number(key) : key;
+  return kind.restore(key);
 }
 
 /** A dictionary key from the property name System.Text.Json wrote for it in an object. */
-function dictionaryKey(name: string, key: HydrationKey): unknown {
-  switch (key) {
-    case 'number':
-      return Number(name);
-    case 'single':
-      return Math.fround(Number(name));
-    // Written True or False, and read in any case, as System.Text.Json reads a bool key.
-    case 'bool':
-      return name.trim().toLowerCase() === 'true';
-    default:
-      return scalar(name, key);
-  }
-}
-
-/** A compat scalar from its wire form — pass-through when it already has the runtime type. */
-function scalar(incoming: unknown, tag: HydrationTag): unknown {
-  switch (tag) {
-    case 'decimal':
-      return incoming instanceof Decimal
-        ? incoming
-        : typeof incoming === 'string' || typeof incoming === 'number'
-          ? dec(incoming)
-          : incoming;
-    case 'long':
-      return typeof incoming === 'bigint'
-        ? incoming
-        : typeof incoming === 'string' || typeof incoming === 'number'
-          ? long(incoming)
-          : incoming;
-    case 'single':
-      return typeof incoming === 'number' ? Math.fround(incoming) : incoming;
-    case 'dateTime':
-      return typeof incoming === 'string' ? dateTime.fromJson(incoming) : incoming;
-    case 'timeSpan':
-      return typeof incoming === 'string' ? timeSpan.parse(incoming) : incoming;
-    case 'dateOnly':
-      return typeof incoming === 'string' ? dateOnly.parse(incoming) : incoming;
-    case 'timeOnly':
-      return typeof incoming === 'string' ? timeOnly.parse(incoming) : incoming;
-    case 'dateTimeOffset':
-      return typeof incoming === 'string' ? dateTimeOffset.parse(incoming) : incoming;
-    case 'enum':
-      return typeof incoming === 'string' && UNNAMED_ENUM.test(incoming) ? Number(incoming) : incoming;
-    case 'enumLong':
-      return typeof incoming === 'string' && UNNAMED_ENUM.test(incoming) ? BigInt(incoming) : incoming;
-  }
-}
-
-/**
- * The tag of a compat scalar, from the value the runtime holds: the inverse of {@link scalar}, beside
- * it so the two read one table. A `long` is a BigInt, and a `decimal` and the dates are classes;
- * `'single'` has no type of its own here, a float being a number, so no value answers it.
- */
-export function scalarTagOf(value: unknown): HydrationTag | undefined {
-  if (typeof value === 'bigint') return 'long';
-  if (value instanceof Decimal) return 'decimal';
-  if (value instanceof DateTime) return 'dateTime';
-  if (value instanceof TimeSpan) return 'timeSpan';
-  if (value instanceof DateOnly) return 'dateOnly';
-  if (value instanceof TimeOnly) return 'timeOnly';
-  if (value instanceof DateTimeOffset) return 'dateTimeOffset';
-  return undefined;
+function dictionaryKey(name: string, kind: HydrationKey): unknown {
+  if (kind === 'number') return Number(name);
+  // Written True or False, and read in any case, as System.Text.Json reads a bool key.
+  if (kind === 'bool') return name.trim().toLowerCase() === 'true';
+  return kind.restore(name);
 }
 
 /**

@@ -1,4 +1,13 @@
-import { $CodeTokenKindValue, $eq } from "../runtime-exports";
+import { $CodeTokenKindValue } from "../runtime-exports";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
+import { toArray as $eq$linq$toArray } from "../../utils/linq";
+import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet } from "../../utils/list-version";
+import * as $eq$query from "../../utils/query";
+import { indexOf as $eq$text$indexOf, indexOfChar as $eq$text$indexOfChar } from "../../utils/string-search";
+import { twinJson as $eq$json } from "../../utils/twin-json";
+import { isWhiteSpace as $eq$text$isWhiteSpace } from "../../utils/white-space";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeDocument } from "./CodeDocument";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeToken } from "./CodeToken";
@@ -32,7 +41,7 @@ export abstract class CurlyBraceLanguage {
     abstract constantWords: Set<string>;
 
     get keywords(): string[] {
-        return this._keywords ?? (this._keywords = $eq.linq.toArray($eq.query.defer(($src) => [...new Set($src)], $eq.query.concat($eq.query.concat(this.reservedWords, this.typeWords), this.constantWords))));
+        return this._keywords ?? (this._keywords = $eq$linq$toArray($eq$query.defer(($src) => [...new Set($src)], $eq$query.concat($eq$query.concat(this.reservedWords, this.typeWords), this.constantWords))));
     }
 
     get hasVerbatimStrings(): boolean {
@@ -64,10 +73,10 @@ export abstract class CurlyBraceLanguage {
             let $slots: any = CurlyBraceLanguage.$slots = {};
             try {
                 $slots.punctuation = null;
-                $slots.punctuation = $eq.collections.hashSetOf<string>(['(', ')', '[', ']', '{', '}', ',', ';', '.', ':']);
+                $slots.punctuation = $eq$collections$hashSetOf<string>(['(', ')', '[', ']', '{', '}', ',', ';', '.', ':']);
             } catch ($error) {
                 CurlyBraceLanguage.$slots = null;
-                throw CurlyBraceLanguage.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Code.CurlyBraceLanguage', $error);
+                throw CurlyBraceLanguage.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Code.CurlyBraceLanguage', $error);
             }
         }
         return CurlyBraceLanguage.$slots;
@@ -84,7 +93,7 @@ export abstract class CurlyBraceLanguage {
     tokenize(line: string, state: number, into: CodeToken[]) {
         let i = 0;
         if (state === CurlyBraceLanguage.stateBlockComment) {
-            let close = $eq.text.indexOf(line, '*/', 'ordinal');
+            let close = $eq$text$indexOf(line, '*/', 'ordinal');
             if (close < 0) {
                 CurlyBraceLanguage.add(into, 0, line.length, 'comment');
                 return CurlyBraceLanguage.stateBlockComment;
@@ -111,7 +120,7 @@ export abstract class CurlyBraceLanguage {
         }
         while (i < line.length) {
             let c = line[i];
-            if ($eq.text.isWhiteSpace(c)) {
+            if ($eq$text$isWhiteSpace(c)) {
                 i = i + 1 | 0;
                 continue;
             }
@@ -121,7 +130,7 @@ export abstract class CurlyBraceLanguage {
                     return CurlyBraceLanguage.stateNormal;
                 }
                 if (line[i + 1 | 0] === '*') {
-                    let close = $eq.text.indexOf(line, '*/', i + 2 | 0, 'ordinal');
+                    let close = $eq$text$indexOf(line, '*/', i + 2 | 0, 'ordinal');
                     if (close < 0) {
                         CurlyBraceLanguage.add(into, i, line.length - i | 0, 'comment');
                         return CurlyBraceLanguage.stateBlockComment;
@@ -198,7 +207,7 @@ export abstract class CurlyBraceLanguage {
                 continue;
             }
             if (this.hasBracketAttributes && c === '[' && CurlyBraceLanguage.isLineHead(line, i)) {
-                let close = $eq.text.indexOfChar(line, ']', i);
+                let close = $eq$text$indexOfChar(line, ']', i);
                 if (close > 0) {
                     CurlyBraceLanguage.add(into, i, (close + 1 | 0) - i | 0, 'attribute');
                     i = close + 1 | 0;
@@ -251,10 +260,10 @@ export abstract class CurlyBraceLanguage {
     static add(into: CodeToken[], start: number, length: number, kind: $CodeTokenKindValue) {
         if (length <= 0) return;
         if (into.length > 0 && into[into.length - 1].kind === kind && into[into.length - 1].end === start) {
-            $eq.collections.listSet(into, into.length - 1, $eq.withPatch(into[into.length - 1], { length: into[into.length - 1].length + length | 0 }));
+            $eq$collections$listSet(into, into.length - 1, $eq$withPatch(into[into.length - 1], { length: into[into.length - 1].length + length | 0 }));
             return;
         }
-        $eq.collections.listAdd(into, new CodeToken(start, length, kind));
+        $eq$collections$listAdd(into, new CodeToken(start, length, kind));
     }
 
     static scanQuoted(line: string, from: number, quote: string) {
@@ -321,17 +330,17 @@ export abstract class CurlyBraceLanguage {
     }
 
     static nextNonSpace(line: string, from: number) {
-        for (let i = from; i < line.length; i = i + 1 | 0) if (!$eq.text.isWhiteSpace(line[i])) return line[i];
+        for (let i = from; i < line.length; i = i + 1 | 0) if (!$eq$text$isWhiteSpace(line[i])) return line[i];
         return '\u0000';
     }
 
     static isLineHead(line: string, index: number) {
-        for (let i = 0; i < index; i = i + 1 | 0) if (!$eq.text.isWhiteSpace(line[i])) return false;
+        for (let i = 0; i < index; i = i + 1 | 0) if (!$eq$text$isWhiteSpace(line[i])) return false;
         return true;
     }
 
     toJSON() {
-        return $eq.json(this);
+        return $eq$json(this);
     }
 
     toString(): string {

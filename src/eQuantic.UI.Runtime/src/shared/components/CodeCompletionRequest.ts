@@ -1,10 +1,11 @@
-import { $eq, CancellationTokenSource } from "../runtime-exports";
+import { CancellationTokenSource } from "../runtime-exports";
+import { cancellationSource as $eq$cancellation$source } from "../../utils/cancellation";
 
 export class CodeCompletionRequest {
     constructor(provider: any, word: string) {
         this.provider = null;
         this.word = null!;
-        this.cancellation = $eq.cancellation.source();
+        this.cancellation = $eq$cancellation$source();
         this.answered = false;
         this.provider = provider;
         this.word = word;

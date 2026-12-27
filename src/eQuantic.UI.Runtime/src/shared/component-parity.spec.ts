@@ -154,7 +154,7 @@ import { installCulture } from '../utils/culture';
 import { calendarFormat } from './__fixtures__/calendar-format';
 import calendarNames from './calendar-names.fixture.json';
 import { ListTheme, SortableTheme, TableTheme } from './theme-slots';
-import { withPatch } from '../eq';
+import { withPatch } from '../utils/with-patch';
 
 setPhotonTheme(photonTheme);
 

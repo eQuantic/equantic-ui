@@ -1,4 +1,8 @@
-import { $eq, $SheetAxisValue, TableSpans } from "../runtime-exports";
+import { $SheetAxisValue, TableSpans } from "../runtime-exports";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { listCopy as $eq$collections$listCopy, listSort as $eq$collections$listSort, order as $eq$collections$order } from "../../utils/list";
+import { mapGet as $eq$mapGet } from "../../utils/overflow";
 import { SheetDocument } from "./SheetDocument";
 
 export class SheetSpans extends TableSpans {
@@ -44,7 +48,7 @@ export class SheetSpans extends TableSpans {
     offsetOf(index: number) {
         this.asked = this.asked + 1 | 0;
         this.read();
-        let clamped = $eq.num.clamp(index, 0, this.count, 'int32');
+        let clamped = $eq$num$clamp(index, 0, this.count, 'int32');
         return clamped * this.extent + this._added[this.before(clamped)];
     }
 
@@ -65,11 +69,11 @@ export class SheetSpans extends TableSpans {
         if (this._readAt === this._document.sizeVersion) return;
         this._readAt = this._document.sizeVersion;
         let sizes = this._axis === 'rows' ? this._document.rowHeights : this._document.colWidths;
-        let indices: number[] = $eq.collections.listCopy(sizes.keys());
-        $eq.collections.listSort(indices, $eq.collections.order('value', 'comparable'));
+        let indices: number[] = $eq$collections$listCopy(sizes.keys());
+        $eq$collections$listSort(indices, $eq$collections$order('value', 'comparable'));
         this._indices = indices.slice();
         this._added = new Array(this._indices.length + 1 | 0).fill(0);
-        for (let k = 0; k < this._indices.length; k = k + 1 | 0) $eq.collections.arraySet(this._added, k + 1 | 0, this._added[k] + ($eq.mapGet(sizes, this._indices[k]) - this.extent));
+        for (let k = 0; k < this._indices.length; k = k + 1 | 0) $eq$collections$arraySet(this._added, k + 1 | 0, this._added[k] + ($eq$mapGet(sizes, this._indices[k]) - this.extent));
     }
 
     before(index: number) {

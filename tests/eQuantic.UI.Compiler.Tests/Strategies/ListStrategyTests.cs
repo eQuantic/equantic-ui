@@ -14,7 +14,7 @@ public class ListStrategyTests
     public void Add_MovesTheListsVersion()
     {
         var result = TestHelper.ConvertExpression("list.Add(item)");
-        result.Should().Be("$eq.collections.listAdd(this.list, this.item)");
+        result.Should().Be("$eq$collections$listAdd(this.list, this.item)");
     }
 
     /// <summary>
@@ -24,16 +24,16 @@ public class ListStrategyTests
     /// names, where the collection took the index's place.
     /// </summary>
     [Theory]
-    [InlineData("list.AddRange(otherList)", "$eq.collections.addRange(this.list, this.otherList)")]
-    [InlineData("list.InsertRange(1, otherList)", "$eq.collections.insertRange(this.list, 1, this.otherList)")]
-    [InlineData("list.InsertRange(collection: otherList, index: 1)", "$eq.collections.insertRange(this.list, 1, this.otherList)")]
+    [InlineData("list.AddRange(otherList)", "$eq$collections$addRange(this.list, this.otherList)")]
+    [InlineData("list.InsertRange(1, otherList)", "$eq$collections$insertRange(this.list, 1, this.otherList)")]
+    [InlineData("list.InsertRange(collection: otherList, index: 1)", "$eq$collections$insertRange(this.list, 1, this.otherList)")]
     public void ARange_IsTheRuntimes(string code, string expected) =>
         TestHelper.ConvertExpression(code).Should().Be(expected);
 
     /// <summary>With no model to bind the call, a range goes through the same runtime functions.</summary>
     [Theory]
-    [InlineData("list.AddRange(items)", "$eq.collections.addRange(list, items)")]
-    [InlineData("list.InsertRange(0, items)", "$eq.collections.insertRange(list, 0, items)")]
+    [InlineData("list.AddRange(items)", "$eq$collections$addRange(list, items)")]
+    [InlineData("list.InsertRange(0, items)", "$eq$collections$insertRange(list, 0, items)")]
     public void ARange_WithNoModel_IsTheRuntimes(string code, string expected) =>
         new CSharpToJsConverter().ConvertExpression(SyntaxFactory.ParseExpression(code)).Should().Be(expected);
 
@@ -77,28 +77,28 @@ public class ListStrategyTests
     public void Insert_ChecksItsIndexInTheRuntime()
     {
         var result = TestHelper.ConvertExpression("list.Insert(0, item)");
-        result.Should().Be("$eq.collections.listInsert(this.list, 0, this.item)");
+        result.Should().Be("$eq$collections$listInsert(this.list, 0, this.item)");
     }
 
     [Fact]
     public void RemoveAt_ChecksItsIndexInTheRuntime()
     {
         var result = TestHelper.ConvertExpression("list.RemoveAt(5)");
-        result.Should().Be("$eq.collections.listRemoveAt(this.list, 5)");
+        result.Should().Be("$eq$collections$listRemoveAt(this.list, 5)");
     }
 
     [Fact]
     public void RemoveRange_ChecksItsRangeInTheRuntime()
     {
         var result = TestHelper.ConvertExpression("list.RemoveRange(2, 3)");
-        result.Should().Be("$eq.collections.listRemoveRange(this.list, 2, 3)");
+        result.Should().Be("$eq$collections$listRemoveRange(this.list, 2, 3)");
     }
 
     [Fact]
     public void Clear_MovesTheListsVersion()
     {
         var result = TestHelper.ConvertExpression("list.Clear()");
-        result.Should().Be("$eq.collections.listClear(this.list)");
+        result.Should().Be("$eq$collections$listClear(this.list)");
     }
 
     [Fact]
@@ -113,16 +113,16 @@ public class ListStrategyTests
     {
         // indexOf's === never finds a record equal to one in the list, nor a NaN (#425).
         TestHelper.ConvertExpression("points.IndexOf(new DistinctPoint(1))")
-            .Should().Be("$eq.collections.indexOf(this.points, new DistinctPoint(1), true)");
+            .Should().Be("$eq$collections$indexOf(this.points, new DistinctPoint(1), true)");
         TestHelper.ConvertExpression("list.IndexOf(item)")
-            .Should().Be("$eq.collections.indexOf(this.list, this.item, 'item')");
+            .Should().Be("$eq$collections$indexOf(this.list, this.item, 'item')");
     }
 
     [Fact]
     public void LastIndexOf_ComparesAsTheDefaultComparer()
     {
         var result = TestHelper.ConvertExpression("list.LastIndexOf(item)");
-        result.Should().Be("$eq.collections.lastIndexOf(this.list, this.item, 'item')");
+        result.Should().Be("$eq$collections$lastIndexOf(this.list, this.item, 'item')");
     }
 
     [Fact]
@@ -130,9 +130,9 @@ public class ListStrategyTests
     {
         // No match is default(T), which for an int is 0, not undefined (#488).
         TestHelper.ConvertExpression("list.Find(x => x.Active)")
-            .Should().Be("$eq.collections.find(this.list, (x) => x.active, null)");
+            .Should().Be("$eq$collections$find(this.list, (x) => x.active, null)");
         TestHelper.ConvertExpression("numbers.Find(x => x > 1)")
-            .Should().Be("$eq.collections.find(this.numbers, (x) => x > 1, 0)");
+            .Should().Be("$eq$collections$find(this.numbers, (x) => x > 1, 0)");
     }
 
     [Fact]
@@ -168,10 +168,10 @@ public class ListStrategyTests
     {
         // By value, not by text, with the helper .NET picks for an IComparable<T> (#488).
         TestHelper.ConvertExpression("numbers.Sort()")
-            .Should().Be("$eq.collections.listSort(this.numbers, $eq.collections.order('value', 'comparable'))");
+            .Should().Be("$eq$collections$listSort(this.numbers, $eq$collections$order('value', 'comparable'))");
         // A class that is not comparable sorts as .NET's: it throws once two elements are compared.
         TestHelper.ConvertExpression("list.Sort()")
-            .Should().Be("$eq.collections.listSort(this.list, $eq.collections.order(null))");
+            .Should().Be("$eq$collections$listSort(this.list, $eq$collections$order(null))");
     }
 
     [Fact]
@@ -179,14 +179,14 @@ public class ListStrategyTests
     {
         // The comparison's type names it in .NET's message about an inconsistent one.
         var result = TestHelper.ConvertExpression("list.Sort((a, b) => a.Id - b.Id)");
-        result.Should().Be("$eq.collections.listSortBy(this.list, (a, b) => a.id - b.id | 0, 'System.Comparison`1[TestClass]')");
+        result.Should().Be("$eq$collections$listSortBy(this.list, (a, b) => a.id - b.id | 0, 'System.Comparison`1[TestClass]')");
     }
 
     [Fact]
     public void Sort_WithAStringComparer_SortsByItsComparison()
     {
         TestHelper.ConvertExpression("items.Sort(StringComparer.OrdinalIgnoreCase)")
-            .Should().Be("$eq.collections.listSort(this.items, $eq.collections.stringOrder('ordinalIgnoreCase'))");
+            .Should().Be("$eq$collections$listSort(this.items, $eq$collections$stringOrder('ordinalIgnoreCase'))");
     }
 
     [Fact]
@@ -201,13 +201,13 @@ public class ListStrategyTests
     public void ForEach_ComparesTheListsVersion()
     {
         var result = TestHelper.ConvertExpression("list.ForEach(x => Console.WriteLine(x))");
-        result.Should().Be("$eq.collections.listForEach(this.list, (x) => console.log(x))");
+        result.Should().Be("$eq$collections$listForEach(this.list, (x) => console.log(x))");
     }
 
     [Fact]
     public void GetRange_ChecksItsRangeInTheRuntime()
     {
         var result = TestHelper.ConvertExpression("list.GetRange(2, 5)");
-        result.Should().Be("$eq.collections.listGetRange(this.list, 2, 5)");
+        result.Should().Be("$eq$collections$listGetRange(this.list, 2, 5)");
     }
 }

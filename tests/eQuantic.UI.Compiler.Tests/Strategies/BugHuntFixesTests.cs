@@ -44,8 +44,8 @@ public class BugHuntFixesTests
     public void MathRound_RoutesThroughBankersRoundingHelper()
     {
         // Math.Round uses banker's rounding + a digit count; both go through the runtime `round` helper.
-        TestHelper.ConvertExpression("Math.Round(Total, 2)").Should().Be("$eq.math.round(this.total, 2)");
-        TestHelper.ConvertExpression("Math.Round(Total)").Should().Be("$eq.math.round(this.total)");
+        TestHelper.ConvertExpression("Math.Round(Total, 2)").Should().Be("$eq$math$round(this.total, 2)");
+        TestHelper.ConvertExpression("Math.Round(Total)").Should().Be("$eq$math$round(this.total)");
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class BugHuntFixesTests
         // No model binds `Total` here, so no table answers — the text fallback does, and MathF's
         // answers are singles: its members return float, except Sign and ILogB.
         TestHelper.ConvertExpression("MathF.Sqrt(Total)").Should().Be("Math.fround(Math.sqrt(Math.fround(this.total)))");
-        TestHelper.ConvertExpression("MathF.Round(Total, 2)").Should().Be("$eq.math.roundSingle(Math.fround(this.total), 2)");
+        TestHelper.ConvertExpression("MathF.Round(Total, 2)").Should().Be("$eq$math$roundSingle(Math.fround(this.total), 2)");
         TestHelper.ConvertExpression("MathF.Sign(Total)").Should().Be("Math.sign(Math.fround(this.total))");
     }
 
@@ -67,8 +67,8 @@ public class BugHuntFixesTests
     [Theory]
     [InlineData("MathF.Max(Total, 16777217)", "Math.max(Math.fround(this.total), Math.fround(16777217))")]
     [InlineData("MathF.Max(Total, 2.5f)", "Math.max(Math.fround(this.total), 2.5)")]
-    [InlineData("MathF.ScaleB(Total, 3)", "Math.fround($eq.math.scaleB(Math.fround(this.total), 3))")]
-    [InlineData("MathF.Round(Total, 2, MidpointRounding.AwayFromZero)", "$eq.math.roundSingle(Math.fround(this.total), 2, 'awayFromZero')")]
+    [InlineData("MathF.ScaleB(Total, 3)", "Math.fround($eq$math$scaleB(Math.fround(this.total), 3))")]
+    [InlineData("MathF.Round(Total, 2, MidpointRounding.AwayFromZero)", "$eq$math$roundSingle(Math.fround(this.total), 2, 'awayFromZero')")]
     [InlineData("Math.Max(Total, 16777217)", "Math.max(this.total, 16777217)")]
     public void WithoutAModel_MathF_TakesSingles(string call, string expected)
     {
@@ -99,17 +99,17 @@ public class BugHuntFixesTests
     /// dropped (ToEven in its place), and a named mode was taken for the digits.
     /// </summary>
     [Theory]
-    [InlineData("Math.Round(Total, 2, MidpointRounding.AwayFromZero)", "$eq.math.round(this.total, 2, 'awayFromZero')")]
-    [InlineData("Math.Round(Total, MidpointRounding.AwayFromZero)", "$eq.math.roundWithMode(this.total, 'awayFromZero')")]
-    [InlineData("MathF.Round(Total, System.MidpointRounding.ToZero)", "$eq.math.roundSingleWithMode(Math.fround(this.total), 'toZero')")]
-    [InlineData("Math.Round(mode: MidpointRounding.ToEven, value: Total)", "$eq.math.roundWithMode(this.total, 'toEven')")]
-    [InlineData("Math.Round(Total, digits: 3)", "$eq.math.round(this.total, 3)")]
-    [InlineData("Math.Round(Total, 2, Mode)", "$eq.math.round(this.total, 2, this.mode)")]
-    [InlineData("MathF.Round(Total, 2, Mode)", "$eq.math.roundSingle(Math.fround(this.total), 2, this.mode)")]
-    [InlineData("Math.Round(Total, digits: Digits)", "$eq.math.round(this.total, this.digits)")]
-    [InlineData("Math.Round(Total, mode: Mode)", "$eq.math.roundWithMode(this.total, this.mode)")]
-    [InlineData("Math.Round(Total, Digits, mode: Mode)", "$eq.math.round(this.total, this.digits, this.mode)")]
-    [InlineData("Math.Round(Total, -1)", "$eq.math.round(this.total, -1)")]
+    [InlineData("Math.Round(Total, 2, MidpointRounding.AwayFromZero)", "$eq$math$round(this.total, 2, 'awayFromZero')")]
+    [InlineData("Math.Round(Total, MidpointRounding.AwayFromZero)", "$eq$math$roundWithMode(this.total, 'awayFromZero')")]
+    [InlineData("MathF.Round(Total, System.MidpointRounding.ToZero)", "$eq$math$roundSingleWithMode(Math.fround(this.total), 'toZero')")]
+    [InlineData("Math.Round(mode: MidpointRounding.ToEven, value: Total)", "$eq$math$roundWithMode(this.total, 'toEven')")]
+    [InlineData("Math.Round(Total, digits: 3)", "$eq$math$round(this.total, 3)")]
+    [InlineData("Math.Round(Total, 2, Mode)", "$eq$math$round(this.total, 2, this.mode)")]
+    [InlineData("MathF.Round(Total, 2, Mode)", "$eq$math$roundSingle(Math.fround(this.total), 2, this.mode)")]
+    [InlineData("Math.Round(Total, digits: Digits)", "$eq$math$round(this.total, this.digits)")]
+    [InlineData("Math.Round(Total, mode: Mode)", "$eq$math$roundWithMode(this.total, this.mode)")]
+    [InlineData("Math.Round(Total, Digits, mode: Mode)", "$eq$math$round(this.total, this.digits, this.mode)")]
+    [InlineData("Math.Round(Total, -1)", "$eq$math$round(this.total, -1)")]
     public void WithoutAModel_ARoundKeepsTheOverloadItWasWrittenWith(string call, string expected)
     {
         TestHelper.ConvertExpression(call).Should().Be(expected);
@@ -179,7 +179,7 @@ public class BugHuntFixesTests
     public void ToString_WithFormat_UsesFormatHelper()
     {
         var result = TestHelper.ConvertExpression("Total.ToString(\"F2\")");
-        result.Should().Be("$eq.text.format(this.total, 'F2')");
+        result.Should().Be("$eq$text$format(this.total, 'F2')");
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public class BugHuntFixesTests
     public void OrderBy_IsStable_AndCopiesSource()
     {
         var result = TestHelper.ConvertExpression("list.OrderBy(x => x.Id)");
-        result.Should().StartWith("$eq.query.defer(($src) => [...$src].sort("); // copies, does not mutate source
+        result.Should().StartWith("$eq$query.defer(($src) => [...$src].sort("); // copies, does not mutate source
         result.Should().EndWith(", this.list)");                                 // read when its query is walked (#685)
         result.Should().Contain("return 0;");                                    // returns 0 on equal keys (stable)
     }
@@ -211,7 +211,7 @@ public class BugHuntFixesTests
     {
         // string elements -> Set is correct and matches C# value equality.
         var result = TestHelper.ConvertExpression("items.Distinct()");
-        result.Should().Be("$eq.query.defer(($src) => [...new Set($src)], this.items)");
+        result.Should().Be("$eq$query.defer(($src) => [...new Set($src)], this.items)");
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public class BugHuntFixesTests
         // A plain class is found by reference, or by the Equals a subclass overrides, which .NET's
         // default comparer asks and a JS Set never did (ElementEquality's 'item', #922).
         var result = TestHelper.ConvertExpression("list.Distinct()");
-        result.Should().Be("$eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)], this.list)");
+        result.Should().Be("$eq$query.defer(($src) => [...$eq$collections$hashSet('item', $src)], this.list)");
     }
 
     [Fact]
@@ -229,7 +229,7 @@ public class BugHuntFixesTests
         // A record is found by value, its members each by their own type's comparer: JSON.stringify found
         // two records holding different arrays of the same items equal (#922).
         var result = TestHelper.ConvertExpression("points.Distinct()");
-        result.Should().Be("$eq.query.defer(($src) => [...$eq.collections.hashSet(true, $src)], this.points)");
+        result.Should().Be("$eq$query.defer(($src) => [...$eq$collections$hashSet(true, $src)], this.points)");
         result.Should().NotContain("JSON.stringify");
     }
 
@@ -268,8 +268,8 @@ public class BugHuntFixesTests
     {
         // Found by the conformance harness: HashSet initializer values were dropped (new Set()). Each
         // is added in turn, as C#'s initializer calls Add.
-        TestHelper.ConvertExpression("new HashSet<int>{1,2,3}").Should().Be("$eq.collections.hashSetOf([1, 2, 3])");
-        TestHelper.ConvertExpression("new HashSet<int>(numbers){4}").Should().Be("$eq.collections.hashSet(false, this.numbers).add(4)");
+        TestHelper.ConvertExpression("new HashSet<int>{1,2,3}").Should().Be("$eq$collections$hashSetOf([1, 2, 3])");
+        TestHelper.ConvertExpression("new HashSet<int>(numbers){4}").Should().Be("$eq$collections$hashSet(false, this.numbers).add(4)");
     }
 
     [Fact]

@@ -11,7 +11,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 
 /// <summary>
 /// A PLACE JavaScript cannot assign, because it is read and written through calls: a dictionary's
-/// entry, read by <c>$eq.mapGet</c> and written by <c>$eq.mapSet</c> (<see cref="DictionaryEntry"/>),
+/// entry, read by <c>$eq$mapGet</c> and written by <c>$eq$mapSet</c> (<see cref="DictionaryEntry"/>),
 /// an entry of an indexer a twin carries, read by its <c>item</c> and written by its
 /// <c>setItem</c> (<see cref="Indexer"/>), and an entry of a list's face (<c>IList&lt;T&gt;</c>,
 /// <c>IReadOnlyList&lt;T&gt;</c>), read and written by the runtime's <c>item</c> and <c>setItem</c>, which
@@ -45,7 +45,7 @@ internal sealed class Place
     /// <summary>What a place is an entry of, which says how it is read and written.</summary>
     private enum Kind
     {
-        /// <summary>A dictionary's, through <c>$eq.mapGet</c> and <c>$eq.mapSet</c>.</summary>
+        /// <summary>A dictionary's, through <c>$eq$mapGet</c> and <c>$eq$mapSet</c>.</summary>
         Entry,
 
         /// <summary>An indexer's a twin carries, through its own <c>item</c> and <c>setItem</c>, and an element of a
@@ -152,7 +152,6 @@ internal sealed class Place
     /// <summary>An element named by its position in a list or a <c>T[]</c>.</summary>
     private static Place Element(Kind kind, JsExpr receiver, ExpressionSyntax key, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return new Place(kind, [receiver, context.Converter.ConvertIr(key)], evaluated: 2, ["{1}"], computed: false,
             (Indexer.Get, Indexer.Set), context);
     }
@@ -348,7 +347,6 @@ internal sealed class Place
 
     private static Place Entry(JsExpr receiver, ExpressionSyntax key, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return new Place(Kind.Entry, [receiver, context.Converter.ConvertIr(key)], evaluated: 2, ["{1}"], computed: false,
             (Indexer.Get, Indexer.Set), context);
     }
@@ -446,7 +444,6 @@ internal sealed class Place
         ConversionContext context)
     {
         var kind = IsAList(type) ? Kind.ListElement : type is IArrayTypeSymbol ? Kind.ArrayElement : Kind.Subscript;
-        if (kind != Kind.Subscript) context.UsedHelpers.Add(Eq.Import);
         return CountedBack(kind, receiver, context.Converter.ConvertIr(hat.Operand), "{0}.length", (Indexer.Get, Indexer.Set), access, context);
     }
 
@@ -490,7 +487,6 @@ internal sealed class Place
     private static Kind KindOf(IPropertySymbol indexer, ConversionContext context)
     {
         if (!Indexer.IsListFace(indexer)) return Kind.Indexer;
-        context.UsedHelpers.Add(Eq.Import);
         return Kind.Face;
     }
 

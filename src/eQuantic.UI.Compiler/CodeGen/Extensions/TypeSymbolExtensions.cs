@@ -242,7 +242,7 @@ public static class TypeSymbolExtensions
 
     /// <summary>
     /// <c>Nullable&lt;T&gt;</c> over a primitive numeric T (the kinds whose lifted operators route
-    /// through <c>$eq.nullable.*</c>; excludes long/ulong and decimal, handled by their own branches).
+    /// through <c>$eq$nullable$…</c>; excludes long/ulong and decimal, handled by their own branches).
     /// </summary>
     public static bool IsNullablePrimitiveNumeric(this ITypeSymbol? type)
     {

@@ -247,7 +247,7 @@ public class CodeSignatureHelpTwinTests
             steps = session.Steps.Select(step => new object?[] { step.Text, step.Key, step.Modifiers }),
         }));
         return $$"""
-            import { $eq, CodeEditorController, CodeLanguages, CodeDocument, CodeSignature, CodeSignatureParameter,
+            import { $eq$time$timeSpan, CodeEditorController, CodeLanguages, CodeDocument, CodeSignature, CodeSignatureParameter,
               CodeSignatureHelp, CodeRange, CodePosition } from '{{runtime}}';
             {{CallsInJs}}
             const text = {{JsonSerializer.Serialize(text)}};
@@ -262,7 +262,7 @@ public class CodeSignatureHelpTwinTests
             };
             for (const session of sessions) {
               const editor = new CodeEditorController(text, CodeLanguages.cSharp);
-              editor.signatureHelp.delay = $eq.time.timeSpan.zero;
+              editor.signatureHelp.delay = $eq$time$timeSpan.zero;
               editor.signatureHelp.providers.push(calls);
               const caret = new CodePosition(session.line, session.column);
               editor.selection = new CodeRange(caret, caret);

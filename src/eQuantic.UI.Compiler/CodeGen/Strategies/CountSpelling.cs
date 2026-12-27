@@ -37,7 +37,6 @@ internal static class CountSpelling
         // whose count is its `count` (#586): an IReadOnlyList<T> over one counted undefined.
         if (type.HasOpenCollectionShape() || type.IsListFace())
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.Count), receiver);
         }
 

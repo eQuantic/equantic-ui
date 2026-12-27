@@ -1,4 +1,10 @@
-import { $eq, TableSpans } from "../runtime-exports";
+import { TableSpans } from "../runtime-exports";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { listSort as $eq$collections$listSort, order as $eq$collections$order } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { mapGet as $eq$mapGet } from "../../utils/overflow";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 
 export class SparseTableSpans extends TableSpans {
     constructor(count: number, extent: number, extents: any) {
@@ -11,14 +17,14 @@ export class SparseTableSpans extends TableSpans {
         this.$count$SparseTableSpans = Math.max(0, count);
         this.extent = Math.max(0, extent);
         let kept: number[] = [];
-        for (const index of $eq.collections.sequenceWalk(extents.keys())) if (index >= 0 && index < this.count) $eq.collections.listAdd(kept, index);
-        $eq.collections.listSort(kept, $eq.collections.order('value', 'comparable'));
+        for (const index of $eq$collections$sequenceWalk(extents.keys())) if (index >= 0 && index < this.count) $eq$collections$listAdd(kept, index);
+        $eq$collections$listSort(kept, $eq$collections$order('value', 'comparable'));
         this._indices = kept.slice();
         this._extents = new Array(this._indices.length).fill(0);
         this._added = new Array(this._indices.length + 1 | 0).fill(0);
         for (let k = 0; k < this._indices.length; k = k + 1 | 0) {
-            $eq.collections.arraySet(this._extents, k, Math.max(0, $eq.mapGet(extents, this._indices[k])));
-            $eq.collections.arraySet(this._added, k + 1 | 0, this._added[k] + (this._extents[k] - this.extent));
+            $eq$collections$arraySet(this._extents, k, Math.max(0, $eq$mapGet(extents, this._indices[k])));
+            $eq$collections$arraySet(this._added, k + 1 | 0, this._added[k] + (this._extents[k] - this.extent));
         }
     }
 
@@ -46,7 +52,7 @@ export class SparseTableSpans extends TableSpans {
     }
 
     offsetOf(index: number) {
-        let clamped = $eq.num.clamp(index, 0, this.count, 'int32');
+        let clamped = $eq$num$clamp(index, 0, this.count, 'int32');
         return clamped * this.extent + this._added[this.before(clamped)];
     }
 
@@ -72,7 +78,7 @@ export class SparseTableSpans extends TableSpans {
     }
 
     toJSON() {
-        return $eq.json(this);
+        return $eq$json(this);
     }
 }
 

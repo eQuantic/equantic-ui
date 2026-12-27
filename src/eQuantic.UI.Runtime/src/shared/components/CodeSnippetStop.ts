@@ -1,4 +1,5 @@
-import { $eq } from "../runtime-exports";
+import { insert as $eq$collections$listInsert, removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 import { CodeRange } from "./CodeRange";
 
 export class CodeSnippetStop {
@@ -24,22 +25,22 @@ export class CodeSnippetStop {
 
     add(range: CodeRange, enclosing: number[], first: boolean) {
         if (first) {
-            $eq.collections.listInsert(this.ranges, 0, range);
-            $eq.collections.listInsert(this.enclosing, 0, enclosing);
+            $eq$collections$listInsert(this.ranges, 0, range);
+            $eq$collections$listInsert(this.enclosing, 0, enclosing);
             this.hasPrimary = true;
             return;
         }
-        $eq.collections.listAdd(this.ranges, range);
-        $eq.collections.listAdd(this.enclosing, enclosing);
+        $eq$collections$listAdd(this.ranges, range);
+        $eq$collections$listAdd(this.enclosing, enclosing);
     }
 
     removeAt(index: number) {
-        $eq.collections.listRemoveAt(this.ranges, index);
-        $eq.collections.listRemoveAt(this.enclosing, index);
+        $eq$collections$listRemoveAt(this.ranges, index);
+        $eq$collections$listRemoveAt(this.enclosing, index);
     }
 
     nestedIn(index: number) {
-        for (const enclosing of $eq.collections.listWalk(this.enclosing)) if (enclosing.includes(index)) return true;
+        for (const enclosing of $eq$collections$listWalk(this.enclosing)) if (enclosing.includes(index)) return true;
         return false;
     }
 

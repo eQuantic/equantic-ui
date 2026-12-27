@@ -1,4 +1,6 @@
-import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, ColorToken, Directionality, Point, Positioned, Rect, SizeValue, Stack, StatelessComponent, Text, TextRun } from "../runtime-exports";
+import { $TypeRoleValue, Box, BoxStyle, BuildContext, ColorToken, Directionality, Point, Positioned, Rect, SizeValue, Stack, StatelessComponent, Text, TextRun } from "../runtime-exports";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { substring as $eq$text$substring } from "../../utils/overflow";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeGrid } from "./CodeGrid";
 import { SheetPalette } from "./SheetPalette";
@@ -33,7 +35,7 @@ export class EntryLines extends StatelessComponent {
         layers.add(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill })));
         if (this._active) this._entry.grid = this._grid;
         if (this._active) {
-            for (const band of $eq.collections.sequenceWalk(this._entry.selectionBandsIn(0, document.lineCount - 1 | 0))) layers.add(this.rectangle(band, this._palette.entrySelection));
+            for (const band of $eq$collections$sequenceWalk(this._entry.selectionBandsIn(0, document.lineCount - 1 | 0))) layers.add(this.rectangle(band, this._palette.entrySelection));
         }
         for (let line = 0; line < document.lineCount; line = line + 1 | 0) {
             let text = document.line(line);
@@ -54,18 +56,18 @@ export class EntryLines extends StatelessComponent {
     toned(line: number, text: string) {
         let runs: TextRun[] | null = null;
         let at = 0;
-        for (const reference of $eq.collections.sequenceWalk(this._references)) {
+        for (const reference of $eq$collections$sequenceWalk(this._references)) {
             let span = reference.span;
             if (span.start.line > line || span.end.line < line) continue;
             let from = span.start.line === line ? Math.min(span.start.column, text.length) : 0;
             let to = span.end.line === line ? Math.min(span.end.column, text.length) : text.length;
             if (to <= from || from < at) continue;
             runs ?? (runs = []);
-            if (from > at) $eq.collections.listAdd(runs, new TextRun($eq.text.substring(text, at, from - at | 0), this._palette.cellText));
-            $eq.collections.listAdd(runs, new TextRun($eq.text.substring(text, from, to - from | 0), this._palette.reference(reference.tint)));
+            if (from > at) $eq$collections$listAdd(runs, new TextRun($eq$text$substring(text, at, from - at | 0), this._palette.cellText));
+            $eq$collections$listAdd(runs, new TextRun($eq$text$substring(text, from, to - from | 0), this._palette.reference(reference.tint)));
             at = to;
         }
-        if (!(runs == null) && at < text.length) $eq.collections.listAdd(runs, new TextRun($eq.text.substring(text, at), this._palette.cellText));
+        if (!(runs == null) && at < text.length) $eq$collections$listAdd(runs, new TextRun($eq$text$substring(text, at), this._palette.cellText));
         return runs;
     }
 

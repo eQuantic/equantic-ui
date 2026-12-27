@@ -1,4 +1,5 @@
-import { $eq, Box, BoxStyle, BuildContext, ContentStyle, Icon, IconGlyph, Link, NavigationTheme, Row, StatelessComponent, Text, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, ContentStyle, Icon, IconGlyph, Link, NavigationTheme, Row, StatelessComponent, Text, VisualNode } from "../runtime-exports";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 import { Crumb } from "./Crumb";
 
 export class Breadcrumb extends StatelessComponent {
@@ -19,9 +20,9 @@ export class Breadcrumb extends StatelessComponent {
         let theme = context.theme;
         let slot = NavigationTheme.merge(theme.navigation, this.style);
         let row = new Row(slot?.crumbGap ?? 4, 'start', 'center', false, null, null, { cross: 'center' });
-        for (let i = 0; i < $eq.collections.count(this.crumbs); i = i + 1 | 0) {
-            let crumb = $eq.collections.item(this.crumbs, i);
-            let last = i === ($eq.collections.count(this.crumbs) - 1 | 0);
+        for (let i = 0; i < $eq$collections$count(this.crumbs); i = i + 1 | 0) {
+            let crumb = $eq$collections$item(this.crumbs, i);
+            let last = i === ($eq$collections$count(this.crumbs) - 1 | 0);
             if (i > 0) row.add(new Icon(IconGlyph.fromIcons('chevronRight'), slot?.separatorSize ?? 16, slot?.separatorColor ?? theme.borderStrong));
             let tint = last ? slot?.currentCrumbColor ?? theme.textPrimary : slot?.crumbColor ?? theme.textSecondary;
             let builder: any; 

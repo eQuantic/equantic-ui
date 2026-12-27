@@ -24,6 +24,7 @@ import {
   type AppTheme,
 } from './value-types';
 import type { HydratableConstructor, HydrationSpec } from '../utils/hydrate';
+import { singleRestorer } from '../utils/hydrate-scalars';
 import { exception } from '../utils/exceptions';
 import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue } from './nodes';
 import { ContentStyle } from './content-style';
@@ -275,7 +276,7 @@ export class ThemeColor {
     token: ColorToken,
     layer: ThemeColor,
     under: ThemeColor,
-    opacity: 'single',
+    opacity: singleRestorer,
   };
 
   /** The colour no member of a payload states: a payload that leaves out a null member is still none. */

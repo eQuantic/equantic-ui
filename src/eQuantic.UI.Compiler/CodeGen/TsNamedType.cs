@@ -23,7 +23,7 @@ internal static class TsNamedType
     /// <summary>
     /// The TypeScript type arguments of a runtime collection's factory for the closed type
     /// <paramref name="constructed"/>, <c>&lt;Shape&gt;</c> or <c>&lt;string, Shape&gt;</c>, or nothing for a type
-    /// that is not generic. A queue built with <c>new</c> went out as <c>$eq.collections.queue()</c>, a
+    /// that is not generic. A queue built with <c>new</c> went out as <c>$eq$collections$queue()</c>, a
     /// <c>Queue&lt;unknown&gt;</c> to TypeScript, so a take from it was refused into a typed variable (#1866).
     /// Each argument is named as a local's type is, its primitive spelled as the mapper spells it, and
     /// <c>any</c> where no module could name it; a nullable reference is <c>T | null</c>, as the C# collection

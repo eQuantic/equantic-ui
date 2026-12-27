@@ -157,8 +157,8 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
     public void ThePage_BuildsTheClassTheRegistrationNames_WithItsOwnDependencies()
     {
         _built.Module("Home").Should().Contain(
-            "$eq.services.resolve($eq.services.provide('ILedger', () => new Ledger("
-            + "$eq.services.resolve($eq.services.provide('IRates', () => new Rates(), 'transient'))), 'singleton'))",
+            "$eq$services$resolve($eq$services$provide('ILedger', () => new Ledger("
+            + "$eq$services$resolve($eq$services$provide('IRates', () => new Rates(), 'transient'))), 'singleton'))",
             "the ledger is built as the container builds it, its rates resolved the same way, each with its lifetime");
     }
 
@@ -175,7 +175,7 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
     {
         // The card resolves the ledger itself, and whichever of the two constructs first registers
         // it: neither depends on the other having run.
-        _built.Module("BalanceCard").Should().Contain("$eq.services.provide('ILedger', () => new Ledger(");
+        _built.Module("BalanceCard").Should().Contain("$eq$services$provide('ILedger', () => new Ledger(");
         _built.SiblingImportsOf("BalanceCard").Should().Contain("Ledger");
     }
 
@@ -225,8 +225,8 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         var built = solution.Build();
         built.Errors.Should().NotContain("EQ2116");
         built.Module("Home").Should().Contain(
-            "$eq.services.resolve($eq.services.provide('LedgerOptions', () => new LedgerOptions("
-            + "$eq.services.resolve($eq.services.provide('IOpening', () => new Opening(), 'singleton'))), 'singleton'))");
+            "$eq$services$resolve($eq$services$provide('LedgerOptions', () => new LedgerOptions("
+            + "$eq$services$resolve($eq$services$provide('IOpening', () => new Opening(), 'singleton'))), 'singleton'))");
         // What the class registered under itself takes comes with it, or its module would not load.
         built.SiblingImportsOf("Home").Should().Contain(["LedgerOptions", "Opening"]);
     }
@@ -367,7 +367,7 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
 
         built.Errors.Should().NotContain("error EQ");
         built.Module("Marked").Should()
-            .Contain("const mark = $eq.services.resolve($eq.services.provide('IMark', () => new Stars(), 'singleton'));")
+            .Contain("const mark = $eq$services$resolve($eq$services$provide('IMark', () => new Stars(), 'singleton'));")
             .And.Contain("return new this(undefined, mark);").And.Contain("static $fromServices()");
         built.SiblingImportsOf("Marked").Should().Contain("Stars");
     }
@@ -380,7 +380,7 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         var built = solution.Build();
 
         built.Errors.Should().NotContain("error EQ");
-        built.Module("Marked").Should().NotContain("$fromServices").And.NotContain("$eq.services");
+        built.Module("Marked").Should().NotContain("$fromServices").And.NotContain("$eq$services");
     }
 
     [Fact]
@@ -405,7 +405,7 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         var built = solution.Build();
 
         built.Errors.Should().NotContain("error EQ");
-        built.Module("Ruled").Should().Contain("$eq.services.provide('ITextInputFormatter', () => new Kept(), 'singleton')");
+        built.Module("Ruled").Should().Contain("$eq$services$provide('ITextInputFormatter', () => new Kept(), 'singleton')");
     }
 
     [Fact]
@@ -419,7 +419,7 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         var built = solution.Build();
 
         built.Errors.Should().NotContain("error EQ");
-        built.Module("Spoken").Should().Contain("$eq.services.provide('ICodeLanguage', () => new JsonLanguage(), 'singleton')")
+        built.Module("Spoken").Should().Contain("$eq$services$provide('ICodeLanguage', () => new JsonLanguage(), 'singleton')")
             .And.MatchRegex("import \\{[^}]*JsonLanguage[^}]*\\} from [\"']@equantic/runtime");
     }
 
@@ -531,7 +531,7 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         var built = solution.Build();
 
         built.Errors.Should().NotContain("error EQ");
-        built.Module("Blog").Should().Contain("$eq.services.provide('IPosts', () => new Posts(), 'singleton')");
+        built.Module("Blog").Should().Contain("$eq$services$provide('IPosts', () => new Posts(), 'singleton')");
     }
 
     /// <summary>
@@ -562,7 +562,7 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         var built = solution.Build();
 
         built.Errors.Should().NotContain("error EQ");
-        built.Module("Blog").Should().Contain("$eq.services.resolve('IServiceScopeFactory')").And.NotContain("nothing provides one in the browser");
+        built.Module("Blog").Should().Contain("$eq$services$resolve('IServiceScopeFactory')").And.NotContain("nothing provides one in the browser");
     }
 
     private static string Dom(string primary, string members, string read, string shown) =>
@@ -632,7 +632,7 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Home").Should().Contain("$eq.services.resolve('ILedger')");
+        built.Module("Home").Should().Contain("$eq$services$resolve('ILedger')");
     }
 
     [Fact]
@@ -668,7 +668,7 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Home").Should().Contain("$eq.services.provide('ILedger', () => new Ledger(",
+        built.Module("Home").Should().Contain("$eq$services$provide('ILedger', () => new Ledger(",
             "the container ignores a TryAdd of a service already registered");
     }
 
@@ -691,7 +691,7 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Home").Should().Contain("$eq.services.resolve('IClock')",
+        built.Module("Home").Should().Contain("$eq$services$resolve('IClock')",
             "the browser registers its own clock, and no registration of the app's is needed or read");
     }
 }

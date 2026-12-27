@@ -156,7 +156,6 @@ internal static class EnumShape
     /// </summary>
     internal static string Text(INamedTypeSymbol enumType, string held, ConversionContext context, string? format = null)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return format is null
             ? $"{Eq.EnumText}({held}, {Of(enumType)})"
             : $"{Eq.EnumText}({held}, {Of(enumType)}, {format})";

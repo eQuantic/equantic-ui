@@ -6,7 +6,7 @@ namespace eQuantic.UI.Conformance.Tests;
 /// <summary>
 /// Conformance for the remaining collection types — <c>LinkedList&lt;T&gt;</c>, the sorted family
 /// (<c>SortedSet</c>/<c>SortedDictionary</c>/<c>SortedList</c>) and the <c>ILookup[key]</c> indexer —
-/// each routed to a faithful <c>$eq.collections.*</c> runtime type.
+/// each routed to a faithful <c>$eq$collections$…</c> runtime type.
 /// </summary>
 public class CollectionTailConformanceTests
 {

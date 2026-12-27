@@ -5,8 +5,8 @@
  * answered 2 for a 2 by 3 grid and a `foreach` added two arrays; and the sized form built the rows as nulls,
  * so the first write to one threw.
  *
- * The compiler writes `$eq.collections.rectangular([2, 3], () => 0)` for `new int[2, 3]` and
- * `$eq.collections.rectangularOf([2, 2], [1, 2, 3, 4])` for the form with values, and reads and writes an
+ * The compiler writes `$eq$collections$rectangular([2, 3], () => 0)` for `new int[2, 3]` and
+ * `$eq$collections$rectangularOf([2, 2], [1, 2, 3, 4])` for the form with values, and reads and writes an
  * element through `item` and `setItem`, the names an indexer's twin answers to.
  */
 import { exception } from './exceptions';

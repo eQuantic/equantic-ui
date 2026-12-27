@@ -1,4 +1,6 @@
-import { $eq } from "../runtime-exports";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { mapGet as $eq$mapGet } from "../../utils/overflow";
 import { MermaidGraph } from "./MermaidGraph";
 
 export function MermaidLayout$sortByNeighbors(rankOrder: number[], graph: MermaidGraph, index: any, position: number[], byPredecessors: boolean) {
@@ -8,9 +10,9 @@ export function MermaidLayout$sortByNeighbors(rankOrder: number[], graph: Mermai
         let node = rankOrder[k];
         let sum = 0;
         let n = 0;
-        for (const edge of $eq.collections.listWalk(graph.edges)) {
-            let from = $eq.mapGet(index, edge.from);
-            let to = $eq.mapGet(index, edge.to);
+        for (const edge of $eq$collections$listWalk(graph.edges)) {
+            let from = $eq$mapGet(index, edge.from);
+            let to = $eq$mapGet(index, edge.to);
             let neighbor = -1;
             if (byPredecessors && to === node) neighbor = from;
             if (!byPredecessors && from === node) neighbor = to;
@@ -18,8 +20,8 @@ export function MermaidLayout$sortByNeighbors(rankOrder: number[], graph: Mermai
             sum = sum + position[neighbor] | 0;
             n = n + 1 | 0;
         }
-        $eq.collections.arraySet(sums, k, n === 0 ? position[node] : sum);
-        $eq.collections.arraySet(counts, k, n === 0 ? 1 : n);
+        $eq$collections$arraySet(sums, k, n === 0 ? position[node] : sum);
+        $eq$collections$arraySet(counts, k, n === 0 ? 1 : n);
     }
     for (let k = 1; k < rankOrder.length; k = k + 1 | 0) {
         let node = rankOrder[k];
@@ -27,14 +29,14 @@ export function MermaidLayout$sortByNeighbors(rankOrder: number[], graph: Mermai
         let n = counts[k];
         let j = k - 1 | 0;
         while (j >= 0 && Math.imul(sums[j], n) > Math.imul(sum, counts[j])) {
-            $eq.collections.listSet(rankOrder, j + 1 | 0, rankOrder[j]);
-            $eq.collections.arraySet(sums, j + 1 | 0, sums[j]);
-            $eq.collections.arraySet(counts, j + 1 | 0, counts[j]);
+            $eq$collections$listSet(rankOrder, j + 1 | 0, rankOrder[j]);
+            $eq$collections$arraySet(sums, j + 1 | 0, sums[j]);
+            $eq$collections$arraySet(counts, j + 1 | 0, counts[j]);
             j = j - 1 | 0;
         }
-        $eq.collections.listSet(rankOrder, j + 1 | 0, node);
-        $eq.collections.arraySet(sums, j + 1 | 0, sum);
-        $eq.collections.arraySet(counts, j + 1 | 0, n);
+        $eq$collections$listSet(rankOrder, j + 1 | 0, node);
+        $eq$collections$arraySet(sums, j + 1 | 0, sum);
+        $eq$collections$arraySet(counts, j + 1 | 0, n);
     }
 }
 

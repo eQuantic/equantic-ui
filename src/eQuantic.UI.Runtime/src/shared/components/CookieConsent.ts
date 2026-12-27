@@ -1,4 +1,6 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Link, NoticeTheme, Row, SizeValue, Spacer, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Link, NoticeTheme, Row, SizeValue, Spacer, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { provideService as $eq$services$provide } from "../../utils/services";
 import { Button } from "./Button";
 import { SdkStrings } from "./SdkStrings";
 import { WebConsent as $WebConsent } from "../devices/consent";
@@ -28,14 +30,14 @@ export class CookieConsent extends StatefulComponent {
     }
 
     build(context: BuildContext) {
-        let consent = context.getService($eq.services.provide('IConsent', () => new $WebConsent(), 'singleton'));
+        let consent = context.getService($eq$services$provide('IConsent', () => new $WebConsent(), 'singleton'));
         if (consent == null || consent.state !== 'unknown') return Spacer.fixed(0);
         let theme = context.theme;
         let config = this._config;
         let slot = NoticeTheme.merge(theme.notice, config.style);
         let actions = new Row(8, 'start', 'center', false, null, null, { cross: 'center', wrap: true, runGap: 8 });
-        actions.add(new Button(config.accept ?? VisualNode.fromString(SdkStrings.acceptCookies), 'primary', 'small', () => this.answer($eq.delegates.bound(consent, consent.grant))));
-        actions.add(new Button(config.reject ?? VisualNode.fromString(SdkStrings.rejectCookies), 'secondary', 'small', () => this.answer($eq.delegates.bound(consent, consent.deny))));
+        actions.add(new Button(config.accept ?? VisualNode.fromString(SdkStrings.acceptCookies), 'primary', 'small', () => this.answer($eq$delegates$bound(consent, consent.grant))));
+        actions.add(new Button(config.reject ?? VisualNode.fromString(SdkStrings.rejectCookies), 'secondary', 'small', () => this.answer($eq$delegates$bound(consent, consent.deny))));
         let href: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (href = $0, true)))(config.policyHref)) {
             actions.add(new Link(href, new Box(new BoxStyle({ foreground: theme.colors('primary').base, content: new ContentStyle({ role: 'labelSmall', maxLines: 1 }) }), config.policy ?? VisualNode.fromString(SdkStrings.privacyPolicy))));

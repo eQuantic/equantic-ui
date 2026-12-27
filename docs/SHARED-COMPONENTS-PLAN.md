@@ -230,7 +230,7 @@ rejected.)
    `place-items` alignment) + absolute anchors on a relative frame, cross-pinned byte-exact with the
    TS lowering. En route: C# switch-expression precedence bug (`(int)a % 3 switch` binds the switch
    to the literal) and the runtime's `Stack` name collision (the vocabulary owns the bare export;
-   the data structure is `CollectionStack` + `$eq.collections`). Primitive: Icon ✅ (2026-07-05, spec A10) — the asset pipeline decided and built: a curated `Icons`
+   the data structure is `CollectionStack` + `$eq$collections`). Primitive: Icon ✅ (2026-07-05, spec A10) — the asset pipeline decided and built: a curated `Icons`
    enum (16 glyphs) + `Icon` node with the §07 size WHITELIST enforced at construction (16/20/24/32 —
    arbitrary sizes throw, per spec); glyph path data lives ONCE in the C# `IconRegistry` (24×24
    single-path alpha masks) — the web realizer emits inline `<svg fill=currentColor>` (tint rides

@@ -1120,7 +1120,7 @@ public class OverloadedMethodTests
             """, "Derived");
 
         result.Errors.Should().BeEmpty();
-        result.TypeScript.Should().Contain("$eq.equals(this.y, o.y)", "the derived record compares its own state");
+        result.TypeScript.Should().Contain("$eq$equals(this.y, o.y)", "the derived record compares its own state");
     }
 
     [Fact]
@@ -1129,7 +1129,7 @@ public class OverloadedMethodTests
         var result = Compile("public sealed record Fmt(int V) { public static string ToString(int v) => v.ToString(); }", "Fmt");
 
         result.Errors.Should().BeEmpty();
-        result.TypeScript.Should().Contain("$eq.text.record(this, 'Fmt'", "the record's text is still the one C# synthesizes")
+        result.TypeScript.Should().Contain("$eq$text$record(this, 'Fmt'", "the record's text is still the one C# synthesizes")
             .And.Contain("static toString(");
     }
 }

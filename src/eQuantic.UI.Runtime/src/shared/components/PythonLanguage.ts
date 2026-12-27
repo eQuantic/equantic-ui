@@ -1,4 +1,12 @@
-import { $CodeTokenKindValue, $eq } from "../runtime-exports";
+import { $CodeTokenKindValue } from "../runtime-exports";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
+import { toArray as $eq$linq$toArray } from "../../utils/linq";
+import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listSet as $eq$collections$listSet } from "../../utils/list-version";
+import * as $eq$query from "../../utils/query";
+import { indexOf as $eq$text$indexOf } from "../../utils/string-search";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeDocument } from "./CodeDocument";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeToken } from "./CodeToken";
@@ -35,13 +43,13 @@ export class PythonLanguage {
                 $slots.builtins = null;
                 $slots.constants = null;
                 $slots.words = null;
-                $slots.reserved = $eq.collections.hashSetOf<string>(['and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue', 'def', 'del', 'elif', 'else', 'except', 'finally', 'for', 'from', 'global', 'if', 'import', 'in', 'is', 'lambda', 'match', 'nonlocal', 'not', 'or', 'pass', 'raise', 'return', 'try', 'while', 'with', 'yield']);
-                $slots.builtins = $eq.collections.hashSetOf<string>(['bool', 'bytes', 'dict', 'float', 'frozenset', 'int', 'list', 'object', 'set', 'str', 'tuple', 'type']);
-                $slots.constants = $eq.collections.hashSetOf<string>(['True', 'False', 'None', 'self', 'cls']);
-                $slots.words = $eq.linq.toArray($eq.query.concat($eq.query.concat(PythonLanguage.reserved, PythonLanguage.builtins), PythonLanguage.constants));
+                $slots.reserved = $eq$collections$hashSetOf<string>(['and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue', 'def', 'del', 'elif', 'else', 'except', 'finally', 'for', 'from', 'global', 'if', 'import', 'in', 'is', 'lambda', 'match', 'nonlocal', 'not', 'or', 'pass', 'raise', 'return', 'try', 'while', 'with', 'yield']);
+                $slots.builtins = $eq$collections$hashSetOf<string>(['bool', 'bytes', 'dict', 'float', 'frozenset', 'int', 'list', 'object', 'set', 'str', 'tuple', 'type']);
+                $slots.constants = $eq$collections$hashSetOf<string>(['True', 'False', 'None', 'self', 'cls']);
+                $slots.words = $eq$linq$toArray($eq$query.concat($eq$query.concat(PythonLanguage.reserved, PythonLanguage.builtins), PythonLanguage.constants));
             } catch ($error) {
                 PythonLanguage.$slots = null;
-                throw PythonLanguage.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Code.PythonLanguage', $error);
+                throw PythonLanguage.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Code.PythonLanguage', $error);
             }
         }
         return PythonLanguage.$slots;
@@ -83,7 +91,7 @@ export class PythonLanguage {
         let i = 0;
         if (state !== PythonLanguage.normal) {
             let marker = state === PythonLanguage.tripleDouble ? '"""' : '\'\'\'';
-            let close = $eq.text.indexOf(line, marker, 'ordinal');
+            let close = $eq$text$indexOf(line, marker, 'ordinal');
             if (close < 0) {
                 PythonLanguage.add(into, 0, line.length, 'string');
                 return state;
@@ -104,7 +112,7 @@ export class PythonLanguage {
             if (PythonLanguage.tripleAt(line, i, '"') || PythonLanguage.tripleAt(line, i, '\'')) {
                 let quote = line[i];
                 let marker = quote === '"' ? '"""' : '\'\'\'';
-                let close = $eq.text.indexOf(line, marker, i + 3 | 0, 'ordinal');
+                let close = $eq$text$indexOf(line, marker, i + 3 | 0, 'ordinal');
                 if (close < 0) {
                     PythonLanguage.add(into, i, line.length - i | 0, 'string');
                     return quote === '"' ? PythonLanguage.tripleDouble : PythonLanguage.tripleSingle;
@@ -116,7 +124,7 @@ export class PythonLanguage {
             if (c === '"' || c === '\'') {
                 let start = i;
                 if (i > 0 && 'fFrRbBuU'.indexOf(line[i - 1 | 0]) >= 0) start = i - 1 | 0;
-                if (start < i && into.length > 0 && into[into.length - 1].end === i) $eq.collections.listRemoveAt(into, into.length - 1 | 0);
+                if (start < i && into.length > 0 && into[into.length - 1].end === i) $eq$collections$listRemoveAt(into, into.length - 1 | 0);
                 let end = PythonLanguage.scanQuoted(line, i + 1 | 0, c);
                 PythonLanguage.add(into, start, (end < 0 ? line.length : end) - start | 0, 'string');
                 i = end < 0 ? line.length : end;
@@ -177,10 +185,10 @@ export class PythonLanguage {
     static add(into: CodeToken[], start: number, length: number, kind: $CodeTokenKindValue) {
         if (length <= 0) return;
         if (into.length > 0 && into[into.length - 1].kind === kind && into[into.length - 1].end === start) {
-            $eq.collections.listSet(into, into.length - 1, $eq.withPatch(into[into.length - 1], { length: into[into.length - 1].length + length | 0 }));
+            $eq$collections$listSet(into, into.length - 1, $eq$withPatch(into[into.length - 1], { length: into[into.length - 1].length + length | 0 }));
             return;
         }
-        $eq.collections.listAdd(into, new CodeToken(start, length, kind));
+        $eq$collections$listAdd(into, new CodeToken(start, length, kind));
     }
 
     toString(): string {

@@ -1,4 +1,5 @@
-import { $eq, AdaptiveNode, AppThemeExtensions, Box, BoxStyle, BuildContext, Column, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Row, Shortcut, SizeValue, StatelessComponent, Text, Theme, VisualNode } from "../runtime-exports";
+import { AdaptiveNode, AppThemeExtensions, Box, BoxStyle, BuildContext, Column, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Row, Shortcut, SizeValue, StatelessComponent, Text, Theme, VisualNode } from "../runtime-exports";
+import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace } from "../../utils/white-space";
 import { AppBar } from "./AppBar";
 import { Divider } from "./Divider";
 import { EmptyState } from "./EmptyState";
@@ -56,7 +57,7 @@ export class ListDetail extends StatelessComponent {
         let list = this.list();
         let listTitle = (this.listTitle?.() ?? null);
         let words: any; 
-        let listIsNamed = !(listTitle == null) && !((listTitle instanceof Text && (words = listTitle, true)) && (!$eq.text.hasNonWhiteSpace(words.plainContent)));
+        let listIsNamed = !(listTitle == null) && !((listTitle instanceof Text && (words = listTitle, true)) && (!$eq$text$hasNonWhiteSpace(words.plainContent)));
         let detailLevel = listIsNamed ? Math.min(this.headingLevel + 1 | 0, 6) : this.headingLevel;
         let wide = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
         wide.add(new Box(new BoxStyle({ width: this.listWidth, height: SizeValue.fill }), pane(list, listTitle, this.headingLevel)));

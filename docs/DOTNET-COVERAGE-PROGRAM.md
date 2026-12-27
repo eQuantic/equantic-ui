@@ -11,13 +11,13 @@
 1. **Native strategy** — emit idiomatic JS when the runtime has an equivalent
    (`x.Where(...)` → `.filter(...)`, `"a".ToUpper()` → `.toUpperCase()`). Cheapest; preferred.
 2. **.NET-compat runtime helper** — when JS lacks the semantics, emit a call into a TypeScript
-   library that faithfully implements the .NET behavior. The transpiler emits these under the global
-   **`$eq`** namespace, organised by domain — `$eq.num.dec/long`, `$eq.math.round`, `$eq.text.format/
-   stringBuilder`, `$eq.time.dateTime/timeSpan/dateTimeOffset`, `$eq.enums.parse`, `$eq.collections.*`,
-   `$eq.nullable.arith/cmp` (lifted operators), `$eq.equals` (structural equality), `$eq.css.*`.
-   Brought in with one
-   import per module (`import { $eq } from "@equantic/runtime"`, resolved by the page import map) and
-   `$eq.*` cannot shadow user code.
+   library that faithfully implements the .NET behavior. The transpiler writes each as a
+   name of its own that starts with **`$eq$`**, by domain — `$eq$num$dec/long`, `$eq$math$round`, `$eq$text$format/
+   stringBuilder`, `$eq$time$dateTime/timeSpan/dateTimeOffset`, `$eq$enums$parse`, `$eq$collections$…`,
+   `$eq$nullable$arith/cmp` (lifted operators), `$eq$equals` (structural equality), `$eq$css$…`.
+   A module imports the names it calls and no others (`import { $eq$equals } from "@equantic/runtime"`,
+   resolved by the page import map), so a page downloads the semantics its own code uses (#3046), and no
+   identifier of an app can shadow one.
 3. **Fail-on-unsupported** — when no faithful conversion exists (unsafe code, P/Invoke, reflection
    emit, threading, filesystem on the client), the validator emits a build **error** with `file:line`
    and a remediation hint. Never silently miscompile.
@@ -72,9 +72,9 @@ A first-party library of faithful .NET implementations. Candidates, by need:
 | `int`/`short`/`byte` overflow | JS doesn't wrap | accept JS number for the common case; offer checked ops; **document** |
 | `char` | no char type (UTF-16 code unit) | represent as number where used arithmetically; string where textual |
 | `Math.Round` midpoint | JS rounds half-up | `eq.round` with MidpointRounding.ToEven (banker's) |
-| `string.Format` / `ToString(fmt)` | partial | ✅ `$eq.text.stringFormat` (positional `{i}` / `{i:spec}` reusing the interpolation formatter, `{{`/`}}` unescape); `format` (`ToString(fmt)`) — remaining: extend specifiers (culture-aware C/P, custom numeric/date) |
+| `string.Format` / `ToString(fmt)` | partial | ✅ `$eq$text$stringFormat` (positional `{i}` / `{i:spec}` reusing the interpolation formatter, `{{`/`}}` unescape); `format` (`ToString(fmt)`) — remaining: extend specifiers (culture-aware C/P, custom numeric/date) |
 | `Guid` | none | `eq.Guid` (parse/new/format/equality) |
-| `DateTime` / `DateTimeOffset` / `TimeSpan` | `Date` only, no formatting/arith parity | ✅ `$eq.time.dateTime` / `timeSpan` / `dateTimeOffset` (tick-precise; formatting, add/subtract, components, instant comparison) |
+| `DateTime` / `DateTimeOffset` / `TimeSpan` | `Date` only, no formatting/arith parity | ✅ `$eq$time$dateTime` / `timeSpan` / `dateTimeOffset` (tick-precise; formatting, add/subtract, components, instant comparison) |
 | `Convert.ToX` / `int.Parse` / `TryParse` | loose / different errors | `eq.convert` / strict parse matching .NET (throw on invalid, radix, overflow) |
 | structural equality (records/structs) | reference equality | `eq.equals` (deep/structural) used by `==`, `Distinct`, `Contains`, dict keys |
 | `IEqualityComparer` / `GetHashCode` | none | `eq.hash` + comparer support where needed |
@@ -108,37 +108,37 @@ Design notes:
   etc., first-occurrence order); **ILookup `[key]` indexer ✅** (returns the group for a key, or an empty
   sequence for an absent key — never throws).
 - **Collections**: List ✅, Dictionary ✅ (every `Dictionary`/`IDictionary`/`IReadOnlyDictionary` →
-  **`$eq.collections.dictionary`**, the runtime's dictionary class, which holds entries by slot as
+  **`$eq$collections$dictionary`**, the runtime's dictionary class, which holds entries by slot as
   .NET's does, so it enumerates in insertion order and reuses a removed entry's slot first; each key
   keeps its type, found by identity or, where the key type's default comparer compares by value (a
-  record, a struct, a tuple, a decimal, a date, a class that overrides `Equals`), by `$eq.equals` —
+  record, a struct, a tuple, a decimal, a date, a class that overrides `Equals`), by `$eq$equals` —
   construction and copy, `d[k]` get/set, `ContainsKey`/`Add`/`Remove`/`Clear`/`TryGetValue`/
   `GetValueOrDefault`/`TryAdd`/`ContainsValue`, `Keys`/`Values`/`Count`, `foreach` over destructuring
   pairs all routed, #435), HashSet ✅, Queue ✅, Stack ✅, **LinkedList ✅** (doubly-linked, `First`/`Last`
   nodes), **sorted collections ✅** (`SortedSet`, `SortedDictionary`, `SortedList` → key-sorted
-  enumeration via `$eq.collections.sorted*`, in the element type's `Comparer<T>.Default` order: a
+  enumeration via `$eq$collections$sorted*`, in the element type's `Comparer<T>.Default` order: a
   string in the current culture, a decimal, a date or an `IComparable` type of the app's by its
   `CompareTo`, a double with its NaN first, `StringComparer.Ordinal` by code unit) — all compat types.
 - **Types**: enum ✅, Guid ✅, DateTime ✅, TimeSpan ✅, DateOnly ✅, TimeOnly ✅, DateTimeOffset ✅
   (all tick-precise compat; DateTimeOffset = wall-clock + offset, compared by the instant),
   Nullable ✅ (HasValue/Value, GetValueOrDefault()/(fallback) with a type-aware default, lifted
-  arithmetic/relational with null-propagation via `$eq.nullable.*`, a struct's own operators and
+  arithmetic/relational with null-propagation via `$eq$nullable$…`, a struct's own operators and
   conversions and a record struct's equality included (#948); Value and every unwrap a cast, a
   struct's conversion or a foreach applies throw InvalidOperationException for an empty one through
-  `$eq.nullable.value` (#967); Equals, Nullable.Equals and EqualityComparer<T>.Default.Equals answer
+  `$eq$nullable$value` (#967); Equals, Nullable.Equals and EqualityComparer<T>.Default.Equals answer
   as the lift (#968); a struct's own Value, HasValue or Count read through `?.` is the struct's
   (#966); no-arg GetValueOrDefault on
   DateTime?/Guid?/struct? returns null rather than the type default — use the fallback form there),
   Tuple ✅ (arrays; element access by position `Item1` and by declared name `(int X, int Y).X` → index),
   record/struct/tuple value semantics ✅ (records & structs are plain objects, tuples are arrays;
-  `==`/`!=`/`.Equals`/`Contains`/`Distinct` are structural via `$eq.equals`, `with` copies; positional
+  `==`/`!=`/`.Equals`/`Contains`/`Distinct` are structural via `$eq$equals`, `with` copies; positional
   positional `new Point(1,2)`; deconstruction `var (a,b) = …` (tuples via array destructuring with
   discard holes, records via object destructuring keyed by Deconstruct order). **Records now emit as
-  named JS classes** (Tier 1) — constructor + structural `equals` (delegated to by `$eq.equals`) +
+  named JS classes** (Tier 1) — constructor + structural `equals` (delegated to by `$eq$equals`) +
   prototype-preserving `with` + `toString` + **user instance methods**; `==`/`Contains`/`Distinct`/
   deconstruction keep working unchanged. Non-record structs / tuples stay plain objects/arrays.
   Tier 2 (real pipeline) ✅ — the parser discovers positional records by scanning, the compiler emits
-  each as a standalone `export class` module (with its `$eq` import), and components that reference a
+  each as a standalone `export class` module (with the semantics it imports), and components that reference a
   record **reactively import it** (registry built by scanning — no hardcoded type list). Tier 3 (SSR) ✅
   — `hydrateValue` rebuilds a record instance from the plain SSR JSON on the field's prototype (witness
   = the field default), recursively, so nested records and compat-typed members are restored and the
@@ -154,7 +154,7 @@ Design notes:
   its `$zero()`, which runs nothing. Record inheritance (`record Dog(…) : Animal(Name)` → `class Dog
   extends Animal` with a `super(…)` call, only own members re-assigned) and generic records
   (`record Box<T>` — type args erased) are covered too. **Record-keyed dictionaries** ✅ (`Dictionary<RecordKey,V>` →
-  `$eq.collections.dictionary(…, true)`, structural-equality keys) and **semantic (base-walk) component
+  `$eq$collections$dictionary(…, true)`, structural-equality keys) and **semantic (base-walk) component
   detection** ✅ are both landed.
 - **Control flow**: expression-level ✅; statement-level ✅ — the harness now runs statement blocks
   (if/else, for, foreach, while, do-while, switch, break/continue, nested loops, try/catch/finally,
@@ -180,7 +180,7 @@ Design notes:
     class (its bodyless members are skipped) so concrete subclasses extend a real module.
   - **Static helper classes ✅** — a `static class` of helpers is emitted as its own module (mirrors the
     record path) and reactively imported, so `Helpers.Format(x)` resolves instead of leaking an import.
-  - **`string.Format` ✅** — routes to `$eq.text.stringFormat`, which substitutes positional `{i}` / `{i:spec}`
+  - **`string.Format` ✅** — routes to `$eq$text$stringFormat`, which substitutes positional `{i}` / `{i:spec}`
     placeholders (the specifier reuses the interpolation formatter, so `{0:F2}` works) and unescapes `{{`/`}}`.
   - **Enum numeric casts ✅** — enums stay member-name strings (so equality / `switch` / dict-keys behave like
     .NET), and `(int)enum` / `(EnumType)int` bridge the string↔value gap via the enum's compile-time
@@ -194,7 +194,7 @@ Design notes:
   - **Interpolated-string text ✅** — `{{`/`}}` collapse to `{`/`}`, verbatim/raw text is decoded, and the
     result is re-escaped for the JS template literal (backslash, backtick, `${`). Was emitting raw `{{…}}`.
   - **Import collector ✅** — only types we actually emit (records/components/enums the resolver scanned)
-    are imported; primitives (`int`/`bool`), `$eq`/BCL-compat types (`DateTime`/`Math`/`Guid`/…) and
+    are imported; primitives (`int`/`bool`), BCL-compat types (`DateTime`/`Math`/`Guid`/…) and
     static-field names read as `ClassName.X` no longer leak as bogus `import { X } from "./X"`. Helper-method
     and property-accessor BODIES are scanned too (a type constructed only inside a helper is now imported).
   - Methods ✅, server actions ✅.
@@ -235,7 +235,7 @@ Design notes:
 3. **Strings completeness** (mostly native; char/StringBuilder/comparison gaps).
 4. **Stand up the `eq` compat runtime** properly — Decimal ✅, Int64/BigInt ✅, Convert ✅, DateTime ✅,
    TimeSpan ✅, DateOnly ✅, TimeOnly ✅, DateTimeOffset ✅, Nullable ✅, structural equality ✅
-   (records/structs/tuples via `$eq.equals`), Guid ✅.
+   (records/structs/tuples via `$eq$equals`), Guid ✅.
 5. **Statement-level harness mode** (W3) ✅ landed — control-flow blocks are validated end-to-end.
    **Fail-on-unsupported** ✅ landed.
 

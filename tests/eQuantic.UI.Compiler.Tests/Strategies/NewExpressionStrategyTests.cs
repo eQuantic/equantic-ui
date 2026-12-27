@@ -54,7 +54,7 @@ public class NewExpressionStrategyTests
     public void Initializer_Object_ConvertsToJSObject()
     {
         var js = Convert("new { A = 1, B = 2 }");
-        Assert.Equal("$eq.anonymous({ a: 1, b: 2 })", js);
+        Assert.Equal("$eq$anonymous({ a: 1, b: 2 })", js);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class NewExpressionStrategyTests
     {
         // No model answers here, so the dictionary is known by the name the creation writes.
         var js = Convert("new Dictionary<string, int> { { \"a\", 1 } }");
-        Assert.Equal("$eq.collections.dictionary().add('a', 1)", js);
+        Assert.Equal("$eq$collections$dictionary().add('a', 1)", js);
     }
 
     [Fact]

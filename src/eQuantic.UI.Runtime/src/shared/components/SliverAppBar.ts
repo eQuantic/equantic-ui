@@ -1,4 +1,6 @@
-import { $CollapseModeValue, $eq, Box, BoxStyle, Column, EdgeInsets, Flexible, NavigationTheme, Pinned, SizeValue, Stack, StyleDiff, Transform2D, VisualNode } from "../runtime-exports";
+import { $CollapseModeValue, Box, BoxStyle, Column, EdgeInsets, Flexible, NavigationTheme, Pinned, SizeValue, Stack, StyleDiff, Transform2D, VisualNode } from "../runtime-exports";
+import { box as $eq$box } from "../../utils/box";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
 import { FlexibleSpaceBar } from "./FlexibleSpaceBar";
 import { NavigationToolbar } from "./NavigationToolbar";
 import { SliverConstraints } from "./SliverConstraints";
@@ -17,7 +19,7 @@ export class SliverAppBar extends Sliver {
         this.pinned = false;
         this.style = null;
         this.headingLevel = 0;
-        if (!(expandedHeight >= 0)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A bar\'s height is zero or more.', { paramName: 'expandedHeight', actualValue: $eq.box(expandedHeight, 'System.Single') });
+        if (!(expandedHeight >= 0)) throw $eq$exceptions$create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A bar\'s height is zero or more.', { paramName: 'expandedHeight', actualValue: $eq$box(expandedHeight, 'System.Single') });
         this.title = title;
         this.leading = leading;
         this.actions = actions;

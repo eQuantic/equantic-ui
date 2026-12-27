@@ -26,7 +26,7 @@ public class RealWorldUITests
 
         result.Should().Contain("this.name ?? (this.name = '')");
         result.Should().Contain("'name'");
-        result.Should().Contain("(!$eq.text.hasNonWhiteSpace(this.name))");
+        result.Should().Contain("(!$eq$text$hasNonWhiteSpace(this.name))");
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class RealWorldUITests
         // to a temporary its statement declares, rather than by `?.`, which only reads a JavaScript
         // member (#539).
         result.Should().Contain("let $n0;");
-        result.Should().Contain("let email = (($n0 = this.user.email) == null ? null : $eq.text.toLower($eq.text.trim($n0))) ?? null;");
+        result.Should().Contain("let email = (($n0 = this.user.email) == null ? null : $eq$text$toLower($eq$text$trim($n0))) ?? null;");
         result.Should().Contain("?? null");
         result.Should().Contain("includes('@')");
     }
@@ -65,15 +65,15 @@ public class RealWorldUITests
         var result = TestHelper.ConvertCodeBlock(code);
 
         // Where and Select are the runtime's lazy queries, which Sum walks (#685).
-        result.Should().Contain("$eq.query.where(this.items, (x) => x.isActive)");
-        result.Should().Contain("$eq.query.select(");
+        result.Should().Contain("$eq$query.where(this.items, (x) => x.isActive)");
+        result.Should().Contain("$eq$query.select(");
         result.Should().Contain("reduce");
         // `Price` is a DECIMAL, and a decimal is a runtime Decimal rather than a JS number, so
         // `_a + _b` here would concatenate their text instead of adding them. This assertion used
         // to demand exactly that, which is how a payments total reached the browser reading
         // "R$ 01240.50640.00". The elements ARE Decimals (typed world): the method applies direct.
         result.Should().Contain("$a.add($b)");
-        result.Should().Contain("$eq.num.dec(0)");
+        result.Should().Contain("$eq$num$dec(0)");
     }
 
     [Fact]
@@ -89,12 +89,12 @@ public class RealWorldUITests
 
         var result = TestHelper.ConvertCodeBlock(code);
 
-        result.Should().Contain("$eq.query.where(");
+        result.Should().Contain("$eq$query.where(");
         // default(OrderStatus) is its zero member, New (#380). This asserted `!== undefined`, which
         // every status passes, so the filter kept the orders C# drops.
         result.Should().Contain("!== 'new'");
         result.Should().Contain("sort");
-        result.Should().Contain("$eq.query.take(").And.Contain("'new')), 10)");
+        result.Should().Contain("$eq$query.take(").And.Contain("'new')), 10)");
     }
 
     // ============ Null Safety Scenarios ============
@@ -146,8 +146,8 @@ public class RealWorldUITests
 
         var result = TestHelper.ConvertCodeBlock(code);
 
-        result.Should().Contain("$eq.query.any(this.items, (x) => x.id === this.newItem.id)");
-        result.Should().Contain("$eq.collections.listAdd(this.items, this.newItem)");
+        result.Should().Contain("$eq$query.any(this.items, (x) => x.id === this.newItem.id)");
+        result.Should().Contain("$eq$collections$listAdd(this.items, this.newItem)");
         result.Should().Contain("sort");
     }
 
@@ -181,7 +181,7 @@ public class RealWorldUITests
 
         var result = TestHelper.ConvertExpression(code);
 
-        result.Should().Contain("$eq.text.toUpper(this.user.name)");
+        result.Should().Contain("$eq$text$toUpper(this.user.name)");
         result.Should().Contain("length");
         result.Should().Contain("`");
         result.Should().Contain("${");
@@ -205,7 +205,7 @@ public class RealWorldUITests
         // receiver once, to a temporary its statement declares, rather than by `?.`, which only
         // reads a JavaScript member (#539).
         result.Should().Contain("let $n0;");
-        result.Should().Contain("let normalized = (($n0 = this.input) == null ? null : $eq.text.replace($eq.text.toLower($eq.text.trim($n0)), ' ', '-', 'ordinal')) ?? null;");
+        result.Should().Contain("let normalized = (($n0 = this.input) == null ? null : $eq$text$replace($eq$text$toLower($eq$text$trim($n0)), ' ', '-', 'ordinal')) ?? null;");
         result.Should().Contain("?? null");
     }
 
@@ -227,9 +227,9 @@ public class RealWorldUITests
 
         // The enum's shape travels with each call: `Object.values(Status)` named an object no module
         // declares (#480).
-        result.Should().Contain("$eq.enums.tryParse(");
+        result.Should().Contain("$eq$enums$tryParse(");
         result.Should().Contain("!== undefined");
-        result.Should().Contain("$eq.enums.values({ names: ['Active', 'Pending', 'Inactive']");
+        result.Should().Contain("$eq$enums$values({ names: ['Active', 'Pending', 'Inactive']");
         result.Should().NotContain("Object.values");
         result.Should().Contain("'status'");
     }
@@ -277,8 +277,8 @@ public class RealWorldUITests
         result.Should().Contain("some");
         // A sort and a find answer as .NET's (#488): its introspective sort, and the element type's
         // default where nothing matches.
-        result.Should().Contain("$eq.collections.arraySortBy(itemArray, (a, b) => a.priority - b.priority");
-        result.Should().Contain("$eq.collections.arrayFind(itemArray, (x) => x.priority > 5, null)");
+        result.Should().Contain("$eq$collections$arraySortBy(itemArray, (a, b) => a.priority - b.priority");
+        result.Should().Contain("$eq$collections$arrayFind(itemArray, (x) => x.priority > 5, null)");
     }
 
     // ============ Complex Conditional Logic ============
@@ -338,12 +338,12 @@ public class RealWorldUITests
         var result = TestHelper.ConvertCodeBlock(code);
 
         // LINQ should be concise: the runtime's lazy queries (#685)
-        result.Should().Contain("$eq.query.where(");
-        result.Should().Contain("$eq.query.select(");
+        result.Should().Contain("$eq$query.where(");
+        result.Should().Contain("$eq$query.select(");
 
         // Manual loop should remain explicit, the list's Add moving its version (#863)
         result.Should().Contain("for");
-        result.Should().Contain("$eq.collections.listAdd(manualResult, item.id)");
+        result.Should().Contain("$eq$collections$listAdd(manualResult, item.id)");
     }
 
     // ============ Type Casting and Filtering ============
@@ -362,8 +362,8 @@ public class RealWorldUITests
 
         var result = TestHelper.ConvertCodeBlock(code);
 
-        result.Should().Contain("$eq.query.where(this.items, ($x) => $x instanceof User)");
-        result.Should().Contain("$eq.query.where(").And.Contain(", (u) => u.isActive)");
+        result.Should().Contain("$eq$query.where(this.items, ($x) => $x instanceof User)");
+        result.Should().Contain("$eq$query.where(").And.Contain(", (u) => u.isActive)");
         result.Should().Contain("sort");
     }
 
@@ -384,7 +384,7 @@ public class RealWorldUITests
 
         result.Should().Contain("[0]");
         result.Should().Contain("($0[$0.length - 1] ?? null))(this.items)");
-        result.Should().Contain("$eq.query.any(this.items)");
+        result.Should().Contain("$eq$query.any(this.items)");
         result.Should().Contain("?? 0");
     }
 
@@ -406,8 +406,8 @@ public class RealWorldUITests
         // where that read is null, as C# calls the setter only then: the guarded read is not a target,
         // so it cannot be written as `a ?? (a = b)`. The receiver and the key are each bound once, so
         // neither is evaluated twice.
-        result.Should().Contain("this.cache ?? (this.cache = $eq.collections.dictionary())");
-        result.Should().Contain("$eq.mapGet($0, $1) ?? $eq.mapSet($0, $1, this.fetchValue(this.key))");
+        result.Should().Contain("this.cache ?? (this.cache = $eq$collections$dictionary())");
+        result.Should().Contain("$eq$mapGet($0, $1) ?? $eq$mapSet($0, $1, this.fetchValue(this.key))");
         result.Should().Contain("(this.cache, this.key)");
     }
 

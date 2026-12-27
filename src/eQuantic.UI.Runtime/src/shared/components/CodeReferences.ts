@@ -1,4 +1,6 @@
-import { $eq, CancellationToken } from "../runtime-exports";
+import { CancellationToken } from "../runtime-exports";
+import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeLocation } from "./CodeLocation";
@@ -20,9 +22,9 @@ export class CodeReferences {
     async requestAsync(position: CodePosition, cancellation: CancellationToken) {
         let document = this._editor.document;
         let asked: any[] = [];
-        for (const provider of $eq.collections.sequenceWalk(this.providers)) $eq.collections.listAdd(asked, this.askOne(provider, document, position, cancellation));
+        for (const provider of $eq$collections$sequenceWalk(this.providers)) $eq$collections$listAdd(asked, this.askOne(provider, document, position, cancellation));
         let answers: any[] = [];
-        for (const one of $eq.collections.listWalk(asked)) $eq.collections.listAdd(answers, await one);
+        for (const one of $eq$collections$listWalk(asked)) $eq$collections$listAdd(answers, await one);
         cancellation.throwIfCancellationRequested();
         return CodeLocation.joined(answers);
     }
@@ -32,7 +34,7 @@ export class CodeReferences {
             return await provider.referencesAsync(document, position, cancellation);
         } catch ($e: any) {
             let error = $e;
-            if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
+            if ($eq$exceptions$is($e, 'System.OperationCanceledException') && $eq$exceptions$filter(() => cancellation.isCancellationRequested)) {
                 return [];
             } else {
                 UiThread$run(() => this.failed?.(error));

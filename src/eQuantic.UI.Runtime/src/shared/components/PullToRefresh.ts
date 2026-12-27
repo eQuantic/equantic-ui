@@ -1,4 +1,5 @@
-import { $eq, Box, BoxStyle, BuildContext, Draggable, Positioned, ProgressTheme, Row, SizeValue, Spinner, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, Draggable, Positioned, ProgressTheme, Row, SizeValue, Spinner, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
 
 export class PullToRefresh extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.PullToRefresh';
@@ -25,7 +26,7 @@ export class PullToRefresh extends StatelessComponent {
         let content = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.background }), this.child);
         let stack = new Stack();
         stack.add(new Positioned(indicator, 0, 0, null, 0));
-        stack.add(new Draggable(content, $eq.delegates.bound(this, this.onReleased), 'vertical', 0, PullToRefresh.threshold, this.refreshing || context.inFlow ? PullToRefresh.threshold : 0));
+        stack.add(new Draggable(content, $eq$delegates$bound(this, this.onReleased), 'vertical', 0, PullToRefresh.threshold, this.refreshing || context.inFlow ? PullToRefresh.threshold : 0));
         return new Box(new BoxStyle({ width: SizeValue.fill, clip: true }), stack);
     }
 

@@ -1,4 +1,6 @@
-import { $eq, $MainAlignValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, NavigationTheme, Pressable, SizeValue, StatelessComponent, StyleDiff, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $MainAlignValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, NavigationTheme, Pressable, SizeValue, StatelessComponent, StyleDiff, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { create as $eq$exceptions$create, raise as $eq$exceptions$raise } from "../../utils/exceptions";
 import { Badge } from "./Badge";
 import { NavItem } from "./NavItem";
 
@@ -11,7 +13,7 @@ export class NavigationRail extends StatelessComponent {
     }
 
     set items(value) {
-        this.$items = (($0) => ($0 < 3 || $0 > 7))($eq.collections.count(value)) ? $eq.exceptions.raise($eq.exceptions.create(['System.ArgumentException', 'System.SystemException', 'System.Exception'], 'NavigationRail takes 3-7 destinations (spec B4): 2 → Tabs, 8+ → Drawer.', { paramName: 'Items' })) : value;
+        this.$items = (($0) => ($0 < 3 || $0 > 7))($eq$collections$count(value)) ? $eq$exceptions$raise($eq$exceptions$create(['System.ArgumentException', 'System.SystemException', 'System.Exception'], 'NavigationRail takes 3-7 destinations (spec B4): 2 → Tabs, 8+ → Drawer.', { paramName: 'Items' })) : value;
     }
 
     declare selected: number;
@@ -41,8 +43,8 @@ export class NavigationRail extends StatelessComponent {
         let slot = NavigationTheme.merge(theme.navigation, this.style);
         let gap = slot?.railGap ?? 8;
         let destinations = new Column(gap, 'start', 'stretch', false, null, null, { width: SizeValue.fill, cross: 'center' });
-        for (let i = 0; i < $eq.collections.count(this.items); i = i + 1 | 0) {
-            let item = $eq.collections.item(this.items, i);
+        for (let i = 0; i < $eq$collections$count(this.items); i = i + 1 | 0) {
+            let item = $eq$collections$item(this.items, i);
             let isActive = i === this.selected;
             let index = i;
             let icon = isActive ? item.selectedIcon ?? item.icon : item.icon;

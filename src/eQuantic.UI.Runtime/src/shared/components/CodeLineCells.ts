@@ -1,4 +1,7 @@
-import { $eq } from "../runtime-exports";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { intRem as $eq$num$intRem } from "../../utils/overflow";
+import { textElementStarts as $eq$text$textElementStarts } from "../../utils/text-elements";
+import { unicodeCategory as $eq$text$unicodeCategory } from "../../utils/unicode-category";
 import { CodeCell } from "./CodeCell";
 
 export class CodeLineCells {
@@ -9,19 +12,19 @@ export class CodeLineCells {
         this.tabSize = 0;
         this.text = text;
         this.tabSize = Math.max(1, tabSize);
-        let starts = $eq.text.textElementStarts(text);
+        let starts = $eq$text$textElementStarts(text);
         this._columns = new Array(starts.length + 1 | 0).fill(0);
         this._cells = new Array(starts.length + 1 | 0).fill(0);
         let cell = 0;
         for (let i = 0; i < starts.length; i = i + 1 | 0) {
             let start = starts[i];
             let end = (i + 1 | 0) < starts.length ? starts[i + 1 | 0] : text.length;
-            $eq.collections.arraySet(this._columns, i, start);
-            $eq.collections.arraySet(this._cells, i, cell);
+            $eq$collections$arraySet(this._columns, i, start);
+            $eq$collections$arraySet(this._cells, i, cell);
             cell = cell + this.elementWidth(text, start, end, cell) | 0;
         }
-        $eq.collections.arraySet(this._columns, starts.length, text.length);
-        $eq.collections.arraySet(this._cells, starts.length, cell);
+        $eq$collections$arraySet(this._columns, starts.length, text.length);
+        $eq$collections$arraySet(this._cells, starts.length, cell);
     }
 
     _columns!: number[];
@@ -80,7 +83,7 @@ export class CodeLineCells {
         let stop = Math.max(1, tabSize);
         let cell = 0;
         for (const c of text.split('')) {
-            if (c === '\t') cell = cell + (stop - $eq.num.intRem(cell, stop) | 0) | 0; else if (c < String.fromCharCode(0x80)) cell = cell + 1 | 0; else return new CodeLineCells(text, tabSize).width;
+            if (c === '\t') cell = cell + (stop - $eq$num$intRem(cell, stop) | 0) | 0; else if (c < String.fromCharCode(0x80)) cell = cell + 1 | 0; else return new CodeLineCells(text, tabSize).width;
         }
         return cell;
     }
@@ -97,10 +100,10 @@ export class CodeLineCells {
 
     elementWidth(text: string, start: number, end: number, cell: number) {
         let first = text[start];
-        if (first === '\t') return this.tabSize - $eq.num.intRem(cell, this.tabSize) | 0;
+        if (first === '\t') return this.tabSize - $eq$num$intRem(cell, this.tabSize) | 0;
         let codePoint = (start + 1 | 0) < end && (/^[\uD800-\uDBFF]$/.test(first) && /^[\uDC00-\uDFFF]$/.test(text[start + 1 | 0])) ? Number((first + text[start + 1 | 0]).codePointAt(0)) : first.charCodeAt(0);
         if (codePoint >= 0x0300) {
-            let category = $eq.text.unicodeCategory(codePoint);
+            let category = $eq$text$unicodeCategory(codePoint);
             if ((category === 'nonSpacingMark' || category === 'enclosingMark')) return 0;
         }
         if (CodeLineCells.isWide(codePoint)) return 2;

@@ -1,4 +1,7 @@
-import { $eq } from "../runtime-exports";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { is as $eq$exceptions$is } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { join as $eq$text$join } from "../../utils/string-statics";
 import { FieldError } from "./FieldError";
 import { FieldRule } from "./FieldRule";
 import { FormField } from "./FormField";
@@ -21,23 +24,23 @@ export class FormController {
     }
 
     get valid(): boolean {
-        for (const entry of $eq.collections.listWalk(this._fields)) if (entry.relevant && !(entry.error == null)) return false;
+        for (const entry of $eq$collections$listWalk(this._fields)) if (entry.relevant && !(entry.error == null)) return false;
         return true;
     }
 
     get dirty(): boolean {
-        for (const entry of $eq.collections.listWalk(this._fields)) if (entry.dirty) return true;
+        for (const entry of $eq$collections$listWalk(this._fields)) if (entry.dirty) return true;
         return false;
     }
 
     add(name: string, initial: string = '', rules: FieldRule[] | null = null, relevantWhen: (() => boolean) | null = null) {
         let field = new FormField(name, initial, rules, relevantWhen);
-        $eq.collections.listAdd(this._fields, field);
+        $eq$collections$listAdd(this._fields, field);
         return field;
     }
 
     field(name: string) {
-        for (const field of $eq.collections.listWalk(this._fields)) if (field.name === name) return field;
+        for (const field of $eq$collections$listWalk(this._fields)) if (field.name === name) return field;
         return null;
     }
 
@@ -45,12 +48,12 @@ export class FormController {
         let target = this.field(name);
         if (target == null) return;
         target.set(value);
-        for (const entry of $eq.collections.listWalk(this._fields)) if (!(entry === target)) entry.revalidateNow();
+        for (const entry of $eq$collections$listWalk(this._fields)) if (!(entry === target)) entry.revalidateNow();
         this.changed?.();
     }
 
     revalidate() {
-        for (const field of $eq.collections.listWalk(this._fields)) field.revalidateNow();
+        for (const field of $eq$collections$listWalk(this._fields)) field.revalidateNow();
         this.changed?.();
     }
 
@@ -60,19 +63,19 @@ export class FormController {
     }
 
     validate() {
-        for (const field of $eq.collections.listWalk(this._fields)) field.reveal();
+        for (const field of $eq$collections$listWalk(this._fields)) field.reveal();
         this.changed?.();
         return this.valid;
     }
 
     reset() {
-        for (const field of $eq.collections.listWalk(this._fields)) field.reset();
+        for (const field of $eq$collections$listWalk(this._fields)) field.reset();
         this.submitError = null;
         this.changed?.();
     }
 
     accept() {
-        for (const field of $eq.collections.listWalk(this._fields)) field.accept();
+        for (const field of $eq$collections$listWalk(this._fields)) field.accept();
         this.submitError = null;
         this.changed?.();
     }
@@ -89,8 +92,8 @@ export class FormController {
         } catch ($e: any) {
             let refusal = $e;
             let error = $e;
-            if ($eq.exceptions.is($e, 'eQuantic.UI.Primitives.ServerValidationException')) {
-                this.applyServerErrors(refusal.errors, $eq.collections.count(refusal.errors) === 0 ? refusal.message : null);
+            if ($eq$exceptions$is($e, 'eQuantic.UI.Primitives.ServerValidationException')) {
+                this.applyServerErrors(refusal.errors, $eq$collections$count(refusal.errors) === 0 ? refusal.message : null);
                 return false;
             } else {
                 this.submitError = error.message;
@@ -104,12 +107,12 @@ export class FormController {
 
     applyServerErrors(errors: FieldError[], formError: string | null = null) {
         let unclaimed: string[] = [];
-        if (!(formError == null)) $eq.collections.listAdd(unclaimed, formError);
-        for (const error of $eq.collections.sequenceWalk(errors)) {
+        if (!(formError == null)) $eq$collections$listAdd(unclaimed, formError);
+        for (const error of $eq$collections$sequenceWalk(errors)) {
             let named: any; 
-            if ((($0) => (() => { let $p8954_0: any; return (($0 != null && ($p8954_0 ?? ($p8954_0 = [$0.relevant]))[0] === true) && (named = $0, true)); })())(this.field(error.field))) named.fail(error.message); else $eq.collections.listAdd(unclaimed, error.message);
+            if ((($0) => (() => { let $p8954_0: any; return (($0 != null && ($p8954_0 ?? ($p8954_0 = [$0.relevant]))[0] === true) && (named = $0, true)); })())(this.field(error.field))) named.fail(error.message); else $eq$collections$listAdd(unclaimed, error.message);
         }
-        this.submitError = unclaimed.length === 0 ? null : $eq.text.join(' ', unclaimed);
+        this.submitError = unclaimed.length === 0 ? null : $eq$text$join(' ', unclaimed);
         this.changed?.();
     }
 

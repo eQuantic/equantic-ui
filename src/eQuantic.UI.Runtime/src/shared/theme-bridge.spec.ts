@@ -22,6 +22,7 @@ import valuesFixture from './theme-values.fixture.json';
 // the server writes it, and the colours each look comes to (PartStyleFixtureTests).
 import partStyleFixture from './part-style.fixture.json';
 import type { BoxStyle } from './vocabulary';
+import * as semantics from '../semantics/core';
 
 describe('theme bridge: materializeTheme ∘ ThemeBridge.SerializeJson === photonTheme', () => {
   const data = photonData as unknown as ThemeData;
@@ -393,9 +394,10 @@ interface TwinEntry {
  * read (group 3 of the change) is not exercised here: the read is called as eqc will call it, with the twin passed.
  */
 function twinOf(entry: TwinEntry): HydratableConstructor {
-  const exports = { ...vocabulary, ...valueTypes, ...themeSlots } as unknown as Record<string, unknown>;
-  for (const name of entry.runtime) expect(exports[name], `the runtime exports no ${name}`).toBeDefined();
-  const spec = new Function(...entry.runtime, `return (${entry.hydration});`)(...entry.runtime.map((name) => exports[name]));
+  const exports = { ...vocabulary, ...valueTypes, ...themeSlots, ...semantics } as unknown as Record<string, unknown>;
+  const names = [...entry.runtime, ...new Set(entry.hydration.match(/\$eq\$hydrate\$\w+/g))];
+  for (const name of names) expect(exports[name], `the runtime exports no ${name}`).toBeDefined();
+  const spec = new Function(...names, `return (${entry.hydration});`)(...names.map((name) => exports[name]));
   const holder = { [entry.name]: class { static get $hydration() { return spec; } } };
   return holder[entry.name] as unknown as HydratableConstructor;
 }
@@ -421,7 +423,7 @@ describe("theme bridge: a theme's own values revive to their twins", () => {
   const files = (style: TypeStyle) =>
     style.family!.files.map((file) => [file.assembly, file.resource, file.minWeight, file.maxWeight, file.italic ? 'True' : 'False'].join('/'));
   // The wire holds the shortest text that names a single, and a style holds the single: a record's floats hydrate to it
-  // ('single'), and the constructor a role's and a slot's tuple go through rounds to it, as C#'s does.
+  // (`$eq$hydrate$single`), and the constructor a role's and a slot's tuple go through rounds to it, as C#'s does.
   const single = Math.fround;
   const expectLead = (lead: TypeStyle) => {
     const expected = fixture.expected.lead;

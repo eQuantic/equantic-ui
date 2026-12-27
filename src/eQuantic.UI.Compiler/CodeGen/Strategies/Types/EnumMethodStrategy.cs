@@ -37,7 +37,6 @@ public class EnumMethodStrategy : IConversionStrategy
             return context.Unhandled(invocation, $"Enum.{name} over an enum the model cannot name");
 
         var shape = EnumShape.Of(enumType);
-        context.UsedHelpers.Add(Eq.Import);
         // The overloads that take a Type answer `object` and `Array`, which hold the members boxed (Boxing), and
         // the statics that take an `object` refuse a box of another enum by the type's name.
         var typeName = JsStringLiteral.Quote(Boxing.NameOf(enumType));

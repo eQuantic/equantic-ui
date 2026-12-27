@@ -31,13 +31,13 @@ public class GenericRecordClosureTests
     [Fact]
     public void AGenericRecordsEquals_ComparesItsClosedType_AndAPlainRecordsDoesNot()
     {
-        Twin("Box").Should().Contain("$eq.sameClosure(this, o)");
+        Twin("Box").Should().Contain("$eq$sameClosure(this, o)");
         Twin("Plain").Should().NotContain("sameClosure");
     }
 
     [Fact]
     public void AClosedGenericRecord_IsMarkedWhereItIsBuilt()
     {
-        Twin("BoxesPage").Should().Contain("$eq.closing(new Box(1), 'int')").And.Contain("$eq.closing(new Box(2), 'int')");
+        Twin("BoxesPage").Should().Contain("$eq$closing(new Box(1), 'int')").And.Contain("$eq$closing(new Box(2), 'int')");
     }
 }

@@ -7,7 +7,7 @@ using Xunit;
 namespace eQuantic.UI.Compiler.Tests;
 
 /// <summary>
-/// Track L D2 (docs/I18N-PLAN.md): a resx accessor REWRITES to <c>$eq.str(id, key)</c> — never a
+/// Track L D2 (docs/I18N-PLAN.md): a resx accessor REWRITES to <c>$eq$str(id, key)</c> — never a
 /// member read, and NEVER an inlined literal, because the accessor resolves against
 /// <c>CurrentUICulture</c> at call time and a baked value is the build machine's language shipped
 /// to production. The Designer shape here is the real ResXFileCodeGenerator output: an internal
@@ -106,7 +106,7 @@ public class ResourceAccessorTests
     /// <summary>
     /// A key read from a STATIC HELPER reaches the catalog. It did not: the static-helper branch
     /// returns before the component path's tail, where the aggregation used to live, so the call
-    /// site was rewritten to <c>$eq.str</c> and the key then left out of the catalog it looks up
+    /// site was rewritten to <c>$eq$str</c> and the key then left out of the catalog it looks up
     /// in. Server render correct, browser unable to switch language — the worst shape of bug,
     /// because every check that reads the served HTML passes.
     /// </summary>
@@ -187,7 +187,7 @@ public class ResourceAccessorTests
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
         // The KEY is what the getter hands to GetString ("Hero.Title"), not the mangled
         // property name (Hero_Title) — the catalog speaks resx, not C#.
-        Assert.Contains("$eq.str('Strings', 'Hero.Title')", result.TypeScript);
+        Assert.Contains("$eq$str('Strings', 'Hero.Title')", result.TypeScript);
         Assert.DoesNotContain("Strings.heroTitle", result.TypeScript);
     }
 
@@ -224,7 +224,7 @@ public class ResourceAccessorTests
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
         // D11: the template is per-culture DATA resolved at call time — the composite format
         // rides the runtime helper with the lookup inside, never a compile-time evaluation.
-        Assert.Contains("$eq.text.stringFormat($eq.str('Strings', 'Greeting'), this.userName)",
+        Assert.Contains("$eq$text$stringFormat($eq$str('Strings', 'Greeting'), this.userName)",
             result.TypeScript);
     }
 
@@ -275,8 +275,8 @@ public class ResourceAccessorTests
             """, adminDesigner);
 
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
-        Assert.Contains("$eq.str('Demo.Resources.Strings', 'Hero.Title')", result.TypeScript);
-        Assert.Contains("$eq.str('Admin.Strings', 'Hero.Title')", result.TypeScript);
+        Assert.Contains("$eq$str('Demo.Resources.Strings', 'Hero.Title')", result.TypeScript);
+        Assert.Contains("$eq$str('Admin.Strings', 'Hero.Title')", result.TypeScript);
     }
 
     [Fact]
@@ -300,13 +300,13 @@ public class ResourceAccessorTests
             """, quotedDesigner);
 
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
-        Assert.Contains("$eq.str('Quoted.Strings', 'it\\'s \"quoted\" \\\\ here')", result.TypeScript);
+        Assert.Contains("$eq$str('Quoted.Strings', 'it\\'s \"quoted\" \\\\ here')", result.TypeScript);
     }
 
     /// <summary>
     /// A module that reads a string imports no <c>./Strings</c>, as an app's build compiles it, with the
     /// project's scan beside the compilation (#824): the Designer is no module, which the scan asked
-    /// differently from the parser, and the catalogue's id in <c>$eq.str('Strings', 'Hero.Title')</c> is
+    /// differently from the parser, and the catalogue's id in <c>$eq$str('Strings', 'Hero.Title')</c> is
     /// text, not a reference to a type of that name.
     /// </summary>
     [Fact]
@@ -331,7 +331,7 @@ public class ResourceAccessorTests
 
         var hero = compiler.CompileSource(page, "Page.cs").Single(result => result.ComponentName == "Hero");
 
-        Assert.Contains("$eq.str('Strings', 'Hero.Title')", hero.TypeScript);
+        Assert.Contains("$eq$str('Strings', 'Hero.Title')", hero.TypeScript);
         Assert.DoesNotContain("./Strings", hero.TypeScript);
         Assert.False(resolver.IsModule("Strings"), "a Designer class is rewritten at each read, and no module of it is written");
     }

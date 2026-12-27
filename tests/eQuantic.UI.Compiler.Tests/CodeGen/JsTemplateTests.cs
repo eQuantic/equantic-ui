@@ -122,8 +122,8 @@ public class JsTemplateTests
     {
         Write(JsExpr.Template("{0}.filter(($x) => ({1})($x))", Call("f()"), JsExpr.Arrow("v", JsExpr.Identifier("v"))))
             .Should().Be("f().filter(($x) => ((v) => v)($x))");
-        Write(JsExpr.Template("(($v, _provider) => {0})({1}, {2})", Call("$eq.bool.convert($v)"), Call("f()"), Call("g()")))
-            .Should().Be("(($v, _provider) => $eq.bool.convert($v))(f(), g())");
+        Write(JsExpr.Template("(($v, _provider) => {0})({1}, {2})", Call("$eq$bool$convert($v)"), Call("f()"), Call("g()")))
+            .Should().Be("(($v, _provider) => $eq$bool$convert($v))(f(), g())");
     }
 
     /// <summary>

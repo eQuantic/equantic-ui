@@ -1,4 +1,8 @@
-import { $eq, BuildContext, Column, StatefulComponent, Text, VisualNode } from "@equantic/runtime";
+import { BuildContext, Column, StatefulComponent, Text, VisualNode } from "@equantic/runtime";
+import { delay as $eq$task$delay } from "../../utils/cancellation";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { Button } from "../components/Button";
 
 export class SharedCounter extends StatefulComponent {
@@ -7,15 +11,15 @@ export class SharedCounter extends StatefulComponent {
 
     build(_context: BuildContext) {
         let column = new Column(12);
-        column.add(new Text(`Count: ${$eq.text.plain(this._count, 'int32')}`, 'title'));
-        for (const cell of $eq.collections.sequenceWalk(this.cells())) column.add(cell);
+        column.add(new Text(`Count: ${$eq$text$plain(this._count, 'int32')}`, 'title'));
+        for (const cell of $eq$collections$sequenceWalk(this.cells())) column.add(cell);
         column.add(new Button(VisualNode.fromString('Increment'), 'primary', 'medium', () => this.setState(() => this._count = this._count + 1 | 0)));
-        column.add(new Button(VisualNode.fromString('Later'), 'primary', 'medium', $eq.delegates.bound(this, this.bumpSoon)));
+        column.add(new Button(VisualNode.fromString('Later'), 'primary', 'medium', $eq$delegates$bound(this, this.bumpSoon)));
         return column;
     }
 
     async bumpSoon() {
-        await $eq.task.delay(140);
+        await $eq$task$delay(140);
         this.setState(() => this._count = this._count + 1 | 0);
     }
 

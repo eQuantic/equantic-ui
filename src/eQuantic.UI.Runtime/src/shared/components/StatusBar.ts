@@ -1,4 +1,6 @@
-import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Decimal, EdgeInsets, Row, SizeValue, Spacer, Text } from "../runtime-exports";
+import { $TypeRoleValue, Box, BoxStyle, BuildContext, Decimal, EdgeInsets, Row, SizeValue, Spacer, Text } from "../runtime-exports";
+import { dec as $eq$num$dec, decParse as $eq$num$decParse } from "../../utils/decimal";
+import { format as $eq$text$format } from "../../utils/format";
 import { SdkStrings } from "./SdkStrings";
 import { SheetPalette } from "./SheetPalette";
 import { SheetView } from "./SheetView";
@@ -51,21 +53,21 @@ export class StatusBar extends SheetView {
     }
 
     static general(value: Decimal) {
-        let negative = (value.compareTo($eq.num.dec(0)) < 0);
+        let negative = (value.compareTo($eq$num$dec(0)) < 0);
         let scientific = negative ? '0.####E+00' : '0.#####E+00';
-        let whole = $eq.text.format((negative ? value.neg() : value), '0', undefined, true).length;
+        let whole = $eq$text$format((negative ? value.neg() : value), '0', undefined, true).length;
         let room = (11 - (negative ? 1 : 0) | 0) - whole | 0;
-        if (room < 0) return $eq.text.format(value, scientific);
+        if (room < 0) return $eq$text$format(value, scientific);
         let places = Math.max(0, room - 1 | 0);
-        let fixedText = $eq.text.format(value, places === 0 ? '0' : '0.' + '#'.repeat(places));
-        if (value.equals($eq.num.dec(0))) return fixedText;
-        let scientificText = $eq.text.format(value, scientific);
+        let fixedText = $eq$text$format(value, places === 0 ? '0' : '0.' + '#'.repeat(places));
+        if (value.equals($eq$num$dec(0))) return fixedText;
+        let scientificText = $eq$text$format(value, scientific);
         return (StatusBar.lost(value, scientificText).compareTo(StatusBar.lost(value, fixedText)) < 0) ? scientificText : fixedText;
     }
 
     static lost(value: Decimal, text: string) {
-        let lost = value.sub($eq.num.decParse(text, 167));
-        return (lost.compareTo($eq.num.dec(0)) < 0) ? lost.neg() : lost;
+        let lost = value.sub($eq$num$decParse(text, 167));
+        return (lost.compareTo($eq$num$dec(0)) < 0) ? lost.neg() : lost;
     }
 
     static words(text: string, palette: SheetPalette) {

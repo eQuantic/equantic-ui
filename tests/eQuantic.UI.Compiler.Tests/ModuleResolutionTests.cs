@@ -93,8 +93,8 @@ public class ModuleResolutionTests
     public void ATupleHydratesPositionally()
     {
         var module = Module();
-        module.Should().Contain("_tuple: { tuple: ['decimal', 'long'] }");
-        module.Should().Contain("'Wallet/Pair', []), { tuple: ['decimal', 'long'] })");
+        module.Should().Contain("_tuple: { tuple: [$eq$hydrate$decimal, $eq$hydrate$long] }");
+        module.Should().Contain("'Wallet/Pair', []), { tuple: [$eq$hydrate$decimal, $eq$hydrate$long] })");
         module.Should().NotContain("ValueTuple");
     }
 

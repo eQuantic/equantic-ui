@@ -49,7 +49,6 @@ public class DateTimeConstructionStrategy : IExpressionIrStrategy
         var type = offset ? "DateTimeOffset" : "DateTime";
         if (RefusesCalendar(node, constructor, type, context)) return JsExpr.Opaque(creation.ToString());
 
-        context.UsedHelpers.Add(Eq.Import);
         var factory = offset ? Eq.DateTimeOffset : Eq.DateTime;
         return ParameterTemplate.Construction($"{factory}.{Shape(constructor, offset)}", creation, constructor, context);
     }

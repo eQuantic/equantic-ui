@@ -16,7 +16,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// subscribed to its own form's changes silently stopped re-rendering after hydration.
 /// </para>
 /// <para>
-/// The rewrite composes an invocation list through <c>$eq.delegates</c>, which keeps what C#
+/// The rewrite composes an invocation list through <c>$eq$delegates$…</c>, which keeps what C#
 /// promises: handlers run in the order they were added, and removing one drops the LAST occurrence.
 /// Gated on the left side being an EVENT: a numeric `+=` is still addition, and a delegate that a field, a local or a
 /// property holds is a value, whose <c>+=</c> is <c>Delegate.Combine</c> as any compound's operator is
@@ -59,7 +59,6 @@ public class EventSubscriptionStrategy : IConversionStrategy
         Func<string?> receiver, ConversionContext context)
     {
         var adds = assignment.IsKind(SyntaxKind.AddAssignmentExpression);
-        context.UsedHelpers.Add(Eq.Import);
         (adds ? symbol.AddMethod : symbol.RemoveMethod)?.ReportIfAccessorStaysOnTheServer(assignment, context);
         var handler = context.Converter.ConvertExpression(assignment.Right);
 

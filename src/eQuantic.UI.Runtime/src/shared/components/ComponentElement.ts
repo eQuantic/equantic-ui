@@ -1,4 +1,6 @@
-import { $eq, BuildContext, ComponentContext, InheritedComponent, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { BuildContext, ComponentContext, InheritedComponent, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
 import { InheritedElement } from "./InheritedElement";
 import { Element } from "./Element";
 
@@ -41,7 +43,7 @@ export class ComponentElement extends Element {
         if (found == null) return null;
         if (!this.isActive) return found.inherited;
         found.addDependent(this);
-        $eq.collections.setAdd(this._dependencies ?? (this._dependencies = $eq.collections.hashSet<InheritedElement>('item')), found);
+        $eq$collections$setAdd(this._dependencies ?? (this._dependencies = $eq$collections$hashSet<InheritedElement>('item')), found);
         return found.inherited;
     }
 

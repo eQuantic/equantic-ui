@@ -145,7 +145,6 @@ public class IdentifierStrategy : IExpressionIrStrategy
                     if (ClosedStatics.Home(symbol.ContainingType, symbol, identifier, context) is { } closed)
                     {
                         if (symbol is not IMethodSymbol) return JsExpr.Member(closed, staticName);
-                        context.UsedHelpers.Add(Eq.Import);
                         return JsExpr.Template($"{Eq.DelegateBound}({{0}}, {{0}}.{staticName})", closed);
                     }
                     return JsExpr.Member(JsExpr.Identifier(StaticHome(symbol.ContainingType, context)), staticName);
@@ -186,10 +185,8 @@ public class IdentifierStrategy : IExpressionIrStrategy
                             if (methodSymbol is { Name: "Equals", Parameters.Length: 1, ContainingType.SpecialType: SpecialType.System_Object }
                                 && !TwinMethodName.HoldsANameOfItsOwn(methodSymbol))
                             {
-                                context.UsedHelpers.Add(Eq.Import);
                                 return JsExpr.Call(JsExpr.Identifier(Eq.EqualsGroup), JsExpr.This, JsExpr.Identifier(Eq.SameItem));
                             }
-                            context.UsedHelpers.Add(Eq.Import);
                             return JsExpr.Call(JsExpr.Identifier(Eq.DelegateBound),
                                 context.SemanticHelper.GetOperation(identifier) is IMethodReferenceOperation { Instance: { } self }
                                     ? ValueCopies.Captured(self.Type, JsExpr.This)

@@ -1,4 +1,11 @@
-import { $eq, DateTime } from "@equantic/runtime";
+import { DateTime } from "@equantic/runtime";
+import { dateTime as $eq$time$dateTime } from "../../utils/datetime";
+import { dec as $eq$num$dec } from "../../utils/decimal";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { arrayResize as $eq$collections$arrayResize } from "../../utils/list";
+import { truncatedFromDecimal as $eq$num$truncatedFromDecimal } from "../../utils/number-convert";
+import { intTryParse as $eq$num$intTryParse } from "../../utils/number-parse";
+import { rectangular as $eq$collections$rectangular } from "../../utils/rectangular-array";
 import { EmittedMeter } from "./EmittedMeter";
 
 export class EmittedReferences {
@@ -13,7 +20,7 @@ export class EmittedReferences {
                 $slots.kept = EmittedMeter.$zero();
             } catch ($error) {
                 EmittedReferences.$slots = null;
-                throw EmittedReferences.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Web.Tests.Fixtures.EmittedReferences', $error);
+                throw EmittedReferences.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Web.Tests.Fixtures.EmittedReferences', $error);
             }
         }
         return EmittedReferences.$slots;
@@ -62,7 +69,7 @@ export class EmittedReferences {
     }
 
     static number(text: string, number: { v: number }) {
-        return (($0, $1) => (($r: any) => ($r !== undefined ? (($1.v = $r), true) : (($1.v = 0), false)))($eq.num.intTryParse($0, 'int')))(text, number);
+        return (($0, $1) => (($r: any) => ($r !== undefined ? (($1.v = $r), true) : (($1.v = 0), false)))($eq$num$intTryParse($0, 'int')))(text, number);
     }
 
     static lift(tone: { v: string }) {
@@ -70,14 +77,14 @@ export class EmittedReferences {
     }
 
     static when(when: { v: DateTime }) {
-        return when.v = $eq.time.dateTime.of(2020, 1, 2);
+        return when.v = $eq$time$dateTime.of(2020, 1, 2);
     }
 
     static locals() {
         let number: any = null;
         if (!EmittedReferences.number('5', { get v() { return number; }, set v($v) { number = $v; } })) return 0;
         let money: any = null;
-        money = $eq.num.dec("1");
+        money = $eq$num$dec("1");
         EmittedReferences.swap({ get v() { return money; }, set v($v) { money = $v; } }, { get v() { return money; }, set v($v) { money = $v; } });
         let tone: string = null!;
         tone = 'low';
@@ -86,7 +93,7 @@ export class EmittedReferences {
         EmittedReferences.when({ get v() { return when; }, set v($v) { when = $v; } });
         let meter: EmittedMeter = EmittedMeter.$zero();
         EmittedReferences.fill((($z: any) => ({ get v() { return $z ?? meter; }, set v($v) { $z = null; meter = $v; } }))(EmittedMeter.$zero()));
-        return (((number + $eq.num.truncatedFromDecimal(money, 'int') | 0) + when.year | 0) + meter.value | 0) + (tone === 'high' ? 1 : 0) | 0;
+        return (((number + $eq$num$truncatedFromDecimal(money, 'int') | 0) + when.year | 0) + meter.value | 0) + (tone === 'high' ? 1 : 0) | 0;
     }
 
     static parts(meter: EmittedMeter) {
@@ -111,8 +118,8 @@ export class EmittedReferences {
 
     static grown(count: number) {
         let items = new Array(1).fill(0);
-        (($0) => ($0.v = $eq.collections.arrayResize(Math.imul(count, 2), $0.v, () => 0)))((items = items! as number[], { get v() { return items; }, set v($v) { items = $v; } }));
-        let cells = $eq.collections.rectangular([1, 2], () => 0);
+        (($0) => ($0.v = $eq$collections$arrayResize(Math.imul(count, 2), $0.v, () => 0)))((items = items! as number[], { get v() { return items; }, set v($v) { items = $v; } }));
+        let cells = $eq$collections$rectangular([1, 2], () => 0);
         EmittedReferences.step((($r0) => ({ get v() { return $r0[0][$r0[1]]; }, set v($v) { $r0[0][$r0[1]] = $v; } }))(([cells.items, cells.at(0, 1)] as const)));
         return items.length + cells.item(0, 1) | 0;
     }
@@ -135,7 +142,7 @@ export class EmittedReferences {
     }
 
     static tell() {
-        return EmittedReferences.told(EmittedReferences.number) + EmittedReferences.told((text: string, number: { v: number }) => (($0, $1) => (($r: any) => ($r !== undefined ? (($1.v = $r), true) : (($1.v = 0), false)))($eq.num.intTryParse($0, 'int')))(text, number)) | 0;
+        return EmittedReferences.told(EmittedReferences.number) + EmittedReferences.told((text: string, number: { v: number }) => (($0, $1) => (($r: any) => ($r !== undefined ? (($1.v = $r), true) : (($1.v = 0), false)))($eq$num$intTryParse($0, 'int')))(text, number)) | 0;
     }
 }
 

@@ -20,7 +20,7 @@ import fixture from './component-parity.fixture.json';
 import type { HtmlNode } from '../core/types';
 import { rendersOfOnePage } from './test-positions';
 import { settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
-import { withPatch } from '../eq';
+import { withPatch } from '../utils/with-patch';
 
 const context = { textPrimary: photonTheme.textPrimary } as LoweringContext;
 

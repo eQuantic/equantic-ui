@@ -73,7 +73,6 @@ public class LinqTableStrategy : IExpressionIrStrategy
             // the runtime is told which overload C# chose.
             if (name.Identifier.ValueText == "Select" && SelectsByIndex(invocation, context))
                 lazy = $"{Eq.Query}.select({{0}}, {{1}}, true)";
-            context.UsedHelpers.Add(Eq.Import);
             var parts = new[] { LinqSource.Lazy(receiverSyntax, context) }
                 .Concat(shaped.Select(argument => LinqSource.LazyArgument(argument, invocation, context)))
                 .ToArray();
@@ -110,12 +109,10 @@ public class LinqTableStrategy : IExpressionIrStrategy
         if (HeldBy(name.Identifier.ValueText, invocation, context) is { } equality)
         {
             template = ByValue(template, equality);
-            context.UsedHelpers.Add(Eq.Import);
         }
         // A lookup's accumulator is typed where the output is TypeScript, as GroupBy's is (#727).
         if (name.Identifier.ValueText == "ToLookup" && context.TypeAnnotations)
             template = template.Replace("($groups, $item)", "($groups: any[], $item)");
-        if (template.Contains("$eq.")) context.UsedHelpers.Add(Eq.Import);
 
         // A deferred operator runs when its query is walked: the source handed as it is and read as an
         // array then, the arguments evaluated now, as C# evaluates them (#685).
@@ -267,7 +264,6 @@ public class LinqTableStrategy : IExpressionIrStrategy
             // fails where it runs rather than standing in as a set nothing built.
             if (comparer.RefusesAsUntranslatable("ToHashSet", context)) return JsExpr.Opaque(invocation.ToString());
         }
-        context.UsedHelpers.Add(Eq.Import);
         var element = method is { TypeArguments: [var item] } ? item : null;
         return JsExpr.Call(JsExpr.Identifier(Eq.HashSet), JsExpr.Literal(ElementEquality.Of(element, invocation, context) ?? "false"),
             context.Converter.ConvertIr(receiver));

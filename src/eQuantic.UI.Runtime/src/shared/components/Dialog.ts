@@ -1,4 +1,6 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, KeyChord, LabelPart, ModalTheme, Presence, Pressable, Row, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, KeyChord, LabelPart, ModalTheme, Presence, Pressable, Row, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
+import * as $eq$query from "../../utils/query";
 import { Button } from "./Button";
 import { DialogAction } from "./DialogAction";
 import { SdkStrings } from "./SdkStrings";
@@ -17,7 +19,7 @@ export class Dialog extends StatelessComponent {
     constructor(title?: any, content?: any, actions?: any, dismissible: any = false, onDismiss: any = null, style: any = null, props?: any) {
         super();
         if (this.dismissible === undefined) this.dismissible = false;
-        if ((($0) => ($0 === 0 || $0 > 2))(actions.length)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A Dialog carries 1-2 actions — a third means an ActionSheet or a screen (spec C2).', { paramName: 'actions' });
+        if ((($0) => ($0 === 0 || $0 > 2))(actions.length)) throw $eq$exceptions$create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A Dialog carries 1-2 actions — a third means an ActionSheet or a screen (spec C2).', { paramName: 'actions' });
         this.title = title;
         this.content = content;
         this.actions = actions;
@@ -53,7 +55,7 @@ export class Dialog extends StatelessComponent {
         let layers = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
         layers.add(scrim);
         layers.add(centering);
-        let layer = new Overlay(new Presence(layers), true, null, $eq.query.any(this.actions, (action) => action.variant === 'destructive'));
+        let layer = new Overlay(new Presence(layers), true, null, $eq$query.any(this.actions, (action) => action.variant === 'destructive'));
         let escape: any; 
         return this.dismissible && (escape = this.onDismiss) != null ? new Shortcut(layer, KeyChord.escape, escape) : layer;
     }

@@ -1,10 +1,12 @@
-import { $eq } from "@equantic/runtime";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 import { EmittedPointer } from "./EmittedPointer";
 
 export class EmittedArena {
     constructor() {
-        this._arenas = $eq.collections.dictionary<number, EmittedPointer>();
-        this._routes = $eq.collections.dictionary<number, any>();
+        this._arenas = $eq$collections$dictionary<number, EmittedPointer>();
+        this._routes = $eq$collections$dictionary<number, any>();
         this._last = null;
     }
 
@@ -16,7 +18,7 @@ export class EmittedArena {
         let arena!: EmittedPointer; 
         if (!(($0) => ($0.has(pointer) ? ((arena = $0.get(pointer)), true) : ((arena = null!), false)))(this._arenas)) return 0;
         let total = 0;
-        for (const member of $eq.collections.listWalk(arena.members)) total = total + member.length | 0;
+        for (const member of $eq$collections$listWalk(arena.members)) total = total + member.length | 0;
         return total;
     }
 
@@ -35,7 +37,7 @@ export class EmittedArena {
     routed(pointer: number) {
         let total = 0;
         let routed!: EmittedPointer[]; 
-        if ((($0) => ($0.has(pointer) ? ((routed = $0.get(pointer)), true) : ((routed = null!), false)))(this._routes)) for (const route of $eq.collections.listWalk(routed)) total = total + route.members.length | 0;
+        if ((($0) => ($0.has(pointer) ? ((routed = $0.get(pointer)), true) : ((routed = null!), false)))(this._routes)) for (const route of $eq$collections$listWalk(routed)) total = total + route.members.length | 0;
         return total;
     }
 
@@ -50,7 +52,7 @@ export class EmittedArena {
     }
 
     toJSON() {
-        return $eq.json(this, []);
+        return $eq$json(this, []);
     }
 
     toString(): string {

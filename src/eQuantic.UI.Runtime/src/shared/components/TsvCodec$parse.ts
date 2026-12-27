@@ -1,4 +1,4 @@
-import { $eq } from "../runtime-exports";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 
 export function TsvCodec$parse(text: string) {
     let rows: string[][] = [];
@@ -29,7 +29,7 @@ export function TsvCodec$parse(text: string) {
             continue;
         }
         if (ch === '\t') {
-            $eq.collections.listAdd(row, cell);
+            $eq$collections$listAdd(row, cell);
             cell = '';
             i = i + 1 | 0;
             continue;
@@ -39,8 +39,8 @@ export function TsvCodec$parse(text: string) {
             continue;
         }
         if (ch === '\n') {
-            $eq.collections.listAdd(row, cell);
-            $eq.collections.listAdd(rows, row);
+            $eq$collections$listAdd(row, cell);
+            $eq$collections$listAdd(rows, row);
             row = [];
             cell = '';
             i = i + 1 | 0;
@@ -50,8 +50,8 @@ export function TsvCodec$parse(text: string) {
         i = i + 1 | 0;
     }
     if (cell.length > 0 || row.length > 0) {
-        $eq.collections.listAdd(row, cell);
-        $eq.collections.listAdd(rows, row);
+        $eq$collections$listAdd(row, cell);
+        $eq$collections$listAdd(rows, row);
     }
     return rows;
 }

@@ -1,4 +1,4 @@
-import { $eq } from "../runtime-exports";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
 import { SliverGridLayout } from "./SliverGridLayout";
 
 export class SliverGridTiles {
@@ -7,11 +7,11 @@ export class SliverGridTiles {
         this.crossAxisSpacing = 0;
         this.childAspectRatio = 0;
         this.mainAxisExtent = null;
-        if (!(mainAxisSpacing >= 0) || !Number.isFinite(mainAxisSpacing)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'The spacing between two rows is a finite number of points, zero or more.', { paramName: 'mainAxisSpacing' });
-        if (!(crossAxisSpacing >= 0) || !Number.isFinite(crossAxisSpacing)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'The spacing between two columns is a finite number of points, zero or more.', { paramName: 'crossAxisSpacing' });
-        if (!(childAspectRatio > 0) || !Number.isFinite(childAspectRatio)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A tile\'s aspect ratio, its cross-axis extent over its main-axis extent, is a finite number above zero.', { paramName: 'childAspectRatio' });
+        if (!(mainAxisSpacing >= 0) || !Number.isFinite(mainAxisSpacing)) throw $eq$exceptions$create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'The spacing between two rows is a finite number of points, zero or more.', { paramName: 'mainAxisSpacing' });
+        if (!(crossAxisSpacing >= 0) || !Number.isFinite(crossAxisSpacing)) throw $eq$exceptions$create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'The spacing between two columns is a finite number of points, zero or more.', { paramName: 'crossAxisSpacing' });
+        if (!(childAspectRatio > 0) || !Number.isFinite(childAspectRatio)) throw $eq$exceptions$create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A tile\'s aspect ratio, its cross-axis extent over its main-axis extent, is a finite number above zero.', { paramName: 'childAspectRatio' });
         let extent: any; 
-        if ((extent = mainAxisExtent) != null && (!(extent >= 0) || !Number.isFinite(extent))) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A tile\'s main-axis extent is a finite number of points, zero or more, or null to follow the aspect ratio.', { paramName: 'mainAxisExtent' });
+        if ((extent = mainAxisExtent) != null && (!(extent >= 0) || !Number.isFinite(extent))) throw $eq$exceptions$create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A tile\'s main-axis extent is a finite number of points, zero or more, or null to follow the aspect ratio.', { paramName: 'mainAxisExtent' });
         this.mainAxisSpacing = mainAxisSpacing;
         this.crossAxisSpacing = crossAxisSpacing;
         this.childAspectRatio = childAspectRatio;

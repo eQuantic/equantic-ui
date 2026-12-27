@@ -1,4 +1,8 @@
-import { $eq, $SheetEntryProblemValue, $TypeRoleValue, Anchored, Box, BoxStyle, BuildContext, Column, EdgeInsets, Point, Rect, Size, SizeValue, Text, TypeStyle, VisualNode } from "../runtime-exports";
+import { $SheetEntryProblemValue, $TypeRoleValue, Anchored, Box, BoxStyle, BuildContext, Column, EdgeInsets, Point, Rect, Size, SizeValue, Text, TypeStyle, VisualNode } from "../runtime-exports";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { listCapacity as $eq$collections$listCapacity } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { split as $eq$text$split } from "../../utils/string-split";
 import { CodeBlock } from "./CodeBlock";
 import { CodeDocument } from "./CodeDocument";
 import { CodeGrid } from "./CodeGrid";
@@ -46,9 +50,9 @@ export class FormulaBar extends SheetView {
         let bar = this.controller.formulaBar;
         bar.grid = new CodeGrid(new Point(padding.start, padding.top), new Size(Math.max(measure(' '), 4), type.lineHeight), undefined, measure);
         let editing = this.controller.editing;
-        let lines = editing ? FormulaBar.lines(this.controller.entry.document) : [...$eq.text.split(this.controller.document.entered(this.controller.activeCell), '\n')];
+        let lines = editing ? FormulaBar.lines(this.controller.entry.document) : [...$eq$text$split(this.controller.document.entered(this.controller.activeCell), '\n')];
         let widest = 0;
-        for (const line of $eq.collections.listWalk(lines)) widest = Math.max(widest, measure(line));
+        for (const line of $eq$collections$listWalk(lines)) widest = Math.max(widest, measure(line));
         let height = Math.fround(Math.fround(Math.fround(Math.fround(Math.max(1, lines.length)) * type.lineHeight) + padding.top) + padding.bottom);
         let text = editing ? new EntryLines(this.controller.entry, bar.grid, Point.zero, FormulaBar.barType, palette, bar.holdsTheCaret, this.controller.entryReferences) : FormulaBar.atRest(lines, padding, type, palette);
         let field = this._decorator.decorate(theme, this.controller, bar, text, widest, height, padding, this._config.width, SdkStrings.formulaBar, FormulaBar.words(this.controller.entryProblem));
@@ -80,8 +84,8 @@ export class FormulaBar extends SheetView {
             list = offers[0];
             highlighted = offers[2];
             listAt = new Point(Math.max(0, offers[1].x), offers[1].y);
-            if ($eq.collections.count(offers[3]) > 0) {
-                let note = $eq.collections.item(offers[3], $eq.collections.count(offers[3]) - 1 | 0);
+            if ($eq$collections$count(offers[3]) > 0) {
+                let note = $eq$collections$item(offers[3], $eq$collections$count(offers[3]) - 1 | 0);
                 hint = note.child;
                 hintAt = new Point(Math.max(0, note.start ?? 0), note.top ?? fieldHeight);
             }
@@ -106,14 +110,14 @@ export class FormulaBar extends SheetView {
     }
 
     static lines(document: CodeDocument) {
-        let lines: string[] = ($eq.collections.listCapacity(document.lineCount), []);
-        for (let line = 0; line < document.lineCount; line = line + 1 | 0) $eq.collections.listAdd(lines, document.line(line));
+        let lines: string[] = ($eq$collections$listCapacity(document.lineCount), []);
+        for (let line = 0; line < document.lineCount; line = line + 1 | 0) $eq$collections$listAdd(lines, document.line(line));
         return lines;
     }
 
     static atRest(lines: string[], padding: EdgeInsets, type: TypeStyle, palette: SheetPalette) {
         let column = new Column(0);
-        for (const line of $eq.collections.listWalk(lines)) {
+        for (const line of $eq$collections$listWalk(lines)) {
             column.add(new Box(new BoxStyle({ height: SizeValue.fixed(type.lineHeight) }), line.length === 0 ? null : new Text(line, FormulaBar.barType, palette.cellText, 1)));
         }
         return new Box(new BoxStyle({ padding: padding }), column);

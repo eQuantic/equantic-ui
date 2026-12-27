@@ -422,7 +422,7 @@ JavaScript, and SHALL carry none.
 
 - **WHEN** a method builds `var waiting = new Queue<Shape>()` and takes from it with `waiting.TryDequeue(out _next)`
   into a field of type `Shape?`
-- **THEN** the module writes `$eq.collections.queue<Shape>()`, and the runtime's `tsc` takes the take into the field
+- **THEN** the module writes `$eq$collections$queue<Shape>()`, and the runtime's `tsc` takes the take into the field
 
 #### Scenario: A type argument no module names
 

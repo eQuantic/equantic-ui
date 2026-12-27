@@ -87,7 +87,7 @@ public class SheetSummaryTwinTests
 
         var program = $$"""
             {{ConformanceRunner.CultureInstall(culture)}}
-            import { $eq, CellRef, Point, SheetController, SheetRange } from '{{Runtime()}}';
+            import { $eq$text$plain, CellRef, Point, SheetController, SheetRange } from '{{Runtime()}}';
             const values = {{JsonSerializer.Serialize(Values)}};
             const selections = {{JsonSerializer.Serialize(Selections)}};
             const sheet = new SheetController(100, 10);
@@ -101,7 +101,7 @@ public class SheetSummaryTwinTests
                 sheet.handlePointer('up', at(rows[r + 1]), 4, 1, 'mouse');
               }
               const s = sheet.summary;
-              const text = (v) => (v == null ? 'none' : $eq.text.plain(v));
+              const text = (v) => (v == null ? 'none' : $eq$text$plain(v));
               console.log('=' + [s.count, s.numbers, text(s.sum), text(s.average)].join('|'));
             }
             """;

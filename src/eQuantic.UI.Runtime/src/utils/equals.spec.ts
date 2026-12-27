@@ -4,7 +4,7 @@ import { is } from './exceptions';
 import { dec } from './decimal';
 import { dateTime } from './datetime';
 
-describe('Structural equality ($eq.equals)', () => {
+describe('Structural equality ($eq$equals)', () => {
   it('compares primitives by value', () => {
     expect(equals(1, 1)).toBe(true);
     expect(equals(1, 2)).toBe(false);

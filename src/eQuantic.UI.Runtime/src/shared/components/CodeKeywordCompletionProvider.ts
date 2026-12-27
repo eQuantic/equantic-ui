@@ -1,4 +1,5 @@
-import { $eq, CancellationToken } from "../runtime-exports";
+import { CancellationToken } from "../runtime-exports";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { CodeCompletionContext } from "./CodeCompletionContext";
 import { CodeCompletionItem } from "./CodeCompletionItem";
 import { CodeCompletionList } from "./CodeCompletionList";
@@ -16,7 +17,7 @@ export class CodeKeywordCompletionProvider {
         while (start > 0 && CodeDocument.isWordChar(line[start - 1 | 0])) start = start - 1 | 0;
         if (start > 0 && line[start - 1 | 0] === '.') return Promise.resolve(CodeCompletionList.empty);
         let items: CodeCompletionItem[] = [];
-        for (const keyword of $eq.collections.sequenceWalk(context.language.keywords)) $eq.collections.listAdd(items, new CodeCompletionItem(keyword, 'keyword'));
+        for (const keyword of $eq$collections$sequenceWalk(context.language.keywords)) $eq$collections$listAdd(items, new CodeCompletionItem(keyword, 'keyword'));
         return Promise.resolve(new CodeCompletionList(items));
     }
 

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace eQuantic.UI.Server.Tests;
 
@@ -143,6 +144,28 @@ public class ServedRuntimeCoreTests
             .Select(formatter => served.Way("utils/plain-text", formatter)).OfType<string>()
             .Should().BeEmpty("a value's own text needs its digits and its culture's symbols");
         served.Way("utils/rounding", "utils/dotnet-math").Should().BeNull("what rounds a colour or a size brings only what rounds");
+    }
+
+    /// <summary>
+    /// The core holds the semantics it runs on itself (<c>semantics/core.ts</c>), and a page's module brings the rest, by
+    /// domain, where its C# uses them (#3046). One of another domain that a module of the core imports is downloaded by every
+    /// page of every app, and those that still are, each with what brings it, are the ones below: the list only shrinks.
+    /// </summary>
+    [Fact]
+    public void TheCoreHoldsNoSemanticOfAnotherDomain()
+    {
+        // What brings each of them: the calendar of a culture (`shared/culture-calendar`), whose twins leave with #3047.
+        string[] still = [PENDING];
+        var domains = Path.Combine(Repository.Root(), "src", "eQuantic.UI.Runtime", "src", "semantics");
+        var modules = Directory.GetFiles(domains, "*.ts")
+            .Where(file => !file.EndsWith(".spec.ts", StringComparison.Ordinal) && Path.GetFileName(file) != "core.ts")
+            .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"from '\.\./([^']+)';").Select(from => from.Groups[1].Value))
+            .Distinct().ToList();
+        modules.Should().Contain("utils/decimal").And.Contain("utils/datetime").And.Contain("utils/sorted");
+
+        var inputs = Served().CoreInputs();
+        modules.Where(module => inputs.Any(input => input.EndsWith($"/src/{module}.ts", StringComparison.Ordinal)))
+            .Order(StringComparer.Ordinal).Should().Equal(still, "a page downloads the semantics its own code uses");
     }
 
     /// <summary>

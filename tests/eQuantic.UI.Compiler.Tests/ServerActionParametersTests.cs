@@ -46,7 +46,7 @@ public class ServerActionParametersTests
         var at = System.Array.FindIndex(lines, line => line.StartsWith("async run("));
         var stub = $"{lines[at]} {lines[at + 1]}";
         // A default the SDK's helpers write is of no use to a module that never imports them.
-        if (stub.Contains("$eq.")) Assert.Contains(lines, line => line.StartsWith("import ") && line.Contains("$eq"));
+        if (stub.Contains("$eq$")) Assert.Contains(lines, line => line.StartsWith("import ") && line.Contains("$eq$"));
         return stub;
     }
 
@@ -61,7 +61,7 @@ public class ServerActionParametersTests
     [InlineData("Task Run(string word, CancellationToken? stop = null) => Task.CompletedTask;",
         "async run(word: string, stop: CancellationToken | null = null) {", "invoke('Search/Run', [word], { cancellationTokens: [stop] })")]
     [InlineData("Task Run(System.Threading.CancellationToken stop = default, CancellationToken @new = default) => Task.CompletedTask;",
-        "async run(stop: CancellationToken = $eq.cancellation.none, new$: CancellationToken = $eq.cancellation.none) {",
+        "async run(stop: CancellationToken = $eq$cancellation$none, new$: CancellationToken = $eq$cancellation$none) {",
         "invoke('Search/Run', [], { cancellationTokens: [stop, new$] })")]
     [InlineData("Task Run(string word, in CancellationToken stop) => Task.CompletedTask;",
         "async run(word: string, stop: CancellationToken) {", "invoke('Search/Run', [word], { cancellationTokens: [stop] })")]
@@ -92,7 +92,7 @@ public class ServerActionParametersTests
     [InlineData("string? sort = null", "sort: string | null = null")]
     [InlineData("Order order = Order.HighestPrice", "= 'highestPrice'")]
     [InlineData("long since = 5", "since: bigint = 5n")]
-    [InlineData("decimal least = 1.50m", "= $eq.num.dec(")]
+    [InlineData("decimal least = 1.50m", "= $eq$num$dec(")]
     [InlineData("int page", "async run(page: number) {")]
     [InlineData("string quote = \"it's\"", "= 'it\\'s'")]
     [InlineData("int most = Limits.Most", "most: number = 50")]
@@ -101,8 +101,8 @@ public class ServerActionParametersTests
     [InlineData("int least = Quotas.Least", "least: number = 5")]
     [InlineData("Order first = First", "= 'highestPrice'")]
     [InlineData("System.Guid id = default", "= '00000000-0000-0000-0000-000000000000'")]
-    [InlineData("System.DateTime since = default", "= $eq.")]
-    [InlineData("System.TimeSpan every = default", "= $eq.")]
+    [InlineData("System.DateTime since = default", "= $eq$")]
+    [InlineData("System.TimeSpan every = default", "= $eq$")]
     public void AParametersDefault_IsWhatACallThatLeavesItOutSends(string parameter, string written)
     {
         var stub = Stub($"Task Run({parameter}) => Task.CompletedTask;");

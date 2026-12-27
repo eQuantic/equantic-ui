@@ -325,7 +325,7 @@ heavyweights authored once:
 A C# expression means the same thing in the browser as on the server, and that is **measured**:
 a conformance harness runs each construct as transpiled JavaScript and as real .NET, and asserts
 identical results, across well over a thousand cases. Every construct resolves to one of three
-mechanisms: a native JavaScript strategy, a faithful `$eq.*` runtime helper, or a **build error**
+mechanisms: a native JavaScript strategy, a faithful runtime helper (`$eq$…`), or a **build error**
 when it is genuinely impossible. Nothing miscompiles silently.
 
 | Category | Supported |

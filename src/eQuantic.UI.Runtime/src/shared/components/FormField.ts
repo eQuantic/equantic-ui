@@ -1,4 +1,4 @@
-import { $eq } from "../runtime-exports";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 import { FieldRule } from "./FieldRule";
 
 export class FormField {
@@ -43,7 +43,7 @@ export class FormField {
     }
 
     addRule(rule: FieldRule) {
-        $eq.collections.listAdd(this._rules, rule);
+        $eq$collections$listAdd(this._rules, rule);
         this.revalidate();
     }
 
@@ -85,7 +85,7 @@ export class FormField {
     revalidate() {
         this.error = null;
         if (!this.relevant) return;
-        for (const rule of $eq.collections.listWalk(this._rules)) {
+        for (const rule of $eq$collections$listWalk(this._rules)) {
             if (rule.holds(this.value)) continue;
             this.error = rule.message;
             return;

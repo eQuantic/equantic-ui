@@ -56,8 +56,8 @@ public class CompatSlotAgreementTests
     }
 
     [Theory]
-    [InlineData("downloads", "bigint", "long", "$eq.num.long(0)")]
-    [InlineData("revenue", "Decimal", "decimal", "$eq.num.dec(0)")]
+    [InlineData("downloads", "bigint", "long", "$eq$num$long(0)")]
+    [InlineData("revenue", "Decimal", "decimal", "$eq$num$dec(0)")]
     [InlineData("since", "DateTime", "dateTime", "")]
     public void ACompatSlot_IsDeclared_Hydrated_AndDefaulted_TheSameWay(
         string slot, string declared, string spec, string @default)
@@ -81,7 +81,7 @@ public class CompatSlotAgreementTests
     [Fact]
     public void ADateProperty_IsInTheBoundaryToo()
     {
-        Twin().Should().MatchRegex(@"\$hydration\(\)\s*\{\s*return \{[^}]*\bsince: 'dateTime'");
+        Twin().Should().MatchRegex(@"\$hydration\(\)\s*\{\s*return \{[^}]*\bsince: \$eq\$hydrate\$dateTime");
     }
 
     /// <summary>A slot whose wire form IS its runtime form is listed too, as <c>'declared'</c>: the map
@@ -102,7 +102,7 @@ public class CompatSlotAgreementTests
     {
         var map = Regex.Match(Twin(), @"\$hydration\(\)\s*\{\s*return \{[^}]*\}").Value;
 
-        map.Should().Contain("_internal: 'long'").And.Contain("downloads: 'long'");
+        map.Should().Contain("_internal: $eq$hydrate$long").And.Contain("downloads: $eq$hydrate$long");
     }
 
     /// <summary>A component with ONLY properties gets a boundary too. The map used to be emitted
@@ -129,7 +129,7 @@ public class CompatSlotAgreementTests
             """;
         var twin = Compile(source, "Tally.cs", "Tally");
 
-        twin.Should().MatchRegex(@"\$hydration\(\)\s*\{\s*return \{ count: 'long' \}");
+        twin.Should().MatchRegex(@"\$hydration\(\)\s*\{\s*return \{ count: \$eq\$hydrate\$long \}");
     }
 
     /// <summary>A [Flags] enum is a NUMBER on this side, because the bits have to combine — so its

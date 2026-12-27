@@ -6,7 +6,7 @@ namespace eQuantic.UI.Conformance.Tests;
 /// <summary>
 /// A character's general category, executed on both sides: .NET's own table under
 /// <c>CharUnicodeInfo.GetUnicodeCategory</c> and <c>char.GetUnicodeCategory</c>, and on the web the
-/// platform's Unicode property escapes (<c>$eq.text.unicodeCategory</c>), cast to the number here
+/// platform's Unicode property escapes (<c>$eq$text$unicodeCategory</c>), cast to the number here
 /// so the two answers compare as numbers. One character per category,
 /// in the order of <c>UnicodeCategory</c>, plus the overloads: a code point, a char, and a string
 /// with an index, which reads a surrogate pair whole. The code editor asks it to know a mark that

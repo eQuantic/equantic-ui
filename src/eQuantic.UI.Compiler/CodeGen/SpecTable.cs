@@ -7,7 +7,7 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// The specs of the classes a component's value holds, each written once (#2922). A class that holds its own kind has a
 /// spec with no end, and two that hold each other, or one that many members hold, have one that doubles at every level.
 /// While the walk goes on a class stands in the text as a mark. At the end each spec one place alone names is written
-/// there, and the others are given names inside a function: <c>$eq.nestedSpec(($self) =&gt; ({ … replies: [$self] }))</c>.
+/// there, and the others are given names inside a function: <c>$eq$nestedSpec(($self) =&gt; ({ … replies: [$self] }))</c>.
 /// </summary>
 internal sealed class SpecTable
 {

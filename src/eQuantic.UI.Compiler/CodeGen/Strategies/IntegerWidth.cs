@@ -59,7 +59,6 @@ public static class IntegerWidth
     /// <summary>The checked result: the value, or the overflow C# throws.</summary>
     public static JsExpr Checked(JsExpr value, (int Bits, bool Unsigned) width, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var unsigned = width.Unsigned ? ", true" : "";
         return JsExpr.Callish($"{Eq.Checked}({JsExprWriter.Write(value)}, {width.Bits}{unsigned})");
     }
@@ -108,7 +107,6 @@ public static class IntegerWidth
         }
         else
         {
-            context.UsedHelpers.Add(Eq.Import);
             shiftBy = JsExpr.Call(JsExpr.Identifier(Eq.Long), JsExpr.Binary(count, "&", JsExpr.Literal("63")));
         }
         var bits = unsigned ? "BigInt.asUintN" : "BigInt.asIntN";

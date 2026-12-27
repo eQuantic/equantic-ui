@@ -38,7 +38,7 @@ public class NullableEqualityTests
 
         probe.Errors.Concat(probe.Warnings).Select(diagnostic => $"{diagnostic.Code} {diagnostic.Message}")
             .Should().BeEmpty("the call lowers to the comparison its value type's default comparer is");
-        probe.TypeScript.Should().Contain("$eq.equals(a, b)");
+        probe.TypeScript.Should().Contain("$eq$equals(a, b)");
     }
 
     [Fact]

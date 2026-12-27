@@ -89,11 +89,11 @@ public class InlinedConstantTests
             }
             """);
 
-        ts.Should().Contain("$eq.num.dec(\"79228162514264337593543950335\")");
-        ts.Should().Contain("$eq.num.dec(\"-79228162514264337593543950335\")");
+        ts.Should().Contain("$eq$num$dec(\"79228162514264337593543950335\")");
+        ts.Should().Contain("$eq$num$dec(\"-79228162514264337593543950335\")");
         ts.Should().Contain("return 10000000n;");
         ts.Should().Contain("return 18446744073709551615n;");
-        ts.Should().Contain("return $eq.num.dec(\"1.50\");");
+        ts.Should().Contain("return $eq$num$dec(\"1.50\");");
         ts.Should().Contain("return Prices.standard;");
         ts.Should().NotContain("decimal.maxValue").And.NotContain("Decimal.minValue");
     }
@@ -142,7 +142,7 @@ public class InlinedConstantTests
             }
             """);
 
-        ts.Should().Contain("Labels.label('x', 'it\\'s', $eq.num.dec(\"1.5\"), 5n, 0.10000000149011612, 1)");
+        ts.Should().Contain("Labels.label('x', 'it\\'s', $eq$num$dec(\"1.5\"), 5n, 0.10000000149011612, 1)");
     }
 
     /// <summary>A CREATION's skipped defaults arrive undefined, and the twin's constructor gives each its
@@ -162,7 +162,7 @@ public class InlinedConstantTests
             """);
 
         ts.Should().Contain("new Label(undefined, undefined, undefined, undefined, undefined, undefined, 1)");
-        ts.Should().Contain("= 'x'").And.Contain("= 'it\\'s'").And.Contain("= $eq.num.dec(\"1.5\")")
+        ts.Should().Contain("= 'x'").And.Contain("= 'it\\'s'").And.Contain("= $eq$num$dec(\"1.5\")")
             .And.Contain("= 5n").And.Contain("= Math.fround(0.1)").And.Contain("= 4");
     }
 

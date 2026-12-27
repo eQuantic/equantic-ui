@@ -349,7 +349,7 @@ public class NullArgumentConformanceTests(ITestOutputHelper output)
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         var program = NullArgumentRun.Describe
             + "console.log(JSON.stringify([\n"
-            + "__run(() => { throw $eq.exceptions.of('System.ArgumentNullException', \"Value cannot be null. (Parameter 'x')\"); }, true),\n"
+            + "__run(() => { throw $eq$exceptions$of('System.ArgumentNullException', \"Value cannot be null. (Parameter 'x')\"); }, true),\n"
             + "__run(() => { const o = null; return o.length; }, true),\n"
             + "__run(() => 'kept', true),\n"
             + "__run(() => 'dropped', false),\n"

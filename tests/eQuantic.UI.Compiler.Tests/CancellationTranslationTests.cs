@@ -9,7 +9,7 @@ namespace eQuantic.UI.Compiler.Tests;
 
 /// <summary>
 /// The cancellation trio crosses as the runtime's (<c>utils/cancellation.ts</c>): what C# builds is
-/// built through <c>$eq.cancellation</c>, a member the twin carries is that member in camelCase, and
+/// built through <c>$eq$cancellation$…</c>, a member the twin carries is that member in camelCase, and
 /// any other is refused at the build (EQ2004) instead of failing when the browser calls it. What each
 /// one DOES is held against .NET by the conformance suite (CancellationConformanceTests); this pins
 /// the shapes, and the refusals, which never run.
@@ -39,15 +39,15 @@ public class CancellationTranslationTests
     }
 
     [Theory]
-    [InlineData("var s = new CancellationTokenSource();", "$eq.cancellation.source()")]
-    [InlineData("field = new CancellationTokenSource(250);", "$eq.cancellation.source(250)")]
-    [InlineData("var t = CancellationToken.None;", "$eq.cancellation.none")]
-    [InlineData("CancellationToken t = default;", "$eq.cancellation.none")]
-    [InlineData("var t = new CancellationToken(true);", "$eq.cancellation.token(true)")]
-    [InlineData("CancellationTokenRegistration r = default;", "$eq.cancellation.registration")]
-    [InlineData("var r = new CancellationTokenRegistration();", "$eq.cancellation.registration")]
+    [InlineData("var s = new CancellationTokenSource();", "$eq$cancellation$source()")]
+    [InlineData("field = new CancellationTokenSource(250);", "$eq$cancellation$source(250)")]
+    [InlineData("var t = CancellationToken.None;", "$eq$cancellation$none")]
+    [InlineData("CancellationToken t = default;", "$eq$cancellation$none")]
+    [InlineData("var t = new CancellationToken(true);", "$eq$cancellation$token(true)")]
+    [InlineData("CancellationTokenRegistration r = default;", "$eq$cancellation$registration")]
+    [InlineData("var r = new CancellationTokenRegistration();", "$eq$cancellation$registration")]
     [InlineData("var l = CancellationTokenSource.CreateLinkedTokenSource(given, CancellationToken.None);",
-        "$eq.cancellation.linked(given, $eq.cancellation.none)")]
+        "$eq$cancellation$linked(given, $eq$cancellation$none)")]
     public void WhatCSharpBuilds_IsBuiltByTheRuntime(string body, string expected)
     {
         var (js, errors) = Convert(body);
@@ -73,7 +73,7 @@ public class CancellationTranslationTests
     }
 
     /// <summary>A member the twin carries is the twin's own, and a module whose cancellation is only that
-    /// imports no <c>$eq</c>: it imported one it never read, which a type-checked module refuses (TS6133).
+    /// imports none of the semantics: it imported one it never read, which a type-checked module refuses (TS6133).
     /// What the runtime builds still imports it.</summary>
     [Theory]
     [InlineData("field?.Cancel();", false)]
@@ -87,8 +87,7 @@ public class CancellationTranslationTests
         var (js, errors) = Convert(body);
 
         Assert.Empty(errors);
-        Assert.Equal(imported, js.Contains("$eq."));
-        Assert.Equal(imported, _converter.UsedHelpers.Contains(Eq.Import));
+        Assert.Equal(imported, TypeScriptEmitter.SemanticsIn(js).Count > 0);
     }
 
     [Fact]
@@ -99,7 +98,7 @@ public class CancellationTranslationTests
             "private System.Threading.CancellationTokenRegistration _registration;\n"
             + "public void Stop() => _registration.Dispose();");
 
-        Assert.Contains("this._registration = $eq.cancellation.registration", js);
+        Assert.Contains("this._registration = $eq$cancellation$registration", js);
     }
 
     [Fact]
@@ -111,7 +110,7 @@ public class CancellationTranslationTests
         Assert.Empty(namedErrors);
         Assert.Empty(madeErrors);
         // The delegate its call is, over the receiver it was made with (#839).
-        Assert.Contains("given.register(((__target) => () => __target.cancel())($eq.delegateTarget(inner)))", named);
+        Assert.Contains("given.register(((__target) => () => __target.cancel())($eq$delegateTarget(inner)))", named);
         // A receiver that is a call is read once, as C# reads it when the delegate is made.
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(made, @"\bmake\(\)"));
         Assert.Contains("__target.cancel()", made);

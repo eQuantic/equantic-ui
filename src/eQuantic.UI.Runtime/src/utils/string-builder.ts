@@ -198,7 +198,7 @@ export class StringBuilder {
   }
 
   /** `Equals(object)`: identity, as a class that does not override it has, which a collection and
-   *  `$eq.equals` read too. It was a TypeError where a call reached it as a method. */
+   *  `$eq$equals` read too. It was a TypeError where a call reached it as a method. */
   equals(other: unknown): boolean {
     return this === other;
   }

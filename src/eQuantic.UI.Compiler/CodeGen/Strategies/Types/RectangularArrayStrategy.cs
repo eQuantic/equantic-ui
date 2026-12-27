@@ -10,9 +10,9 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 /// A RECTANGULAR array, <c>T[,]</c> and every higher rank (#2651), which the runtime holds as its own class,
 /// flat with the length of each dimension beside the elements (<c>utils/rectangular-array.ts</c>):
 /// <list type="bullet">
-/// <item><c>new int[2, 3]</c> → <c>$eq.collections.rectangular([2, 3], () =&gt; 0)</c></item>
+/// <item><c>new int[2, 3]</c> → <c>$eq$collections$rectangular([2, 3], () =&gt; 0)</c></item>
 /// <item><c>new[,] { { 1, 2 }, { 3, 4 } }</c>, <c>new int[2, 2] { … }</c> and the bare <c>int[,] g = { … }</c> →
-/// <c>$eq.collections.rectangularOf([2, 2], [1, 2, 3, 4])</c></item>
+/// <c>$eq$collections$rectangularOf([2, 2], [1, 2, 3, 4])</c></item>
 /// <item><c>g.Rank</c>, <c>g.GetLength(0)</c>, <c>g.GetLowerBound(0)</c> and <c>g.GetUpperBound(0)</c> → the class's</item>
 /// </list>
 /// An element is a <see cref="Place"/>, read and written through the class's <c>item</c> and <c>setItem</c>, and
@@ -67,7 +67,6 @@ public class RectangularArrayStrategy : IExpressionIrStrategy
     /// default, which a function builds for each, so that no two elements share a struct's zero.</summary>
     private static JsExpr Sized(ArrayCreationExpressionSyntax sized, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var zero = context.SemanticHelper.GetType(sized) is IArrayTypeSymbol array
             ? DefaultValue.Of(array.ElementType, context)
             : sized.Type.RankSpecifiers.Count > 1 ? "null" : TypeDeclarationExtensions.DefaultFor(sized.Type.ElementType);
@@ -90,7 +89,6 @@ public class RectangularArrayStrategy : IExpressionIrStrategy
     private static JsExpr Filled(InitializerExpressionSyntax initializer, int rank, ITypeSymbol? type, ConversionContext context,
         IReadOnlyList<ExpressionSyntax>? sizes = null)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var lengths = new List<JsExpr>();
         IReadOnlyList<ExpressionSyntax> level = [initializer];
         for (var dimension = 0; dimension < rank; dimension++)

@@ -27,7 +27,7 @@ public class FinalLinqTests : StrategyTestBase
     {
         var code = "list.DefaultIfEmpty(0)";
         var js = Convert(code);
-        Assert.Contains("$eq.query.defer(($src) => ($src.length > 0 ? $src : [$1]), $0)", js);
+        Assert.Contains("$eq$query.defer(($src) => ($src.length > 0 ? $src : [$1]), $0)", js);
         Assert.Contains("(list, 0)", js);
     }
 }

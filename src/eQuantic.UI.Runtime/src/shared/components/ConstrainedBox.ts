@@ -1,4 +1,5 @@
-import { $eq, Box, BoxConstraints, BoxStyle, BuildContext, SizeValue, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Box, BoxConstraints, BoxStyle, BuildContext, SizeValue, StatelessComponent, VisualNode } from "../runtime-exports";
+import { throwIfNull as $eq$guard$throwIfNull } from "../../utils/guards";
 
 export class ConstrainedBox extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.ConstrainedBox';
@@ -7,7 +8,7 @@ export class ConstrainedBox extends StatelessComponent {
 
     constructor(constraints?: any, child?: any, props?: any) {
         super();
-        $eq.guard.throwIfNull(constraints, 'constraints');
+        $eq$guard$throwIfNull(constraints, 'constraints');
         this.constraints = constraints;
         this.child = child;
         if (props && typeof props === 'object') Object.assign(this, props);

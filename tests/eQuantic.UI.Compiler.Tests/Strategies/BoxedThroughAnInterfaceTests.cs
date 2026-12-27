@@ -11,11 +11,11 @@ namespace eQuantic.UI.Compiler.Tests.Strategies;
 public class BoxedThroughAnInterfaceTests
 {
     [Theory]
-    [InlineData("IFormattable f = DayOfWeek.Monday; var r = f;", "$eq.box('monday', 'System.DayOfWeek'")]
-    [InlineData("Enum e = DayOfWeek.Monday; var r = e;", "$eq.box('monday', 'System.DayOfWeek'")]
-    [InlineData("IComparable c = 0.5f; var r = c;", "$eq.box(0.5, 'System.Single')")]
-    [InlineData("Enum e = DayOfWeek.Monday; var r = e.HasFlag(DayOfWeek.Friday);", "$eq.enums.hasFlag(e, $eq.box('friday', 'System.DayOfWeek'")]
-    [InlineData("Enum e = DayOfWeek.Monday; var r = e.CompareTo(DayOfWeek.Friday);", "$eq.enums.compareTo(e, $eq.box('friday', 'System.DayOfWeek'")]
+    [InlineData("IFormattable f = DayOfWeek.Monday; var r = f;", "$eq$box('monday', 'System.DayOfWeek'")]
+    [InlineData("Enum e = DayOfWeek.Monday; var r = e;", "$eq$box('monday', 'System.DayOfWeek'")]
+    [InlineData("IComparable c = 0.5f; var r = c;", "$eq$box(0.5, 'System.Single')")]
+    [InlineData("Enum e = DayOfWeek.Monday; var r = e.HasFlag(DayOfWeek.Friday);", "$eq$enums$hasFlag(e, $eq$box('friday', 'System.DayOfWeek'")]
+    [InlineData("Enum e = DayOfWeek.Monday; var r = e.CompareTo(DayOfWeek.Friday);", "$eq$enums$compareTo(e, $eq$box('friday', 'System.DayOfWeek'")]
     public void AMemberAndAFloat_AreBoxedOnTheirWayIn(string code, string expected) =>
         TestHelper.ConvertCodeBlock(code).Should().Contain(expected);
 
@@ -24,7 +24,7 @@ public class BoxedThroughAnInterfaceTests
     [InlineData("IComparable c = 5; IFormattable f = 1.5; IComparable t = \"text\"; var r = c;")]
     [InlineData("var day = DayOfWeek.Monday; var r = day.CompareTo(DayOfWeek.Friday); var s = day.HasFlag(DayOfWeek.Friday);")]
     public void WhatNeedsNoBox_TakesNone(string code) =>
-        TestHelper.ConvertCodeBlock(code).Should().NotContain("$eq.box").And.NotContain("$eq.enums");
+        TestHelper.ConvertCodeBlock(code).Should().NotContain("$eq$box").And.NotContain("$eq$enums");
 
     /// <summary>A char and a string of one character are one text in the browser, and .NET orders <c>'a'</c> after
     /// <c>'B'</c> and <c>"a"</c> before <c>"B"</c>.</summary>

@@ -204,7 +204,7 @@ public class HarnessSelfChecksTests
     public void TheRuntimeBundle_Loads()
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
-        Assert.Equal("object", ConformanceRunner.ImportTheRuntimeBundle());
+        Assert.Equal("function", ConformanceRunner.ImportTheRuntimeBundle());
     }
 
     /// <summary>

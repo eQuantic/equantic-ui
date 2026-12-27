@@ -53,7 +53,6 @@ public class GuidTypeStrategy : IExpressionIrStrategy
         // `Guid.Parse` handed on as a function (`texts.Select(Guid.Parse)`) is the runtime's reader.
         if (node is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Parse" })
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Identifier(Eq.GuidParse);
         }
 
@@ -71,7 +70,6 @@ public class GuidTypeStrategy : IExpressionIrStrategy
                         is { } input
                     && arguments.FirstOrDefault(argument => argument.RefKindKeyword.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.OutKeyword))
                         is { } result:
-                    context.UsedHelpers.Add(Eq.Import);
                     // A failed TryParse leaves Guid.Empty in its out argument, as .NET leaves it.
                     return JsExpr.Callish(OutArgument.TryAnswer(result, input.SpanStart,
                         JsExpr.Call(JsExpr.Identifier(Eq.GuidTryParse), context.Converter.ConvertIr(input.Expression)),
@@ -86,7 +84,6 @@ public class GuidTypeStrategy : IExpressionIrStrategy
     /// or .NET's refusal.</summary>
     private static JsExpr Parsed(ExpressionSyntax text, ConversionContext context, string reader)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(reader), context.Converter.ConvertIr(text));
     }
 

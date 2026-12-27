@@ -146,7 +146,6 @@ public class NumberMethodStrategy : IExpressionIrStrategy
         var invariant = NamedCulture.ReadsInvariant(invocation,
             provider is { } culture ? arguments[culture].Expression : null, context, ReadingANumber);
 
-        context.UsedHelpers.Add(Eq.Import);
         // The invariant culture is the reader's last argument, after the style, which is the
         // reader's own default where the call named none.
         string Call(string function, string textHole, string? styleHole) =>

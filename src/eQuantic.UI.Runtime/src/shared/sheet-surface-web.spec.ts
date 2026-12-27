@@ -17,7 +17,7 @@ import { SheetGrid } from './components/SheetGrid';
 import { TableScroll } from './components/TableScroll';
 import { Size, TableOffset, TableScrollRequest } from './runtime-exports';
 import type { HtmlNode } from '../core/types';
-import { withPatch } from '../eq';
+import { withPatch } from '../utils/with-patch';
 
 type Handler = (event: Event) => void;
 

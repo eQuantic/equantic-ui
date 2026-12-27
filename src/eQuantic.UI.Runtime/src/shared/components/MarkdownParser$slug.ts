@@ -1,8 +1,8 @@
-import { $eq } from "../runtime-exports";
+import { toLower as $eq$text$toLower } from "../../utils/casing";
 import { MarkdownParser$strip } from "./MarkdownParser$strip";
 
 export function MarkdownParser$slug(text: string) {
-    let plain = $eq.text.toLower(MarkdownParser$strip(text), true);
+    let plain = $eq$text$toLower(MarkdownParser$strip(text), true);
     let slug = '';
     for (let i = 0; i < plain.length; i = i + 1 | 0) {
         let ch = plain[i];

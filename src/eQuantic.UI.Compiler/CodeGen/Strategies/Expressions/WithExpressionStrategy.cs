@@ -52,7 +52,6 @@ public class WithExpressionStrategy : IConversionStrategy
             // spec it revives with; `palette with { }` threw in DataPalette's constructor (#647).
             if (type.TwinIsBuiltFromItsArguments())
             {
-                context.UsedHelpers.Add(Eq.Import);
                 return $"{Eq.With}({receiver}, {{ {entries} }})";
             }
 
@@ -76,7 +75,6 @@ public class WithExpressionStrategy : IConversionStrategy
         // A copy of an anonymous object is one too, its mark kept where a spread drops it (#742).
         if (type is { IsAnonymousType: true })
         {
-            context.UsedHelpers.Add(Eq.Import);
             return $"{Eq.Anonymous}({{ ...{receiver}, {entries} }})";
         }
         return $"{{ ...{receiver}, {entries} }}";

@@ -22,6 +22,7 @@ import { exception } from './exceptions';
 import { refusedCapacity, throwIfNegativeCount } from './guards';
 import { sameEquality, type KeyEquality } from './key-equality';
 import { collectionCount, expandPrime, getPrime, SlotTable } from './slots';
+import type { CollectionBuilder } from './hydrate';
 
 type Element<T> = { key: T };
 
@@ -414,7 +415,7 @@ export class HashSet<T> implements Set<T> {
     for (const value of this) callback.call(thisArg, value, value, this);
   }
 
-  /** A set equals only itself, as .NET's does: `$eq.equals` asks a value's own `equals`. */
+  /** A set equals only itself, as .NET's does: `$eq$equals` asks a value's own `equals`. */
   equals(other: unknown): boolean {
     return this === other;
   }
@@ -453,3 +454,6 @@ export function hashSetOf<T>(items: Iterable<T>, equality: KeyEquality = false):
   for (const value of items) set.tryAdd(value);
   return set;
 }
+
+/** A `HashSet<T>` from the elements the server wrote, found as its element type says (`$eq$hydrate$set`). */
+export const hydratedSet: CollectionBuilder = (items, spec) => hashSet(spec.byValue ?? false, items);

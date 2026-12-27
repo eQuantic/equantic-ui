@@ -1,4 +1,5 @@
-import { $eq, $KeyboardConventionValue } from "../runtime-exports";
+import { $KeyboardConventionValue } from "../runtime-exports";
+import { toLower as $eq$text$toLower } from "../../utils/casing";
 import { SheetController } from "./SheetController";
 import { SheetKeymap$handleAtRest } from "./SheetKeymap$handleAtRest";
 import { SheetKeymap$handleEntry } from "./SheetKeymap$handleEntry";
@@ -13,7 +14,7 @@ export function SheetKeymap$handle(sheet: SheetController, key: string, modifier
     if (command && !(clipboard == null) && key.length === 1 && (modifiers & 2) === 0) {
         {
             let copied: any; let cut: any;
-            switch ($eq.text.toLower(key[0], true)) {
+            switch ($eq$text$toLower(key[0], true)) {
                 case 'c':
                     if ((($0) => (($0 != null && $0.length > 0) && (copied = $0, true)))(sheet.copyText())) clipboard.write(copied);
                     return true;

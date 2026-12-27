@@ -45,7 +45,7 @@ public class TypesAskedByNameTests
     [Fact]
     public void AClassOfTheSameAssembly_IsAskedByTheNameItDeclares_WithNoImport()
     {
-        Module("Badge").Should().Contain("$eq.types.implements($value, 'App.Round')").And.Contain("$value instanceof Badge")
+        Module("Badge").Should().Contain("$eq$types$implements($value, 'App.Round')").And.Contain("$value instanceof Badge")
             .And.NotContain("instanceof Round");
         Module("Round").Should().Contain("static $interfaces = ['App.Round']");
         Module("Plain").Should().NotContain("$interfaces", "nothing asks for it");
@@ -58,6 +58,6 @@ public class TypesAskedByNameTests
         Module("Shelf").Should().Contain("'System.IEquatable<T>|App.Slot<T>': ($value: any) => false").And.Contain("Number.isInteger($value)")
             .And.NotContain("App.Slot`1");
         Module("Rows").Should().Contain("typeof $value === 'string'").And.NotContain("Array.isArray($value)");
-        Module("Single").Should().Contain("$eq.types.implements($value, 'App.Slot`1[T]')");
+        Module("Single").Should().Contain("$eq$types$implements($value, 'App.Slot`1[T]')");
     }
 }

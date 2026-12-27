@@ -65,7 +65,6 @@ public class StringBuilderStrategy : ConversionStrategyBase
 
     public override string Convert(SyntaxNode node, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         switch (node)
         {
             case BaseObjectCreationExpressionSyntax oc:

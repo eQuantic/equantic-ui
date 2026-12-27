@@ -19,15 +19,15 @@ public class ConvertEncodingStrategyTests
     /// <summary>Each argument lands in the twin's parameter it fills, the ones the overload does not
     /// take <c>undefined</c> where a later one is passed.</summary>
     [Theory]
-    [InlineData("Convert.ToBase64String(new byte[] { 1 })", "$eq.convert.toBase64String([1])")]
+    [InlineData("Convert.ToBase64String(new byte[] { 1 })", "$eq$convert$toBase64String([1])")]
     [InlineData("Convert.ToBase64String(new byte[] { 1 }, Base64FormattingOptions.InsertLineBreaks)",
-        "$eq.convert.toBase64String([1], undefined, undefined, 1)")]
-    [InlineData("Convert.ToBase64String(new byte[] { 1 }, 0, 1)", "$eq.convert.toBase64String([1], 0, 1)")]
-    [InlineData("Convert.ToHexStringLower([1, 2])", "$eq.convert.toHexStringLower([1, 2])")]
+        "$eq$convert$toBase64String([1], undefined, undefined, 1)")]
+    [InlineData("Convert.ToBase64String(new byte[] { 1 }, 0, 1)", "$eq$convert$toBase64String([1], 0, 1)")]
+    [InlineData("Convert.ToHexStringLower([1, 2])", "$eq$convert$toHexStringLower([1, 2])")]
     // Named `bytes`, an array binds the span's overload, and is the array it is.
-    [InlineData("Convert.ToHexString(bytes: new byte[] { 1 })", "$eq.convert.toHexString([1])")]
+    [InlineData("Convert.ToHexString(bytes: new byte[] { 1 })", "$eq$convert$toHexString([1])")]
     [InlineData("Convert.ToBase64CharArray(new byte[] { 1 }, 0, 1, new char[] { 'x' }, 0)",
-        "$eq.convert.toBase64CharArray([1], 0, 1, ['x'], 0)")]
+        "$eq$convert$toBase64CharArray([1], 0, 1, ['x'], 0)")]
     public void AnEncoding_IsTheRuntimesTwin(string code, string expected) =>
         TestHelper.ConvertExpression(code).Should().Be(expected);
 
@@ -40,13 +40,13 @@ public class ConvertEncodingStrategyTests
     /// <summary>With no model, the count settles the overload and a named argument fills the
     /// parameter it names.</summary>
     [Theory]
-    [InlineData("Convert.ToBase64String(b)", "$eq.convert.toBase64String(b)")]
-    [InlineData("Convert.ToBase64String(b, o)", "$eq.convert.toBase64String(b, undefined, undefined, o)")]
-    [InlineData("System.Convert.ToHexString(b, 1, 2)", "$eq.convert.toHexString(b, 1, 2)")]
-    [InlineData("Convert.ToBase64String(b, 1, 2, o)", "$eq.convert.toBase64String(b, 1, 2, o)")]
-    [InlineData("Convert.ToBase64String(bytes: b, options: o)", "$eq.convert.toBase64String(b, undefined, undefined, o)")]
-    [InlineData("Convert.ToBase64CharArray(b, 0, n, chars, 2)", "$eq.convert.toBase64CharArray(b, 0, n, chars, 2)")]
-    [InlineData("Convert.ToBase64CharArray(b, 0, n, chars, 2, o)", "$eq.convert.toBase64CharArray(b, 0, n, chars, 2, o)")]
+    [InlineData("Convert.ToBase64String(b)", "$eq$convert$toBase64String(b)")]
+    [InlineData("Convert.ToBase64String(b, o)", "$eq$convert$toBase64String(b, undefined, undefined, o)")]
+    [InlineData("System.Convert.ToHexString(b, 1, 2)", "$eq$convert$toHexString(b, 1, 2)")]
+    [InlineData("Convert.ToBase64String(b, 1, 2, o)", "$eq$convert$toBase64String(b, 1, 2, o)")]
+    [InlineData("Convert.ToBase64String(bytes: b, options: o)", "$eq$convert$toBase64String(b, undefined, undefined, o)")]
+    [InlineData("Convert.ToBase64CharArray(b, 0, n, chars, 2)", "$eq$convert$toBase64CharArray(b, 0, n, chars, 2)")]
+    [InlineData("Convert.ToBase64CharArray(b, 0, n, chars, 2, o)", "$eq$convert$toBase64CharArray(b, 0, n, chars, 2, o)")]
     public void AnEncoding_WithNoModel_PlacesWhatItsSpellingSays(string code, string expected) =>
         new CSharpToJsConverter().ConvertExpression(SyntaxFactory.ParseExpression(code)).Should().Be(expected);
 

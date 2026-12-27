@@ -5,7 +5,7 @@ namespace eQuantic.UI.Conformance.Tests;
 
 /// <summary>
 /// System.Threading's cancellation, executed on both sides: the C# on .NET, and its translation
-/// (<c>$eq.cancellation</c> and the runtime's <c>utils/cancellation.ts</c>) on the embedded engine.
+/// (<c>$eq$cancellation$…</c> and the runtime's <c>utils/cancellation.ts</c>) on the embedded engine.
 /// The code engine's completion was the first write-once code to cancel a request it no longer
 /// wanted (#296), and nothing in the translation knew the trio: <c>new CancellationTokenSource()</c>
 /// named a class no module defined. The names are written in full because the harness imports no

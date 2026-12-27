@@ -29,7 +29,6 @@ public class ThrowStatementStrategy : IStatementStrategy
         if (throwStmt.Expression is not BaseObjectCreationExpressionSyntax
             && !context.SemanticHelper.ProvedNotNull(throwStmt.Expression))
         {
-            context.UsedHelpers.Add(Eq.Import);
             exception = JsExpr.Call(JsExpr.Identifier(Eq.Thrown), exception);
         }
         return JsStatement.Hoisted(declared, JsStatement.Throw(exception));

@@ -1,4 +1,4 @@
-import { $eq } from "../runtime-exports";
+import { equals as $eq$equals } from "../../utils/equals";
 import { CodeEdit } from "./CodeEdit";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
@@ -24,12 +24,12 @@ export class CodeShift {
     }
 
     carryProblem(range: CodeRange) {
-        return range.isEmpty && this._range.isEmpty && $eq.equals(range.start, this._range.start) && this._beginsWithBreak ? range : this.carry(range);
+        return range.isEmpty && this._range.isEmpty && $eq$equals(range.start, this._range.start) && this._beginsWithBreak ? range : this.carry(range);
     }
 
     carryStart(position: CodePosition) {
         if (CodePosition.opLessThan(position, this._range.start)) return position;
-        if ($eq.equals(position, this._range.start) && this._range.isEmpty) return this.shifted(position);
+        if ($eq$equals(position, this._range.start) && this._range.isEmpty) return this.shifted(position);
         if (CodePosition.opLessThan(position, this._range.end)) return this._range.start;
         return this.shifted(position);
     }

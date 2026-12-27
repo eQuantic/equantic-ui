@@ -37,7 +37,7 @@ public class ForEachVariableStatementStrategy : IStatementStrategy
         IterableTwin.FenceForEach(foreachStmt, sourceType, context);
         var collection = JsExprWriter.Write(
             foreachStmt.AwaitKeyword.Value == null && context.SemanticHelper.ForEachInfo(foreachStmt) is { } info
-            && IterableTwin.ForEachSource(info, sourceType, source, context.UsedHelpers) is { } bound
+            && IterableTwin.ForEachSource(info, sourceType, source) is { } bound
                 ? bound
                 : ForEachStatementStrategy.Walked(source, sourceType, context));
 

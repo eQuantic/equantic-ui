@@ -38,8 +38,8 @@ public class TwinIsDataEmissionTests
         ts.Should().MatchRegex(@"import \{[^}]*\bColor\b[^}]*\} from ""@equantic/runtime""");
         ts.Should().Contain("Color.withOpacity(Swatch.brand, Math.fround(0.8))");
         ts.Should().Contain("Color.midpointWith(Swatch.brand, Color.white)");
-        ts.Should().Contain("$eq.text.record(faded, 'Color', ['R', 'G', 'B', 'A'])");
-        ts.Should().Contain("$eq.text.record(mid, 'Color', ['R', 'G', 'B', 'A'])");
+        ts.Should().Contain("$eq$text$record(faded, 'Color', ['R', 'G', 'B', 'A'])");
+        ts.Should().Contain("$eq$text$record(mid, 'Color', ['R', 'G', 'B', 'A'])");
         ts.Should().Contain("{ r: 1, g: 2, b: 3, a: 4 }");
         ts.Should().Contain("{ r: 0, g: 0, b: 0, a: 0 }.r");
         ts.Should().NotContain(".withOpacity(Math").And.NotContain("String(mid)");
@@ -76,7 +76,7 @@ public class TwinIsDataEmissionTests
         ts.Should().MatchRegex(@"\{ x1: [^,]+, y1: [^,]+, x2: [^,]+, y2: [^}]+ \}");
         ts.Should().NotContain("new Curve(");
         ts.Should().Contain("{ easing: easing }");
-        ts.Should().Contain("$eq.text.record(easing, 'Curve', [['X1', 'single'], ['Y1', 'single'], ['X2', 'single'], ['Y2', 'single']])");
+        ts.Should().Contain("$eq$text$record(easing, 'Curve', [['X1', 'single'], ['Y1', 'single'], ['X2', 'single'], ['Y2', 'single']])");
         ts.Should().Contain("Curve.standard.x1");
     }
 
@@ -99,7 +99,7 @@ public class TwinIsDataEmissionTests
 
     /// <summary>
     /// A record member of a data twin as a METHOD GROUP is the delegate its call is, which the
-    /// runtime makes, as it makes <c>GetHashCode</c>'s: <c>Equals</c> comparing as <c>$eq.equals</c>
+    /// runtime makes, as it makes <c>GetHashCode</c>'s: <c>Equals</c> comparing as <c>$eq$equals</c>
     /// and <c>ToString</c> writing the record text, each member's number kind included, over the
     /// receiver passed to the helper once. Bound to the companion, which carries neither,
     /// <c>Curve.equals.bind(…)</c> threw making the delegate and <c>Curve.toString.bind(…)</c>
@@ -112,11 +112,11 @@ public class TwinIsDataEmissionTests
     {
         var ts = Compile(Groups, "Groups");
 
-        ts.Should().Contain("let sameCurve = $eq.equalsGroup(Curve.standard);");
-        ts.Should().Contain("let curveText = $eq.text.recordGroup(Curve.standard, 'Curve', [['X1', 'single'], ['Y1', 'single'], ['X2', 'single'], ['Y2', 'single']]);");
-        ts.Should().Contain("let sameColor = $eq.equalsGroup(Color.white);");
-        ts.Should().Contain("let colorText = $eq.text.recordGroup(Color.white, 'Color', ['R', 'G', 'B', 'A']);");
-        ts.Should().NotContain(".equals.bind(").And.NotContain(".toString.bind(").And.NotContain("=> $eq.");
+        ts.Should().Contain("let sameCurve = $eq$equalsGroup(Curve.standard);");
+        ts.Should().Contain("let curveText = $eq$text$recordGroup(Curve.standard, 'Curve', [['X1', 'single'], ['Y1', 'single'], ['X2', 'single'], ['Y2', 'single']]);");
+        ts.Should().Contain("let sameColor = $eq$equalsGroup(Color.white);");
+        ts.Should().Contain("let colorText = $eq$text$recordGroup(Color.white, 'Color', ['R', 'G', 'B', 'A']);");
+        ts.Should().NotContain(".equals.bind(").And.NotContain(".toString.bind(").And.NotContain("=> $eq$");
     }
 
     [Fact]

@@ -1,4 +1,8 @@
-import { $eq } from "../runtime-exports";
+import { numberFormatInfo as $eq$text$numberFormat } from "../../utils/format-culture";
+import { substring as $eq$text$substring } from "../../utils/overflow";
+import { endsWith as $eq$text$endsWith, startsWith as $eq$text$startsWith } from "../../utils/string-search";
+import { equals as $eq$text$equals } from "../../utils/string-statics";
+import { isWhiteSpace as $eq$text$isWhiteSpace, trimEnd as $eq$text$trimEnd } from "../../utils/white-space";
 import { SheetCalendarNames } from "./SheetCalendarNames";
 
 export class SheetClock {
@@ -38,7 +42,7 @@ export class SheetClock {
 
     static anHour(text: string, names: SheetCalendarNames) {
         for (let at = 0; at < text.length; at = at + 1 | 0) {
-            if (!SheetClock.isDigit(text[at]) || at > 0 && !$eq.text.isWhiteSpace(text[at - 1 | 0])) continue;
+            if (!SheetClock.isDigit(text[at]) || at > 0 && !$eq$text$isWhiteSpace(text[at - 1 | 0])) continue;
             let hour = SheetClock.digits(text, at);
             let $n0: SheetClock; 
             let clock = ($n0 = new SheetClock(text, names, at), $n0.end = at + hour.length | 0, $n0);
@@ -56,7 +60,7 @@ export class SheetClock {
     static digits(text: string, at: number) {
         let end = at;
         while (end < text.length && SheetClock.isDigit(text[end])) end = end + 1 | 0;
-        return $eq.text.substring(text, at, end - at | 0);
+        return $eq$text$substring(text, at, end - at | 0);
     }
 
     static number(digits: string) {
@@ -66,12 +70,12 @@ export class SheetClock {
     }
 
     static back(text: string, at: number) {
-        while (at > 0 && $eq.text.isWhiteSpace(text[at - 1 | 0])) at = at - 1 | 0;
+        while (at > 0 && $eq$text$isWhiteSpace(text[at - 1 | 0])) at = at - 1 | 0;
         return at;
     }
 
     forward(at: number) {
-        while (at < this._text.length && $eq.text.isWhiteSpace(this._text[at])) at = at + 1 | 0;
+        while (at < this._text.length && $eq$text$isWhiteSpace(this._text[at])) at = at + 1 | 0;
         return at;
     }
 
@@ -86,8 +90,8 @@ export class SheetClock {
             third = this.part(next + 1 | 0);
         }
         let fraction = '';
-        let point = $eq.text.numberFormat(false).numberDecimalSeparator;
-        if ($eq.text.startsWith($eq.text.substring(this._text, this.end), point, 'ordinal')) {
+        let point = $eq$text$numberFormat(false).numberDecimalSeparator;
+        if ($eq$text$startsWith($eq$text$substring(this._text, this.end), point, 'ordinal')) {
             fraction = SheetClock.digits(this._text, this.end + point.length | 0);
             this.end = this.end + (point.length + fraction.length | 0) | 0;
         }
@@ -110,7 +114,7 @@ export class SheetClock {
     }
 
     static thousandths(fraction: string) {
-        let thousandths = SheetClock.number($eq.text.substring((fraction + '000'), 0, 3));
+        let thousandths = SheetClock.number($eq$text$substring((fraction + '000'), 0, 3));
         return fraction.length > 3 && fraction[3] >= '5' ? thousandths + 1 | 0 : thousandths;
     }
 
@@ -134,8 +138,8 @@ export class SheetClock {
     take(at: number, word: string, afternoon: boolean) {
         let end = at + word.length | 0;
         if (word.length === 0 || end > this._text.length) return false;
-        if (end < this._text.length && !$eq.text.isWhiteSpace(this._text[end])) return false;
-        if (!$eq.text.equals($eq.text.substring(this._text, at, word.length), word, 'ordinalIgnoreCase')) return false;
+        if (end < this._text.length && !$eq$text$isWhiteSpace(this._text[end])) return false;
+        if (!$eq$text$equals($eq$text$substring(this._text, at, word.length), word, 'ordinalIgnoreCase')) return false;
         this._afternoon = afternoon;
         this.end = end;
         return true;
@@ -143,9 +147,9 @@ export class SheetClock {
 
     takeTheWordBefore() {
         if (!this._names.afternoonFirst) return;
-        let before = $eq.text.trimEnd($eq.text.substring(this._text, 0, this.start));
+        let before = $eq$text$trimEnd($eq$text$substring(this._text, 0, this.start));
         for (const word of [this._names.morning, this._names.afternoon]) {
-            if (word.length === 0 || !$eq.text.endsWith(before, word, 'ordinalIgnoreCase')) continue;
+            if (word.length === 0 || !$eq$text$endsWith(before, word, 'ordinalIgnoreCase')) continue;
             this._afternoon = word === this._names.afternoon;
             this.start = before.length - word.length | 0;
             return;

@@ -6,7 +6,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 
 /// <summary>
 /// <c>SequenceEqual(second)</c> and <c>SequenceEqual(second, comparer)</c>, LINQ's and the one an array
-/// binds through <c>MemoryExtensions</c>, through the runtime's <c>$eq.linq.sequenceEqual</c>: element by
+/// binds through <c>MemoryExtensions</c>, through the runtime's <c>$eq$linq$sequenceEqual</c>: element by
 /// element by the element type's default equality (<see cref="ElementEquality"/>), as .NET compares
 /// (#721). The text of each sequence's JSON was compared instead, which threw for a long, told
 /// <c>1.0m</c> from <c>1.00m</c>, took a null for a NaN and two arrays of the same items for one, and the

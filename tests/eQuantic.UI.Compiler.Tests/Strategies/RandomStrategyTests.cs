@@ -19,7 +19,7 @@ public class RandomStrategyTests
     [Theory]
     [InlineData("return Random.Shared.NextDouble();", "Math.random()")]
     [InlineData("return Random.Shared.Next();", "Math.floor(Math.random() * 2147483647)")]
-    [InlineData("return Random.Shared.Next(6);", "$eq.guard.throwIfNegativeCount(6, 'maxValue')")]
+    [InlineData("return Random.Shared.Next(6);", "$eq$guard$throwIfNegativeCount(6, 'maxValue')")]
     [InlineData("return Random.Shared.Next(1, 7);", "cannot be greater than maxValue.")]
     [InlineData("return System.Random.Shared.NextDouble();", "Math.random()")]
     [InlineData("return Shared.NextDouble();", "Math.random()")]

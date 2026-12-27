@@ -25,13 +25,13 @@ public class MethodGroupTests
     [Fact]
     public void AReceiverThatIsACall_IsReadOnce() =>
         Convert("public class Sample { public object Run() { var c = new Counter(); Func<int> read = c.Make().Value; return read(); } }")
-            .Js.Should().Contain("let read = (($0) => $eq.delegates.bound($0, $0.value))(c.make());");
+            .Js.Should().Contain("let read = (($0) => $eq$delegates$bound($0, $0.value))(c.make());");
 
     [Fact]
     public void AReceiverThatIsANameOrThis_IsWrittenWhereItIs() =>
         Convert("public class Sample { public object Run() { var c = new Counter(); Func<int> read = c.Value; "
                 + "Func<string> text = this.ToString; return read() + text(); } }")
-            .Js.Should().Contain("let read = $eq.delegates.bound(c, c.value);").And.Contain("let text = () => String(this);");
+            .Js.Should().Contain("let read = $eq$delegates$bound(c, c.value);").And.Contain("let text = () => String(this);");
 
     [Fact]
     public void ABaseGroup_BindsTheBaseMethodToThis()
@@ -49,7 +49,7 @@ public class MethodGroupTests
             "public class Sample { public object Run() { var s = \"ab\"; Func<string> twice = s.Twice; "
             + "Func<string> again = s.Trim().Twice; return twice() + again(); } }");
         js.Should().Contain("let twice = Ext.twice.bind(Ext, s);");
-        js.Should().Contain("let again = Ext.twice.bind(Ext, $eq.text.trim(s));");
+        js.Should().Contain("let again = Ext.twice.bind(Ext, $eq$text$trim(s));");
         diagnostics.Should().BeEmpty();
     }
 
@@ -70,7 +70,7 @@ public class MethodGroupTests
         diagnostics.Should().BeEmpty();
         // The group is the call the strategy translates (#685), never the receiver's own .any read off it.
         js.Should().NotContain("list.any").And.NotContain("__target.any")
-            .And.Contain("$eq.query.any(__target)").And.Contain("list");
+            .And.Contain("$eq$query.any(__target)").And.Contain("list");
     }
 
     /// <summary>A group of a generic method whose call no strategy lowers by its type argument is written as it was
@@ -85,8 +85,8 @@ public class MethodGroupTests
             + "Func<int, int> echo = b.Echo<int>; Func<string, string> inferred = b.Echo; "
             + "var s = \"ab\"; Func<string> same = s.Same; return echo(1) + inferred(\"x\") + same(); } }");
         diagnostics.Should().BeEmpty();
-        js.Should().Contain("let echo = $eq.delegates.bound(b, b.echo);")
-            .And.Contain("let inferred = $eq.delegates.bound(b, b.echo);")
+        js.Should().Contain("let echo = $eq$delegates$bound(b, b.echo);")
+            .And.Contain("let inferred = $eq$delegates$bound(b, b.echo);")
             .And.Contain("let same = Ext.same.bind(Ext, s);");
         js.Should().NotContain("__target", "no group of these is the arrow over its call");
     }
@@ -102,7 +102,7 @@ public class MethodGroupTests
         diagnostics.Should().BeEmpty();
         js.Should().Contain("let pick = Sample.pick;")
             .And.Contain("let plain = Sample.pick;")
-            .And.Contain("let mine = $eq.delegates.bound(this, this.mine);");
+            .And.Contain("let mine = $eq$delegates$bound(this, this.mine);");
     }
 
     /// <summary>A record's own <c>Deconstruct</c> has no method on its twin (#2561): its group is a function over what its
@@ -128,7 +128,7 @@ public class MethodGroupTests
         var (js, diagnostics) = Convert("public class Sample { public object Run() { Func<int, int> f = x => x; "
             + "var g = new Func<int, int>(f); return g == f; } }");
         diagnostics.Should().BeEmpty();
-        js.Should().NotContain("let g = f;").And.Contain("$eq.delegateTarget(f)");
+        js.Should().NotContain("let g = f;").And.Contain("$eq$delegateTarget(f)");
     }
 
     private static (string Js, IReadOnlyList<ConversionDiagnostic> Diagnostics) Convert(string source)

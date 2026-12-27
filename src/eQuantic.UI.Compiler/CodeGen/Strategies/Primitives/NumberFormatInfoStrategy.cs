@@ -26,7 +26,6 @@ public class NumberFormatInfoStrategy : IExpressionIrStrategy
 
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.NumberFormat), JsExpr.Literal(Culture(node, context) is true ? "true" : "false"));
     }
 

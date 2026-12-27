@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Drawing, Pressable, StyleDiff, VectorDrawing, VectorPaint, VectorShape } from './vocabulary';
 import type { HtmlNode } from '../core/types';
-import { withPatch } from '../eq';
+import { withPatch } from '../utils/with-patch';
 
 /**
  * The shapes of a drawing as inputs on the web (#674). The tree both producers write is pinned by the

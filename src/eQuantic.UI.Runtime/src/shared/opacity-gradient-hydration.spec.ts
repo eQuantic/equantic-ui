@@ -25,18 +25,19 @@ import {
 } from './vocabulary';
 import { effectiveStyle } from './style-atomizer';
 import { Point } from './value-types';
+import { enumRestorer, singleRestorer } from '../utils/hydrate-scalars';
 
 /** What eqc writes for a stop list, a centre and an extent: each on its twin, its floats rounded to singles. */
-const stopsSpec = [{ of: OpacityStop, members: { offset: 'single', opacity: 'single' } }];
-const pointSpec = { of: Point, members: { x: 'single', y: 'single' } };
-const extentSpec = { of: RadialExtent, members: { kind: 'enum', x: 'single', y: 'single' } };
+const stopsSpec = [{ of: OpacityStop, members: { offset: singleRestorer, opacity: singleRestorer } }];
+const pointSpec = { of: Point, members: { x: singleRestorer, y: singleRestorer } };
+const extentSpec = { of: RadialExtent, members: { kind: enumRestorer, x: singleRestorer, y: singleRestorer } };
 
 /** What eqc writes for `OpacityGradient? _mask` (`HydrationSpecEmissionTests`). */
 const maskSpec = {
   of: OpacityGradient,
   members: { stops: stopsSpec },
   kinds: [
-    { of: LinearOpacityGradient, members: { angle: 'single', stops: stopsSpec } },
+    { of: LinearOpacityGradient, members: { angle: singleRestorer, stops: stopsSpec } },
     { of: RadialOpacityGradient, members: { center: pointSpec, extent: extentSpec, stops: stopsSpec } },
   ],
 } as unknown as HydrationSpec;
@@ -50,10 +51,10 @@ const radialSpec = {
 /** What eqc writes for `Pattern? _pattern`, its kinds' members left out: the kind is what is read here. */
 const patternSpec = {
   of: Pattern,
-  members: { area: 'enum', clipTo: 'enum', attachment: 'enum' },
+  members: { area: enumRestorer, clipTo: enumRestorer, attachment: enumRestorer },
   kinds: [
     { of: DrawingPattern, members: {} },
-    { of: GridPattern, members: { cell: 'single', lineWidth: 'single' } },
+    { of: GridPattern, members: { cell: singleRestorer, lineWidth: singleRestorer } },
     { of: ImagePattern, members: {} },
   ],
 } as unknown as HydrationSpec;
@@ -117,10 +118,10 @@ describe('a closed kind crosses as the kind it is', () => {
   it('a drawing held by its base comes back with the tile size it was built with', () => {
     // The sides are get-only members its constructor was handed, so they are data: each on the TileLength twin, which
     // holds whether it is auto as the wire writes it.
-    const tileSpec = { of: TileLength, members: { value: 'single' } };
+    const tileSpec = { of: TileLength, members: { value: singleRestorer } };
     const spec = {
       of: Pattern,
-      members: { area: 'enum', clipTo: 'enum', attachment: 'enum' },
+      members: { area: enumRestorer, clipTo: enumRestorer, attachment: enumRestorer },
       kinds: [{ of: DrawingPattern, members: { width: tileSpec, height: tileSpec } }],
     } as unknown as HydrationSpec;
     const wire = JSON.parse(

@@ -86,7 +86,6 @@ public class ArrayCreationStrategy : IConversionStrategy
     {
         if (type.RankSpecifiers.Count > 1) return "null";
         var fill = TypeDeclarationExtensions.DefaultFor(type.ElementType);
-        if (fill.Contains("$eq.")) context.UsedHelpers.Add(Eq.Import);
         return fill;
     }
 

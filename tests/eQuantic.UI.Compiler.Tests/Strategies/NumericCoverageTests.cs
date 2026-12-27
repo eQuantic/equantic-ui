@@ -25,7 +25,7 @@ public class NumericCoverageTests
     [Fact]
     public void BoolParse_ReadsThroughTheRuntime()
     {
-        TestHelper.ConvertExpression("bool.Parse(\"true\")").Should().Be("$eq.bool.parse('true')");
+        TestHelper.ConvertExpression("bool.Parse(\"true\")").Should().Be("$eq$bool$parse('true')");
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public class NumericCoverageTests
     [Fact]
     public void ConvertToInt32_FromStringLiteral_ReadsAsIntParse()
     {
-        TestHelper.ConvertExpression("Convert.ToInt32(\"42\")").Should().Be("$eq.num.intConvert('42', 'int')");
+        TestHelper.ConvertExpression("Convert.ToInt32(\"42\")").Should().Be("$eq$num$intConvert('42', 'int')");
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class NumericCoverageTests
     [Fact]
     public void DecimalLiteral_BecomesDecHelper()
     {
-        TestHelper.ConvertExpression("1.1m").Should().Be("$eq.num.dec(\"1.1\")");
+        TestHelper.ConvertExpression("1.1m").Should().Be("$eq$num$dec(\"1.1\")");
     }
 
     [Fact]
@@ -75,6 +75,6 @@ public class NumericCoverageTests
         // The operands ARE Decimals — a literal constructs one, a mixed operand converts at the
         // bound tree's seam, a server value hydrates at the typed boundary. No per-use coercion.
         TestHelper.ConvertExpression("1.1m + 2.2m")
-            .Should().Be("$eq.num.dec(\"1.1\").add($eq.num.dec(\"2.2\"))");
+            .Should().Be("$eq$num$dec(\"1.1\").add($eq$num$dec(\"2.2\"))");
     }
 }

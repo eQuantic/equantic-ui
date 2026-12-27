@@ -1,4 +1,6 @@
-import { $eq } from "@equantic/runtime";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 
 export class EmittedCache {
     static size: number = 4;
@@ -25,7 +27,7 @@ export class EmittedCache {
                 })();
             } catch ($error) {
                 this.$slots = null;
-                throw this.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Web.Tests.Fixtures.EmittedCache`1', $error);
+                throw this.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Web.Tests.Fixtures.EmittedCache`1', $error);
             }
         }
         return this.$slots;
@@ -58,9 +60,9 @@ export class EmittedCache {
     static keep(value: T) {
         this.$init();
         this.last = value;
-        $eq.collections.listAdd(this._all, value);
+        $eq$collections$listAdd(this._all, value);
         this.hits = this.hits + 1 | 0;
-        let echo = $eq.delegates.bound(this, this.echo);
+        let echo = $eq$delegates$bound(this, this.echo);
         return echo(value);
     }
 

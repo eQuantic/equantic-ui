@@ -2,7 +2,7 @@
  * .NET-compat sorted collections — `SortedSet<T>`, `SortedDictionary<TKey, TValue>` and
  * `SortedList<TKey, TValue>`. The defining behavior is that enumeration (and `Keys`/`Values`) is in
  * **sorted key order** under the default comparer, not insertion order. The transpiler emits
- * `$eq.collections.sortedSet` / `sortedDictionary` / `sortedList`.
+ * `$eq$collections$sortedSet` / `sortedDictionary` / `sortedList`.
  *
  * The order is `Comparer<T>.Default`'s for the element type, which the compiler names when it builds
  * one and the hydration when it rebuilds one ({@link Ordering}): a string in the current culture, a
@@ -44,6 +44,8 @@ import {
   type TreeNode,
 } from './sorted-tree';
 import { liveView } from './view';
+import { READ_AS_A_COLLECTION, readAsACollection } from './read-as-a-collection';
+import type { CollectionBuilder, SortedBuilder } from './hydrate';
 
 /** `ArgumentNullException`'s words for a parameter. */
 function argumentNull(parameter: string): Error {
@@ -546,17 +548,11 @@ export class SortedSet<T> implements Iterable<T> {
   toJSON(): T[] {
     return this.toArray();
   }
-}
 
-/**
- * What .NET reads of a collection before it copies or counts it: its `Count`, as an `ICollection<T>`,
- * which is where a view counts again (#865). LINQ, `new List<T>(…)`, `new SortedSet<T>(…)` and a sorted
- * set's own operations ask it where .NET's do. Every LINQ operator reads its source through here, where
- * .NET's `First` or `Where` only walk it, and `AddRange` does not, where .NET's counts: a view's
- * `ExceptWith` after one of those may remove what .NET's would not, or keep what it would remove.
- */
-export function readAsACollection(source: unknown): void {
-  if (source instanceof SortedSet) void source.count;
+  /** Read as a collection, the set answers its `Count`, where a view counts again (#865). */
+  [READ_AS_A_COLLECTION](): void {
+    void this.count;
+  }
 }
 
 /**
@@ -606,7 +602,7 @@ export class SortedMap<K, V> implements Iterable<Pair<K, V>> {
     initial?: Iterable<readonly [K, V]>,
     compare: (a: K, b: K) => number = defaultCompare,
     /** Which of .NET's two it stands for, whose refusals of a key already there are worded apart, and
-     * which hydration carries across (`DictionarySpec.sorted`). */
+     * which hydration builds again (`$eq$hydrate$sortedDictionary`, `$eq$hydrate$sortedList`). */
     readonly kind: 'dictionary' | 'list' = 'dictionary',
     readonly parts?: PairParts,
   ) {
@@ -813,3 +809,17 @@ export function sortedDictionary<K, V>(...source: SortedSource<K, V>): SortedMap
 export function sortedList<K, V>(...source: SortedSource<K, V>): SortedMap<K, V> {
   return sortedMap('list', source);
 }
+
+/** A `SortedSet<T>` from the elements the server wrote, in its element type's order (`$eq$hydrate$sortedSet`). */
+export const hydratedSortedSet: CollectionBuilder = (items, spec) =>
+  new SortedSet(items, spec.order === undefined ? undefined : comparerOf(spec.order));
+
+const sortedOf =
+  (kind: 'dictionary' | 'list'): SortedBuilder =>
+  (entries, spec) =>
+    new SortedMap(entries, spec.order === undefined ? undefined : comparerOf(spec.order), kind, spec.parts);
+
+/** A `SortedDictionary<K, V>` from its entries (`$eq$hydrate$sortedDictionary`). */
+export const hydratedSortedDictionary: SortedBuilder = sortedOf('dictionary');
+/** A `SortedList<K, V>` from its entries (`$eq$hydrate$sortedList`). */
+export const hydratedSortedList: SortedBuilder = sortedOf('list');

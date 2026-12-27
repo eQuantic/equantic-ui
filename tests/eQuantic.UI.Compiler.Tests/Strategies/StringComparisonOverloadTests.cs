@@ -14,29 +14,29 @@ namespace eQuantic.UI.Compiler.Tests.Strategies;
 public class StringComparisonOverloadTests
 {
     [Theory]
-    [InlineData("var r = a.StartsWith(b, StringComparison.OrdinalIgnoreCase)", "$eq.text.startsWith(this.a, this.b, 'ordinalIgnoreCase')")]
-    [InlineData("var r = a.EndsWith(b, StringComparison.Ordinal)", "$eq.text.endsWith(this.a, this.b, 'ordinal')")]
-    [InlineData("var r = a.IndexOf(b, StringComparison.OrdinalIgnoreCase)", "$eq.text.indexOf(this.a, this.b, 'ordinalIgnoreCase')")]
-    [InlineData("var r = a.IndexOf(b, 1, StringComparison.Ordinal)", "$eq.text.indexOf(this.a, this.b, 1, 'ordinal')")]
-    [InlineData("var r = a.IndexOf(b, 1, 2, StringComparison.Ordinal)", "$eq.text.indexOf(this.a, this.b, 1, 2, 'ordinal')")]
-    [InlineData("var r = a.IndexOf('x', StringComparison.OrdinalIgnoreCase)", "$eq.text.indexOf(this.a, 'x', 'ordinalIgnoreCase')")]
-    [InlineData("var r = a.LastIndexOf(b, 3, StringComparison.OrdinalIgnoreCase)", "$eq.text.lastIndexOf(this.a, this.b, 3, 'ordinalIgnoreCase')")]
-    [InlineData("var r = a.LastIndexOf(b, 3, 2, StringComparison.Ordinal)", "$eq.text.lastIndexOf(this.a, this.b, 3, 2, 'ordinal')")]
-    [InlineData("var r = a.Contains(b, StringComparison.OrdinalIgnoreCase)", "$eq.text.contains(this.a, this.b, 'ordinalIgnoreCase')")]
-    [InlineData("var r = a.Contains('x', StringComparison.Ordinal)", "$eq.text.contains(this.a, 'x', 'ordinal')")]
-    [InlineData("var r = a.Replace(b, c, StringComparison.OrdinalIgnoreCase)", "$eq.text.replace(this.a, this.b, this.c, 'ordinalIgnoreCase')")]
-    [InlineData("var r = a.Replace(b, c)", "$eq.text.replace(this.a, this.b, this.c, 'ordinal')")]
-    [InlineData("var r = a.Equals(b, StringComparison.InvariantCultureIgnoreCase)", "$eq.text.instanceEquals(this.a, this.b, 'invariantCultureIgnoreCase')")]
-    [InlineData("var r = a.CompareTo(b)", "$eq.text.compareTo(this.a, this.b)")]
+    [InlineData("var r = a.StartsWith(b, StringComparison.OrdinalIgnoreCase)", "$eq$text$startsWith(this.a, this.b, 'ordinalIgnoreCase')")]
+    [InlineData("var r = a.EndsWith(b, StringComparison.Ordinal)", "$eq$text$endsWith(this.a, this.b, 'ordinal')")]
+    [InlineData("var r = a.IndexOf(b, StringComparison.OrdinalIgnoreCase)", "$eq$text$indexOf(this.a, this.b, 'ordinalIgnoreCase')")]
+    [InlineData("var r = a.IndexOf(b, 1, StringComparison.Ordinal)", "$eq$text$indexOf(this.a, this.b, 1, 'ordinal')")]
+    [InlineData("var r = a.IndexOf(b, 1, 2, StringComparison.Ordinal)", "$eq$text$indexOf(this.a, this.b, 1, 2, 'ordinal')")]
+    [InlineData("var r = a.IndexOf('x', StringComparison.OrdinalIgnoreCase)", "$eq$text$indexOf(this.a, 'x', 'ordinalIgnoreCase')")]
+    [InlineData("var r = a.LastIndexOf(b, 3, StringComparison.OrdinalIgnoreCase)", "$eq$text$lastIndexOf(this.a, this.b, 3, 'ordinalIgnoreCase')")]
+    [InlineData("var r = a.LastIndexOf(b, 3, 2, StringComparison.Ordinal)", "$eq$text$lastIndexOf(this.a, this.b, 3, 2, 'ordinal')")]
+    [InlineData("var r = a.Contains(b, StringComparison.OrdinalIgnoreCase)", "$eq$text$contains(this.a, this.b, 'ordinalIgnoreCase')")]
+    [InlineData("var r = a.Contains('x', StringComparison.Ordinal)", "$eq$text$contains(this.a, 'x', 'ordinal')")]
+    [InlineData("var r = a.Replace(b, c, StringComparison.OrdinalIgnoreCase)", "$eq$text$replace(this.a, this.b, this.c, 'ordinalIgnoreCase')")]
+    [InlineData("var r = a.Replace(b, c)", "$eq$text$replace(this.a, this.b, this.c, 'ordinal')")]
+    [InlineData("var r = a.Equals(b, StringComparison.InvariantCultureIgnoreCase)", "$eq$text$instanceEquals(this.a, this.b, 'invariantCultureIgnoreCase')")]
+    [InlineData("var r = a.CompareTo(b)", "$eq$text$compareTo(this.a, this.b)")]
     public void AComparingOverload_GoesToTheRuntime(string code, string expected) =>
         TestHelper.ConvertExpression(code).Should().Contain(expected);
 
     [Theory]
-    [InlineData("var r = a.IndexOf('x', 1)", "$eq.text.indexOfChar(this.a, 'x', 1)")]
-    [InlineData("var r = a.IndexOf('x', 1, 2)", "$eq.text.indexOfChar(this.a, 'x', 1, 2)")]
-    [InlineData("var r = a.LastIndexOf('x', 3)", "$eq.text.lastIndexOfChar(this.a, 'x', 3)")]
-    [InlineData("var r = a.LastIndexOf('x', 3, 2)", "$eq.text.lastIndexOfChar(this.a, 'x', 3, 2)")]
-    [InlineData("var r = a.IndexOf(count: Id, value: 'x', startIndex: 1)", "$eq.text.indexOfChar(this.a, 'x', 1, this.id)")]
+    [InlineData("var r = a.IndexOf('x', 1)", "$eq$text$indexOfChar(this.a, 'x', 1)")]
+    [InlineData("var r = a.IndexOf('x', 1, 2)", "$eq$text$indexOfChar(this.a, 'x', 1, 2)")]
+    [InlineData("var r = a.LastIndexOf('x', 3)", "$eq$text$lastIndexOfChar(this.a, 'x', 3)")]
+    [InlineData("var r = a.LastIndexOf('x', 3, 2)", "$eq$text$lastIndexOfChar(this.a, 'x', 3, 2)")]
+    [InlineData("var r = a.IndexOf(count: Id, value: 'x', startIndex: 1)", "$eq$text$indexOfChar(this.a, 'x', 1, this.id)")]
     public void ACharSearchWithAStart_GoesToTheRuntime(string code, string expected) =>
         TestHelper.ConvertExpression(code).Should().Contain(expected);
 
@@ -53,12 +53,12 @@ public class StringComparisonOverloadTests
     [Fact]
     public void AComparisonInAVariable_CrossesAsItsValue() =>
         TestHelper.ConvertExpression("var r = a.StartsWith(b, Active ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)")
-            .Should().Contain("$eq.text.startsWith(this.a, this.b, this.active ? 'ordinal' : 'ordinalIgnoreCase')");
+            .Should().Contain("$eq$text$startsWith(this.a, this.b, this.active ? 'ordinal' : 'ordinalIgnoreCase')");
 
     [Fact]
     public void NamedArguments_KeepTheirParametersAndTheOrderTheyRunIn() =>
         TestHelper.ConvertExpression("var r = a.IndexOf(comparisonType: StringComparison.Ordinal, value: b)")
-            .Should().Contain("(($0, $1, $2) => $eq.text.indexOf($0, $2, $1))(this.a, 'ordinal', this.b)");
+            .Should().Contain("(($0, $1, $2) => $eq$text$indexOf($0, $2, $1))(this.a, 'ordinal', this.b)");
 
     [Theory]
     [InlineData("var r = a.StartsWith(b, StringComparison.CurrentCulture)")]
@@ -130,7 +130,7 @@ public class StringComparisonOverloadTests
         const string code = "var r = a.StartsWith(b, Active ? StringComparison.Ordinal : StringComparison.CurrentCulture)";
         TestHelper.DiagnosticsFor(code).Should().NotContain(d => d.Code == "EQ1004");
         TestHelper.ConvertExpression(code)
-            .Should().Contain("$eq.text.startsWith(this.a, this.b, this.active ? 'ordinal' : 'currentCulture')");
+            .Should().Contain("$eq$text$startsWith(this.a, this.b, this.active ? 'ordinal' : 'currentCulture')");
     }
 
     [Fact]
@@ -139,8 +139,8 @@ public class StringComparisonOverloadTests
             .Should().Contain(d => d.Code == "EQ1004" && d.Message.Contains("string.CompareTo(object)"));
 
     [Theory]
-    [InlineData("a.Replace(\"x\", \"$&\")", "$eq.text.replace(a, 'x', '$&', 'ordinal')")]
-    [InlineData("a.Replace('x', 'y')", "$eq.text.replace(a, 'x', 'y', 'ordinal')")]
+    [InlineData("a.Replace(\"x\", \"$&\")", "$eq$text$replace(a, 'x', '$&', 'ordinal')")]
+    [InlineData("a.Replace('x', 'y')", "$eq$text$replace(a, 'x', 'y', 'ordinal')")]
     public void WithNoModel_ATwoArgumentReplace_IsTheOrdinalReplace(string code, string expected) =>
         new CSharpToJsConverter().ConvertExpression(SyntaxFactory.ParseExpression(code)).Should().Be(expected);
 
@@ -174,7 +174,7 @@ public class StringComparisonOverloadTests
         var converter = new CSharpToJsConverter();
         converter.ConvertExpression(SyntaxFactory.ParseExpression(
                 "a.StartsWith(b, active ? StringComparison.Ordinal : StringComparison.CurrentCulture)"))
-            .Should().Be("$eq.text.startsWith(a, b, active ? 'ordinal' : 'currentCulture')");
+            .Should().Be("$eq$text$startsWith(a, b, active ? 'ordinal' : 'currentCulture')");
         converter.Diagnostics.Should().BeEmpty();
     }
 
@@ -185,6 +185,6 @@ public class StringComparisonOverloadTests
         // spelled last are the only evidence there is.
         var converter = new CSharpToJsConverter();
         converter.ConvertExpression(SyntaxFactory.ParseExpression("a.LastIndexOf(b, 2, StringComparison.OrdinalIgnoreCase)"))
-            .Should().StartWith("$eq.text.lastIndexOf(a, b, ");
+            .Should().StartWith("$eq$text$lastIndexOf(a, b, ");
     }
 }

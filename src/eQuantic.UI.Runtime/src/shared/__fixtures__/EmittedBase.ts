@@ -1,4 +1,4 @@
-import { $eq } from "@equantic/runtime";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 
 export class EmittedBase {
     constructor(name: string = null!) {
@@ -8,7 +8,7 @@ export class EmittedBase {
     name!: string;
 
     toJSON() {
-        return $eq.json(this, ['name']);
+        return $eq$json(this, ['name']);
     }
 
     toString(): string {

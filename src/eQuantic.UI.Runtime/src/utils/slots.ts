@@ -11,7 +11,7 @@
  * has one and through the `Map` for any other. ONE table for both collections, so a set and a
  * dictionary of one type find, keep and reuse slots by one rule (#531).
  *
- * The hash is `$eq.hash` (`utils/hash.ts`), which agrees with every equality here: values that compare
+ * The hash is `$eq$hash$of` (`utils/hash.ts`), which agrees with every equality here: values that compare
  * equal hash equal, so the comparison reads only the keys that may match, as .NET reads one bucket. A
  * walk over every live slot made a set of tuples or of records quadratic to build.
  *

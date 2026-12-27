@@ -74,7 +74,7 @@ public class CultureCrossingTests
 
         Assert.True(result.Success);
         Assert.DoesNotContain("CultureInfo", result.TypeScript);
-        Assert.Contains("$eq.num.single(this._value)", result.TypeScript);
+        Assert.Contains("$eq$num$single(this._value)", result.TypeScript);
     }
 
     /// <summary>With a specifier, the invariance has to reach the FORMATTER: every path in it reads
@@ -88,7 +88,7 @@ public class CultureCrossingTests
         Assert.True(result.Success);
         Assert.DoesNotContain("CultureInfo", result.TypeScript);
         // The float says it is one (#378): its `G` and `R` digits are a single's.
-        Assert.Contains("$eq.text.format(this._value, '0.##', undefined, true, 'single')", result.TypeScript);
+        Assert.Contains("$eq$text$format(this._value, '0.##', undefined, true, 'single')", result.TypeScript);
     }
 
     /// <summary>A specifier alone is the CULTURE-following shape, and it already crossed correctly.
@@ -100,7 +100,7 @@ public class CultureCrossingTests
         var result = Compile("_value.ToString(\"N2\")");
 
         Assert.True(result.Success);
-        Assert.Contains("$eq.text.format(this._value, 'N2', undefined, undefined, 'single')", result.TypeScript);
+        Assert.Contains("$eq$text$format(this._value, 'N2', undefined, undefined, 'single')", result.TypeScript);
     }
 
     /// <summary>
@@ -119,7 +119,7 @@ public class CultureCrossingTests
 
         Assert.True(result.Success, string.Join("; ", result.Errors.Select(e => e.Message)));
         Assert.DoesNotContain(result.Warnings, w => w.Code is "EQ2109" or "EQ2110");
-        Assert.Contains("$eq.text.plain(this._value, 'single')", result.TypeScript);
+        Assert.Contains("$eq$text$plain(this._value, 'single')", result.TypeScript);
     }
 
     /// <summary>
@@ -134,7 +134,7 @@ public class CultureCrossingTests
 
         Assert.True(result.Success);
         Assert.DoesNotContain("CultureInfo", result.TypeScript);
-        Assert.Contains("$eq.num.single($eq.math.roundSingle(", result.TypeScript);
+        Assert.Contains("$eq$num$single($eq$math$roundSingle(", result.TypeScript);
     }
 
     /// <summary>The culture is the PROPERTY the provider binds to, not its name: an alias names
@@ -205,8 +205,8 @@ public class CultureCrossingTests
         var result = Compile(body);
         Assert.True(result.Success, string.Join("; ", result.Errors.Select(e => e.Message)));
         // The formatter's call, or the plain text's where C# gives no format, closing on what it is handed after the
-        // value, which a DateTime's and a DateTimeOffset's constructor builds through its factory (`$eq.time.dateTime.of(…)`, #606).
-        Assert.Matches(@"\$eq\.text\." + asked + @"\(\$eq\.time\.\w+(?:\.\w+)?\([^;]*?\)" + System.Text.RegularExpressions.Regex.Escape(emitted),
+        // value, which a DateTime's and a DateTimeOffset's constructor builds through its factory (`$eq$time$dateTime.of(…)`, #606).
+        Assert.Matches(@"\$eq\$text\$" + asked + @"\(\$eq\$time\$\w+(?:\.\w+)?\([^;]*?\)" + System.Text.RegularExpressions.Regex.Escape(emitted),
             result.TypeScript);
     }
 
@@ -226,7 +226,7 @@ public class CultureCrossingTests
     {
         var result = Compile(body);
         Assert.True(result.Success, string.Join("; ", result.Errors.Select(e => e.Message)));
-        Assert.Matches(@"\$eq\.text\.format\(\$eq\.time\.timeSpan\.fromHours\([^;]*?\)" + System.Text.RegularExpressions.Regex.Escape(emitted),
+        Assert.Matches(@"\$eq\$text\$format\(\$eq\$time\$timeSpan\.fromHours\([^;]*?\)" + System.Text.RegularExpressions.Regex.Escape(emitted),
             result.TypeScript);
         Assert.DoesNotContain("CultureInfo", result.TypeScript);
     }

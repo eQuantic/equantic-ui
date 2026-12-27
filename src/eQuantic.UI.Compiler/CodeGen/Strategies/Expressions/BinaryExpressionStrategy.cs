@@ -36,7 +36,6 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
         // Delegates add and subtract as `Delegate.Combine` and `Remove` do: JavaScript's `+` wrote their text.
         if (op is "+" or "-" && context.SemanticHelper.GetType(binary) is { TypeKind: TypeKind.Delegate })
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(op == "+" ? Eq.CombineDelegate : Eq.RemoveDelegate), leftIr, rightIr);
         }
 
@@ -160,12 +159,10 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
             {
                 if (op is "<" or ">" or "<=" or ">=")
                 {
-                    context.UsedHelpers.Add(Eq.Import);
                     return JsExpr.Callish($"{Eq.LiftCmp}({left}, {right}, ($a, $b) => $a {op} $b)");
                 }
                 if (op is "+" or "-" or "*" or "/" or "%")
                 {
-                    context.UsedHelpers.Add(Eq.Import);
                     // Integer division/remainder truncates toward zero in C#; preserve it inside the lift.
                     // A float? result is a single where it is produced, like any float (SinglePrecision).
                     var underlying = context.SemanticHelper.GetType(binary).UnwrapNullable();
@@ -234,7 +231,7 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
         // structural helper. (Null comparisons fall through to the loose ==/!= below — correct, since
         // `record == null` is a plain null check.) So does a struct's equality LIFTED over two nullable
         // values, which the bound tree names (#948): a record struct's, which C# writes, and a vocabulary
-        // value's, whose twin carries no operator. `$eq.equals` finds two absent values equal and an absent
+        // value's, whose twin carries no operator. `$eq$equals` finds two absent values equal and an absent
         // one unequal to any value, which is C#'s lift itself; the operand types are nullable, and `===`
         // compared two equal values built apart as two references.
         if ((op == "==" || op == "!=") && left != "null" && right != "null"
@@ -242,7 +239,6 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
                 || context.SemanticHelper.GetType(binary.Right).IsStructuralValueType()
                 || bound is { IsLifted: true, OperatorMethod.ContainingType: var declaring } && declaring.IsStructuralValueType()))
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Opaque(op == "==" ? $"{Eq.Equals}({left}, {right})" : $"!{Eq.Equals}({left}, {right})");
         }
 
@@ -309,7 +305,7 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
     /// <c>null &lt; 7</c> answered true, and an int?'s <c>&amp;</c> or <c>&lt;&lt;</c> read null as 0. Here the
     /// value's own rule runs inside the runtime's lift: arithmetic, bitwise and shifts answer null
     /// for an absent operand, a relation answers false, and a decimal's equality is
-    /// <c>$eq.equals</c>, for which null equals null. Null otherwise: a user-defined operator, a
+    /// <c>$eq$equals</c>, for which null equals null. Null otherwise: a user-defined operator, a
     /// bool's logic and every non-numeric operand are someone else's.
     /// </summary>
     private static JsExpr? Lifted(BinaryExpressionSyntax binary, string op, JsExpr leftIr, JsExpr rightIr,
@@ -324,7 +320,6 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
         {
             case "==" or "!=":
                 if (!operand.IsDecimal()) return null;   // === already answers C#'s lifted equality
-                context.UsedHelpers.Add(Eq.Import);
                 var equals = JsExpr.Call(JsExpr.Identifier(Eq.Equals), leftIr, rightIr);
                 return op == "==" ? equals : JsExpr.Prefix("!", equals);
             case "<" or ">" or "<=" or ">=":
@@ -407,7 +402,7 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
     /// The compat comparison, LIFTED — C#'s own answer when an operand is absent, which is an
     /// answer and never a throw.
     /// <para>
-    /// Equality goes through <c>$eq.equals</c> rather than the relational lift because the two
+    /// Equality goes through <c>$eq$equals</c> rather than the relational lift because the two
     /// disagree on the one case that matters: <c>null == null</c> is TRUE in C#, where every
     /// relational with an absent operand is false. Arithmetic propagates the absence instead of
     /// answering a bool, which is the third rule and the reason this is not one helper.
@@ -420,7 +415,6 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
         var body = ConvertDateTimeOrTimeSpan("$a", "$b", op, lt, rt);
         if (body is null) return null;
 
-        context.UsedHelpers.Add(Eq.Import);
         return op switch
         {
             "==" => JsExpr.Callish($"{Eq.Equals}({left}, {right})"),

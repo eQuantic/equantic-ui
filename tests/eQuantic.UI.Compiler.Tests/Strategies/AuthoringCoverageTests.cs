@@ -62,7 +62,7 @@ public class AuthoringCoverageTests
                     "public string Upper { get { return T.ToUpper(); } } " +
                     "public override IComponent Build(RenderContext c) => new Text(Upper); }");
         ts.Should().Contain("get upper() {");
-        ts.Should().Contain("$eq.text.toUpper(this.t)");
+        ts.Should().Contain("$eq$text$toUpper(this.t)");
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public class AuthoringCoverageTests
         ts.Should().Contain("this.id = id");
         ts.Should().Contain("this.label = label");
         // An int's text is the culture's: a negative one's minus sign is (#454).
-        ts.Should().Contain("this.label + $eq.text.plain(this.id, 'int32')");
+        ts.Should().Contain("this.label + $eq$text$plain(this.id, 'int32')");
     }
 
     /// <summary>
@@ -259,7 +259,7 @@ public class AuthoringCoverageTests
                     "    var package = \"eQuantic.Core\"; var yield = 2; " +
                     "    return new Text(package + yield); } }");
         ts.Should().Contain("let package$ = 'eQuantic.Core'");
-        ts.Should().Contain("package$ + $eq.text.plain(yield$, 'int32')");
+        ts.Should().Contain("package$ + $eq$text$plain(yield$, 'int32')");
         ts.Should().NotContain("let package =").And.NotContain("let yield =");
     }
 
@@ -271,7 +271,7 @@ public class AuthoringCoverageTests
                     "  public override IComponent Build(RenderContext c) => " +
                     "    new Text(string.Join(\",\", new[] { \"a\" }.Select(interfaceName => interfaceName))); }");
         // The reserved word takes `$` (#399), and Trim is the runtime's .NET-shaped trim (#403).
-        ts.Should().Contain("package$: string").And.Contain("$eq.text.trim(package$)");
+        ts.Should().Contain("package$: string").And.Contain("$eq$text$trim(package$)");
     }
 
     [Fact]
@@ -309,7 +309,7 @@ public class AuthoringCoverageTests
         var ts = Ts("public class C : StatelessComponent { " +
                     "  private string Label(string @class) => @class.Trim(); " +
                     "  public override IComponent Build(RenderContext c) { var @new = Label(\" x \"); return new Text(@new); } }");
-        ts.Should().Contain("class$: string").And.Contain("$eq.text.trim(class$)");
+        ts.Should().Contain("class$: string").And.Contain("$eq$text$trim(class$)");
         ts.Should().Contain("let new$ = ").And.NotContain("let new =");
     }
 
@@ -462,7 +462,7 @@ public class AuthoringCoverageTests
         var ts = TsOfResolved("C", src);
 
         ts.Should().NotContain("Point.opEquals");
-        ts.Should().Contain("$eq.equals(");
+        ts.Should().Contain("$eq$equals(");
     }
 
     [Fact]

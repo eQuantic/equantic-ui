@@ -28,6 +28,7 @@ import { symbols } from './format-culture';
 import { RESTORE, TEXT, TYPE, typeOf } from './protocols';
 import { timeSpanText } from './timespan-text';
 import { readTimeSpan } from './timespan-reading';
+import type { Restorer } from './hydrate-scalars';
 
 /** A null text handed to `Parse`, as .NET words it: `DateTime`, `DateOnly` and `TimeOnly` name it `s`,
  * `TimeSpan` and `DateTimeOffset` name it `input`. Read through null, it was a NullReferenceException. */
@@ -294,7 +295,7 @@ export class TimeSpan {
   }
 
   /** .NET "c" (constant) format: `[-][d.]hh:mm:ss[.fffffff]`. A format is the formatter's
-   * (`$eq.text.format`), which writes the others (#837). */
+   * (`$eq$text$format`), which writes the others (#837). */
   toString(): string {
     return timeSpanText(this.ticks, 'c', '.');
   }
@@ -1718,3 +1719,14 @@ function parseDateTimeOffset(text: string, invariant = false): DateTimeOffset {
   const offset = read.zone === null ? localOffsetFor(local) : read.zone === 'utc' ? 0n : read.zone;
   return new DateTimeOffset(local, offset);
 }
+
+/** A type of this file from the ISO text EqJson writes for it: `$eq$hydrate$dateTime` and its siblings. */
+const readFromText = (read: (text: string) => unknown): Restorer => ({
+  restore: (incoming) => (typeof incoming === 'string' ? read(incoming) : incoming),
+});
+
+export const dateTimeRestorer: Restorer = readFromText((text) => dateTime.fromJson(text));
+export const timeSpanRestorer: Restorer = readFromText((text) => timeSpan.parse(text));
+export const dateOnlyRestorer: Restorer = readFromText((text) => dateOnly.parse(text));
+export const timeOnlyRestorer: Restorer = readFromText((text) => timeOnly.parse(text));
+export const dateTimeOffsetRestorer: Restorer = readFromText((text) => dateTimeOffset.parse(text));

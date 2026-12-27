@@ -79,8 +79,8 @@ public class SwitchStatementPatternTests
     {
         var ts = Build("public string M(decimal d) { switch (d) { case decimal.One: return \"one\"; case 2: return \"two\"; default: return \"?\"; } }");
         ts.Should().NotContain("switch (d)");
-        ts.Should().Contain("$eq.equals($s, $eq.num.dec(\"1\"))");
-        ts.Should().Contain("$eq.equals($s, $eq.num.dec(\"2\"))");
+        ts.Should().Contain("$eq$equals($s, $eq$num$dec(\"1\"))");
+        ts.Should().Contain("$eq$equals($s, $eq$num$dec(\"2\"))");
     }
 
     /// <summary>A decimal constant PATTERN compares by value too, whatever the input's static type.</summary>
@@ -88,7 +88,7 @@ public class SwitchStatementPatternTests
     public void DecimalConstantPattern_ComparesByValue()
     {
         var ts = Build("public bool M(decimal d, object o) => d is decimal.One && o is 1.5m;");
-        ts.Should().Contain("$eq.equals(d, $eq.num.dec(\"1\"))");
-        ts.Should().Contain("$eq.equals(o, $eq.num.dec(\"1.5\"))");
+        ts.Should().Contain("$eq$equals(d, $eq$num$dec(\"1\"))");
+        ts.Should().Contain("$eq$equals(o, $eq$num$dec(\"1.5\"))");
     }
 }

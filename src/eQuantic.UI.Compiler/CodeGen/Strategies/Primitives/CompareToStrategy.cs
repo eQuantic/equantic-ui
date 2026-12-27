@@ -43,7 +43,6 @@ public class CompareToStrategy : IExpressionIrStrategy
         var argument = invocation.ArgumentList.Arguments[0].Expression;
         if (IsHeldAsEnum(invocation, context))
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.EnumCompareTo),
                 context.Converter.ConvertIr(access.Expression), context.Converter.ConvertIr(argument));
         }
@@ -51,7 +50,6 @@ public class CompareToStrategy : IExpressionIrStrategy
         var receiverType = context.SemanticHelper.GetType(access.Expression);
         if (Boxing.Carries(receiverType) && Boxing.IsABox(context.SemanticHelper.GetType(argument) ?? context.SemanticHelper.GetConvertedType(argument)))
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.EnumCompareTo),
                 Boxing.Box(receiverType!, context.Converter.ConvertIr(access.Expression), context), context.Converter.ConvertIr(argument));
         }
@@ -71,7 +69,6 @@ public class CompareToStrategy : IExpressionIrStrategy
             {
                 return JsExpr.Opaque(context.Unhandled(invocation, "string.CompareTo(object)"));
             }
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Template($"{Eq.StringCompareTo}({{0}}, {{1}})", new[] { left, right });
         }
 

@@ -9,7 +9,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 
 /// <summary>
 /// Routes <c>value.Equals(other)</c> on a record, a user struct, a value tuple or an anonymous object to
-/// the structural equality its type compares by: <c>$eq.equals</c>, or, for a tuple and an anonymous
+/// the structural equality its type compares by: <c>$eq$equals</c>, or, for a tuple and an anonymous
 /// object, the comparison <see cref="ElementEquality"/> generates from their members' types. These are
 /// plain objects and arrays at runtime, so the default <c>.equals(...)</c> emission would hit a missing
 /// method: an anonymous object's threw <c>equals is not a function</c> (#743), as its type is a class and
@@ -93,7 +93,6 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
         var inv = (InvocationExpressionSyntax)node;
-        context.UsedHelpers.Add(Eq.Import);
 
         if (inv.ArgumentList.Arguments.Count == 2)
             return DefaultComparerOf(inv, context) is { } compared
@@ -174,7 +173,7 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
             // The equality it reaches, a [ServerOnly] one included, which no twin holds (Copilot's third review of #977).
             if (ElementEquality.Refuses(type!, equatable: false, inv, context)) return JsExpr.Literal("undefined");
             // A struct whose Equals(object) is the app's code is asked it, whatever the other value is, and
-            // every time: `$eq.equals` refused a value of another JavaScript type before the override could run,
+            // every time: `$eq$equals` refused a value of another JavaScript type before the override could run,
             // so a struct whose override takes a string answered false (Copilot's second review of #947), and
             // `sameItem` answered a value compared with itself, or with null, without asking it (Copilot's first
             // review of #977). A value is never null, so its own `equals` is called as C# calls it, a null
@@ -447,7 +446,7 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
 
     /// <summary>
     /// The comparison a value of <paramref name="type"/> answers <c>Equals(object)</c> by, null for
-    /// <c>$eq.equals</c>: a tuple's and an anonymous object's own (<see cref="ElementEquality.OwnEquals"/>),
+    /// <c>$eq$equals</c>: a tuple's and an anonymous object's own (<see cref="ElementEquality.OwnEquals"/>),
     /// which take only one of their type, and otherwise <c>EqualityComparer&lt;T&gt;.Default</c>'s, which
     /// asks the value's own Equals first: by reference for an array, a list and a class that does not
     /// override Equals, and the override wherever one exists, a derived class's included (#909).
@@ -470,7 +469,7 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
     /// generated one asked only after x's own (<c>AfterOwn</c>), so a class whose override accepts the
     /// tuple still answers; identity for a y compared by reference (an array, a list, a class that does not
     /// override Equals), which no value of another type equals but through its own Equals; and what x
-    /// turns out to be otherwise (<c>sameKey</c>). Null for <c>$eq.equals</c>, which asks x's own Equals
+    /// turns out to be otherwise (<c>sameKey</c>). Null for <c>$eq$equals</c>, which asks x's own Equals
     /// first too.
     /// </summary>
     private static (string? Function, bool AfterOwn) WithoutAType(ITypeSymbol? other)

@@ -1,4 +1,6 @@
-import { $eq } from "@equantic/runtime";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 
 export class ArenaMember {
     static $interfaces = ['eQuantic.UI.Primitives.IGestureArenaMember'];
@@ -14,15 +16,15 @@ export class ArenaMember {
     _heard!: string[];
 
     acceptGesture(pointer: number) {
-        return $eq.collections.listAdd(this._heard, `${this._name}.accept ${$eq.text.plain(pointer, 'int32')}`);
+        return $eq$collections$listAdd(this._heard, `${this._name}.accept ${$eq$text$plain(pointer, 'int32')}`);
     }
 
     rejectGesture(pointer: number) {
-        return $eq.collections.listAdd(this._heard, `${this._name}.reject ${$eq.text.plain(pointer, 'int32')}`);
+        return $eq$collections$listAdd(this._heard, `${this._name}.reject ${$eq$text$plain(pointer, 'int32')}`);
     }
 
     toJSON() {
-        return $eq.json(this, []);
+        return $eq$json(this, []);
     }
 
     toString(): string {

@@ -75,7 +75,7 @@ public class AGestureRecognizerOfTheAppsOwnTests
         var cards = solution.Build().Module("Cards");
 
         cards.Should().MatchRegex(
-                @"\$eq\.closing\(new GestureRecognizerFactoryWithHandlers\(.*, 'global::eQuantic\.Console\.HoldThenDrag'\)",
+                @"\$eq\$closing\(new GestureRecognizerFactoryWithHandlers\(.*, 'global::eQuantic\.Console\.HoldThenDrag'\)",
                 "the factory crosses marked with the app's recognizer, so the router tells it from a factory of another type");
     }
 }

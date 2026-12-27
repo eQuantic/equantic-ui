@@ -1,4 +1,4 @@
-import { $eq } from "@equantic/runtime";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 import { EmittedShape } from "./EmittedShape";
 
 export class EmittedSquare extends EmittedShape {
@@ -11,7 +11,7 @@ export class EmittedSquare extends EmittedShape {
     side!: number;
 
     toJSON() {
-        return $eq.json(this, ['side']);
+        return $eq$json(this, ['side']);
     }
 
     toString(): string {

@@ -26,8 +26,8 @@ public class UriEscapingConformanceTests
 
     /// <summary>
     /// A static class whose only use of the runtime is <c>Uri.EscapeDataString</c> is built as an app builds it, one
-    /// module per type, and its method runs: the module wrote <c>$eq.uri.escapeData</c> without importing
-    /// <c>$eq</c>, loaded, and threw "$eq is not defined" the first time the method ran, so a real site's order pages
+    /// module per type, and its method runs: the module wrote <c>$eq$uri$escapeData</c> without importing
+    /// it, loaded, and threw a ReferenceError the first time the method ran, so a real site's order pages
     /// went dead once they hydrated (#1882).
     /// </summary>
     [SkippableTheory]

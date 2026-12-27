@@ -29,7 +29,7 @@ public class MissingStrategiesTests
     public void ThrowExpression_RaisesItsExceptionAsAnArgument()
     {
         var js = ConvertExpression("x ?? throw new Exception()");
-        Assert.Contains("x ?? $eq.exceptions.raise($eq.exceptions.create(['System.Exception']))", js);
+        Assert.Contains("x ?? $eq$exceptions$raise($eq$exceptions$create(['System.Exception']))", js);
         Assert.DoesNotContain("=>", js);
     }
 
@@ -59,7 +59,7 @@ public class MissingStrategiesTests
         Assert.Contains(expected, System.Text.RegularExpressions.Regex.Replace(js, @"\s+", ""));
         // The gate is evaluated, once, and refused when null, as Monitor.Enter refuses it; nothing is
         // held, so no `lock` remains.
-        Assert.Contains("$eq.lockGate(", js);
+        Assert.Contains("$eq$lockGate(", js);
         Assert.DoesNotContain("lock(", js);
         Assert.DoesNotContain("lock (", js);
     }

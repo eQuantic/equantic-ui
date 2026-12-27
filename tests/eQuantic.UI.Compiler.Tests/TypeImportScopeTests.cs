@@ -42,7 +42,7 @@ public class TypeImportScopeTests
     /// A type's name inside a string the module writes is text, never a reference to the type (#824): a
     /// constant read off <c>Copy</c> is inlined as <c>'Copy'</c>, and the module imported <c>./Copy</c>,
     /// a class it never uses, as a page that reads a string imported the catalogue's class from the id in
-    /// <c>$eq.str('Strings', …)</c>. Since #624 an import is what compiles a referenced project's type,
+    /// <c>$eq$str('Strings', …)</c>. Since #624 an import is what compiles a referenced project's type,
     /// so a word in a string compiled a type nothing used.
     /// </summary>
     [Fact]
