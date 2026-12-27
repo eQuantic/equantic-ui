@@ -150,6 +150,14 @@ internal sealed partial class MeasureVisitor
         // into a slot of that extent, whatever its weight: measured through its wrapper it would hug
         // its content, so a child wider than the extent would hold the item at the child's width,
         // where the web shrinks the item (`min-width: 0`) and lets the child overflow it.
+        float ContentMain(Flexible flexible, int i)
+        {
+            var (w, h) = CrossStretch(flexible);
+            var content = MeasureChild(flexible, horizontal ? mainAvail : crossAvail, horizontal ? crossAvail : mainAvail,
+                children.At(i), stretchW: w, stretchH: h, contentMain: true);
+            return horizontal ? content.Bounds.Width : content.Bounds.Height;
+        }
+
         LayoutNode Remeasure(int i, float main, bool truncating = false)
         {
             if (children[i] is Flexible flexible)
@@ -170,6 +178,9 @@ internal sealed partial class MeasureVisitor
         // because every line is laid out every frame.
         var rigidSum = 0f;
         bool Deferred(int i) => children[i] is Flexible { Flex: > 0 } or Spacer { Flex: > 0 };
+        // What a Flexible that keeps its content is never narrower than (Flexible.KeepsContent): the floor its start and
+        // its share are held at, or null where no child keeps one.
+        float[]? kept = null;
         for (var i = 0; i < children.Count; i++)
         {
             switch (children[i])
@@ -191,6 +202,12 @@ internal sealed partial class MeasureVisitor
                         {
                             mains[i] = f.Basis;
                             rigidSum += mains[i];
+                            if (f.KeepsContent)
+                            {
+                                (kept ??= new float[children.Count])[i] = ContentMain(f, i);
+                                // The line is broken into what is taken and what is shared by the size it is held at.
+                                rigidSum += MathF.Max(0, kept[i] - f.Basis);
+                            }
                         }
                         continue;
                     }
@@ -311,6 +328,7 @@ internal sealed partial class MeasureVisitor
                     if (children[i] is Flexible flexible)
                     {
                         weights[i] = flexible.Shrink * mains[i];
+                        if (kept is not null && flexible.KeepsContent) floors[i] = MathF.Min(mains[i], kept[i]);
                     }
                     else if (horizontal)
                     {
@@ -393,6 +411,18 @@ internal sealed partial class MeasureVisitor
         // the whole leftover until its last frame, and dropped it there at once.
         var shared = flexTotal is > 0 and < 1 ? leftover * flexTotal : leftover;
 
+        // A line where a Flexible keeps its content shares what is left as the web's `min-width: max-content` does: each
+        // weighted item from its start, and one whose share would not hold its content held at it (Flexbox §9.7).
+        float[]? keptSizes = null;
+        if (kept is not null && mainBounded)
+        {
+            keptSizes = (float[])mains.Clone();
+            var toShare = shared;
+            for (var i = 0; i < children.Count; i++)
+                if (kept[i] > 0 && flexWeights[i] > 0) toShare += MathF.Max(0, kept[i] - keptSizes[i]);
+            GrowKeepingContent(keptSizes, flexWeights, kept, toShare);
+        }
+
         // What the line has left for its flexibles once its rigid items and gaps are laid, on an axis
         // with no leftover to share: the room a max-content probe is offered. Offered the line's whole
         // room, a flexible whose content takes what it is offered (a text entry) took it all and pushed
@@ -426,7 +456,7 @@ internal sealed partial class MeasureVisitor
                 continue;
             }
 
-            var share = flexTotal > 0 ? shared * flexWeights[i] / flexTotal : 0f;
+            var share = keptSizes is not null ? keptSizes[i] - mains[i] : flexTotal > 0 ? shared * flexWeights[i] / flexTotal : 0f;
 
             if (children[i] is Flexible flexible)
             {
@@ -587,6 +617,37 @@ internal sealed partial class MeasureVisitor
     /// <see cref="Flexible"/> is its child's, the node that is measured and the one whose state it
     /// reads.
     /// </summary>
+    /// <summary>
+    /// Flexbox §9.7 for the growers of a line where one keeps its content (<see cref="Flexible.KeepsContent"/>): each
+    /// grows from the size in <paramref name="sizes"/> by its weight's part of <paramref name="free"/>, and one that
+    /// would be narrower than its floor is held there, the rest shared again among the others.
+    /// </summary>
+    private static void GrowKeepingContent(float[] sizes, float[] weights, float[] floors, float free)
+    {
+        var held = new bool[sizes.Length];
+        while (true)
+        {
+            var total = 0f;
+            for (var i = 0; i < sizes.Length; i++)
+                if (!held[i] && weights[i] > 0) total += weights[i];
+            if (total <= 0) return;
+
+            var stopped = false;
+            for (var i = 0; i < sizes.Length; i++)
+            {
+                if (held[i] || weights[i] <= 0 || sizes[i] + free * (weights[i] / total) >= floors[i]) continue;
+                free -= floors[i] - sizes[i];
+                sizes[i] = floors[i];
+                held[i] = stopped = true;
+            }
+            if (stopped) continue;
+
+            for (var i = 0; i < sizes.Length; i++)
+                if (!held[i] && weights[i] > 0) sizes[i] += MathF.Max(0, free) * (weights[i] / total);
+            return;
+        }
+    }
+
     private static Element? ItemChild(Element? item, VisualNode source) =>
         source is Flexible ? item?.ChildAt(0) : item;
 
@@ -634,6 +695,8 @@ internal sealed partial class MeasureVisitor
         var fromNothing = new List<bool>(children.Count);
         var grow = new List<int>(children.Count);
         var shrink = new List<int>(children.Count);
+        // What each item is never narrower than: its content where it keeps it (Flexible.KeepsContent), else nothing.
+        var floor = new List<float>(children.Count);
         // Where each item stands, kept beside it for every later measure of it. Neither the count
         // nor the node can say it again: the count skips a Spacer, and the node an AdaptiveNode
         // measures to is its ARM's, whose element sits one level under the node's own.
@@ -660,7 +723,8 @@ internal sealed partial class MeasureVisitor
             var forChild = constraints.ForChild(constraint, crossMax - padCross);
             // A zero weight without a basis starts from its CONTENT (#680), as the single-line pass
             // measures it: the main axis is decided by what goes in it, so a Fill has nothing to fill.
-            if (flexible is { Flex: 0, Basis: 0 })
+            var keeps = flexible is { KeepsContent: true };
+            if (flexible is { Flex: 0, Basis: 0 } || keeps)
                 forChild = horizontal
                     ? forChild with { Width = forChild.Width.DecidedByContent(true) }
                     : forChild with { Height = forChild.Height.DecidedByContent(true) };
@@ -670,11 +734,16 @@ internal sealed partial class MeasureVisitor
             measured.Add(node);
             positions.Add(itemAt);
             sources.Add(source);
-            var startsFromNothing = basis <= 0 && flexible is { Flex: > 0 } && float.IsFinite(mainAvail);
+            // One that keeps its content is broken by it, its start held there, where any other weighted item without a
+            // basis asks for nothing.
+            var content = keeps ? horizontal ? node.Bounds.Width : node.Bounds.Height : 0f;
+            var startsFromNothing = !keeps && basis <= 0 && flexible is { Flex: > 0 } && float.IsFinite(mainAvail);
             fromNothing.Add(startsFromNothing);
-            hypothetical.Add(basis > 0 ? basis
+            hypothetical.Add(keeps ? MathF.Max(basis, content)
+                : basis > 0 ? basis
                 : startsFromNothing ? 0
                 : horizontal ? node.Bounds.Width : node.Bounds.Height);
+            floor.Add(content);
             grow.Add(flexible?.Flex ?? 0);
             shrink.Add(flexible?.Shrink ?? 0);
         }
@@ -736,21 +805,45 @@ internal sealed partial class MeasureVisitor
                     measuredElsewhere |= fromNothing[i];
                 }
 
-                var growing = slack > 0.01f && totalGrow > 0;
-                var shrinking = slack < -0.01f && scaledShrink > 0;
+                var keeping = false;
+                for (var i = line.Start; i < line.Start + line.Count; i++) keeping |= floor[i] > 0 && grow[i] > 0;
+                var growing = totalGrow > 0 && (slack > 0.01f || keeping);
+                var shrinking = !growing && slack < -0.01f && scaledShrink > 0;
                 if (!growing && !shrinking && !measuredElsewhere) continue;
+
+                // A line that keeps content grows each item from its basis, holding one at its content.
+                float[]? held = null;
+                if (growing && keeping)
+                {
+                    held = new float[line.Count];
+                    var weights = new float[line.Count];
+                    var floors = new float[line.Count];
+                    var free = slack;
+                    for (var k = 0; k < line.Count; k++)
+                    {
+                        var i = line.Start + k;
+                        var basis = sources[i] is Flexible { KeepsContent: true } f ? f.Basis : hypothetical[i];
+                        held[k] = basis;
+                        weights[k] = grow[i];
+                        floors[k] = floor[i];
+                        free += hypothetical[i] - basis;
+                    }
+                    GrowKeepingContent(held, weights, floors, free);
+                }
 
                 var resolvedMain = 0f;
                 var resolvedCross = 0f;
                 for (var i = line.Start; i < line.Start + line.Count; i++)
                 {
                     var size = hypothetical[i];
-                    if (growing && grow[i] > 0)
+                    if (held is not null)
+                        size = held[i - line.Start];
+                    else if (growing && grow[i] > 0)
                         size += slack * grow[i] / totalGrow;
                     else if (shrinking && shrink[i] > 0)
                     {
                         size += slack * (shrink[i] * hypothetical[i]) / scaledShrink;
-                        size = MathF.Max(size, horizontal ? MinContentWidth(sources[i], positions[i], ctx) : 0);
+                        size = MathF.Max(size, MathF.Max(floor[i], horizontal ? MinContentWidth(sources[i], positions[i], ctx) : 0));
                     }
 
                     // What it was measured against: an item that starts from nothing was measured

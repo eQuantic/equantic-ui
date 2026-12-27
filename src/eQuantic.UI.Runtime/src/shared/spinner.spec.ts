@@ -75,7 +75,7 @@ describe('B14 value transition (transpiled stateful ProgressBar)', () => {
   it('an animated Flexible carries the token transition', () => {
     const row = new Row(0);
     row.add(
-      new Flexible(new Box(new BoxStyle({ height: 4 })), 640, 0, 1, { animateChanges: true }),
+      new Flexible(new Box(new BoxStyle({ height: 4 })), 640, 0, 1, false, { animateChanges: true }),
     );
     row.add(new Spacer(360));
 

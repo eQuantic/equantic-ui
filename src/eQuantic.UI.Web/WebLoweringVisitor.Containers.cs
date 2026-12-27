@@ -1752,8 +1752,8 @@ internal sealed partial class WebLoweringVisitor
                     ? "flex-grow var(--eq-motion-base) var(--eq-curve-standard)"
                     : null,
                 Flex = $"{flexible.Flex} {flexible.Shrink} {basis}",
-                MinWidth = horizontalAxis is not false ? "0" : null,
-                MinHeight = horizontalAxis is false ? "0" : null,
+                MinWidth = horizontalAxis is not false ? flexible.KeepsContent ? "max-content" : "0" : null,
+                MinHeight = horizontalAxis is false ? flexible.KeepsContent ? "max-content" : "0" : null,
             },
         };
         if (Lower(flexible.Child, horizontalAxis, LoweringPath.Child) is { } child)

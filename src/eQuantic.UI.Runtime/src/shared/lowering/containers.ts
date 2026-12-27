@@ -1062,6 +1062,7 @@ export function lowerFlexible(
         ? 'auto'
         : '0%';
   const shrink = flexible.shrink ?? 1;
+  const floor = flexible.keepsContent === true ? 'max-content' : '0';
   const node = element('div', {
     flex: `${flexible.flex} ${shrink} ${basis}`,
     // Spec B14: weight changes animate; the component omits the flag on a regression (snap).
@@ -1069,8 +1070,8 @@ export function lowerFlexible(
       flexible.animateChanges === true
         ? 'flex-grow var(--eq-motion-base) var(--eq-curve-standard)'
         : undefined,
-    'min-width': horizontalAxis !== false ? '0' : undefined,
-    'min-height': horizontalAxis === false ? '0' : undefined,
+    'min-width': horizontalAxis !== false ? floor : undefined,
+    'min-height': horizontalAxis === false ? floor : undefined,
   });
   const child = lowerNode(flexible.child, context, horizontalAxis, path + '/0');
   if (child) node.children.push(child);

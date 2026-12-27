@@ -38,7 +38,7 @@ describe('a Flexible of weight zero (C# cross-pin)', () => {
   });
 
   it('renders the same when the trailing config, the C# initializer, sets it', () => {
-    expect(styleOf(new Flexible(new Text('t'), 1, 0, 1, { flex: 0, basis: 540 }))).toContain(
+    expect(styleOf(new Flexible(new Text('t'), 1, 0, 1, false, { flex: 0, basis: 540 }))).toContain(
       'flex: 0 1 540px',
     );
   });
@@ -50,12 +50,12 @@ describe('the Flexible twin refuses what the C# refuses', () => {
     // them, as C# runs an object initializer after the constructor.
     const doors: (() => Flexible)[] = [
       () => new Flexible(new Text('t'), -1),
-      () => new Flexible(new Text('t'), 1, 0, 1, { flex: -1 }),
+      () => new Flexible(new Text('t'), 1, 0, 1, false, { flex: -1 }),
       () => UI$flexible(new Text('t'), -1),
       () => new Flexible(new Text('t'), 1, -20),
-      () => new Flexible(new Text('t'), 1, 0, 1, { basis: -20 }),
+      () => new Flexible(new Text('t'), 1, 0, 1, false, { basis: -20 }),
       () => new Flexible(new Text('t'), 1, 0, -2),
-      () => new Flexible(new Text('t'), 1, 0, 1, { shrink: -2 }),
+      () => new Flexible(new Text('t'), 1, 0, 1, false, { shrink: -2 }),
     ];
     for (const door of doors) expect(thrownType(door)).toBe('System.ArgumentOutOfRangeException');
   });

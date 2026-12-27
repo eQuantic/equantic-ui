@@ -239,8 +239,9 @@ public static class UI
 
     /// <summary>Flex child sharing LEFTOVER main-axis space by weight (spec A2). A non-zero
     /// <paramref name="basis"/> is the size a WRAPPING parent breaks lines against.</summary>
-    public static Flexible Flexible(VisualNode child, int flex = 1, float basis = 0, int shrink = 1, string? key = null) =>
-        new Flexible(child, flex, basis, shrink) { Key = key };
+    public static Flexible Flexible(VisualNode child, int flex = 1, float basis = 0, int shrink = 1,
+        bool keepsContent = false, string? key = null) =>
+        new Flexible(child, flex, basis, shrink, keepsContent) { Key = key };
 
     /// <summary>Layout-only space that collapses when siblings need it (spec A4).</summary>
     public static Spacer Spacer(int flex = 1, string? key = null) =>

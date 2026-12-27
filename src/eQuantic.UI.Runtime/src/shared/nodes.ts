@@ -813,6 +813,8 @@ export interface FlexibleNode extends VisualNodeValue {
   basis?: number;
   /** CSS flex-shrink. Absent = 1, which is what this realizer has always emitted. */
   shrink?: number;
+  /** Never narrower than its content on one line (#814). Absent = false. */
+  keepsContent?: boolean;
   animateChanges?: boolean;
 }
 

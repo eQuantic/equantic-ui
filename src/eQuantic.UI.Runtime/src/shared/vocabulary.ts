@@ -3109,6 +3109,7 @@ interface FlexibleConfig extends SingleChildNodeConfig {
   flex?: number;
   basis?: number;
   shrink?: number;
+  keepsContent?: boolean;
   animateChanges?: boolean;
 }
 
@@ -3121,14 +3122,17 @@ export class Flexible extends VisualNode implements Settled {
   basis: number;
   /** CSS flex-shrink. 1 matches what this realizer has always emitted. */
   shrink: number;
+  /** Never narrower than its content on one line: CSS's `min-width: max-content` (#814). */
+  keepsContent: boolean;
   animateChanges = false;
 
-  constructor(child: VisualChild, flex = 1, basis = 0, shrink = 1, config?: FlexibleConfig) {
+  constructor(child: VisualChild, flex = 1, basis = 0, shrink = 1, keepsContent = false, config?: FlexibleConfig) {
     super();
     this.child = child;
     this.flex = flex;
     this.basis = basis;
     this.shrink = shrink;
+    this.keepsContent = keepsContent;
     initialize(this, config);
   }
 

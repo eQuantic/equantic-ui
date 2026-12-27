@@ -9,12 +9,13 @@ public sealed class Flexible : SingleChildNode
     /// A negative <paramref name="flex"/> or <paramref name="shrink"/>, or a <paramref name="basis"/>
     /// that is negative or not a finite number.
     /// </exception>
-    public Flexible(VisualNode child, int flex = 1, float basis = 0, int shrink = 1)
+    public Flexible(VisualNode child, int flex = 1, float basis = 0, int shrink = 1, bool keepsContent = false)
         : base(child)
     {
         Flex = flex;
         Basis = basis;
         Shrink = shrink;
+        KeepsContent = keepsContent;
     }
 
     /// <summary>
@@ -93,6 +94,16 @@ public sealed class Flexible : SingleChildNode
             : throw new ArgumentOutOfRangeException(nameof(Shrink), value,
                 "A flex shrink is zero or more, and zero refuses to give space back.");
     }
+
+    /// <summary>
+    /// Never narrower than its content laid on one line (a column: never shorter): CSS's
+    /// <c>min-width: max-content</c>, where a Flexible is otherwise <c>min-width: 0</c>. Weighted without a basis, such
+    /// children share their line alike while each share holds its content; one whose content is wider takes its
+    /// content and the others share the rest, and in a wrapping line the content is what the line is broken by, so a
+    /// child moves to the next line rather than be cut (a segmented control under <see cref="SegmentedOverflow.Wrap"/>,
+    /// #814).
+    /// </summary>
+    public bool KeepsContent { get; init; }
 
     /// <summary>Animate WEIGHT changes at Base 200ms standard (spec B14: "value changes animate…").
     /// The composing component decides per render — forward-only contracts set it false on a
