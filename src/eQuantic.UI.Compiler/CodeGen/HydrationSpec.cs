@@ -266,8 +266,10 @@ public static class HydrationSpec
     private static bool HoldsAClassThatRuns(INamedTypeSymbol named, References referenced) => referenced.Held is { } held
         && OwnState.ReachedBy(named).Any(type => OwnState.IsAClassOfTheSource(type) && held.Runs(type));
 
-    /// <summary>Whether a class stands on no other but those of the source: a component, or an exception, is no data.</summary>
-    private static bool IsAPlainClass(INamedTypeSymbol named) => OwnState.ChainOf(named).Last().BaseType?.SpecialType == SpecialType.System_Object;
+    /// <summary>Whether a class stands on no other but those of the source, or on one that gives it nothing
+    /// (<see cref="TwinBase.GivesNothing"/>): a component, or an exception, is no data.</summary>
+    private static bool IsAPlainClass(INamedTypeSymbol named) => OwnState.ChainOf(named).Last().BaseType is { } of
+        && (of.SpecialType == SpecialType.System_Object || TwinBase.GivesNothing(of));
 
     /// <summary>
     /// <c>{ of: Order, own: true, with: ['id'], members: { … }, stores: { lines: '_lines' } }</c>: a plain class's value, which
