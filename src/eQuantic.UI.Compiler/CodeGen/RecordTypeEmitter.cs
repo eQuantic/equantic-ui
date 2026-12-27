@@ -370,7 +370,7 @@ public class RecordTypeEmitter
         var staticType = classTypeParameters.Count > 0 ? $"{name}<{string.Join(", ", classTypeParameters.Select(_ => "any"))}>" : name;
         // The base is a write of the type it names (#830).
         if (baseName is not null && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol { BaseType: { } writtenBase })
-            _converter.WrittenTwins.Wrote(writtenBase, baseName);
+            _converter.WrittenTwins.WroteBase(writtenBase, baseName);
         sb.Append($"class {name}{headerGenerics}{(baseName != null ? $" extends {baseName}" : "")} {{ ");
 
         // TYPE-ONLY member declarations: they restore checking on `record.x` without emitting any runtime
