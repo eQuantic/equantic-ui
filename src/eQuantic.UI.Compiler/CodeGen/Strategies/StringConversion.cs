@@ -2,6 +2,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
@@ -29,6 +30,10 @@ public static class StringConversion
 
         var type = context.SemanticHelper.GetType(operand);
         if (type is null) return converted;
+
+        // C# calls the value's own ToString, which no twin holds of a type that stays on the server.
+        type.GetMembers("ToString").OfType<IMethodSymbol>().FirstOrDefault(method => method.Parameters.IsEmpty)
+            ?.ReportIfReadOffAKeptOutValue(operand, context);
 
         // A member written by name folds to the name it is.
         if (type is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType)

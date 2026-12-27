@@ -252,6 +252,8 @@ public static class PatternConverter
 
     private static string BuildList(ListPatternSyntax list, string access, ConversionContext context)
     {
+        if (context.SemanticHelper.GetOperation(list) is IListPatternOperation { IndexerSymbol: { } indexer })
+            indexer.ReportIfReadOffAKeptOutValue(list, context);
         var (before, after, sliceIndex) = SliceShape(list);
         var checks = new List<string>
         {
@@ -316,6 +318,8 @@ public static class PatternConverter
                 is not IRecursivePatternOperation { DeconstructSymbol: IMethodSymbol deconstruct }
             || !Strategies.DeconstructionPattern.IsTheApps(deconstruct))
         {
+            if (context.SemanticHelper.GetOperation(recursive) is IRecursivePatternOperation { DeconstructSymbol: IMethodSymbol read })
+                read.ReportIfReadOffAKeptOutValue(recursive, context);
             // The pattern's OWN type decides the deconstruction names — the governing
             // expression's static type may be the base (`GateState`), which deconstructs
             // nothing and left positional access as `[i]` on a plain object: undefined. The bound
@@ -460,6 +464,7 @@ public static class PatternConverter
         // exactly what a type pattern over `object` meets), so the same `instanceof` is its test.
         if (type is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named)
         {
+            if (named.ReportIfKeptOut(typeSyntax, context)) return "false";
             // `e is ArgumentException`, a switch arm over exceptions, `e as …` and a typed catch, the
             // same test: was `!= null`, so the first arm took every exception (#474).
             if (ExceptionTypes.Is(named))
@@ -476,7 +481,6 @@ public static class PatternConverter
             // Either way the name is the twin's, which a nested component's is too (`o is Host.Page`
             // tests `Host$Page`, #584), and it reaches the import list, or the module references a
             // free variable.
-            if (named.ReportIfKeptOut(typeSyntax, context)) return "false";
             // A type of an assembly that only a host uses, `node is FlexNode`: the test named a class the runtime
             // does not export, and the page stopped at a ReferenceError (#2552).
             if (!held && named.ReportIfHostOnlyType(typeSyntax, context)) return "false";

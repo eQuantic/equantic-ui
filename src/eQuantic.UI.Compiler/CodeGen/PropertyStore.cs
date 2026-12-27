@@ -153,8 +153,9 @@ internal static class PropertyStore
     /// <param name="model">The model that can answer about it, or null.</param>
     /// <param name="getterAnnotation">What a getter it writes is annotated with (<c>: T</c>, or nothing).</param>
     /// <param name="valueParameter">The parameter of a setter it writes (<c>value: T</c>, or <c>value</c>).</param>
+    /// <param name="annotated">Whether the twin is TypeScript.</param>
     public static IEnumerable<JsClassMember> CompilerAccessors(PropertyDeclarationSyntax property, SemanticModel? model,
-        string getterAnnotation, string valueParameter)
+        string getterAnnotation, string valueParameter, bool annotated)
     {
         var name = TwinName.Of(property.Identifier.ValueText);
         var accessors = property.AccessorList?.Accessors ?? default;
@@ -167,7 +168,7 @@ internal static class PropertyStore
         var stored = KeepsAStore(property);
 
         if (stored && getter is { Body: null, ExpressionBody: null })
-            yield return JsClassMember.Getter("", name, getterAnnotation, JsStatement.Return(store));
+            yield return JsClassMember.Getter("", name, getterAnnotation, JsStatement.Return(Answered(property, model, annotated)));
         else if (inheritsGetter)
             yield return JsClassMember.Getter("", name, getterAnnotation, JsStatement.Return(inherited));
 
@@ -195,6 +196,43 @@ internal static class PropertyStore
     /// </summary>
     public static string TypeOf(SyntaxNode declaration, string declared, SemanticModel? model) =>
         MayHoldNull(declaration, model) ? TypeScriptEmitter.OrNullOf(declared) : declared;
+
+    /// <summary>
+    /// What the getter C# writes for <paramref name="property"/> answers, its store, as the property's own type: one that
+    /// may hold a null the property does not admit (<c>[field: AllowNull]</c>) is told so with <c>!</c>, in TypeScript.
+    /// </summary>
+    public static JsExpr Answered(PropertyDeclarationSyntax property, SemanticModel? model, bool annotated)
+    {
+        var slot = FieldExpressionStrategy.BackingSlot(property);
+        return JsExpr.ThisMember(annotated && HoldsMoreThanItsType(property, model) ? slot + "!" : slot);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="field"/>, read in a property whose store may hold a null its type does not admit, is a value
+    /// there: where C#'s flow analysis says so, which sees more than TypeScript's (<c>ArgumentNullException.ThrowIfNull(field)</c>,
+    /// <c>field?.Length > 0 ? field : ""</c>, a lambda written after the test), and where the getter answers it.
+    /// </summary>
+    public static bool IsAValue(FieldExpressionSyntax field, SemanticModel? model) =>
+        model is not null && field.FirstAncestorOrSelf<PropertyDeclarationSyntax>() is { } property
+        && !field.IsWritten() && !field.Parent.IsKind(SyntaxKind.SuppressNullableWarningExpression)
+        && HoldsMoreThanItsType(property, model)
+        && (model.GetTypeInfo(field).Nullability.FlowState == NullableFlowState.NotNull || IsAnswered(field));
+
+    private static bool HoldsMoreThanItsType(PropertyDeclarationSyntax property, SemanticModel? model) =>
+        MayHoldNull(property, model)
+        && model!.GetDeclaredSymbol(property) is IPropertySymbol { Type.NullableAnnotation: not NullableAnnotation.Annotated };
+
+    /// <summary>Whether <paramref name="value"/> is what its getter returns: the expression itself, or a branch of a condition.</summary>
+    private static bool IsAnswered(ExpressionSyntax value) => value.Parent switch
+    {
+        ParenthesizedExpressionSyntax wrapped => IsAnswered(wrapped),
+        ConditionalExpressionSyntax branched => branched.Condition != value && IsAnswered(branched),
+        ReturnStatementSyntax returned => returned.Ancestors().First(node => node is AccessorDeclarationSyntax
+            or AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax) is AccessorDeclarationSyntax,
+        ArrowExpressionClauseSyntax arrow => arrow.Parent is PropertyDeclarationSyntax
+            or AccessorDeclarationSyntax { RawKind: (int)SyntaxKind.GetAccessorDeclaration },
+        _ => false,
+    };
 
     /// <summary>Whether C# takes <paramref name="field"/> for one that may be null: inferred, which its flow analysis says of a
     /// read and of a write alike, or declared, by an attribute on the field. A value type's own type says it.</summary>

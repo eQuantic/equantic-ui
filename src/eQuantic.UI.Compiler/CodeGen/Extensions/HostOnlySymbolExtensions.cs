@@ -241,7 +241,17 @@ internal static class HostOnlySymbolExtensions
     /// through the type's name, which the kept-out rule refuses, and an extension member is no member of
     /// the type.
     /// </para>
+    /// <para>
+    /// Asked by itself where C# reaches the member and the code writes no name of it: an indexer, a list pattern's
+    /// too, a record's own <c>Deconstruct</c>, the <c>ToString</c> an interpolation calls, and a call a lowering of its
+    /// own writes, <c>ledger.ToString()</c> among them.
+    /// </para>
     /// </summary>
+    internal static bool ReportIfReadOffAKeptOutValue(this ISymbol symbol, SyntaxNode node, ConversionContext context,
+        ITypeSymbol? through = null) =>
+        symbol.ContainingType is { } declaring && declaring.Locations.Any(location => location.IsInSource)
+        && symbol.ReportIfReadOffAKeptOutValue(declaring, WhereWritten(node, context), context, through);
+
     private static bool ReportIfReadOffAKeptOutValue(this ISymbol symbol, INamedTypeSymbol declaring, SyntaxNode node,
         ConversionContext context, ITypeSymbol? through)
     {
@@ -249,7 +259,7 @@ internal static class HostOnlySymbolExtensions
         if (through is INamedTypeSymbol receiverType && receiverType.Locations.Any(location => location.IsInSource)
             && !receiverType.IsKeptOut())
             return false;
-        if (ReceiverOf(node) is { } receiver && context.RefusedWithin(receiver)) return false;
+        if (context.RefusedWithin(ReceiverOf(node) ?? node)) return false;
         return Refuse(node, "EQ2010", KeptOutMessage($"{declaring.ToDisplayString()}.{symbol.Name}"), context);
     }
 
@@ -261,8 +271,9 @@ internal static class HostOnlySymbolExtensions
         return member switch
         {
             MemberAccessExpressionSyntax access => access.Expression,
-            MemberBindingExpressionSyntax binding => binding.Ancestors().OfType<ConditionalAccessExpressionSyntax>()
-                .FirstOrDefault(conditional => conditional.WhenNotNull.Span.Contains(binding.Span))?.Expression,
+            ElementAccessExpressionSyntax entry => entry.Expression,
+            MemberBindingExpressionSyntax or ElementBindingExpressionSyntax => member.Ancestors().OfType<ConditionalAccessExpressionSyntax>()
+                .FirstOrDefault(conditional => conditional.WhenNotNull.Span.Contains(member.Span))?.Expression,
             _ => null,
         };
     }

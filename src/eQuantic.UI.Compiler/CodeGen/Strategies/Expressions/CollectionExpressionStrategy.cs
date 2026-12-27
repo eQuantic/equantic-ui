@@ -58,6 +58,7 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
         // What the expression is CONVERTED to, not what it looks like: a collection expression takes
         // its shape from the target, exactly as it does in C#.
         var target = context.SemanticHelper.GetConvertedType(collection);
+        if (target is INamedTypeSymbol keptOut && keptOut.ReportIfKeptOut(collection, context)) return JsExpr.Literal("undefined");
         var definition = target?.OriginalDefinition?.ToString() ?? "";
 
         // An element reaches a dictionary, a queue, a stack or a linked list only through an Add of the

@@ -15,6 +15,7 @@ public sealed class ATwinPassesTheStrictTscTests
             #nullable enable
             using System;
             using System.Collections.Generic;
+            using System.Diagnostics.CodeAnalysis;
             using System.Threading.Tasks;
             public class Node
             {
@@ -158,10 +159,12 @@ public sealed class ATwinPassesTheStrictTscTests
     [InlineData("public string Text => field ??= \"a\";", "$text!: string | null;")]
     [InlineData("public string Text { get { if (field is null) return \"\"; return field; } set; } = \"\";", "$text!: string | null;")]
     [InlineData("public Func<int> Text { get => field ?? (() => 0); set => field = value() == 0 ? null : value; } = () => 1;", "$text!: (() => number) | null;")]
-    [InlineData("[field: System.Diagnostics.CodeAnalysis.AllowNull, System.Diagnostics.CodeAnalysis.MaybeNull] public string Text { get => field!; set => field = null; }", "$text!: string | null;")]
+    [InlineData("[field: AllowNull, MaybeNull] public string Text { get => field!; set => field = null; }", "$text!: string | null;")]
     [InlineData("public string Text { get => field; set => field = value.Trim(); } = \"\";", "$text!: string;")]
     [InlineData("public string Text { get; set => field = value.Trim(); } = \"\";", "$text!: string;")]
     [InlineData("public string? Text { get => field; set => field = value?.Trim(); }", "$text!: string | null;")]
+    // A function's own null is not the one it answers.
+    [InlineData("public Func<string?> Text { get => field ?? (() => null); set => field = value() == \"\" ? null : value; } = () => null;", "$text!: (() => string | null) | null;")]
     [InlineData("public int Text { get => field; set => field = value + 1; }", "$text!: number;")]
     [InlineData("public int? Text { get => field ?? 1; set => field = value; }", "$text!: number | null;")]
     [InlineData("public static string Text { get => field ?? \"\"; set => field = value.Length == 0 ? null : value; } = \"a\";", "static get $text(): string | null {")]
@@ -169,6 +172,26 @@ public sealed class ATwinPassesTheStrictTscTests
     [InlineData("public static string Text { get => field ?? \"\"; set => field = value.Length == 0 ? null : value; }", "static get $text(): string | null {")]
     public void AStoreIsOfTheTypeCSharpGivesTheField(string property, string store) =>
         Compile(property).Should().Contain(store);
+
+    /// <summary>What a getter answers of a store that may hold a null is of the property's type, where C#'s flow analysis says it
+    /// is a value and where the getter answers it, eqc's own getter included: TypeScript reads neither the attribute on the
+    /// field nor what a call or a lambda proved (#3028).</summary>
+    [Theory]
+    [InlineData("[field: AllowNull] public string Text { get; set => field = value; } = \"\";", "return this.$text!;")]
+    [InlineData("[field: AllowNull] public string Text { get => field; set => field = value; } = \"\";", "return this.$text!;")]
+    [InlineData("[MaybeNull] public string Text { get => field; set => field = value; }", "return this.$text!;")]
+    [InlineData("[MaybeNull] public string Text { get => Depth > 0 ? field : \"\"; set => field = value; }", "? this.$text! : ''")]
+    [InlineData("public string Text { get { ArgumentNullException.ThrowIfNull(field); return field; } set; } = \"\";", "return this.$text!;")]
+    [InlineData("public string Text { get => field?.Length > 0 ? field : \"\"; set; } = \"\";", "? this.$text! : ''")]
+    [InlineData("public string Text { get { if (field is null) return \"\"; Func<int> f = () => field.Length; return f().ToString(); } set; } = \"\";", "this.$text!.length")]
+    [InlineData("[field: AllowNull] public static string Text { get; set => field = value; } = \"\";", "return this.$text!;")]
+    // A nullable property's getter answers the null, and a store of the property's own type needs no word of it.
+    [InlineData("public string? Text { get => field; set => field = value?.Trim(); }", "return this.$text;")]
+    [InlineData("public string Text { get => field; set => field = value.Trim(); } = \"\";", "return this.$text;")]
+    // A read C# says may be null is one here, and so is a write.
+    [InlineData("public string Text { get => field ?? \"\"; set => field = value; } = \"\";", "return this.$text ?? '';")]
+    public void AGetterAnswersThePropertysOwnType(string property, string written) =>
+        Compile(property).Should().Contain(written);
 
     /// <summary>The same of a record's, whose twin writes its members' types itself, and of a component's.</summary>
     [Theory]
@@ -183,6 +206,19 @@ public sealed class ATwinPassesTheStrictTscTests
                 .Replace("static PROPERTY", "public static string Text { get => field ?? \"\"; set => field = value.Length == 0 ? null : value; } = \"a\";")
                 .Replace("PROPERTY", "public string Text { get => field ?? \"\"; set => field = value.Length == 0 ? null : value; }"))
             .Single(result => result.ComponentName == "Kept").TypeScript.Should().Contain(store);
+
+    /// <summary>The same of the getter eqc writes in a record's twin, a struct's, a component's and a static class's.</summary>
+    [Theory]
+    [InlineData("public record Kept(int N) { PROPERTY }")]
+    [InlineData("public struct Kept { public int N; PROPERTY }")]
+    [InlineData("public class Kept : eQuantic.UI.Primitives.StatelessComponent { PROPERTY public override eQuantic.UI.Primitives.VisualNode Build(eQuantic.UI.Primitives.ComponentContext context) => null!; }")]
+    [InlineData("public record Kept(int N) { static PROPERTY }")]
+    [InlineData("public static class Kept { static PROPERTY }")]
+    public void AGetterEqcWrites_AnswersThePropertysOwnType(string type) =>
+        new ComponentCompiler().CompileSource("#nullable enable\nusing System.Diagnostics.CodeAnalysis;\n" + type
+                .Replace("static PROPERTY", "[field: AllowNull] public static string Text { get; set => field = value; } = \"a\";")
+                .Replace("PROPERTY", "[field: AllowNull] public string Text { get; set => field = value; }"))
+            .Single(result => result.ComponentName == "Kept").TypeScript.Should().Contain("return this.$text!;");
 
     [Fact]
     public void AMethodThatDoesNotReachItself_LeavesItsReturnToInference() =>

@@ -945,7 +945,6 @@ internal sealed class TwinConstructor
     private static int Index(Constructors constructors, Root root) =>
         constructors.Roots.Select((candidate, i) => (candidate, i)).First(pair => pair.candidate == root).i;
 
-    /// <summary>Whether TypeScript reads a member's type as one that may hold null.</summary>
     /// <summary>
     /// Whether TypeScript reads <paramref name="tsType"/> as holding a null: <c>any</c>, or a union with null or
     /// undefined at its top level. A function's <c>| null</c> after its arrow is its result's, and a function
@@ -953,7 +952,7 @@ internal sealed class TwinConstructor
     /// field of <c>(name: string) => string | null</c> was taken for one that may be null, started as a bare
     /// <c>null</c>, and the type check refused it (#1013).
     /// </summary>
-    private static bool Nullable(string tsType)
+    internal static bool Nullable(string tsType)
     {
         if (tsType == "any") return true;
         var depth = 0;

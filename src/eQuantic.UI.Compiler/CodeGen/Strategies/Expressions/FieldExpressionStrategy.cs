@@ -23,7 +23,10 @@ public class FieldExpressionStrategy : IConversionStrategy
     public string Convert(SyntaxNode node, ConversionContext context)
     {
         var property = node.FirstAncestorOrSelf<PropertyDeclarationSyntax>();
-        return property is null ? "undefined" : $"this.{BackingSlot(property)}";
+        if (property is null) return "undefined";
+        var isAValue = context.TypeAnnotations && context.SemanticHelper.Original(node) is FieldExpressionSyntax field
+            && context.SemanticHelper.Knows(field) && PropertyStore.IsAValue(field, context.SemanticModel);
+        return $"this.{BackingSlot(property)}{(isAValue ? "!" : "")}";
     }
 
     /// <summary>The slot a property keeps its store in: <c>$name</c>, and for an override one that names the type

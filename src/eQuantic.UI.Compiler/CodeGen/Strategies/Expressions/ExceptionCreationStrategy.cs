@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
@@ -39,6 +40,9 @@ public class ExceptionCreationStrategy : IExpressionIrStrategy
     {
         var creation = (BaseObjectCreationExpressionSyntax)node;
         var type = (INamedTypeSymbol)context.SemanticHelper.GetType(node)!;
+        // One that stays on the server is refused as any class of its kind is: built as the browser's exception, it lost its
+        // own constructor and members with nothing said.
+        if (type.ReportIfKeptOut(creation, context)) return JsExpr.Literal("undefined");
         // The types it carries cannot be a type parameter (EQ2014), nor its constructor one only .NET's
         // serialization calls (EQ1009).
         ExceptionTypes.RefuseOpen(type, creation, tested: false, context);

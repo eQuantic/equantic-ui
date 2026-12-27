@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using System.Text;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
@@ -34,6 +35,9 @@ public class WithExpressionStrategy : IConversionStrategy
         }
 
         var type = context.SemanticHelper.GetType(withExpr.Expression);
+        if (type is INamedTypeSymbol keptOut && !context.RefusedWithin(context.SemanticHelper.Original(withExpr.Expression))
+            && keptOut.ReportIfKeptOut(withExpr, context))
+            return "undefined";
 
         // The abstract VOCABULARY (BoxStyle, TransitionSpec, …) is a hand-written TS twin whose
         // CONSTRUCTOR normalizes what it is given (`SizeValue.from(height)`, defaults for the rest).

@@ -898,7 +898,7 @@ public class RecordTypeEmitter
             && Strategies.Expressions.FieldExpressionStrategy.UsesBackingField(property);
         var compilers = isStatic
             ? []
-            : PropertyStore.CompilerAccessors(property, ModelFor(property), "", _lowering.Param("value", TsTypeOf(property.Type))).ToList();
+            : PropertyStore.CompilerAccessors(property, ModelFor(property), "", _lowering.Param("value", TsTypeOf(property.Type)), _annotations).ToList();
         if (getter is null && !IsSetterOnly(property) && !readsItsStore && compilers.Count == 0) return "";
         _converter.SetCurrentClass(className);
         var prefix = isStatic ? "static " : "";
@@ -908,7 +908,7 @@ public class RecordTypeEmitter
         var text = getter switch
         {
             null when readsItsStore => Own(JsClassMember.Getter(prefix, propertyName, "",
-                JsStatement.Return(JsExpr.ThisMember(Strategies.Expressions.FieldExpressionStrategy.BackingSlot(property))))),
+                JsStatement.Return(PropertyStore.Answered(property, ModelFor(property), _annotations)))),
             null => "",
             BlockSyntax block => Own(JsClassMember.Getter(prefix, propertyName, "", _lowering.AccessorBody(block))),
             _ => Own(JsClassMember.Getter(prefix, propertyName, "",

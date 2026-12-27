@@ -75,14 +75,14 @@ internal static class DeconstructionPattern
         var top = Positional(type) ? null : Deconstruct(info, type);
         var called = top is not null && IsTheApps(top) ? top : null;
         var walk = new Walk(context, temporaries, $"$d{left.SpanStart}_", stepsAll: false);
-        var (pattern, tuple) = walk.Composite(parts, info, type, called is not null);
+        var (pattern, tuple) = walk.Composite(parts, info, type, called is not null, left);
         // A call among the levels runs as a step, after the parent's pattern has read every member it
         // names: a Deconstruct that changes what a later level reads would read it first. With one,
         // every nested level is a step, so each is read when C# reads it, left to right.
         if (walk.Steps.Count > 0)
         {
             walk = new Walk(context, temporaries, $"$d{left.SpanStart}_", stepsAll: true);
-            (pattern, tuple) = walk.Composite(parts, info, type, called is not null);
+            (pattern, tuple) = walk.Composite(parts, info, type, called is not null, left);
         }
         return walk.Deconstructs || capture || walk.Converts
             ? new Lowered(pattern, called, type, walk.Steps, walk.Temporaries, walk.Assignments, tuple, walk.Captures,
@@ -350,7 +350,7 @@ internal static class DeconstructionPattern
         /// unless temporaries keep its value for the tuple.
         /// </summary>
         public (string Pattern, string Tuple) Composite(IReadOnlyList<SyntaxNode> parts, DeconstructionInfo? info,
-            ITypeSymbol? type, bool called)
+            ITypeSymbol? type, bool called, SyntaxNode at)
         {
             var deconstruct = Positional(type) ? null : Deconstruct(info, type);
             var tuple = new List<string>();
@@ -367,6 +367,7 @@ internal static class DeconstructionPattern
             }
 
             Deconstructs = true;
+            if (!called) deconstruct.ReportIfReadOffAKeptOutValue(at, context);
             var outs = deconstruct.Parameters.Where(parameter => parameter.RefKind == RefKind.Out).ToList();
             var members = new List<string>();
             for (var i = 0; i < parts.Count && i < outs.Count; i++)
@@ -472,13 +473,13 @@ internal static class DeconstructionPattern
             var calls = deconstruct is not null && IsTheApps(deconstruct);
             if (!calls && !stepsAll)
             {
-                var (pattern, tuple) = Composite(parts, info, type, called: false);
+                var (pattern, tuple) = Composite(parts, info, type, called: false, target);
                 return (pattern, tuple);
             }
             var temporary = Fresh();
             var at = Steps.Count;
             Steps.Add(null!);
-            var (stepPattern, stepTuple) = Composite(parts, info, type, called: calls);
+            var (stepPattern, stepTuple) = Composite(parts, info, type, called: calls, target);
             Steps[at] = new Step(temporary, stepPattern, calls ? deconstruct : null, type, target);
             return (temporary, stepTuple);
         }

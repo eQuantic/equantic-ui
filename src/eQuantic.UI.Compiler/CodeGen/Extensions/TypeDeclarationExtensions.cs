@@ -242,7 +242,7 @@ public static class TypeDeclarationExtensions
     /// </summary>
     internal static string TsTypeFor(TypeSyntax? type, SemanticModel? model = null)
     {
-        var raw = type?.ValueText() ?? "";
+        var raw = type?.Unaliased(model) ?? "";
         var name = raw.TrimEnd('?');
 
         // A type whose C# name names nothing in TypeScript crosses as its stand-in (TsStandIn): an

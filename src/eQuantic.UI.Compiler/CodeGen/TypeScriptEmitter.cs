@@ -2013,7 +2013,7 @@ public class TypeScriptEmitter
                         else
                             c.Field(slot, Recorded(PropertyStore.TypeOf(node, DeclarationType(component, prop.Type), ModelFor(node)), node.Type), null, node, isDeclare: true);
                         if (!getterHasBody && getter != null)
-                            c.Member(JsClassMember.Getter(stat, name, "", JsStatement.Return(JsExpr.ThisMember(slot))), getter);
+                            c.Member(JsClassMember.Getter(stat, name, "", JsStatement.Return(PropertyStore.Answered(node, ModelFor(node), TypeAnnotations))), getter);
                     }
 
                     if (getterHasBody)
@@ -2098,9 +2098,9 @@ public class TypeScriptEmitter
     private string StaticStart(PropertyDeclarationSyntax property) =>
         property.StartValue() is { } given ? StaticValue(given, property.Type) : DefaultOf(property.Type);
 
-    /// <summary>The type of a member that starts at null, which its declared type may already allow.</summary>
-    internal static string OrNullOf(string type) =>
-        type == "any" || type.EndsWith(" | null", StringComparison.Ordinal) ? type : OrNull(type);
+    /// <summary>The type of a member that starts at null, which its declared type may already allow: its own null, never the
+    /// one a function answers (<c>() => string | null</c>).</summary>
+    internal static string OrNullOf(string type) => TwinConstructor.Nullable(type) ? type : OrNull(type);
 
     /// <summary>
     /// What a static property's store holds before anything writes it: its initializer, or its
@@ -2227,7 +2227,6 @@ public class TypeScriptEmitter
                     var isStaticProperty = accessorQualifier.Length > 0;
                     if (backed && isStaticProperty)
                     {
-                        var slot = Strategies.Expressions.FieldExpressionStrategy.BackingSlot(p);
                         // The store starts as the property's initializer, which C# writes into it
                         // directly, or as its type's default. The initializer was dropped: the
                         // accessors are emitted, so nothing below writes it (#483).
@@ -2239,7 +2238,7 @@ public class TypeScriptEmitter
                         // setter: a write skipped it, and `Total = 3` read back 3 where C# reads 6.
                         if (p.AccessorList.Accessors.FirstOrDefault(a => a.Keyword.Text == "get") is { Body: null, ExpressionBody: null })
                             c.Member(JsClassMember.Getter(accessorQualifier, pn, Annotation(DeclaredType(p.Type)),
-                                JsStatement.Return(JsExpr.ThisMember(slot))), p);
+                                JsStatement.Return(PropertyStore.Answered(p, ModelFor(p), TypeAnnotations))), p);
                     }
                     // An instance property that keeps a store, which the constructor starts with the
                     // class's other state (InstanceState), reads and writes it through accessors
@@ -2428,7 +2427,7 @@ public class TypeScriptEmitter
         // Each accessor carries the annotation once, the getter's return or the setter's value, so each one written
         // is a write of the type, and none is where none is written (#2040).
         var annotation = Annotation(DeclaredTypeOf(p.Type));
-        foreach (var accessor in PropertyStore.CompilerAccessors(p, ModelFor(p), annotation, $"value{annotation}"))
+        foreach (var accessor in PropertyStore.CompilerAccessors(p, ModelFor(p), annotation, $"value{annotation}", TypeAnnotations))
         {
             Recorded(annotation, p.Type);
             c.Member(accessor, p);
@@ -2859,13 +2858,13 @@ public class TypeScriptEmitter
         // Compare against the NORMALISED spelling: a generated signature writes
         // `global::Ns.Thing`, and comparing the mapper's output to the raw text would call every
         // qualified name "translated" and skip the enum/interface handling below.
-        var askedName = NormalizeQualification(asked.ValueText());
+        // The model is the type's OWN file's: an interface's default is written into a class declared
+        // in another one (#414), and a model throws for a node outside its tree.
+        var model = ModelFor(asked);
+        var askedName = NormalizeQualification(asked.Unaliased(model));
         var mapped = Annotate(askedName);
         var echoed = mapped == askedName;
 
-        // The model of the type's OWN file: an interface's default is written into a class declared
-        // in another one (#414), and a model throws for a node outside its tree.
-        var model = ModelFor(asked);
         var resolvedRaw = (model?.GetSymbolInfo(asked).Symbol as ITypeSymbol)
             ?? model?.GetTypeInfo(asked).Type;
         var resolved = resolvedRaw is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } lifted

@@ -493,6 +493,94 @@ public sealed class ServerOnlyTypeOfTheAppTests
         built.Errors.Should().Contain("Shelf.cs(3").And.Contain("EQ2010").And.Contain("Ledger");
     }
 
+    /// <summary>Server types the vocabulary writes a form of its own for, so the text of a module may never hold their name.</summary>
+    private const string SilentTypes =
+        """
+        using System.Collections;
+        using eQuantic.UI.Primitives;
+
+        namespace App.Model;
+
+        [ServerOnly] public class Coded(int code) : Exception("code " + code) { public int Code => code; }
+        [ServerOnly] public class Vaults { public class Lost(string message) : Exception(message) { } }
+        [ServerOnly] public class Ledgers : List<int> { }
+        [ServerOnly] public class Bag : IEnumerable<int>
+        {
+            public int this[int i] { get => i; set { } }
+            public int Count => 3;
+            public void Add(int n) { }
+            public IEnumerator<int> GetEnumerator() { yield return 1; }
+            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        }
+        [ServerOnly] public sealed record Pair(string V, int N = 1);
+        [ServerOnly] public class Note { public override string ToString() => "server"; }
+        """;
+
+    /// <summary>
+    /// What builds, tests or reads a value of a kept-out type where the text of a module does not say its name: refused where
+    /// it is written, once, in whatever holds it. A class and a static class were refused by the net over their module's
+    /// imports alone, which read the names of the syntax, and a page, a record and a struct built (#3026).
+    /// </summary>
+    [Theory]
+    [InlineData("an exception thrown", "throw new Coded(42);")]
+    [InlineData("a nested exception thrown", "throw new Vaults.Lost(\"x\");")]
+    [InlineData("an exception made of its target's type", "Coded t = new(1); return 1;")]
+    [InlineData("a typed catch", "try { return 1; } catch (Coded) { return 2; }")]
+    [InlineData("a catch of a nested one", "try { return 1; } catch (Vaults.Lost) { return 2; }")]
+    [InlineData("a type test", "return o is Coded ? 1 : 0;")]
+    [InlineData("a type test that declares", "return o is Coded t ? 1 : 0;")]
+    [InlineData("an as", "return o as Coded is null ? 1 : 0;")]
+    [InlineData("an arm of a switch", "return o switch { Coded => 1, _ => 2 };")]
+    [InlineData("a filter by type", "return new List<object>().OfType<Coded>().Count();")]
+    [InlineData("a collection expression", "Ledgers l = [1, 2]; return l.Count;")]
+    [InlineData("a collection expression over its own Add", "Bag b = [1, 2]; return 1;")]
+    [InlineData("an indexer read", "return ((Bag)o)[0];")]
+    [InlineData("an indexer read behind ?.", "return ((Bag?)o)?[0] ?? 1;")]
+    [InlineData("an indexer written", "((Bag)o)[0] = 3; return 1;")]
+    [InlineData("an indexer added to", "((Bag)o)[0] += 3; return 1;")]
+    [InlineData("an indexer stepped", "((Bag)o)[1]++; return 1;")]
+    [InlineData("a list pattern", "return ((Bag)o) is [1, ..] ? 1 : 2;")]
+    [InlineData("a with", "var s = (Pair)o; return s with { V = \"y\" } is null ? 1 : 2;")]
+    [InlineData("a deconstruction", "var (v, n) = (Pair)o; return n;")]
+    [InlineData("a positional pattern", "return (Pair)o is (\"a\", 5) ? 1 : 2;")]
+    [InlineData("the text of an interpolation", "return $\"{(Note)o}\".Length;")]
+    [InlineData("the text of a concatenation", "return ((Note)o + \"a\").Length;")]
+    [InlineData("a ToString", "return ((Note)o).ToString().Length;")]
+    public void AKeptOutTypeItsModuleNeverNames_IsRefusedOnce_WhateverHoldsTheCode(string what, string body)
+    {
+        string Holding(string declared) => $"namespace App.Model;\n\n{declared.Replace("BODY", body)}\n";
+        using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
+        [
+            ("Model/Server.cs", SilentTypes),
+            ("Model/InClass.cs", Holding("public sealed class InClass { public int Size(object o) { BODY } }")),
+            ("Model/InRecord.cs", Holding("public sealed record InRecord(int Z) { public int Size(object o) { BODY } }")),
+            ("Model/InStruct.cs", Holding("public struct InStruct { public int Z; public int Size(object o) { BODY } }")),
+            ("Model/InStatic.cs", Holding("public static class InStatic { public static int Size(object o) { BODY } }")),
+            ("Screens/Home.cs", Page("StatelessComponent", $"    private static int Size(object o) {{ {body} }}",
+                "(Size(1) + new InClass().Size(1) + new InRecord(1).Size(1) + new InStruct().Size(1) + InStatic.Size(1)).ToString()", "using App.Model;\n")),
+        ]);
+        var built = solution.Build();
+
+        var errors = built.Errors.Split('\n').Where(line => line.Contains("error EQ")).ToList();
+        errors.Should().OnlyContain(line => line.Contains("error EQ2010") && line.Contains("never reaches the browser"), what);
+        foreach (var file in new[] { "InClass", "InRecord", "InStruct", "InStatic", "Home" })
+            errors.Where(line => line.Contains($"{file}.cs(")).Should().ContainSingle($"{what} is one site of {file}:\n{built.Errors}");
+    }
+
+    /// <summary>An annotation names a type by its own name, whatever the file calls it, and is refused by it.</summary>
+    [Theory]
+    [InlineData("public sealed class Shelf { public int Size(L? held) => 1; }", "new Shelf().Size(null)")]
+    [InlineData("public static class Shelf { public static int Size(L? held) => 1; }", "Shelf.Size(null)")]
+    [InlineData("public sealed class Shelf(L? held) { public int Size() => held is null ? 1 : 2; }", "new Shelf(null).Size()")]
+    public void AKeptOutTypeNamedThroughAnAlias_IsRefused(string reader, string shown)
+    {
+        using var solution = Of(inALibrary: false, "StatelessComponent", "", shown + ".ToString()");
+        solution.Write("App", "Model/Shelf.cs", $"using L = App.Model.Ledger;\n\nnamespace App.Model;\n\n{reader}\n");
+        var built = solution.Build();
+
+        built.Errors.Should().Contain("Shelf.cs(").And.Contain("EQ2010").And.Contain("Ledger");
+    }
+
     /// <summary>A component crosses whatever it is marked, as <c>[ServerOnly]</c>'s own doc says: the
     /// parser writes its module, so a page that places it names a twin that exists.</summary>
     [Fact]

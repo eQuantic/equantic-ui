@@ -375,6 +375,8 @@ internal sealed class Place
         ConversionContext context)
     {
         var operation = context.SemanticHelper.GetOperation(access);
+        if (Indexer.LoweredAt(access, context) is { } read)
+            read.ReportIfReadOffAKeptOutValue(access, context, (operation as IPropertyReferenceOperation)?.Instance?.Type);
         if (operation is IImplicitIndexerReferenceOperation fromTheEnd)
             return FromTheEnd(access, arguments, receiver, fromTheEnd, context);
         if (operation is not IPropertyReferenceOperation { Property: var indexer } reference) return null;

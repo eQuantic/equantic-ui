@@ -7,15 +7,18 @@ or a class it derives from is marked `[ServerOnly]` or is an attribute, or becau
 such a type, SHALL fail the build with EQ2010 at every site where client code writes its name: a call, a
 static read, a name qualified by its namespace, a name with its type arguments, `using static`, a method group, a construction, an
 operator, an extension's home, a type test, an `as`, a struct's zero, a local's annotation, a member's
-annotation in a class or a record, and a Server Action's answer or parameter. Each site SHALL be told
-once. A position the module writes as nothing SHALL be free: a component's field or parameter, which is
+annotation in a class or a record, and a Server Action's answer or parameter. So SHALL what builds or tests a value of
+the type where the module writes none of its name, whatever holds the code: an exception made, caught or tested for, a
+collection expression, and a `with`. Each site SHALL be told
+once, and an annotation SHALL say the type's own name where the code says a `using` alias of it. A position the module writes as nothing SHALL be free: a component's field or parameter, which is
 annotated `any`, a cast, a list of the type, a reference type's zero, the `nameof` operator, a string
 literal that holds its name, a type argument of a component's or a class's base list, which a twin
 does not write, a dictionary's key or value type, which a stub annotates `any` as it does the
 dictionary, and a constant of the type, which is written as its value, in a component as in a class, a record, a
 struct and a static class. An instance member of such a type read off a value,
 which no twin holds, SHALL fail the build with EQ2010 at the read, naming the member, unless the value's
-expression holds a refusal already. A component SHALL cross whatever it is marked, where it is not
+expression holds a refusal already, and so SHALL one C# reaches where the code writes no name of it: an indexer, a list
+pattern's included, a record's own `Deconstruct`, and the `ToString` an interpolation or a concatenation calls. A component SHALL cross whatever it is marked, where it is not
 declared inside a type that never crosses, except one marked `[ServerOnly]` over a class the browser has nothing of, which no
 module could extend.
 
@@ -79,3 +82,12 @@ module could extend.
 - **WHEN** a class, a record, a struct or a static class, in the app or in a referenced project, reads `Vault.Most` of a
   `[ServerOnly]` class that declares `public const int Most = 50;`, in a body, a field, a parameter's default or a case
 - **THEN** the build succeeds, its module holds `50` and names no `Vault`, as a page's does
+
+#### Scenario: A value of it whose module says no name
+
+- **WHEN** a page, a class, a record, a struct or a static class throws `new Coded(42)` of a `[ServerOnly]` exception, catches
+  it, tests `o is Coded` or filters `OfType<Coded>()`, writes `Ledgers l = [1, 2]` over a `[ServerOnly] class Ledgers : List<int>`,
+  reads or writes `bag[0]` of a `[ServerOnly]` indexer, matches it with `[1, ..]`, copies a `[ServerOnly]` record with `with`,
+  splits it by position, or interpolates a `[ServerOnly]` value
+- **THEN** each fails the build with one EQ2010 where it is written, where a page, a record and a struct built, and the browser
+  threw an exception with none of its class's members, or called a member nothing defines

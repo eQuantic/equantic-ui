@@ -674,6 +674,9 @@ public class CSharpToJsConverter
                 result = strategy is IExpressionIrStrategy ir
                     ? StampIr(expression, ir.ConvertIr(expression, _context))
                     : JsExpr.Opaque(Stamp(expression, strategy.Convert(expression, _context)));
+                // No twin holds a member of a type kept on the server, whichever strategy writes its call.
+                if (expression is InvocationExpressionSyntax && _context.SemanticHelper.GetSymbol(expression) is IMethodSymbol { IsStatic: false, ReducedFrom: null } called)
+                    called.ReportIfReadOffAKeptOutValue(expression, _context);
                 // A method C# runs on a copy of a value runs on one here, whichever strategy writes the call (#2672, #2857).
                 result = ValueCopies.OnACopy(expression, result, _context);
                 // A function whose parameter is no reference, made a delegate whose own is one, or the other way round.
