@@ -310,11 +310,11 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             if (handled) Present();
             return handled;
         };
-        // While a field holds the caret and nothing is composed, a sheet hears the key first: only its name, so
-        // a key the sheet leaves goes on to the input context, which composes it (#984).
-        PhotonContentView.OnKeyBeforeText = (key, modifiers) =>
+        // While a field holds the caret and nothing is composed, a sheet hears the key first, and a code editor one
+        // pressed with ⌥: only its name, so a key they leave goes on to the input context, which composes it (#984).
+        PhotonContentView.OnKeyBeforeText = (key, modifiers, unmodified) =>
         {
-            var handled = host.KeyBeforeText(key, modifiers);
+            var handled = host.KeyBeforeText(key, modifiers, unmodified);
             if (handled) Present();
             return handled;
         };

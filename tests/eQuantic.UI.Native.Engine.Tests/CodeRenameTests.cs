@@ -8,6 +8,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// The rename of the code editor's engine, with no screen (#1121): F2 asks, the field opens with the name, and Enter
 /// writes the answer as one undo step. The field's own tests press its keys.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeRenameTests : IDisposable
 {
     private const string Text = "var total = 1;\ntotal = total + 2;\nreturn;";
