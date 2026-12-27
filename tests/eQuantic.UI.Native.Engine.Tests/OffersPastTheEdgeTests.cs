@@ -474,7 +474,7 @@ public class OffersPastTheEdgeTests : IDisposable
         };
 
     private static IEnumerable<string> StopsOf(PhotonHost host) =>
-        Settle(host).FocusStops.Select(stop => stop.Pressable?.Label ?? "surface");
+        Settle(host).FocusStops.Select(stop => stop.Pressable?.Label ?? (stop.Table is null ? "surface" : "table"));
 
     /// <summary>What a note holds stands where its surface does for the keyboard, though it is painted last: Tab reaches a
     /// button in it before the field after the editor.</summary>
@@ -499,6 +499,42 @@ public class OffersPastTheEdgeTests : IDisposable
     public void AButtonInANote_OfASurfaceInAPinnedHeader_IsReachedRightAfterIt(bool floating) =>
         StopsOf(Host(Page(Press("start"), new Pinned(Noting("header")) { Float = floating }, Noting("after"), Press("last"))))
             .Should().Equal("start", "surface", "header", "surface", "after", "last");
+
+    /// <summary>A table paints the cells that scroll before the pinned ones, and is read row by row: a surface in a cell
+    /// goes where its row does, and so does what its note holds.</summary>
+    [Fact]
+    public void AButtonInANote_IsReachedRightAfterItsSurface_InATableWithAPinnedColumn()
+    {
+        TableViewCell Cell(int row, int column, VisualNode child) => new(row, column, child);
+        var table = new TableViewport(new UniformTableSpans(2, 80), new UniformTableSpans(2, 210), new TableScroll())
+        {
+            PinnedColumns = 1,
+            Cells =
+            {
+                Cell(0, 0, Press("one")), Cell(0, 1, Noting("first")),
+                Cell(1, 0, Press("two")), Cell(1, 1, Noting("second")),
+            },
+        };
+
+        StopsOf(Host(Page(new Box(new BoxStyle { Width = 420, Height = 160 }, table), Noting("after"), Press("last"))))
+            .Where(stop => stop != "table")
+            .Should().Equal("one", "surface", "first", "two", "surface", "second", "surface", "after", "last");
+    }
+
+    /// <summary>What a transform drew is brought into view by the box it was laid out in, which the frame keeps beside its
+    /// stop: a stop put before it, by a note or by a pinned header, leaves each box with its own stop.</summary>
+    [Fact]
+    public void AStopUnderATransform_KeepsItsOwnBox_AfterAButtonInANoteAndAPinnedHeader()
+    {
+        VisualNode Turned(string label) => new Box(new BoxStyle { Width = 90, Transform = Transform2D.Rotate(20) }, Press(label));
+        var frame = Settle(Host(Page(Noting("noted"), new Pinned(Press("header")), Turned("turned"), Press("last"))));
+
+        frame.FocusStops.Select(stop => stop.Pressable?.Label ?? "surface")
+            .Should().Equal("surface", "noted", "header", "turned", "last");
+        frame.TransformedRegions.Where(region => ReferenceEquals(region.Regions, frame.FocusStops))
+            .Select(region => frame.FocusStops[region.Index].Pressable?.Label)
+            .Should().Equal("turned");
+    }
 
     // ---- the room -------------------------------------------------------------------------------
 

@@ -84,6 +84,20 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
 
         public static DocumentPlace operator -(DocumentPlace a, DocumentPlace b) =>
             new(a.Stops - b.Stops, a.Shortcuts - b.Shortcuts, a.Lives - b.Lives, a.Offers - b.Offers);
+
+        /// <summary>What of this count, put back at <paramref name="place"/>, stands before the <paramref name="index"/>th
+        /// surface that waits, at <paramref name="surface"/>: each list alone, and by the surfaces' own order where the two
+        /// stand at one place of it.</summary>
+        public DocumentPlace After(DocumentPlace place, DocumentPlace surface, int index)
+        {
+            var later = index >= place.Offers;
+            return new(Before(place.Stops, surface.Stops, later) ? Stops : 0,
+                Before(place.Shortcuts, surface.Shortcuts, later) ? Shortcuts : 0,
+                Before(place.Lives, surface.Lives, later) ? Lives : 0,
+                later ? Offers : 0);
+        }
+
+        private static bool Before(int place, int surface, bool later) => surface > place || (surface == place && later);
     }
 
     /// <summary>Records a panel the overlay pass drew (<see cref="PanelLayer"/>), given by the box it was laid out in: it
@@ -401,7 +415,8 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// <summary>
     /// Orders the stops registered from <paramref name="from"/> on by <paramref name="key"/>, stably,
     /// each carrying its transform note with it: a table paints its bands in one order and is read in
-    /// another, its cells' row by row and, inside a cell, in the cell's own order.
+    /// another, its cells' row by row and, inside a cell, in the cell's own order. A surface that waits for the overlay pass
+    /// goes with the stop it stands right after, its own.
     /// </summary>
     public void OrderStopsFrom(int from, Func<FocusStop, (int Row, int Column)> key)
     {
@@ -417,11 +432,10 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
             placedAt[order[k] - from] = from + k;
         }
         for (var k = 0; k < count; k++) stops[from + k] = moved[k];
-        if (regions.TransformedOrEmpty.Count == 0) return;
-        var notes = regions.Transformed;
-        for (var i = 0; i < notes.Count; i++)
-            if (ReferenceEquals(notes[i].Regions, stops) && notes[i].Index >= from)
-                notes[i] = notes[i] with { Index = placedAt[notes[i].Index - from] };
+        foreach (var offer in regions.OffersOrEmpty)
+            if (offer.Document.Stops > from)
+                offer.Document = offer.Document with { Stops = placedAt[offer.Document.Stops - 1 - from] + 1 };
+        regions.RenumberStops(index => index < from ? index : placedAt[index - from]);
     }
 
     /// <summary>A stop a region implies, already placed, noted with the box it was laid out in: a

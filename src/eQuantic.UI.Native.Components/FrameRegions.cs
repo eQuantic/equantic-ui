@@ -99,20 +99,40 @@ internal sealed class FrameRegions
     /// Moves what was registered in the document's order since <paramref name="since"/> back to
     /// <paramref name="place"/>, and answers how much of each moved (<see cref="InputSink.ReturnToDocument"/>). The surfaces
     /// that wait for the overlay pass are kept in that order too, each with its place: one registered among what moves goes
-    /// back with it, and one that stands after <paramref name="place"/> moves by what was put before it.
+    /// back with it, and one that stands after <paramref name="place"/> moves by what was put before it. After it is asked of
+    /// each list alone: a table orders its stops as its cells are read and leaves the shortcuts and the live regions as they
+    /// were painted, so a surface can stand after a place in one and before it in another.
     /// </summary>
     internal InputSink.DocumentPlace ReturnToDocument(InputSink.DocumentPlace place, InputSink.DocumentPlace since)
     {
         var offers = OffersOrEmpty;
-        var moved = new InputSink.DocumentPlace(MoveTail(Stops, since.Stops, place.Stops),
+        var stops = MoveTail(Stops, since.Stops, place.Stops);
+        if (stops > 0 && since.Stops != place.Stops && _transformed is { Count: > 0 })
+            MoveStopNotes(since.Stops, place.Stops, stops);
+        var moved = new InputSink.DocumentPlace(stops,
             MoveTail(Shortcuts, since.Shortcuts, place.Shortcuts),
             LivesOrEmpty.Count > since.Lives ? MoveTail(Lives, since.Lives, place.Lives) : 0,
             Math.Max(0, offers.Count - since.Offers));
         if (offers.Count == 0) return moved;
-        for (var i = place.Offers; i < offers.Count; i++)
-            offers[i].Document += i < since.Offers ? moved : place - since;
+        for (var i = 0; i < offers.Count; i++)
+            offers[i].Document += i >= since.Offers ? place - since : moved.After(place, offers[i].Document, i);
         MoveTail(Offers, since.Offers, place.Offers);
         return moved;
+    }
+
+    /// <summary>The stops from <paramref name="from"/> on went back to <paramref name="to"/>, <paramref name="count"/> of
+    /// them, and the notes that say where a transform drew one go with it.</summary>
+    private void MoveStopNotes(int from, int to, int count) =>
+        RenumberStops(index => index >= from ? index - from + to : index >= to ? index + count : index);
+
+    /// <summary>Points every note of a stop a transform drew at where <paramref name="placedAt"/> says the stop stands
+    /// now.</summary>
+    internal void RenumberStops(Func<int, int> placedAt)
+    {
+        if (_transformed is not { } notes) return;
+        for (var i = 0; i < notes.Count; i++)
+            if (ReferenceEquals(notes[i].Regions, Stops))
+                notes[i] = notes[i] with { Index = placedAt(notes[i].Index) };
     }
 
     public List<HitRegion> Hits { get; }
