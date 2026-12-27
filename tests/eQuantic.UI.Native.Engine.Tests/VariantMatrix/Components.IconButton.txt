@@ -4,7 +4,7 @@
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-115fhry">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" fill="currentColor" aria-hidden="true">
 <path>
 </path>
 </svg>
@@ -49,7 +49,7 @@ IconButton 0 0 32x32
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-115fhry">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" fill="currentColor" aria-hidden="true">
 <path>
 </path>
 </svg>
@@ -94,7 +94,7 @@ IconButton 0 0 26x26
 <div class="eq-box eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-115fhry">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-96qelu eq-i95eb9" fill="currentColor" aria-hidden="true">
 <path>
 </path>
 </svg>
@@ -139,7 +139,7 @@ IconButton 0 0 40x40
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-115fhry">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-96qelu eq-i95eb9" fill="currentColor" aria-hidden="true">
 <path>
 </path>
 </svg>
@@ -184,7 +184,7 @@ IconButton 0 0 32x32
 <div class="eq-box eq-15qobfw eq-17a2pwz eq-bo3n4y eq-ra6ajf eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-115fhry">
-<svg class="eq-10z2v8p eq-16x7aca eq-rwnvja" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-10z2v8p eq-16x7aca eq-rwnvja" fill="currentColor" aria-hidden="true">
 <path>
 </path>
 </svg>
@@ -229,7 +229,7 @@ IconButton 0 0 48x48
 <div class="eq-box eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-115fhry">
-<svg class="eq-10z2v8p eq-16x7aca eq-rwnvja" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-10z2v8p eq-16x7aca eq-rwnvja" fill="currentColor" aria-hidden="true">
 <path>
 </path>
 </svg>
@@ -274,7 +274,7 @@ IconButton 0 0 40x40
 <div class="eq-box eq-17a2pwz eq-1fdhaeb eq-bo3n4y eq-xil8w0 eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-115fhry">
-<svg class="eq-10z2v8p eq-16x7aca eq-rwnvja" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-10z2v8p eq-16x7aca eq-rwnvja" fill="currentColor" aria-hidden="true">
 <path>
 </path>
 </svg>
@@ -319,7 +319,7 @@ IconButton 0 0 56x56
 <div class="eq-box eq-15qobfw eq-17a2pwz eq-bo3n4y eq-ra6ajf eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-115fhry">
-<svg class="eq-10z2v8p eq-16x7aca eq-rwnvja" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-10z2v8p eq-16x7aca eq-rwnvja" fill="currentColor" aria-hidden="true">
 <path>
 </path>
 </svg>

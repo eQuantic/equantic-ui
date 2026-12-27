@@ -74,7 +74,7 @@ public class WindowRelativeSizeTests
 
         css.Should().Contain("max-height: 100vh").And.Contain("overflow-y: auto");
         css.Should().Contain(".eq-anchor-panel { position: absolute; z-index: 1050; "
-            + "width: max-content; max-width: min(92vw, 420px); max-height: 100vh; overflow-y: auto; }");
+            + "width: max-content; max-width: min(92vw, 420px); max-height: 100vh; overflow-y: auto; pointer-events: auto; }");
     }
 
     [Fact]

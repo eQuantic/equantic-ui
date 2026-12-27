@@ -250,8 +250,13 @@ public class PerfHarnessTests
     /// from 64.2 KB on main the same day. The margin is the one the ruler has kept since it was
     /// pinned, about a tenth, because three runners measure it and this number was read on one.
     /// </para>
+    /// <para>
+    /// LOWERED to 39 KB on 2026-12-26 (#3021), when it began to read a steady frame
+    /// (<see cref="SteadyBytesPerFrame(Action)"/>): 35.0 KB, where it had read 36.2 because it counted the frame in
+    /// which a new builder grows.
+    /// </para>
     /// </summary>
-    private const long PooledAllocationCeilingBytesPerFrame = 42 * 1024;
+    private const long PooledAllocationCeilingBytesPerFrame = 39 * 1024;
 
     /// <summary>
     /// What an open LAYER costs a frame, with the shells' configuration (#290). <see cref="DenseScene"/>
@@ -267,34 +272,32 @@ public class PerfHarnessTests
     /// where a path built every frame hid in an average over eight layers inside it.
     /// </para>
     /// <para>
-    /// Measured 2026-09-23: 88,347 and 92,402 bytes a frame, 506 bytes a layer. The ceiling leaves
-    /// less than the smallest object .NET allocates (24 bytes), so one more object per layer fails
-    /// here, and so does a path built past the table (538). For the record, the dense scene is 75,746
-    /// bytes and the eight-layer one 79,938, from 80,194 before each layer's root path came from a
-    /// table. Between them the two rulers bound a frame with layers open.
+    /// Measured 2026-09-23 after ten frames of warm-up: 506 bytes a layer, under a ceiling of 528. By 2026-12-26 it
+    /// read 523 on a Mac and 531 on the queue's Windows runner, over it, for a pull request that touched no layer
+    /// (#3021). Of those, 75 were the warm-up's in both months, the lists of the recycled nodes still growing, and a
+    /// steady frame said 432 in September and 448 in December: a layer's <see cref="PressScope"/> had gone from 144 bytes to 192 and its look took 8, less
+    /// the 40 of a path it no longer builds. Most of the scope was the frame's and not the layer's, so it is one
+    /// <see cref="FrameInput"/> a frame now, and a layer adds 336 bytes, on Windows, on Linux and on a Mac. The ceiling
+    /// leaves less than the smallest object .NET allocates (24 bytes): one more in every layer reads 360.
     /// </para>
     /// </summary>
-    private const long PooledLayerCeilingBytesPerFrame = 528;
+    private const long PooledLayerCeilingBytesPerFrame = 352;
 
     /// <summary>Managed bytes a steady frame of <paramref name="scene"/> allocates with RecycleFrames
-    /// on, the way the shells run: warmed up, then averaged over the frames that follow, with one
-    /// builder reset per frame.</summary>
-    private static long PooledBytesPerFrame(VisualNode scene)
+    /// on, the way the shells run, with one builder reset per frame.</summary>
+    private static long PooledBytesPerFrame(VisualNode scene) => SteadyBytesPerFrame(PooledFrames(scene));
+
+    private static Action PooledFrames(VisualNode scene)
     {
         var host = Open(scene, recycleFrames: true);
         host.LastFrame!.HasActiveMotion.Should().BeTrue("the loop strip is what makes this steady state");
-        for (var frame = 0; frame < 10; frame++)
-            host.RenderFrame(new DisplayListBuilder(), frame * 8f);
-
-        const int measured = 60;
+        var at = 0f;
         var builder = new DisplayListBuilder();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var frame = 0; frame < measured; frame++)
+        return () =>
         {
             builder.Reset();
-            host.RenderFrame(builder, 80f + frame * 8f);
-        }
-        return (GC.GetAllocatedBytesForCurrentThread() - before) / measured;
+            host.RenderFrame(builder, at += 8f);
+        };
     }
 
     [Fact]
@@ -312,9 +315,10 @@ public class PerfHarnessTests
     /// The stateful scene's steady frame, with the shells' configuration. Measured 2026-10-17 (#950):
     /// 98,480 bytes on main, where every frame rebuilt the page and its 24 cards and keyed each card
     /// by a string; 94,110 with the element tree building each once a frame; 28,742 once a frame drawn
-    /// only for motion builds nothing. The ceiling is that last number and about a tenth.
+    /// only for motion builds nothing. Read from a steady frame since 2026-12-26 (#3021), 24,080, and the ceiling is
+    /// that number and about a tenth.
     /// </summary>
-    private const long PooledStatefulCeilingBytesPerFrame = 32 * 1024;
+    private const long PooledStatefulCeilingBytesPerFrame = 26 * 1024;
 
     [Fact]
     public void AStatefulScene_ItsSteadyFrameStaysUnderItsCeiling()
@@ -331,9 +335,10 @@ public class PerfHarnessTests
     /// The gliding scene's steady frame, with the shells' configuration. Measured 2026-10-18 (#975):
     /// 73,669 bytes on main, where every track of every card was found by a string formed that frame
     /// (the node's path and a channel, about twenty-five a card), and 39,133 once the tracks live on
-    /// each card's position under a key that is a value. The ceiling is that number and about a tenth.
+    /// each card's position under a key that is a value. Read from a steady frame since 2026-12-26 (#3021), 35,744,
+    /// and the ceiling is that number and about a tenth.
     /// </summary>
-    private const long PooledGlidingCeilingBytesPerFrame = 43 * 1024;
+    private const long PooledGlidingCeilingBytesPerFrame = 39 * 1024;
 
     [Fact]
     public void AGlidingScene_ItsSteadyFrameStaysUnderItsCeiling()
@@ -369,27 +374,43 @@ public class PerfHarnessTests
         });
     }
 
-    /// <summary>
-    /// What one <paramref name="frame"/> allocates once it is steady, read the way a guard can trust (#2008): after a
-    /// warm-up long enough for the JIT's final tier, the least of several batches. At its first tiers the JIT
-    /// allocates on the heap what its final tier keeps on the stack, and it promotes on a background thread after a
-    /// pause, so a measurement taken while that work is under way read more on a slower runner: the pressed frame
-    /// read 34,849 bytes on the queue's Linux runner, over its ceiling, where this Mac read 34,719 every time.
-    /// </summary>
-    private static long SteadyBytesPerFrame(Action frame)
-    {
-        for (var i = 0; i < 200; i++) frame();
-        // The tier-up the frames above asked for is compiled behind a call-counting delay of 100 ms.
-        Thread.Sleep(300);
-        for (var i = 0; i < 200; i++) frame();
+    /// <summary>What one <paramref name="frame"/> allocates once it is steady.</summary>
+    private static long SteadyBytesPerFrame(Action frame) => SteadyBytesPerFrame([frame])[0];
 
-        const int batches = 5, perBatch = 60;
-        var least = long.MaxValue;
-        for (var batch = 0; batch < batches; batch++)
+    /// <summary>
+    /// What each of the <paramref name="frames"/> allocates once it is steady, read the way a guard can trust (#2008):
+    /// the least of rounds with a pause between them, until three in a row read no less than those before. Two things
+    /// make a scene's first frames read more. A recycled node keeps its list of children as long as it ever grew, so
+    /// lists grow until every node has held the longest one it will be given: with 24 layers the last grows in frame
+    /// 332 (#3021). And the JIT allocates on the heap, at its first tiers, some of what its last one keeps on the stack,
+    /// and promotes on a background thread after a pause, so a measurement taken while that work is under way read more on
+    /// a slower runner: the pressed frame read 34,849 bytes on the queue's Linux runner, over its ceiling, where this
+    /// Mac read 34,719 every time.
+    /// <para>
+    /// Scenes that are compared are read in the same rounds, so what a late tier takes off comes off both. Read one
+    /// after the other, 24 layers without that tier and 32 with it gave 305 bytes a layer for 336, and one more object
+    /// in every layer passed.
+    /// </para>
+    /// </summary>
+    private static long[] SteadyBytesPerFrame(Action[] frames)
+    {
+        const int perRound = 200, settled = 3, most = 20;
+        var least = new long[frames.Length];
+        Array.Fill(least, long.MaxValue);
+        for (int round = 0, unchanged = 0; round < most && unchanged < settled; round++)
         {
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < perBatch; i++) frame();
-            least = Math.Min(least, (GC.GetAllocatedBytesForCurrentThread() - before) / perBatch);
+            unchanged++;
+            for (var scene = 0; scene < frames.Length; scene++)
+            {
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                for (var i = 0; i < perRound; i++) frames[scene]();
+                var read = (GC.GetAllocatedBytesForCurrentThread() - before) / perRound;
+                if (read >= least[scene]) continue;
+                least[scene] = read;
+                unchanged = 0;
+            }
+            // The tier-up these frames asked for is compiled behind a call-counting delay of 100 ms.
+            Thread.Sleep(300);
         }
         return least;
     }
@@ -401,8 +422,8 @@ public class PerfHarnessTests
     /// steps, #1211 (+1,344 bytes, a hit region's id and shape) and #1884 (+928, the gesture arena), and every frame
     /// allocated its thirteen region lists afresh, sized like the last frame's, so a frame cost more each time a
     /// region grew. A recycled frame now fills the lists of the frame before last, which took 6,024 bytes off, and
-    /// the steady frame reads 28,312 bytes here. The ceiling is 31 KiB, an eighth over it, and a frame that rebuilds
-    /// every card reads 109,540.
+    /// the steady frame read 28,312 bytes here, and 29,789 by 2026-12-26. The ceiling is 31 KiB, and a frame that
+    /// rebuilds every card reads 109,540.
     /// </summary>
     private const long PooledPressedCeilingBytesPerFrame = 31 * 1024;
 
@@ -492,8 +513,12 @@ public class PerfHarnessTests
     [Fact]
     public void AnOverlayLayer_CostsAFrameLessThanItsCeiling()
     {
-        var fewer = PooledBytesPerFrame(OverlayHeavyScene(PhotonTheme.Instance, 24));
-        var more = PooledBytesPerFrame(OverlayHeavyScene(PhotonTheme.Instance, 32));
+        var read = SteadyBytesPerFrame(
+        [
+            PooledFrames(OverlayHeavyScene(PhotonTheme.Instance, 24)),
+            PooledFrames(OverlayHeavyScene(PhotonTheme.Instance, 32)),
+        ]);
+        var (fewer, more) = (read[0], read[1]);
         var perLayer = (more - fewer) / 8;
 
         _output.WriteLine($"pooled: {fewer} bytes/frame with 24 layers, {more} with 32, "
