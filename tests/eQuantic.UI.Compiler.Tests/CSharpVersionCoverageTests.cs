@@ -486,7 +486,7 @@ public class CSharpVersionCoverageTests
             """, "Probe");
 
         Assert.True(probe.Success);
-        Assert.Matches(@"let \$n0: any;\s*outer: while \(\(\(\$n0 = this\.next\(\)\) == null \? null : \$eq\.text\.trim\(\$n0\)\)",
+        Assert.Matches(@"let \$n0: any;\s*outer: while \(\(\(\$n0 = this\.next\(\)\) == null \? null : \$eq\$text\$trim\(\$n0\)\)",
             probe.TypeScript);
         Assert.Contains("continue outer;", probe.TypeScript);
     }

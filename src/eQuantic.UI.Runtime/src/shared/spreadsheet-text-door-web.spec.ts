@@ -16,7 +16,7 @@ import { Spreadsheet } from './components/Spreadsheet';
 import { FormulaBar } from './components/FormulaBar';
 import { NameBox } from './components/NameBox';
 import { SizeValue } from './value-types';
-import { $eq } from './runtime-exports';
+import { timeSpan as $eq$time$timeSpan } from '../utils/datetime';
 import { Reconciler } from '../dom/reconciler';
 import { commitFocus } from '../dom/focus-commit';
 import { installFocusManager, resetFocusManager } from '../dom/focus-manager';
@@ -597,7 +597,7 @@ describe('the formula bar and the name box beside a sheet', () => {
   it("stands the bar's hint under its list, both under the bar, where the window above the bar has no room (#989)", async () => {
     const { sheet, bar } = await mount(new TestFormulaCalculator());
     // The hint of a typed `(` waits its delay, as the Photon test's does not.
-    sheet.entry.signatureHelp.delay = $eq.time.timeSpan.zero;
+    sheet.entry.signatureHelp.delay = $eq$time$timeSpan.zero;
     for (const typed of '=SUM(su') sheet.formulaBar.handleText(typed);
     sheet.refresh();
     await settle();
@@ -615,7 +615,7 @@ describe('the formula bar and the name box beside a sheet', () => {
 
   it("keeps the bar's caret and its hint when the hint's text, or its list's padding, is pressed (#989)", async () => {
     const { sheet, bar } = await mount(new TestFormulaCalculator());
-    sheet.entry.signatureHelp.delay = $eq.time.timeSpan.zero;
+    sheet.entry.signatureHelp.delay = $eq$time$timeSpan.zero;
     const field = bar.querySelector('textarea.eq-code-input') as HTMLTextAreaElement;
     field.focus();
     for (const typed of '=SUM(su') sheet.formulaBar.handleText(typed);

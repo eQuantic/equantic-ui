@@ -37,7 +37,7 @@ public class AModuleImportsATypeFromTheModuleThatExportsItTests
         $$"""
         {
           "set": "0123456789abcdef",
-          "core": ["$eq", "Column", "Text", "StatelessComponent", "VisualNode", "BuildContext", "Space"],
+          "core": ["$eq$starts", "$eq$services$resolve", "Column", "Text", "StatelessComponent", "VisualNode", "BuildContext", "Space"],
           "entries": { {{(withTheEditor ? "\"CodeEditor\": \"CodeEditor\"," : "")}} "CodeRange": "eQuantic.UI.Code", "CodePosition": "eQuantic.UI.Code" },
           "closure": ["runtime.js"],
           "devClosure": ["runtime.dev.js"],

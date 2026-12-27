@@ -1,4 +1,5 @@
-import { $eq } from "../runtime-exports";
+import { hashSetOf as $eq$collections$hashSetOf } from "../../utils/hash-set";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
@@ -7,9 +8,9 @@ export class TypeScriptLanguage extends CurlyBraceLanguage {
 
     constructor() {
         const $$$rules$TypeScriptLanguage: CodeLanguageRules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.lineComment = '//', $n0.blockComment = ['/*', '*/'], $n0.indentWidth = 2, $n0); })();
-        const $$$reservedWords$TypeScriptLanguage: Set<string> = $eq.collections.hashSetOf<string>(['abstract', 'any', 'as', 'async', 'await', 'break', 'case', 'catch', 'class', 'const', 'constructor', 'continue', 'debugger', 'declare', 'default', 'delete', 'do', 'else', 'enum', 'export', 'extends', 'finally', 'for', 'from', 'function', 'get', 'if', 'implements', 'import', 'in', 'infer', 'instanceof', 'interface', 'is', 'keyof', 'let', 'namespace', 'new', 'of', 'private', 'protected', 'public', 'readonly', 'return', 'satisfies', 'set', 'static', 'super', 'switch', 'this', 'throw', 'try', 'type', 'typeof', 'var', 'while', 'yield']);
-        const $$$typeWords$TypeScriptLanguage: Set<string> = $eq.collections.hashSetOf<string>(['bigint', 'boolean', 'never', 'number', 'object', 'string', 'symbol', 'unknown', 'void']);
-        const $$$constantWords$TypeScriptLanguage: Set<string> = $eq.collections.hashSetOf<string>(['true', 'false', 'null', 'undefined', 'NaN', 'Infinity']);
+        const $$$reservedWords$TypeScriptLanguage: Set<string> = $eq$collections$hashSetOf<string>(['abstract', 'any', 'as', 'async', 'await', 'break', 'case', 'catch', 'class', 'const', 'constructor', 'continue', 'debugger', 'declare', 'default', 'delete', 'do', 'else', 'enum', 'export', 'extends', 'finally', 'for', 'from', 'function', 'get', 'if', 'implements', 'import', 'in', 'infer', 'instanceof', 'interface', 'is', 'keyof', 'let', 'namespace', 'new', 'of', 'private', 'protected', 'public', 'readonly', 'return', 'satisfies', 'set', 'static', 'super', 'switch', 'this', 'throw', 'try', 'type', 'typeof', 'var', 'while', 'yield']);
+        const $$$typeWords$TypeScriptLanguage: Set<string> = $eq$collections$hashSetOf<string>(['bigint', 'boolean', 'never', 'number', 'object', 'string', 'symbol', 'unknown', 'void']);
+        const $$$constantWords$TypeScriptLanguage: Set<string> = $eq$collections$hashSetOf<string>(['true', 'false', 'null', 'undefined', 'NaN', 'Infinity']);
         super();
         if (this.$rules$TypeScriptLanguage === undefined) this.$rules$TypeScriptLanguage = $$$rules$TypeScriptLanguage;
         if (this.$reservedWords$TypeScriptLanguage === undefined) this.$reservedWords$TypeScriptLanguage = $$$reservedWords$TypeScriptLanguage;
@@ -67,7 +68,7 @@ export class TypeScriptLanguage extends CurlyBraceLanguage {
     }
 
     toJSON() {
-        return $eq.json(this);
+        return $eq$json(this);
     }
 
     toString(): string {

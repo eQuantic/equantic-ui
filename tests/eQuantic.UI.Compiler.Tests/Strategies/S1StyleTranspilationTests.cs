@@ -158,7 +158,7 @@ public class S1StyleTranspilationTests
         var result = compiler.CompileSource(MotionSource, "GlidingCard.cs").Single();
 
         result.Success.Should().BeTrue(string.Join("; ", result.Errors.Select(e => e.Message)));
-        result.TypeScript.Should().Contain("$eq.withPatch(new TransitionSpec(2 | 4, 300), { easing: Curve.decelerate })");
-        result.TypeScript.Should().MatchRegex(@"\$eq\.withPatch\(new LinearGradient\([^{]*\), \{ viaPosition: 0\.25 \}\)");
+        result.TypeScript.Should().Contain("$eq$withPatch(new TransitionSpec(2 | 4, 300), { easing: Curve.decelerate })");
+        result.TypeScript.Should().MatchRegex(@"\$eq\$withPatch\(new LinearGradient\([^{]*\), \{ viaPosition: 0\.25 \}\)");
     }
 }

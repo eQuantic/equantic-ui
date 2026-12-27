@@ -84,7 +84,6 @@ internal static class TupleEquality
         // A decimal, a date, a record or a struct is an object here whose == is its value.
         if (LinqKeys.ComparesByValue(type))
         {
-            context.UsedHelpers.Add(Eq.Import);
             return $"{Eq.Equals}({a}, {b})";
         }
         // A number, a bool, a char, a string, an enum's name, a long, and every reference.

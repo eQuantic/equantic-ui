@@ -274,7 +274,7 @@ export class ColorToken {
   }
 
   /** C#'s record equality, which `==` on two tokens reads: the same colour in both modes at every level, whatever each
-   * states. A value of another type is unequal, since `$eq.equals` hands it whatever an `object` holds. */
+   * states. A value of another type is unequal, since `$eq$equals` hands it whatever an `object` holds. */
   equals(other: unknown): boolean {
     return (
       other instanceof ColorToken &&
@@ -534,7 +534,7 @@ export class Space {
   }
 
   /**
-   * What `$eq.equals` compares a bare number with: a number held where a Space is expected is the literal it converts to,
+   * What `$eq$equals` compares a bare number with: a number held where a Space is expected is the literal it converts to,
    * so `default(Space) == 0` is true as it is in C# (utils/equals.ts asks the twin of the other operand for this).
    */
   static readonly $fromNumber = (value: number): Space => new Space('none', value);

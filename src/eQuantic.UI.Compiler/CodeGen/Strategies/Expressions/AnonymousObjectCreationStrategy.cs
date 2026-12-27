@@ -34,7 +34,6 @@ public class AnonymousObjectCreationStrategy : IExpressionIrStrategy
 
         // Marked as anonymous where it is made, which is all that tells it from a value held as data of the same
         // members (`utils/marks.ts`, #742): a `Color` equalled one with its members.
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.Anonymous), JsExpr.Object(members));
     }
 

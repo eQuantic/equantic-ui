@@ -26,9 +26,9 @@ public class EmittedTypeSurfaceTests
             """);
 
         // The literal the constructor starts the property with IS a bigint, and `n * 2` emits `n * 2n`.
-        ts.Should().Contain("ticks!: bigint;").And.Contain("this.ticks = $eq.num.long(0);");
+        ts.Should().Contain("ticks!: bigint;").And.Contain("this.ticks = $eq$num$long(0);");
         ts.Should().Contain("doubled(n: bigint)");
-        ts.Should().NotContain(": number = $eq.num.long");
+        ts.Should().NotContain(": number = $eq$num$long");
     }
 
     [Fact]
@@ -135,11 +135,11 @@ public class EmittedTypeSurfaceTests
             public decimal Total(decimal unit, int count) => unit * count;
             """);
 
-        ts.Should().Contain("price!: Decimal;").And.Contain("this.price = $eq.num.dec(0);");
+        ts.Should().Contain("price!: Decimal;").And.Contain("this.price = $eq$num$dec(0);");
         ts.Should().Contain("total(unit: Decimal, count: number)");
         // The name the TRANSLATION invents — no syntax walk can see it, so the import is the half
         // of this fix that a mapping change alone would have missed.
-        ts.Should().Contain("import { $eq, Decimal } from \"@equantic/runtime\"");
+        ts.Should().Contain("import { $eq$num$dec, Decimal } from \"@equantic/runtime\"");
     }
 
     /// <summary>A StringBuilder a field or a parameter holds is the runtime's builder, imported where a member
@@ -346,7 +346,7 @@ public class EmittedTypeSurfaceTests
 
         record.Should().Contain("label: ((value: number) => string) | null");
         record.Should().Contain("split(): [Decimal, Decimal]");
-        record.Should().Contain("import { $eq, Decimal } from \"@equantic/runtime\"");
+        record.Should().MatchRegex(@"import \{[^}]*\$eq\$num\$dec\b[^}]*\bDecimal\b[^}]*\} from ""@equantic/runtime""");
     }
 
     /// <summary>

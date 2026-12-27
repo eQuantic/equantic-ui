@@ -4,7 +4,7 @@
  * agree with the server's number, and nothing may depend on the number itself. Each call threw
  * instead, `getHashCode is not a function`, for a string, a number and a record alike (#519).
  *
- * The hash follows `$eq.equals` (utils/equals.ts) case by case, so `equals(a, b)` implies
+ * The hash follows `$eq$equals` (utils/equals.ts) case by case, so `equals(a, b)` implies
  * `hash(a) === hash(b)`:
  *  - a value with its own `getHashCode` answers it: a class or a record that overrides GetHashCode, a
  *    record's or a struct's twin, and the runtime's own types (a decimal, the dates, a dictionary);

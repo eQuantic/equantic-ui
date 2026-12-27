@@ -1,4 +1,5 @@
-import { $eq } from "../runtime-exports";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
 import { SliverConstraints } from "./SliverConstraints";
 import { SliverContext } from "./SliverContext";
 import { SliverGeometry } from "./SliverGeometry";
@@ -32,11 +33,11 @@ export class SliverMainAxisGroup extends Sliver {
     static describe(laid: [SliverConstraints, SliverGeometry][], constraints: SliverConstraints) {
         let extent = 0;
         let inner: SliverGeometry[] = [];
-        for (const sliver of $eq.collections.listWalk(laid)) {
+        for (const sliver of $eq$collections$listWalk(laid)) {
             extent = Math.fround(extent + sliver[1].scrollExtent);
-            $eq.collections.listAdd(inner, sliver[1]);
+            $eq$collections$listAdd(inner, sliver[1]);
         }
-        let paint = $eq.num.clamp(Math.fround(extent - constraints.scrollOffset), 0, constraints.remainingPaintExtent, 'single');
+        let paint = $eq$num$clamp(Math.fround(extent - constraints.scrollOffset), 0, constraints.remainingPaintExtent, 'single');
         if (constraints.remainingCacheExtent <= 0 || Math.fround(constraints.scrollOffset - constraints.cacheExtent) >= extent) return new SliverGeometry(extent, paint);
         return new SliverGeometry(extent, paint, 0, 0, undefined, inner);
     }

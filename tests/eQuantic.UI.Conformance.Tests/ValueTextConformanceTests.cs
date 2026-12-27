@@ -6,8 +6,8 @@ namespace eQuantic.UI.Conformance.Tests;
 /// <summary>
 /// A value is written as .NET writes it, on both sides, through every route to text: a bool's
 /// <c>ToString()</c> (#381), <c>string.Format</c> with a format provider (#377), and a float or a
-/// double through the formatter, where a number reaches <c>$eq.text.format</c> or
-/// <c>$eq.text.stringFormat</c> with no way to say it is a single (#378).
+/// double through the formatter, where a number reaches <c>$eq$text$format</c> or
+/// <c>$eq$text$stringFormat</c> with no way to say it is a single (#378).
 /// </summary>
 public class ValueTextConformanceTests
 {

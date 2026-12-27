@@ -44,7 +44,7 @@ public class AValueCrossesAsItsReferenceAssemblyDescribesItTests
     {
         var radial = Concrete(ReferenceAssembly())["eQuantic.UI.Primitives.RadialOpacityGradient"];
         var spec = HydrationSpec.Of(radial, new HashSet<string>(), new HashSet<string>());
-        Assert.Contains("stops: [{ of: OpacityStop, members: { offset: 'single', opacity: 'single' } }]", spec);
+        Assert.Contains("stops: [{ of: OpacityStop, members: { offset: $eq$hydrate$single, opacity: $eq$hydrate$single } }]", spec);
     }
 
     /// <summary>The vocabulary's concrete public types, compiled against <paramref name="primitives"/>, by name.</summary>

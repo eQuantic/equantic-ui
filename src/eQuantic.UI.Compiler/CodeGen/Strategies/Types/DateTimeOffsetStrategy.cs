@@ -63,7 +63,6 @@ public class DateTimeOffsetStrategy : ConversionStrategyBase
 
     public override string Convert(SyntaxNode node, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         switch (node)
         {
             case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax ma } inv:

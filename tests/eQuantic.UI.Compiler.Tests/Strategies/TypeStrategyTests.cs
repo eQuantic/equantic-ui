@@ -31,6 +31,6 @@ public class TypeStrategyTests
     {
         // The text .NET writes for the Guid, whatever spelling it was read from (#459).
         var result = TestHelper.ConvertExpression("Guid.Parse(\"abc\")");
-        result.Should().Be("$eq.guid.parse('abc')");
+        result.Should().Be("$eq$guid$parse('abc')");
     }
 }

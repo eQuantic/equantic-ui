@@ -15,7 +15,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Primitives;
 /// its type and compares by what it holds: two values of one JavaScript kind are found equal there (an int
 /// and a double, a long and a ulong, a char and a text of one), which is the limit of a value held as
 /// <c>object</c> (#552).
-/// A double and a float go through <c>$eq.equals</c>, where NaN equals NaN as their <c>Equals</c> holds it,
+/// A double and a float go through <c>$eq$equals</c>, where NaN equals NaN as their <c>Equals</c> holds it,
 /// and a decimal, which is an object, through its own <c>equals</c>.
 /// </summary>
 public class PrimitiveEqualsStrategy : IExpressionIrStrategy
@@ -43,13 +43,11 @@ public class PrimitiveEqualsStrategy : IExpressionIrStrategy
 
         if (StructuralEqualsStrategy.OfAnotherType(invocation, home, context))
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.EqualsInstance), receiver, other, JsExpr.Literal("null"));
         }
 
         if (home.SpecialType is SpecialType.System_Single or SpecialType.System_Double or SpecialType.System_Decimal)
         {
-            context.UsedHelpers.Add(Eq.Import);
             // A float's Equals(object) is its box's: the argument was boxed for the call, so the receiver is too.
             if (home.SpecialType == SpecialType.System_Single
                 && context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol { Parameters: [{ Type.SpecialType: SpecialType.System_Object }] })

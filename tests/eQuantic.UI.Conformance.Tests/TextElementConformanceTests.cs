@@ -5,7 +5,7 @@ namespace eQuantic.UI.Conformance.Tests;
 
 /// <summary>
 /// TEXT ELEMENTS, executed on both sides: <c>StringInfo</c>'s grapheme clusters under .NET, and the
-/// same calls transpiled to <c>$eq.text</c> over the platform's segmenter. A code editor steps and
+/// same calls transpiled to <c>$eq$text$…</c> over the platform's segmenter. A code editor steps and
 /// deletes by these, so an emoji is one step and one Backspace. The cases avoid the rules Unicode
 /// changed recently (Indic conjuncts), where the two platforms may carry different versions.
 /// </summary>

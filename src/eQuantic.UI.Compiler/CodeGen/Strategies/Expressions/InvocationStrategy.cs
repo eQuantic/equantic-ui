@@ -45,7 +45,6 @@ public class InvocationStrategy : IExpressionIrStrategy
             || !ObjectCreationStrategy.ContainsTypeParameter(open)
             || ObjectCreationStrategy.ClosureOf(symbol.ReturnType) is not { } typeArguments)
             return call;
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.Closing), call, JsExpr.Literal($"'{typeArguments}'"));
     }
 

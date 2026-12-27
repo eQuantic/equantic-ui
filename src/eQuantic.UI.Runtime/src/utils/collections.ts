@@ -3,7 +3,7 @@
  * .NET API and quirks: `Dequeue`/`Peek`/`Pop` throw on an empty collection, and `Stack.ToArray()`
  * returns items top-first (LIFO order), while `Queue.ToArray()` returns them front-first.
  *
- * The transpiler emits `$eq.collections.queue(...)` / `$eq.collections.stack(...)` for
+ * The transpiler emits `$eq$collections$queue(...)` / `$eq$collections$stack(...)` for
  * `new Queue<T>(...)` / `new Stack<T>(...)` and maps the instance methods to camelCase. The factories
  * are the constructors' twins, with their refusals (#726); the classes' own constructors are what the
  * hydration builds with, from an array it already holds.
@@ -19,6 +19,7 @@ import { ADD, answers } from './protocols';
 import { collectionCount } from './slots';
 import { changed } from './list-version';
 import { refuseAChangeOf, refuseAResize } from './view';
+import type { CollectionBuilder } from './hydrate';
 
 export { pairComparer, sameItem } from './key-equality';
 
@@ -390,8 +391,8 @@ export class LinkedListNode<T> {
  * node of its own, `Remove` of a value or of a node, `RemoveFirst`/`RemoveLast`, `Find`/`FindLast`,
  * `Contains`, `CopyTo`, `Clear`, `Count`, and the `First`/`Last` node accessors. Real nodes (not an
  * array) so `First.Next` traversal is faithful. Value lookup (`Contains`/`Remove`/`Find`) uses
- * `$eq.equals`, matching `EqualityComparer<T>.Default` for primitives and value types. The transpiler
- * emits `$eq.collections.linkedList(...)` and maps each member to its twin here; an overload that takes
+ * `$eq$equals`, matching `EqualityComparer<T>.Default` for primitives and value types. The transpiler
+ * emits `$eq$collections$linkedList(...)` and maps each member to its twin here; an overload that takes
  * a node is the twin named for the node (`addNodeAfter`, `removeNode`).
  */
 export class LinkedList<T> implements Iterable<T> {
@@ -670,7 +671,7 @@ function isDictionary(collection: unknown): collection is Dictionary<unknown, un
  * value, and the answer says whether it did. The equality is the pair's, which the compiler picks from
  * its halves' types: a comparison it generated (`pairComparer`, found in review, #421) is handed the
  * stored pair and the one to remove; `true`, a pair whose halves both compare by value, compares the
- * value by `$eq.equals`; and without one, the value is compared as `sameItem` compares it.
+ * value by `$eq$equals`; and without one, the value is compared as `sameItem` compares it.
  */
 function removePair(dictionary: Dictionary<unknown, unknown>, pair: unknown, equality: KeyEquality): boolean {
   if (pair == null || typeof pair !== 'object' || !('key' in pair)) return false;
@@ -860,3 +861,27 @@ export function count(collection: unknown): number {
     for (const _ of collection as Iterable<unknown>) total++;
   return total;
 }
+
+/**
+ * A `Queue<T>` from the elements the server wrote (`$eq$hydrate$queue`). It grows one element at a time, as a stack does
+ * and as System.Text.Json reads them: the payload carries no capacity, and .NET's reading of `[1]` holds it in an array of
+ * 4, where one sized to the elements held 1 (#866).
+ */
+export const hydratedQueue: CollectionBuilder = (items) => {
+  const queue = new Queue<unknown>();
+  for (const item of items) queue.enqueue(item);
+  return queue;
+};
+
+/**
+ * A `Stack<T>` (`$eq$hydrate$stack`), which enumerates from its top: the runtime keeps that at the END of its items, so it
+ * is pushed from the array's end and its top still comes off first.
+ */
+export const hydratedStack: CollectionBuilder = (items) => {
+  const stack = new Stack<unknown>();
+  for (let at = items.length - 1; at >= 0; at--) stack.push(items[at]);
+  return stack;
+};
+
+/** A `LinkedList<T>` (`$eq$hydrate$linkedList`). */
+export const hydratedLinkedList: CollectionBuilder = (items) => new LinkedList(items);

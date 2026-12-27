@@ -1,4 +1,6 @@
-import { $eq, $TextEditKindValue, TextEditingValue } from "../runtime-exports";
+import { $TextEditKindValue, TextEditingValue } from "../runtime-exports";
+import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear } from "../../utils/list-version";
 
 export class MaskHistory {
     constructor() {
@@ -18,8 +20,8 @@ export class MaskHistory {
         let shown: any; 
         if (!((shown = this._shown) != null)) return;
         if (shown.text !== current.text) {
-            $eq.collections.listClear(this._undo);
-            $eq.collections.listClear(this._redo);
+            $eq$collections$listClear(this._undo);
+            $eq$collections$listClear(this._redo);
             this._typing = false;
         } else if (shown.selectionBase !== current.selectionBase || shown.selectionExtent !== current.selectionExtent) {
             this._typing = false;
@@ -30,10 +32,10 @@ export class MaskHistory {
         if (answer.text !== current.text) {
             let typed = edit === 'typed';
             if (!(typed && this._typing)) {
-                $eq.collections.listAdd(this._undo, current);
-                if (this._undo.length > MaskHistory.limit) $eq.collections.listRemoveAt(this._undo, 0);
+                $eq$collections$listAdd(this._undo, current);
+                if (this._undo.length > MaskHistory.limit) $eq$collections$listRemoveAt(this._undo, 0);
             }
-            $eq.collections.listClear(this._redo);
+            $eq$collections$listClear(this._redo);
             this._typing = typed;
         }
         this._shown = answer;
@@ -55,8 +57,8 @@ export class MaskHistory {
         this.meet(current);
         if (from.length === 0) return null;
         let value = from[from.length - 1];
-        $eq.collections.listRemoveAt(from, from.length - 1 | 0);
-        $eq.collections.listAdd(to, current);
+        $eq$collections$listRemoveAt(from, from.length - 1 | 0);
+        $eq$collections$listAdd(to, current);
         this._typing = false;
         this._shown = value;
         return value;

@@ -188,14 +188,12 @@ public class ArrayStaticStrategy : IConversionStrategy
             // In place, as .NET reverses an array, its range read and a null array refused (#1076): the range
             // was not read at all, and the whole array reversed.
             case "Reverse":
-                context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call(count == 3 ? $"{Eq.ArrayReverse}({{0}}, {{1}}, {{2}})" : $"{Eq.ArrayReverse}({{0}})",
                     null, invocation, method, context);
             // Every element its type's default again, or a range of them, and the array as long as it was (#2666): it was
             // emptied, whatever the range.
             case "Clear":
             {
-                context.UsedHelpers.Add(Eq.Import);
                 var cleared = Held(ArgumentOf(invocation, method, 0).Expression, context);
                 var zero = ZeroOf(cleared, context);
                 return ParameterTemplate.Call(count == 3 ? $"{Eq.ArrayClear}({{0}}, {zero}, {{1}}, {{2}})" : $"{Eq.ArrayClear}({{0}}, {zero})",
@@ -205,7 +203,6 @@ public class ArrayStaticStrategy : IConversionStrategy
             // every other name of it, as .NET leaves it (#2693). The size is read first, and then the array the variable holds.
             case "Resize":
             {
-                context.UsedHelpers.Add(Eq.Import);
                 var resized = ArgumentOf(invocation, method, 0);
                 var size = ArgumentOf(invocation, method, 1);
                 var zero = ZeroOf(resized.Expression, context);
@@ -223,7 +220,6 @@ public class ArrayStaticStrategy : IConversionStrategy
             }
             case "Sort":
             {
-                context.UsedHelpers.Add(Eq.Import);
                 if (method.Parameters.Any(parameter => parameter.Type.Name == "Array")
                     || method.TypeArguments.Length > 1)
                 {
@@ -243,7 +239,6 @@ public class ArrayStaticStrategy : IConversionStrategy
             }
             case "IndexOf" or "LastIndexOf":
             {
-                context.UsedHelpers.Add(Eq.Import);
                 var helper = name == "IndexOf" ? Eq.ArrayIndexOf : Eq.ArrayLastIndexOf;
                 var equality = ElementEquality.Of(element, invocation, context);
                 var range = string.Concat(Enumerable.Range(2, count - 2).Select(slot => ", {" + slot + "}"));
@@ -252,14 +247,12 @@ public class ArrayStaticStrategy : IConversionStrategy
             }
             case "Find" or "FindLast":
             {
-                context.UsedHelpers.Add(Eq.Import);
                 var fallback = DefaultValue.Of(method.ReturnType, context);
                 return ParameterTemplate.Call($"{(name == "Find" ? Eq.ArrayFind : Eq.ArrayFindLast)}({{0}}, {{1}}, {fallback})",
                     null, invocation, method, context);
             }
             case "FindIndex" or "FindLastIndex":
             {
-                context.UsedHelpers.Add(Eq.Import);
                 var helper = name == "FindIndex" ? Eq.ArrayFindIndex : Eq.ArrayFindLastIndex;
                 // (array, match), (array, startIndex, match), (array, startIndex, count, match).
                 return ParameterTemplate.Call(count switch

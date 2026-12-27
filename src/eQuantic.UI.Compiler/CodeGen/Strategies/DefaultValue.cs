@@ -48,7 +48,6 @@ public static class DefaultValue
             (IsRuntimeProvided(named) ? context.UsedRuntimeTypes : context.UsedAppTypes).Add(named.TwinReference());
             context.WrittenTwins.Wrote(named);
         }, typeParameter);
-        if (value.Contains("$eq.")) context.UsedHelpers.Add(Eq.Import);
         return value;
     }
 
@@ -69,8 +68,8 @@ public static class DefaultValue
     {
         "System.DateTime" => $"{Eq.DateTime}.minValue()",
         "System.TimeSpan" => $"{Eq.TimeSpan}.zero",
-        "System.DateOnly" => "$eq.time.dateOnly.minValue()",
-        "System.TimeOnly" => "$eq.time.timeOnly.minValue()",
+        "System.DateOnly" => "$eq$time$dateOnly.minValue()",
+        "System.TimeOnly" => "$eq$time$timeOnly.minValue()",
         "System.DateTimeOffset" => $"{Eq.DateTimeOffset}.minValue()",
         _ => null,
     };

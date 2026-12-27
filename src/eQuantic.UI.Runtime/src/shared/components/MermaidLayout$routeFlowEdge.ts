@@ -1,4 +1,4 @@
-import { $eq } from "../runtime-exports";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { MermaidArrowhead } from "./MermaidArrowhead";
 import { MermaidEdge } from "./MermaidEdge";
 import { MermaidLabel } from "./MermaidLabel";
@@ -27,21 +27,21 @@ export function MermaidLayout$routeFlowEdge(scene: MermaidScene, vertical: boole
         MermaidLayout$addCurve(scene, x0, y0, x0, mid, x1, mid, x1, y1);
         if (edge.arrow) {
             let $n0: MermaidArrowhead; 
-            $eq.collections.listAdd(scene.arrows, ($n0 = new MermaidArrowhead(), $n0.x = x1, $n0.y = y1, $n0.direction = y1 >= mid ? 0 : 2, $n0));
+            $eq$collections$listAdd(scene.arrows, ($n0 = new MermaidArrowhead(), $n0.x = x1, $n0.y = y1, $n0.direction = y1 >= mid ? 0 : 2, $n0));
         }
         if (edge.label.length > 0) {
             let $n1: MermaidLabel; 
-            $eq.collections.listAdd(scene.labels, ($n1 = new MermaidLabel(), $n1.text = edge.label, $n1.x = Math.fround(Math.fround(x0 + x1) / 2), $n1.y = mid, $n1));
+            $eq$collections$listAdd(scene.labels, ($n1 = new MermaidLabel(), $n1.text = edge.label, $n1.x = Math.fround(Math.fround(x0 + x1) / 2), $n1.y = mid, $n1));
         }
     } else {
         MermaidLayout$addCurve(scene, x0, y0, mid, y0, mid, y1, x1, y1);
         if (edge.arrow) {
             let $n2: MermaidArrowhead; 
-            $eq.collections.listAdd(scene.arrows, ($n2 = new MermaidArrowhead(), $n2.x = x1, $n2.y = y1, $n2.direction = x1 >= mid ? 1 : 3, $n2));
+            $eq$collections$listAdd(scene.arrows, ($n2 = new MermaidArrowhead(), $n2.x = x1, $n2.y = y1, $n2.direction = x1 >= mid ? 1 : 3, $n2));
         }
         if (edge.label.length > 0) {
             let $n3: MermaidLabel; 
-            $eq.collections.listAdd(scene.labels, ($n3 = new MermaidLabel(), $n3.text = edge.label, $n3.x = mid, $n3.y = Math.fround(Math.fround(y0 + y1) / 2), $n3));
+            $eq$collections$listAdd(scene.labels, ($n3 = new MermaidLabel(), $n3.text = edge.label, $n3.x = mid, $n3.y = Math.fround(Math.fround(y0 + y1) / 2), $n3));
         }
     }
 }

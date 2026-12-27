@@ -800,7 +800,7 @@ translation change must execute identically on both sides.
   as written (`ArithmeticContext.ProvedInRange`). A `float` is a single wherever it is
   PRODUCED (`SinglePrecision`) — every `+ - * /`, increment and compound, an int past 2^24 on its
   way in, every float answer of the numeric table, a float constant, a hydrated value — because
-  RyuJIT rounds each operation; it prints via `$eq.num.single`. What the BROWSER produces enters
+  RyuJIT rounds each operation; it prints via `$eq$num$single`. What the BROWSER produces enters
   through the runtime, which rounds at every seam C# types `float` (`FloatSeamsTests` derives them).
   `char++` steps the code unit; enum arithmetic computes on the value
 - Control Flow: `if`, `switch`, `for`, `foreach`, `while`

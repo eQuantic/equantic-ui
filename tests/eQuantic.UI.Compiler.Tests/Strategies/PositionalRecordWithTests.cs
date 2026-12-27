@@ -12,7 +12,7 @@ namespace eQuantic.UI.Compiler.Tests.Strategies;
 /// `record TypeStyle(float Size, …)` — a POSITIONAL record — cannot be rebuilt from one object,
 /// because its twin takes its arguments in order. A plain spread would also drop the prototype,
 /// and the type's name appears nowhere in the source, so a wrong emission reached the browser as
-/// "TypeStyle is not defined" with no build error at all: `$eq.withPatch` is what makes it work.
+/// "TypeStyle is not defined" with no build error at all: `$eq$withPatch` is what makes it work.
 /// <para>
 /// This used to be pinned through whichever shared component happened to write `with` that day,
 /// which is a test that moves when a component is refactored. The rule belongs to the COMPILER,
@@ -53,7 +53,7 @@ public class PositionalRecordWithTests
             + "static class Theme { public static eQuantic.UI.Primitives.TypeStyle Type() "
             + "=> new(13, 16); }");
 
-        Assert.Contains("$eq.withPatch(", js);
+        Assert.Contains("$eq$withPatch(", js);
         Assert.DoesNotContain("new TypeStyle(", js);
     }
 
@@ -69,7 +69,7 @@ public class PositionalRecordWithTests
             "record Person { public string Name { get; init; } public int Age { get; init; } }");
 
         Assert.Contains("age: 31", js);
-        Assert.DoesNotContain("$eq.withPatch(", js,
+        Assert.DoesNotContain("$eq$withPatch(", js,
             StringComparison.Ordinal);
     }
 }

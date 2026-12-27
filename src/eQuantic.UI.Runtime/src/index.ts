@@ -31,45 +31,11 @@ export {
 } from './core/server-actions';
 export type { ServerActionOptions, ServerActionResponse } from './core/server-actions';
 
-// Utils
-export { format, stringFormat } from './utils/format';
-export { round } from './utils/rounding';
-export { dec } from './utils/decimal';
-export { long } from './utils/long';
-export { dateTime, timeSpan, dateOnly, timeOnly, dateTimeOffset } from './utils/datetime';
-export { stringBuilder } from './utils/string-builder';
-export {
-  Queue,
-  queue,
-  // The VOCABULARY Stack (spec A3) owns the bare name — the data structure stays reachable as
-  // CollectionStack and through $eq.collections (the form emitted code actually uses).
-  Stack as CollectionStack,
-  stack,
-  LinkedList,
-  LinkedListNode,
-  linkedList,
-  linkedListNode,
-} from './utils/collections';
-export { Dictionary, dictionary, type Pair } from './utils/dictionary';
-export { HashSet, hashSet } from './utils/hash-set';
-export {
-  SortedSet,
-  sortedSet,
-  SortedMap,
-  sortedDictionary,
-  sortedList,
-  defaultCompare,
-} from './utils/sorted';
-export { liftArith, liftCmp } from './utils/nullable';
-export { equals } from './utils/equals';
-export {
-  installCulture,
-  activeCulture,
-  activeTextDirection,
-  setCulture,
-  setCultureInvalidator,
-  setCultureCatalogLoader,
-} from './utils/culture';
+// The .NET semantics a page's module names (`$eq$…`) and the runtime itself runs on. Those of a domain a page may never
+// touch (dates, decimals, LINQ…) are modules of the set of their own, `semantics/<domain>.ts` (#3046).
+export * from './semantics/core';
+
+export { installCulture } from './utils/culture';
 
 // Shared abstract vocabulary (write-once components) — client-side lowering to HtmlNode.
 export { lowerVisualNode, tokenValue } from './shared/lowering';
@@ -105,8 +71,6 @@ export {
 export { materializeTheme } from './shared/theme-bridge';
 export { watchFaces } from './shared/face-declarations';
 export type { ThemeData } from './shared/theme-bridge';
-export { StyleBuilder } from './utils/style-builder';
-export { ClassBuilder, joinClasses, whenClass } from './utils/class-builder';
 
 // DOM
 export { Router } from './router/router';

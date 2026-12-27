@@ -9,7 +9,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Primitives;
 /// where each one begins and how long the one at an index is. A code editor steps over whole
 /// characters with them (an emoji is one step and one Backspace, not the two halves of a surrogate
 /// pair), and each side asks its PLATFORM, which implements the same annex: .NET its own tables,
-/// the browser <c>Intl.Segmenter</c> (<c>$eq.text</c>, which approximates where a browser has none).
+/// the browser <c>Intl.Segmenter</c> (<c>$eq$text$…</c>, which approximates where a browser has none).
 /// </summary>
 public class TextElementStrategy : IExpressionIrStrategy
 {
@@ -24,7 +24,6 @@ public class TextElementStrategy : IExpressionIrStrategy
         var args = invocation.ArgumentList.Arguments
             .Select(a => context.Converter.ConvertIr(a.Expression))
             .ToArray();
-        context.UsedHelpers.Add(Eq.Import);
         // Each hole is a PARAMETER: a named argument written out of order fills its own.
         var method = (IMethodSymbol)context.SemanticHelper.GetSymbol(invocation)!;
         var emit = PrimitiveStaticStrategy.BindNamedArguments(Template(invocation, context)!, invocation, method);

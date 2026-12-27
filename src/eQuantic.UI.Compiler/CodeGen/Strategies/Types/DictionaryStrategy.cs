@@ -26,7 +26,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 /// <para>
 /// A key is found as <c>EqualityComparer&lt;TKey&gt;.Default</c> finds it, which eqc decides from the
 /// key type (<see cref="ElementEquality"/>), the factory's second argument: by identity, through the
-/// class's JavaScript Map, by value, through <c>$eq.equals</c>, or, where the key type does not decide,
+/// class's JavaScript Map, by value, through <c>$eq$equals</c>, or, where the key type does not decide,
 /// by the key's own equality, which the runtime asks the value for. A comparer is not this strategy's
 /// to judge: the fence every creation passes (<see cref="CollectionComparerExtensions"/>,
 /// EQ2007) refuses one that changes equality, so a comparer that reaches the construction asks for
@@ -62,7 +62,6 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
 
             case AssignmentExpressionSyntax { Left: ElementAccessExpressionSyntax entry } assignment:
                 // The entry's write answers the value, as C#'s assignment does: `set` answers the dictionary.
-                context.UsedHelpers.Add(Eq.Import);
                 return DictionaryEntry.Write(
                     context.Converter.ConvertIr(entry.Expression),
                     context.Converter.ConvertIr(entry.ArgumentList.Arguments[0].Expression),
@@ -94,7 +93,6 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
     /// </summary>
     internal static JsExpr Empty(ITypeSymbol type, JsExpr? capacity, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var factory = type.DictionaryFactory()!;
         return Factory(factory, type, factory == Eq.Dictionary ? capacity : null, context);
     }
@@ -170,7 +168,6 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
     {
         var type = context.SemanticHelper.GetType(creation);
         var factory = FactoryOf(creation, context)!;
-        context.UsedHelpers.Add(Eq.Import);
         JsExpr? source = null;
         string? ordering = null;
         // The parameter a copied dictionary or collection binds to, which the factory refuses a null

@@ -19,7 +19,6 @@ public class CollectionIsReadOnlyStrategy : IExpressionIrStrategy
 
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.CollectionIsReadOnly),
             context.Converter.ConvertIr(((MemberAccessExpressionSyntax)node).Expression));
     }

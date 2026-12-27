@@ -68,7 +68,7 @@ public class ServerTopicEmissionTests
     /// </summary>
     [Fact]
     public void AClassOfTheApps_IsDescribedByItsMembers() =>
-        Ticker().Should().Contain("new ServerTopic('moves', { members: { area: { of: Rect, members: { x: 'single', y: 'single', width: 'single', height: 'single' } }, serial: 'long' } })");
+        Ticker().Should().Contain("new ServerTopic('moves', { members: { area: { of: Rect, members: { x: $eq$hydrate$single, y: $eq$hydrate$single, width: $eq$hydrate$single, height: $eq$hydrate$single } }, serial: $eq$hydrate$long } })");
 
     private static string Ticker()
     {
@@ -110,9 +110,9 @@ public class ServerTopicEmissionTests
     public void AScalarPayload_CarriesItsTag_AndOneThatNeedsNoRevival_CarriesNull()
     {
         var ts = Ticker();
-        ts.Should().Contain("new ServerTopic('rate', 'decimal')");
+        ts.Should().Contain("new ServerTopic('rate', $eq$hydrate$decimal)");
         ts.Should().Contain("new ServerTopic('note', null)");
-        ts.Should().Contain("new ServerTopic('ids', ['long'])");
+        ts.Should().Contain("new ServerTopic('ids', [$eq$hydrate$long])");
     }
 
     /// <summary>
@@ -133,7 +133,7 @@ public class ServerTopicEmissionTests
     public void AGenericRecordPayload_IsDescribedByItsOwnMembers()
     {
         var ts = Ticker();
-        ts.Should().Contain("new ServerTopic('counts', { of: Box, members: { value: 'long' }, closed: 'long' })");
+        ts.Should().Contain("new ServerTopic('counts', { of: Box, members: { value: $eq$hydrate$long }, closed: 'long' })");
         ts.Should().Contain("new ServerTopic('wrapped', { of: Box, members: { value: Notice }, closed: 'global::Notice' })");
     }
 
@@ -141,7 +141,7 @@ public class ServerTopicEmissionTests
     public void TheCapability_IsResolvedByName_AndSubscribedOnTheRuntimesObject()
     {
         var ts = Ticker();
-        ts.Should().Contain("$eq.services.resolve('IServerEvents')");
+        ts.Should().Contain("$eq$services$resolve('IServerEvents')");
         ts.Should().MatchRegex(@"\.subscribe\(Ticker\.room\('a'\), ");
     }
 
@@ -212,7 +212,7 @@ public class ServerTopicEmissionTests
         result.Success.Should().BeTrue(string.Join("\n", result.Errors.Select(e => e.Message)));
 
         result.TypeScript.Should().Contain("{ of: ServerTopic, members: {}, typeArguments: [Quote] }");
-        result.TypeScript.Should().MatchRegex(@"\$eq\.hydrate\(await [^;]*\, Notice\)",
+        result.TypeScript.Should().MatchRegex(@"\$eq\$hydrate\(await [^;]*\, Notice\)",
             "a Server Action's record result is rebuilt on its twin, coerced members or not");
         result.TypeScript.Should().MatchRegex(@"import \{[^}]*\bServerTopic\b[^}]*\} from ""@equantic/runtime""");
     }

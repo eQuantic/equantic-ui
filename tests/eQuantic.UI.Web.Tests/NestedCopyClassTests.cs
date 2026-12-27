@@ -67,9 +67,9 @@ public class NestedCopyClassTests
         """;
 
     /// <summary>
-    /// The nested body registered `$eq.str(…)` and the module's import line had already been decided
+    /// The nested body registered `$eq$str(…)` and the module's import line had already been decided
     /// without it: the helpers were transferred from the converter BEFORE the nested classes were
-    /// emitted. "$eq is not defined" fails the module whole, so the page did not render at all — and
+    /// emitted. A name that is not defined fails the module whole, so the page did not render at all — and
     /// only in the browser, since the server runs the C#.
     /// </summary>
     [Fact]
@@ -77,9 +77,9 @@ public class NestedCopyClassTests
     {
         var section = Transpile(Localized);
 
-        section.Should().Contain("$eq.str('Strings', 'About')");
-        section.Should().MatchRegex(@"import \{[^}]*\$eq[^}]*\} from ""@equantic/runtime""",
-            "a module that says $eq has to import it, or it fails to load whole");
+        section.Should().Contain("$eq$str('Strings', 'About')");
+        section.Should().MatchRegex(@"import \{[^}]*\$eq\$[^}]*\} from ""@equantic/runtime""",
+            "a module that calls one of the semantics has to import it, or it fails to load whole");
     }
 
     /// <summary>

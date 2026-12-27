@@ -55,7 +55,6 @@ public class LastStrategy : IConversionStrategy
         // .NET's does, and anything else is walked once (#685).
         if (LinqSource.IsQuery(memberAccess.Expression, context))
         {
-            context.UsedHelpers.Add(Eq.Import);
             var query = JsExprWriter.Write(LinqSource.Lazy(memberAccess.Expression, context));
             var test = args.Count > 0 ? context.Converter.ConvertExpression(args[0].Expression) : "undefined";
             return elementDefault is null

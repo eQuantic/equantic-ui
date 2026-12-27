@@ -1,4 +1,12 @@
-import { $eq, $SizeVariantValue, BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $SizeVariantValue, BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { dec as $eq$num$dec, decTryParse as $eq$num$decTryParse } from "../../utils/decimal";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
+import { format as $eq$text$format } from "../../utils/format";
+import { numberFormatInfo as $eq$text$numberFormat } from "../../utils/format-culture";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
+import { replace as $eq$text$replace } from "../../utils/string-search";
+import { trim as $eq$text$trim } from "../../utils/white-space";
 import { Currency } from "./Currency";
 import { NumberEntry } from "./NumberEntry";
 import { SdkStrings } from "./SdkStrings";
@@ -25,7 +33,7 @@ export class MoneyInput extends StatefulComponent {
         super();
         if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
-        if (size === 'small') throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A text field has no Small size: text and padding cannot fit 32dp (spec B9).', { paramName: 'size' });
+        if (size === 'small') throw $eq$exceptions$create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A text field has no Small size: text and padding cannot fit 32dp (spec B9).', { paramName: 'size' });
         this.amount = amount;
         this.onChanged = onChanged;
         this.title = title;
@@ -39,15 +47,15 @@ export class MoneyInput extends StatefulComponent {
         this.error = error;
         this.size = size;
         this.style = style;
-        this._entry = new NumberEntry($eq.delegates.bound(this, this.read), $eq.delegates.bound(this, this.write), $eq.delegates.bound(this, this.expected), $eq.delegates.bound(this, this.name));
+        this._entry = new NumberEntry($eq$delegates$bound(this, this.read), $eq$delegates$bound(this, this.write), $eq$delegates$bound(this, this.expected), $eq$delegates$bound(this, this.name));
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(_context: BuildContext) {
         let shown = this._entry.shown(this.amount);
-        let leads = (($0) => ($0 === 0 || $0 === 2))($eq.text.numberFormat(false).currencyPositivePattern);
+        let leads = (($0) => ($0 === 0 || $0 === 2))($eq$text$numberFormat(false).currencyPositivePattern);
         let error = this.error ?? VisualNode.fromString(this._entry.complaint(this.min, this.max));
-        return new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.title, this.placeholder, this.helper, error, null, this.size, null, (($0) => ($0 != null && $0 >= 0n))(this.min) ? 'decimal' : 'signedDecimal', leads ? this.currency.symbol : null, leads ? null : this.currency.symbol, this.style, this.semanticLabel, this.disabled, false, false, $eq.delegates.bound(this, this.focus));
+        return new TextInput(shown, this.onChanged == null ? null : $eq$delegates$bound(this, this.type), this.title, this.placeholder, this.helper, error, null, this.size, null, (($0) => ($0 != null && $0 >= 0n))(this.min) ? 'decimal' : 'signedDecimal', leads ? this.currency.symbol : null, leads ? null : this.currency.symbol, this.style, this.semanticLabel, this.disabled, false, false, $eq$delegates$bound(this, this.focus));
     }
 
     adoptConfig(next: UiComponent) {
@@ -70,7 +78,7 @@ export class MoneyInput extends StatefulComponent {
     }
 
     type(text: string) {
-        if ($eq.text.trim(text).length === 0) this.onChanged?.(null); else { let amount: any; if ((amount = this._entry.takes(text, this.min, this.max)) != null) this.onChanged?.(amount); }
+        if ($eq$text$trim(text).length === 0) this.onChanged?.(null); else { let amount: any; if ((amount = this._entry.takes(text, this.min, this.max)) != null) this.onChanged?.(amount); }
         this.setState(() => this._entry.typing = text);
     }
 
@@ -79,7 +87,7 @@ export class MoneyInput extends StatefulComponent {
     }
 
     write(amount: bigint) {
-        return $eq.text.format(this.currency.toMajor(amount), 'N' + $eq.text.plain(this.currency.minorDigits, 'int32'));
+        return $eq$text$format(this.currency.toMajor(amount), 'N' + $eq$text$plain(this.currency.minorDigits, 'int32'));
     }
 
     expected() {
@@ -91,16 +99,16 @@ export class MoneyInput extends StatefulComponent {
     }
 
     read(typed: string) {
-        let text = $eq.text.trim(typed);
+        let text = $eq$text$trim(typed);
         let Plain = 1 | 2 | 4 | 32;
         let value: any; let read: any; 
-        if (((value = $eq.num.decTryParse(text, Plain)) !== undefined || ((value = $eq.num.dec(0)), false)) && (read = this.currency.toMinor(value)) != null) return read;
-        let point = $eq.text.numberFormat(false).numberDecimalSeparator;
+        if (((value = $eq$num$decTryParse(text, Plain)) !== undefined || ((value = $eq$num$dec(0)), false)) && (read = this.currency.toMinor(value)) != null) return read;
+        let point = $eq$text$numberFormat(false).numberDecimalSeparator;
         let other = point === ',' ? '.' : point === '.' ? ',' : null;
         let swapped: any; let readSwapped: any; 
-        if (!(other == null) && ((swapped = $eq.num.decTryParse($eq.text.replace(text, other, point, 'ordinal'), Plain)) !== undefined || ((swapped = $eq.num.dec(0)), false)) && (readSwapped = this.currency.toMinor(swapped)) != null) return readSwapped;
+        if (!(other == null) && ((swapped = $eq$num$decTryParse($eq$text$replace(text, other, point, 'ordinal'), Plain)) !== undefined || ((swapped = $eq$num$dec(0)), false)) && (readSwapped = this.currency.toMinor(swapped)) != null) return readSwapped;
         let grouped: any; 
-        return ((grouped = $eq.num.decTryParse(text, 111)) !== undefined || ((grouped = $eq.num.dec(0)), false)) ? this.currency.toMinor(grouped) : null;
+        return ((grouped = $eq$num$decTryParse(text, 111)) !== undefined || ((grouped = $eq$num$dec(0)), false)) ? this.currency.toMinor(grouped) : null;
     }
 }
 

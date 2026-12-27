@@ -153,7 +153,7 @@ public class ComponentParser
                 || (ProjectSymbol(classDecl, model) is { } nestedHelper && Services.PlainClassModule.OwnerKeptOut(nestedHelper)))
                 continue;
             // Track L D2: a resx Designer class is NOT a static-helper module — its accessors
-            // rewrite to $eq.str at the use site, and a module of ResourceManager.GetString calls
+            // rewrite to $eq$str at the use site, and a module of ResourceManager.GetString calls
             // cannot run in a browser. Shape-detected, and checked FIRST because the Designer's
             // class itself is not static (only its members are) — but a PublicResXFileCodeGenerator
             // variant marked static must not slip through either.
@@ -284,7 +284,7 @@ public class ComponentParser
             // [ServerOnly] class never crosses, whichever of its declarations says so.
             // Track L D2: a resx Designer is a plain non-static class by shape, and a module of
             // ResourceManager.GetString calls cannot run in a browser — its accessors rewrite to
-            // $eq.str at every use site instead. The one rule below, which the resolver reads too,
+            // $eq$str at every use site instead. The one rule below, which the resolver reads too,
             // keeps it out (#824).
             if (!PlainClassModule.Is(classDecl, ProjectSymbol(classDecl, model), chains)) continue;
 

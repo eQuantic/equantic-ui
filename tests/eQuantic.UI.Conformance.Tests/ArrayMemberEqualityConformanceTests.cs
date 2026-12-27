@@ -6,7 +6,7 @@ namespace eQuantic.UI.Conformance.Tests;
 /// <summary>
 /// A record, a struct and a value tuple compare each member as <c>EqualityComparer&lt;T&gt;.Default</c>
 /// compares its type, so an array member by REFERENCE, as .NET does (#554): a record's twin compared
-/// every member with <c>$eq.equals</c>, which walks an array element by element, so two records holding
+/// every member with <c>$eq$equals</c>, which walks an array element by element, so two records holding
 /// two arrays of the same items were equal. The static type says which members are arrays, so the
 /// comparison is written per member; a tuple seen only as <c>object</c> is an array on this side and
 /// keeps comparing by its elements, which the wiki's SupportedFeatures page says.

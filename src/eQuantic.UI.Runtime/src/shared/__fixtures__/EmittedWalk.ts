@@ -1,4 +1,6 @@
-import { $eq } from "@equantic/runtime";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { listAdd as $eq$collections$listAdd, listForEach as $eq$collections$listForEach, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 
 export class EmittedWalk {
     constructor(depth: number) {
@@ -17,12 +19,12 @@ export class EmittedWalk {
     }
 
     add(child: EmittedWalk) {
-        return $eq.collections.listAdd(this._children, child);
+        return $eq$collections$listAdd(this._children, child);
     }
 
     landing(target: number): number {
         if (this.depth === target) return this.depth;
-        for (const child of $eq.collections.listWalk(this._children)) {
+        for (const child of $eq$collections$listWalk(this._children)) {
             let inChild = child.landing(target);
             if (inChild >= 0) return inChild;
         }
@@ -31,7 +33,7 @@ export class EmittedWalk {
 
     deepest(): EmittedWalk {
         let deepest: EmittedWalk = this;
-        for (const child of $eq.collections.listWalk(this._children)) {
+        for (const child of $eq$collections$listWalk(this._children)) {
             let under = child.deepest();
             if (under.depth > deepest.depth) deepest = under;
         }
@@ -40,7 +42,7 @@ export class EmittedWalk {
 
     find(depth: number): EmittedWalk | null {
         if (this.depth === depth) return this;
-        for (const child of $eq.collections.listWalk(this._children)) { let found: any; if ((found = child.find(depth)) != null) return found; }
+        for (const child of $eq$collections$listWalk(this._children)) { let found: any; if ((found = child.find(depth)) != null) return found; }
         return null;
     }
 
@@ -49,7 +51,7 @@ export class EmittedWalk {
     }
 
     visit(walk: EmittedWalk): void {
-        return $eq.collections.listForEach(walk._children, $eq.delegates.bound(this, this.visit));
+        return $eq$collections$listForEach(walk._children, $eq$delegates$bound(this, this.visit));
     }
 
     async countAsync(n: number): Promise<number> {
@@ -94,12 +96,12 @@ export class EmittedWalk {
             return total + 1 | 0;
         };
         let total = 0;
-        for (const value of $eq.collections.sequenceWalk(values)) total = step(total, value);
+        for (const value of $eq$collections$sequenceWalk(values)) total = step(total, value);
         return total;
     }
 
     toJSON() {
-        return $eq.json(this, ['depth', 'heard']);
+        return $eq$json(this, ['depth', 'heard']);
     }
 
     toString(): string {

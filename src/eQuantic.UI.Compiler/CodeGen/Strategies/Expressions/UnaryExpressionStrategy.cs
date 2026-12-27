@@ -195,7 +195,6 @@ public class UnaryExpressionStrategy : IExpressionIrStrategy
 
         if (type.IsDecimal())
         {
-            context.UsedHelpers.Add(Eq.Import);
             var method = delta == "+" ? "add" : "sub";
             return current => JsExpr.Callish(
                 $"{JsExprWriter.WriteIn(current, JsPrecedence.Call)}.{method}({Eq.Dec}(1))");

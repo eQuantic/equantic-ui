@@ -19,12 +19,6 @@ namespace eQuantic.UI.Conformance.Tests.Infrastructure;
 /// </summary>
 public static class ConformanceRunner
 {
-    // Runtime helpers the transpiler may emit; imported from the REAL bundled runtime.js (not a
-    // re-implementation) so format/enum/etc. behavior is validated against what actually ships.
-    // All runtime helpers (incl. CSS) are now emitted under the `$eq` namespace (global in the browser;
-    // imported once here for the standalone harness JS). No individual named helpers remain.
-    private static readonly string[] RuntimeHelpers = System.Array.Empty<string>();
-
     public static void AssertSameAsDotNet(string csharpExpression) =>
         AssertSameAsDotNet(csharpExpression, prelude: "");
 
@@ -398,16 +392,15 @@ public static class ConformanceRunner
 
     /// <summary>
     /// The import a page's module would have for <paramref name="js"/>: every export of the served bundle
-    /// it names, <c>$eq</c> first where it reads the namespace, or nothing where it names none.
+    /// it names, or nothing where it names none.
     /// </summary>
     internal static string ImportOfWhatItNames(string js)
     {
         var url = RuntimeJsUrl()
             ?? throw new InvalidOperationException("Could not locate the bundled runtime.js.");
         var named = RuntimeExports.Value
-            .Where(name => name != "$eq" && Regex.IsMatch(js, $@"(?<![\w$.]){Regex.Escape(name)}\b"))
+            .Where(name => Regex.IsMatch(js, $@"(?<![\w$.]){Regex.Escape(name)}(?![\w$])"))
             .ToList();
-        if (js.Contains("$eq.")) named.Insert(0, "$eq");
         return named.Count == 0 ? "" : $"import {{ {string.Join(", ", named)} }} from '{url}';\n";
     }
 
@@ -466,12 +459,13 @@ public static class ConformanceRunner
         $"console.log(JSON.stringify(((v) => v === undefined ? null : v)({value}), (k, v) => typeof v === 'bigint' ? v.toString() : v))";
 
     /// <summary>
-    /// If the emitted JS references runtime helpers (e.g. `format`), import exactly those from the
-    /// real bundled runtime.js. Helper-free output (the common case) gets no import at all.
+    /// The import of each of the .NET semantics the emitted JS names (<c>$eq$text$format</c>), and of the value types it
+    /// tests against, from the REAL served set, never a re-implementation, so what is compared with .NET is what ships.
+    /// Output that names none (the common case) gets no import at all.
     /// </summary>
     private static string BuildHelperImport(string js)
     {
-        var used = RuntimeHelpers.Where(h => Regex.IsMatch(js, $@"\b{h}[(.]")).ToList();
+        var used = SemanticsNamedIn(js).ToList();
         // A type test against a scalar the runtime holds as a class of its own (a decimal, a date)
         // names the class, which a module imports and this program has to as well.
         used.AddRange(Regex.Matches(js, @"\binstanceof (Decimal|DateTime|DateOnly|TimeOnly|TimeSpan|DateTimeOffset)\b")
@@ -480,8 +474,6 @@ public static class ConformanceRunner
         // imports where it names one (#1131).
         used.AddRange(Regex.Matches(js, @"(?<![\w$.])Regex(?:Match|Group|Capture|MatchCollection|GroupCollection)?\b")
             .Select(match => match.Value).Distinct());
-        // The `$eq` namespace is a browser global; the standalone harness JS imports it explicitly.
-        if (js.Contains("$eq.")) used.Insert(0, "$eq");
         if (used.Count == 0) return string.Empty;
 
         var runtimeUrl = RuntimeJsUrl()
@@ -489,7 +481,11 @@ public static class ConformanceRunner
         return $"import {{ {string.Join(", ", used)} }} from '{runtimeUrl}';\n";
     }
 
-    /// <summary>What importing the served bundle prints for <c>typeof $eq</c> — "object" when it
+    /// <summary>The .NET semantics <paramref name="js"/> names, each a function of the runtime's own.</summary>
+    internal static IEnumerable<string> SemanticsNamedIn(string js) =>
+        Regex.Matches(js, @"(?<![\w$])\$eq\$[\w$]+").Select(match => match.Value).Distinct(StringComparer.Ordinal);
+
+    /// <summary>What importing the served bundle prints for <c>typeof $eq$equals</c> — "function" when it
     /// loads. PUBLIC for the harness's own check: when the bundle cannot load, every case that
     /// imports a helper fails with it, and hundreds of unrelated failures are the worst way to say
     /// one thing.</summary>
@@ -497,7 +493,7 @@ public static class ConformanceRunner
     {
         var url = RuntimeJsUrl()
             ?? throw new InvalidOperationException("Could not locate the bundled runtime.js.");
-        return JsExecutor.Run($"import {{ $eq }} from '{url}';\nconsole.log(typeof $eq);").Trim();
+        return JsExecutor.Run($"import {{ $eq$equals }} from '{url}';\nconsole.log(typeof $eq$equals);").Trim();
     }
 
     /// <summary>The runtime the Server serves, as ONE module: the core and every name an entry of its set exports, which

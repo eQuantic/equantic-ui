@@ -41,7 +41,7 @@ public class HashMethodGroupTests
 
         // The delegate its call is (#839): the call each spelling makes on this, which the arrow keeps.
         result.TypeScript.Should().NotContain("getHashCode.bind")
-            .And.MatchRegex(@"hasher\(\)[^{]*\{\s*return \(\) => \$eq\.hash\.of\(this\);")
-            .And.MatchRegex(@"through\(\)[^{]*\{\s*return \(\) => \$eq\.hash\.instance\(this\);");
+            .And.MatchRegex(@"hasher\(\)[^{]*\{\s*return \(\) => \$eq\$hash\$of\(this\);")
+            .And.MatchRegex(@"through\(\)[^{]*\{\s*return \(\) => \$eq\$hash\$instance\(this\);");
     }
 }

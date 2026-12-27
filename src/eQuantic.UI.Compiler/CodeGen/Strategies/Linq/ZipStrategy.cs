@@ -5,9 +5,9 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 
 /// <summary>
 /// Strategy for Zip.
-/// Handles: source.Zip(second, (a, b) => ...) through <c>$eq.zip</c>, and the overloads without a result
+/// Handles: source.Zip(second, (a, b) => ...) through <c>$eq$zip</c>, and the overloads without a result
 /// selector, source.Zip(second) and source.Zip(second, third), which answer value tuples (arrays here)
-/// through the runtime's <c>$eq.linq.zipTuples</c> (#722): the three sequences were taken for the overload
+/// through the runtime's <c>$eq$linq$zipTuples</c> (#722): the three sequences were taken for the overload
 /// with a selector, which called the third as a function, and the pair form answered its receiver. Each
 /// argument fills the parameter it binds to, so a selector named and written first is not the second
 /// sequence. A call no model binds keeps the selector form by position.
@@ -43,7 +43,6 @@ public class ZipStrategy : IConversionStrategy
             
             // A map over the receiver walks the LONGER sequence and hands the selector undefined
             // for the missing partner — a silent NaN for numbers. LINQ stops with the shorter.
-            context.UsedHelpers.Add(Eq.Import);
             return $"{Eq.Zip}({source}, {second}, {resultSelector})";
         }
         

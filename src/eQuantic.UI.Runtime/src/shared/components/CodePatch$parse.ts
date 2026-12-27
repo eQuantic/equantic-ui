@@ -1,4 +1,6 @@
-import { $eq } from "../runtime-exports";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { replace as $eq$text$replace, startsWith as $eq$text$startsWith } from "../../utils/string-search";
+import { split as $eq$text$split } from "../../utils/string-split";
 import { CodePatch$gitHeaderPaths } from "./CodePatch$gitHeaderPaths";
 import { CodePatch$header } from "./CodePatch$header";
 import { CodePatch$pathOf } from "./CodePatch$pathOf";
@@ -10,7 +12,7 @@ export function CodePatch$parse(text: string) {
     const close = () => {
         if (open && (hunks.length > 0 || binary || !(originalPath == null) || !(modifiedPath == null))) {
             let $n0: CodePatchFile; 
-            $eq.collections.listAdd(files, ($n0 = new CodePatchFile(originalPath, modifiedPath, hunks), $n0.binary = binary, $n0));
+            $eq$collections$listAdd(files, ($n0 = new CodePatchFile(originalPath, modifiedPath, hunks), $n0.binary = binary, $n0));
         }
         originalPath = null;
         modifiedPath = null;
@@ -18,7 +20,7 @@ export function CodePatch$parse(text: string) {
         hunks = [];
         open = false;
     };
-    let lines = $eq.text.split($eq.text.replace(text, '\r\n', '\n', 'ordinal'), '\n');
+    let lines = $eq$text$split($eq$text$replace(text, '\r\n', '\n', 'ordinal'), '\n');
     let files: CodePatchFile[] = [];
     let originalPath: string | null = null;
     let modifiedPath: string | null = null;
@@ -28,7 +30,7 @@ export function CodePatch$parse(text: string) {
     let i = 0;
     while (i < lines.length) {
         let line = lines[i];
-        if ($eq.text.startsWith(line, 'diff --git ', 'ordinal')) {
+        if ($eq$text$startsWith(line, 'diff --git ', 'ordinal')) {
             close();
             open = true;
             let [a, b] = CodePatch$gitHeaderPaths(line.slice('diff --git '.length));
@@ -37,7 +39,7 @@ export function CodePatch$parse(text: string) {
             i = i + 1 | 0;
             continue;
         }
-        if ($eq.text.startsWith(line, '--- ', 'ordinal') && (i + 1 | 0) < lines.length && $eq.text.startsWith(lines[i + 1 | 0], '+++ ', 'ordinal')) {
+        if ($eq$text$startsWith(line, '--- ', 'ordinal') && (i + 1 | 0) < lines.length && $eq$text$startsWith(lines[i + 1 | 0], '+++ ', 'ordinal')) {
             if (!open || hunks.length > 0) close();
             open = true;
             originalPath = CodePatch$pathOf(line.slice(4));
@@ -45,7 +47,7 @@ export function CodePatch$parse(text: string) {
             i = i + 2 | 0;
             continue;
         }
-        if ($eq.text.startsWith(line, 'rename from ', 'ordinal')) originalPath = line.slice('rename from '.length); else if ($eq.text.startsWith(line, 'rename to ', 'ordinal')) modifiedPath = line.slice('rename to '.length); else if ($eq.text.startsWith(line, 'Binary files ', 'ordinal')) binary = true; else { let header: any; if ($eq.text.startsWith(line, '@@ ', 'ordinal') && (header = CodePatch$header(line)) != null) {
+        if ($eq$text$startsWith(line, 'rename from ', 'ordinal')) originalPath = line.slice('rename from '.length); else if ($eq$text$startsWith(line, 'rename to ', 'ordinal')) modifiedPath = line.slice('rename to '.length); else if ($eq$text$startsWith(line, 'Binary files ', 'ordinal')) binary = true; else { let header: any; if ($eq$text$startsWith(line, '@@ ', 'ordinal') && (header = CodePatch$header(line)) != null) {
             open = true;
             i = CodePatch$readHunk(lines, i + 1 | 0, header, line, hunks);
             continue;

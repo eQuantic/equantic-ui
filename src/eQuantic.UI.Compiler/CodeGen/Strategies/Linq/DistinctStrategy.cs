@@ -68,7 +68,6 @@ public class DistinctStrategy : IExpressionIrStrategy
         var elementType = context.SemanticHelper.GetType(memberAccess.Expression).GetEnumerableElementType();
         if (ElementEquality.Of(elementType, node, context) is { } equality)
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Template(LinqSource.Defer($"[...{Eq.HashSet}({equality}, {{0}})]", memberAccess.Expression, context), [source]);
         }
 

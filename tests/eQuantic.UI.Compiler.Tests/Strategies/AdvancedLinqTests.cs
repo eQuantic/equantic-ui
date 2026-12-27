@@ -21,7 +21,7 @@ public class AdvancedLinqTests
     {
         var code = "list.ToDictionary(k => k.Id, v => v.Name)";
         var js = ConvertExpression(code);
-        Assert.StartsWith("$eq.linq.toDictionary(list, ", js);
+        Assert.StartsWith("$eq$linq$toDictionary(list, ", js);
     }
     
     [Fact]
@@ -43,7 +43,7 @@ public class AdvancedLinqTests
     public void Zip_StopsWithTheShorterSequence()
     {
         var js = ConvertExpression("list.Zip(other, (a, b) => a + b)");
-        Assert.Contains("$eq.zip(list, other,", js);
+        Assert.Contains("$eq$zip(list, other,", js);
         Assert.DoesNotContain("[i]", js);
     }
 

@@ -44,7 +44,6 @@ public class ConvertStrategy : IExpressionIrStrategy
         // base 16 was "-1".
         if (context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol method && BaseTemplate(method) is { } template)
         {
-            context.UsedHelpers.Add(Eq.Import);
             var parts = args.Select(argument => context.Converter.ConvertIr(argument.Expression)).ToArray();
             return JsExpr.Template(PrimitiveStaticStrategy.BindNamedArguments(template, invocation, method),
                 parts);
@@ -79,7 +78,6 @@ public class ConvertStrategy : IExpressionIrStrategy
                 ? null
                 : context.Converter.ConvertIr(providerExpr);
             var reads = ReadsText(invocation, argExpr, context);
-            if (reads) context.UsedHelpers.Add(Eq.Import);
             var source = Source(invocation, argExpr, context);
             JsExpr Of(JsExpr value) => reads
                 ? JsExpr.Template($"{Eq.BoolConvert}({{0}})", [value])
@@ -116,7 +114,6 @@ public class ConvertStrategy : IExpressionIrStrategy
             // never read, so no culture is involved.
             var invariant = !argExpr.IsKind(SyntaxKind.NullLiteralExpression)
                 && NamedCulture.ReadsInvariant(invocation, providerExpr, context, NumberMethodStrategy.ReadingANumber);
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Template($"{text.Reader}({{0}}, '{text.Tag}'{(invariant ? ", true" : "")})",
                 [context.Converter.ConvertIr(argExpr)]);
         }
@@ -165,7 +162,6 @@ public class ConvertStrategy : IExpressionIrStrategy
     private static JsExpr InvalidCast(JsExpr value, string from, string to, ConversionContext context)
     {
         var parameter = context.TypeAnnotations ? "(_: unknown)" : "(_)";
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Template(
             $"({parameter} => {{ throw {Eq.ExceptionOf}('System.InvalidCastException', \"Invalid cast from '{from}' to '{to}'.\"); }})({{0}})",
             [value]);
@@ -176,13 +172,12 @@ public class ConvertStrategy : IExpressionIrStrategy
     /// of another width with its range checked, a double or a float rounded half to even, a decimal by
     /// <c>decimal.Round</c>, a char as its code unit, a bool as 1 or 0, and an <c>object</c> by what it
     /// holds when the call runs, an enum boxed for the call being its value. Every one was
-    /// <c>$eq.math.round</c>, which checked no range, made no BigInt, handed a decimal back and read a
+    /// <c>$eq$math$round</c>, which checked no range, made no BigInt, handed a decimal back and read a
     /// char and a text as a number.
     /// </summary>
     private static JsExpr ToInteger(InvocationExpressionSyntax invocation, ExpressionSyntax value, ExpressionSyntax? provider,
         string tag, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var source = Source(invocation, value, context);
         var quoted = JsExpr.Literal($"'{tag}'");
         JsExpr Call(string helper, JsExpr of) => JsExpr.Call(JsExpr.Identifier(helper), of, quoted);
@@ -234,12 +229,10 @@ public class ConvertStrategy : IExpressionIrStrategy
                 case SpecialType.System_DateTime:
                     return InvalidCast(held, "DateTime", target, context);
                 case SpecialType.System_Int64 or SpecialType.System_UInt64 when tag == "single":
-                    context.UsedHelpers.Add(Eq.Import);
                     return JsExpr.Call(JsExpr.Identifier(Eq.SingleFromLong), held);
             }
             if (source is null or { SpecialType: SpecialType.System_Object } or { TypeKind: TypeKind.TypeParameter or TypeKind.Dynamic })
             {
-                context.UsedHelpers.Add(Eq.Import);
                 return ObjectReadsInvariant(invocation, value, provider, context)
                     ? JsExpr.Call(JsExpr.Identifier(Eq.RealFromObject), held, JsExpr.Literal($"'{tag}'"), JsExpr.Literal("true"))
                     : JsExpr.Call(JsExpr.Identifier(Eq.RealFromObject), held, JsExpr.Literal($"'{tag}'"));
@@ -262,7 +255,6 @@ public class ConvertStrategy : IExpressionIrStrategy
         {
             if (source is INamedTypeSymbol { TypeKind: TypeKind.Enum } written)
             {
-                context.UsedHelpers.Add(Eq.Import);
                 return JsExpr.Call(JsExpr.Identifier(Eq.CharFrom), Types.EnumShape.ValueOf(written, held, context));
             }
             switch (source?.SpecialType)
@@ -270,13 +262,11 @@ public class ConvertStrategy : IExpressionIrStrategy
                 case SpecialType.System_Char:
                     return held;
                 case SpecialType.System_String:
-                    context.UsedHelpers.Add(Eq.Import);
                     return JsExpr.Call(JsExpr.Identifier(Eq.CharFromText), held);
                 case SpecialType.System_Boolean or SpecialType.System_Double or SpecialType.System_Single
                     or SpecialType.System_Decimal or SpecialType.System_DateTime:
                     return InvalidCast(held, source.Name, "Char", context);
             }
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(source is { } integer && integer.IsIntegral() ? Eq.CharFrom : Eq.CharFromObject), held);
         }
         return Lifted(context.Converter.ConvertIr(value), value, "'\\0'", Of, context);
@@ -366,14 +356,13 @@ public class ConvertStrategy : IExpressionIrStrategy
         // The holes name WRITTEN positions already, so the template is not bound again.
         var holes = filling.Select(at => at < 0 ? "undefined" : "{" + at + "}").ToList();
         while (holes.Count > 1 && holes[^1] == "undefined") holes.RemoveAt(holes.Count - 1);
-        context.UsedHelpers.Add(Eq.Import);
         return ParameterTemplate.Call($"{encoding.Twin}({string.Join(", ", holes)})", null, invocation, null, context);
     }
 
     /// <summary>
     /// Whether the overload C# bound reads TEXT: its value parameter is a string. The argument's
     /// own type cannot say for a bare null, which has none and binds to the string overload all the
-    /// same, so <c>Convert.ToInt32(null)</c> is 0 and was the null <c>$eq.math.round</c> handed
+    /// same, so <c>Convert.ToInt32(null)</c> is 0 and was the null <c>$eq$math$round</c> handed
     /// back. With no model, the argument's type is all there is.
     /// </summary>
     private static bool ReadsText(InvocationExpressionSyntax invocation, ExpressionSyntax value, ConversionContext context) =>
@@ -493,7 +482,6 @@ public class ConvertStrategy : IExpressionIrStrategy
     /// </summary>
     private static JsExpr ToDecimal(ExpressionSyntax argument, bool invariant, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var value = context.Converter.ConvertIr(argument);
         var type = context.SemanticHelper.GetType(argument);
         JsExpr Call(string helper, params JsExpr[] arguments) =>
@@ -563,7 +551,6 @@ public class ConvertStrategy : IExpressionIrStrategy
             ? first.Type
             : null;
         if (type?.SpecialType == SpecialType.System_DateTime) return converted;
-        context.UsedHelpers.Add(Eq.Import);
         if (type is null or { SpecialType: SpecialType.System_String or SpecialType.System_Object })
         {
             List<JsExpr> read = [converted];
@@ -598,7 +585,6 @@ public class ConvertStrategy : IExpressionIrStrategy
             case SpecialType.System_Int64 or SpecialType.System_UInt64:
                 return Template("(({0}) !== 0n)");
             case SpecialType.System_Decimal:
-                context.UsedHelpers.Add(Eq.Import);
                 return Template($"!({{0}}).equals({Eq.Dec}(0))");
             case SpecialType.System_Char or SpecialType.System_DateTime:
                 return InvalidCast(value, type.Name, "Boolean", context);
@@ -606,7 +592,6 @@ public class ConvertStrategy : IExpressionIrStrategy
                 or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_Int32 or SpecialType.System_UInt32:
                 return Template("(({0}) !== 0)");
             default:
-                context.UsedHelpers.Add(Eq.Import);
                 return JsExpr.Call(JsExpr.Identifier(Eq.BoolFromObject), value);
         }
     }

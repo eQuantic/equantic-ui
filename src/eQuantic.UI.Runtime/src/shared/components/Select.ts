@@ -1,4 +1,10 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, Group, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, Group, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
+import { sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import * as $eq$query from "../../utils/query";
+import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace } from "../../utils/white-space";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { OptionGroup } from "./OptionGroup";
 import { SdkStrings } from "./SdkStrings";
@@ -42,8 +48,8 @@ export class Select extends StatefulComponent {
     }
 
     build(context: BuildContext) {
-        let named = !(!$eq.text.hasNonWhiteSpace(this.semanticLabel));
-        if (this.titleHidden && !named) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A select whose title is hidden is named by its semanticLabel: give it one, with the words the form ' + 'draws beside it, or show the title (#2061).');
+        let named = !(!$eq$text$hasNonWhiteSpace(this.semanticLabel));
+        if (this.titleHidden && !named) throw $eq$exceptions$create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A select whose title is hidden is named by its semanticLabel: give it one, with the words the form ' + 'draws beside it, or show the title (#2061).');
         let title = TextInput.drawn(this.title);
         let theme = context.theme;
         let slot = InputTheme.merge(theme.input, this.style);
@@ -54,29 +60,29 @@ export class Select extends StatefulComponent {
         let borderWidth = slot?.borderWidth ?? 1;
         let rowHeight = slot?.panelRowHeight ?? height;
         let choices = this._choices;
-        let hasValue = this.selectedIndex >= 0 && this.selectedIndex < $eq.collections.count(choices);
+        let hasValue = this.selectedIndex >= 0 && this.selectedIndex < $eq$collections$count(choices);
         let fieldRow = new Row(gap, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
-        fieldRow.add(hasValue ? new Text($eq.collections.item(choices, this.selectedIndex)) : this.hint ?? new Text(SdkStrings.selectHint));
+        fieldRow.add(hasValue ? new Text($eq$collections$item(choices, this.selectedIndex)) : this.hint ?? new Text(SdkStrings.selectHint));
         fieldRow.add(new Flexible(new Spacer()));
         fieldRow.add(new Icon(IconGlyph.fromIcons('chevronDown'), 16, theme.textSecondary));
         let field = new Box(new BoxStyle({ height: height, width: SizeValue.fill, padding: EdgeInsets.symmetric(paddingX, 0), background: slot?.fill ?? theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: slot?.borderColor ?? theme.borderStrong, opacity: this.disabled ? theme.disabledOpacity : null, hover: this.disabled ? null : new StyleDiff({ borderColor: theme.colors('primary').base }), foreground: hasValue ? theme.textPrimary : theme.textMuted, content: new ContentStyle({ role: 'bodyM', maxLines: 1 }) }), fieldRow);
         let list = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         let index = 0;
-        for (const option of $eq.collections.sequenceWalk(this.options)) list.add(this.optionRow(theme, option, (($old) => (index = $old + 1 | 0, $old))(index), gap, paddingX, rowHeight));
-        for (const group of $eq.collections.sequenceWalk(this.groups)) {
+        for (const option of $eq$collections$sequenceWalk(this.options)) list.add(this.optionRow(theme, option, (($old) => (index = $old + 1 | 0, $old))(index), gap, paddingX, rowHeight));
+        for (const group of $eq$collections$sequenceWalk(this.groups)) {
             let rows = list;
-            if ($eq.collections.count(group.options) === 0) continue;
-            if (!(!$eq.text.hasNonWhiteSpace(group.label))) {
+            if ($eq$collections$count(group.options) === 0) continue;
+            if (!(!$eq$text$hasNonWhiteSpace(group.label))) {
                 rows = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
                 rows.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(paddingX, 4), width: SizeValue.fill }), new Text(group.label, 'caption', theme.textMuted, 1, null, false, false, null, 0, false, true)));
                 list.add(new Group(rows, { label: group.label }));
             }
-            for (const option of $eq.collections.sequenceWalk(group.options)) rows.add(this.optionRow(theme, option, (($old) => (index = $old + 1 | 0, $old))(index), gap, paddingX, rowHeight));
+            for (const option of $eq$collections$sequenceWalk(group.options)) rows.add(this.optionRow(theme, option, (($old) => (index = $old + 1 | 0, $old))(index), gap, paddingX, rowHeight));
         }
         let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: slot?.panelBorderColor ?? theme.border, elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), clip: true }), list);
         let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
-        let trigger = new Pressable(($n0 = field, $n1 = this.disabled ? null : $eq.delegates.bound(this, this.toggle), $n2 = this.disabled, $n3 = this._open && !this.disabled, $n4 = named ? this.semanticLabel : null, $n0), $n1, $n4, null, $n2, $n3);
-        let select: VisualNode = new Anchored(trigger, panel, 'bottomStart', null, 4, this._open && !this.disabled, () => this.setState(() => this._open = false), true, false, 'listbox', this._open && $eq.collections.count(this._choices) > 0 ? this._highlight : -1);
+        let trigger = new Pressable(($n0 = field, $n1 = this.disabled ? null : $eq$delegates$bound(this, this.toggle), $n2 = this.disabled, $n3 = this._open && !this.disabled, $n4 = named ? this.semanticLabel : null, $n0), $n1, $n4, null, $n2, $n3);
+        let select: VisualNode = new Anchored(trigger, panel, 'bottomStart', null, 4, this._open && !this.disabled, () => this.setState(() => this._open = false), true, false, 'listbox', this._open && $eq$collections$count(this._choices) > 0 ? this._highlight : -1);
         if (!(title == null) && !this.titleHidden) {
             let titled = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
             let drawn = new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: slot?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, slot?.labelGap ?? 6) }), title);
@@ -84,8 +90,8 @@ export class Select extends StatefulComponent {
             titled.add(select);
             select = titled;
         }
-        let live = this._open && !this.disabled && $eq.collections.count(choices) > 0;
-        select = new Shortcut(select, KeyChord.arrowDown, () => this.setState(() => this._highlight = Math.min($eq.collections.count(choices) - 1 | 0, this._highlight + 1 | 0)), false, live);
+        let live = this._open && !this.disabled && $eq$collections$count(choices) > 0;
+        select = new Shortcut(select, KeyChord.arrowDown, () => this.setState(() => this._highlight = Math.min($eq$collections$count(choices) - 1 | 0, this._highlight + 1 | 0)), false, live);
         select = new Shortcut(select, KeyChord.arrowUp, () => this.setState(() => this._highlight = Math.max(0, this._highlight - 1 | 0)), false, live);
         select = new Shortcut(select, KeyChord.enter, () => this.choose(this._highlight), false, live);
         return select;
@@ -105,12 +111,12 @@ export class Select extends StatefulComponent {
         this.style = fresh.style;
         this.optionBuilder = fresh.optionBuilder;
         this._choices = fresh._choices;
-        this._highlight = Math.max(0, Math.min(this._highlight, $eq.collections.count(this._choices) - 1 | 0));
+        this._highlight = Math.max(0, Math.min(this._highlight, $eq$collections$count(this._choices) - 1 | 0));
         this.disabled = fresh.disabled;
     }
 
     static flatten(options: string[], groups: OptionGroup[]) {
-        return [...options, ...$eq.query.selectMany(groups, (group) => group.options)];
+        return [...options, ...$eq$query.selectMany(groups, (group) => group.options)];
     }
 
     optionRow(theme: any, option: string, index: number, gap: number, paddingX: number, rowHeight: number) {
@@ -130,12 +136,12 @@ export class Select extends StatefulComponent {
     toggle() {
         return this.setState(() => {
             this._open = !this._open;
-            if (this._open) this._highlight = this.selectedIndex >= 0 && this.selectedIndex < $eq.collections.count(this._choices) ? this.selectedIndex : 0;
+            if (this._open) this._highlight = this.selectedIndex >= 0 && this.selectedIndex < $eq$collections$count(this._choices) ? this.selectedIndex : 0;
         });
     }
 
     choose(index: number) {
-        if (index < 0 || index >= $eq.collections.count(this._choices)) return;
+        if (index < 0 || index >= $eq$collections$count(this._choices)) return;
         this.onChanged?.(index);
         this.setState(() => this._open = false);
     }

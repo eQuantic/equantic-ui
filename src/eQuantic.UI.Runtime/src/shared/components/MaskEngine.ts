@@ -1,4 +1,12 @@
-import { $eq, $MaskCaseConversionValue, $MaskResultHintValue } from "../runtime-exports";
+import { $MaskCaseConversionValue, $MaskResultHintValue } from "../runtime-exports";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { toLower as $eq$text$toLower, toUpper as $eq$text$toUpper } from "../../utils/casing";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
+import { dateTimeFormatInfo as $eq$text$dateTimeFormat, numberFormatInfo as $eq$text$numberFormat } from "../../utils/format-culture";
+import { throwIfNull as $eq$guard$throwIfNull, throwIfNullOrEmpty as $eq$guard$throwIfNullOrEmpty } from "../../utils/guards";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
+import { chars as $eq$text$chars } from "../../utils/string-statics";
 import { MaskCharDescriptor } from "./MaskCharDescriptor";
 
 export class MaskEngine {
@@ -19,16 +27,16 @@ export class MaskEngine {
         this.includePrompt = false;
         this.includeLiterals = true;
         this.assignedEditPositionCount = 0;
-        $eq.guard.throwIfNullOrEmpty(mask, 'mask');
+        $eq$guard$throwIfNullOrEmpty(mask, 'mask');
         for (const c of mask.split('')) {
-            if (!MaskEngine.isPrintableChar(c)) throw $eq.exceptions.create(['System.ArgumentException', 'System.SystemException', 'System.Exception'], 'The specified mask contains invalid characters.');
+            if (!MaskEngine.isPrintableChar(c)) throw $eq$exceptions$create(['System.ArgumentException', 'System.SystemException', 'System.Exception'], 'The specified mask contains invalid characters.');
         }
         this.mask = mask;
         this.allowPromptAsInput = allowPromptAsInput;
         this.promptChar = promptChar;
         this.passwordChar = passwordChar;
         this.asciiOnly = asciiOnly;
-        let text = $eq.text.stringBuilder();
+        let text = $eq$text$stringBuilder();
         this._descriptors = [];
         let caseConversion: $MaskCaseConversionValue = 'none';
         let escapedChar = false;
@@ -39,23 +47,23 @@ export class MaskEngine {
             if (!escapedChar) {
                 switch (ch) {
                     case '.':
-                        symbol = $eq.text.numberFormat(false).numberDecimalSeparator;
+                        symbol = $eq$text$numberFormat(false).numberDecimalSeparator;
                         charType = 4;
                         break;
                     case ',':
-                        symbol = $eq.text.numberFormat(false).numberGroupSeparator;
+                        symbol = $eq$text$numberFormat(false).numberGroupSeparator;
                         charType = 4;
                         break;
                     case ':':
-                        symbol = $eq.text.dateTimeFormat(false).timeSeparator;
+                        symbol = $eq$text$dateTimeFormat(false).timeSeparator;
                         charType = 4;
                         break;
                     case '/':
-                        symbol = $eq.text.dateTimeFormat(false).dateSeparator;
+                        symbol = $eq$text$dateTimeFormat(false).dateSeparator;
                         charType = 4;
                         break;
                     case '$':
-                        symbol = $eq.text.numberFormat(false).currencySymbol;
+                        symbol = $eq$text$numberFormat(false).currencySymbol;
                         charType = 4;
                         break;
                     case '<':
@@ -100,7 +108,7 @@ export class MaskEngine {
             if (charType !== 4) symbol = String(ch);
             for (const written of symbol.split('')) {
                 text.append(written);
-                $eq.collections.listAdd(this._descriptors, descriptor);
+                $eq$collections$listAdd(this._descriptors, descriptor);
             }
         }
         this._text = text.toString().split('');
@@ -185,7 +193,7 @@ export class MaskEngine {
     }
 
     addString(input: string, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        $eq.guard.throwIfNull(input, 'input');
+        $eq$guard$throwIfNull(input, 'input');
         testPosition.v = this.lastAssignedPosition + 1 | 0;
         if (input.length === 0) {
             resultHint.v = 'noEffect';
@@ -195,7 +203,7 @@ export class MaskEngine {
     }
 
     insertAt(input: string, position: number, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        $eq.guard.throwIfNull(input, 'input');
+        $eq$guard$throwIfNull(input, 'input');
         if (position < 0 || position >= this._text.length) {
             testPosition.v = position;
             resultHint.v = 'positionOutOfRange';
@@ -283,7 +291,7 @@ export class MaskEngine {
     }
 
     replaceString(input: string, position: number, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        $eq.guard.throwIfNull(input, 'input');
+        $eq$guard$throwIfNull(input, 'input');
         if (position < 0 || position >= this._text.length) {
             testPosition.v = position;
             resultHint.v = 'positionOutOfRange';
@@ -294,7 +302,7 @@ export class MaskEngine {
     }
 
     replaceStringRange(input: string, startPosition: number, endPosition: number, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        $eq.guard.throwIfNull(input, 'input');
+        $eq$guard$throwIfNull(input, 'input');
         if (endPosition >= this._text.length) {
             testPosition.v = endPosition;
             resultHint.v = 'positionOutOfRange';
@@ -423,7 +431,7 @@ export class MaskEngine {
     }
 
     set(input: string, testPosition: { v: number }, resultHint: { v: $MaskResultHintValue }) {
-        $eq.guard.throwIfNull(input, 'input');
+        $eq$guard$throwIfNull(input, 'input');
         testPosition.v = 0;
         if (input.length === 0) {
             this.clear(resultHint);
@@ -674,12 +682,12 @@ export class MaskEngine {
         }
         if ((/^\p{L}$/u.test(input))) {
             if ((/^\p{Lu}$/u.test(input))) {
-                if (descriptor.caseConversion === 'toLower') input = $eq.text.toLower(input);
+                if (descriptor.caseConversion === 'toLower') input = $eq$text$toLower(input);
             } else if (descriptor.caseConversion === 'toUpper') {
-                input = $eq.text.toUpper(input);
+                input = $eq$text$toUpper(input);
             }
         }
-        $eq.collections.arraySet(this._text, position, input);
+        $eq$collections$arraySet(this._text, position, input);
         if (!descriptor.isAssigned) {
             descriptor.isAssigned = true;
             this.assignedEditPositionCount = this.assignedEditPositionCount + 1 | 0;
@@ -691,7 +699,7 @@ export class MaskEngine {
         let descriptor = this._descriptors[position];
         if (!descriptor.isEditPosition || !descriptor.isAssigned) return;
         descriptor.isAssigned = false;
-        $eq.collections.arraySet(this._text, position, this.promptChar);
+        $eq$collections$arraySet(this._text, position, this.promptChar);
         this.assignedEditPositionCount = this.assignedEditPositionCount - 1 | 0;
         if (descriptor.charType === 2) this._requiredCharCount = this._requiredCharCount - 1 | 0;
     }
@@ -709,7 +717,7 @@ export class MaskEngine {
 
     toDisplayString() {
         if (!this.isPassword || this.assignedEditPositionCount === 0) return (this._text ?? []).join('');
-        let text = $eq.text.stringBuilder(this._text.length);
+        let text = $eq$text$stringBuilder(this._text.length);
         for (let position = 0; position < this._text.length; position = position + 1 | 0) {
             let descriptor = this._descriptors[position];
             text.append(descriptor.isEditPosition && descriptor.isAssigned ? this.passwordChar : this._text[position]);
@@ -731,8 +739,8 @@ export class MaskEngine {
         if (startPosition >= this._text.length) return '';
         let maxLength = this._text.length - startPosition | 0;
         if (length > maxLength) length = maxLength;
-        if ((!this.isPassword || ignorePasswordChar) && includePrompt && includeLiterals) return $eq.text.chars(this._text, startPosition, length, 'value').join('');
-        let text = $eq.text.stringBuilder();
+        if ((!this.isPassword || ignorePasswordChar) && includePrompt && includeLiterals) return $eq$text$chars(this._text, startPosition, length, 'value').join('');
+        let text = $eq$text$stringBuilder();
         let lastPosition = (startPosition + length | 0) - 1 | 0;
         if (!includePrompt) {
             let lastLiteralPos = includeLiterals ? this.findNonEditPositionInRange(startPosition, lastPosition, false) : MaskEngine.invalidIndex;

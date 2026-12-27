@@ -1,10 +1,17 @@
-import { $eq, $NavigableMoveValue, Box, BoxStyle, BuildContext, CalendarNames, CalendarTheme, Column, CornerRadii, CultureCalendar, DateOnly, Flexible, Icon, IconGlyph, Navigable, Pressable, Row, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNodeExtensions } from "../runtime-exports";
+import { $NavigableMoveValue, Box, BoxStyle, BuildContext, CalendarNames, CalendarTheme, Column, CornerRadii, CultureCalendar, DateOnly, Flexible, Icon, IconGlyph, Navigable, Pressable, Row, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNodeExtensions } from "../runtime-exports";
+import { item as $eq$collections$item } from "../../utils/collections";
+import { dateOnly as $eq$time$dateOnly, dateTime as $eq$time$dateTime } from "../../utils/datetime";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { equals as $eq$equals } from "../../utils/equals";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { unwrap as $eq$nullable$value } from "../../utils/nullable";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { IconButton } from "./IconButton";
 import { SdkStrings } from "./SdkStrings";
 
 export class Calendar extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Calendar';
-    _month: DateOnly = $eq.time.dateOnly.minValue();
+    _month: DateOnly = $eq$time$dateOnly.minValue();
     _cursor: any = null;
     static cellSize: number = 44;
     static headerHeight: number = 28;
@@ -37,7 +44,7 @@ export class Calendar extends StatefulComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let first = this.weekStart;
-        let monthTitle = `${$eq.collections.item(CalendarNames.monthNames, CultureCalendar.monthOf(this._month) - 1 | 0)} ${$eq.text.plain(CultureCalendar.yearOf(this._month), 'int32')}`;
+        let monthTitle = `${$eq$collections$item(CalendarNames.monthNames, CultureCalendar.monthOf(this._month) - 1 | 0)} ${$eq$text$plain(CultureCalendar.yearOf(this._month), 'int32')}`;
         let slot = CalendarTheme.merge(theme.calendar, this.style);
         let cellSize = slot?.cellSize ?? Calendar.cellSize;
         let header = new Row(slot?.headerGap ?? 4, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill });
@@ -48,18 +55,18 @@ export class Calendar extends StatefulComponent {
         let names = CalendarNames.dayNamesShort;
         let dayRow = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill });
         for (let column = 0; column < 7; column = column + 1 | 0) {
-            dayRow.add(new Box(new BoxStyle({ width: SizeValue.fixed(cellSize), height: SizeValue.fixed(slot?.weekdayHeight ?? Calendar.headerHeight) }), VisualNodeExtensions.centered(new Text($eq.collections.item(names, (first + column | 0) % 7), slot?.weekdayRole ?? 'caption', slot?.weekdayColor ?? theme.textMuted, 1))));
+            dayRow.add(new Box(new BoxStyle({ width: SizeValue.fixed(cellSize), height: SizeValue.fixed(slot?.weekdayHeight ?? Calendar.headerHeight) }), VisualNodeExtensions.centered(new Text($eq$collections$item(names, (first + column | 0) % 7), slot?.weekdayRole ?? 'caption', slot?.weekdayColor ?? theme.textMuted, 1))));
         }
         let rows = [dayRow];
         let start = Calendar.gridStart(Calendar.firstOfMonth(this._month), first);
         for (let week = 0; week < 6; week = week + 1 | 0) {
             let weekRow = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill });
             for (let column = 0; column < 7; column = column + 1 | 0) weekRow.add(this.cell((start + Math.imul(week, 7) | 0) + column | 0, context, slot));
-            $eq.collections.listAdd(rows, weekRow);
+            $eq$collections$listAdd(rows, weekRow);
         }
         let month = new Column(slot?.gap ?? 8);
         month.add(header);
-        month.add(new Navigable($eq.delegates.bound(this, this.move), rows, this.label ?? monthTitle, 'grid', true, this.cursorCell(start)));
+        month.add(new Navigable($eq$delegates$bound(this, this.move), rows, this.label ?? monthTitle, 'grid', true, this.cursorCell(start)));
         return month;
     }
 
@@ -67,7 +74,7 @@ export class Calendar extends StatefulComponent {
         let fresh: any; 
         if (!((next instanceof Calendar && (fresh = next, true)))) return;
         let arriving: any; 
-        let moved = (arriving = fresh.selected) != null && !$eq.equals(arriving, this.selected);
+        let moved = (arriving = fresh.selected) != null && !$eq$equals(arriving, this.selected);
         this.selected = fresh.selected;
         this.onChanged = fresh.onChanged;
         this.min = fresh.min;
@@ -81,7 +88,7 @@ export class Calendar extends StatefulComponent {
             this._cursor = chosen;
         } else { let cursor: any; if ((cursor = this._cursor) != null && !this.inRange(cursor)) {
             this._cursor = this.clampToRange(cursor);
-            this._month = Calendar.firstOfMonth($eq.nullable.value(this._cursor));
+            this._month = Calendar.firstOfMonth($eq$nullable$value(this._cursor));
         } }
     }
 
@@ -90,13 +97,13 @@ export class Calendar extends StatefulComponent {
         let cellSize = slot?.cellSize ?? Calendar.cellSize;
         let size = SizeValue.fixed(cellSize);
         if (!Calendar.written(number)) return new Box(new BoxStyle({ width: size, height: size }));
-        let day = $eq.time.dateOnly.fromDayNumber(number);
+        let day = $eq$time$dateOnly.fromDayNumber(number);
         if (!this.inMonth(day)) return new Box(new BoxStyle({ width: size, height: size }));
-        let selected = $eq.equals(this.selected, day);
+        let selected = $eq$equals(this.selected, day);
         let isToday = day.equals(Calendar.today());
         let reachable = this.inRange(day);
         let primary = theme.colors('primary');
-        let numeral = new Text($eq.text.plain(CultureCalendar.dayOf(day), 'int32'), slot?.dayRole ?? 'bodyM', selected ? primary.onBase : isToday ? primary.base : slot?.dayColor ?? theme.textPrimary, 1);
+        let numeral = new Text($eq$text$plain(CultureCalendar.dayOf(day), 'int32'), slot?.dayRole ?? 'bodyM', selected ? primary.onBase : isToday ? primary.base : slot?.dayColor ?? theme.textPrimary, 1);
         let cell = new Box(new BoxStyle({ width: size, height: size, cornerRadius: new CornerRadii(Math.fround(cellSize / 2)), background: selected ? primary.base : null, borderWidth: !selected && isToday ? slot?.todayRingWidth ?? 1.5 : 0, borderColor: primary.base, opacity: reachable ? null : theme.disabledOpacity, hover: reachable && !selected ? new StyleDiff({ background: slot?.dayHoverFill ?? theme.surfaceSubtle }) : null }), VisualNodeExtensions.centered(numeral));
         if (!reachable) return cell;
         let $n0: any; let $n1: any; let $n2: any; 
@@ -104,7 +111,7 @@ export class Calendar extends StatefulComponent {
     }
 
     static spoken(day: DateOnly) {
-        return `${$eq.collections.item(CalendarNames.dayNamesLong, Calendar.sundayIndex(day))}, ${$eq.text.plain(CultureCalendar.dayOf(day), 'int32')} ` + `${$eq.collections.item(CalendarNames.monthNames, CultureCalendar.monthOf(day) - 1 | 0)} ${$eq.text.plain(CultureCalendar.yearOf(day), 'int32')}`;
+        return `${$eq$collections$item(CalendarNames.dayNamesLong, Calendar.sundayIndex(day))}, ${$eq$text$plain(CultureCalendar.dayOf(day), 'int32')} ` + `${$eq$collections$item(CalendarNames.monthNames, CultureCalendar.monthOf(day) - 1 | 0)} ${$eq$text$plain(CultureCalendar.yearOf(day), 'int32')}`;
     }
 
     inMonth(day: DateOnly) {
@@ -128,7 +135,7 @@ export class Calendar extends StatefulComponent {
         for (let column = 0; column < offset % 7; column = column + 1 | 0) {
             let number = (start + Math.imul(row, 7) | 0) + column | 0;
             if (!Calendar.written(number)) continue;
-            let day = $eq.time.dateOnly.fromDayNumber(number);
+            let day = $eq$time$dateOnly.fromDayNumber(number);
             if (this.inMonth(day) && this.inRange(day)) item = item + 1 | 0;
         }
         return [row + 1 | 0, item];
@@ -139,7 +146,7 @@ export class Calendar extends StatefulComponent {
         let to = (() => { const $s = move; if ($s === 'previousItem') return Calendar.daysAway(from, -1); if ($s === 'nextItem') return Calendar.daysAway(from, 1); if ($s === 'previousRow') return Calendar.daysAway(from, -7); if ($s === 'nextRow') return Calendar.daysAway(from, 7); if ($s === 'previousPage') return Calendar.monthsAway(from, -1); if ($s === 'nextPage') return Calendar.monthsAway(from, 1); if ($s === 'previousSection') return Calendar.monthsAway(from, -12); if ($s === 'nextSection') return Calendar.monthsAway(from, 12); if ($s === 'rowStart') return Calendar.daysAway(from, -this.dayInWeek(from) | 0); if ($s === 'rowEnd') return Calendar.daysAway(from, 6 - this.dayInWeek(from) | 0); return from; })();
         this.setState(() => {
             this._cursor = this.clampToRange(to);
-            this._month = Calendar.firstOfMonth($eq.nullable.value(this._cursor));
+            this._month = Calendar.firstOfMonth($eq$nullable$value(this._cursor));
         });
     }
 
@@ -164,7 +171,7 @@ export class Calendar extends StatefulComponent {
             let cursor: any; 
             if ((cursor = this._cursor) != null) {
                 this._cursor = this.clampToRange(Calendar.monthsAway(cursor, months));
-                this._month = Calendar.firstOfMonth($eq.nullable.value(this._cursor));
+                this._month = Calendar.firstOfMonth($eq$nullable$value(this._cursor));
             }
         });
     }
@@ -204,7 +211,7 @@ export class Calendar extends StatefulComponent {
         let first = CultureCalendar.firstDay.dayNumber;
         let last = CultureCalendar.lastDay.dayNumber;
         let number = from.dayNumber + days | 0;
-        return $eq.time.dateOnly.fromDayNumber(number < first ? first : number > last ? last : number);
+        return $eq$time$dateOnly.fromDayNumber(number < first ? first : number > last ? last : number);
     }
 
     static monthsAway(from: DateOnly, months: number) {
@@ -225,7 +232,7 @@ export class Calendar extends StatefulComponent {
     }
 
     static today() {
-        return $eq.time.dateOnly.fromDateTime($eq.time.dateTime.now());
+        return $eq$time$dateOnly.fromDateTime($eq$time$dateTime.now());
     }
 }
 

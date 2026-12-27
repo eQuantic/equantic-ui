@@ -49,7 +49,7 @@ internal sealed class RuntimeImports
             var specifier = modules.SpecifierOf(browsers.GetValueOrDefault(name, name));
             if (specifier is null)
             {
-                if (IsTwinOfTheRuntime(name)) refuse(name);
+                if (name.StartsWith(Eq.Prefix, StringComparison.Ordinal) || IsTwinOfTheRuntime(name)) refuse(name);
                 specifier = RuntimeModules.CoreSpecifier;
             }
             if (!bySpecifier.TryGetValue(specifier, out var group)) bySpecifier[specifier] = group = [];

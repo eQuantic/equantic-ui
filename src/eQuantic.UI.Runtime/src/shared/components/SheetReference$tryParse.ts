@@ -1,4 +1,6 @@
-import { $eq } from "../runtime-exports";
+import { toUpper as $eq$text$toUpper } from "../../utils/casing";
+import { substring as $eq$text$substring } from "../../utils/overflow";
+import { trim as $eq$text$trim } from "../../utils/white-space";
 import { CellRef } from "./CellRef";
 import { SheetRange } from "./SheetRange";
 import { SheetReference$inside } from "./SheetReference$inside";
@@ -9,11 +11,11 @@ import { SheetReference$readRow } from "./SheetReference$readRow";
 
 export function SheetReference$tryParse(text: string, rows: number, cols: number, range: { v: SheetRange }) {
     range.v = new SheetRange(new CellRef(0, 0));
-    let trimmed = $eq.text.toUpper($eq.text.trim(text), true);
+    let trimmed = $eq$text$toUpper($eq$text$trim(text), true);
     if (trimmed.length === 0) return false;
     let colon = trimmed.indexOf(':');
-    let first = colon < 0 ? trimmed : $eq.text.substring(trimmed, 0, colon);
-    let second = colon < 0 ? null : $eq.text.substring(trimmed, colon + 1 | 0);
+    let first = colon < 0 ? trimmed : $eq$text$substring(trimmed, 0, colon);
+    let second = colon < 0 ? null : $eq$text$substring(trimmed, colon + 1 | 0);
     if (second == null) {
         let cell!: CellRef; 
         if (!SheetReference$readCell(first, { get v() { return cell; }, set v($v) { cell = $v; } }) || !SheetReference$inside(cell, rows, cols)) return false;

@@ -55,8 +55,8 @@ public class PlainClassFieldDefaultTests
         ts.Should().Contain("this._dragging = false;");
         ts.Should().Contain("this._count = 0;");
         ts.Should().Contain("this._scale = 0;");
-        ts.Should().Contain("this._ticks = $eq.num.long(0);");
-        ts.Should().Contain("this._total = $eq.num.dec(0);");
+        ts.Should().Contain("this._ticks = $eq$num$long(0);");
+        ts.Should().Contain("this._total = $eq$num$dec(0);");
         ts.Should().Contain("this._last = '\\u0000';");
         // An enum is its member NAME at runtime: the default is the zero member.
         ts.Should().Contain("this._mode = 'idle';");
@@ -92,8 +92,8 @@ public class PlainClassFieldDefaultTests
     {
         var ts = Emit();
 
-        // The long and decimal defaults are `$eq` calls, and a module that names `$eq` without
+        // The long and decimal defaults are calls of the semantics, and a module that names one without
         // importing it throws at load.
-        ts.Should().MatchRegex(@"import \{[^}]*\$eq[^}]*\} from");
+        ts.Should().MatchRegex(@"import \{[^}]*\$eq\$num\$long[^}]*\} from");
     }
 }

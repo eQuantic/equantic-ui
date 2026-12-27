@@ -1,4 +1,4 @@
-import { $eq } from "../runtime-exports";
+import { substring as $eq$text$substring } from "../../utils/overflow";
 import { CodeCompletionView$cellsOf } from "./CodeCompletionView$cellsOf";
 import { CodeCompletionView$labelTabSize } from "./CodeCompletionView$labelTabSize";
 import { CodeLineCells } from "./CodeLineCells";
@@ -13,6 +13,6 @@ export function CodeCompletionView$fit(text: string, columns: number) {
         if ((element.cell + element.width | 0) > (columns - 1 | 0)) break;
         end = element.end;
     }
-    return $eq.text.substring(text, 0, end) + '…';
+    return $eq$text$substring(text, 0, end) + '…';
 }
 

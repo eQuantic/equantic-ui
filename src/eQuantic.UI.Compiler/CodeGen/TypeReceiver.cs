@@ -40,7 +40,7 @@ internal static class TypeReceiver
         }
         else if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct) || !type.HasTwin()) return null;
         // A static generic class's member, and a generic interface's, is its closed type's (#1855): `Cache<int>.Keep(1)` is
-        // `$eq.statics(Cache, 'int').keep(1)`.
+        // `$eq$statics(Cache, 'int').keep(1)`.
         if (named.Parent is MemberAccessExpressionSyntax access && access.Expression == named
             && ClosedStatics.Home(type, context.SemanticHelper.GetSymbol(access.Name), named, context) is { } closed)
             return closed;

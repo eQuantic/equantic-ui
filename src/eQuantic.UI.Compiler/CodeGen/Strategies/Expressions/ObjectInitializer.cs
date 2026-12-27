@@ -202,7 +202,7 @@ internal static class ObjectInitializer
         }
 
         /// <summary>An entry written by its key: a Place over the object, a dictionary's through
-        /// <c>$eq.mapSet</c>, as every write to an entry goes, and an indexer the type declares through
+        /// <c>$eq$mapSet</c>, as every write to an entry goes, and an indexer the type declares through
         /// the twin's <c>setItem</c>, its receiver, its keys and its value in the order C# evaluates
         /// them, and an element of an array or a list through the runtime, which refuses a position it has not
         /// (#2886); or, where no model can be asked, the slot of what the type says is either.</summary>

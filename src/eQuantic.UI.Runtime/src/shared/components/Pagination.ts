@@ -1,4 +1,8 @@
-import { $eq, Box, BoxStyle, BuildContext, CornerRadii, Motion, NavigationTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TransitionSpec, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, CornerRadii, Motion, NavigationTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TransitionSpec, VisualNode } from "../runtime-exports";
+import { arraySet as $eq$collections$arraySet } from "../../utils/array-element";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { Button } from "./Button";
 import { SdkStrings } from "./SdkStrings";
 
@@ -24,7 +28,7 @@ export class Pagination extends StatelessComponent {
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let current = $eq.num.clamp(this.currentPage, 1, Math.max(1, this.pageCount), 'int32');
+        let current = $eq$num$clamp(this.currentPage, 1, Math.max(1, this.pageCount), 'int32');
         let slot = NavigationTheme.merge(theme.navigation, this.style);
         let numbers = new Row(slot?.pageGap ?? 3, 'start', 'center', false, null, null, { cross: 'center' });
         let previous = 0;
@@ -44,22 +48,22 @@ export class Pagination extends StatelessComponent {
         if (pageCount <= 0) return [];
         if (pageCount <= Pagination.alwaysShow) {
             let all = new Array(pageCount).fill(0);
-            for (let page = 1; page <= pageCount; page = page + 1 | 0) $eq.collections.arraySet(all, page - 1 | 0, page);
+            for (let page = 1; page <= pageCount; page = page + 1 | 0) $eq$collections$arraySet(all, page - 1 | 0, page);
             return all;
         }
-        let current = $eq.num.clamp(currentPage, 1, pageCount, 'int32');
+        let current = $eq$num$clamp(currentPage, 1, pageCount, 'int32');
         let pages = [1];
-        for (let page = current - Pagination.window | 0; page <= (current + Pagination.window | 0); page = page + 1 | 0) if (page > 1 && page < pageCount && !pages.includes(page)) $eq.collections.listAdd(pages, page);
-        if (pageCount > 1) $eq.collections.listAdd(pages, pageCount);
+        for (let page = current - Pagination.window | 0; page <= (current + Pagination.window | 0); page = page + 1 | 0) if (page > 1 && page < pageCount && !pages.includes(page)) $eq$collections$listAdd(pages, page);
+        if (pageCount > 1) $eq$collections$listAdd(pages, pageCount);
         let ordered = new Array(pages.length).fill(0);
-        for (let i = 0; i < pages.length; i = i + 1 | 0) $eq.collections.arraySet(ordered, i, pages[i]);
+        for (let i = 0; i < pages.length; i = i + 1 | 0) $eq$collections$arraySet(ordered, i, pages[i]);
         return ordered;
     }
 
     number(theme: any, slot: any, page: number, current: boolean) {
         let cell = slot?.pageCellSize ?? 30;
         let centered = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center' });
-        centered.add(new Text($eq.text.plain(page, 'int32'), 'caption', current ? theme.colors('primary').onBase : slot?.pageColor ?? theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
+        centered.add(new Text($eq$text$plain(page, 'int32'), 'caption', current ? theme.colors('primary').onBase : slot?.pageColor ?? theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         let box = new Box(new BoxStyle({ width: cell, height: cell, background: current ? theme.colors('primary').base : null, cornerRadius: new CornerRadii(slot?.pageRadius ?? theme.shape('small')), hover: current ? null : new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }), transition: TransitionSpec.of(1, Motion.press) }), centered);
         return new Pressable(box, current ? null : () => this.onChanged?.(page), SdkStrings.pageNumbered(page), current);
     }

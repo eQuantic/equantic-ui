@@ -1,4 +1,5 @@
-import { $eq } from "../runtime-exports";
+import { asNumber as $eq$text$asNumber, stringFormatInvariant as $eq$text$stringFormatInvariant } from "../../utils/format";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { MermaidCurve } from "./MermaidCurve";
 import { MermaidLayout$curvePad } from "./MermaidLayout$curvePad";
 import { MermaidLayout$max4 } from "./MermaidLayout$max4";
@@ -20,6 +21,6 @@ export function MermaidLayout$addCurve(scene: MermaidScene, x0: number, y0: numb
     let minY = MermaidLayout$min4(sy, k1y, k2y, ey) - MermaidLayout$curvePad | 0;
     let maxY = MermaidLayout$max4(sy, k1y, k2y, ey) + MermaidLayout$curvePad | 0;
     let $n0: MermaidCurve; 
-    $eq.collections.listAdd(scene.curves, ($n0 = new MermaidCurve(), $n0.x = Math.fround(minX), $n0.y = Math.fround(minY), $n0.w = Math.fround(maxX - minX | 0), $n0.h = Math.fround(maxY - minY | 0), $n0.path = $eq.text.stringFormatInvariant('M {0} {1} C {2} {3}, {4} {5}, {6} {7}', $eq.text.asNumber(sx, 'int32'), $eq.text.asNumber(sy, 'int32'), $eq.text.asNumber(k1x, 'int32'), $eq.text.asNumber(k1y, 'int32'), $eq.text.asNumber(k2x, 'int32'), $eq.text.asNumber(k2y, 'int32'), $eq.text.asNumber(ex, 'int32'), $eq.text.asNumber(ey, 'int32')), $n0.viewBox = $eq.text.stringFormatInvariant('{0} {1} {2} {3}', $eq.text.asNumber(minX, 'int32'), $eq.text.asNumber(minY, 'int32'), $eq.text.asNumber(maxX - minX | 0, 'int32'), $eq.text.asNumber(maxY - minY | 0, 'int32')), $n0));
+    $eq$collections$listAdd(scene.curves, ($n0 = new MermaidCurve(), $n0.x = Math.fround(minX), $n0.y = Math.fround(minY), $n0.w = Math.fround(maxX - minX | 0), $n0.h = Math.fround(maxY - minY | 0), $n0.path = $eq$text$stringFormatInvariant('M {0} {1} C {2} {3}, {4} {5}, {6} {7}', $eq$text$asNumber(sx, 'int32'), $eq$text$asNumber(sy, 'int32'), $eq$text$asNumber(k1x, 'int32'), $eq$text$asNumber(k1y, 'int32'), $eq$text$asNumber(k2x, 'int32'), $eq$text$asNumber(k2y, 'int32'), $eq$text$asNumber(ex, 'int32'), $eq$text$asNumber(ey, 'int32')), $n0.viewBox = $eq$text$stringFormatInvariant('{0} {1} {2} {3}', $eq$text$asNumber(minX, 'int32'), $eq$text$asNumber(minY, 'int32'), $eq$text$asNumber(maxX - minX | 0, 'int32'), $eq$text$asNumber(maxY - minY | 0, 'int32')), $n0));
 }
 

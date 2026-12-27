@@ -7,7 +7,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 
 /// <summary>
 /// Maps <c>System.DateOnly</c> and <c>System.TimeOnly</c> to the runtime compat types:
-/// <c>new DateOnly/TimeOnly(...)</c> -> <c>$eq.time.dateOnly/timeOnly(...)</c>; statics
+/// <c>new DateOnly/TimeOnly(...)</c> -> <c>$eq$time$dateOnly/timeOnly(...)</c>; statics
 /// (<c>MinValue</c>, <c>FromDateTime</c>, <c>Parse</c>, …) -> factory members; instance
 /// members/methods -> camelCase. Only what the twins and their factories carry is claimed
 /// (<see cref="Carried"/>): any other member is left to the fallbacks, which refuse it (EQ2004), where it
@@ -50,7 +50,7 @@ public class DateOnlyTimeOnlyStrategy : ConversionStrategyBase
 
             // No twin reads a date back through a format pattern: `ParseExact` emitted a call to a
             // member the runtime does not have, a TypeError the moment the page ran it, and the audit
-            // graded it `eq` because the call named `$eq`. Left unclaimed, it is EQ1001 at build time.
+            // graded it `eq` because the call named one of the runtime's. Left unclaimed, it is EQ1001 at build time.
             // A value's ToString is the formatter's (ToStringStrategy), as a DateTime's is (#469): the
             // twin's toString knew six tokens and no culture.
             case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax ma } invocation:
@@ -69,7 +69,6 @@ public class DateOnlyTimeOnlyStrategy : ConversionStrategyBase
 
     public override string Convert(SyntaxNode node, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         switch (node)
         {
             case BaseObjectCreationExpressionSyntax oc:
@@ -81,7 +80,7 @@ public class DateOnlyTimeOnlyStrategy : ConversionStrategyBase
                     return oc.ToString();
                 var kind = KindOf(context.SemanticHelper.GetType(oc))
                     ?? (oc is ObjectCreationExpressionSyntax named ? KindOfName(named.Type.ValueText()) : null);
-                return ByParameter($"$eq.time.{kind}", oc.ArgumentList, context.SemanticHelper.GetSymbol(oc) as IMethodSymbol, context);
+                return ByParameter($"$eq$time${kind}", oc.ArgumentList, context.SemanticHelper.GetSymbol(oc) as IMethodSymbol, context);
             }
 
             case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax ma } inv:
@@ -89,7 +88,7 @@ public class DateOnlyTimeOnlyStrategy : ConversionStrategyBase
                 var name = ma.Name.Identifier.ValueText;
                 var method = context.SemanticHelper.GetSymbol(inv) as IMethodSymbol;
                 if (IsStaticAccess(ma, context))
-                    return ByParameter($"$eq.time.{StaticKind(ma, context)}.{name.ToCamelCase()}", inv.ArgumentList, method, context);
+                    return ByParameter($"$eq$time${StaticKind(ma, context)}.{name.ToCamelCase()}", inv.ArgumentList, method, context);
                 // The short and long date and time strings are .NET's ToString("d"), ("D"), ("t") and
                 // ("T") in the current culture, and go where ToString goes: the twins have no method by
                 // those names, so each was a TypeError in the browser (#469).
@@ -103,7 +102,7 @@ public class DateOnlyTimeOnlyStrategy : ConversionStrategyBase
                 var name = member.Name.Identifier.ValueText;
                 if (IsStaticAccess(member, context))
                     // Static properties (MinValue/MaxValue) map to factory methods.
-                    return $"$eq.time.{StaticKind(member, context)}.{name.ToCamelCase()}()";
+                    return $"$eq$time${StaticKind(member, context)}.{name.ToCamelCase()}()";
                 var receiver = context.Converter.ConvertExpression(member.Expression);
                 return $"{receiver}.{name.ToCamelCase()}";
             }

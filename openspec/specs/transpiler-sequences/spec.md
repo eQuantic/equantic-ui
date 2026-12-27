@@ -332,7 +332,7 @@ requirement, as it is outside every equality the browser asks today, its members
 - **WHEN** records, tuples and anonymous objects hold two different arrays of the same items, and the
   same array, as keys and elements
 - **THEN** the different arrays are different keys and the same array one key, as in .NET, where
-  `Distinct` by `JSON.stringify` and `GroupBy` by `$eq.equals` walked the arrays
+  `Distinct` by `JSON.stringify` and `GroupBy` by `$eq$equals` walked the arrays
 
 #### Scenario: A class that overrides Equals, and its base
 

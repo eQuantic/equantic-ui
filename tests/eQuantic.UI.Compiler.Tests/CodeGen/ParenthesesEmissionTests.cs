@@ -25,7 +25,7 @@ public class ParenthesesEmissionTests
     [InlineData("var r = (1).ToString();", "let r = String((1));")]
     // A list's text is its type's name, as Object.ToString writes it, its receiver refused through null.
     [InlineData("var r = (list1).ToString();",
-                "let r = $eq.receiver(this.list1) == null ? '' : 'System.Collections.Generic.List`1[System.String]';")]
+                "let r = $eq$receiver(this.list1) == null ? '' : 'System.Collections.Generic.List`1[System.String]';")]
     public void AuthorParentheses_AreRederived(string code, string expected)
     {
         TestHelper.ConvertCodeBlock(code).Trim().Should().Be(expected);

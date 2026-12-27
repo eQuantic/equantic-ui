@@ -35,16 +35,16 @@ public sealed class ReferencedProjectStringsAndWireTests : IClassFixture<Referen
     [Fact]
     public void TwoCataloguesOfOneClassName_AreReadByTwoIds()
     {
-        _built.Module("Home").Should().Contain("$eq.str('App.Resources.Strings', 'Title')",
+        _built.Module("Home").Should().Contain("$eq$str('App.Resources.Strings', 'Title')",
             "the page reads its own project's Title");
-        _built.Module("Wordmark").Should().Contain("$eq.str('Common.Resources.Strings', 'Title')",
+        _built.Module("Wordmark").Should().Contain("$eq$str('Common.Resources.Strings', 'Title')",
             "the library's component reads the library's Title")
-            .And.Contain("$eq.str('Common.Resources.Strings', 'Brand')");
+            .And.Contain("$eq$str('Common.Resources.Strings', 'Brand')");
     }
 
     /// <summary>A module that reads a string imports no module of the catalogue's class, and the build
     /// writes none: a resource class is rewritten away at each read, and the catalogue's id in
-    /// <c>$eq.str('…Strings', 'Title')</c> is text (#824). Each page imported <c>./Strings</c>, a module
+    /// <c>$eq$str('…Strings', 'Title')</c> is text (#824). Each page imported <c>./Strings</c>, a module
     /// nothing wrote, which only the bundler's dropping of an unused import kept from failing.</summary>
     [Fact]
     public void AReadOfAString_ImportsNoModuleOfTheResourceClass()
@@ -85,10 +85,10 @@ public sealed class ReferencedProjectStringsAndWireTests : IClassFixture<Referen
     {
         // The stub hands the answer to the record's twin, which a type read from an assembly does
         // not have: there the shape was written out member by member from metadata.
-        _built.Module("Home").Should().Contain("$eq.hydrate(await getServerActionsClient().invoke('App.Screens.Home/LoadReceipt', []), Receipt)");
-        _built.Module("Receipt").Should().Contain("static get $hydration() { return { total: Money, number: 'long', issuedAt: 'dateTimeOffset' }; }",
+        _built.Module("Home").Should().Contain("$eq$hydrate(await getServerActionsClient().invoke('App.Screens.Home/LoadReceipt', []), Receipt)");
+        _built.Module("Receipt").Should().Contain("static get $hydration() { return { total: Money, number: $eq$hydrate$long, issuedAt: $eq$hydrate$dateTimeOffset }; }",
             "a long past 2^53 and an instant with its offset are read as what they are, and the total by the Domain record's own twin");
-        _built.Module("Money").Should().Contain("amount: 'decimal'");
+        _built.Module("Money").Should().Contain("amount: $eq$hydrate$decimal");
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed class ReferencedProjectStringsAndWireTests : IClassFixture<Referen
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Wordmark").Should().Contain("$eq.str('Strings', 'Brand')");
+        built.Module("Wordmark").Should().Contain("$eq$str('Strings', 'Brand')");
         built.Catalog("pt-PT").Should().Contain("Strings/Brand", "Partilhada");
     }
 
@@ -144,7 +144,7 @@ public sealed class ReferencedProjectStringsAndWireTests : IClassFixture<Referen
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        built.Module("Home").Should().Contain("$eq.str('Strings', 'Title')");
+        built.Module("Home").Should().Contain("$eq$str('Strings', 'Title')");
         built.Catalog("neutral").Should().Contain("Strings/Title", "One page");
     }
 }

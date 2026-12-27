@@ -12,14 +12,14 @@ public class SetOperationsLinqTests
     public void Concat_WalksBothLazily()
     {
         var result = TestHelper.ConvertExpression("list.Concat(otherList)");
-        result.Should().Be("$eq.query.concat(this.list, this.otherList)");
+        result.Should().Be("$eq$query.concat(this.list, this.otherList)");
     }
 
     [Fact]
     public void Concat_WithInlineArray_MapsCorrectly()
     {
         var result = TestHelper.ConvertExpression("numbers.Concat(new[] { 1, 2, 3 })");
-        result.Should().Contain("$eq.query.concat(this.numbers, ");
+        result.Should().Contain("$eq$query.concat(this.numbers, ");
         result.Should().Contain("1, 2, 3");
     }
 
@@ -27,8 +27,8 @@ public class SetOperationsLinqTests
     public void Concat_Chained_MapsCorrectly()
     {
         var result = TestHelper.ConvertExpression("list.Concat(otherList).Where(x => x.Active)");
-        result.Should().Contain("$eq.query.concat(this.list, this.otherList)");
-        result.Should().Contain("$eq.query.where(");
+        result.Should().Contain("$eq$query.concat(this.list, this.otherList)");
+        result.Should().Contain("$eq$query.where(");
     }
 
     // ============ Union ============
@@ -40,7 +40,7 @@ public class SetOperationsLinqTests
         // A class's element is found by its own Equals or by reference (ElementEquality's 'item'), so a
         // subclass that overrides Equals is asked it, as .NET's default comparer asks it (#922).
         var result = TestHelper.ConvertExpression("list.Union(otherList)");
-        result.Should().Be("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', [...$src, ...$1])], $0, 'first'))(this.list, this.otherList)");
+        result.Should().Be("(($0, $1) => $eq$query.defer(($src) => [...$eq$collections$hashSet('item', [...$src, ...$1])], $0, 'first'))(this.list, this.otherList)");
     }
 
     [Fact]
@@ -55,8 +55,8 @@ public class SetOperationsLinqTests
     public void Union_WithWhere_MapsCorrectly()
     {
         var result = TestHelper.ConvertExpression("list.Union(otherList).Where(x => x.Id > 0)");
-        result.Should().Contain("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', [...$src, ...$1])], $0, 'first'))(this.list, this.otherList)");
-        result.Should().Contain("$eq.query.where(");
+        result.Should().Contain("(($0, $1) => $eq$query.defer(($src) => [...$eq$collections$hashSet('item', [...$src, ...$1])], $0, 'first'))(this.list, this.otherList)");
+        result.Should().Contain("$eq$query.where(");
     }
 
     // ============ Intersect ============
@@ -66,7 +66,7 @@ public class SetOperationsLinqTests
     public void Intersect_OfAClass_DefersAFilterByItsEquality()
     {
         var result = TestHelper.ConvertExpression("list.Intersect(otherList)");
-        result.Should().Be("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)].filter(($x) => $eq.collections.contains($1, $x, 'item')), $0, 'first'))(this.list, this.otherList)");
+        result.Should().Be("(($0, $1) => $eq$query.defer(($src) => [...$eq$collections$hashSet('item', $src)].filter(($x) => $eq$collections$contains($1, $x, 'item')), $0, 'first'))(this.list, this.otherList)");
     }
 
     [Fact]
@@ -74,15 +74,15 @@ public class SetOperationsLinqTests
     {
         // Intersect should filter source by items that exist in other
         var result = TestHelper.ConvertExpression("items.Intersect(list1)");
-        result.Should().Contain("(($0, $1) => $eq.query.defer(($src) => [...new Set($src)].filter(($x) => $1.includes($x)), $0, 'first'))(this.items, this.list1)");
+        result.Should().Contain("(($0, $1) => $eq$query.defer(($src) => [...new Set($src)].filter(($x) => $1.includes($x)), $0, 'first'))(this.items, this.list1)");
     }
 
     [Fact]
     public void Intersect_WithSelect_MapsCorrectly()
     {
         var result = TestHelper.ConvertExpression("list.Intersect(otherList).Select(x => x.Name)");
-        result.Should().Contain("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)].filter(($x) => $eq.collections.contains($1, $x, 'item')), $0, 'first'))(this.list, this.otherList)");
-        result.Should().Contain("$eq.query.select(");
+        result.Should().Contain("(($0, $1) => $eq$query.defer(($src) => [...$eq$collections$hashSet('item', $src)].filter(($x) => $eq$collections$contains($1, $x, 'item')), $0, 'first'))(this.list, this.otherList)");
+        result.Should().Contain("$eq$query.select(");
     }
 
     // ============ Except ============
@@ -93,7 +93,7 @@ public class SetOperationsLinqTests
     public void Except_OfAClass_DefersANegatedFilterByItsEquality()
     {
         var result = TestHelper.ConvertExpression("list.Except(otherList)");
-        result.Should().Be("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)].filter(($x) => !$eq.collections.contains($1, $x, 'item')), $0, 'first'))(this.list, this.otherList)");
+        result.Should().Be("(($0, $1) => $eq$query.defer(($src) => [...$eq$collections$hashSet('item', $src)].filter(($x) => !$eq$collections$contains($1, $x, 'item')), $0, 'first'))(this.list, this.otherList)");
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class SetOperationsLinqTests
     public void Except_WithCount_MapsCorrectly()
     {
         var result = TestHelper.ConvertExpression("list.Except(otherList).Count()");
-        result.Should().Contain("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)].filter(($x) => !$eq.collections.contains($1, $x, 'item')), $0, 'first'))(this.list, this.otherList)");
+        result.Should().Contain("(($0, $1) => $eq$query.defer(($src) => [...$eq$collections$hashSet('item', $src)].filter(($x) => !$eq$collections$contains($1, $x, 'item')), $0, 'first'))(this.list, this.otherList)");
         result.Should().Contain(".length");
     }
 
@@ -128,8 +128,8 @@ public class SetOperationsLinqTests
     {
         // Concat, filter, then distinct-like behavior with Union
         var result = TestHelper.ConvertExpression("list.Concat(otherList).Where(x => x.Active).Distinct()");
-        result.Should().Contain("$eq.query.concat(this.list, this.otherList)");
-        result.Should().Contain("$eq.query.where(");
-        result.Should().Contain("$eq.collections.hashSet('item', ");
+        result.Should().Contain("$eq$query.concat(this.list, this.otherList)");
+        result.Should().Contain("$eq$query.where(");
+        result.Should().Contain("$eq$collections$hashSet('item', ");
     }
 }

@@ -245,7 +245,7 @@ internal static class NullArgumentRun
 
     /// <summary>
     /// The browser's side: each translated body run under a try, and what it threw described by the
-    /// types the runtime gave it, which are what a typed <c>catch</c> reads (<c>$eq.exceptions.is</c>).
+    /// types the runtime gave it, which are what a typed <c>catch</c> reads (<c>$eq$exceptions$is</c>).
     /// A chunk that does not run at all (one body that does not parse costs every probe beside it) is
     /// run again probe by probe, so the one that does not run is named and the rest are measured.
     /// </summary>
@@ -280,7 +280,7 @@ internal static class NullArgumentRun
 
     /// <summary>
     /// What describes a thrown value: the most derived of the .NET types the runtime tagged it with
-    /// (the chain <c>$eq.exceptions.is</c> reads, kept under the runtime's registered symbol), or, for an
+    /// (the chain <c>$eq$exceptions$is</c> reads, kept under the runtime's registered symbol), or, for an
     /// error the runtime never tagged, the type <c>is</c> reads it as: an engine's TypeError is a
     /// NullReferenceException and anything else an Exception.
     /// </summary>
@@ -289,8 +289,8 @@ internal static class NullArgumentRun
         const __describe = (e) => {
           const chain = e !== null && typeof e === 'object' ? e[__chain] : undefined;
           if (chain !== undefined) return ['threw', chain[0], e.paramName ?? null, e.message, true];
-          const type = $eq.exceptions.is(e, 'System.NullReferenceException') ? 'System.NullReferenceException'
-            : $eq.exceptions.is(e, 'System.Exception') ? 'System.Exception' : 'not an exception: ' + String(e);
+          const type = $eq$exceptions$is(e, 'System.NullReferenceException') ? 'System.NullReferenceException'
+            : $eq$exceptions$is(e, 'System.Exception') ? 'System.Exception' : 'not an exception: ' + String(e);
           return ['threw', type, null, e?.message ?? String(e), false];
         };
         const __run = (probe, keep) => {

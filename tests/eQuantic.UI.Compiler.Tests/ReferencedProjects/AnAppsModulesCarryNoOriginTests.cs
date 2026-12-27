@@ -53,6 +53,6 @@ public sealed class AnAppsModulesCarryNoOriginTests
         built.Failed.Should().BeFalse(built.Errors);
         built.Modules.Should().Contain(["Home", "Badge"], "the page and the library's component it places are both written");
         foreach (var module in built.Modules)
-            built.Module(module).Should().NotContain("$eq.origin", $"{module} is a module an app ships");
+            built.Module(module).Should().NotContain("$eq$origin", $"{module} is a module an app ships");
     }
 }

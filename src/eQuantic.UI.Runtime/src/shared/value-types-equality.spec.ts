@@ -1,5 +1,5 @@
 /**
- * The hand-written twins of the vocabulary's records that carry an `equals` of their own. `$eq.equals` hands it whatever
+ * The hand-written twins of the vocabulary's records that carry an `equals` of their own. `$eq$equals` hands it whatever
  * an `object` holds, so each answers false for a value of another type, as .NET's `Equals(object)` does: one with the
  * same members included, and without reading a member the other value lacks.
  */

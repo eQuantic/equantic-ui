@@ -1,4 +1,15 @@
-import { $eq, CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
+import { CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
+import { cancellationSource as $eq$cancellation$source, delay as $eq$task$delay } from "../../utils/cancellation";
+import { count as $eq$collections$count } from "../../utils/collections";
+import { timeSpan as $eq$time$timeSpan } from "../../utils/datetime";
+import { boundDelegate as $eq$delegates$bound, combineDelegate as $eq$delegates$combine } from "../../utils/delegates";
+import { equalsInstance as $eq$equalsInstance } from "../../utils/equals";
+import { filter as $eq$exceptions$filter, is as $eq$exceptions$is } from "../../utils/exceptions";
+import { toArray as $eq$linq$toArray } from "../../utils/linq";
+import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import * as $eq$query from "../../utils/query";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeChange } from "./CodeChange";
 import { CodeDiagnostic } from "./CodeDiagnostic";
 import { CodeDocument } from "./CodeDocument";
@@ -20,12 +31,12 @@ export class CodeDiagnostics {
         this._request = null;
         this._waiting = 0;
         this.providers = [];
-        this.delay = $eq.time.timeSpan.fromMilliseconds(500n);
+        this.delay = $eq$time$timeSpan.fromMilliseconds(500n);
         this.changed = null;
         this.failed = null;
         this._moved = false;
         this._editor = editor;
-        editor.changed = $eq.delegates.combine(editor.changed, $eq.delegates.bound(this, this.edited));
+        editor.changed = $eq$delegates$combine(editor.changed, $eq$delegates$bound(this, this.edited));
     }
 
     _editor!: CodeEditorController;
@@ -59,7 +70,7 @@ export class CodeDiagnostics {
     }
 
     at(position: CodePosition) {
-        return $eq.linq.toArray($eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((problem) => (($0) => (({ 'hint': 0, 'information': 1, 'warning': 2, 'error': 3 } as Record<string, number>)[$0] ?? $0))(problem.severity)); const $x = $k($a), $y = $k($b); if ($x < $y) return 1; if ($x > $y) return -1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), $eq.query.where(this._items, (problem) => CodePosition.opLessOrEqual(problem.range.start, position) && CodePosition.opLessOrEqual(position, problem.range.end))));
+        return $eq$linq$toArray($eq$query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((problem) => (($0) => (({ 'hint': 0, 'information': 1, 'warning': 2, 'error': 3 } as Record<string, number>)[$0] ?? $0))(problem.severity)); const $x = $k($a), $y = $k($b); if ($x < $y) return 1; if ($x > $y) return -1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), $eq$query.where(this._items, (problem) => CodePosition.opLessOrEqual(problem.range.start, position) && CodePosition.opLessOrEqual(position, problem.range.end))));
     }
 
     next(backward: boolean = false) {
@@ -76,7 +87,7 @@ export class CodeDiagnostics {
         this._reported = CodeDiagnostics.carried(this._reported, shift);
         for (let i = 0; i < this._answered.length; i = i + 1 | 0) {
             let [provider, problems] = this._answered[i];
-            $eq.collections.listSet(this._answered, i, [provider, CodeDiagnostics.carried(problems, shift)]);
+            $eq$collections$listSet(this._answered, i, [provider, CodeDiagnostics.carried(problems, shift)]);
         }
         let items = CodeDiagnostics.carried(this._items, shift);
         if (CodeDiagnostics.same(items, this._items)) return;
@@ -86,7 +97,7 @@ export class CodeDiagnostics {
 
     reset() {
         this._reported = [];
-        $eq.collections.listClear(this._answered);
+        $eq$collections$listClear(this._answered);
         if (this._items.length === 0) return;
         this._items = [];
         this._moved = true;
@@ -98,26 +109,26 @@ export class CodeDiagnostics {
     }
 
     static carried(problems: CodeDiagnostic[], shift: CodeShift) {
-        return $eq.linq.toArray($eq.query.select(problems, (problem) => $eq.withPatch(problem, { range: shift.carryProblem(problem.range) })));
+        return $eq$linq$toArray($eq$query.select(problems, (problem) => $eq$withPatch(problem, { range: shift.carryProblem(problem.range) })));
     }
 
     async ask(wait: boolean) {
         let generation = this._generation = this._generation + 1 | 0;
         ProviderRequest$cancel(this._request, this.failed);
         this._request = null;
-        if ($eq.collections.count(this.providers) === 0) {
+        if ($eq$collections$count(this.providers) === 0) {
             this.gather();
             return;
         }
-        let request = $eq.cancellation.source();
+        let request = $eq$cancellation$source();
         this._request = request;
-        if (wait && (this.delay.compareTo($eq.time.timeSpan.zero) > 0)) {
+        if (wait && (this.delay.compareTo($eq$time$timeSpan.zero) > 0)) {
             this._waiting = this._waiting + 1 | 0;
             let waited = true;
             try {
-                await $eq.task.delay(this.delay, request.token);
+                await $eq$task$delay(this.delay, request.token);
             } catch ($e: any) {
-                if ($eq.exceptions.is($e, 'System.OperationCanceledException')) {
+                if ($eq$exceptions$is($e, 'System.OperationCanceledException')) {
                     waited = false;
                 } else {
                     throw $e;
@@ -134,7 +145,7 @@ export class CodeDiagnostics {
 
     askEvery(generation: number, cancellation: CancellationToken) {
         let document = this._editor.document;
-        for (const provider of $eq.collections.listWalk(this.providers.slice())) this.askOne(provider, document, generation, cancellation);
+        for (const provider of $eq$collections$listWalk(this.providers.slice())) this.askOne(provider, document, generation, cancellation);
     }
 
     async askOne(provider: any, document: CodeDocument, generation: number, cancellation: CancellationToken) {
@@ -145,7 +156,7 @@ export class CodeDiagnostics {
             answer = await provider.diagnoseAsync(document, cancellation);
         } catch ($e: any) {
             let error = $e;
-            if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {} else {
+            if ($eq$exceptions$is($e, 'System.OperationCanceledException') && $eq$exceptions$filter(() => cancellation.isCancellationRequested)) {} else {
                 failure = error;
             }
         }
@@ -159,22 +170,22 @@ export class CodeDiagnostics {
             let problems = this.placed(answer);
             let at = -1;
             for (let i = 0; i < this._answered.length; i = i + 1 | 0) if ((this._answered[i][0] === provider)) at = i;
-            if (at >= 0) $eq.collections.listSet(this._answered, at, [provider, problems]); else $eq.collections.listAdd(this._answered, [provider, problems]);
+            if (at >= 0) $eq$collections$listSet(this._answered, at, [provider, problems]); else $eq$collections$listAdd(this._answered, [provider, problems]);
             this.gather();
         });
     }
 
     placed(problems: CodeDiagnostic[]) {
         let document = this._editor.document;
-        return $eq.linq.toArray($eq.query.select(problems, (problem) => $eq.withPatch(problem, { range: new CodeRange(document.clamp(problem.range.start), document.clamp(problem.range.end)) })));
+        return $eq$linq$toArray($eq$query.select(problems, (problem) => $eq$withPatch(problem, { range: new CodeRange(document.clamp(problem.range.start), document.clamp(problem.range.end)) })));
     }
 
     gather() {
         for (let i = this._answered.length - 1 | 0; i >= 0; i = i - 1 | 0) {
             let provider = this._answered[i][0];
-            if (!$eq.query.any(this.providers, (held) => (held === provider))) $eq.collections.listRemoveAt(this._answered, i);
+            if (!$eq$query.any(this.providers, (held) => (held === provider))) $eq$collections$listRemoveAt(this._answered, i);
         }
-        let items = $eq.linq.toArray($eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem) => (($0) => (({ 'hint': 0, 'information': 1, 'warning': 2, 'error': 3 } as Record<string, number>)[$0] ?? $0))(problem.severity)); const $x = $k($a), $y = $k($b); if ($x < $y) return 1; if ($x > $y) return -1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.end.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.end.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), $eq.query.concat(this._reported, $eq.query.selectMany(this._answered, (entry) => entry[1]))));
+        let items = $eq$linq$toArray($eq$query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.start.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem) => (($0) => (({ 'hint': 0, 'information': 1, 'warning': 2, 'error': 3 } as Record<string, number>)[$0] ?? $0))(problem.severity)); const $x = $k($a), $y = $k($b); if ($x < $y) return 1; if ($x > $y) return -1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.end.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((problem) => problem.range.end.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), $eq$query.concat(this._reported, $eq$query.selectMany(this._answered, (entry) => entry[1]))));
         if (CodeDiagnostics.same(items, this._items) && !this._moved) return;
         this._items = items;
         this._moved = false;
@@ -183,7 +194,7 @@ export class CodeDiagnostics {
 
     static same(one: CodeDiagnostic[], other: CodeDiagnostic[]) {
         if (one.length !== other.length) return false;
-        for (let i = 0; i < one.length; i = i + 1 | 0) if (!$eq.equalsInstance(one[i], other[i])) return false;
+        for (let i = 0; i < one.length; i = i + 1 | 0) if (!$eq$equalsInstance(one[i], other[i])) return false;
         return true;
     }
 

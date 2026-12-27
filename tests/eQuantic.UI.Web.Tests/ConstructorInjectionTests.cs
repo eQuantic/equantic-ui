@@ -132,7 +132,7 @@ public class ConstructorInjectionTests
         factories.ToString().Should().Contain("CapabilityScope.", "the factory asks the scope, on the server");
         modules.SelectMany(module => module.Errors).Select(error => error.Message).Should().BeEmpty();
         string.Join("\n", modules.Select(module => module.TypeScript)).Should().NotContain("CapabilityScope")
-            .And.Contain("$eq.services.resolve('IClock')").And.MatchRegex(@"new Ticker\(text\b");
+            .And.Contain("$eq$services$resolve('IClock')").And.MatchRegex(@"new Ticker\(text\b");
     }
 
     /// <summary>What arms the scope is the host's, and a page that names it is told so.</summary>
@@ -202,7 +202,7 @@ public class ConstructorInjectionTests
 
         // The same registry a constructor dependency comes from — there is one place a capability
         // lives on this target, and both ways of asking have to reach it.
-        section.Should().Contain("$eq.services.resolve('IClock')");
+        section.Should().Contain("$eq$services$resolve('IClock')");
         section.Should().NotContain("this.getService(",
             "the component's JS class has no such method — that call would throw where the C# ran");
         section.Should().Contain("onMount()");
@@ -244,7 +244,7 @@ public class ConstructorInjectionTests
             }
             """);
 
-        section.Should().Contain("$eq.services.resolve('IClock')",
+        section.Should().Contain("$eq$services$resolve('IClock')",
             "the container answers for it, exactly as ActivatorUtilities does natively");
         section.Should().NotContain("if (clock !== undefined)",
             "treating it as a forgotten argument is what makes the section inert in silence");
@@ -255,7 +255,7 @@ public class ConstructorInjectionTests
     {
         var page = Transpile(PageSource);
 
-        page.Should().Contain("$eq.services.resolve('IPhotoLibrary')");
+        page.Should().Contain("$eq$services$resolve('IPhotoLibrary')");
         page.Should().NotContain("library?: any", "nobody passes a photo library to a page");
     }
 
@@ -299,9 +299,9 @@ public class ConstructorInjectionTests
     // A dependency is bound under the name the constructor BODY reads it by. The binding was
     // camel-cased while the body read the parameter as written: `IClock Clock` bound `clock`
     // beside a body reading `Clock`, a ReferenceError at `new`...
-    [InlineData("IClock Clock", "Clock", "const Clock = $eq.services.resolve('IClock')", "this._clock = Clock")]
+    [InlineData("IClock Clock", "Clock", "const Clock = $eq$services$resolve('IClock')", "this._clock = Clock")]
     // ...and `@default` bound `default`, a reserved word, so the module did not parse.
-    [InlineData("IClock @default", "@default", "const default$ = $eq.services.resolve('IClock')", "this._clock = default$")]
+    [InlineData("IClock @default", "@default", "const default$ = $eq$services$resolve('IClock')", "this._clock = default$")]
     public void ADependency_IsBoundUnderTheNameTheBodyReads(string parameter, string read, string bound, string used)
     {
         var page = ClockPage($"public TickPage({parameter}) {{ _clock = {read}; }}");
@@ -459,7 +459,7 @@ public class ConstructorInjectionTests
             }
             """);
 
-        ticking.Should().Contain("$eq.services.resolve('IClock')");
+        ticking.Should().Contain("$eq$services$resolve('IClock')");
         ticking.Should().Contain("onMount()");
         ticking.Should().Contain(".every(");
         ticking.Should().Contain("onUnmount()");
@@ -474,10 +474,10 @@ public class ConstructorInjectionTests
     [Fact]
     public void TheResolvedModule_ImportsTheRuntimeNamespaceItUses()
     {
-        // Emitting any `$eq.*` requires the module to import `$eq`. This one emitted the resolve
-        // line and no import: every page taking a dependency died on "$eq is not defined" the
+        // A module imports every one of the semantics it calls. This one emitted the resolve
+        // line and no import: every page taking a dependency died on a ReferenceError the
         // moment it was constructed — the whole feature, dead in a browser, green in the suite.
-        Transpile(PageSource).Should().Contain("$eq").And.MatchRegex(@"import \{[^}]*\$eq[^}]*\} from ""@equantic/runtime""");
+        Transpile(PageSource).Should().Contain("$eq$services$resolve").And.MatchRegex(@"import \{[^}]*\$eq\$services\$resolve[^}]*\} from ""@equantic/runtime""");
     }
 
     [Fact]
@@ -491,7 +491,7 @@ public class ConstructorInjectionTests
     {
         var page = Transpile(PageSource);
 
-        var resolved = page.IndexOf("$eq.services.resolve", StringComparison.Ordinal);
+        var resolved = page.IndexOf("$eq$services$resolve", StringComparison.Ordinal);
         var used = page.IndexOf("this._library = library", StringComparison.Ordinal);
 
         resolved.Should().BeGreaterThan(-1);
@@ -518,7 +518,7 @@ public class ConstructorInjectionTests
             """);
 
         component.Should().Contain("label?: any").And.Contain("variant: any = 'primary'");
-        component.Should().NotContain("$eq.services.resolve");
+        component.Should().NotContain("$eq$services$resolve");
     }
 
     [Fact]
@@ -541,7 +541,7 @@ public class ConstructorInjectionTests
             }
             """);
 
-        component.Should().NotContain("$eq.services.resolve");
+        component.Should().NotContain("$eq$services$resolve");
         component.Should().Contain("rows?: any").And.Contain("counts?: any");
     }
 
@@ -564,7 +564,7 @@ public class ConstructorInjectionTests
                     public override VisualNode Build(ComponentContext context) => new Text(label + pipette.Draw(), TypeRole.BodyM);
                 }
             }
-            """).Should().Contain("constructor(label?: any, props?: any)").And.Contain("$eq.services.resolve('IPipette')");
+            """).Should().Contain("constructor(label?: any, props?: any)").And.Contain("$eq$services$resolve('IPipette')");
 
     /// <summary>A field that takes a rule of the vocabulary's, a renderer of the app's own and a clock.</summary>
     private const string Ruled = """
@@ -610,22 +610,22 @@ public class ConstructorInjectionTests
         var modules = TranspileAll(Ruled);
 
         modules.Should().Contain("constructor(label?: any, rule?: any, mark?: any, size: any = 1, props?: any)")
-            .And.Contain("$eq.services.resolve('IClock')", "a service beside it is still the container's")
-            .And.NotContain("$eq.services.resolve('ITextInputFormatter')")
+            .And.Contain("$eq$services$resolve('IClock')", "a service beside it is still the container's")
+            .And.NotContain("$eq$services$resolve('ITextInputFormatter')")
             .And.Contain("null, new Bold(), 2)");
     }
 
     /// <summary>The mark is the interface's own: one that extends a marked interface is a service until it says otherwise.</summary>
     [Fact]
     public void AnInterfaceThatExtendsOne_IsAService() =>
-        TranspileAll(Ruled).Should().Contain("$eq.services.resolve('IStars')");
+        TranspileAll(Ruled).Should().Contain("$eq$services$resolve('IStars')");
 
     /// <summary>A page takes the value its interface says it is, as a component does, and beside its constructor eqc writes
     /// how the container builds it.</summary>
     [Fact]
     public void APage_TakesTheValue_AndSaysHowTheContainerBuildsIt() =>
         TranspileAll(Ruled).Should().Contain("constructor(mark?: any, props?: any)")
-            .And.MatchRegex(@"static \$fromServices\(\) \{\s*const mark = \$eq\.services\.resolve\('IMark'\);\s*"
+            .And.MatchRegex(@"static \$fromServices\(\) \{\s*const mark = \$eq\$services\$resolve\('IMark'\);\s*"
                 + @"if \(mark === undefined \|\| mark === null\) throw new Error\([^\n]*\);\s*return new this\(mark\);\s*\}");
 
     /// <summary>
@@ -749,7 +749,7 @@ public class ConstructorInjectionTests
             }
             """);
 
-        page.Should().Contain("$eq.services.resolve('IClock')");
+        page.Should().Contain("$eq$services$resolve('IClock')");
         page.Should().NotContain("CapabilityScope",
             "the browser has no such class, and a module naming it fails to load whole");
     }
@@ -775,7 +775,7 @@ public class ConstructorInjectionTests
             }
             """);
 
-        section.Should().Contain("$eq.services.resolve('IClock')");
+        section.Should().Contain("$eq$services$resolve('IClock')");
         section.Should().Contain("throw new Error(");
         section.Should().Contain("Needy needs IClock");
     }
@@ -800,7 +800,7 @@ public class ConstructorInjectionTests
             }
             """);
 
-        section.Should().Contain("$eq.services.resolve('IClock')");
+        section.Should().Contain("$eq$services$resolve('IClock')");
         section.Should().NotContain("throw new Error(");
     }
 

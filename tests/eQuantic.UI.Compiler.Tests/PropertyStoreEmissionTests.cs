@@ -5,7 +5,7 @@ namespace eQuantic.UI.Compiler.Tests;
 
 /// <summary>
 /// The twin of a type with a property that keeps a store (#591, #615): the store is state, the
-/// property its accessors on the prototype, and the twin answers <c>toJSON</c> with <c>$eq.json</c>, so
+/// property its accessors on the prototype, and the twin answers <c>toJSON</c> with <c>$eq$json</c>, so
 /// a server action receives the property by its C# name. <c>JSON.stringify</c> writes an object's own
 /// properties, so a store reached the server as <c>$name</c>, which it bound to nothing. A type with no
 /// store keeps its own members and no <c>toJSON</c>.
@@ -30,7 +30,7 @@ public class PropertyStoreEmissionTests
         shape.Should().Contain("$kind!: string;").And.Contain("this.$kind = 'shape';");
         shape.Should().Contain("get kind(): string {").And.Contain("return this.$kind;");
         shape.Should().Contain("set kind(value: string) {").And.Contain("this.$kind = value;");
-        shape.Should().Contain("toJSON() {").And.Contain("return $eq.json(this);");
+        shape.Should().Contain("toJSON() {").And.Contain("return $eq$json(this);");
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public class PropertyStoreEmissionTests
     [Fact]
     public void ARecordWithAStore_AnswersToJson_AndATypeWithNone_DoesNot()
     {
-        Module("Tagged").Should().Contain("toJSON(): Record<string, unknown> { return $eq.json(this); }")
+        Module("Tagged").Should().Contain("toJSON(): Record<string, unknown> { return $eq$json(this); }")
             .And.Contain("this.$count = Math.imul(value, 2)");
         Module("Plain").Should().NotContain("toJSON").And.NotContain("$name");
     }

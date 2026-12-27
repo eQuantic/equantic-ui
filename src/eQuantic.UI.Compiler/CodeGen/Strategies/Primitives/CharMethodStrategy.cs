@@ -131,8 +131,6 @@ public class CharMethodStrategy : IExpressionIrStrategy
             "IsAscii" => $"(Number({c}.codePointAt(0)) < 128)",
             _ => c,
         };
-        if (name is "IsWhiteSpace" or "ToUpper" or "ToUpperInvariant" or "ToLower" or "ToLowerInvariant")
-            context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Template(place(template), args);
     }
 

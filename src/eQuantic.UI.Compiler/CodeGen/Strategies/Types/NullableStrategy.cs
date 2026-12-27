@@ -11,9 +11,9 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 /// Converts <c>Nullable&lt;T&gt;</c> (<c>T?</c>) members/methods to JavaScript:
 /// <list type="bullet">
 /// <item><c>x.HasValue</c> → <c>(x != null)</c></item>
-/// <item><c>x.Value</c> → <c>$eq.nullable.value(x)</c>, which throws for an empty one</item>
+/// <item><c>x.Value</c> → <c>$eq$nullable$value(x)</c>, which throws for an empty one</item>
 /// <item><c>x.GetValueOrDefault()</c> → <c>(x ?? default(T))</c> — the default is derived from the
-/// underlying type (0 / false / <c>$eq.num.dec(0)</c> / the enum's zero-member, …)</item>
+/// underlying type (0 / false / <c>$eq$num$dec(0)</c> / the enum's zero-member, …)</item>
 /// <item><c>x.GetValueOrDefault(fallback)</c> → <c>(x ?? fallback)</c></item>
 /// </list>
 /// Priority 25, like <see cref="DictionaryStrategy"/>, which also answers a <c>GetValueOrDefault</c>;

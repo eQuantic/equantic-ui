@@ -74,7 +74,6 @@ public class TimeSpanStrategy : ConversionStrategyBase
 
     public override string Convert(SyntaxNode node, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         switch (node)
         {
             case BaseObjectCreationExpressionSyntax oc:

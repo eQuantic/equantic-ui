@@ -1,4 +1,11 @@
-import { $eq, $TableRoleValue, Box, BuildContext, Size, SizeValue, StatefulComponent, TableOffset, TableSpans, UiComponent, VisualNode } from "../runtime-exports";
+import { $TableRoleValue, Box, BuildContext, Size, SizeValue, StatefulComponent, TableOffset, TableSpans, UiComponent, VisualNode } from "../runtime-exports";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { equals as $eq$equals } from "../../utils/equals";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { TableScroll } from "./TableScroll";
 import { TableViewCell } from "../table-nodes";
 import { TableViewport } from "../table-nodes";
@@ -43,7 +50,7 @@ export class TableView extends StatefulComponent {
                 $slots.firstGuess = new Size(1024, 768);
             } catch ($error) {
                 TableView.$slots = null;
-                throw TableView.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Components.TableView', $error);
+                throw TableView.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Components.TableView', $error);
             }
         }
         return TableView.$slots;
@@ -75,11 +82,11 @@ export class TableView extends StatefulComponent {
         let config = this._config;
         let rows = config.rows;
         let columns = config.columns;
-        let pinnedRows = $eq.num.clamp(config.pinnedRows, 0, rows.count, 'int32');
-        let pinnedColumns = $eq.num.clamp(config.pinnedColumns, 0, columns.count, 'int32');
+        let pinnedRows = $eq$num$clamp(config.pinnedRows, 0, rows.count, 'int32');
+        let pinnedColumns = $eq$num$clamp(config.pinnedColumns, 0, columns.count, 'int32');
         let scroll = config.scroll ?? this._ownScroll;
         if (!this.covers(scroll.offset) || this._lastRow >= rows.count || this._lastColumn >= columns.count) this.window(scroll.offset);
-        let viewport = new TableViewport(rows, columns, scroll, { pinnedRows: pinnedRows, pinnedColumns: pinnedColumns, width: config.width, height: config.height, request: config.request, onScrolled: $eq.delegates.bound(this, this.scrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.viewportChanged).bind(this), label: config.label, canRequestFocus: config.canRequestFocus, role: config.role });
+        let viewport = new TableViewport(rows, columns, scroll, { pinnedRows: pinnedRows, pinnedColumns: pinnedColumns, width: config.width, height: config.height, request: config.request, onScrolled: $eq$delegates$bound(this, this.scrolled).bind(this), onViewportChanged: $eq$delegates$bound(this, this.viewportChanged).bind(this), label: config.label, canRequestFocus: config.canRequestFocus, role: config.role });
         for (let row = 0; row < pinnedRows; row = row + 1 | 0) {
             for (let column = 0; column < pinnedColumns; column = column + 1 | 0) this.place(viewport, row, column);
             for (let column = this._firstColumn; column <= this._lastColumn; column = column + 1 | 0) this.place(viewport, row, column);
@@ -89,7 +96,7 @@ export class TableView extends StatefulComponent {
             for (let column = this._firstColumn; column <= this._lastColumn; column = column + 1 | 0) this.place(viewport, row, column);
         }
         let marks: any; 
-        if ((marks = config.marks) != null) for (let index = 0; index < $eq.collections.count(marks); index = index + 1 | 0) TableView.addMark(viewport, $eq.collections.item(marks, index), index, pinnedRows, pinnedColumns);
+        if ((marks = config.marks) != null) for (let index = 0; index < $eq$collections$count(marks); index = index + 1 | 0) TableView.addMark(viewport, $eq$collections$item(marks, index), index, pinnedRows, pinnedColumns);
         return viewport;
     }
 
@@ -115,10 +122,10 @@ export class TableView extends StatefulComponent {
         let lastRow = mark.row + Math.max(1, mark.rows) | 0;
         let lastColumn = mark.column + Math.max(1, mark.columns) | 0;
         let piece = 0;
-        for (const [rowFrom, rowTo] of $eq.collections.listWalk(TableView.cut(mark.row, lastRow, pinnedRows))) {
-            for (const [columnFrom, columnTo] of $eq.collections.listWalk(TableView.cut(mark.column, lastColumn, pinnedColumns))) {
+        for (const [rowFrom, rowTo] of $eq$collections$listWalk(TableView.cut(mark.row, lastRow, pinnedRows))) {
+            for (const [columnFrom, columnTo] of $eq$collections$listWalk(TableView.cut(mark.column, lastColumn, pinnedColumns))) {
                 let key: any; 
-                viewport.add(new TableViewCell(rowFrom, columnFrom, mark.child, true, rowTo - rowFrom | 0, columnTo - columnFrom | 0, 'cell', false, false, mark.glide, { key: (key = mark.key) != null ? key + '/' + (rowFrom < pinnedRows ? 'p' : 'b') + (columnFrom < pinnedColumns ? 'p' : 'b') : 'mark:' + $eq.text.plain(index, 'int32') + '/' + $eq.text.plain(piece, 'int32') }));
+                viewport.add(new TableViewCell(rowFrom, columnFrom, mark.child, true, rowTo - rowFrom | 0, columnTo - columnFrom | 0, 'cell', false, false, mark.glide, { key: (key = mark.key) != null ? key + '/' + (rowFrom < pinnedRows ? 'p' : 'b') + (columnFrom < pinnedColumns ? 'p' : 'b') : 'mark:' + $eq$text$plain(index, 'int32') + '/' + $eq$text$plain(piece, 'int32') }));
                 piece = piece + 1 | 0;
             }
         }
@@ -126,8 +133,8 @@ export class TableView extends StatefulComponent {
 
     static cut(from: number, to: number, pinned: number) {
         let pieces: [number, number][] = [];
-        if (from < pinned) $eq.collections.listAdd(pieces, [from, Math.min(to, pinned)]);
-        if (to > pinned) $eq.collections.listAdd(pieces, [Math.max(from, pinned), to]);
+        if (from < pinned) $eq$collections$listAdd(pieces, [from, Math.min(to, pinned)]);
+        if (to > pinned) $eq$collections$listAdd(pieces, [Math.max(from, pinned), to]);
         return pieces;
     }
 
@@ -140,8 +147,8 @@ export class TableView extends StatefulComponent {
     window(offset: TableOffset) {
         let [firstRow, lastRow, firstColumn, lastColumn] = this.visible(offset);
         let overscan = Math.max(0, this._config.overscan);
-        let pinnedRows = $eq.num.clamp(this._config.pinnedRows, 0, this._config.rows.count, 'int32');
-        let pinnedColumns = $eq.num.clamp(this._config.pinnedColumns, 0, this._config.columns.count, 'int32');
+        let pinnedRows = $eq$num$clamp(this._config.pinnedRows, 0, this._config.rows.count, 'int32');
+        let pinnedColumns = $eq$num$clamp(this._config.pinnedColumns, 0, this._config.columns.count, 'int32');
         this._firstRow = Math.max(pinnedRows, firstRow - overscan | 0);
         this._lastRow = Math.min(this._config.rows.count - 1 | 0, lastRow + overscan | 0);
         this._firstColumn = Math.max(pinnedColumns, firstColumn - overscan | 0);
@@ -151,8 +158,8 @@ export class TableView extends StatefulComponent {
     visible(offset: TableOffset): [number, number, number, number] {
         let config = this._config;
         let size = this._viewport.width > 0 && this._viewport.height > 0 ? this._viewport : TableView.firstGuess;
-        let pinnedRows = $eq.num.clamp(config.pinnedRows, 0, config.rows.count, 'int32');
-        let pinnedColumns = $eq.num.clamp(config.pinnedColumns, 0, config.columns.count, 'int32');
+        let pinnedRows = $eq$num$clamp(config.pinnedRows, 0, config.rows.count, 'int32');
+        let pinnedColumns = $eq$num$clamp(config.pinnedColumns, 0, config.columns.count, 'int32');
         let pinnedDown = config.rows.offsetOf(pinnedRows);
         let pinnedAcross = config.columns.offsetOf(pinnedColumns);
         let firstRow = Math.max(pinnedRows, config.rows.indexAt(offset.down + pinnedDown));
@@ -169,7 +176,7 @@ export class TableView extends StatefulComponent {
 
     viewportChanged(viewport: Size) {
         this._config.onViewportChanged?.(viewport);
-        if ($eq.equals(viewport, this._viewport)) return;
+        if ($eq$equals(viewport, this._viewport)) return;
         this.setState(() => {
             this._viewport = viewport;
             this._lastRow = -1;

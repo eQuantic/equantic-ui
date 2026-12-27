@@ -43,7 +43,6 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // record's or a struct's `equals` compares the mark (Eq.SameClosure), and so does a comparison of
         // runtime types, a class's included (#1202).
         if (ClosureOf(context.SemanticHelper.GetType(node)) is not { } typeArguments) return built;
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.Closing), built, JsExpr.Literal($"'{typeArguments}'"));
     }
 
@@ -130,7 +129,6 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         if (context.SemanticHelper.GetType(node) is { SpecialType: SpecialType.System_Object }
             && node is BaseObjectCreationExpressionSyntax { Initializer: null or { Expressions.Count: 0 } })
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.NewObject));
         }
 
@@ -175,7 +173,6 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             _ => null,
         };
         if (template is null || creation.Arguments.Length != constructor.Parameters.Length) return null;
-        if (template.Contains("$eq.")) context.UsedHelpers.Add(Eq.Import);
         var parts = new List<JsExpr>();
         var slots = new int[constructor.Parameters.Length];
         foreach (var argument in creation.Arguments)
@@ -416,7 +413,6 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         var parameters = string.Join(", ", invoke.Parameters.Select((parameter, i) =>
             LambdaExpressionStrategy.Typed(names[i], parameter, context)));
         var call = JsExpr.Call(JsExpr.Identifier(Target), names.Select(JsExpr.Identifier).ToArray());
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.DelegateOver), JsExpr.Call(JsExpr.Identifier(Eq.DelegateTarget), source),
             JsExpr.Arrow(Target, JsExpr.Arrow(parameters, call)));
     }
@@ -504,12 +500,10 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         if (arguments.Count != 1) return JsExpr.Array(elements);
         if (!IsCapacityArgument(creation, context))
         {
-            context.UsedHelpers.Add(Eq.Import);
             var copy = JsExpr.Call(JsExpr.Identifier(Eq.ListCopy), arguments[0]);
             return elements.Count == 0 ? copy : JsExpr.Array([JsExpr.Spread(copy), .. elements]);
         }
         if (IsCapacityTaken(creation, context)) return JsExpr.Array(elements);
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Template("({0}, {1})", [JsExpr.Call(JsExpr.Identifier(Eq.ListCapacity), arguments[0]), JsExpr.Array(elements)]);
     }
 
@@ -835,7 +829,6 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             // the second corner), and no resolvable constructor (standalone CompileSource, no references — the
             // playground's mode) leaves the arity unknowable: the value is built, and the initializer laid over it as
             // a `with` is, which is C#'s order and runs what the type's init accessors refuse.
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.With), built, context.Converter.ConvertIr(creation.Initializer));
         }
 
@@ -870,7 +863,6 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                     "where the type argument is a concrete type, as in a static member of the type that declares the topic.");
             var spec = HydrationSpec.Of(argument, context.UsedAppTypes, context.UsedRuntimeTypes, context.WrittenTwins.Wrote,
                 context.Converter.PairParts) ?? "null";
-            if (HydrationSpec.NamesItself(spec)) context.UsedHelpers.Add(Eq.Import);
             specs.Add(JsExpr.Opaque(spec));
         }
         return specs;

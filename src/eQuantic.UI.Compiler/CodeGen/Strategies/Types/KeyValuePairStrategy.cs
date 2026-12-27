@@ -8,7 +8,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 /// <summary>
 /// A <c>KeyValuePair</c> built by the app: <c>new KeyValuePair&lt;K, V&gt;(key, value)</c>,
 /// <c>KeyValuePair.Create(key, value)</c> and the parameterless constructor, which is the pair of the
-/// two defaults. Each is the shape a dictionary yields (<c>$eq.collections.pair</c>), which destructures
+/// two defaults. Each is the shape a dictionary yields (<c>$eq$collections$pair</c>), which destructures
 /// as <c>[key, value]</c> and reads <c>.key</c> and <c>.value</c>: a pair built by hand named a class
 /// nothing defines, where one a dictionary yielded worked (#433). Decided by the bound symbol.
 /// </summary>
@@ -26,7 +26,6 @@ public class KeyValuePairStrategy : IExpressionIrStrategy
 
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var operation = context.SemanticHelper.GetOperation(node);
         var arguments = operation switch
         {

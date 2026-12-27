@@ -69,9 +69,9 @@ public class RuntimeGenericClosureTests
     public void ARuntimeGeneric_ReadFromMetadata_IsMarkedWithItsTypeArguments()
     {
         Convert("new eQuantic.UI.Components.Factory<HoldThenDrag>(1)")
-            .Should().Contain("$eq.closing(").And.Contain("'global::HoldThenDrag'");
-        Convert("new eQuantic.UI.Components.Factory<int>(1)").Should().Contain("$eq.closing(").And.Contain("'int'");
-        Convert("new eQuantic.UI.Components.Pair<string>()").Should().Contain("$eq.closing(").And.Contain("'string'");
+            .Should().Contain("$eq$closing(").And.Contain("'global::HoldThenDrag'");
+        Convert("new eQuantic.UI.Components.Factory<int>(1)").Should().Contain("$eq$closing(").And.Contain("'int'");
+        Convert("new eQuantic.UI.Components.Pair<string>()").Should().Contain("$eq$closing(").And.Contain("'string'");
     }
 
     [Fact]
@@ -80,8 +80,8 @@ public class RuntimeGenericClosureTests
         // What a marked value's GetType() is compared with: `typeof` of the closed type, by the same text.
         var compared = Convert(
             "new eQuantic.UI.Components.Factory<int>(1).GetType() == typeof(eQuantic.UI.Components.Factory<string>)");
-        compared.Should().Contain("$eq.closing(").And.Contain("'int'");
-        compared.Should().Contain("$eq.types.named(Factory, 'string')");
+        compared.Should().Contain("$eq$closing(").And.Contain("'int'");
+        compared.Should().Contain("$eq$types$named(Factory, 'string')");
     }
 
     [Fact]

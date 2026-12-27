@@ -7,7 +7,7 @@ using Xunit;
 namespace eQuantic.UI.Compiler.Tests;
 
 /// <summary>
-/// Design mode: every node construction is emitted wrapped in <c>$eq.origin(…, "span")</c> so the
+/// Design mode: every node construction is emitted wrapped in <c>$eq$origin(…, "span")</c> so the
 /// built node remembers the C# that made it.
 /// <para>
 /// This exists because the V3 source maps CANNOT answer the question. The whole <c>Build</c> body is
@@ -130,7 +130,7 @@ public class DesignOriginTests
     public void DesignModeIsOffByDefault_AndOffOutputMentionsNoOrigin()
     {
         Assert.False(new ComponentCompiler().DesignMode);
-        Assert.DoesNotContain("$eq.origin", Emit(designMode: false));
+        Assert.DoesNotContain("$eq$origin", Emit(designMode: false));
     }
 
     /// <summary>
@@ -142,7 +142,7 @@ public class DesignOriginTests
     public void EveryOriginResolvesToTheConstructionItWasStampedOn()
     {
         var lines = Source.Replace("\r\n", "\n").Split('\n');
-        var origins = Regex.Matches(Emit(designMode: true), @"\$eq\.origin\([^""]*""([^""|]+\|[^""]+)""")
+        var origins = Regex.Matches(Emit(designMode: true), @"\$eq\$origin\([^""]*""([^""|]+\|[^""]+)""")
             .Select(m => Unescaped(m.Groups[1].Value))
             .ToArray();
 
@@ -167,7 +167,7 @@ public class DesignOriginTests
     }
 
     private static string[] Labels(string js) =>
-        Regex.Matches(js, @"\$eq\.origin\([^""]*""[^""]+"", ""([^""]+)""\)")
+        Regex.Matches(js, @"\$eq\$origin\([^""]*""[^""]+"", ""([^""]+)""\)")
             .Select(m => Unescaped(m.Groups[1].Value))
             .ToArray();
 
@@ -224,7 +224,7 @@ public class DesignOriginTests
     public void ANodeBuiltInALoopIsStampedWithTheLoopBodysExpression()
     {
         var js = Emit(designMode: true);
-        var loopTextOrigin = Regex.Matches(js, @"\$eq\.origin\(new Text\(row[^""]*""([^""|]+\|[^""]+)""")
+        var loopTextOrigin = Regex.Matches(js, @"\$eq\$origin\(new Text\(row[^""]*""([^""|]+\|[^""]+)""")
             .Select(m => Unescaped(m.Groups[1].Value))
             .SingleOrDefault();
 
@@ -267,7 +267,7 @@ public class DesignOriginTests
             .Where(r => r.Success)
             .Select(r => r.TypeScript));
 
-        var paths = Regex.Matches(js, @"\$eq\.origin\([^""]*""([^|]+)\|")
+        var paths = Regex.Matches(js, @"\$eq\$origin\([^""]*""([^|]+)\|")
             .Select(m => Unescaped(m.Groups[1].Value))
             .Distinct()
             .ToArray();
@@ -284,7 +284,7 @@ public class DesignOriginTests
         var js = Emit(designMode: true);
 
         // The Box still receives the column as its second argument, wrapper and all.
-        Assert.Matches(@"\$eq\.origin\(new Box\(.*column\)", js);
+        Assert.Matches(@"\$eq\$origin\(new Box\(.*column\)", js);
         // And `.add(...)` still runs on the constructed column rather than on a wrapper's result.
         Assert.Contains("column.add(", js);
     }

@@ -14,6 +14,7 @@ import {
 } from './number-grammar';
 import { hash } from './hash';
 import { RESTORE, SIGN, TEXT, TYPE } from './protocols';
+import type { Restorer } from './hydrate-scalars';
 
 /** The largest mantissa a decimal holds: 96 bits. */
 const MAX_MANTISSA = (1n << 96n) - 1n;
@@ -605,3 +606,8 @@ export function decConvert(
     `Unable to cast object of type '${name}' to type 'System.IConvertible'.`,
   );
 }
+
+/** A decimal from its wire form, the text that keeps its scale (`$eq$hydrate$decimal`). */
+export const decimalRestorer: Restorer = {
+  restore: (incoming) => (typeof incoming === 'string' || typeof incoming === 'number' ? dec(incoming) : incoming),
+};

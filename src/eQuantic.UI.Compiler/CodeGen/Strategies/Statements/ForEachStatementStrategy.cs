@@ -30,7 +30,7 @@ public class ForEachStatementStrategy : IStatementStrategy
         // A class's public GetEnumerator() beside the interface's, which C#'s foreach binds and its
         // iteration does not, is called as the loop binds it (IterableTwin.ForEachSource).
         var bound = foreachStmt.AwaitKeyword.Value == null && context.SemanticHelper.ForEachInfo(foreachStmt) is { } info
-            ? IterableTwin.ForEachSource(info, sourceType, source, context.UsedHelpers)
+            ? IterableTwin.ForEachSource(info, sourceType, source)
             : null;
         var collection = JsExprWriter.Write(sourceType switch
         {
@@ -80,11 +80,9 @@ public class ForEachStatementStrategy : IStatementStrategy
     {
         if (sourceType?.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>")
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.ListWalk), source);
         }
         if (!MayHoldAList(sourceType)) return source;
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.SequenceWalk), source);
     }
 
@@ -128,7 +126,6 @@ public class ForEachStatementStrategy : IStatementStrategy
 
     private static JsExpr Enumerable(JsExpr source, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.LinqEnumerable), source);
     }
 

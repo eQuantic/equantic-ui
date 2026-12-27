@@ -70,7 +70,7 @@ public class ServerActionTimeoutTests
             """);
 
         Assert.True(report.Success, string.Join("; ", report.Errors.Select(e => e.Message)));
-        Assert.Contains("return $eq.hydrate(await getServerActionsClient().invoke('Report/Total', [year], { timeoutMs: 120000 }), 'decimal')",
+        Assert.Contains("return $eq$hydrate(await getServerActionsClient().invoke('Report/Total', [year], { timeoutMs: 120000 }), $eq$hydrate$decimal)",
             report.TypeScript);
     }
 

@@ -66,7 +66,7 @@ public class AFocusNodeOfTheAppsOwnTests
         module.Should().Contain("requestFocus()", "a handler asks for the focus through the node");
         module.Should().Contain("nextFocus()");
         module.Should().Contain("unfocus()");
-        module.Should().Contain("$eq.delegates.combine(", "a lambda added to Changed is added to a multicast delegate, not assigned");
+        module.Should().Contain("$eq$delegates$combine(", "a lambda added to Changed is added to a multicast delegate, not assigned");
         module.Should().Contain("UI$focus(", "Focus and FocusScope are written through the factories, each a function of its own");
         module.Should().Contain("UI$focusScope(");
     }

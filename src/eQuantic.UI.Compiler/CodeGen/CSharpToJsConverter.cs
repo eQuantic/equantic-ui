@@ -214,7 +214,6 @@ public class CSharpToJsConverter
         }
     }
 
-    public HashSet<string> UsedHelpers => _context.UsedHelpers;
 
     /// <summary>
     /// A record's text over <paramref name="value"/>, as <c>StringConversion.RecordText</c> writes it, for a
@@ -480,7 +479,7 @@ public class CSharpToJsConverter
         // Inlines external IconGlyph constants (pack glyphs) at the use site — must beat the fallback
         // member access, which would emit a broken `LucideIcons.camera`.
         _strategyRegistry.Register<InlinedConstantStrategy>();
-        // Track L D2: resx accessors REWRITE to $eq.str — registered above the inliner so a
+        // Track L D2: resx accessors REWRITE to $eq$str — registered above the inliner so a
         // constant-looking accessor can never fall through to a path that bakes a culture in.
         _strategyRegistry.Register<ResourceAccessorStrategy>();
         // Sequences that come from nothing, and .NET names for what the browser already has.
@@ -759,7 +758,6 @@ public class CSharpToJsConverter
             span.StartLinePosition.Line.ToString(), ":", span.StartLinePosition.Character.ToString(), "|",
             span.EndLinePosition.Line.ToString(), ":", span.EndLinePosition.Character.ToString());
 
-        _context.UsedHelpers.Add(Eq.Import);
         return $"{Eq.Origin}({emitted}, {JsString(origin)}, {JsString(LabelFor(expression, type!))})";
     }
 

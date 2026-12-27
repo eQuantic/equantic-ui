@@ -46,7 +46,7 @@ export function pair<K, V>(key: K, value: V): Pair<K, V> {
  * A key is found as .NET's default comparer finds it, a choice eqc makes from the key type
  * ({@link KeyEquality}). By IDENTITY, through a `Map` of key to slot: SameValueZero is .NET's equality
  * for a number (NaN included), a string, a char, a bool, a long, an enum's name and a Guid. By VALUE,
- * through `$eq.equals` over the live slots: a record, a struct, a tuple, a decimal and a date. And by
+ * through `$eq$equals` over the live slots: a record, a struct, a tuple, a decimal and a date. And by
  * the key's OWN equality where its type does not decide: a class, `object`, an interface, a type
  * parameter, whose value may be a record, a decimal or an instance of a class overriding `Equals`.
  * The slots and the finding are the {@link SlotTable} a `HashSet` keeps its elements in too.
@@ -116,7 +116,7 @@ export class Dictionary<K, V> implements Iterable<Pair<K, V>> {
   }
 
   /**
-   * The value for `key`, or undefined when it is absent. The indexer reads through `$eq.mapGet`,
+   * The value for `key`, or undefined when it is absent. The indexer reads through `$eq$mapGet`,
    * which asks this and throws for an absent key, as .NET does.
    */
   get(key: K): V | undefined {
@@ -251,7 +251,7 @@ export class Dictionary<K, V> implements Iterable<Pair<K, V>> {
     }
   }
 
-  /** A dictionary equals only itself, as .NET's does: `$eq.equals` asks a value's own `equals`. */
+  /** A dictionary equals only itself, as .NET's does: `$eq$equals` asks a value's own `equals`. */
   equals(other: unknown): boolean {
     return this === other;
   }
@@ -348,7 +348,7 @@ export function requireKey(key: unknown): void {
 }
 
 /**
- * Whether live entries hold `value`, compared as {@link KeyEquality} says: by `$eq.equals`, by the
+ * Whether live entries hold `value`, compared as {@link KeyEquality} says: by `$eq$equals`, by the
  * value's own equality, or by SameValueZero (NaN is NaN, as a double's Equals holds).
  */
 export function containsValue<V>(

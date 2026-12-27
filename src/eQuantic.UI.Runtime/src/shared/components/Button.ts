@@ -1,4 +1,6 @@
-import { $eq, $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ButtonTheme, ContentStyle, ControlsTheme, CornerRadii, EdgeInsets, PartStyle, Pressable, Row, SizeValue, Spinner, StatelessComponent, VariantStyles, VisualNode } from "../runtime-exports";
+import { $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ButtonTheme, ContentStyle, ControlsTheme, CornerRadii, EdgeInsets, PartStyle, Pressable, Row, SizeValue, Spinner, StatelessComponent, VariantStyles, VisualNode } from "../runtime-exports";
+import { roundSingle as $eq$math$roundSingle } from "../../utils/rounding";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { ControlMetrics$gap } from "./ControlMetrics$gap";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { ControlMetrics$icon } from "./ControlMetrics$icon";
@@ -57,7 +59,7 @@ export class Button extends StatelessComponent {
         let typed: any; 
         if ((typed = labelType) != null) {
             let sized = typed.withSize(labelSize);
-            if (typed.scaling.kind !== 'stops') sized = $eq.withPatch(sized, { lineHeight: Math.fround($eq.math.roundSingle(Math.fround(Math.fround(labelSize * 1.25) * 2)) / 2) });
+            if (typed.scaling.kind !== 'stops') sized = $eq$withPatch(sized, { lineHeight: Math.fround($eq$math$roundSingle(Math.fround(Math.fround(labelSize * 1.25) * 2)) / 2) });
             look = new PartStyle({ ...look, type: sized });
         }
         let content = new Row(gap, 'start', 'center', false, null, null, { height: SizeValue.fill, main: 'center', cross: 'center' });

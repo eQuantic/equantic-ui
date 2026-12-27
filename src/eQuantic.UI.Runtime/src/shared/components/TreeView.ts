@@ -1,4 +1,17 @@
-import { $eq, $NavigableMoveValue, Anchored, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, CornerRadii, DateTime, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, Shortcut, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreePlace, UiComponent, VisualNode } from "../runtime-exports";
+import { $NavigableMoveValue, Anchored, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, CornerRadii, DateTime, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, Shortcut, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreePlace, UiComponent, VisualNode } from "../runtime-exports";
+import { delay as $eq$task$delay } from "../../utils/cancellation";
+import { toLower as $eq$text$toLower } from "../../utils/casing";
+import { count as $eq$collections$count, item as $eq$collections$item, setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { dateTime as $eq$time$dateTime } from "../../utils/datetime";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { mapSet as $eq$mapSet, intRem as $eq$num$intRem, saturate as $eq$num$saturate, substring as $eq$text$substring } from "../../utils/overflow";
+import { startsWith as $eq$text$startsWith } from "../../utils/string-search";
+import { trim as $eq$text$trim } from "../../utils/white-space";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { FocusNode } from "./FocusNode";
 import { MenuItem } from "./MenuItem";
@@ -24,19 +37,19 @@ export class TreeView extends StatefulComponent {
     static dropInto: number = 1;
     static dropBefore: number = 2;
     static dropAfter: number = 3;
-    _open: any = $eq.collections.hashSet<string>();
-    _loaded: any = $eq.collections.dictionary<string, any>();
-    _loading: any = $eq.collections.hashSet<string>();
-    _failed: any = $eq.collections.hashSet<string>();
-    _started: any = $eq.collections.hashSet<string>();
-    _stale: any = $eq.collections.hashSet<string>();
+    _open: any = $eq$collections$hashSet<string>();
+    _loaded: any = $eq$collections$dictionary<string, any>();
+    _loading: any = $eq$collections$hashSet<string>();
+    _failed: any = $eq$collections$hashSet<string>();
+    _started: any = $eq$collections$hashSet<string>();
+    _stale: any = $eq$collections$hashSet<string>();
     _inTree: boolean = false;
     _rows: TreeViewRow[] = [];
     _activeKey: any = null;
     _activeIsStatus: boolean = false;
     _keyboard: boolean = false;
     _search: string = '';
-    _searchAt: DateTime = $eq.time.dateTime.minValue();
+    _searchAt: DateTime = $eq$time$dateTime.minValue();
     _seeded: boolean = false;
     _revealed: any = null;
     _revealing: any = null;
@@ -47,8 +60,8 @@ export class TreeView extends StatefulComponent {
     _editSerial: number = 0;
     _editSeen: any = null;
     _reloadSeen: any = null;
-    _working: any = $eq.collections.hashSet<string>();
-    _busy: any = $eq.collections.hashSet<string>();
+    _working: any = $eq$collections$hashSet<string>();
+    _busy: any = $eq$collections$hashSet<string>();
     _focus: FocusNode = new FocusNode();
     _menuKey: any = null;
     _menuAt: any = null;
@@ -100,7 +113,7 @@ export class TreeView extends StatefulComponent {
                 $slots.noChildren = [];
             } catch ($error) {
                 TreeView.$slots = null;
-                throw TreeView.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Components.TreeView', $error);
+                throw TreeView.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Components.TreeView', $error);
             }
         }
         return TreeView.$slots;
@@ -144,17 +157,17 @@ export class TreeView extends StatefulComponent {
         if (!this._seeded) {
             this._seeded = true;
             let keys: any; 
-            if ((keys = this.expandedKeys) != null) for (const key of $eq.collections.sequenceWalk(keys)) $eq.collections.setAdd(this._open, key);
+            if ((keys = this.expandedKeys) != null) for (const key of $eq$collections$sequenceWalk(keys)) $eq$collections$setAdd(this._open, key);
         }
         let path: any; 
-        if ((($0) => (($0 != null && $eq.collections.count($0) > 0) && (path = $0, true)))(this.revealPath) && !TreeView.samePath(path, this._revealed)) {
+        if ((($0) => (($0 != null && $eq$collections$count($0) > 0) && (path = $0, true)))(this.revealPath) && !TreeView.samePath(path, this._revealed)) {
             this._revealed = path;
             this._revealing = path;
         }
         this.advanceReveal();
-        this._busy = $eq.collections.hashSet<string>(false, this._working);
+        this._busy = $eq$collections$hashSet<string>(false, this._working);
         let busyKeys: any; 
-        if ((busyKeys = this.busyKeys) != null) for (const key of $eq.collections.sequenceWalk(busyKeys)) $eq.collections.setAdd(this._busy, key);
+        if ((busyKeys = this.busyKeys) != null) for (const key of $eq$collections$sequenceWalk(busyKeys)) $eq$collections$setAdd(this._busy, key);
         this.adoptRequests();
         let slot = ListTheme.merge(context.theme.list, this.style);
         this._rowHeight = slot?.treeRowHeight ?? ControlMetrics$height(context, 'small');
@@ -174,19 +187,19 @@ export class TreeView extends StatefulComponent {
             this._editSerial = this._editSerial + 1 | 0;
         }
         let items: VisualNode[] = [];
-        for (let i = 0; i < this._rows.length; i = i + 1 | 0) $eq.collections.listAdd(items, this.buildRow(context, slot, this._rows[i], i === active && this._keyboard));
-        let tree: VisualNode = new Navigable($eq.delegates.bound(this, this.move), items, this.label, 'tree', false, active >= 0 ? [active, 0] : null, $eq.delegates.bound(this, this.search));
+        for (let i = 0; i < this._rows.length; i = i + 1 | 0) $eq$collections$listAdd(items, this.buildRow(context, slot, this._rows[i], i === active && this._keyboard));
+        let tree: VisualNode = new Navigable($eq$delegates$bound(this, this.move), items, this.label, 'tree', false, active >= 0 ? [active, 0] : null, $eq$delegates$bound(this, this.search));
         let editing = !(this._editKey == null);
         if (!(this.onMoved == null)) {
-            tree = new Sortable(tree, 'tree', $eq.delegates.bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'vertical', nests: true, indent: this._indent, label: this.label, accepts: $eq.delegates.bound(this, this.accepts).bind(this), onHovered: $eq.delegates.bound(this, this.hovered).bind(this), enabled: !editing });
+            tree = new Sortable(tree, 'tree', $eq$delegates$bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'vertical', nests: true, indent: this._indent, label: this.label, accepts: $eq$delegates$bound(this, this.accepts).bind(this), onHovered: $eq$delegates$bound(this, this.hovered).bind(this), enabled: !editing });
         }
         tree = new Focus(tree, this._focus);
         let menuOpen = !(this._menuKey == null);
         let activeNode = active >= 0 ? this._rows[active].node : null;
         let activeFree = !(activeNode == null) && !this._busy.has(activeNode.key);
-        tree = new Shortcut(tree, KeyChord.enter, $eq.delegates.bound(this, this.pressActive), true, active >= 0 && !editing && !menuOpen);
-        tree = new Shortcut(tree, new KeyChord('F2'), $eq.delegates.bound(this, this.renameActive), true, !(this.onRenamed == null) && activeFree && !editing && !menuOpen);
-        tree = MenuPanel$withKeys(tree, menuOpen && $eq.collections.count(this._menuItems) > 0, () => this.setState(() => this._menuHighlight = MenuPanel$step(this._menuItems, this._menuHighlight, +1)), () => this.setState(() => this._menuHighlight = MenuPanel$step(this._menuItems, this._menuHighlight, -1)), () => this.chooseMenu(this._menuHighlight));
+        tree = new Shortcut(tree, KeyChord.enter, $eq$delegates$bound(this, this.pressActive), true, active >= 0 && !editing && !menuOpen);
+        tree = new Shortcut(tree, new KeyChord('F2'), $eq$delegates$bound(this, this.renameActive), true, !(this.onRenamed == null) && activeFree && !editing && !menuOpen);
+        tree = MenuPanel$withKeys(tree, menuOpen && $eq$collections$count(this._menuItems) > 0, () => this.setState(() => this._menuHighlight = MenuPanel$step(this._menuItems, this._menuHighlight, +1)), () => this.setState(() => this._menuHighlight = MenuPanel$step(this._menuItems, this._menuHighlight, -1)), () => this.chooseMenu(this._menuHighlight));
         let height: any; 
         if (!((height = this.height) != null)) return new Box(new BoxStyle({ width: this.width }), tree);
         if (this._scrollToActive && active >= 0 && this._viewport > 0) {
@@ -196,7 +209,7 @@ export class TreeView extends StatefulComponent {
             let offset: any; 
             if ((offset = target) != null) {
                 this._scrollVersion = this._scrollVersion + 1 | 0;
-                this._scrollRequest = $eq.withPatch(new ScrollRequest(this._scrollVersion), { offset: offset });
+                this._scrollRequest = $eq$withPatch(new ScrollRequest(this._scrollVersion), { offset: offset });
             }
         }
         if (this._viewport > 0) this._scrollToActive = false;
@@ -276,7 +289,7 @@ export class TreeView extends StatefulComponent {
         if (!(this.onMoved == null)) item = new SortableItem(item, node.key, { key: key, enabled: !busy && this._editKey == null, depth: row.level - 1 | 0 });
         if (!(this.menuBuilder == null)) item = new ContextTarget(item, (request) => this.requestMenu(node, request), { key: key, enabled: !busy && !renaming });
         if (this._menuKey === node.key) {
-            item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq.delegates.bound(this, this.chooseMenu), null, null), 'bottomStart', this._menuAt, 4, true, $eq.delegates.bound(this, this.closeMenu), false, false, 'menu', this._menuHighlight, false, null, null, { key: key });
+            item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq$delegates$bound(this, this.chooseMenu), null, null), 'bottomStart', this._menuAt, 4, true, $eq$delegates$bound(this, this.closeMenu), false, false, 'menu', this._menuHighlight, false, null, null, { key: key });
         }
         return item;
     }
@@ -324,7 +337,7 @@ export class TreeView extends StatefulComponent {
     }
 
     hasChevron(node: TreeNode) {
-        return (($0) => !(($0 != null && $eq.collections.count($0) === 0)))(this.childrenOf(node));
+        return (($0) => !(($0 != null && $eq$collections$count($0) === 0)))(this.childrenOf(node));
     }
 
     flatten() {
@@ -337,11 +350,11 @@ export class TreeView extends StatefulComponent {
         let field = !(parent == null) && this.isCreatingUnder(parent) ? 1 : 0;
         if (field === 1) {
             let $n6: TreeViewRow; 
-            $eq.collections.listAdd(rows, ($n6 = new TreeViewRow(parent, null, parent, level, 1, $eq.collections.count(nodes) + 1 | 0), $n6.isField = true, $n6));
+            $eq$collections$listAdd(rows, ($n6 = new TreeViewRow(parent, null, parent, level, 1, $eq$collections$count(nodes) + 1 | 0), $n6.isField = true, $n6));
         }
-        for (let i = 0; i < $eq.collections.count(nodes); i = i + 1 | 0) {
-            let node = $eq.collections.item(nodes, i);
-            $eq.collections.listAdd(rows, new TreeViewRow(node.key, node, parent, level, (i + 1 | 0) + field | 0, $eq.collections.count(nodes) + field | 0));
+        for (let i = 0; i < $eq$collections$count(nodes); i = i + 1 | 0) {
+            let node = $eq$collections$item(nodes, i);
+            $eq$collections$listAdd(rows, new TreeViewRow(node.key, node, parent, level, (i + 1 | 0) + field | 0, $eq$collections$count(nodes) + field | 0));
             if (!this._open.has(node.key)) continue;
             let children = this.childrenOf(node);
             if (!(children == null)) {
@@ -351,9 +364,9 @@ export class TreeView extends StatefulComponent {
             if (!this._loading.has(node.key) && !this._failed.has(node.key)) this.startLoad(node);
             if (this.isCreatingUnder(node.key)) {
                 let $n7: TreeViewRow; 
-                $eq.collections.listAdd(rows, ($n7 = new TreeViewRow(node.key, null, node.key, level + 1 | 0, 1, 2), $n7.isField = true, $n7));
+                $eq$collections$listAdd(rows, ($n7 = new TreeViewRow(node.key, null, node.key, level + 1 | 0, 1, 2), $n7.isField = true, $n7));
             }
-            $eq.collections.listAdd(rows, new TreeViewRow(node.key, null, node.key, level + 1 | 0, 1, 1));
+            $eq$collections$listAdd(rows, new TreeViewRow(node.key, null, node.key, level + 1 | 0, 1, 1));
         }
     }
 
@@ -366,7 +379,7 @@ export class TreeView extends StatefulComponent {
     }
 
     findIn(nodes: TreeNode[], key: string, deep: boolean): TreeNode | null {
-        for (const node of $eq.collections.sequenceWalk(nodes)) {
+        for (const node of $eq$collections$sequenceWalk(nodes)) {
             if (node.key === key) return node;
             if (!deep || node.isLeaf) continue;
             let loaded!: TreeNode[]; 
@@ -384,7 +397,7 @@ export class TreeView extends StatefulComponent {
     }
 
     hasStatusRow(key: string) {
-        for (const row of $eq.collections.listWalk(this._rows)) if (row.isStatus && row.key === key) return true;
+        for (const row of $eq$collections$listWalk(this._rows)) if (row.isStatus && row.key === key) return true;
         return false;
     }
 
@@ -394,8 +407,8 @@ export class TreeView extends StatefulComponent {
     }
 
     static samePath(path: string[], other: any) {
-        if (other == null || $eq.collections.count(other) !== $eq.collections.count(path)) return false;
-        for (let i = 0; i < $eq.collections.count(path); i = i + 1 | 0) if ($eq.collections.item(path, i) !== $eq.collections.item(other, i)) return false;
+        if (other == null || $eq$collections$count(other) !== $eq$collections$count(path)) return false;
+        for (let i = 0; i < $eq$collections$count(path); i = i + 1 | 0) if ($eq$collections$item(path, i) !== $eq$collections$item(other, i)) return false;
         return true;
     }
 
@@ -404,34 +417,34 @@ export class TreeView extends StatefulComponent {
             this._open.delete(node.key);
             return;
         }
-        $eq.collections.setAdd(this._open, node.key);
+        $eq$collections$setAdd(this._open, node.key);
         if (this.childrenOf(node) == null && !this._loading.has(node.key)) this.startLoad(node);
     }
 
     startLoad(node: TreeNode) {
         let loader: any; 
         if (!((loader = this.loadChildren) != null)) return;
-        $eq.collections.setAdd(this._loading, node.key);
+        $eq$collections$setAdd(this._loading, node.key);
         this._failed.delete(node.key);
         this.load(node, loader);
     }
 
     async load(node: TreeNode, loader: (value: TreeNode) => TreeNode[]) {
         await new Promise(($resolve) => setTimeout($resolve, 0));
-        if (!this._inTree || !this._loading.has(node.key) || !$eq.collections.setAdd(this._started, node.key)) return;
+        if (!this._inTree || !this._loading.has(node.key) || !$eq$collections$setAdd(this._started, node.key)) return;
         try {
             let children = await loader(node);
             this.setState(() => {
                 this._loading.delete(node.key);
                 this._started.delete(node.key);
-                $eq.mapSet(this._loaded, node.key, children);
+                $eq$mapSet(this._loaded, node.key, children);
                 if (this._stale.delete(node.key)) this.startLoad(node);
             });
         } catch {
             this.setState(() => {
                 this._loading.delete(node.key);
                 this._started.delete(node.key);
-                $eq.collections.setAdd(this._failed, node.key);
+                $eq$collections$setAdd(this._failed, node.key);
                 if (this._stale.delete(node.key)) this.startLoad(node);
             });
         }
@@ -441,10 +454,10 @@ export class TreeView extends StatefulComponent {
         let path: any; 
         if (!((path = this._revealing) != null)) return;
         let level = this.roots;
-        for (let i = 0; i < ($eq.collections.count(path) - 1 | 0); i = i + 1 | 0) {
+        for (let i = 0; i < ($eq$collections$count(path) - 1 | 0); i = i + 1 | 0) {
             let node: any; 
-            if (!((node = this.findIn(level, $eq.collections.item(path, i), false)) != null)) return;
-            $eq.collections.setAdd(this._open, node.key);
+            if (!((node = this.findIn(level, $eq$collections$item(path, i), false)) != null)) return;
+            $eq$collections$setAdd(this._open, node.key);
             let children: any; 
             if (!((children = this.childrenOf(node)) != null)) {
                 if (this._failed.has(node.key)) this._revealing = null; else if (!this._loading.has(node.key)) this.startLoad(node);
@@ -452,7 +465,7 @@ export class TreeView extends StatefulComponent {
             }
             level = children;
         }
-        let last = $eq.collections.item(path, $eq.collections.count(path) - 1 | 0);
+        let last = $eq$collections$item(path, $eq$collections$count(path) - 1 | 0);
         if (this.findIn(level, last, false) == null) return;
         this._activeKey = last;
         this._activeIsStatus = false;
@@ -501,7 +514,7 @@ export class TreeView extends StatefulComponent {
         let reload: any; 
         if ((reload = this.reload) != null && reload.version !== this._reloadSeen) {
             this._reloadSeen = reload.version;
-            for (const key of $eq.collections.sequenceWalk(reload.keys)) this.reloadChildren(key);
+            for (const key of $eq$collections$sequenceWalk(reload.keys)) this.reloadChildren(key);
         }
     }
 
@@ -534,14 +547,14 @@ export class TreeView extends StatefulComponent {
         let key: any; 
         if (serial !== this._editSerial || !((key = this._editKey) != null)) return;
         let creates = this._editCreates;
-        let name = $eq.text.trim(this._editText);
+        let name = $eq$text$trim(this._editText);
         let node = this.findNode(key);
         let handler = creates ? this.onCreated : this.onRenamed;
         let changed = creates ? key : this.parentOf(key);
         let runs = !(node == null) && !(handler == null) && name.length > 0 && (creates || name !== node.label);
         this.setState(() => {
             this.closeEditState(giveBack);
-            if (runs) $eq.collections.setAdd(this._working, key);
+            if (runs) $eq$collections$setAdd(this._working, key);
         });
         if (runs) this.runEdit(handler!, node!, name, key, changed);
     }
@@ -577,7 +590,7 @@ export class TreeView extends StatefulComponent {
         let node: any; 
         if (!this._loaded.has(key) || !((node = this.findNode(key)) != null) || !(node.children == null)) return;
         if (this._started.has(key)) {
-            $eq.collections.setAdd(this._stale, key);
+            $eq$collections$setAdd(this._stale, key);
             return;
         }
         this.startLoad(node);
@@ -604,7 +617,7 @@ export class TreeView extends StatefulComponent {
     othersThan(carried: string) {
         let others: TreeViewRow[] = [];
         let carries = 0;
-        for (const row of $eq.collections.listWalk(this._rows)) {
+        for (const row of $eq$collections$listWalk(this._rows)) {
             if (carries > 0 && row.level > carries) continue;
             carries = 0;
             if (row.node == null) continue;
@@ -612,7 +625,7 @@ export class TreeView extends StatefulComponent {
                 if (SortPlacement$hasDepths(this._indent)) carries = row.level;
                 continue;
             }
-            $eq.collections.listAdd(others, row);
+            $eq$collections$listAdd(others, row);
         }
         return others;
     }
@@ -642,9 +655,9 @@ export class TreeView extends StatefulComponent {
     siblingBefore(rows: TreeViewRow[], index: number, parent: any) {
         for (let i = index - 1 | 0; i >= 0; i = i - 1 | 0) {
             let node: any; 
-            if (!((node = $eq.collections.item(rows, i).node) != null)) continue;
+            if (!((node = $eq$collections$item(rows, i).node) != null)) continue;
             if (node.key === parent) return null;
-            if ($eq.collections.item(rows, i).parentKey === parent) return node;
+            if ($eq$collections$item(rows, i).parentKey === parent) return node;
         }
         return null;
     }
@@ -710,7 +723,7 @@ export class TreeView extends StatefulComponent {
     }
 
     async openAfterPause(key: string, serial: number) {
-        await $eq.task.delay(TreeView.openUnderPauseMs);
+        await $eq$task$delay(TreeView.openUnderPauseMs);
         let folder: any; 
         if (serial !== this._pauseSerial || this._pauseKey !== key || !((folder = this.nodeOf(key)) != null)) return;
         this.setState(() => {
@@ -742,7 +755,7 @@ export class TreeView extends StatefulComponent {
         let to = move.parent;
         let opens = !(to == null) && !this._open.has(to.key);
         this.setState(() => {
-            $eq.collections.setAdd(this._working, key);
+            $eq$collections$setAdd(this._working, key);
             if (opens) this.toggle(to!, true);
         });
         if (opens) this.onToggled?.(to!, true);
@@ -769,7 +782,7 @@ export class TreeView extends StatefulComponent {
             this._activeKey = node.key;
             this._activeIsStatus = false;
             this._keyboard = request.at == null;
-            this._menuKey = $eq.collections.count(items) > 0 ? node.key : null;
+            this._menuKey = $eq$collections$count(items) > 0 ? node.key : null;
             this._menuAt = request.at;
             this._menuItems = items;
             this._menuHighlight = MenuPanel$firstEnabled(items);
@@ -778,7 +791,7 @@ export class TreeView extends StatefulComponent {
 
     chooseMenu(index: number) {
         let key: any; 
-        if (!((key = this._menuKey) != null) || index < 0 || index >= $eq.collections.count(this._menuItems) || $eq.collections.item(this._menuItems, index).disabled) return;
+        if (!((key = this._menuKey) != null) || index < 0 || index >= $eq$collections$count(this._menuItems) || $eq$collections$item(this._menuItems, index).disabled) return;
         let node = this.findNode(key);
         this.setState(() => this._menuKey = null);
         if (!(node == null)) this.onMenuSelect?.(node, index);
@@ -846,24 +859,24 @@ export class TreeView extends StatefulComponent {
     }
 
     rowsPerPage() {
-        return this._viewport > 0 && this._rowHeight > 0 ? Math.max(1, $eq.num.saturate(Math.floor(Math.fround(this._viewport / this._rowHeight)))) : TreeView.rowsPerPageWithoutViewport;
+        return this._viewport > 0 && this._rowHeight > 0 ? Math.max(1, $eq$num$saturate(Math.floor(Math.fround(this._viewport / this._rowHeight)))) : TreeView.rowsPerPageWithoutViewport;
     }
 
     search(typed: string) {
         if (this._rows.length === 0) return;
-        let now = $eq.time.dateTime.utcNow();
+        let now = $eq$time$dateTime.utcNow();
         this._search = (now.diff(this._searchAt)).totalMilliseconds <= TreeView.searchPauseMs ? this._search + typed : typed;
         this._searchAt = now;
         let prefix = this._search;
         let repeated = true;
-        for (let i = 1; i < prefix.length; i = i + 1 | 0) if ($eq.text.toLower(prefix[i], true) !== $eq.text.toLower(prefix[0], true)) repeated = false;
-        if (repeated) prefix = $eq.text.substring(prefix, 0, 1);
+        for (let i = 1; i < prefix.length; i = i + 1 | 0) if ($eq$text$toLower(prefix[i], true) !== $eq$text$toLower(prefix[0], true)) repeated = false;
+        if (repeated) prefix = $eq$text$substring(prefix, 0, 1);
         let at = this.activeIndex();
         let start = prefix.length > 1 ? Math.max(at, 0) : at + 1 | 0;
         for (let step = 0; step < this._rows.length; step = step + 1 | 0) {
-            let index = $eq.num.intRem(start + step | 0, this._rows.length);
+            let index = $eq$num$intRem(start + step | 0, this._rows.length);
             let node: any; 
-            if ((node = this._rows[index].node) != null && $eq.text.startsWith(node.label, prefix, 'ordinalIgnoreCase')) {
+            if ((node = this._rows[index].node) != null && $eq$text$startsWith(node.label, prefix, 'ordinalIgnoreCase')) {
                 this.activate(index, null, false);
                 return;
             }

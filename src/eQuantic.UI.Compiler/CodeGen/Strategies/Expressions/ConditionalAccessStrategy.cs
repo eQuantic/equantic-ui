@@ -14,7 +14,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// type, lambda parameters in the arguments. Then the receiver goes back in front:
 /// <c>$n0.filter(p)</c> becomes <c>a?.filter(p)</c>. A translation that does not START with the
 /// placeholder (a helper call, a spread) tests the receiver it assigns to the temporary,
-/// <c>(($n0 = a) == null ? null : $eq.collections.contains($n0, x))</c>, and the statement it
+/// <c>(($n0 = a) == null ? null : $eq$collections$contains($n0, x))</c>, and the statement it
 /// stands in declares the temporary (#539).
 /// <para>
 /// Before this, the guarded shape was its own dialect: <c>?.M(x)</c> went to a camelCase rename
@@ -72,7 +72,7 @@ public class ConditionalAccessStrategy : IConversionStrategy
         var converted = context.Held.Over(guarded, () => context.Converter.ConvertExpression(rebuilt));
 
         // `$n0.filter(p)` → `a?.filter(p)`; `$n0[0]` → `a?.[0]`; `$n0(x)` (a delegate's Invoke) →
-        // `a?.(x)`. Anything not rooted at the receiver — `$eq.collections.contains($n0, x)`,
+        // `a?.(x)`. Anything not rooted at the receiver — `$eq$collections$contains($n0, x)`,
         // `[...$n0, x]` — is guarded so the receiver is still evaluated once and null still answers null.
         if (converted.StartsWith(placeholder + ".", StringComparison.Ordinal))
             return AnswersNull(conditionalAccess, $"{receiver}?.{converted[(placeholder.Length + 1)..]}", context);

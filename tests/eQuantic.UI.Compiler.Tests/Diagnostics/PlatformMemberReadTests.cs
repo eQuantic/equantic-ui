@@ -115,13 +115,13 @@ public class PlatformMemberReadTests
 
     /// <summary>The read writes the object the culture travels as, the page's or the invariant one's.</summary>
     [Theory]
-    [InlineData("var p = System.Globalization.NumberFormatInfo.CurrentInfo.CurrencyPositivePattern", "$eq.text.numberFormat(false).currencyPositivePattern")]
-    [InlineData("var p = System.Globalization.CultureInfo.CurrentCulture.NumberFormat.CurrencyPositivePattern", "$eq.text.numberFormat(false).currencyPositivePattern")]
-    [InlineData("var p = System.Globalization.CultureInfo.InvariantCulture.NumberFormat.CurrencySymbol", "$eq.text.numberFormat(true).currencySymbol")]
-    [InlineData("var p = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.DateSeparator", "$eq.text.dateTimeFormat(false).dateSeparator")]
-    [InlineData("var p = System.Globalization.DateTimeFormatInfo.InvariantInfo.TimeSeparator", "$eq.text.dateTimeFormat(true).timeSeparator")]
-    [InlineData("var p = System.Globalization.CultureInfo.CurrentCulture.TextInfo.ListSeparator", "$eq.text.textInfo(false).listSeparator")]
-    [InlineData("var p = System.Globalization.CultureInfo.InvariantCulture.TextInfo.ListSeparator", "$eq.text.textInfo(true).listSeparator")]
+    [InlineData("var p = System.Globalization.NumberFormatInfo.CurrentInfo.CurrencyPositivePattern", "$eq$text$numberFormat(false).currencyPositivePattern")]
+    [InlineData("var p = System.Globalization.CultureInfo.CurrentCulture.NumberFormat.CurrencyPositivePattern", "$eq$text$numberFormat(false).currencyPositivePattern")]
+    [InlineData("var p = System.Globalization.CultureInfo.InvariantCulture.NumberFormat.CurrencySymbol", "$eq$text$numberFormat(true).currencySymbol")]
+    [InlineData("var p = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.DateSeparator", "$eq$text$dateTimeFormat(false).dateSeparator")]
+    [InlineData("var p = System.Globalization.DateTimeFormatInfo.InvariantInfo.TimeSeparator", "$eq$text$dateTimeFormat(true).timeSeparator")]
+    [InlineData("var p = System.Globalization.CultureInfo.CurrentCulture.TextInfo.ListSeparator", "$eq$text$textInfo(false).listSeparator")]
+    [InlineData("var p = System.Globalization.CultureInfo.InvariantCulture.TextInfo.ListSeparator", "$eq$text$textInfo(true).listSeparator")]
     public void ACultureFormat_IsTheCulturesObject(string code, string emitted)
     {
         TestHelper.ConvertStatement(code + ";").Should().Contain(emitted);

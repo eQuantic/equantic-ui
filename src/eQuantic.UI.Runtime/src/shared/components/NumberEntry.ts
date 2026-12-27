@@ -1,4 +1,5 @@
-import { $eq } from "../runtime-exports";
+import { unwrap as $eq$nullable$value } from "../../utils/nullable";
+import { trim as $eq$text$trim } from "../../utils/white-space";
 import { SdkStrings } from "./SdkStrings";
 
 export class NumberEntry {
@@ -41,14 +42,14 @@ export class NumberEntry {
     }
 
     complaintAbout(typed: string, min: bigint | null, max: bigint | null) {
-        if ($eq.text.trim(typed).length === 0) return null;
+        if ($eq$text$trim(typed).length === 0) return null;
         let number: any; 
         if (!((number = this._read(typed)) != null)) return this._expected();
         if (this.inRange(number, min, max)) return null;
         let least: any; let most: any; 
         if ((least = min) != null && (most = max) != null) return SdkStrings.valueBetween(this._name(least), this._name(most));
         let floor: any; 
-        return (floor = min) != null ? SdkStrings.valueAtLeast(this._name(floor)) : SdkStrings.valueAtMost(this._name($eq.nullable.value(max!)));
+        return (floor = min) != null ? SdkStrings.valueAtLeast(this._name(floor)) : SdkStrings.valueAtMost(this._name($eq$nullable$value(max!)));
     }
 
     settles(min: bigint | null, max: bigint | null) {
@@ -63,7 +64,7 @@ export class NumberEntry {
 
     says(typed: string, number: bigint | null) {
         let read: any; 
-        return $eq.text.trim(typed).length === 0 ? number == null : (read = this._read(typed)) != null && read === number;
+        return $eq$text$trim(typed).length === 0 ? number == null : (read = this._read(typed)) != null && read === number;
     }
 
     toString(): string {

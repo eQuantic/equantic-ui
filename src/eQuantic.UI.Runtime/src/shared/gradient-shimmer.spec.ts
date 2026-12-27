@@ -33,7 +33,7 @@ import {
 } from '../index';
 import type { DrawingPattern as Drawn, GridPattern as Grid, ImagePattern as Imaged } from './vocabulary';
 import { Skeleton } from './components/Skeleton';
-import { withPatch } from '../eq';
+import { withPatch } from '../utils/with-patch';
 
 setPhotonTheme(photonTheme);
 

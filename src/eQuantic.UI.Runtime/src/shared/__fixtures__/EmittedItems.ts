@@ -1,4 +1,5 @@
-import { $eq } from "@equantic/runtime";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { listSortBy as $eq$collections$listSortBy } from "../../utils/list";
 import { EmittedItem } from "./EmittedItem";
 
 export class EmittedItems {
@@ -14,7 +15,7 @@ export class EmittedItems {
                 $slots.byDepth = ((a, b) => Math.sign(a.depth - b.depth)) satisfies (x: any, y: any) => number;
             } catch ($error) {
                 EmittedItems.$slots = null;
-                throw EmittedItems.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Web.Tests.Fixtures.EmittedItems', $error);
+                throw EmittedItems.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Web.Tests.Fixtures.EmittedItems', $error);
             }
         }
         return EmittedItems.$slots;
@@ -29,7 +30,7 @@ export class EmittedItems {
     }
 
     static order(items: EmittedItem[]) {
-        return $eq.collections.listSortBy(items, EmittedItems.byDepth, 'System.Comparison`1[eQuantic.UI.Web.Tests.Fixtures.EmittedItem]');
+        return $eq$collections$listSortBy(items, EmittedItems.byDepth, 'System.Comparison`1[eQuantic.UI.Web.Tests.Fixtures.EmittedItem]');
     }
 }
 

@@ -41,7 +41,6 @@ public class DefaultKeywordStrategy : IConversionStrategy
         // No model: default(T) is what T's name says, and the literal names nothing.
         if (node is not DefaultExpressionSyntax spelled) return "undefined";
         var value = TypeDeclarationExtensions.DefaultFor(spelled.Type);
-        if (value.Contains("$eq.")) context.UsedHelpers.Add(Eq.Import);
         return value;
     }
 

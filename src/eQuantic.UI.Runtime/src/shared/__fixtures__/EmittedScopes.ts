@@ -1,4 +1,7 @@
-import { $eq } from "@equantic/runtime";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { filter as $eq$exceptions$filter, is as $eq$exceptions$is, typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 import { EmittedScopedBase } from "./EmittedScopedBase";
 import { EmittedLease } from "./EmittedLease";
 import { EmittedPointer } from "./EmittedPointer";
@@ -22,11 +25,11 @@ export class EmittedScopes extends EmittedScopedBase {
             try {
                 $slots.pointers = null;
                 $slots.lists = null;
-                $slots.pointers = $eq.collections.dictionary<number, EmittedPointer>();
-                $slots.lists = $eq.collections.dictionary<number, any>();
+                $slots.pointers = $eq$collections$dictionary<number, EmittedPointer>();
+                $slots.lists = $eq$collections$dictionary<number, any>();
             } catch ($error) {
                 EmittedScopes.$slots = null;
-                throw EmittedScopes.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Web.Tests.Fixtures.EmittedScopes', $error);
+                throw EmittedScopes.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Web.Tests.Fixtures.EmittedScopes', $error);
             }
         }
         return EmittedScopes.$slots;
@@ -57,14 +60,14 @@ export class EmittedScopes extends EmittedScopedBase {
     static lease(id: number, held: { v: EmittedPointer }) {
         EmittedScopes.find(id, (held.v = held.v! as EmittedPointer, held));
         let total = 0;
-        for (const member of $eq.collections.listWalk(held.v.members)) total = total + member.length | 0;
+        for (const member of $eq$collections$listWalk(held.v.members)) total = total + member.length | 0;
         return total > 0 ? new EmittedLease() : new EmittedLease();
     }
 
     while() {
         let total = 0;
         let id = 0;
-        for (let next: EmittedPointer = undefined!; (($0, $1) => ($0.has($1) ? ((next = $0.get($1)), true) : ((next = null!), false)))(EmittedScopes.pointers, (($old) => (id = $old + 1 | 0, $old))(id));) for (const member of $eq.collections.listWalk(next.members)) total = total + member.length | 0;
+        for (let next: EmittedPointer = undefined!; (($0, $1) => ($0.has($1) ? ((next = $0.get($1)), true) : ((next = null!), false)))(EmittedScopes.pointers, (($old) => (id = $old + 1 | 0, $old))(id));) for (const member of $eq$collections$listWalk(next.members)) total = total + member.length | 0;
         return total;
     }
 
@@ -78,7 +81,7 @@ export class EmittedScopes extends EmittedScopedBase {
 
     for() {
         let total = 0;
-        for (let next: EmittedPointer = undefined!, id = 0; (($0) => ($0.has(id) ? ((next = $0.get(id)), true) : ((next = null!), false)))(EmittedScopes.pointers); id = id + 1 | 0) for (const member of $eq.collections.listWalk(next.members)) total = total + member.length | 0;
+        for (let next: EmittedPointer = undefined!, id = 0; (($0) => ($0.has(id) ? ((next = $0.get(id)), true) : ((next = null!), false)))(EmittedScopes.pointers); id = id + 1 | 0) for (const member of $eq$collections$listWalk(next.members)) total = total + member.length | 0;
         return total;
     }
 
@@ -88,7 +91,7 @@ export class EmittedScopes extends EmittedScopedBase {
             let held!: EmittedPointer;
             const $disposable = EmittedScopes.lease(id, { get v() { return held; }, set v($v) { held = $v; } });
             try {
-                for (const member of $eq.collections.listWalk(held.members)) total = total + member.length | 0;
+                for (const member of $eq$collections$listWalk(held.members)) total = total + member.length | 0;
             } finally {
                 if ($disposable && typeof $disposable.dispose === 'function') {
                     $disposable.dispose();
@@ -105,8 +108,8 @@ export class EmittedScopes extends EmittedScopedBase {
         } catch ($e: any) {
             let e = $e;
             let held!: EmittedPointer;
-            if ($eq.exceptions.filter(() => (($0, $1) => ($0.has($1) ? ((held = $0.get($1)), true) : ((held = null!), false)))(EmittedScopes.pointers, e.message.length))) {
-                for (const member of $eq.collections.listWalk(held.members)) total = total + member.length | 0;
+            if ($eq$exceptions$filter(() => (($0, $1) => ($0.has($1) ? ((held = $0.get($1)), true) : ((held = null!), false)))(EmittedScopes.pointers, e.message.length))) {
+                for (const member of $eq$collections$listWalk(held.members)) total = total + member.length | 0;
             } else {
                 throw $e;
             }
@@ -121,7 +124,7 @@ export class EmittedScopes extends EmittedScopedBase {
             switch (kind) {
                 case 1:
                     (($0) => ($0.has(kind) ? ((held = $0.get(kind)), true) : ((held = null!), false)))(EmittedScopes.pointers);
-                    for (const member of $eq.collections.listWalk((held!).members)) total = total + member.length | 0;
+                    for (const member of $eq$collections$listWalk((held!).members)) total = total + member.length | 0;
                     break;
             }
         }
@@ -134,7 +137,7 @@ export class EmittedScopes extends EmittedScopedBase {
             let held: EmittedPointer = undefined!;
             const $s = kind;
             if (($s > 1 && ((($0) => ($0.has(kind) ? ((held = $0.get(kind)), true) : ((held = null!), false)))(EmittedScopes.pointers)))) {
-                for (const member of $eq.collections.listWalk(held.members)) total = total + member.length | 0;
+                for (const member of $eq$collections$listWalk(held.members)) total = total + member.length | 0;
             }
         }
         return total;
@@ -154,9 +157,9 @@ export class EmittedScopes extends EmittedScopedBase {
         } catch ($e: any) {
             let e = $e;
             let found: any;
-            if ($eq.exceptions.is($e, 'System.ArgumentException') && $eq.exceptions.filter(() => (($0, $1) => ($0.has($1) ? ((found = $0.get($1)), true) : ((found = null!), false)))(EmittedScopes.pointers, e.message.length))) {
+            if ($eq$exceptions$is($e, 'System.ArgumentException') && $eq$exceptions$filter(() => (($0, $1) => ($0.has($1) ? ((found = $0.get($1)), true) : ((found = null!), false)))(EmittedScopes.pointers, e.message.length))) {
                 return found.members.length;
-            } else if ($eq.exceptions.filter(() => (($0, $1) => ($0.has($1) ? ((found = $0.get($1)), true) : ((found = null!), false)))(EmittedScopes.lists, e.message.length))) {
+            } else if ($eq$exceptions$filter(() => (($0, $1) => ($0.has($1) ? ((found = $0.get($1)), true) : ((found = null!), false)))(EmittedScopes.lists, e.message.length))) {
                 return found.length;
             } else {
                 throw $e;
@@ -178,7 +181,7 @@ export class EmittedScopes extends EmittedScopedBase {
     }
 
     toJSON() {
-        return $eq.json(this, ['count']);
+        return $eq$json(this, ['count']);
     }
 
     toString(): string {

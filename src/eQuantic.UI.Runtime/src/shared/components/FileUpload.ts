@@ -1,4 +1,8 @@
-import { $eq, $TypeRoleValue, $UploadStateValue, Box, BoxStyle, BuildContext, ColorToken, Column, ContentStyle, CornerRadii, DropTarget, EdgeInsets, Flexible, InputTheme, LiveRegion, PickedFile, Row, SizeValue, StatefulComponent, Text, UiComponent, UploadedFile, UploadPolicy, VisualNode } from "../runtime-exports";
+import { $TypeRoleValue, $UploadStateValue, Box, BoxStyle, BuildContext, ColorToken, Column, ContentStyle, CornerRadii, DropTarget, EdgeInsets, Flexible, InputTheme, LiveRegion, PickedFile, Row, SizeValue, StatefulComponent, Text, UiComponent, UploadedFile, UploadPolicy, VisualNode } from "../runtime-exports";
+import { contains as $eq$collections$contains, count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { provideService as $eq$services$provide } from "../../utils/services";
 import { Button } from "./Button";
 import { ProgressBar } from "./ProgressBar";
 import { SdkStrings } from "./SdkStrings";
@@ -38,8 +42,8 @@ export class FileUpload extends StatefulComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let config = this._config;
-        let picker = context.getService($eq.services.provide('IFilePicker', () => new $WebFilePicker(), 'singleton'));
-        let uploads = context.getService($eq.services.provide('IUploads', () => new $WebUploads(), 'singleton'));
+        let picker = context.getService($eq$services$provide('IFilePicker', () => new $WebFilePicker(), 'singleton'));
+        let uploads = context.getService($eq$services$provide('IUploads', () => new $WebUploads(), 'singleton'));
         let slot = InputTheme.merge(theme.input, config.style);
         let enabled = this._live && (picker != null && picker.isAvailable === true) && (uploads != null && uploads.isAvailable === true);
         let invitation = new Column(8, 'start', 'center');
@@ -49,7 +53,7 @@ export class FileUpload extends StatefulComponent {
         let area = new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(24), background: this._over && enabled ? theme.colors('primary').subtle : slot?.fill ?? theme.surfaceSubtle, borderWidth: this._over && enabled ? 2 : slot?.borderWidth ?? 1, borderColor: this._over && enabled ? theme.colors('primary').base : slot?.borderColor ?? theme.borderStrong, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('large')), opacity: enabled ? null : Math.fround(0.6) }), invitation);
         let column = new Column(12, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         column.add(new DropTarget(area, (files) => this.send(uploads, files), { onDragOverChanged: (over: boolean) => this.setState(() => this._over = over), enabled: enabled }));
-        for (const upload of $eq.collections.listWalk(this._uploads)) column.add(this.rowOf(upload, theme));
+        for (const upload of $eq$collections$listWalk(this._uploads)) column.add(this.rowOf(upload, theme));
         column.add(new LiveRegion(new Text(this._announcement, 'caption', theme.textSecondary, 3)));
         return column;
     }
@@ -64,9 +68,9 @@ export class FileUpload extends StatefulComponent {
     }
 
     onUnmount() {
-        for (const subscription of $eq.collections.listWalk(this._subscriptions)) subscription.dispose();
-        $eq.collections.listClear(this._subscriptions);
-        for (const upload of $eq.collections.listWalk(this._uploads)) upload.pause();
+        for (const subscription of $eq$collections$listWalk(this._subscriptions)) subscription.dispose();
+        $eq$collections$listClear(this._subscriptions);
+        for (const upload of $eq$collections$listWalk(this._uploads)) upload.pause();
     }
 
     static part(content: VisualNode, role: $TypeRoleValue, color: ColorToken) {
@@ -85,9 +89,9 @@ export class FileUpload extends StatefulComponent {
         let reason: any; 
         if (failed && (($0) => (($0 != null && $0.length > 0) && (reason = $0, true)))(FileUpload.reasonOf(upload))) row.add(new Text(reason, 'caption', theme.colors('destructive').base, 3));
         let actions = new Row(8);
-        if (state === 'waiting' || state === 'sending') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadPause), 'ghost', 'small', $eq.delegates.bound(upload, upload.pause)));
-        if (state === 'paused') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadResume), 'ghost', 'small', $eq.delegates.bound(upload, upload.resume)));
-        if (state === 'waiting' || state === 'sending' || state === 'paused') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadCancel), 'ghost', 'small', $eq.delegates.bound(upload, upload.cancel)));
+        if (state === 'waiting' || state === 'sending') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadPause), 'ghost', 'small', $eq$delegates$bound(upload, upload.pause)));
+        if (state === 'paused') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadResume), 'ghost', 'small', $eq$delegates$bound(upload, upload.resume)));
+        if (state === 'waiting' || state === 'sending' || state === 'paused') actions.add(new Button(VisualNode.fromString(SdkStrings.uploadCancel), 'ghost', 'small', $eq$delegates$bound(upload, upload.cancel)));
         row.add(actions);
         return new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(12), background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')) }), row);
     }
@@ -104,24 +108,24 @@ export class FileUpload extends StatefulComponent {
     }
 
     send(uploads: any, files: PickedFile[]) {
-        if (uploads == null || $eq.collections.count(files) === 0) return;
+        if (uploads == null || $eq$collections$count(files) === 0) return;
         let config = this._config;
-        let count = config.multiple ? $eq.collections.count(files) : 1;
+        let count = config.multiple ? $eq$collections$count(files) : 1;
         this.setState(() => {
             for (let i = 0; i < count; i = i + 1 | 0) {
-                let upload = uploads.start($eq.collections.item(files, i), config.policy);
-                $eq.collections.listAdd(this._uploads, upload);
-                $eq.collections.listAdd(this._subscriptions, upload.subscribe($eq.delegates.bound(this, this.changed)));
+                let upload = uploads.start($eq$collections$item(files, i), config.policy);
+                $eq$collections$listAdd(this._uploads, upload);
+                $eq$collections$listAdd(this._subscriptions, upload.subscribe($eq$delegates$bound(this, this.changed)));
                 if (upload.state === 'failed') this._announcement = FileUpload.announcement(upload);
             }
         });
     }
 
     changed(upload: Upload) {
-        let arrived = upload.state === 'completed' && !$eq.collections.contains(this._reported, upload, 'item');
+        let arrived = upload.state === 'completed' && !$eq$collections$contains(this._reported, upload, 'item');
         this.setState(() => {
             if (arrived) {
-                $eq.collections.listAdd(this._reported, upload);
+                $eq$collections$listAdd(this._reported, upload);
                 this._announcement = FileUpload.announcement(upload);
             } else if (upload.state === 'failed') {
                 this._announcement = FileUpload.announcement(upload);

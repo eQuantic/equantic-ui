@@ -5,6 +5,8 @@ import { hydrate } from '../../utils/hydrate';
 import { ServerConnection, ServerTopic, ServerTopicRefusal } from '../primitive-values';
 import { ServerEventStream } from './server-event-stream';
 import { WebServerEvents } from './server-events';
+import { decimalRestorer } from '../../utils/decimal';
+import { longRestorer } from '../../utils/hydrate-scalars';
 
 /**
  * The browser's half of IServerEvents (#291), driven through its real Server-Sent Events transport:
@@ -106,7 +108,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 class Quote {
   declare readonly symbol: string;
   declare readonly price: Decimal;
-  static readonly $hydration = { price: 'decimal' } as const;
+  static readonly $hydration = { price: decimalRestorer } as const;
 }
 
 const prices = new ServerTopic('prices', Quote);
@@ -145,7 +147,7 @@ describe('WebServerEvents', () => {
     const page = events();
     const heard: unknown[] = [];
     page.subscribe(prices, (quote) => heard.push(quote));
-    page.subscribe(new ServerTopic('rate', 'decimal'), (rate) => heard.push(rate));
+    page.subscribe(new ServerTopic('rate', decimalRestorer), (rate) => heard.push(rate));
     sources[0].connect('c1');
     await settle();
 
@@ -647,8 +649,8 @@ describe('ServerTopic', () => {
   });
 
   it('equals another of the same name and payload type', () => {
-    expect(equals(new ServerTopic('ids', ['long']), new ServerTopic('ids', ['long']))).toBe(true);
-    expect(equals(new ServerTopic('ids', ['long']), new ServerTopic('other', ['long']))).toBe(
+    expect(equals(new ServerTopic('ids', [longRestorer]), new ServerTopic('ids', [longRestorer]))).toBe(true);
+    expect(equals(new ServerTopic('ids', [longRestorer]), new ServerTopic('other', [longRestorer]))).toBe(
       false,
     );
   });

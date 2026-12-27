@@ -41,7 +41,7 @@ public class ALongHandedToTheVocabularyTests
 
         var ts = compiler.CompileSource(source, "Board.cs").Single().TypeScript;
 
-        ts.Should().Contain("new Column($eq.num.singleFromLong(this.total / 2n), 'start', 'stretch', false, $eq.num.singleFromLong(this.total)",
+        ts.Should().Contain("new Column($eq$num$singleFromLong(this.total / 2n), 'start', 'stretch', false, $eq$num$singleFromLong(this.total)",
             "the BigInt quotient converts into the float the parameter takes, as C# converts it");
     }
 }

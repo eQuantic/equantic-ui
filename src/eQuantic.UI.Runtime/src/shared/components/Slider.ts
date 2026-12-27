@@ -1,4 +1,7 @@
-import { $eq, $VariantValue, Adjustable, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Draggable, Flexible, Motion, Pressable, RangeValue, Row, SelectionControlsTheme, SizeValue, StatelessComponent, TransitionSpec } from "../runtime-exports";
+import { $VariantValue, Adjustable, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Draggable, Flexible, Motion, Pressable, RangeValue, Row, SelectionControlsTheme, SizeValue, StatelessComponent, TransitionSpec } from "../runtime-exports";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
+import { saturate as $eq$num$saturate } from "../../utils/overflow";
+import { roundSingle as $eq$math$roundSingle } from "../../utils/rounding";
 
 export class Slider extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Slider';
@@ -34,8 +37,8 @@ export class Slider extends StatelessComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let span = Math.fround(this.max - this.min);
-        let fraction = span <= 0 ? 0 : $eq.num.clamp(Math.fround(Math.fround(this.value - this.min) / span), 0, 1, 'single');
-        let announced = span <= 0 ? new RangeValue(this.min, this.min, this.min) : new RangeValue($eq.num.clamp(this.value, this.min, this.max, 'single'), this.min, this.max);
+        let fraction = span <= 0 ? 0 : $eq$num$clamp(Math.fround(Math.fround(this.value - this.min) / span), 0, 1, 'single');
+        let announced = span <= 0 ? new RangeValue(this.min, this.min, this.min) : new RangeValue($eq$num$clamp(this.value, this.min, this.max, 'single'), this.min, this.max);
         let step = this.step > 0 ? this.step : Math.fround(span / 10);
         let accent = theme.colors(this.variant).base;
         let fill = this.disabled ? theme.borderStrong : accent;
@@ -53,11 +56,11 @@ export class Slider extends StatelessComponent {
     }
 
     quantize(value: number, step: number) {
-        return $eq.num.clamp(this.step > 0 ? Math.fround(this.min + Math.fround($eq.math.roundSingle(Math.fround(Math.fround(value - this.min) / step)) * step)) : value, this.min, this.max, 'single');
+        return $eq$num$clamp(this.step > 0 ? Math.fround(this.min + Math.fround($eq$math$roundSingle(Math.fround(Math.fround(value - this.min) / step)) * step)) : value, this.min, this.max, 'single');
     }
 
     static weight(fraction: number) {
-        return Math.max(1, $eq.num.saturate($eq.math.roundSingle(Math.fround(fraction * 1000))));
+        return Math.max(1, $eq$num$saturate($eq$math$roundSingle(Math.fround(fraction * 1000))));
     }
 
     static trackHalf(color: ColorToken, trackHeight: number, filled: boolean, enabled: boolean, onPressed: () => void) {

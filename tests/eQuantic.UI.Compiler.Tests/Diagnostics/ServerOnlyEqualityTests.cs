@@ -180,11 +180,11 @@ public class ServerOnlyEqualityTests
     /// equality, in a build that holds several.</summary>
     public static TheoryData<string, string, string> NotRefused => new()
     {
-        { "object Run(Plain p)", "EqualityComparer<Plain>.Default.Equals(p, p)", "$eq.collections.sameItem(p, p)" },
-        { "object Run(Free a, Free b)", "EqualityComparer<Free>.Default.Equals(a, b)", "$eq.equals(a, b)" },
-        { "object Run(Free? a, Free? b)", "a.Equals(b)", "$eq.equals(a, b)" },
-        { "object Run(Free? a, Free? b)", "Nullable.Equals(a, b)", "$eq.equals(a, b)" },
-        { "object Run(int a, int b)", "EqualityComparer<int>.Default.Equals(a, b)", "$eq.equals(a, b)" },
+        { "object Run(Plain p)", "EqualityComparer<Plain>.Default.Equals(p, p)", "$eq$collections$sameItem(p, p)" },
+        { "object Run(Free a, Free b)", "EqualityComparer<Free>.Default.Equals(a, b)", "$eq$equals(a, b)" },
+        { "object Run(Free? a, Free? b)", "a.Equals(b)", "$eq$equals(a, b)" },
+        { "object Run(Free? a, Free? b)", "Nullable.Equals(a, b)", "$eq$equals(a, b)" },
+        { "object Run(int a, int b)", "EqualityComparer<int>.Default.Equals(a, b)", "$eq$equals(a, b)" },
     };
 
     [Theory]

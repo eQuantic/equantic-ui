@@ -69,7 +69,7 @@ public class ComplexScenarioTests
 
         // 2. Dictionary & Initializers: with no model, the dictionary is known by the name its
         // creation writes, and the string literal keys keep their casing.
-        Assert.Contains("let config = $eq.collections.dictionary().add('timeout', 1000).add('retries', 3);", js);
+        Assert.Contains("let config = $eq$collections$dictionary().add('timeout', 1000).add('retries', 3);", js);
 
         // 3. Dictionary ContainsKey, a name only a dictionary answers
         Assert.Contains("if (config.has('timeout'))", js);
@@ -77,7 +77,7 @@ public class ComplexScenarioTests
         // 4. Math.Clamp -> the runtime's clamp, which refuses a minimum above the maximum as .NET does
         // (#1824). The entry read inside it is a dictionary's only where a model can say so, which this
         // harness has none of.
-        Assert.Contains("let safeTimeout = $eq.num.clamp(", js);
+        Assert.Contains("let safeTimeout = $eq$num$clamp(", js);
         Assert.Contains(", 100, 5000, '", js);
 
         // 5. Pattern Matching: the bound variable is assigned inside the condition (guarded by &&).
@@ -87,7 +87,7 @@ public class ComplexScenarioTests
         Assert.Contains("let values = [1, 2, 3];", js);
         // Select is a lazy query (#685), and ToList reads it into the array `doubled.Count` reads the length of,
         // even with no model to say so: it handed the query back, whose length was undefined.
-        Assert.Contains("let doubled = $eq.linq.toArray($eq.query.select(values, (x) => x * 2));", js);
+        Assert.Contains("let doubled = $eq$linq$toArray($eq$query.select(values, (x) => x * 2));", js);
         Assert.Contains("let count = doubled.length;", js);
 
         // 7. Await

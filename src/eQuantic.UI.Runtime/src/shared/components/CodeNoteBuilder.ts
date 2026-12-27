@@ -1,4 +1,8 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, LiveRegion, Point, Rect, SizeValue, TypeStyle, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, LiveRegion, Point, Rect, SizeValue, TypeStyle, VisualNode } from "../runtime-exports";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
+import { saturate as $eq$num$saturate } from "../../utils/overflow";
+import { split as $eq$text$split } from "../../utils/string-split";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 
 export class CodeNoteBuilder {
@@ -17,7 +21,7 @@ export class CodeNoteBuilder {
         this.proseLine = 0;
         this._context = context;
         this.code = metrics.style;
-        this.prose = $eq.withPatch(metrics.style, { mono: false });
+        this.prose = $eq$withPatch(metrics.style, { mono: false });
         this.codeLine = this.code.scaledLineHeight(context.typeScale);
         this.proseLine = this.prose.scaledLineHeight(context.typeScale);
         this._most = Math.fround(Math.fround(CodeNoteBuilder.maxColumns * metrics.columnWidth) + CodeNoteBuilder.across);
@@ -48,7 +52,7 @@ export class CodeNoteBuilder {
     static down: number = 10;
 
     want(wide: number) {
-        if (this._fitted) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A note is asked for its lines before it fits: its width is settled.');
+        if (this._fitted) throw $eq$exceptions$create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A note is asked for its lines before it fits: its width is settled.');
         this._wanted = Math.max(this._wanted, wide);
     }
 
@@ -74,13 +78,13 @@ export class CodeNoteBuilder {
 
     widest(text: string, style: TypeStyle) {
         let widest = 0;
-        for (const paragraph of $eq.text.split(text, '\n')) widest = Math.max(widest, this._context.measureText(paragraph, style));
+        for (const paragraph of $eq$text$split(text, '\n')) widest = Math.max(widest, this._context.measureText(paragraph, style));
         return widest;
     }
 
     linesOf(text: string, style: TypeStyle, room: number) {
         let lines = 0;
-        for (const paragraph of $eq.text.split(text, '\n')) {
+        for (const paragraph of $eq$text$split(text, '\n')) {
             lines = lines + this.wrappedLines(paragraph, style, Math.max(1, room)) | 0;
             if (lines >= CodeNoteBuilder.maxLinesEach) return CodeNoteBuilder.maxLinesEach;
         }
@@ -115,13 +119,13 @@ export class CodeNoteBuilder {
     }
 
     fitted() {
-        if (!this._fitted) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A note fits before its parts are added: its width is not settled.');
+        if (!this._fitted) throw $eq$exceptions$create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A note fits before its parts are added: its width is not settled.');
     }
 
     wrappedLines(paragraph: string, style: TypeStyle, room: number) {
         let lines = 1;
         let line = '';
-        for (const word of $eq.text.split(paragraph, ' ')) {
+        for (const word of $eq$text$split(paragraph, ' ')) {
             let longer = line.length === 0 ? word : line + ' ' + word;
             if (this._context.measureText(longer, style) <= room) {
                 line = longer;
@@ -130,7 +134,7 @@ export class CodeNoteBuilder {
             if (line.length > 0) lines = lines + 1 | 0;
             line = word;
             let wide = this._context.measureText(word, style);
-            if (wide > room) lines = lines + ($eq.num.saturate(Math.ceil(Math.fround(wide / room))) - 1 | 0) | 0;
+            if (wide > room) lines = lines + ($eq$num$saturate(Math.ceil(Math.fround(wide / room))) - 1 | 0) | 0;
         }
         return lines;
     }

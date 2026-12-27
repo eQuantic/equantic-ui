@@ -55,7 +55,7 @@ public class TranspilationCapabilityTests
 
         var result = TestHelper.ConvertCodeBlock(code);
 
-        result.Should().Contain("$eq.text.toLower($eq.text.trim(");
+        result.Should().Contain("$eq$text$toLower($eq$text$trim(");
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public class TranspilationCapabilityTests
 
         var result = TestHelper.ConvertCodeBlock(code);
 
-        result.Should().Contain("(!$eq.text.hasNonWhiteSpace(this.name))");
+        result.Should().Contain("(!$eq$text$hasNonWhiteSpace(this.name))");
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public class TranspilationCapabilityTests
         var result = TestHelper.ConvertCodeBlock(code);
 
         result.Should().Contain("if");
-        result.Should().Contain("(!$eq.text.hasNonWhiteSpace(this.name))");
+        result.Should().Contain("(!$eq$text$hasNonWhiteSpace(this.name))");
         result.Should().Contain("this.name = 'Guest'");
     }
 
@@ -124,7 +124,7 @@ public class TranspilationCapabilityTests
 
         result.Should().Contain("??");
         result.Should().Contain("'name'");
-        result.Should().Contain("$eq.text.toLower($eq.text.trim(");
+        result.Should().Contain("$eq$text$toLower($eq$text$trim(");
     }
 
     // ============ TESTES QUE VAMOS COMPARAR COM OS QUE FALHARAM ============
@@ -145,7 +145,7 @@ public class TranspilationCapabilityTests
 
         // Deve conter TODAS as conversões esperadas
         result.Should().Contain("this.name ?? (this.name = '')");
-        result.Should().Contain("(!$eq.text.hasNonWhiteSpace(this.name))");
+        result.Should().Contain("(!$eq$text$hasNonWhiteSpace(this.name))");
         result.Should().Contain("'name'");
     }
 

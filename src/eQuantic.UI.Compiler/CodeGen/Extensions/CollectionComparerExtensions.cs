@@ -95,18 +95,15 @@ public static class CollectionComparerExtensions
                 return (fallback, null);
             case IPropertyReferenceOperation { Property: { IsStatic: true, Name: var name, ContainingType: var home } }
                 when home.ToDisplayString() == "System.StringComparer" && StringComparisonOf(name) is { } comparison:
-                context.UsedHelpers.Add(Eq.Import);
                 return ($"{Eq.StringOrder}('{comparison}')", null);
             case IInvocationOperation { TargetMethod: { Name: "Create", IsStatic: true, ContainingType: var home } } create
                 when IsNamed(home, "Comparer`1") && create.Arguments.Length == 1:
-                context.UsedHelpers.Add(Eq.Import);
                 return ($"{Eq.ComparerOrder}({{ compare: {hole} }}, {fallback}, "
                     + $"'System.Collections.Generic.ComparisonComparer`1[{ReflectionName.Of((create.Type as INamedTypeSymbol)?.TypeArguments.FirstOrDefault())}]')",
                     create.Arguments[0].Value);
         }
         if (value.Type is { } type && (type.Locations.Any(location => location.IsInSource) || type.TypeKind == TypeKind.Interface))
         {
-            context.UsedHelpers.Add(Eq.Import);
             return ($"{Eq.ComparerOrder}({hole}, {fallback}, '{ReflectionName.Of(type)}')", comparer);
         }
         context.Report(comparer.Syntax, ConversionSeverity.Error, "EQ2007",

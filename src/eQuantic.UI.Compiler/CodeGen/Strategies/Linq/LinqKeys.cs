@@ -11,7 +11,7 @@ internal static class LinqKeys
     /// <summary>
     /// Whether two keys of this type are equal by VALUE where <c>===</c> compares references: a
     /// record, a struct, a tuple, an anonymous type, a decimal or one of the dates, each an object on
-    /// this side, which <c>$eq.equals</c> compares as .NET's default equality does. A string, a
+    /// this side, which <c>$eq$equals</c> compares as .NET's default equality does. A string, a
     /// number or an enum's name is a value to <c>===</c> already, and a class keys by identity in
     /// .NET as <c>===</c> does.
     /// </summary>
@@ -33,13 +33,12 @@ internal static class LinqKeys
     /// and a key the model could not type. By <c>===</c>, two equal records were two groups, each NaN was a
     /// group of its own and a key of a class that overrides <c>Equals</c> was found by reference. A tuple or
     /// an anonymous object holding an array compares that member by reference, as .NET's does, where
-    /// <c>$eq.equals</c> walked the array and two keys of different arrays were one group.
+    /// <c>$eq$equals</c> walked the array and two keys of different arrays were one group.
     /// </summary>
     public static string Matches(ITypeSymbol? key, string groupKey, string sought, SyntaxNode at, ConversionContext context)
     {
         ElementEquality.Refuses(key, true, at, context);
         if (key is null || ByIdentity(key)) return $"{groupKey} === {sought}";
-        context.UsedHelpers.Add(Eq.Import);
         return ElementEquality.Compare(key, groupKey, sought);
     }
 

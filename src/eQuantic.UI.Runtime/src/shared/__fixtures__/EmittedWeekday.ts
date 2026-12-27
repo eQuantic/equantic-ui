@@ -1,4 +1,4 @@
-import { $eq } from "@equantic/runtime";
+import { hash as $eq$hash$of } from "../../utils/hash";
 
 export class EmittedWeekday {
     constructor(first: string | null) {
@@ -15,7 +15,7 @@ export class EmittedWeekday {
 
     get hash(): number {
         let day: any; 
-        return (day = this.first) != null ? $eq.hash.of((({ 'sunday': 0, 'monday': 1, 'tuesday': 2, 'wednesday': 3, 'thursday': 4, 'friday': 5, 'saturday': 6 } as Record<string, number>)[day] ?? day)) : 0;
+        return (day = this.first) != null ? $eq$hash$of((({ 'sunday': 0, 'monday': 1, 'tuesday': 2, 'wednesday': 3, 'thursday': 4, 'friday': 5, 'saturday': 6 } as Record<string, number>)[day] ?? day)) : 0;
     }
 
     of(number: number) {

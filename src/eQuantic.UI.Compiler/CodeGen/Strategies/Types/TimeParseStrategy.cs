@@ -28,8 +28,8 @@ public class TimeParseStrategy : IExpressionIrStrategy
     {
         ["DateTime"] = Eq.DateTime,
         ["DateTimeOffset"] = Eq.DateTimeOffset,
-        ["DateOnly"] = "$eq.time.dateOnly",
-        ["TimeOnly"] = "$eq.time.timeOnly",
+        ["DateOnly"] = "$eq$time$dateOnly",
+        ["TimeOnly"] = "$eq$time$timeOnly",
         ["TimeSpan"] = Eq.TimeSpan,
     };
 
@@ -116,7 +116,6 @@ public class TimeParseStrategy : IExpressionIrStrategy
             return JsExpr.Opaque(context.Unhandled(invocation, $"{kind}.{name} with styles that are not white space"));
 
         var invariant = NamedCulture.ReadsInvariant(invocation, call.Provider?.Expression, context, ReadingADate);
-        context.UsedHelpers.Add(Eq.Import);
         List<JsExpr> read = [context.Converter.ConvertIr(call.Text.Expression)];
         if (invariant) read.Add(JsExpr.Literal("true"));
         if (!tries) return JsExpr.Call(JsExpr.Identifier($"{Twins[kind]}.parse"), read);

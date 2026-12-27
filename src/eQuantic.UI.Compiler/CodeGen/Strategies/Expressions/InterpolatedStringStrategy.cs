@@ -137,7 +137,6 @@ public class InterpolatedStringStrategy : IConversionStrategy
                 ? StringConversion.InvariantText(interpolation.Expression, JsExpr.Identifier(captured), context)
                 : StringConversion.ToDotNetString(interpolation.Expression, JsExpr.Identifier(captured), context));
 
-        context.UsedHelpers.Add(Eq.Import);
         // The format is a string like any other: `dd 'de' MMMM` closed the quotes it
         // was written between, and Bun refused the module (#520).
         var fmtArg = JsStringLiteral.Quote(format);
@@ -160,7 +159,6 @@ public class InterpolatedStringStrategy : IConversionStrategy
     /// <summary>A hole's text in the width its alignment names.</summary>
     private static string Aligned(string text, string alignment, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return $"{Eq.Aligned}({text}, {alignment})";
     }
 

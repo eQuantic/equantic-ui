@@ -12,7 +12,7 @@ function hashesAlike(a: unknown, b: unknown): void {
   expect(hash(a)).toBe(hash(b));
 }
 
-describe('a hash agrees with equals ($eq.hash)', () => {
+describe('a hash agrees with equals ($eq$hash$…)', () => {
   it('folds NaN with NaN and -0 with 0, and an int is its own hash', () => {
     hashesAlike(Number.NaN, Number.NaN);
     hashesAlike(0, -0);

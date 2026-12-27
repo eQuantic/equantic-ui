@@ -24,12 +24,15 @@ internal sealed class TwinModules
     private static readonly Regex OwnerPath = new(@"deferredTo\('([^']+)'\)", RegexOptions.CultureInvariant);
     private static readonly Regex ExportedClass = new(@"^export (?:abstract )?class (\w+)", RegexOptions.Multiline);
     private static readonly Regex Reexported = new(@"^export \{ ([^}]*) \} from '\./[^']+';", RegexOptions.Multiline);
+    private static readonly Regex Semantic = new(@"^export \{([^}]*)\} from '\.\./([^']+)';", RegexOptions.Multiline);
+    private static readonly Regex SemanticModule = new(@"^export \* as (\S+) from '\.\./([^']+)';", RegexOptions.Multiline);
     private static readonly Regex QuotedModule = new(@"'([^']+)'", RegexOptions.CultureInvariant);
 
     private TwinModules(
         IReadOnlyDictionary<string, string> entryOf,
         IReadOnlyList<OwnerModule> owners,
         IReadOnlyList<OwnerModule> standalone,
+        IReadOnlyDictionary<string, SemanticName> semantics,
         IReadOnlyList<BrowserCapability> capabilities,
         IReadOnlySet<string> typeOnly,
         IReadOnlyDictionary<string, string> bases,
@@ -40,6 +43,7 @@ internal sealed class TwinModules
         Aggregated = aggregated;
         Owners = owners;
         Standalone = standalone;
+        Semantics = semantics;
         Capabilities = capabilities;
         TypeOnly = typeOnly;
     }
@@ -56,13 +60,42 @@ internal sealed class TwinModules
     /// <summary>What a browser can do (#2340), each with the class that answers it, whose module is one of <see cref="Standalone"/>.</summary>
     public IReadOnlyList<BrowserCapability> Capabilities { get; }
 
-    /// <summary>The import path of the hand-written module that exports <paramref name="name"/>, from the folder of the twins, or
-    /// null for a name neither an owner of a lowering nor an entry of its own exports. A name an import takes under another
-    /// (<c>WebClock as $WebClock</c>) is the one it is exported by.</summary>
-    public string? HandWrittenModuleOf(string name) =>
-        Owners.Concat(Standalone).FirstOrDefault(module => module.Exports.Contains(name.Split(" as ")[0])) is { } found
-            ? Path.GetRelativePath(Path.Combine("shared", "components"), found.Module).Replace('\\', '/')
-            : null;
+    /// <summary>
+    /// The .NET semantics a module names (<c>$eq$num$dec</c>) and the value types beside them (<c>Decimal</c>), each with the
+    /// file of the runtime that declares it: what <c>semantics/&lt;domain&gt;.ts</c> re-exports (#3046).
+    /// </summary>
+    public IReadOnlyDictionary<string, SemanticName> Semantics { get; }
+
+    /// <summary>Whether a hand-written module of the runtime's own holds <paramref name="name"/>, so a twin takes it from that
+    /// module and not from the aggregator.</summary>
+    public bool IsHandWritten(string name) => Semantics.ContainsKey(name) || OwnerOf(name) is not null;
+
+    /// <summary>
+    /// The imports of <paramref name="names"/> from the hand-written modules that hold them, from the folder of the twins. A
+    /// semantic comes from the file that DECLARES it, under the name the text calls it by, and never from its domain: a domain
+    /// re-exports several files, and the bundler hands whoever imports one of its names every one of them (#3046).
+    /// </summary>
+    public IEnumerable<string> HandWrittenImports(IReadOnlyCollection<string> names) =>
+        names.Where(Semantics.ContainsKey)
+            .GroupBy(name => (Semantics[name].Module, IsWhole: Semantics[name].Declared == SemanticName.Whole))
+            .OrderBy(group => group.Key.Module, StringComparer.Ordinal)
+            .Select(group => (group.Key.Module, Taken: group.Key.IsWhole
+                ? $"* as {group.Single()}"
+                : Braced(group.Order(StringComparer.Ordinal)
+                    .Select(name => Semantics[name].Declared == name ? name : $"{Semantics[name].Declared} as {name}"))))
+            .Concat(names.Where(name => !Semantics.ContainsKey(name))
+                .Select(name => (OwnerOf(name)!.Module, Taken: Braced([name]))))
+            .Select(import => $"import {import.Taken} from \"{FromTheTwins(import.Module)}\";");
+
+    private static string Braced(IEnumerable<string> names) => $"{{ {string.Join(", ", names)} }}";
+
+    /// <summary>The module of a lowering or of an entry of its own that exports <paramref name="name"/>. A name an import takes
+    /// under another (<c>WebClock as $WebClock</c>) is the one it is exported by.</summary>
+    private OwnerModule? OwnerOf(string name) =>
+        Owners.Concat(Standalone).FirstOrDefault(module => module.Exports.Contains(name.Split(" as ")[0]));
+
+    private static string FromTheTwins(string module) =>
+        Path.GetRelativePath(Path.Combine("shared", "components"), module).Replace('\\', '/');
 
     private readonly IReadOnlyDictionary<string, string> _bases;
 
@@ -90,6 +123,13 @@ internal sealed class TwinModules
     /// <param name="Entry">The module's entry in the set.</param>
     /// <param name="Exports">The classes it exports.</param>
     internal sealed record OwnerModule(string Module, string Entry, IReadOnlyList<string> Exports);
+
+    /// <summary>A name of the .NET semantics: the file that declares it, a path under <c>src/</c> without its extension, and
+    /// the name it has there, or <see cref="Whole"/> where the name is the module itself (<c>$eq$query</c>).</summary>
+    internal sealed record SemanticName(string Module, string Declared)
+    {
+        internal const string Whole = "*";
+    }
 
     /// <summary>
     /// Reads the answer. <paramref name="twins"/> is every embedded twin with the C# file it came from and the text
@@ -143,11 +183,12 @@ internal sealed class TwinModules
             .Select(twin => (Name: twin.Result.ComponentName, Match: Extends.Match(twin.Result.TypeScript)))
             .Where(twin => twin.Match.Success && library.Contains(twin.Match.Groups[1].Value))
             .ToDictionary(twin => twin.Name, twin => twin.Match.Groups[1].Value, StringComparer.Ordinal);
-        var shell = new TwinModules(entryOf, owners, standalone, capabilities, typeOnly, bases, []);
+        var semantics = ReadSemantics(runtimeSource);
+        var shell = new TwinModules(entryOf, owners, standalone, semantics, capabilities, typeOnly, bases, []);
         var aggregated = twins
             .SelectMany(twin => ImportsOf(twin.Result.TypeScript).Where(name => library.Contains(name) && shell.ExtendsSelf(name, twin.Result.ComponentName)))
             .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
-        return new TwinModules(entryOf, owners, standalone, capabilities, typeOnly, bases, aggregated);
+        return new TwinModules(entryOf, owners, standalone, semantics, capabilities, typeOnly, bases, aggregated);
     }
 
     /// <summary>The names a twin takes from the runtime.</summary>
@@ -159,6 +200,7 @@ internal sealed class TwinModules
     /// <summary>The classes a hand-written module exports: the ones it declares, then the ones it hands on from a leaf beside it.</summary>
     private static IReadOnlyList<string> ExportsOf(string typeScript) =>
         ExportedClass.Matches(typeScript).Select(export => export.Groups[1].Value)
+            .Concat(SemanticsOf(typeScript).Select(semantic => semantic.Name))
             .Concat(Reexported.Matches(typeScript).SelectMany(export => export.Groups[1].Value
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))
             .ToArray();
@@ -189,7 +231,9 @@ internal sealed class TwinModules
         var list = File.ReadAllText(Path.Combine(runtimeSource, "standalone-modules.ts"));
         var declaration = list[list.IndexOf("STANDALONE_MODULES", StringComparison.Ordinal)..];
         return QuotedModule.Matches(declaration[..(declaration.IndexOf(']') + 1)]).Select(match => match.Groups[1].Value)
-            .Select(module => (Module: module, Entry: Path.GetFileName(module)))
+            // A domain's entry is named with its folder: `text.js` beside `Text.js` is one file on a Mac and on Windows.
+            .Select(module => (Module: module, Entry: module.StartsWith("semantics/", StringComparison.Ordinal)
+                ? module.Replace('/', '.') : Path.GetFileName(module)))
             .Concat(capabilities.Select(capability => (capability.Module, Entry: capability.Realization)))
             .Select(module => new OwnerModule(
                 module.Module,
@@ -198,6 +242,22 @@ internal sealed class TwinModules
             .OrderBy(module => module.Module, StringComparer.Ordinal)
             .ToArray();
     }
+
+    /// <summary>What each domain of the semantics re-exports, the core's among them.</summary>
+    private static IReadOnlyDictionary<string, SemanticName> ReadSemantics(string runtimeSource) =>
+        Directory.GetFiles(Path.Combine(runtimeSource, "semantics"), "*.ts")
+            .Where(file => !file.EndsWith(".spec.ts", StringComparison.Ordinal))
+            .SelectMany(file => SemanticsOf(File.ReadAllText(file)))
+            .ToDictionary(semantic => semantic.Name, semantic => semantic.At, StringComparer.Ordinal);
+
+    /// <summary>The names a domain re-exports, each with the file it comes from.</summary>
+    private static IEnumerable<(string Name, SemanticName At)> SemanticsOf(string typeScript) =>
+        Semantic.Matches(typeScript).SelectMany(export => export.Groups[1].Value
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(name => name.Split(" as "))
+            .Select(name => (name[^1], new SemanticName(export.Groups[2].Value, name[0]))))
+            .Concat(SemanticModule.Matches(typeScript)
+                .Select(export => (export.Groups[1].Value, new SemanticName(export.Groups[2].Value, SemanticName.Whole))));
 
     /// <summary>The type each function of a static class returns, by the twin the function crosses as.</summary>
     private static Dictionary<string, string> ReturnTypes(Compilation compilation)

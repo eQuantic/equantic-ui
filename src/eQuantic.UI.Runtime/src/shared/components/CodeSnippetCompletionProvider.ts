@@ -1,4 +1,5 @@
-import { $eq, CancellationToken } from "../runtime-exports";
+import { CancellationToken } from "../runtime-exports";
+import { listAdd as $eq$collections$listAdd, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
 import { CodeCompletionContext } from "./CodeCompletionContext";
 import { CodeCompletionItem } from "./CodeCompletionItem";
 import { CodeCompletionList } from "./CodeCompletionList";
@@ -12,9 +13,9 @@ export class CodeSnippetCompletionProvider {
 
     constructor(snippets: CodeSnippetDefinition[]) {
         this._items = [];
-        for (const snippet of $eq.collections.sequenceWalk(snippets)) {
+        for (const snippet of $eq$collections$sequenceWalk(snippets)) {
             let $n0: CodeCompletionItem; 
-            $eq.collections.listAdd(this._items, ($n0 = new CodeCompletionItem(snippet.prefix, 'snippet'), $n0.detail = snippet.description, $n0.snippet = CodeSnippet.parse(snippet.body), $n0));
+            $eq$collections$listAdd(this._items, ($n0 = new CodeCompletionItem(snippet.prefix, 'snippet'), $n0.detail = snippet.description, $n0.snippet = CodeSnippet.parse(snippet.body), $n0));
         }
     }
 

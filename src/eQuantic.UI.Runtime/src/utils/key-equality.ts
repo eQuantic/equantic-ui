@@ -4,7 +4,7 @@
  *
  *  - `false`, or nothing: by IDENTITY, SameValueZero — a number (NaN equal to NaN and -0 to 0, as a
  *    double's `Equals` holds them), a string, a char, a bool, a long, an enum, an array, a delegate;
- *  - `true`: by VALUE, through `$eq.equals` — a record, a struct, a decimal, a date, and a tuple or an
+ *  - `true`: by VALUE, through `$eq$equals` — a record, a struct, a decimal, a date, and a tuple or an
  *    anonymous type whose members all compare so;
  *  - `'own'`: by what the value turns out to be, for a type that does not decide (`object`, an
  *    interface a tuple implements, a type parameter): its twin's own `equals`, a tuple's or an
@@ -17,7 +17,7 @@
  *    as `'own'` finds it ({@link sameGeneric});
  *  - a function: a tuple, an anonymous type or a pair with a member that compares otherwise, an array
  *    inside a tuple by reference above all, generated from the member types ({@link tupleEquality}).
- *    `$eq.equals` walks an array element by element, and `ValueTuple.Equals` compares an array member
+ *    `$eq$equals` walks an array element by element, and `ValueTuple.Equals` compares an array member
  *    with `EqualityComparer<int[]>.Default`, by reference: a tuple holding an array was found where
  *    .NET finds nothing (#425).
  *
@@ -67,7 +67,7 @@ export function sameKey(a: unknown, b: unknown): boolean {
   if (sameItem(a, b)) return true;
   // A vocabulary value type's hand-written twin (`Point`, registered with `hashesByValue`) carries no
   // `equals` and is no plain data: its record struct's Equals compares it member by member, and only with a
-  // value of its own type, as `$eq.equals` and its hash already do. By reference, two tuples held as object
+  // value of its own type, as `$eq$equals` and its hash already do. By reference, two tuples held as object
   // holding two equal points were unequal (Copilot's second review of #947).
   const twin = valueTwinIn(a);
   if (twin !== undefined) return valueTwinIn(b) === twin && equals(a, b);
@@ -150,7 +150,7 @@ function dispatch(key: string, a: unknown, b: unknown): boolean {
  * An interface's typed `Equals` called, or made a delegate of, through the contract the call binds:
  * `IEquatable<int> c = new C(); c.Equals(1)` asks C's `Equals(int)`, whatever else C answers. The method
  * decides what a null argument means and runs on it, side effects included, as the call does in .NET
- * (Copilot's third review of #947); the receiver's null is the caller's (`$eq.equalsInstance`). A float held as
+ * (Copilot's third review of #947); the receiver's null is the caller's (`$eq$equalsInstance`). A float held as
  * `IEquatable<float>` is boxed and the argument, typed by the contract, is not, so the box gives what it holds (#2499).
  */
 export function equatableCall(key: string): Equality {

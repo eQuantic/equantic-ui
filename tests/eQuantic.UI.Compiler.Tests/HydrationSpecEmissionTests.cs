@@ -12,8 +12,8 @@ namespace eQuantic.UI.Compiler.Tests;
 /// every Server Action's return, so it writes that knowledge into the twin: a
 /// <c>static $hydration</c> map naming each field whose wire form differs from its runtime type
 /// (long crosses as a string, decimal as a string, records as plain objects), and an
-/// <c>$eq.hydrate</c> around every action result that needs one. The runtime coerces ONCE at the
-/// boundary — which is what lets the defensive per-use <c>$eq.num.dec/long</c> wraps go.
+/// <c>$eq$hydrate</c> around every action result that needs one. The runtime coerces ONCE at the
+/// boundary — which is what lets the defensive per-use <c>$eq$num$dec/long</c> wraps go.
 /// </summary>
 public class HydrationSpecEmissionTests
 {
@@ -66,8 +66,8 @@ public class HydrationSpecEmissionTests
         // the named class existed (a TDZ ReferenceError that stopped the whole bundle loading).
         Assert.Contains("static get $hydration()", result);
         Assert.Contains(
-            "return { _clicks: 'declared', _count: 'long', _label: 'declared', _rates: { dict: 'decimal' }, "
-            + "_todos: [Todo], _total: 'decimal' };",
+            "return { _clicks: 'declared', _count: $eq$hydrate$long, _label: 'declared', _rates: { dict: $eq$hydrate$decimal }, "
+            + "_todos: [Todo], _total: $eq$hydrate$decimal };",
             result);
     }
 
@@ -85,10 +85,10 @@ public class HydrationSpecEmissionTests
     /// names its elements' or says they arrive as they are (#2651).</summary>
     [Theory]
     [InlineData("int[,]", "{ rectangular: null }")]
-    [InlineData("long[,,]", "{ rectangular: 'long' }")]
+    [InlineData("long[,,]", "{ rectangular: $eq$hydrate$long }")]
     [InlineData("Todo[,]?", "{ rectangular: Todo }")]
-    [InlineData("decimal[][,]", "[{ rectangular: 'decimal' }]")]
-    [InlineData("decimal[,][]", "{ rectangular: ['decimal'] }")]
+    [InlineData("decimal[][,]", "[{ rectangular: $eq$hydrate$decimal }]")]
+    [InlineData("decimal[,][]", "{ rectangular: [$eq$hydrate$decimal] }")]
     [InlineData("List<int[,]>", "[{ rectangular: null }]")]
     public void ARectangularArray_CarriesTheSpecThatRebuildsIt(string type, string spec)
     {
@@ -101,8 +101,8 @@ public class HydrationSpecEmissionTests
     public void ActionResults_HydrateByTheReturnTypeSpec()
     {
         var result = Compile();
-        Assert.Contains("return $eq.hydrate(await getServerActionsClient().invoke('Wallet/LoadTotal', []), 'decimal')", result);
-        Assert.Contains("return $eq.hydrate(await getServerActionsClient().invoke('Wallet/LoadTodos', []), [Todo])", result);
+        Assert.Contains("return $eq$hydrate(await getServerActionsClient().invoke('Wallet/LoadTotal', []), $eq$hydrate$decimal)", result);
+        Assert.Contains("return $eq$hydrate(await getServerActionsClient().invoke('Wallet/LoadTodos', []), [Todo])", result);
         // An identity return stays a bare invoke — the common case keeps its shape.
         Assert.Contains("return await getServerActionsClient().invoke('Wallet/LoadLabel', [])", result);
     }
@@ -127,8 +127,8 @@ public class HydrationSpecEmissionTests
         var todo = results.Single(r => r.ComponentName == "Todo").TypeScript;
         var money = results.Single(r => r.ComponentName == "Money").TypeScript;
         // The member that hydrates, by its camelCased twin name; nested records point at the class.
-        Assert.Contains("static get $hydration() { return { id: 'long', price: Money }; }", todo);
-        Assert.Contains("static get $hydration() { return { amount: 'decimal' }; }", money);
+        Assert.Contains("static get $hydration() { return { id: $eq$hydrate$long, price: Money }; }", todo);
+        Assert.Contains("static get $hydration() { return { amount: $eq$hydrate$decimal }; }", money);
         // The map is the only runtime mention of Money in Todo's module — the import must follow.
         Assert.Contains("import { Money } from \"./Money\";", todo);
     }
@@ -140,18 +140,18 @@ public class HydrationSpecEmissionTests
         // runtime type — both for arithmetic before any hydration and as the witness legacy
         // payloads are typed by.
         var result = Compile();
-        Assert.Contains("$eq.num.long(0)", result);
+        Assert.Contains("$eq$num$long(0)", result);
     }
 
     /// <summary>
     /// A float crosses the wire as the shortest text that names its SINGLE, and JavaScript parses that
     /// text as the nearest double — a different number until it is rounded back. So a float field, a
-    /// float? field and a record's float member all carry <c>'single'</c>; a double needs no spec, so a
+    /// float? field and a record's float member all carry <c>$eq$hydrate$single</c>; a double needs no spec, so a
     /// page lists it as <c>'declared'</c> and a record does not list it.
     /// </summary>
     /// <summary>
     /// A vocabulary value type the runtime ships crosses STRUCTURALLY, since its members are known
-    /// here, and NAMES its twin, so the payload is rebuilt on that prototype. Before `'single'` a
+    /// here, and NAMES its twin, so the payload is rebuilt on that prototype. Before `$eq$hydrate$single` a
     /// Rect needed no spec at all; the first structural spec it got was a plain copy, and a Rect in
     /// a payload lost its getters and methods.
     /// </summary>
@@ -181,7 +181,7 @@ public class HydrationSpecEmissionTests
         var results = compiler.CompileSource(source, "Frame.cs");
         var page = results.Single(r => r.ComponentName == "Frame");
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
-        Assert.Contains("_box: { of: Rect, members: { x: 'single', y: 'single', width: 'single', height: 'single' } }", page.TypeScript);
+        Assert.Contains("_box: { of: Rect, members: { x: $eq$hydrate$single, y: $eq$hydrate$single, width: $eq$hydrate$single, height: $eq$hydrate$single } }", page.TypeScript);
     }
 
     /// <summary>
@@ -257,18 +257,18 @@ public class HydrationSpecEmissionTests
         // assembly does not keep: its own entry holds only what it stores, and each kind is handed its stops by its
         // own public constructor (#2073).
         Assert.Contains($"_mask: {{ of: OpacityGradient, members: {{}}, kinds: [{{ of: LinearOpacityGradient, members: "
-            + $"{{ angle: 'single', stops: {Stops} }} }}, {{ of: RadialOpacityGradient, members: {{ center: {PointSpec}, extent: {ExtentSpec}, "
+            + $"{{ angle: $eq$hydrate$single, stops: {Stops} }} }}, {{ of: RadialOpacityGradient, members: {{ center: {PointSpec}, extent: {ExtentSpec}, "
             + $"stops: {Stops} }} }}] }}", page.TypeScript);
-        Assert.Contains("_pattern: { of: Pattern, members: { area: 'enum', clipTo: 'enum', attachment: 'enum' }, kinds: [", page.TypeScript);
+        Assert.Contains("_pattern: { of: Pattern, members: { area: $eq$hydrate$enum, clipTo: $eq$hydrate$enum, attachment: $eq$hydrate$enum }, kinds: [", page.TypeScript);
         foreach (var kind in new[] { "DrawingPattern", "GridPattern", "ImagePattern" })
             Assert.Contains($"{{ of: {kind}, members: {{", page.TypeScript);
         Assert.Contains("_grid: { of: GridPattern, members: {", page.TypeScript);
     }
 
     /// <summary>What a stop list of a mask hydrates as: each stop on its twin, its two floats rounded to singles.</summary>
-    private const string Stops = "[{ of: OpacityStop, members: { offset: 'single', opacity: 'single' } }]";
-    private const string PointSpec = "{ of: Point, members: { x: 'single', y: 'single' } }";
-    private const string ExtentSpec = "{ of: RadialExtent, members: { kind: 'enum', x: 'single', y: 'single' } }";
+    private const string Stops = "[{ of: OpacityStop, members: { offset: $eq$hydrate$single, opacity: $eq$hydrate$single } }]";
+    private const string PointSpec = "{ of: Point, members: { x: $eq$hydrate$single, y: $eq$hydrate$single } }";
+    private const string ExtentSpec = "{ of: RadialExtent, members: { kind: $eq$hydrate$enum, x: $eq$hydrate$single, y: $eq$hydrate$single } }";
 
     /// <summary>
     /// A vocabulary value built in its constructor crosses with what it was built with (#1938): its get-only members
@@ -309,7 +309,7 @@ public class HydrationSpecEmissionTests
 
         Assert.Contains($"_radial: {{ of: RadialOpacityGradient, members: {{ center: {PointSpec}, extent: {ExtentSpec}, stops: {Stops} }} }}",
             page.TypeScript);
-        Assert.Contains($"_linear: {{ of: LinearOpacityGradient, members: {{ angle: 'single', stops: {Stops} }} }}", page.TypeScript);
+        Assert.Contains($"_linear: {{ of: LinearOpacityGradient, members: {{ angle: $eq$hydrate$single, stops: {Stops} }} }}", page.TypeScript);
         Assert.Contains($"_extent: {ExtentSpec}", page.TypeScript);
         Assert.Contains("_drawing: { of: DrawingPattern, members: { artwork: { of: VectorDrawing, members: {", page.TypeScript);
         Assert.DoesNotContain("resolved:", page.TypeScript);
@@ -346,7 +346,7 @@ public class HydrationSpecEmissionTests
         compiler.SetProjectCompilation(GeneratedProject.Of(source, "Glide.cs"));
         var page = compiler.CompileSource(source, "Glide.cs").Single(r => r.ComponentName == "Glide");
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
-        Assert.Contains("_easing: { members: { x1: 'single', y1: 'single', x2: 'single', y2: 'single' } }", page.TypeScript);
+        Assert.Contains("_easing: { members: { x1: $eq$hydrate$single, y1: $eq$hydrate$single, x2: $eq$hydrate$single, y2: $eq$hydrate$single } }", page.TypeScript);
         Assert.DoesNotContain("of: Curve", page.TypeScript);
     }
 
@@ -379,9 +379,9 @@ public class HydrationSpecEmissionTests
         var results = compiler.CompileSource(source, "Gauge.cs");
         var page = results.Single(r => r.ComponentName == "Gauge");
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
-        Assert.Contains("return { _exact: 'declared', _last: Reading, _level: 'single', _target: 'single' };", page.TypeScript);
+        Assert.Contains("return { _exact: 'declared', _last: Reading, _level: $eq$hydrate$single, _target: $eq$hydrate$single };", page.TypeScript);
         var reading = results.Single(r => r.ComponentName == "Reading").TypeScript;
-        Assert.Contains("static get $hydration() { return { value: 'single' }; }", reading);
+        Assert.Contains("static get $hydration() { return { value: $eq$hydrate$single }; }", reading);
     }
 
     /// <summary>
@@ -421,7 +421,7 @@ public class HydrationSpecEmissionTests
         var results = compiler.CompileSource(source, "Meter.cs");
         Assert.True(results.All(r => r.Success), string.Join("\n", results.SelectMany(r => r.Errors).Select(e => e.Message)));
         var gauge = results.Single(r => r.ComponentName == "Gauge").TypeScript;
-        Assert.Contains("static get $hydration() { return { level: 'single' }; }", gauge);
+        Assert.Contains("static get $hydration() { return { level: $eq$hydrate$single }; }", gauge);
     }
 
     /// <summary>
@@ -455,7 +455,7 @@ public class HydrationSpecEmissionTests
         var results = compiler.CompileSource(source, "Trees.cs");
         Assert.True(results.All(r => r.Success), string.Join("\n", results.SelectMany(r => r.Errors).Select(e => e.Message)));
         var page = results.Single(r => r.ComponentName == "Trees").TypeScript;
-        page.Should().Contain("_tree: { of: Tree, members: { value: 'long', rest: { of: Tree, members: { value: ['long'], rest: { of: Tree, members: { value: [['long']],");
+        page.Should().Contain("_tree: { of: Tree, members: { value: $eq$hydrate$long, rest: { of: Tree, members: { value: [$eq$hydrate$long], rest: { of: Tree, members: { value: [[$eq$hydrate$long]],");
         page.Should().Contain("rest: Tree }", "below that it is described by its twin's own map");
     }
 
@@ -501,7 +501,7 @@ public class HydrationSpecEmissionTests
         var results = compiler.CompileSource(source, "Ruler.cs");
         Assert.True(results.All(r => r.Success), string.Join("\n", results.SelectMany(r => r.Errors).Select(e => e.Message)));
         var measure = results.Single(r => r.ComponentName == "Measure").TypeScript;
-        Assert.Contains("static get $hydration() { return { value: 'single' }; }", measure);
+        Assert.Contains("static get $hydration() { return { value: $eq$hydrate$single }; }", measure);
     }
 
     /// <summary>
@@ -585,27 +585,27 @@ public class HydrationSpecEmissionTests
         var page = compiler.CompileSource(source, "Kept.cs").Single(r => r.ComponentName == "Kept");
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
         var map = page.TypeScript.Substring(page.TypeScript.IndexOf("$hydration"));
-        Assert.Contains("_roles: { collection: 'set', of: null }", map);
-        Assert.Contains("_ids: { collection: 'set', of: 'long' }", map);
+        Assert.Contains("_roles: { collection: $eq$hydrate$set, of: null }", map);
+        Assert.Contains("_ids: { collection: $eq$hydrate$set, of: $eq$hydrate$long }", map);
         // A set finds its elements as its element type's default comparer does: a date by value (#531).
-        Assert.Contains("_days: { collection: 'set', of: 'dateTime', byValue: true }", map);
-        Assert.Contains("_stack: { collection: 'stack', of: null }", map);
-        Assert.Contains("_queue: { collection: 'queue', of: 'decimal' }", map);
-        Assert.Contains("_list: { collection: 'linkedList', of: null }", map);
+        Assert.Contains("_days: { collection: $eq$hydrate$set, of: $eq$hydrate$dateTime, byValue: true }", map);
+        Assert.Contains("_stack: { collection: $eq$hydrate$stack, of: null }", map);
+        Assert.Contains("_queue: { collection: $eq$hydrate$queue, of: $eq$hydrate$decimal }", map);
+        Assert.Contains("_list: { collection: $eq$hydrate$linkedList, of: null }", map);
         // A sorted one says how its element type orders, which the browser cannot tell from a value: a
         // string in the culture, a decimal by its compareTo, an enum by the values of its members.
-        Assert.Contains("_sorted: { collection: 'sortedSet', of: null, order: 'value' }", map);
-        Assert.Contains("_names: { collection: 'sortedSet', of: null, order: 'text' }", map);
-        Assert.Contains("_prices: { collection: 'sortedSet', of: 'decimal', order: 'comparable' }", map);
-        Assert.Contains("_levels: { collection: 'sortedSet', of: 'enum', order: { 'low': 0, 'high': 1 } }", map);
+        Assert.Contains("_sorted: { collection: $eq$hydrate$sortedSet, of: null, order: 'value' }", map);
+        Assert.Contains("_names: { collection: $eq$hydrate$sortedSet, of: null, order: 'text' }", map);
+        Assert.Contains("_prices: { collection: $eq$hydrate$sortedSet, of: $eq$hydrate$decimal, order: 'comparable' }", map);
+        Assert.Contains("_levels: { collection: $eq$hydrate$sortedSet, of: $eq$hydrate$enum, order: { 'low': 0, 'high': 1 } }", map);
         // And which of the two it is: a SortedList refuses a repeated key in its own words.
-        Assert.Contains("_index: { dict: null, sorted: 'dictionary', order: 'text' }", map);
-        Assert.Contains("_ranks: { dict: null, sorted: 'list', order: 'text' }", map);
+        Assert.Contains("_index: { dict: null, sorted: $eq$hydrate$sortedDictionary, order: 'text' }", map);
+        Assert.Contains("_ranks: { dict: null, sorted: $eq$hydrate$sortedList, order: 'text' }", map);
     }
 
     /// <summary>
     /// A dictionary that crosses is told how its key is written, as one built in the browser is, so it refuses a key in the same
-    /// words. The text is a call into <c>$eq</c>, which the module then imports, and an integer or a string key says nothing.
+    /// words. The text is a call of one of the semantics, which the module then imports, and an integer or a string key says nothing.
     /// </summary>
     [Fact]
     public void ADictionarysSpec_SaysHowItsKeyIsWritten_AndImportsTheRuntimeItCalls()
@@ -636,19 +636,19 @@ public class HydrationSpecEmissionTests
         compiler.SetProjectCompilation(GeneratedProject.Of(source, "Hues.cs"));
         var page = compiler.CompileSource(source, "Hues.cs").Single(r => r.ComponentName == "Hues");
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
-        Assert.Matches(@"_hues: \{ dict: null, key: 'enum', parts: \[\(\$v: any\) => \$eq\.[^\n]*'DeepBlue'", page.TypeScript);
-        Assert.Matches(@"_cells: \{[^\n]*parts: \[\(\$v: any\) => \$eq\.text\.tuple\(\$v, \['int32', 'int32'\]\)\]", page.TypeScript);
-        Assert.Matches(@"_ranked: \{[^\n]*parts: \[null, \(\$v: any\) => \$eq\.", page.TypeScript);
-        Assert.Contains("_byId: { dict: 'enum', key: 'number' }", page.TypeScript);
-        Assert.Matches(@"import \{[^}]*\$eq\b[^}]*\} from ""@equantic/runtime""", page.TypeScript);
+        Assert.Matches(@"_hues: \{ dict: null, key: \$eq\$hydrate\$enum, parts: \[\(\$v: any\) => \$eq\$[^\n]*'DeepBlue'", page.TypeScript);
+        Assert.Matches(@"_cells: \{[^\n]*parts: \[\(\$v: any\) => \$eq\$text\$tuple\(\$v, \['int32', 'int32'\]\)\]", page.TypeScript);
+        Assert.Matches(@"_ranked: \{[^\n]*parts: \[null, \(\$v: any\) => \$eq\$", page.TypeScript);
+        Assert.Contains("_byId: { dict: $eq$hydrate$enum, key: 'number' }", page.TypeScript);
+        Assert.Matches(@"import \{[^}]*\$eq\$[^}]*\} from ""@equantic/runtime""", page.TypeScript);
     }
 
     [Fact]
     public void AGeneratedEquality_ImportsTheRuntimeItCalls()
     {
-        // A tuple holding an array is found by a comparison eqc generates, a call into $eq, written
+        // A tuple holding an array is found by a comparison eqc generates, a call of the semantics, written
         // into the hydration map and into a ContainsValue. Neither registered the import, and the
-        // module that names $eq nowhere else failed to load on "$eq is not defined".
+        // module that names none of them elsewhere failed to load.
         const string source = """
             using System;
             using System.Collections.Generic;
@@ -674,9 +674,9 @@ public class HydrationSpecEmissionTests
         compiler.SetProjectCompilation(GeneratedProject.Of(source, "Seen.cs"));
         var page = compiler.CompileSource(source, "Seen.cs").Single(r => r.ComponentName == "Seen");
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
-        Assert.Contains("byValue: $eq.collections.tupleEquality(false, false) }", page.TypeScript);
-        Assert.Contains("rows.containsValue(row, $eq.collections.tupleEquality(false, false))", page.TypeScript);
-        Assert.Matches(@"import \{[^}]*\$eq\b[^}]*\} from ""@equantic/runtime""", page.TypeScript);
+        Assert.Contains("byValue: $eq$collections$tupleEquality(false, false) }", page.TypeScript);
+        Assert.Contains("rows.containsValue(row, $eq$collections$tupleEquality(false, false))", page.TypeScript);
+        Assert.Matches(@"import \{[^}]*\$eq\$[^}]*\} from ""@equantic/runtime""", page.TypeScript);
     }
 
     private static string Compile(string source = Page)
@@ -784,19 +784,19 @@ public class ForeignRecordHydrationTests
             // names camelCased exactly as EqJson writes them, the computed property absent (it is
             // not a payload slot), no import of a module that exists nowhere. An enum's member is
             // revived from the digits of a value no member names (#1238).
-            twin.Should().Contain("_downloads: 'long'");
-            twin.Should().Contain("_top: [{ members: { downloads: 'long', category: 'enum' } }]");
+            twin.Should().Contain("_downloads: $eq$hydrate$long");
+            twin.Should().Contain("_top: [{ members: { downloads: $eq$hydrate$long, category: $eq$hydrate$enum } }]");
             twin.Should().NotContain("from \"./PackageSummary\"");
 
             // A second FIELD of the same foreign type gets its own walk (the public overload
             // starts a fresh visiting set per field), so it was never at risk — pinned anyway.
-            twin.Should().Contain("_alsoTop: [{ members: { downloads: 'long', category: 'enum' } }]");
+            twin.Should().Contain("_alsoTop: [{ members: { downloads: $eq$hydrate$long, category: $eq$hydrate$enum } }]");
 
             // The shape that WAS at risk: two members of the same foreign type inside ONE spec
             // share the walk's visiting set. The guard is a recursion STACK, not a memo — left
             // marked after the first member, the second silently got no spec at all.
             twin.Should().Contain(
-                "_movers: { members: { rising: { members: { downloads: 'long', category: 'enum' } }, falling: { members: { downloads: 'long', category: 'enum' } } } }");
+                "_movers: { members: { rising: { members: { downloads: $eq$hydrate$long, category: $eq$hydrate$enum } }, falling: { members: { downloads: $eq$hydrate$long, category: $eq$hydrate$enum } } } }");
         }
         finally
         {

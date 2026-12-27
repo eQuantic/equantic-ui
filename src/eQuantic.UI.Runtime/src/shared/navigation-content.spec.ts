@@ -6,7 +6,7 @@ import type { HtmlNode } from '../core/types';
 import { Group, Image, Link, MergeSemantics, Pressable, Row, Semantics, Text, TextRun } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 import { thrownType } from '../utils/test-thrown-type';
-import { withPatch } from '../eq';
+import { withPatch } from '../utils/with-patch';
 
 /**
  * A MERGED SUBTREE CAN BE ONE HEADING, on the browser's half (#1611; C# cross-pin: MergeAsHeadingSemanticsTests and the

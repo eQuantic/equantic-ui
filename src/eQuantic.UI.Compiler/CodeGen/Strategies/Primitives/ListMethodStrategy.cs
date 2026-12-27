@@ -107,7 +107,6 @@ public class ListMethodStrategy : IExpressionIrStrategy
         // `findIndex` takes first: the runtime takes each where .NET's overloads put it (#488).
         if (method is null && methodName is "FindIndex" or "FindLastIndex" && invocation.ArgumentList.Arguments.Count is 2 or 3)
         {
-            context.UsedHelpers.Add(Eq.Import);
             var helper = methodName == "FindIndex" ? Eq.ListFindIndex : Eq.ListFindLastIndex;
             return ParameterTemplate.Call(invocation.ArgumentList.Arguments.Count == 2
                     ? $"{helper}({{0}}, {{2}}, {{1}})"
@@ -125,7 +124,6 @@ public class ListMethodStrategy : IExpressionIrStrategy
         // nothing, in silence. Each is IR, so a lambda passed to it maps line by line.
         if (methodName == "Add" && argsIr.Count == 1)
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.ListAdd), [callerIr, .. argsIr]);
         }
         if (methodName == "ForEach" && argsIr.Count == 1)
@@ -179,7 +177,6 @@ public class ListMethodStrategy : IExpressionIrStrategy
     /// </summary>
     internal static JsExpr Add(IMethodSymbol? add, JsExpr list, IReadOnlyList<JsExpr> items, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var helper = add?.ContainingType is { } declaring && IsCollectionInterface(declaring) ? Eq.CollectionAdd : Eq.ListAdd;
         return JsExpr.Call(JsExpr.Identifier(helper), [list, .. items]);
     }
@@ -198,18 +195,14 @@ public class ListMethodStrategy : IExpressionIrStrategy
         {
             // ICollection<T>'s own, for whichever collection the interface holds when the call runs (#593).
             case "Add" or "Clear" when method.ContainingType is { } declaring && IsCollectionInterface(declaring):
-                context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call(name == "Add" ? $"{Eq.CollectionAdd}({{0}}, {{1}})" : $"{Eq.CollectionClear}({{0}})",
                     list, invocation, method, context);
             // A change that moves the list's version, which a walk over it compares (#863).
             case "Add" when count == 1:
-                context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call($"{Eq.ListAdd}({{0}}, {{1}})", list, invocation, method, context);
             case "Clear" when count == 0:
-                context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call($"{Eq.ListClear}({{0}})", list, invocation, method, context);
             case "ForEach" when count == 1:
-                context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call($"{Eq.ListForEach}({{0}}, {{1}})", list, invocation, method, context);
             case "IndexOf" or "LastIndexOf":
             {
@@ -219,7 +212,6 @@ public class ListMethodStrategy : IExpressionIrStrategy
                 // wherever that is identity and no NaN can be among the elements.
                 if (count == 1 && equality is null && !MayBeNaN(element))
                     return ParameterTemplate.Call($"{{0}}.{own}({{1}})", list, invocation, method, context);
-                context.UsedHelpers.Add(Eq.Import);
                 var helper = name == "IndexOf" ? Eq.ListIndexOf : Eq.ListLastIndexOf;
                 var range = string.Concat(Enumerable.Range(2, count - 1).Select(slot => ", {" + slot + "}"));
                 var equalityArgument = equality is null && count == 1 ? "" : $", {equality ?? "false"}";
@@ -227,14 +219,12 @@ public class ListMethodStrategy : IExpressionIrStrategy
             }
             case "Remove" when count == 1:
             {
-                context.UsedHelpers.Add(Eq.Import);
                 var equality = ElementEquality.Of(element, invocation, context);
                 return ParameterTemplate.Call(equality is null ? $"{Eq.ListRemove}({{0}}, {{1}})" : $"{Eq.ListRemove}({{0}}, {{1}}, {equality})",
                     list, invocation, method, context);
             }
             case "Find" or "FindLast":
             {
-                context.UsedHelpers.Add(Eq.Import);
                 var fallback = DefaultValue.Of(method.ReturnType, context);
                 return ParameterTemplate.Call($"{(name == "Find" ? Eq.ListFind : Eq.ListFindLast)}({{0}}, {{1}}, {fallback})",
                     list, invocation, method, context);
@@ -242,7 +232,6 @@ public class ListMethodStrategy : IExpressionIrStrategy
             case "FindIndex" or "FindLastIndex":
             {
                 if (count == 1) return null;
-                context.UsedHelpers.Add(Eq.Import);
                 var helper = name == "FindIndex" ? Eq.ListFindIndex : Eq.ListFindLastIndex;
                 // (startIndex, match) and (startIndex, count, match): the match is the last parameter.
                 var template = count == 2
@@ -251,28 +240,21 @@ public class ListMethodStrategy : IExpressionIrStrategy
                 return ParameterTemplate.Call(template, list, invocation, method, context);
             }
             case "RemoveAll":
-                context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call($"{Eq.ListRemoveAll}({{0}}, {{1}})", list, invocation, method, context);
             // The arguments as they are written, a named collection before a named index included.
             case "AddRange":
-                context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call($"{Eq.ListAddRange}({{0}}, {{1}})", list, invocation, method, context);
             case "InsertRange":
-                context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call($"{Eq.ListInsertRange}({{0}}, {{1}}, {{2}})", list, invocation, method, context);
             // Each position checked as .NET checks it, its arguments in their parameters' places (#1160).
             case "Insert":
-                context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call($"{Eq.ListInsert}({{0}}, {{1}}, {{2}})", list, invocation, method, context);
             case "RemoveAt":
-                context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call($"{Eq.ListRemoveAt}({{0}}, {{1}})", list, invocation, method, context);
             case "RemoveRange" or "GetRange":
-                context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call($"{(name == "GetRange" ? Eq.ListGetRange : Eq.ListRemoveRange)}({{0}}, {{1}}, {{2}})",
                     list, invocation, method, context);
             case "CopyTo":
-                context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call(count switch
                 {
                     1 => $"{Eq.ListCopyTo}({{0}}, {{1}})",
@@ -283,7 +265,6 @@ public class ListMethodStrategy : IExpressionIrStrategy
                 return Sort(invocation, method, list, element, context);
             // In place, as .NET reverses a list, where it was LINQ's reversed copy, thrown away (#1076).
             case "Reverse":
-                context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call(count == 2 ? $"{Eq.ListReverse}({{0}}, {{1}}, {{2}})" : $"{Eq.ListReverse}({{0}})",
                     list, invocation, method, context);
             case "BinarySearch":
@@ -300,7 +281,6 @@ public class ListMethodStrategy : IExpressionIrStrategy
     private static JsExpr Sort(InvocationExpressionSyntax invocation, IMethodSymbol method, JsExpr list,
         ITypeSymbol? element, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         if (method.Parameters is [{ Type: INamedTypeSymbol { TypeKind: TypeKind.Delegate } comparison }])
         {
             return ParameterTemplate.Call($"{Eq.ListSortBy}({{0}}, {{1}}, '{ReflectionName.Of(comparison)}')",
@@ -317,7 +297,6 @@ public class ListMethodStrategy : IExpressionIrStrategy
     private static JsExpr BinarySearch(InvocationExpressionSyntax invocation, IMethodSymbol method, JsExpr list,
         ITypeSymbol? element, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var parameters = method.Parameters.Length;
         int? comparer = parameters switch { 2 => 1, 4 => 3, _ => null };
         return SortOrders.Call(parameters == 4
@@ -334,7 +313,6 @@ public class ListMethodStrategy : IExpressionIrStrategy
 
     private static JsExpr Helper(ConversionContext context, string call)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Callish(call);
     }
 

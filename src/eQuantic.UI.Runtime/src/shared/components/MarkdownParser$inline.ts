@@ -1,4 +1,5 @@
-import { $eq } from "../runtime-exports";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { indexOf as $eq$text$indexOf, indexOfChar as $eq$text$indexOfChar } from "../../utils/string-search";
 import { MarkdownParser$addLinkRuns } from "./MarkdownParser$addLinkRuns";
 import { MarkdownParser$flushText } from "./MarkdownParser$flushText";
 import { MarkdownParser$matchLink } from "./MarkdownParser$matchLink";
@@ -12,11 +13,11 @@ export function MarkdownParser$inline(text: string): MarkdownRun[] {
     while (i < text.length) {
         let c = text[i];
         if (c === '`') {
-            let end = $eq.text.indexOfChar(text, '`', i + 1 | 0);
+            let end = $eq$text$indexOfChar(text, '`', i + 1 | 0);
             if (end > i) {
                 buffer = MarkdownParser$flushText(runs, buffer);
                 let $n0: MarkdownRun; 
-                $eq.collections.listAdd(runs, ($n0 = new MarkdownRun(), $n0.text = text.slice(i + 1 | 0, end), $n0.code = true, $n0));
+                $eq$collections$listAdd(runs, ($n0 = new MarkdownRun(), $n0.text = text.slice(i + 1 | 0, end), $n0.code = true, $n0));
                 i = end + 1 | 0;
                 continue;
             }
@@ -37,12 +38,12 @@ export function MarkdownParser$inline(text: string): MarkdownRun[] {
                 continue;
             }
         } else if (c === '*' && (i + 1 | 0) < text.length && text[i + 1 | 0] === '*') {
-            let end = $eq.text.indexOf(text, '**', i + 2 | 0, 'ordinal');
+            let end = $eq$text$indexOf(text, '**', i + 2 | 0, 'ordinal');
             if (end > i) {
                 buffer = MarkdownParser$flushText(runs, buffer);
-                for (const run of $eq.collections.listWalk(MarkdownParser$inline(text.slice(i + 2 | 0, end)))) {
+                for (const run of $eq$collections$listWalk(MarkdownParser$inline(text.slice(i + 2 | 0, end)))) {
                     run.bold = true;
-                    $eq.collections.listAdd(runs, run);
+                    $eq$collections$listAdd(runs, run);
                 }
                 i = end + 2 | 0;
                 continue;
@@ -60,9 +61,9 @@ export function MarkdownParser$inline(text: string): MarkdownRun[] {
             }
             if (end > (i + 1 | 0)) {
                 buffer = MarkdownParser$flushText(runs, buffer);
-                for (const run of $eq.collections.listWalk(MarkdownParser$inline(text.slice(i + 1 | 0, end)))) {
+                for (const run of $eq$collections$listWalk(MarkdownParser$inline(text.slice(i + 1 | 0, end)))) {
                     run.italic = true;
-                    $eq.collections.listAdd(runs, run);
+                    $eq$collections$listAdd(runs, run);
                 }
                 i = end + 1 | 0;
                 continue;

@@ -1,4 +1,4 @@
-import { $eq } from "@equantic/runtime";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 import { IEmittedShaped } from "./IEmittedShaped";
 
 export class EmittedFaced<T extends IEmittedShaped> {
@@ -18,7 +18,7 @@ export class EmittedFaced<T extends IEmittedShaped> {
     }
 
     toJSON() {
-        return $eq.json(this, []);
+        return $eq$json(this, []);
     }
 }
 

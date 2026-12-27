@@ -7,10 +7,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { withPatch } from '../eq';
+import { withPatch } from '../utils/with-patch';
 import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import { typeStyle, type TypeTuple } from './theme-slots';
 import { TypeScale, TypeScaling, TypeStop, TypeStyle } from './value-types';
+import { enumRestorer, singleRestorer } from '../utils/hydrate-scalars';
 
 /** A .NET single as the browser holds it. */
 const f = Math.fround;
@@ -247,7 +248,7 @@ describe('a table whose numbers are not exact in binary (#343, the preship revie
   it('hands singles from the hydration of a scaling, as the compiler describes it', () => {
     const spec = {
       of: TypeScaling,
-      members: { kind: 'enum', growth: 'single', ceiling: 'single', table: [{ of: TypeStop, members: { scale: 'single', size: 'single', lineHeight: 'single' } }] },
+      members: { kind: enumRestorer, growth: singleRestorer, ceiling: singleRestorer, table: [{ of: TypeStop, members: { scale: singleRestorer, size: singleRestorer, lineHeight: singleRestorer } }] },
     } as unknown as HydrationSpec;
     const wire = { kind: 'stops', growth: 0, ceiling: null, table: [{ scale: 1, size: 13.6, lineHeight: 16.4 }, { scale: 1.2, size: 17.6, lineHeight: 20.2 }] };
 

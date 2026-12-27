@@ -1,4 +1,5 @@
-import { $eq, $MaskResultHintValue } from "../runtime-exports";
+import { $MaskResultHintValue } from "../runtime-exports";
+import { receiver as $eq$receiver } from "../../utils/exceptions";
 import { MaskEngine } from "./MaskEngine";
 
 export class MaskEditor {
@@ -15,7 +16,7 @@ export class MaskEditor {
     _caretTestPos!: number;
 
     get textOutput(): string {
-        return String($eq.receiver(this.engine));
+        return String($eq$receiver(this.engine));
     }
 
     placeChar(target: MaskEngine, ch: string, startPosition: number, length: number, overwrite: boolean, hint: { v: $MaskResultHintValue }) {
@@ -100,7 +101,7 @@ export class MaskEditor {
         }
         let removeHint!: $MaskResultHintValue; 
         if (selectionLength > 0 && startPosition <= endPosition && !clone.removeAt(startPosition, endPosition, (($r0) => ({ get v() { return $r0._caretTestPos; }, set v($v) { $r0._caretTestPos = $v; } }))(this), { get v() { return removeHint; }, set v($v) { removeHint = $v; } })) rejected?.(removeHint);
-        let updateText = this.textOutput !== String($eq.receiver(clone));
+        let updateText = this.textOutput !== String($eq$receiver(clone));
         this.engine = clone;
         if (updateText) {
             this._caretTestPos = startPosition;

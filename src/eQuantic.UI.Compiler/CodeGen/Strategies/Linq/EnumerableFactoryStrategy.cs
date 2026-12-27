@@ -11,7 +11,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 /// emitted as <c>Enumerable.range(…)</c> — a name the browser has never heard of.
 /// <para>
 /// A sequence IS a JS array here (that is what every other LINQ strategy assumes). Range and Repeat
-/// are the runtime's (<c>$eq.linq.range</c>, <c>$eq.linq.repeat</c>), their arguments evaluated once
+/// are the runtime's (<c>$eq$linq$range</c>, <c>$eq$linq$repeat</c>), their arguments evaluated once
 /// at the call, as C# evaluates them, and refused as .NET refuses them. They were <c>Array.from</c>
 /// with a callback around the argument's C#: <c>Range(Start(), 3)</c> called <c>Start</c> three times,
 /// <c>Repeat(new List&lt;int&gt;(), 3)</c> made three lists where .NET repeats one, and an <c>await</c>
@@ -44,7 +44,6 @@ public class EnumerableFactoryStrategy : IExpressionIrStrategy
             _ => null,
         };
         if (helper is null) return JsExpr.Array([]);
-        context.UsedHelpers.Add(Eq.Import);
 
         // The parts in the order C# evaluates them, the order they are written, each in the hole of the
         // parameter it binds to: `Range(count: 3, start: F())` passes F() first. The template writer

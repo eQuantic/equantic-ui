@@ -17,7 +17,7 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// So the twin of the type that declares the method its iteration goes through, its implementation of
 /// <c>IEnumerable&lt;T&gt;.GetEnumerator()</c> (or of the non-generic one, for a type that implements no
 /// <c>IEnumerable&lt;T&gt;</c>), carries a <c>[Symbol.iterator]</c> that calls it, by the name it holds
-/// (<see cref="TwinMethodName"/>), and walks what it returns (<c>$eq.linq.iterate</c>): an enumerator an
+/// (<see cref="TwinMethodName"/>), and walks what it returns (<c>$eq$linq$iterate</c>): an enumerator an
 /// iterator method filled, or one the app wrote, by its <c>MoveNext</c> and <c>Current</c>. That is what
 /// LINQ, a spread, <c>string.Join</c> and a <c>foreach</c> over the interface reach in .NET. A
 /// <c>foreach</c> over the class itself binds the type's own public <c>GetEnumerator()</c> where it has
@@ -70,19 +70,18 @@ internal static class IterableTwin
 
     /// <summary>
     /// What a <c>foreach</c> walks where the <c>GetEnumerator()</c> it binds is a method of the app's other
-    /// than the one the collection's <c>[Symbol.iterator]</c> calls: <c>$eq.linq.iterate</c> over that
+    /// than the one the collection's <c>[Symbol.iterator]</c> calls: <c>$eq$linq$iterate</c> over that
     /// method's enumerator, called by the name it holds. A <c>foreach</c> over a class with a public
     /// <c>GetEnumerator()</c> beside an explicit <c>IEnumerable&lt;T&gt;.GetEnumerator()</c> walks the public
     /// one, as C# binds it. Null for every other loop, which walks the collection's own iteration.
     /// </summary>
-    public static JsExpr? ForEachSource(ForEachStatementInfo info, ITypeSymbol? collection, JsExpr source, HashSet<string> usedHelpers)
+    public static JsExpr? ForEachSource(ForEachStatementInfo info, ITypeSymbol? collection, JsExpr source)
     {
         if (info.GetEnumeratorMethod is not { MethodKind: MethodKind.Ordinary, IsStatic: false, IsExtensionMethod: false } bound
             || !bound.Locations.Any(location => location.IsInSource)
             || collection is INamedTypeSymbol named && EnumeratorOf(named) is { } iterated
                && SymbolEqualityComparer.Default.Equals(iterated.OriginalDefinition, bound.OriginalDefinition))
             return null;
-        usedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.LinqIterate), JsExpr.Call(JsExpr.Member(source, TwinMethodName.Of(bound))));
     }
 
@@ -194,18 +193,17 @@ internal static class IterableTwin
     }
 
     /// <summary>
-    /// <c>[Symbol.iterator]() { return $eq.linq.iterate(this.getEnumerator()); }</c> for the twin of the type
+    /// <c>[Symbol.iterator]() { return $eq$linq$iterate(this.getEnumerator()); }</c> for the twin of the type
     /// that declares the method its iteration goes through, and null for any other: a type that is no
     /// sequence, one whose <c>GetEnumerator()</c> stays on the server, or one that inherits its iteration
     /// from a base's twin.
     /// </summary>
-    public static JsClassMember? IteratorOf(INamedTypeSymbol type, HashSet<string> usedHelpers)
+    public static JsClassMember? IteratorOf(INamedTypeSymbol type)
     {
         if (EnumeratorOf(type) is not { } through
             || through.IsHostOnly()
             || !SymbolEqualityComparer.Default.Equals(through.ContainingType.OriginalDefinition, type.OriginalDefinition))
             return null;
-        usedHelpers.Add(Eq.Import);
         return JsClassMember.Method("", Iterator, "", "", "",
             JsStatement.Block([JsStatement.Return(JsExpr.Call(JsExpr.Identifier(Eq.LinqIterate),
                 JsExpr.Call(JsExpr.ThisMember(TwinMethodName.Of(through)))))]));

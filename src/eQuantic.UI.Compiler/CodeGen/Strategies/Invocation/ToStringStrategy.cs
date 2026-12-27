@@ -39,7 +39,7 @@ public class ToStringStrategy : IConversionStrategy
         // WHICH argument is which: C# has ToString(), ToString(format), ToString(provider) and
         // ToString(format, provider), and `ToString(x)` reads the same in source either way. Taking
         // args[0] as the format is how `ToString(CultureInfo.InvariantCulture)` emitted
-        // `$eq.text.format(value, CultureInfo.InvariantCulture)` — a name that exists in .NET and
+        // `$eq$text$format(value, CultureInfo.InvariantCulture)` — a name that exists in .NET and
         // in no browser, so the page died with "CultureInfo is not defined" while the server, which
         // runs the C#, was perfectly happy.
         var args = invocation.ArgumentList.Arguments;
@@ -143,7 +143,6 @@ public class ToStringStrategy : IConversionStrategy
         if (receiverType.IsDate())
         {
             if (formatArg is null) return StringConversion.Plain(caller, receiverType, invariant, context);
-            context.UsedHelpers.Add(Eq.Import);
             var specifier = context.Converter.ConvertExpression(formatArg.Expression);
             return invariant
                 ? $"{Eq.Format}({caller}, {specifier}, undefined, true)"
@@ -153,7 +152,6 @@ public class ToStringStrategy : IConversionStrategy
         if (formatArg is not null)
         {
             var fmt = context.Converter.ConvertExpression(formatArg.Expression);
-            context.UsedHelpers.Add(Eq.Import);
             // The alignment slot stays empty: this shape has none, and the invariant flag is what
             // makes the helper stop reading the culture the reader happens to be in. A number says
             // which it is (FormatKind): a double takes no `D`, a float writes its own digits, an
@@ -208,7 +206,6 @@ public class ToStringStrategy : IConversionStrategy
         var type = context.SemanticHelper.GetType(receiver);
         var real = type.UnwrapNullable();
         if (real?.SpecialType is not (SpecialType.System_Single or SpecialType.System_Double)) return null;
-        context.UsedHelpers.Add(Eq.Import);
         var printer = real.SpecialType == SpecialType.System_Single ? Eq.Single : Eq.Double;
         var converted = context.Converter.ConvertIr(receiver);
         return ReferenceEquals(real, type)

@@ -13,7 +13,7 @@ import {
   str,
   type CultureFormat,
 } from './culture';
-import { $eq } from '../eq';
+import { str as $eq$str } from './culture';
 
 /** Track L W3: the culture atom and the rewritten-accessor lookup (C# twin: the SSR resolves the
  * same key through the real ResourceManager under the request culture — D4's identity bet). */
@@ -32,7 +32,7 @@ describe('culture atom', () => {
   it('resolves a rewritten accessor against the installed catalog', () => {
     installCulture('pt-BR', 'pt-BR', { 'Strings/Hero.Title': 'Construa produtos' });
     expect(str('Strings', 'Hero.Title')).toBe('Construa produtos');
-    expect($eq.str('Strings', 'Hero.Title')).toBe('Construa produtos');
+    expect($eq$str('Strings', 'Hero.Title')).toBe('Construa produtos');
   });
 
   it('a missing key renders the KEY and warns once — ugly, never blank, never thrown', async () => {

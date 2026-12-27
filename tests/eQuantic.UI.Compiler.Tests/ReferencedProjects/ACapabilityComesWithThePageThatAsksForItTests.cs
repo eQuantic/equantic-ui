@@ -13,7 +13,7 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
         """
         {
           "set": "0123456789abcdef",
-          "core": ["$eq", "Text", "StatelessComponent", "VisualNode", "BuildContext"],
+          "core": ["$eq$starts", "$eq$equals", "$eq$services$resolve", "$eq$services$provide", "Text", "StatelessComponent", "VisualNode", "BuildContext"],
           "entries": { "WebCamera": "WebCamera", "WebClock": "WebClock", "WebTextClipboard": "WebTextClipboard", "WebAppStorage": "WebAppStorage", "WebMaps": "WebMaps" },
           "closure": ["runtime.js"],
           "devClosure": ["runtime.dev.js"],
@@ -311,7 +311,7 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
     {
         var module = Module("Scanner");
 
-        module.Should().Contain("$eq.services.resolve($eq.services.provide('ICamera', () => new $WebCamera(), 'singleton'))");
+        module.Should().Contain("$eq$services$resolve($eq$services$provide('ICamera', () => new $WebCamera(), 'singleton'))");
         module.Should().Contain("import { WebCamera as $WebCamera } from \"@equantic/runtime/WebCamera.js\";");
     }
 
@@ -320,7 +320,7 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
     {
         var module = Module("Scanner");
 
-        module.Should().Contain("getService($eq.services.provide('ITextClipboard', () => new $WebTextClipboard(), 'singleton'))");
+        module.Should().Contain("getService($eq$services$provide('ITextClipboard', () => new $WebTextClipboard(), 'singleton'))");
         module.Should().Contain("import { WebTextClipboard as $WebTextClipboard } from \"@equantic/runtime/WebTextClipboard.js\";");
     }
 
@@ -332,7 +332,7 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
     {
         var module = Module(name);
 
-        module.Should().Contain($"$eq.services.provide('{capability}', () => new ${realization}(), 'singleton')");
+        module.Should().Contain($"$eq$services$provide('{capability}', () => new ${realization}(), 'singleton')");
         module.Should().Contain($"import {{ {realization} as ${realization} }} from \"@equantic/runtime/{realization}.js\";");
         Module("Tools").Should().NotContain(realization, "the module that asks is the one that imports it");
     }
@@ -346,7 +346,7 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
     {
         var module = Module("Agenda");
 
-        module.Should().Contain("new Reminders($eq.services.resolve($eq.services.provide('IClock', () => new $WebClock(), 'singleton')))");
+        module.Should().Contain("new Reminders($eq$services$resolve($eq$services$provide('IClock', () => new $WebClock(), 'singleton')))");
         module.Should().Contain("import { WebClock as $WebClock } from \"@equantic/runtime/WebClock.js\";");
     }
 
@@ -358,7 +358,7 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
     {
         var module = Module("Shift");
 
-        module.Should().Contain("$eq.services.provide('global::App.Shifts.IClock', () => new ShiftClock(), 'singleton')");
+        module.Should().Contain("$eq$services$provide('global::App.Shifts.IClock', () => new ShiftClock(), 'singleton')");
         module.Should().NotContain("WebClock");
     }
 
@@ -368,7 +368,7 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
     {
         var module = Module("Atlas");
 
-        module.Should().Contain("$eq.services.provide('global::IMaps', () => new PaperMaps(), 'singleton')");
+        module.Should().Contain("$eq$services$provide('global::IMaps', () => new PaperMaps(), 'singleton')");
         module.Should().NotContain("WebMaps");
     }
 
@@ -382,7 +382,7 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
     {
         var module = Module(name);
 
-        module.Should().Contain($"$eq.services.provide('{capability}', () => new ${realization}(), 'singleton')");
+        module.Should().Contain($"$eq$services$provide('{capability}', () => new ${realization}(), 'singleton')");
         module.Should().Contain($"import {{ {realization} as ${realization} }} from \"@equantic/runtime/{realization}.js\";");
         module.Should().NotContain($"import {{ {realization} }} from \"@equantic/runtime");
     }
@@ -395,12 +395,12 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
     [Fact]
     public void AnAnswerTheAppRegistersForTheServer_StaysThere()
     {
-        Module("Notes").Should().Contain("$eq.services.provide('IAppStorage', () => new $WebAppStorage(), 'singleton')");
+        Module("Notes").Should().Contain("$eq$services$provide('IAppStorage', () => new $WebAppStorage(), 'singleton')");
         _built.Module("FileStorage").Should().BeNull("the class writes a file, which no browser does");
         _built.Errors.Should().NotContain("error EQ", "nothing of the server's is read on the way to the browser, and the build stops only at the bundler it was not handed");
     }
 
     [Fact]
     public void ACapabilityNoBrowserHas_IsStillAnAbsence() =>
-        Module("Vault").Should().Contain("$eq.services.resolve('ISecretStore')");
+        Module("Vault").Should().Contain("$eq$services$resolve('ISecretStore')");
 }

@@ -24,7 +24,6 @@ public class TextInfoStrategy : IExpressionIrStrategy
 
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.TextInfo), JsExpr.Literal(Culture(node, context) is true ? "true" : "false"));
     }
 

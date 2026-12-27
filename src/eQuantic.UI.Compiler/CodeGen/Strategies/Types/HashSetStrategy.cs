@@ -19,7 +19,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 /// expression builds, where the constructor is handed nothing, and one <c>add</c> per element after the
 /// constructor's argument otherwise. A comparer the fence lets through asks for the default
 /// (<c>EQ2007</c> refuses any other).</item>
-/// <item><c>Add</c> answers whether the element was new (<c>$eq.collections.setAdd</c>);
+/// <item><c>Add</c> answers whether the element was new (<c>$eq$collections$setAdd</c>);
 /// <c>Contains</c>, <c>Remove</c> and <c>Clear</c> are the set's <c>has</c>, <c>delete</c> and
 /// <c>clear</c>; the rest of .NET's members are the set's own, by their camelCase names, each argument
 /// in its parameter's place. <c>TryGetValue</c>, whose answer arrives through an <c>out</c>, has no
@@ -101,7 +101,6 @@ public class HashSetStrategy : IExpressionIrStrategy
             // — always truthy — so `if (!set.Add(x)) set.Remove(x)` quietly became "add, and never
             // remove", which is a checkbox that ticks once and then ignores you.
             case "Add":
-                context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call($"{Eq.SetAdd}({{0}}, {{1}})", receiver, invocation, method, context);
             case "Contains":
                 return ParameterTemplate.Call("{0}.has({1})", receiver, invocation, method, context);
@@ -123,7 +122,6 @@ public class HashSetStrategy : IExpressionIrStrategy
     /// </summary>
     private static JsExpr Construction(BaseObjectCreationExpressionSyntax creation, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var type = context.SemanticHelper.GetType(creation) as INamedTypeSymbol;
         var equality = ElementEquality.Of(type?.TypeArguments.FirstOrDefault(), creation, context);
         var arguments = new List<JsExpr>();

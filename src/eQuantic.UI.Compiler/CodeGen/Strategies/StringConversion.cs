@@ -113,13 +113,12 @@ public static class StringConversion
     }
 
     /// <summary>
-    /// The call that writes <paramref name="value"/>'s own text, which C# gives no format: <c>$eq.text.plain(count, 'int32')</c>.
+    /// The call that writes <paramref name="value"/>'s own text, which C# gives no format: <c>$eq$text$plain(count, 'int32')</c>.
     /// It names the type of a number that cannot say it (<see cref="FormatKind.OfText"/>). One writer, so no text without a
     /// format brings the formatter to a page (#3045).
     /// </summary>
     internal static string Plain(string value, ITypeSymbol? type, bool invariant, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return (FormatKind.OfText(type), invariant) switch
         {
             ({ } kind, false) => $"{Eq.PlainText}({value}, '{kind}')",
@@ -281,7 +280,6 @@ public static class StringConversion
     /// <summary>The runtime's text of a value of several parts, handed what the type of each says.</summary>
     private static JsExpr PartsText(IEnumerable<ITypeSymbol> parts, JsExpr value, string helper, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var elements = parts.Select(part => Printed(part, context)).ToList();
         var said = elements.FindLastIndex(element => element is not null) + 1;
         return said == 0
@@ -303,7 +301,6 @@ public static class StringConversion
     internal static JsExpr RecordText(string helper, JsExpr value, string name,
         IEnumerable<(string Name, ITypeSymbol? Type)> members, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         JsExpr Member((string Name, ITypeSymbol? Type) member)
         {
             var label = JsExpr.Literal(JsStringLiteral.Quote(member.Name));
@@ -389,13 +386,11 @@ public static class StringConversion
         if (type is INamedTypeSymbol data && data.TwinIsData()) return RecordText(data, held, Eq.RecordTextGroup, context);
         if (OwnText(type, JsExpr.Identifier("$v"), context) is { } own)
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.TextGroup), held,
                 JsExpr.Arrow(context.TypeAnnotations ? "$v: any" : "$v", own));
         }
         if (type.SpecialType == SpecialType.System_Object || type.TypeKind is TypeKind.Interface or TypeKind.TypeParameter)
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.TextGroup),
                 JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver),
                 JsExpr.Arrow(context.TypeAnnotations ? "$v: any" : "$v", JsExpr.Callish(Plain("$v", null, invariant: false, context))));
@@ -415,12 +410,10 @@ public static class StringConversion
     {
         if (type is { IsReferenceType: true } && ReachesTheFormatterAsText(type))
         {
-            context.UsedHelpers.Add(Eq.Import);
             return OwnText(type, JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver), context);
         }
         if (type is { SpecialType: SpecialType.System_Object } or { TypeKind: TypeKind.Interface or TypeKind.TypeParameter })
         {
-            context.UsedHelpers.Add(Eq.Import);
             var checkedReceiver = IsAlwaysNonNull(receiverSyntax, context)
                 ? receiver
                 : JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver);
@@ -431,7 +424,6 @@ public static class StringConversion
         if (type is { SpecialType: SpecialType.System_String })
         {
             if (IsAlwaysNonNull(receiverSyntax, context)) return receiver;
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver);
         }
         if (type is { IsReferenceType: true, TypeKind: not TypeKind.Error } && type.SpecialType != SpecialType.System_String
@@ -439,7 +431,6 @@ public static class StringConversion
         {
             if (IsAlwaysNonNull(receiverSyntax, context))
                 return JsExpr.Callish($"String({JsExprWriter.Write(receiver)})");
-            context.UsedHelpers.Add(Eq.Import);
             var checkedReceiver = JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver);
             return JsExpr.Callish($"String({JsExprWriter.Write(checkedReceiver)})");
         }

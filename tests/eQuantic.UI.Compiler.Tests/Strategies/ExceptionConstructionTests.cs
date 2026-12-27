@@ -19,12 +19,12 @@ public class ExceptionConstructionTests
     public void NoMessage_HandsTheTextOfItsConstructor()
     {
         TestHelper.ConvertExpression("new InvalidOperationException()").Should().Be(
-            $"$eq.exceptions.create({InvalidOperation}, 'Operation is not valid due to the current state of the object.')");
+            $"$eq$exceptions$create({InvalidOperation}, 'Operation is not valid due to the current state of the object.')");
         TestHelper.ConvertExpression("new System.Threading.Tasks.TaskCanceledException()").Should().Be(
-            "$eq.exceptions.create(['System.Threading.Tasks.TaskCanceledException', 'System.OperationCanceledException', "
+            "$eq$exceptions$create(['System.Threading.Tasks.TaskCanceledException', 'System.OperationCanceledException', "
             + "'System.SystemException', 'System.Exception'], 'A task was canceled.')");
         TestHelper.ConvertExpression("new ArgumentNullException(\"x\")").Should().Be(
-            "$eq.exceptions.create(['System.ArgumentNullException', 'System.ArgumentException', 'System.SystemException', "
+            "$eq$exceptions$create(['System.ArgumentNullException', 'System.ArgumentException', 'System.SystemException', "
             + "'System.Exception'], 'Value cannot be null.', { paramName: 'x' })");
     }
 
@@ -32,9 +32,9 @@ public class ExceptionConstructionTests
     public void AMessageThatMayBeNull_FallsBackToIt()
     {
         TestHelper.ConvertExpression("new InvalidOperationException(str)").Should().Be(
-            $"$eq.exceptions.create({InvalidOperation}, this.str ?? 'Operation is not valid due to the current state of the object.')");
+            $"$eq$exceptions$create({InvalidOperation}, this.str ?? 'Operation is not valid due to the current state of the object.')");
         TestHelper.ConvertExpression("new ArgumentException(null, \"x\")").Should().Be(
-            "$eq.exceptions.create(['System.ArgumentException', 'System.SystemException', 'System.Exception'], "
+            "$eq$exceptions$create(['System.ArgumentException', 'System.SystemException', 'System.Exception'], "
             + "'Value does not fall within the expected range.', { paramName: 'x' })");
     }
 
@@ -43,9 +43,9 @@ public class ExceptionConstructionTests
     {
         // The hole is the number's text in the page's culture, as .NET's interpolation writes it (#454).
         TestHelper.ConvertExpression("new InvalidOperationException($\"a{Id}\")").Should().Be(
-            $"$eq.exceptions.create({InvalidOperation}, `a${{$eq.text.plain(this.id, 'int32')}}`)");
+            $"$eq$exceptions$create({InvalidOperation}, `a${{$eq$text$plain(this.id, 'int32')}}`)");
         TestHelper.ConvertExpression("new InvalidOperationException(\"a\" + str)").Should().Be(
-            $"$eq.exceptions.create({InvalidOperation}, 'a' + (this.str ?? ''))");
+            $"$eq$exceptions$create({InvalidOperation}, 'a' + (this.str ?? ''))");
     }
 
     /// <summary>Where .NET's text is <c>Exception.Message</c>'s own, nothing is handed: the runtime
@@ -53,11 +53,11 @@ public class ExceptionConstructionTests
     [Fact]
     public void ExceptionMessagesOwnText_IsLeftToTheRuntime()
     {
-        TestHelper.ConvertExpression("new Exception()").Should().Be("$eq.exceptions.create(['System.Exception'])");
+        TestHelper.ConvertExpression("new Exception()").Should().Be("$eq$exceptions$create(['System.Exception'])");
         TestHelper.ConvertExpression("new SystemException()").Should().Be(
-            "$eq.exceptions.create(['System.SystemException', 'System.Exception'], 'System error.')");
+            "$eq$exceptions$create(['System.SystemException', 'System.Exception'], 'System error.')");
         TestHelper.ConvertExpression("new SystemException(str)").Should().Be(
-            "$eq.exceptions.create(['System.SystemException', 'System.Exception'], this.str)");
+            "$eq$exceptions$create(['System.SystemException', 'System.Exception'], this.str)");
     }
 
     /// <summary>A type initializer's text is composed from its type's name, which .NET's member reads
@@ -66,7 +66,7 @@ public class ExceptionConstructionTests
     public void ATypeInitializer_CarriesItsTypeName()
     {
         TestHelper.ConvertExpression("new TypeInitializationException(\"T\", null)").Should().Be(
-            "$eq.exceptions.create(['System.TypeInitializationException', 'System.SystemException', 'System.Exception'], "
+            "$eq$exceptions$create(['System.TypeInitializationException', 'System.SystemException', 'System.Exception'], "
             + "undefined, { innerException: null, typeName: 'T' })");
     }
 
@@ -76,6 +76,6 @@ public class ExceptionConstructionTests
     {
         var inner = string.Join(", ", Enumerable.Range(0, 11).Select(index => $"new Exception(\"{index}\")"));
         TestHelper.ConvertExpression($"new AggregateException({inner})").Should()
-            .EndWith("$eq.exceptions.create(['System.Exception'], '10')] })").And.NotContain("{10}");
+            .EndWith("$eq$exceptions$create(['System.Exception'], '10')] })").And.NotContain("{10}");
     }
 }

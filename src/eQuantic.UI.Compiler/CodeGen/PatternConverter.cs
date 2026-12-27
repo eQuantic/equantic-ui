@@ -511,7 +511,7 @@ public static class PatternConverter
             return InterfaceTests.Test(contract, access, typeSyntax, context);
 
         // A TYPE PARAMETER: the browser carries no type arguments at run time. A closed construction is marked with
-        // them as text ($eq.closing), and "is a T" takes a subclass, which no text answers. So nothing can say what T
+        // them as text ($eq$closing), and "is a T" takes a subclass, which no text answers. So nothing can say what T
         // is, and the test fell to the line below, true for any value that is not null: a factory of one recognizer
         // said it made every one (#1846). A construct the model cannot answer is a build error, never a guess.
         if (type is ITypeParameterSymbol parameter)
@@ -606,14 +606,12 @@ public static class PatternConverter
             if (known.Value is null) return $"{access} == null";
             if (known.Value is decimal or double.NaN or float.NaN)
             {
-                context.UsedHelpers.Add(Eq.Import);
                 return $"{Eq.Equals}({access}, {constant})";
             }
         }
         // A member or a float compared with a value held as object is a box compared with a box (Boxing).
         if (Strategies.Boxing.BoxedConstant(value) is not null)
         {
-            context.UsedHelpers.Add(Eq.Import);
             return $"{Eq.Equals}({access}, {constant})";
         }
         return $"{access} === {constant}";

@@ -9,7 +9,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Primitives;
 /// Strategy for static String methods.
 /// Handles:
 /// - String.IsNullOrEmpty(s) -> !s
-/// - String.IsNullOrWhiteSpace(s) -> (!$eq.text.hasNonWhiteSpace(s)), .NET's white space
+/// - String.IsNullOrWhiteSpace(s) -> (!$eq$text$hasNonWhiteSpace(s)), .NET's white space
 /// - String.Join(sep, val) -> val.join(sep)
 /// - String.Format(fmt, args) -> fmt.replace... (Simplified)
 /// </summary>
@@ -83,7 +83,6 @@ public class StringStaticStrategy : IConversionStrategy
             // .NET's white space, and the argument read once: `!x || !x.trim()` read it twice and
             // trimmed with JavaScript's set, which leaves U+0085 and takes U+FEFF. The negation of a
             // one-sided predicate, so that past a false answer TypeScript knows a string, as C# does.
-            context.UsedHelpers.Add(Eq.Import);
             return $"(!{Eq.HasNonWhiteSpace}({target}))";
         }
         
@@ -102,7 +101,6 @@ public class StringStaticStrategy : IConversionStrategy
             // No model to say which overload or what the values are: the runtime reads any sequence,
             // which only an array could be handed to `join` as (#429), and the values a params array
             // takes one by one, a literal among them, are an array of them.
-            context.UsedHelpers.Add(Eq.Import);
             var separator = context.Converter.ConvertExpression(args[0].Expression);
             var values = args.Count == 2 && args[1].Expression is not LiteralExpressionSyntax
                 ? context.Converter.ConvertExpression(args[1].Expression)
@@ -312,7 +310,6 @@ public class StringStaticStrategy : IConversionStrategy
 
         // Route to the runtime helper, which substitutes {i}/{i,width}/{i:spec} (the spec through the
         // same formatter the interpolation path uses, so `{0:F2}` works) and unescapes {{/}}.
-        context.UsedHelpers.Add(Eq.Import);
         var passed = values.OrderBy(value => value.Slot).ToList();
         // A number is boxed with its kind wherever its static type says what it is: an argument, an
         // element written in place, and each element of a spread collection. With no specifier in the
@@ -618,8 +615,6 @@ public class StringStaticStrategy : IConversionStrategy
         var bound = operation.Arguments.FirstOrDefault(argument => SymbolEqualityComparer.Default.Equals(argument.Parameter, valuesParameter));
         if (separatorArgument is null || bound is null) return context.Unhandled(node, "string.Join of this overload");
 
-        context.UsedHelpers.Add(Eq.Import);
-
         // The values passed one by one: each written by its own type, then joined. The separator is
         // evaluated first and the values in their order, as C# evaluates the call's arguments.
         if (bound.ArgumentKind is ArgumentKind.ParamArray or ArgumentKind.ParamCollection)
@@ -667,7 +662,6 @@ public class StringStaticStrategy : IConversionStrategy
     /// them evaluated in the order they were written.</summary>
     private static string Call(string template, InvocationExpressionSyntax node, IMethodSymbol method, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         var parts = node.ArgumentList.Arguments.Select(argument => context.Converter.ConvertIr(argument.Expression)).ToArray();
         return JsExprWriter.Write(JsExpr.Template(PrimitiveStaticStrategy.BindNamedArguments(template, node, method),
             parts));

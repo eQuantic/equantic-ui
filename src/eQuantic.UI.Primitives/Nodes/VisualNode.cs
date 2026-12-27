@@ -139,7 +139,7 @@ public abstract class VisualNode
 
     /// <summary>
     /// Stamps <see cref="Origin"/> on a node that is already built — the C# twin of the JS emitter's
-    /// <c>$eq.origin(…)</c>, called only by code a DESIGN-MODE emission injected. Reflection because
+    /// <c>$eq$origin(…)</c>, called only by code a DESIGN-MODE emission injected. Reflection because
     /// the property is init-only ON PURPOSE: authors must not write it, and a tool that rewrites the
     /// compilation is not an author.
     /// <para>

@@ -69,7 +69,7 @@ public class ARegexIsImportedFromItsOwnModuleTests
         """
         {
           "set": "0123456789abcdef",
-          "core": ["$eq", "Text", "StatelessComponent", "VisualNode", "BuildContext"],
+          "core": ["$eq$starts", "$eq$equals", "Text", "StatelessComponent", "VisualNode", "BuildContext"],
           "entries": { "Regex": "regex", "RegexMatch": "regex", "RegexGroup": "regex" },
           "closure": ["runtime.js"],
           "devClosure": ["runtime.dev.js"],

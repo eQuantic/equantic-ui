@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-// The lowercase factory is what a transpiled call site uses: `$eq.time.timeSpan.fromSeconds(…)`.
+// The lowercase factory is what a transpiled call site uses: `$eq$time$timeSpan.fromSeconds(…)`.
 import { timeSpan } from '../../utils/datetime';
 import { WebClock } from './clock';
 

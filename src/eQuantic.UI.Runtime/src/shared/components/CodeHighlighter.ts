@@ -1,4 +1,5 @@
-import { $eq } from "../runtime-exports";
+import { removeRange as $eq$collections$listRemoveRange } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet } from "../../utils/list-version";
 import { CodeDocument } from "./CodeDocument";
 import { CodeToken } from "./CodeToken";
 
@@ -20,8 +21,8 @@ export class CodeHighlighter {
     }
 
     invalidate() {
-        $eq.collections.listClear(this._tokens);
-        $eq.collections.listClear(this._endStates);
+        $eq$collections$listClear(this._tokens);
+        $eq$collections$listClear(this._endStates);
     }
 
     tokensFor(document: CodeDocument, line: number) {
@@ -54,22 +55,22 @@ export class CodeHighlighter {
             let state = index === 0 ? 0 : this._endStates[index - 1 | 0];
             let tokens: CodeToken[] = [];
             let endState = this.language.tokenize(document.line(index), state, tokens);
-            $eq.collections.listAdd(this._tokens, tokens);
-            $eq.collections.listAdd(this._endStates, endState);
+            $eq$collections$listAdd(this._tokens, tokens);
+            $eq$collections$listAdd(this._endStates, endState);
         }
     }
 
     retokenize(document: CodeDocument, line: number) {
         let state = line === 0 ? 0 : this._endStates[line - 1 | 0];
         let tokens = this._tokens[line];
-        $eq.collections.listClear(tokens);
-        $eq.collections.listSet(this._endStates, line, this.language.tokenize(document.line(line), state, tokens));
+        $eq$collections$listClear(tokens);
+        $eq$collections$listSet(this._endStates, line, this.language.tokenize(document.line(line), state, tokens));
     }
 
     trimTo(line: number) {
         if (line >= this._tokens.length) return;
-        $eq.collections.listRemoveRange(this._tokens, line, this._tokens.length - line | 0);
-        $eq.collections.listRemoveRange(this._endStates, line, this._endStates.length - line | 0);
+        $eq$collections$listRemoveRange(this._tokens, line, this._tokens.length - line | 0);
+        $eq$collections$listRemoveRange(this._endStates, line, this._endStates.length - line | 0);
     }
 
     toString(): string {

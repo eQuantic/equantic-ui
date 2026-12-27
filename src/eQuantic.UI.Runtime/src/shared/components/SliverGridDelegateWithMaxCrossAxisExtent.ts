@@ -1,4 +1,5 @@
-import { $eq } from "../runtime-exports";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
+import { saturate as $eq$num$saturate } from "../../utils/overflow";
 import { SliverConstraints } from "./SliverConstraints";
 import { SliverContext } from "./SliverContext";
 import { SliverGridTiles } from "./SliverGridTiles";
@@ -9,7 +10,7 @@ export class SliverGridDelegateWithMaxCrossAxisExtent extends SliverGridDelegate
         super();
         this._tiles = null!;
         this.maxCrossAxisExtent = 0;
-        if (!(maxCrossAxisExtent > 0)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'The widest a tile may be is above zero.', { paramName: 'maxCrossAxisExtent' });
+        if (!(maxCrossAxisExtent > 0)) throw $eq$exceptions$create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'The widest a tile may be is above zero.', { paramName: 'maxCrossAxisExtent' });
         this.maxCrossAxisExtent = maxCrossAxisExtent;
         this._tiles = new SliverGridTiles(mainAxisSpacing, crossAxisSpacing, childAspectRatio, mainAxisExtent);
     }
@@ -35,7 +36,7 @@ export class SliverGridDelegateWithMaxCrossAxisExtent extends SliverGridDelegate
 
     getLayout(constraints: SliverConstraints, _context: SliverContext) {
         let spacing = this.crossAxisSpacing;
-        let count = Math.max(1, $eq.num.saturate(Math.ceil(Math.fround(Math.fround(constraints.crossAxisExtent + spacing) / Math.fround(this.maxCrossAxisExtent + spacing)))));
+        let count = Math.max(1, $eq$num$saturate(Math.ceil(Math.fround(Math.fround(constraints.crossAxisExtent + spacing) / Math.fround(this.maxCrossAxisExtent + spacing)))));
         return this._tiles.layOut(count, constraints.crossAxisExtent);
     }
 

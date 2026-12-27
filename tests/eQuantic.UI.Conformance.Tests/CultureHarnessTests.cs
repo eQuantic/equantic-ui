@@ -54,7 +54,7 @@ public class CultureHarnessTests
             }
 
             """;
-        var program = $"import {{ $eq }} from '{url}';\n{poison}console.log(JSON.stringify((() => {js})()));";
+        var program = $"import {{ {string.Join(", ", ConformanceRunner.SemanticsNamedIn(js))} }} from '{url}';\n{poison}console.log(JSON.stringify((() => {js})()));";
 
         var actual = JsExecutor.Run(program);
         var expected = DotNetEvaluator.EvaluateToJson(statements);

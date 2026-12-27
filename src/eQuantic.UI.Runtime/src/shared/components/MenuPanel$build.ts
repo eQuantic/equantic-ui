@@ -1,4 +1,5 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, MenuTheme, Pressable, Row, SizeValue, StyleDiff, Text, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, MenuTheme, Pressable, Row, SizeValue, StyleDiff, Text, VisualNode } from "../runtime-exports";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { MenuItem } from "./MenuItem";
 
@@ -6,8 +7,8 @@ export function MenuPanel$build(context: BuildContext, items: MenuItem[], open: 
     let theme = context.theme;
     let slot = MenuTheme.merge(theme.menu, style);
     let list = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-    for (let i = 0; i < $eq.collections.count(items); i = i + 1 | 0) {
-        let item = $eq.collections.item(items, i);
+    for (let i = 0; i < $eq$collections$count(items); i = i + 1 | 0) {
+        let item = $eq$collections$item(items, i);
         let index = i;
         let row = new Row(slot?.itemGap ?? 8, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
         let tone = item.destructive ? theme.colors('destructive').base : theme.textPrimary;

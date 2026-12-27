@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { hydrate } from './hydrate';
+import { longRestorer } from './hydrate-scalars';
 
 /**
  * The STRUCTURAL half of the typed boundary: a domain record from a referenced assembly has no twin
@@ -14,7 +15,7 @@ describe('members specs coerce a copy of the twinless object', () => {
   it('coerces exactly the named members and copies the rest', () => {
     const incoming = { id: 'eQuantic.Core.Data', downloads: '121892', isPrerelease: false };
 
-    const hydrated = hydrate(incoming, { members: { downloads: 'long' } }) as Record<string, unknown>;
+    const hydrated = hydrate(incoming, { members: { downloads: longRestorer } }) as Record<string, unknown>;
 
     expect(hydrated.downloads).toBe(121892n);
     expect(hydrated.id).toBe('eQuantic.Core.Data');
@@ -24,7 +25,7 @@ describe('members specs coerce a copy of the twinless object', () => {
   it('composes under a list spec, which is how an array of records arrives', () => {
     const hydrated = hydrate(
       [{ downloads: '9007199254740993' }],
-      [{ members: { downloads: 'long' } }],
+      [{ members: { downloads: longRestorer } }],
     ) as Array<Record<string, unknown>>;
 
     expect(hydrated[0].downloads).toBe(9007199254740993n);
@@ -33,14 +34,14 @@ describe('members specs coerce a copy of the twinless object', () => {
   it('nests: a member can itself be a members spec', () => {
     const hydrated = hydrate(
       { stats: { total: '5' } },
-      { members: { stats: { members: { total: 'long' } } } },
+      { members: { stats: { members: { total: longRestorer } } } },
     ) as { stats: { total: unknown } };
 
     expect(hydrated.stats.total).toBe(5n);
   });
 
   it('passes non-objects through untouched', () => {
-    expect(hydrate('x', { members: { a: 'long' } })).toBe('x');
-    expect(hydrate(null, { members: { a: 'long' } })).toBeNull();
+    expect(hydrate('x', { members: { a: longRestorer } })).toBe('x');
+    expect(hydrate(null, { members: { a: longRestorer } })).toBeNull();
   });
 });

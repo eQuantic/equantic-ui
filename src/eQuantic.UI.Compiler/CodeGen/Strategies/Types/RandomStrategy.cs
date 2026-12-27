@@ -46,14 +46,12 @@ public class RandomStrategy : IExpressionIrStrategy
                 return JsExpr.Template("Math.floor(Math.random() * 2147483647)");
 
             case 1:
-                context.UsedHelpers.Add(Eq.Import);
                 // .NET's own guard, ThrowIfNegative over maxValue: 0 answers 0.
                 return ParameterTemplate.Call(
-                    $"({Eq.Guard}.throwIfNegativeCount({{0}}, 'maxValue'), Math.floor(Math.random() * {{0}}))",
+                    $"({Eq.Guard}throwIfNegativeCount({{0}}, 'maxValue'), Math.floor(Math.random() * {{0}}))",
                     null, invocation, method, context);
 
             default:
-                context.UsedHelpers.Add(Eq.Import);
                 var refused = $"{Eq.ExceptionOf}('System.ArgumentOutOfRangeException', "
                     + JsStringLiteral.Quote("'minValue' cannot be greater than maxValue. (Parameter 'minValue')") + ")";
                 return ParameterTemplate.Call(

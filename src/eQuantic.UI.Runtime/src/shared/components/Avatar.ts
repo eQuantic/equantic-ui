@@ -1,4 +1,7 @@
-import { $eq, $SizeVariantValue, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $SizeVariantValue, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { intRem as $eq$num$intRem } from "../../utils/overflow";
+import { roundSingle as $eq$math$roundSingle } from "../../utils/rounding";
 import { ControlMetrics$atSize } from "./ControlMetrics$atSize";
 
 export class Avatar extends StatelessComponent {
@@ -21,7 +24,7 @@ export class Avatar extends StatelessComponent {
                 $slots.tintPalette = ['primary', 'success', 'info', 'warning', 'destructive'];
             } catch ($error) {
                 Avatar.$slots = null;
-                throw Avatar.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Components.Avatar', $error);
+                throw Avatar.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Components.Avatar', $error);
             }
         }
         return Avatar.$slots;
@@ -60,7 +63,7 @@ export class Avatar extends StatelessComponent {
         }
         let text: any; 
         let seed = this.name ?? ((($0) => ($0 instanceof Text && (text = $0, true)))(this.child) ? text.plainContent : '');
-        let tint = theme.colors(Avatar.tintPalette[$eq.num.intRem(seed.length, Avatar.tintPalette.length)]);
+        let tint = theme.colors(Avatar.tintPalette[$eq$num$intRem(seed.length, Avatar.tintPalette.length)]);
         let drawn = (($0) => ($0 instanceof Text && $0.plainContent != null && $0.plainContent.length === 0))(this.child) ? null : this.child;
         let hasInitials = !(drawn == null);
         let glyphSize = ControlMetrics$atSize((slot?.avatarGlyphSize ?? null), this.size) ?? (() => { const $s = this.size; if ($s === 'small') return 16; if ($s === 'medium') return 20; if ($s === 'large') return 24; return 32; })();
@@ -77,7 +80,7 @@ export class Avatar extends StatelessComponent {
 
     withStatusDot(face: VisualNode, side: number, theme: any) {
         let slot = BadgeTheme.merge(theme.badge, this.style);
-        let dotSide = $eq.math.roundSingle(Math.fround(side / Math.fround(3.3)));
+        let dotSide = $eq$math$roundSingle(Math.fround(side / Math.fround(3.3)));
         let dotFill = this.status === 'online' ? theme.colors('success').base : slot?.offlineColor ?? theme.textMuted;
         let dot = new Box(new BoxStyle({ width: dotSide, height: dotSide, background: dotFill, cornerRadius: new CornerRadii(theme.shape('full')), borderWidth: slot?.ringWidth ?? 2, borderColor: slot?.ringColor ?? theme.surface }));
         let stack = new Stack();

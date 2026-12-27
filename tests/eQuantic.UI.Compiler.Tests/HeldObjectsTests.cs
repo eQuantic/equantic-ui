@@ -363,7 +363,7 @@ public class HeldObjectsTests
             "public sealed class Row { [JsonInclude] public long Id; public string Said() => $\"{Id + 1}\"; }");
 
         page.Errors.Should().BeEmpty();
-        page.TypeScript.Should().Contain("_row: { of: Row, own: true, with: [], members: { id: 'long' } }");
+        page.TypeScript.Should().Contain("_row: { of: Row, own: true, with: [], members: { id: $eq$hydrate$long } }");
     }
 
     /// <summary>
@@ -377,7 +377,7 @@ public class HeldObjectsTests
             "public sealed class Order { public int Quantity { get; set; } = 1; public decimal Price { get; set; } public decimal Total => Quantity * Price; }");
 
         page.Errors.Should().BeEmpty();
-        page.TypeScript.Should().Contain("_order: { same: { of: Order, own: true, with: [], members: { price: 'decimal', total: 'decimal' } } }");
+        page.TypeScript.Should().Contain("_order: { same: { of: Order, own: true, with: [], members: { price: $eq$hydrate$decimal, total: $eq$hydrate$decimal } } }");
     }
 
     /// <summary>A class that holds its own kind is described by a spec that names itself, so each one below the first is made
@@ -389,7 +389,7 @@ public class HeldObjectsTests
             "public sealed class Comment { public string Text { get; set; } = \"\"; public List<Comment> Replies { get; set; } = []; public int Count() { var count = 1; foreach (var reply in Replies) count += reply.Count(); return count; } }");
 
         page.Errors.Should().BeEmpty();
-        page.TypeScript.Should().Contain("_thread: $eq.nestedSpec(($self) => ({ of: Comment, own: true, with: [], members: { replies: [$self] } }))");
+        page.TypeScript.Should().Contain("_thread: $eq$nestedSpec(($self) => ({ of: Comment, own: true, with: [], members: { replies: [$self] } }))");
     }
 
     /// <summary>
@@ -541,7 +541,7 @@ public class HeldObjectsTests
     [InlineData("public sealed class Cart { private readonly List<string> _lines = new(); public IReadOnlyList<string> Lines => _lines; public void Add(string line) => _lines.Add(line); public string Said() => string.Join(\"+\", _lines); }",
         "_cart = new Cart(); _cart.Add(\"a\");", "{ of: Cart, own: true, with: [], members: {}, stores: { lines: '_lines' } }")]
     [InlineData("public sealed class Cart(string owner, long total) { public string Owner { get; } = owner; public long Total { get; } = total; public string Said() => Owner + Total; }",
-        "_cart = new Cart(\"a\", 2);", "{ of: Cart, own: true, with: ['owner', 'total'], members: { total: 'long' } }")]
+        "_cart = new Cart(\"a\", 2);", "{ of: Cart, own: true, with: ['owner', 'total'], members: { total: $eq$hydrate$long } }")]
     public void AClassThatShowsAllItKeeps_IsBuiltByItsConstructor(string type, string work, string spec)
     {
         var page = Page("Cart? _cart;", work, "return new Text(_cart?.Said() ?? \"none\");", type);
@@ -558,7 +558,7 @@ public class HeldObjectsTests
             "public sealed class Cart { private int _version; public string Owner { get; set; } = \"\"; public long Total { get; set; } public void Save() => _version++; }");
 
         page.Errors.Should().BeEmpty();
-        page.TypeScript.Should().Contain("_cart: { members: { total: 'long' } }").And.NotContain("import { Cart }");
+        page.TypeScript.Should().Contain("_cart: { members: { total: $eq$hydrate$long } }").And.NotContain("import { Cart }");
     }
 
     /// <summary>

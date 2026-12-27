@@ -5,7 +5,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 
 /// <summary>
 /// .NET's URL escaping and UTF-8 byte counting. <c>Encoding.UTF8</c> IS <c>TextEncoder</c>. URL escaping is
-/// the runtime's (<c>$eq.uri</c>): the browser's <c>encodeURIComponent</c>, <c>encodeURI</c> and
+/// the runtime's (<c>$eq$uri$…</c>): the browser's <c>encodeURIComponent</c>, <c>encodeURI</c> and
 /// <c>decodeURIComponent</c> escape other characters than <c>Uri.EscapeDataString</c>,
 /// <c>EscapeUriString</c> and <c>UnescapeDataString</c>, and throw where .NET answers, so a link a component
 /// built changed once the page hydrated (#1805). Left untranslated they reached the browser as
@@ -54,9 +54,9 @@ public class WebPrimitiveStrategy : IConversionStrategy
 
         return name switch
         {
-            "EscapeDataString" => $"$eq.uri.escapeData({arg})",
-            "EscapeUriString" => $"$eq.uri.escapeUri({arg})",
-            _ => $"$eq.uri.unescapeData({arg})",
+            "EscapeDataString" => $"$eq$uri$escapeData({arg})",
+            "EscapeUriString" => $"$eq$uri$escapeUri({arg})",
+            _ => $"$eq$uri$unescapeData({arg})",
         };
     }
 

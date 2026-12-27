@@ -1,10 +1,12 @@
-import { $eq, InheritedComponent, VisualNode } from "../runtime-exports";
+import { InheritedComponent, VisualNode } from "../runtime-exports";
+import { setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
 import { ComponentElement } from "./ComponentElement";
 import { Element } from "./Element";
 
 export class InheritedElement extends Element {
     constructor(inherited: InheritedComponent) {
-        const $$_dependents: Set<ComponentElement> = $eq.collections.hashSet<ComponentElement>('item');
+        const $$_dependents: Set<ComponentElement> = $eq$collections$hashSet<ComponentElement>('item');
         super(inherited);
         this._child = null;
         this._dependents = $$_dependents;
@@ -45,7 +47,7 @@ export class InheritedElement extends Element {
     }
 
     addDependent(dependent: ComponentElement) {
-        $eq.collections.setAdd(this._dependents, dependent);
+        $eq$collections$setAdd(this._dependents, dependent);
     }
 
     removeDependent(dependent: ComponentElement) {

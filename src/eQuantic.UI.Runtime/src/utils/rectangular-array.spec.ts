@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { $eq } from '../eq';
+import { hydrate as $eq$hydrate } from './hydrate';
 import { equals } from './equals';
 import { typesOf } from './exceptions';
 import { arrayClear } from './list';
 import { RectangularArray, rectangular, rectangularOf } from './rectangular-array';
+import { longRestorer } from './hydrate-scalars';
 
 /** The .NET type and message of what a call throws. */
 function thrown(act: () => unknown): string {
@@ -109,16 +110,16 @@ describe('a rectangular array', () => {
     const wire = JSON.parse(JSON.stringify(rectangularOf([2, 1], [1, 2])));
     expect(wire).toEqual({ lengths: [2, 1], items: [1, 2] });
 
-    const grid = $eq.hydrate(wire, { rectangular: null }) as RectangularArray<number>;
+    const grid = $eq$hydrate(wire, { rectangular: null }) as RectangularArray<number>;
     expect(grid).toBeInstanceOf(RectangularArray);
     expect(grid.item(1, 0)).toBe(2);
-    expect($eq.hydrate(grid, { rectangular: null })).toBe(grid);
+    expect($eq$hydrate(grid, { rectangular: null })).toBe(grid);
   });
 
   it('hydrates each element by its own spec', () => {
-    const grid = $eq.hydrate(
+    const grid = $eq$hydrate(
       { lengths: [1, 2], items: ['9007199254740993', '2'] },
-      { rectangular: 'long' },
+      { rectangular: longRestorer },
     ) as RectangularArray<bigint>;
 
     expect(grid.item(0, 0)).toBe(9007199254740993n);

@@ -72,7 +72,7 @@ internal static class PlatformMemberRead
         ("System.AggregateException", "InnerExceptions"),
         // The runtime's Decimal, whose scale is the one .NET keeps (DecimalConformanceTests).
         ("System.Decimal", "Scale"),
-        // The pair a dictionary yields, which $eq.collections.pair makes.
+        // The pair a dictionary yields, which $eq$collections$pair makes.
         ("System.Collections.Generic.KeyValuePair`2", "Key"),
         ("System.Collections.Generic.KeyValuePair`2", "Value"),
         // A culture's number format, which travels under .NET's names (utils/culture.ts, #1765): its

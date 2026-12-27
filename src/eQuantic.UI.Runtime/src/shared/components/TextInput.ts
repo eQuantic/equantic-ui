@@ -1,4 +1,6 @@
-import { $eq, $SizeVariantValue, $TextEntryKindValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DescriptionPart, EdgeInsets, Flexible, InputTheme, LabelPart, LiveRegion, Row, SizeValue, StatefulComponent, Text, TextEntry, UiComponent } from "../runtime-exports";
+import { $SizeVariantValue, $TextEntryKindValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DescriptionPart, EdgeInsets, Flexible, InputTheme, LabelPart, LiveRegion, Row, SizeValue, StatefulComponent, Text, TextEntry, UiComponent } from "../runtime-exports";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
+import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace } from "../../utils/white-space";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { SdkStrings } from "./SdkStrings";
 
@@ -42,7 +44,7 @@ export class TextInput extends StatefulComponent {
         if (this.disabled === undefined) this.disabled = false;
         if (this.autofocus === undefined) this.autofocus = false;
         if (this.obscure === undefined) this.obscure = false;
-        if (size === 'small') throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'TextInput has no Small size — text + padding can\'t fit 32dp (spec B9).', { paramName: 'size' });
+        if (size === 'small') throw $eq$exceptions$create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'TextInput has no Small size — text + padding can\'t fit 32dp (spec B9).', { paramName: 'size' });
         this.value = value;
         this.onChanged = onChanged;
         this.title = title;
@@ -66,8 +68,8 @@ export class TextInput extends StatefulComponent {
     }
 
     build(context: BuildContext) {
-        let named = !(!$eq.text.hasNonWhiteSpace(this.semanticLabel));
-        if (this.titleHidden && !named) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A field whose title is hidden is named by its semanticLabel (a DateTimePicker\'s dateSemanticLabel): ' + 'give it one, with the words the form draws beside it, or show the title (#1609).');
+        let named = !(!$eq$text$hasNonWhiteSpace(this.semanticLabel));
+        if (this.titleHidden && !named) throw $eq$exceptions$create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A field whose title is hidden is named by its semanticLabel (a DateTimePicker\'s dateSemanticLabel): ' + 'give it one, with the words the form draws beside it, or show the title (#1609).');
         let theme = context.theme;
         let slot = InputTheme.merge(theme.input, this.style);
         let height = ControlMetrics$height(context, this.size, (slot?.controls ?? null));
@@ -140,7 +142,7 @@ export class TextInput extends StatefulComponent {
 
     static drawn(node: any) {
         let text: any; 
-        return (node instanceof Text && (text = node, true)) && (!$eq.text.hasNonWhiteSpace(text.plainContent)) ? null : node;
+        return (node instanceof Text && (text = node, true)) && (!$eq$text$hasNonWhiteSpace(text.plainContent)) ? null : node;
     }
 
     static affix(text: string, theme: any) {

@@ -193,7 +193,6 @@ public class ConversionContext
     /// <summary>Where the code being converted runs, as a read of a primary constructor's parameter needs to
     /// know (<see cref="ConstructorPhase"/>): in a member's body, or in the constructor (#385, #2772).</summary>
     internal ConstructorPhase Constructing { get; set; }
-    public HashSet<string> UsedHelpers { get; } = new();
 
     /// <summary>APP types the conversion itself introduced into the OUTPUT — names that never
     /// appear in the source syntax (an extension call reduced to `NodeExtensions.also(...)`), so
@@ -333,7 +332,6 @@ public class ConversionContext
     {
         ClearDiagnostics();
         SemanticHelper.ClearSynthetics();
-        UsedHelpers.Clear();
         UsedAppTypes.Clear();
         WrittenTwins.Clear();
         UsedRuntimeTypes.Clear();

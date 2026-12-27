@@ -1,4 +1,7 @@
-import { $eq, CancellationToken } from "../runtime-exports";
+import { CancellationToken } from "../runtime-exports";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { CodeCompletionContext } from "./CodeCompletionContext";
 import { CodeCompletionItem } from "./CodeCompletionItem";
 import { CodeCompletionList } from "./CodeCompletionList";
@@ -11,9 +14,9 @@ export class CodeChoiceProvider {
     constructor(options: string[]) {
         this._list = null!;
         let items: CodeCompletionItem[] = [];
-        for (let i = 0; i < $eq.collections.count(options); i = i + 1 | 0) {
+        for (let i = 0; i < $eq$collections$count(options); i = i + 1 | 0) {
             let $n0: CodeCompletionItem; 
-            $eq.collections.listAdd(items, ($n0 = new CodeCompletionItem($eq.collections.item(options, i), 'value'), $n0.sortText = $eq.text.plain(i, 'int32').padStart(6, '0'), $n0));
+            $eq$collections$listAdd(items, ($n0 = new CodeCompletionItem($eq$collections$item(options, i), 'value'), $n0.sortText = $eq$text$plain(i, 'int32').padStart(6, '0'), $n0));
         }
         this._list = new CodeCompletionList(items);
     }

@@ -6,7 +6,7 @@ using eQuantic.UI.Compiler.CodeGen.Ir;
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 
 /// <summary>
-/// The arguments of a LINQ call handed to a runtime twin (<c>$eq.linq.*</c>) by the parameter each one
+/// The arguments of a LINQ call handed to a runtime twin (<c>$eq$linq$…</c>) by the parameter each one
 /// binds to. The twin takes its parameters in .NET's order, a missing one as <c>undefined</c>, and the
 /// call's arguments run in the order they are WRITTEN, whatever parameter each fills: a named argument
 /// written out of order fills its own place and still runs where it stands, as C# evaluates it. The
@@ -95,7 +95,6 @@ internal static class LinqArguments
             parts.Add(convert(args[at]));
         }
 
-        context.UsedHelpers.Add(Eq.Import);
         var filled = slots.Select(slot => holes.TryGetValue(slot, out var hole) ? $"{{{hole}}}" : "undefined")
             .Concat(settled ?? []);
         var call = $"{helper}({{0}}, {string.Join(", ", filled)})";

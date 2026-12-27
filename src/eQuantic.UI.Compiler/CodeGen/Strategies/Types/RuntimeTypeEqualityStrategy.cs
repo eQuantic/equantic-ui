@@ -10,7 +10,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 
 /// <summary>
 /// <c>a.GetType() == b.GetType()</c>, <c>!=</c>, and either one against <c>typeof(X)</c>, as the runtime's
-/// <c>$eq.types</c> (<c>utils/runtime-types.ts</c>) compares them (#1202): Flutter's <c>canUpdate</c>, which
+/// <c>$eq$types$…</c> (<c>utils/runtime-types.ts</c>) compares them (#1202): Flutter's <c>canUpdate</c>, which
 /// the element engine asks of every child it reconciles. <c>GetType()</c> is fenced
 /// (<see cref="PlatformMemberRead"/>) because the browser cannot answer it for every value, and it stays
 /// fenced everywhere but here, where the receiver's static type says whether the browser can tell its
@@ -46,7 +46,6 @@ internal sealed class RuntimeTypeEqualityStrategy : IExpressionIrStrategy
         var left = RuntimeType(binary.Left, context);
         var right = RuntimeType(binary.Right, context);
         if (left is null || right is null) return JsExpr.Opaque("false");
-        context.UsedHelpers.Add(Eq.Import);
         var same = JsExpr.Call(JsExpr.Identifier(Eq.TypesSame), left, right);
         return binary.IsKind(SyntaxKind.NotEqualsExpression) ? JsExpr.Prefix("!", same) : same;
     }
@@ -80,7 +79,6 @@ internal sealed class RuntimeTypeEqualityStrategy : IExpressionIrStrategy
                 ? context.SemanticHelper.GetSymbol(call) is not null ? EnclosingType(call, context) : null
                 : context.SemanticHelper.GetType(receiver);
             if (Unknowable(type) is { } reason) return Refused(call, type, reason, context);
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.TypesOf),
                 receiver is null ? JsExpr.Identifier("this") : context.Converter.ConvertIr(receiver));
         }
@@ -98,7 +96,6 @@ internal sealed class RuntimeTypeEqualityStrategy : IExpressionIrStrategy
                 + "so the browser has no class of it to name", context);
         if (named.ReportIfKeptOut(typeOf, context)) return null;
         var twin = JsExpr.Identifier(named.IntroduceTwin(context));
-        context.UsedHelpers.Add(Eq.Import);
         return ObjectCreationStrategy.ClosureOf(named) is { } closure
             ? JsExpr.Call(JsExpr.Identifier(Eq.TypesNamed), twin, JsExpr.Literal(JsStringLiteral.Quote(closure)))
             : JsExpr.Call(JsExpr.Identifier(Eq.TypesNamed), twin);

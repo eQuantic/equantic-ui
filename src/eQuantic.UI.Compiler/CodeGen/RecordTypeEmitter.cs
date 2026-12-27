@@ -15,7 +15,7 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// Emits a user value type — a record (positional or with a body) or a struct — as a named JS class
 /// with full value semantics: the C# constructors (a branch each on how many arguments arrive, which
 /// sets every member as C# does and runs the body, #413), a structural <c>equals</c> (which
-/// <c>$eq.equals</c> delegates to automatically) and its hash, a prototype-preserving <c>with</c>, a
+/// <c>$eq$equals</c> delegates to automatically) and its hash, a prototype-preserving <c>with</c>, a
 /// struct's <c>$zero()</c>, a .NET-style <c>toString</c>, and the type's user-declared instance methods
 /// (the thing a plain-object representation can't carry). Member names are camelCased.
 /// </summary>
@@ -152,8 +152,8 @@ public class RecordTypeEmitter
             : TypeDeclarationExtensions.DefaultFor(type);
 
     /// <summary>
-    /// Emits the type as a standalone TypeScript module — the structural <c>equals</c>/<c>with</c> use
-    /// <c>$eq</c>, imported from the runtime, and the class is exported so components can import it.
+    /// Emits the type as a standalone TypeScript module — the structural <c>equals</c>/<c>with</c> call
+    /// the runtime's (<c>$eq$equals</c>), imported by name, and the class is exported so components can import it.
     /// </summary>
     /// <param name="type">The record (or struct) to emit a twin module for.</param>
     /// <param name="tsTypeDeclarations">TypeScript output. FALSE is plain JavaScript, and it has to
@@ -173,7 +173,7 @@ public class RecordTypeEmitter
         // What the BODIES reference, not just what the members declare: a computed property
         // (`InsertedRange => new CodeRange(new CodePosition(…))`) names types the positional
         // members never mention, and an unimported name is `Cannot find name 'CodePosition'`.
-        var runtimeProvided = new HashSet<string> { "$eq" };
+        var runtimeProvided = new HashSet<string>();
         var appTypes = new HashSet<string>();
         if (ModelFor(type) is { } model)
         {
@@ -200,7 +200,7 @@ public class RecordTypeEmitter
         // home's name appears in no syntax the scanner above walks. The component and static-helper
         // paths merge the same two sets for the same reason; this one did not, and measured on
         // `public VisualNode Boxed() => new Text(Title).Centered();` it emitted
-        // `import { $eq, Text }` beside `VisualNodeExtensions.centered(...)` — a qualified call to a
+        // `import { Text }` beside `VisualNodeExtensions.centered(...)` — a qualified call to a
         // name the module never imports, which fails at LOAD rather than at the call.
         runtimeProvided.UnionWith(_converter.UsedRuntimeTypes);
         // The one runtime name the TRANSLATION invents (`decimal` is `Decimal` on the other side), so
@@ -216,6 +216,8 @@ public class RecordTypeEmitter
         // A vocabulary enum member is annotated with its UNION, a name that exists only in the
         // emitted TypeScript — the scanner above walks C# syntax and could never have seen it.
         TypeScriptEmitter.SeedEnumUnions(body, ModelFor(type)?.Compilation, runtimeProvided);
+        // The .NET semantics the body calls, each by its name.
+        runtimeProvided.UnionWith(TypeScriptEmitter.SemanticsIn(body));
         // A module declares its own name and never imports it, whoever added it: struck here, after
         // every set above has been merged in. It was struck right after the scan, and the names the
         // conversion introduced put it back: a runtime-provided record calling its own static helper
@@ -224,8 +226,7 @@ public class RecordTypeEmitter
         // Only what the emitted text actually NAMES: a type mentioned in the C# and erased on the
         // way out (an interface, an enum) would otherwise import a name nothing uses, which the
         // runtime's own build rejects.
-        // Lookarounds, not `\b`: `$eq` starts with a non-word character, so a word boundary never
-        // matches it and the one import every module needs would be the first to go.
+        // Lookarounds, not `\b`: a twin's name can hold a `$`, which is no word character.
         var code = TypeScriptEmitter.WithoutStrings(body);
         bool Names(string name) => System.Text.RegularExpressions.Regex.IsMatch(code,
             $@"(?<![\w$]){System.Text.RegularExpressions.Regex.Escape(name)}(?![\w$])");
@@ -392,7 +393,7 @@ public class RecordTypeEmitter
         // hand back a copy where the caller expects the same object.
         if (type is RecordDeclarationSyntax or StructDeclarationSyntax)
         {
-            // Structural equality — $eq.equals(a, b) delegates here when `a` is an instance. A record
+            // Structural equality — $eq$equals(a, b) delegates here when `a` is an instance. A record
             // compares as C# compares it: the same runtime type (its EqualityContract), what its base
             // compares, then its own members, each by the slot it lives in, a property's store included,
             // as .NET compares backing fields, so a computed override does not change what two records
@@ -438,7 +439,7 @@ public class RecordTypeEmitter
                 // type arguments of, and an unmarked one is not taken for another type.
                 if (type.TypeParameterList is { Parameters.Count: > 0 }) sb.Append($" && {Eq.SameClosure}(this, o)");
                 // Each member as EqualityComparer<T>.Default compares its type (ElementEquality): an array
-                // by reference, where `$eq.equals` walked it element by element (#554). A comparison
+                // by reference, where `$eq$equals` walked it element by element (#554). A comparison
                 // generated from a tuple's element types is made once, a static of the twin, where it was
                 // looked up again on every call.
                 var generated = new List<string>();
@@ -563,18 +564,17 @@ public class RecordTypeEmitter
                 if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol { BaseType: { IsRecord: true } baseRecord }
                     && baseRecord.Locations.Any(location => location.IsInSource))
                     hashed = hashed.Prepend("super.getHashCode()");
-                sb.Append(tsTypeDeclarations ? "getHashCode(): number { return $eq.hash.combine(" : "getHashCode() { return $eq.hash.combine(")
+                sb.Append(tsTypeDeclarations ? "getHashCode(): number { return $eq$hash$combine(" : "getHashCode() { return $eq$hash$combine(")
                     .Append(string.Join(", ", hashed))
                     .Append("); } ");
             }
 
             // The twin's own TYPED BOUNDARY: which members hydrate off the wire, and as what —
-            // `$eq.hydrate` rebuilds a payload object on this prototype and coerces by this map.
+            // `$eq$hydrate` rebuilds a payload object on this prototype and coerces by this map.
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol symbol
                 && HydrationSpec.Members(symbol, new HashSet<string>(), new HashSet<string>(), _converter.WrittenTwins.Wrote,
                     _converter.PairParts) is { } hydration)
             {
-                if (HydrationSpec.NamesItself(hydration)) _converter.UsedHelpers.Add(Eq.Import);
                 // A getter, for the reason TypeScriptEmitter's map is one: a static initializer
                 // naming another class runs before an import cycle has defined it.
                 sb.Append($"static get $hydration() {{ return {hydration}; }} ");
@@ -612,7 +612,7 @@ public class RecordTypeEmitter
 
         // A sequence is iterable as its own GetEnumerator() says (#612).
         if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol sequence
-            && IterableTwin.IteratorOf(sequence, _converter.UsedHelpers) is { } iterator)
+            && IterableTwin.IteratorOf(sequence) is { } iterator)
             sb.Append(Written(iterator));
 
         // An INSTANCE INDEXER, as the methods every element access bound to it calls (#427). It was

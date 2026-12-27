@@ -11,7 +11,7 @@ import { SheetController } from './components/SheetController';
 import { SheetGrid } from './components/SheetGrid';
 import { TableScroll } from './components/TableScroll';
 import { Point, Size, TableOffset, TableScrollRequest } from './runtime-exports';
-import { withPatch } from '../eq';
+import { withPatch } from '../utils/with-patch';
 
 const HEADER_WIDTH = 44;
 const HEADER_HEIGHT = 26;

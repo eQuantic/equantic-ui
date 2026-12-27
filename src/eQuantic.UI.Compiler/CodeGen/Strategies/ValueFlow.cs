@@ -19,7 +19,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// <para>
 /// The strangler rule: a syntax strategy must NOT apply a conversion this settles, or the value
 /// converts twice. What it settles is listed here and nowhere else. The complement is the TYPED
-/// BOUNDARY (HydrationSpec + <c>$eq.hydrate</c>): a value from the SERVER is coerced once at
+/// BOUNDARY (HydrationSpec + <c>$eq$hydrate</c>): a value from the SERVER is coerced once at
 /// hydration, so the conversions this table applies are the only ones anywhere — no use site
 /// coerces defensively.
 /// </para>
@@ -201,7 +201,6 @@ public static class ValueFlow
         if (kind.IsUserDefined && kind.MethodSymbol is { Name: "op_Implicit", Parameters: [{ Type: var date }] } toInstant
             && toInstant.ContainingType.IsNamed("System.DateTimeOffset") && date.IsNamed("System.DateTime"))
         {
-            context.UsedHelpers.Add(Eq.Import);
             JsExpr Instant(JsExpr value) => JsExpr.Call(JsExpr.Member(JsExpr.Identifier(Eq.DateTimeOffset), "fromDateTime"), value);
             // A nullable date is the LIFTED conversion, which names the same operator: a null one stays null and
             // only a present one is converted, the operand read once (Copilot's first review of #964).
@@ -274,7 +273,6 @@ public static class ValueFlow
         if (kind.IsReference && from is IArrayTypeSymbol && to is INamedTypeSymbol { IsGenericType: true } face
             && face.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.ICollection<T>" or "System.Collections.Generic.IList<T>")
         {
-            context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.FixedSize), translated);
         }
 
@@ -321,7 +319,6 @@ public static class ValueFlow
     /// </summary>
     internal static JsExpr Unwrapped(JsExpr nullable, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.NullableValue), nullable);
     }
 
@@ -357,7 +354,6 @@ public static class ValueFlow
         {
             if (DecimalCastTarget(HeldAs(to?.SpecialType ?? SpecialType.None)) is { } cutInto)
             {
-                context.UsedHelpers.Add(Eq.Import);
                 return JsExpr.Call(JsExpr.Identifier(Eq.TruncatedFromDecimal), value, JsExpr.Literal($"'{cutInto}'"));
             }
             value = JsExpr.Callish($"{JsExprWriter.WriteIn(value, JsPrecedence.Call)}.toNumber()");
@@ -382,7 +378,6 @@ public static class ValueFlow
         // no decimal at all.
         if (to is { SpecialType: SpecialType.System_Decimal })
         {
-            context.UsedHelpers.Add(Eq.Import);
             var into = fromSpecial switch
             {
                 SpecialType.System_Double => Eq.DecFromDouble,
@@ -438,7 +433,6 @@ public static class ValueFlow
             // rounds twice, and one exactly above a midpoint between two singles lands on the
             // midpoint first and on the even single second (4611686293305294849L did).
             case SpecialType.System_Single:
-                context.UsedHelpers.Add(Eq.Import);
                 return JsExpr.Callish($"{Eq.SingleFromLong}({JsExprWriter.Write(value)})");
             case SpecialType.System_Double:
                 return JsExpr.Callish($"Number({text})");
@@ -476,7 +470,6 @@ public static class ValueFlow
         switch (target)
         {
             case SpecialType.System_Int64 or SpecialType.System_UInt64:
-                context.UsedHelpers.Add(Eq.Import);
                 var unsigned64 = target == SpecialType.System_UInt64;
                 if (fractional && !isChecked)
                     return JsExpr.Callish($"{Eq.SaturateLong}({JsExprWriter.Write(value)}{(unsigned64 ? ", true" : "")})");
@@ -522,7 +515,6 @@ public static class ValueFlow
     /// </summary>
     internal static JsExpr Saturated(JsExpr value, (int Bits, bool Unsigned) width, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         if (width == (32, true)) return JsExpr.Callish($"{Eq.SaturateUnsigned}({JsExprWriter.Write(value)})");
         var saturated = JsExpr.Callish($"{Eq.Saturate}({JsExprWriter.Write(value)})");
         return width.Bits == 32 ? saturated : IntegerWidth.Wrap(saturated, width);

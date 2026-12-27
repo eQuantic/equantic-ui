@@ -1,4 +1,5 @@
-import { $eq, Curve } from "../runtime-exports";
+import { Curve } from "../runtime-exports";
+import { clamp as $eq$num$clamp } from "../../utils/clamp";
 import { CurveEvaluator$bezier } from "./CurveEvaluator$bezier";
 import { CurveEvaluator$bezierSlope } from "./CurveEvaluator$bezierSlope";
 import { CurveEvaluator$bisectionIterations } from "./CurveEvaluator$bisectionIterations";
@@ -17,7 +18,7 @@ export function CurveEvaluator$solveForX(curve: Curve, x: number) {
     }
     let low = 0;
     let high = 1;
-    s = $eq.num.clamp(s, low, high, 'single');
+    s = $eq$num$clamp(s, low, high, 'single');
     for (let i = 0; i < CurveEvaluator$bisectionIterations; i = i + 1 | 0) {
         let value = CurveEvaluator$bezier(s, curve.x1, curve.x2);
         if (Math.abs(Math.fround(value - x)) < CurveEvaluator$precision) return s;

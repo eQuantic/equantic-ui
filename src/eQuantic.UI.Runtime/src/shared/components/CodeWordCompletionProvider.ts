@@ -1,4 +1,8 @@
-import { $eq, CancellationToken } from "../runtime-exports";
+import { CancellationToken } from "../runtime-exports";
+import { setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { substring as $eq$text$substring } from "../../utils/overflow";
 import { CodeCompletionContext } from "./CodeCompletionContext";
 import { CodeCompletionItem } from "./CodeCompletionItem";
 import { CodeCompletionList } from "./CodeCompletionList";
@@ -13,7 +17,7 @@ export class CodeWordCompletionProvider {
     static budget: number = 50000;
 
     async completeAsync(document: CodeDocument, position: CodePosition, _context: CodeCompletionContext, _cancellation: CancellationToken) {
-        let seen: Set<string> = $eq.collections.hashSet<string>();
+        let seen: Set<string> = $eq$collections$hashSet<string>();
         let items: CodeCompletionItem[] = [];
         let left = CodeWordCompletionProvider.budget;
         for (let distance = 0; left > 0; distance = distance + 1 | 0) {
@@ -44,8 +48,8 @@ export class CodeWordCompletionProvider {
             if (start <= caret && caret <= i) continue;
             if (i === end && end < text.length && CodeDocument.isWordChar(text[end])) continue;
             if ((/^\p{Nd}$/u.test(text[start]))) continue;
-            let word = $eq.text.substring(text, start, i - start | 0);
-            if ($eq.collections.setAdd(seen, word)) $eq.collections.listAdd(items, new CodeCompletionItem(word));
+            let word = $eq$text$substring(text, start, i - start | 0);
+            if ($eq$collections$setAdd(seen, word)) $eq$collections$listAdd(items, new CodeCompletionItem(word));
         }
         return (left - (end - first | 0) | 0) - 1 | 0;
     }

@@ -167,7 +167,7 @@ every other output of the process on stderr. It SHALL answer `shutdown` with `by
 ### Requirement: The engine never reaches an app
 
 Neither SDK SHALL bring `eQuantic.UI.Design` into an app, as a package or as a project. eqc's build loop SHALL write no
-`$eq.origin` into the modules of an app or of a project it references.
+`$eq$origin` into the modules of an app or of a project it references.
 
 #### Scenario: The SDKs name no engine
 
@@ -177,7 +177,7 @@ Neither SDK SHALL bring `eQuantic.UI.Design` into an app, as a package or as a p
 #### Scenario: An app's modules carry no origin
 
 - **WHEN** eqc's build loop compiles an app and a library the app references
-- **THEN** no module it writes contains `$eq.origin`
+- **THEN** no module it writes contains `$eq$origin`
 
 ### Requirement: The property panel shows a content written as a string
 

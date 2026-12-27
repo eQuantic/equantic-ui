@@ -1,4 +1,4 @@
-import { $eq } from "../runtime-exports";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeToken } from "./CodeToken";
 
@@ -39,25 +39,25 @@ export class JsonLanguage {
                     end = end + 1 | 0;
                 }
                 let isKey = JsonLanguage.nextNonSpace(line, end) === ':';
-                $eq.collections.listAdd(into, new CodeToken(i, Math.min(end, line.length) - i | 0, isKey ? 'property' : 'string'));
+                $eq$collections$listAdd(into, new CodeToken(i, Math.min(end, line.length) - i | 0, isKey ? 'property' : 'string'));
                 i = Math.min(end, line.length);
                 continue;
             }
             if ((/^\p{Nd}$/u.test(c)) || c === '-' && (i + 1 | 0) < line.length && (/^\p{Nd}$/u.test(line[i + 1 | 0]))) {
                 let end = i + 1 | 0;
                 while (end < line.length && ((/^\p{Nd}$/u.test(line[end])) || line[end] === '.' || line[end] === 'e' || line[end] === 'E' || line[end] === '+' || line[end] === '-')) end = end + 1 | 0;
-                $eq.collections.listAdd(into, new CodeToken(i, end - i | 0, 'number'));
+                $eq$collections$listAdd(into, new CodeToken(i, end - i | 0, 'number'));
                 i = end;
                 continue;
             }
             if ((/^\p{L}$/u.test(c))) {
                 let end = i;
                 while (end < line.length && (/^\p{L}$/u.test(line[end]))) end = end + 1 | 0;
-                $eq.collections.listAdd(into, new CodeToken(i, end - i | 0, 'constant'));
+                $eq$collections$listAdd(into, new CodeToken(i, end - i | 0, 'constant'));
                 i = end;
                 continue;
             }
-            $eq.collections.listAdd(into, new CodeToken(i, 1, 'punctuation'));
+            $eq$collections$listAdd(into, new CodeToken(i, 1, 'punctuation'));
             i = i + 1 | 0;
         }
         return 0;

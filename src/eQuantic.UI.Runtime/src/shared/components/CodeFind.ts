@@ -1,4 +1,7 @@
-import { $eq } from "../runtime-exports";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { equals as $eq$equals } from "../../utils/equals";
+import { replace as $eq$text$replace } from "../../utils/string-search";
+import { withPatch as $eq$withPatch } from "../../utils/with-patch";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodePosition } from "./CodePosition";
@@ -50,7 +53,7 @@ export class CodeFind {
     }
 
     set search(value: CodeSearch) {
-        if ($eq.equals(value, this._search)) return;
+        if ($eq$equals(value, this._search)) return;
         this._search = value;
         this._pattern = new CodeSearchPattern(value);
         this._matchedIn = null;
@@ -84,12 +87,12 @@ export class CodeFind {
         let matches = this.matches;
         let start = this._editor.selection.start;
         let low = 0;
-        let high = $eq.collections.count(matches);
+        let high = $eq$collections$count(matches);
         while (low < high) {
             let middle = Math.trunc((low + high | 0) / 2);
-            if (CodePosition.opLessThan($eq.collections.item(matches, middle).start, start)) low = middle + 1 | 0; else high = middle;
+            if (CodePosition.opLessThan($eq$collections$item(matches, middle).start, start)) low = middle + 1 | 0; else high = middle;
         }
-        return low < $eq.collections.count(matches) && $eq.equals($eq.collections.item(matches, low).start, start) && $eq.equals($eq.collections.item(matches, low).end, this._editor.selection.end) ? low : -1;
+        return low < $eq$collections$count(matches) && $eq$equals($eq$collections$item(matches, low).start, start) && $eq$equals($eq$collections$item(matches, low).end, this._editor.selection.end) ? low : -1;
     }
 
     get hasSomethingToLookFor(): boolean {
@@ -122,7 +125,7 @@ export class CodeFind {
     }
 
     selectAll() {
-        if ($eq.collections.count(this.matches) === 0) return false;
+        if ($eq$collections$count(this.matches) === 0) return false;
         this._editor.selectEach(this.matches, Math.max(0, this.current));
         this._editor.requestFocus();
         this.changed?.();
@@ -164,7 +167,7 @@ export class CodeFind {
     seed() {
         if (!CodeFind.seeds(this._editor.selection)) return;
         let text = this._editor.document.textIn(this._editor.selection);
-        this.search = $eq.withPatch(this._search, { text: this._search.isRegex ? $eq.text.replace($eq.text.replace(Regex.escape(text), '\\ ', ' ', 'ordinal'), '\\#', '#', 'ordinal') : text });
+        this.search = $eq$withPatch(this._search, { text: this._search.isRegex ? $eq$text$replace($eq$text$replace(Regex.escape(text), '\\ ', ' ', 'ordinal'), '\\#', '#', 'ordinal') : text });
     }
 
     toString(): string {

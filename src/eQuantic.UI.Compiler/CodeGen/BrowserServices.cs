@@ -10,9 +10,9 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// <c>GetService&lt;T&gt;()</c> on any receiver, <c>CapabilityScope.Resolve&lt;T&gt;()</c>.
 /// <para>
 /// A key whose service the app registered (<see cref="ServiceRegistrations"/>) is written as
-/// <c>$eq.services.provide('IWalletLedger', () =&gt; new WalletLedger(), 'singleton')</c>, which
+/// <c>$eq$services$provide('IWalletLedger', () =&gt; new WalletLedger(), 'singleton')</c>, which
 /// registers the implementation when nothing has yet and answers the key, so the resolution around
-/// it reads <c>$eq.services.resolve($eq.services.provide(…))</c>. EVERY site carries it, and that is
+/// it reads <c>$eq$services$resolve($eq$services$provide(…))</c>. EVERY site carries it, and that is
 /// what makes the order of resolution irrelevant: whichever module resolves the service first
 /// registers it, and every later one finds the same singleton. A registration written in one module
 /// that boots first would have left the others depending on which page the browser opened.
@@ -97,11 +97,10 @@ internal static class BrowserServices
         return $"'{name}'";
     }
 
-    /// <summary>A registration as the browser runs it, <c>$eq.services.provide('ICamera', () =&gt; new $WebCamera(), 'singleton')</c>:
+    /// <summary>A registration as the browser runs it, <c>$eq$services$provide('ICamera', () =&gt; new $WebCamera(), 'singleton')</c>:
     /// the one place it is written.</summary>
     private static string Registered(ConversionContext context, string name, string construction, string lifetime)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return $"{Eq.ProvideService}('{name}', () => {construction}, '{lifetime}')";
     }
 

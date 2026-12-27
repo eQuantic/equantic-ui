@@ -6,7 +6,7 @@ namespace eQuantic.UI.Conformance.Tests;
 /// <summary>
 /// Fase 5, slice 7 — the shapes the DEFENSIVE wraps used to carry. With the boundary typed
 /// (hydration by spec), a decimal is a Decimal and a long a BigInt everywhere in the program, so
-/// the per-use <c>$eq.num.dec/long</c> coercions can go — PROVIDED every seam that used to lean on
+/// the per-use <c>$eq$num$dec/long</c> coercions can go — PROVIDED every seam that used to lean on
 /// them is a typed conversion of its own: the value of a compound assignment, a negated literal,
 /// an increment, an operand of Math.Round/Sum/Average, a dictionary key read back in a foreach.
 /// These cases pass before and after the wraps go; a red here is a seam the removal missed.

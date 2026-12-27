@@ -1,4 +1,4 @@
-import { $eq } from "../runtime-exports";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeToken } from "./CodeToken";
 
@@ -12,7 +12,7 @@ export class PlainTextLanguage {
     }
 
     tokenize(line: string, _state: number, into: CodeToken[]) {
-        if (line.length > 0) $eq.collections.listAdd(into, new CodeToken(0, line.length, 'plain'));
+        if (line.length > 0) $eq$collections$listAdd(into, new CodeToken(0, line.length, 'plain'));
         return 0;
     }
 

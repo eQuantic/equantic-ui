@@ -578,7 +578,7 @@ export function activeFormatData(): CultureFormat | null {
 
 /**
  * The runtime half of a rewritten resx accessor: `Strings.Hero_Title` arrives as
- * `$eq.str("Strings", "Hero.Title")` and resolves against the installed catalog.
+ * `$eq$str("Strings", "Hero.Title")` and resolves against the installed catalog.
  *
  * Three steps, in order: the installed catalog, then the SDK's OWN neutral strings baked into
  * this bundle (D14 — a page mounted with no bridge at all still reads "Search…" rather than the

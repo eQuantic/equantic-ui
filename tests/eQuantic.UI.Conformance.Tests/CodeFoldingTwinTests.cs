@@ -195,7 +195,7 @@ public class CodeFoldingTwinTests
             steps = session.Steps.Select(step => new object?[] { step.Op, step.Text, step.A, step.B }),
         }));
         return $$"""
-            import { $eq, CodeEditorController, CodeLanguages, CodeRange, CodePosition, CodeFold } from '{{runtime}}';
+            import { $eq$time$timeSpan, CodeEditorController, CodeLanguages, CodeRange, CodePosition, CodeFold } from '{{runtime}}';
             const text = {{JsonSerializer.Serialize(text)}};
             const braced = {{JsonSerializer.Serialize(braced.Select(fold => new[] { fold.StartLine, fold.EndLine }))}}
               .map(([start, end]) => new CodeFold(start, end));
@@ -215,7 +215,7 @@ public class CodeFoldingTwinTests
             };
             for (const session of sessions) {
               const editor = new CodeEditorController(text, CodeLanguages.cSharp);
-              editor.folding.delay = $eq.time.timeSpan.zero;
+              editor.folding.delay = $eq$time$timeSpan.zero;
               if (session.providers < 2) editor.folding.providers.push(answering(braced));
               if (session.providers === 1) {
                 editor.folding.providers.push(answering(session.noise.map(([start, end, placeholder]) => {

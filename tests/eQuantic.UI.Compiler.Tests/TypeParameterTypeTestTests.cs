@@ -5,7 +5,7 @@ namespace eQuantic.UI.Compiler.Tests;
 
 /// <summary>
 /// A type test against a type parameter is refused with EQ2016, naming the parameter (#1846). The browser carries no
-/// type arguments at run time: a closed construction is marked with them as TEXT (<c>$eq.closing</c>), and a test of
+/// type arguments at run time: a closed construction is marked with them as TEXT (<c>$eq$closing</c>), and a test of
 /// "is a T" takes a subclass, which no text can answer. So the test fell to <c>PatternConverter.TypeCheck</c>'s last
 /// line, <c>x != null</c>, a guessed translation, true for any value: a factory of one recognizer said it made every
 /// one. CLAUDE.md's rule is the other way round: a construct the model cannot answer is a build error.

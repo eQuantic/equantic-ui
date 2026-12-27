@@ -67,8 +67,8 @@ public class TryCatchStrategyTests
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(result, @"\bcatch\b"));
         Assert.Contains("catch ($e)", result);
         Assert.Contains("let e = $e;", result);
-        var first = result.IndexOf("$eq.exceptions.is($e, 'System.InvalidOperationException')", StringComparison.Ordinal);
-        var second = result.IndexOf("$eq.exceptions.is($e, 'System.ArgumentException') && $eq.exceptions.filter(() => ", StringComparison.Ordinal);
+        var first = result.IndexOf("$eq$exceptions$is($e, 'System.InvalidOperationException')", StringComparison.Ordinal);
+        var second = result.IndexOf("$eq$exceptions$is($e, 'System.ArgumentException') && $eq$exceptions$filter(() => ", StringComparison.Ordinal);
         Assert.True(first >= 0 && second > first, result);
         Assert.Contains("throw $e;", result);
     }

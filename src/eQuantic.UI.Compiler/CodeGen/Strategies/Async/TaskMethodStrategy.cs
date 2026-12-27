@@ -114,7 +114,6 @@ public class TaskMethodStrategy : IConversionStrategy
             // with its words, and ends as cancelled when its token is. A setTimeout of the first argument
             // read a TimeSpan as no delay at all and dropped the token (#299). Each argument lands in its
             // parameter's place, a named one included.
-            context.UsedHelpers.Add(Eq.Import);
             if (BoundArguments.Of(context.SemanticHelper.GetOperation(invocation),
                     argument => context.Converter.ConvertIr(argument)) is { } bound)
                 return Ir.JsExprWriter.Write(bound.Call(Eq.TaskDelay));
@@ -144,7 +143,6 @@ public class TaskMethodStrategy : IConversionStrategy
 
         if (name is "FromException" or "FromCanceled")
         {
-            context.UsedHelpers.Add(Eq.Import);
             var helper = name == "FromException" ? Eq.TaskFromException : Eq.TaskFromCanceled;
             return $"{helper}({context.Converter.ConvertExpression(args[0].Expression)})";
         }

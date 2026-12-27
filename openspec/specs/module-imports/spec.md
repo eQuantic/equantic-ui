@@ -62,7 +62,7 @@ Designer class SHALL be no module, to the project's scan as to the parser.
 
 #### Scenario: A page that reads a string
 
-- **WHEN** a page reads `Strings.Title`, which the build writes `$eq.str('Strings', 'Title')`
+- **WHEN** a page reads `Strings.Title`, which the build writes `$eq$str('Strings', 'Title')`
 - **THEN** the build writes no module `Strings`, and the page's module imports none
 
 #### Scenario: A constant whose value is its class's name

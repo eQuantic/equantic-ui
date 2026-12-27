@@ -139,7 +139,6 @@ public class IsPatternStrategy : IConversionStrategy
         var constant = converted.ConstantValue.HasValue ? converted.ConstantValue : value.ConstantValue;
         if (constant is { HasValue: true, Value: decimal exact })
         {
-            context.UsedHelpers.Add(Eq.Import);
             return $"{Eq.Dec}({JsStringLiteral.Quote(exact.ToString(System.Globalization.CultureInfo.InvariantCulture))})";
         }
         if (constant is { HasValue: true } known && ConstantLiteral.Write(known.Value, null) is { } literal)

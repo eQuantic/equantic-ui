@@ -78,7 +78,7 @@ public class ExceptionTypeTests
         results.Where(result => result.ComponentName is "Holder" or "Holder$Nested" or "Rejected" or "Rejected$Reason")
             .SelectMany(result => result.Errors).Should().BeEmpty();
         results.Single(result => result.ComponentName == "Holder$Nested").TypeScript.Should()
-            .Contain("class Holder$Nested extends $eq.exceptions.Exception").And.Contain("'Holder+Nested'");
+            .Contain("class Holder$Nested extends $eq$exceptions$Exception").And.Contain("'Holder+Nested'");
         results.Single(result => result.ComponentName == "Holder").TypeScript.Should().Contain("new Holder$Nested()");
         results.Single(result => result.ComponentName == "Client").Errors.Select(error => error.Code).Should().Contain("EQ2010");
         Compile("Cache").Errors.Select(error => error.Code).Should().Contain("EQ2014").And.NotContain("EQ2010");
@@ -101,7 +101,7 @@ public class ExceptionTypeTests
 
         results.Select(result => result.ComponentName).Should().NotContain("Failure", "no model says what it derives from");
         results.Single(result => result.ComponentName == "User").TypeScript.Should()
-            .Contain("$eq.exceptions.create(['Failure', 'System.Exception'])").And.NotContain("new Failure(");
+            .Contain("$eq$exceptions$create(['Failure', 'System.Exception'])").And.NotContain("new Failure(");
     }
 
     [Fact]

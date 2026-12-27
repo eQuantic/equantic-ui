@@ -387,7 +387,7 @@ internal static class DeconstructionPattern
         /// <para>
         /// A part reaches its target as C# puts it there (#542): converted to the target's type, as
         /// the bound tree's conversion for it says, and written by what the target is. A dictionary's
-        /// entry is written by its class, through <c>$eq.mapSet</c>, which no destructuring can do: a
+        /// entry is written by its class, through <c>$eq$mapSet</c>, which no destructuring can do: a
         /// destructuring target is a place, and the entry's read is a call. A converted part is bound
         /// to a temporary as well, and a declaration declares its name after the destructuring, from
         /// the temporary, converted.

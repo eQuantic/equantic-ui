@@ -15,7 +15,7 @@ public class StringStrategyTests
         // It was `split('')`, which cut the text into its characters: with no separator .NET splits
         // on white space (WhiteSpaceConformanceTests runs both sides).
         var result = TestHelper.ConvertExpression("str.Split()");
-        result.Should().Be("$eq.text.splitAny(this.str)");
+        result.Should().Be("$eq$text$splitAny(this.str)");
     }
 
     [Fact]
@@ -24,14 +24,14 @@ public class StringStrategyTests
         // JavaScript's split was handed the first argument whole, and dropped the count and the
         // options (#753); StringSplitAndSearchConformanceTests runs both sides.
         var result = TestHelper.ConvertExpression("str.Split(',')");
-        result.Should().Be("$eq.text.split(this.str, ',')");
+        result.Should().Be("$eq$text$split(this.str, ',')");
     }
 
     [Fact]
     public void Split_ByASet_TakesItsCountAndOptionsInTheirPlaces()
     {
         var result = TestHelper.ConvertExpression("str.Split(new[] { \"ab\", \"c\" }, StringSplitOptions.TrimEntries)");
-        result.Should().Be("$eq.text.splitAny(this.str, ['ab', 'c'], undefined, 2)");
+        result.Should().Be("$eq$text$splitAny(this.str, ['ab', 'c'], undefined, 2)");
     }
 
     [Fact]
@@ -45,24 +45,24 @@ public class StringStrategyTests
     /// so is an array or any count of arguments past three; options are spelled or named as such, a
     /// count is a number or named as one, and a named argument in its parameter's place is placed.</summary>
     [Theory]
-    [InlineData("s.Split()", "$eq.text.splitAny(s)")]
-    [InlineData("s.Split(',', ';')", "$eq.text.splitAny(s, [',', ';'])")]
-    [InlineData("s.Split(a, b, c, d)", "$eq.text.splitAny(s, [a, b, c, d])")]
-    [InlineData("s.Split(new[] { \"ab\", \"c\" }, StringSplitOptions.None)", "$eq.text.splitAny(s, ['ab', 'c'], undefined, 0)")]
-    [InlineData("s.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)", "$eq.text.split(s, ',', undefined, 3)")]
-    [InlineData("s.Split(',', 2, StringSplitOptions.TrimEntries)", "$eq.text.split(s, ',', 2, 2)")]
-    [InlineData("s.Split(',', 2)", "$eq.text.split(s, ',', 2)")]
-    [InlineData("s.Split(\",\", 2, o)", "$eq.text.split(s, ',', 2, o)")]
-    [InlineData("s.Split($\"{c}\", n, StringSplitOptions.None)", "$eq.text.split(s, `${c}`, n, 0)")]
-    [InlineData("s.Split(new[] { a }, n, o)", "$eq.text.splitAny(s, [a], n, o)")]
-    [InlineData("s.Split(separator: ',', options: o)", "$eq.text.split(s, ',', undefined, o)")]
-    [InlineData("s.Split(',', count: n)", "$eq.text.split(s, ',', n)")]
-    [InlineData("s.Split(separator: \",\", count: n, options: o)", "$eq.text.split(s, ',', n, o)")]
-    [InlineData("s.Split((char[])null)", "$eq.text.splitAny(s, null)")]
-    [InlineData("s.Split(((char[]?)null))", "$eq.text.splitAny(s, null)")]
-    [InlineData("s.Split(default(char[]))", "$eq.text.splitAny(s, null)")]
-    [InlineData("s.Split((string[])parts, StringSplitOptions.None)", "$eq.text.splitAny(s, parts, undefined, 0)")]
-    [InlineData("s.Split((char[])x, n, o)", "$eq.text.splitAny(s, x, n, o)")]
+    [InlineData("s.Split()", "$eq$text$splitAny(s)")]
+    [InlineData("s.Split(',', ';')", "$eq$text$splitAny(s, [',', ';'])")]
+    [InlineData("s.Split(a, b, c, d)", "$eq$text$splitAny(s, [a, b, c, d])")]
+    [InlineData("s.Split(new[] { \"ab\", \"c\" }, StringSplitOptions.None)", "$eq$text$splitAny(s, ['ab', 'c'], undefined, 0)")]
+    [InlineData("s.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)", "$eq$text$split(s, ',', undefined, 3)")]
+    [InlineData("s.Split(',', 2, StringSplitOptions.TrimEntries)", "$eq$text$split(s, ',', 2, 2)")]
+    [InlineData("s.Split(',', 2)", "$eq$text$split(s, ',', 2)")]
+    [InlineData("s.Split(\",\", 2, o)", "$eq$text$split(s, ',', 2, o)")]
+    [InlineData("s.Split($\"{c}\", n, StringSplitOptions.None)", "$eq$text$split(s, `${c}`, n, 0)")]
+    [InlineData("s.Split(new[] { a }, n, o)", "$eq$text$splitAny(s, [a], n, o)")]
+    [InlineData("s.Split(separator: ',', options: o)", "$eq$text$split(s, ',', undefined, o)")]
+    [InlineData("s.Split(',', count: n)", "$eq$text$split(s, ',', n)")]
+    [InlineData("s.Split(separator: \",\", count: n, options: o)", "$eq$text$split(s, ',', n, o)")]
+    [InlineData("s.Split((char[])null)", "$eq$text$splitAny(s, null)")]
+    [InlineData("s.Split(((char[]?)null))", "$eq$text$splitAny(s, null)")]
+    [InlineData("s.Split(default(char[]))", "$eq$text$splitAny(s, null)")]
+    [InlineData("s.Split((string[])parts, StringSplitOptions.None)", "$eq$text$splitAny(s, parts, undefined, 0)")]
+    [InlineData("s.Split((char[])x, n, o)", "$eq$text$splitAny(s, x, n, o)")]
     public void Split_WithNoModel_PlacesWhatItsSpellingSays(string code, string expected) =>
         new CSharpToJsConverter().ConvertExpression(SyntaxFactory.ParseExpression(code)).Should().Be(expected);
 
@@ -70,20 +70,20 @@ public class StringStrategyTests
     [Fact]
     public void Split_WithNoModel_OfAValueAsAnArray_IsASetOfThem() =>
         new CSharpToJsConverter().ConvertExpression(SyntaxFactory.ParseExpression("s.Split(x as string[], n, o)"))
-            .Should().StartWith("$eq.text.splitAny(s, ").And.EndWith(", n, o)");
+            .Should().StartWith("$eq$text$splitAny(s, ").And.EndWith(", n, o)");
 
     /// <summary>With no model, a search's start, count and comparison are placed where the spelling
     /// settles them: a number or a name is a start or a count, a spelled or named comparison is one, and
     /// a place only an int takes (the second of three, the second and third of four) holds one.</summary>
     [Theory]
-    [InlineData("a.LastIndexOf(value: \"bc\", startIndex: start)", "$eq.text.lastIndexOf(a, 'bc', start, 'ordinal')")]
-    [InlineData("a.IndexOf(\"bc\", startIndex: start)", "$eq.text.indexOf(a, 'bc', start, 'ordinal')")]
-    [InlineData("a.IndexOf(\"bc\", start, 2)", "$eq.text.indexOf(a, 'bc', start, 2, 'ordinal')")]
-    [InlineData("a.IndexOf($\"{v}\", start, count: n)", "$eq.text.indexOf(a, `${v}`, start, n, 'ordinal')")]
-    [InlineData("a.LastIndexOf(v, start, n, comparison)", "$eq.text.lastIndexOf(a, v, start, n, comparison)")]
-    [InlineData("a.IndexOf(v, comparisonType: comparison)", "$eq.text.indexOf(a, v, comparison)")]
-    [InlineData("a.LastIndexOf(\"x\", i - 1, 2)", "$eq.text.lastIndexOf(a, 'x', i - 1, 2, 'ordinal')")]
-    [InlineData("a.IndexOf('x', startIndex: start)", "$eq.text.indexOfChar(a, 'x', start)")]
+    [InlineData("a.LastIndexOf(value: \"bc\", startIndex: start)", "$eq$text$lastIndexOf(a, 'bc', start, 'ordinal')")]
+    [InlineData("a.IndexOf(\"bc\", startIndex: start)", "$eq$text$indexOf(a, 'bc', start, 'ordinal')")]
+    [InlineData("a.IndexOf(\"bc\", start, 2)", "$eq$text$indexOf(a, 'bc', start, 2, 'ordinal')")]
+    [InlineData("a.IndexOf($\"{v}\", start, count: n)", "$eq$text$indexOf(a, `${v}`, start, n, 'ordinal')")]
+    [InlineData("a.LastIndexOf(v, start, n, comparison)", "$eq$text$lastIndexOf(a, v, start, n, comparison)")]
+    [InlineData("a.IndexOf(v, comparisonType: comparison)", "$eq$text$indexOf(a, v, comparison)")]
+    [InlineData("a.LastIndexOf(\"x\", i - 1, 2)", "$eq$text$lastIndexOf(a, 'x', i - 1, 2, 'ordinal')")]
+    [InlineData("a.IndexOf('x', startIndex: start)", "$eq$text$indexOfChar(a, 'x', start)")]
     public void Search_WithNoModel_PlacesWhatItsSpellingSays(string code, string expected) =>
         new CSharpToJsConverter().ConvertExpression(SyntaxFactory.ParseExpression(code)).Should().Be(expected);
 
@@ -121,7 +121,7 @@ public class StringStrategyTests
     public void Split_OfCharsWrittenOneByOne_IsASetOfThem()
     {
         var result = TestHelper.ConvertExpression("str.Split(',', ';')");
-        result.Should().Be("$eq.text.splitAny(this.str, [',', ';'])");
+        result.Should().Be("$eq$text$splitAny(this.str, [',', ';'])");
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class StringStrategyTests
     {
         // replaceAll read $& in the replacement as a pattern and wrote a null one as "null" (#528).
         var result = TestHelper.ConvertExpression("str.Replace(\"old\", \"new\")");
-        result.Should().Be("$eq.text.replace(this.str, 'old', 'new', 'ordinal')");
+        result.Should().Be("$eq$text$replace(this.str, 'old', 'new', 'ordinal')");
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class StringStrategyTests
         // Not `.slice(5)`: JavaScript's own clamps an out-of-range index to an empty string where
         // .NET throws, so the call went quiet in the browser and loud on the server.
         var result = TestHelper.ConvertExpression("str.Substring(5)");
-        result.Should().Be("$eq.text.substring(this.str, 5)");
+        result.Should().Be("$eq$text$substring(this.str, 5)");
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public class StringStrategyTests
     {
         // The runtime takes (start, LENGTH) as C# does, and refuses a range the string cannot give.
         var result = TestHelper.ConvertExpression("str.Substring(5, 10)");
-        result.Should().Be("$eq.text.substring(this.str, 5, 10)");
+        result.Should().Be("$eq$text$substring(this.str, 5, 10)");
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public class StringStrategyTests
         // JavaScript's lastIndexOf takes no count and reads its start as where a match may begin,
         // where .NET's is where it must end by (#724).
         var result = TestHelper.ConvertExpression("str.LastIndexOf(\"x\", 4, 2, StringComparison.Ordinal)");
-        result.Should().Be("$eq.text.lastIndexOf(this.str, 'x', 4, 2, 'ordinal')");
+        result.Should().Be("$eq$text$lastIndexOf(this.str, 'x', 4, 2, 'ordinal')");
     }
 
     [Fact]
@@ -190,14 +190,14 @@ public class StringStrategyTests
     public void TrimStart_TrimsDotNetsWhiteSpace()
     {
         var result = TestHelper.ConvertExpression("str.TrimStart()");
-        result.Should().Be("$eq.text.trimStart(this.str)");
+        result.Should().Be("$eq$text$trimStart(this.str)");
     }
 
     [Fact]
     public void TrimEnd_TrimsDotNetsWhiteSpace()
     {
         var result = TestHelper.ConvertExpression("str.TrimEnd()");
-        result.Should().Be("$eq.text.trimEnd(this.str)");
+        result.Should().Be("$eq$text$trimEnd(this.str)");
     }
 
     [Fact]
@@ -235,16 +235,16 @@ public class StringStrategyTests
     {
         // JavaScript's `trim` leaves U+0085 and takes U+FEFF, which .NET does the other way round.
         var result = TestHelper.ConvertExpression("str.Trim()");
-        result.Should().Be("$eq.text.trim(this.str)");
+        result.Should().Be("$eq$text$trim(this.str)");
     }
 
     /// <summary>The casing is the runtime's, which changes a code unit to one as .NET does, in the
     /// page's culture or, for the invariant pair, the invariant one (#848).</summary>
     [Theory]
-    [InlineData("str.ToUpper()", "$eq.text.toUpper(this.str)")]
-    [InlineData("str.ToLower()", "$eq.text.toLower(this.str)")]
-    [InlineData("str.ToUpperInvariant()", "$eq.text.toUpper(this.str, true)")]
-    [InlineData("str.ToLowerInvariant()", "$eq.text.toLower(this.str, true)")]
+    [InlineData("str.ToUpper()", "$eq$text$toUpper(this.str)")]
+    [InlineData("str.ToLower()", "$eq$text$toLower(this.str)")]
+    [InlineData("str.ToUpperInvariant()", "$eq$text$toUpper(this.str, true)")]
+    [InlineData("str.ToLowerInvariant()", "$eq$text$toLower(this.str, true)")]
     public void Casing_IsDotNets(string code, string expected) =>
         TestHelper.ConvertExpression(code).Should().Be(expected);
 
@@ -261,7 +261,7 @@ public class StringStrategyTests
     public void IsNullOrWhiteSpace_ReadsItsArgumentOnce_AsDotNetsWhiteSpace()
     {
         var result = TestHelper.ConvertExpression("string.IsNullOrWhiteSpace(str)");
-        result.Should().Be("(!$eq.text.hasNonWhiteSpace(this.str))");
+        result.Should().Be("(!$eq$text$hasNonWhiteSpace(this.str))");
     }
 
     [Fact]
@@ -269,7 +269,7 @@ public class StringStrategyTests
     {
         // A sequence of strings needs no conversion, and the runtime refuses a null one by name.
         var result = TestHelper.ConvertExpression("string.Join(\", \", items)");
-        result.Should().Be("$eq.text.join(', ', this.items)");
+        result.Should().Be("$eq$text$join(', ', this.items)");
     }
 
     [Fact]
@@ -277,7 +277,7 @@ public class StringStrategyTests
     {
         // A bool as True or False: the conversion a concatenation applies, per element (#441).
         TestHelper.ConvertExpression("string.Join(\",\", new[] { true, false })")
-            .Should().Be("$eq.text.join(',', [true, false], ($value) => $eq.text.plain($value))");
+            .Should().Be("$eq$text$join(',', [true, false], ($value) => $eq$text$plain($value))");
     }
 
     [Fact]
@@ -285,7 +285,7 @@ public class StringStrategyTests
     {
         // The params array in its expanded form: each value its own text, then the array's join.
         TestHelper.ConvertExpression("string.Join(\",\", 1, true)")
-            .Should().Be("[1, $eq.text.plain(true)].join(',')");
+            .Should().Be("[1, $eq$text$plain(true)].join(',')");
     }
 
     [Fact]
@@ -300,7 +300,7 @@ public class StringStrategyTests
     public void Compare_IsTheCurrentCulturesComparison()
     {
         var result = TestHelper.ConvertExpression("string.Compare(a, b)");
-        result.Should().Be("$eq.text.compare(this.a, this.b, 'currentCulture')");
+        result.Should().Be("$eq$text$compare(this.a, this.b, 'currentCulture')");
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public class StringStrategyTests
     public void Format_MapsToRuntimeHelper()
     {
         var result = TestHelper.ConvertExpression("string.Format(\"{0} + {1}\", a, b)");
-        result.Should().Be("$eq.text.stringFormat('{0} + {1}', this.a, this.b)");
+        result.Should().Be("$eq$text$stringFormat('{0} + {1}', this.a, this.b)");
     }
 
     [Fact]
@@ -326,7 +326,7 @@ public class StringStrategyTests
     {
         // An int beside a specifier says it is one: it rounds a formatted half away from zero (#393).
         var result = TestHelper.ConvertExpression("string.Format(\"{0:F2}\", Id)");
-        result.Should().Be("$eq.text.stringFormat('{0:F2}', $eq.text.asNumber(this.id, 'int32'))");
+        result.Should().Be("$eq$text$stringFormat('{0:F2}', $eq$text$asNumber(this.id, 'int32'))");
     }
 
     /// <summary>
@@ -337,14 +337,14 @@ public class StringStrategyTests
     public void Format_WithTheInvariantCulture_FormatsInvariantly_AndLeavesTheProviderOut()
     {
         var result = TestHelper.ConvertExpression("string.Format(System.Globalization.CultureInfo.InvariantCulture, \"{0}\", Amount)");
-        result.Should().Be("$eq.text.stringFormatInvariant('{0}', this.amount)");
+        result.Should().Be("$eq$text$stringFormatInvariant('{0}', this.amount)");
     }
 
     [Fact]
     public void Format_WithTheCurrentCulture_FormatsAsTheAppsCulture()
     {
         var result = TestHelper.ConvertExpression("string.Format(System.Globalization.CultureInfo.CurrentCulture, \"{0}\", Amount)");
-        result.Should().Be("$eq.text.stringFormat('{0}', this.amount)");
+        result.Should().Be("$eq$text$stringFormat('{0}', this.amount)");
     }
 
     [Fact]
@@ -361,22 +361,22 @@ public class StringStrategyTests
     public void Format_WithAParamsArrayWrittenInPlace_PassesItsElements()
     {
         var result = TestHelper.ConvertExpression("string.Format(\"{0} {1}\", new object[] { a, b })");
-        result.Should().Be("$eq.text.stringFormat('{0} {1}', this.a, this.b)");
+        result.Should().Be("$eq$text$stringFormat('{0} {1}', this.a, this.b)");
     }
 
     /// <summary>With no model to bind the call, a named culture or a null in first place is still
     /// the provider, known by its spelling: taken for the template, it put `CultureInfo` in the
     /// browser. The string API converts with no model at all.</summary>
     [Theory]
-    [InlineData("string.Format(CultureInfo.InvariantCulture, \"{0}\", x)", "$eq.text.stringFormatInvariant('{0}', x)")]
-    [InlineData("string.Format(System.Globalization.CultureInfo.CurrentCulture, \"{0}\", x)", "$eq.text.stringFormat('{0}', x)")]
-    [InlineData("string.Format(null, \"{0}\", x)", "$eq.text.stringFormat('{0}', x)")]
-    [InlineData("string.Format((IFormatProvider?)null, \"{0}\", x)", "$eq.text.stringFormat('{0}', x)")]
-    [InlineData("string.Format(default(IFormatProvider), \"{0}\", x)", "$eq.text.stringFormat('{0}', x)")]
-    [InlineData("string.Format(\"{0}\", x)", "$eq.text.stringFormat('{0}', x)")]
-    [InlineData("string.Format(\"{0} {1}\", new object[] { a, b })", "$eq.text.stringFormat('{0} {1}', a, b)")]
-    [InlineData("string.Format(\"{0} {1}\", new string[] { a, b })", "$eq.text.stringFormat('{0} {1}', a, b)")]
-    [InlineData("string.Format(\"{0} {1}\", [a, b])", "$eq.text.stringFormat('{0} {1}', a, b)")]
+    [InlineData("string.Format(CultureInfo.InvariantCulture, \"{0}\", x)", "$eq$text$stringFormatInvariant('{0}', x)")]
+    [InlineData("string.Format(System.Globalization.CultureInfo.CurrentCulture, \"{0}\", x)", "$eq$text$stringFormat('{0}', x)")]
+    [InlineData("string.Format(null, \"{0}\", x)", "$eq$text$stringFormat('{0}', x)")]
+    [InlineData("string.Format((IFormatProvider?)null, \"{0}\", x)", "$eq$text$stringFormat('{0}', x)")]
+    [InlineData("string.Format(default(IFormatProvider), \"{0}\", x)", "$eq$text$stringFormat('{0}', x)")]
+    [InlineData("string.Format(\"{0}\", x)", "$eq$text$stringFormat('{0}', x)")]
+    [InlineData("string.Format(\"{0} {1}\", new object[] { a, b })", "$eq$text$stringFormat('{0} {1}', a, b)")]
+    [InlineData("string.Format(\"{0} {1}\", new string[] { a, b })", "$eq$text$stringFormat('{0} {1}', a, b)")]
+    [InlineData("string.Format(\"{0} {1}\", [a, b])", "$eq$text$stringFormat('{0} {1}', a, b)")]
     public void Format_WithNoModel_KnowsTheProviderByItsSpelling(string code, string expected) =>
         new CSharpToJsConverter().ConvertExpression(SyntaxFactory.ParseExpression(code)).Should().Be(expected);
 

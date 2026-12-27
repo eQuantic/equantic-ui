@@ -1,4 +1,9 @@
-import { $eq, $GestureDispositionValue, PointerEvent } from "../runtime-exports";
+import { $GestureDispositionValue, PointerEvent } from "../runtime-exports";
+import { remove as $eq$collections$remove } from "../../utils/collections";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { listCopy as $eq$collections$listCopy } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { mapSet as $eq$mapSet } from "../../utils/overflow";
 import { GestureArenaEntry } from "./GestureArenaEntry";
 import { GestureRouter } from "./GestureRouter";
 
@@ -6,7 +11,7 @@ export abstract class GestureRecognizer {
     static $interfaces = ['eQuantic.UI.Primitives.IGestureArenaMember'];
 
     constructor() {
-        this._entries = $eq.collections.dictionary<number, GestureArenaEntry>();
+        this._entries = $eq$collections$dictionary<number, GestureArenaEntry>();
         this._tracked = [];
         this._router = null;
         this._primary = null;
@@ -40,8 +45,8 @@ export abstract class GestureRecognizer {
     didExceedDeadline(_pointer: number) {}
 
     resolve(disposition: $GestureDispositionValue) {
-        let entries: GestureArenaEntry[] = $eq.collections.listCopy(this._entries.values());
-        for (const entry of $eq.collections.listWalk(entries)) entry.resolve(disposition);
+        let entries: GestureArenaEntry[] = $eq$collections$listCopy(this._entries.values());
+        for (const entry of $eq$collections$listWalk(entries)) entry.resolve(disposition);
     }
 
     resolvePointer(pointer: number, disposition: $GestureDispositionValue) {
@@ -50,7 +55,7 @@ export abstract class GestureRecognizer {
     }
 
     stopTrackingPointer(pointer: number) {
-        $eq.collections.remove(this._tracked, pointer);
+        $eq$collections$remove(this._tracked, pointer);
         this._router?.dropDeadline(this, pointer);
     }
 
@@ -61,8 +66,8 @@ export abstract class GestureRecognizer {
 
     join(router: GestureRouter, entry: GestureArenaEntry, down: PointerEvent) {
         this._router = router;
-        $eq.mapSet(this._entries, down.pointer, entry);
-        if (!this._tracked.includes(down.pointer)) $eq.collections.listAdd(this._tracked, down.pointer);
+        $eq$mapSet(this._entries, down.pointer, entry);
+        if (!this._tracked.includes(down.pointer)) $eq$collections$listAdd(this._tracked, down.pointer);
         this._primary = down.pointer;
         this.addAllowedPointer(down);
     }
@@ -97,7 +102,7 @@ export abstract class GestureRecognizer {
     retire() {
         this.retired = true;
         this.resolve('rejected');
-        for (const pointer of $eq.collections.listWalk($eq.collections.listCopy(this._tracked))) this.stopTrackingPointer(pointer);
+        for (const pointer of $eq$collections$listWalk($eq$collections$listCopy(this._tracked))) this.stopTrackingPointer(pointer);
     }
 
     toString(): string {

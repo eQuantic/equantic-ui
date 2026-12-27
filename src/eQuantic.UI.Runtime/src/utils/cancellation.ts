@@ -363,3 +363,19 @@ function hashOf(source: object): number {
   }
   return hash;
 }
+
+/** `new CancellationTokenSource(delay?)`. */
+export const cancellationSource = (delay?: ConstructorParameters<typeof CancellationTokenSource>[0]): CancellationTokenSource =>
+  new CancellationTokenSource(delay);
+
+/** `CancellationToken.None`. */
+export const cancellationNone = CancellationToken.none;
+
+/** `new CancellationToken(canceled)`. */
+export const cancellationToken = CancellationToken.of;
+
+/** `default(CancellationTokenRegistration)`. */
+export const cancellationRegistration = CancellationTokenRegistration.none;
+
+/** `CancellationTokenSource.CreateLinkedTokenSource(…)`. */
+export const cancellationLinked = CancellationTokenSource.createLinkedTokenSource;

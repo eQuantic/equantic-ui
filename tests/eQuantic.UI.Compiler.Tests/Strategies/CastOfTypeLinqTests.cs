@@ -20,7 +20,7 @@ public class CastOfTypeLinqTests
     {
         var result = TestHelper.ConvertExpression("items.Cast<int>().Where(x => x > 0)");
         result.Should().Contain("this.items");
-        result.Should().Contain("$eq.query.where(");
+        result.Should().Contain("$eq$query.where(");
     }
 
     // ============ OfType<T> ============
@@ -30,7 +30,7 @@ public class CastOfTypeLinqTests
     public void OfType_WithTheListsOwnType_AsksWhetherTheElementIsThere()
     {
         var result = TestHelper.ConvertExpression("items.OfType<string>()");
-        result.Should().Be("$eq.query.where(this.items, ($x) => $x != null)");
+        result.Should().Be("$eq$query.where(this.items, ($x) => $x != null)");
     }
 
     /// <summary>OfType asks what <c>is int</c> asks, a whole number, when its query is walked.</summary>
@@ -38,7 +38,7 @@ public class CastOfTypeLinqTests
     public void OfType_WithPrimitiveNumber_WalksWithTheTestOfAnInt()
     {
         var result = TestHelper.ConvertExpression("items.Cast<object>().OfType<int>()");
-        result.Should().Be("$eq.query.where(this.items, ($x) => Number.isInteger($x))");
+        result.Should().Be("$eq$query.where(this.items, ($x) => Number.isInteger($x))");
     }
 
     /// <summary>OfType asks what <c>is bool</c> asks, when its query is walked.</summary>
@@ -46,7 +46,7 @@ public class CastOfTypeLinqTests
     public void OfType_WithPrimitiveBool_WalksWithATypeofTest()
     {
         var result = TestHelper.ConvertExpression("items.Cast<object>().OfType<bool>()");
-        result.Should().Be("$eq.query.where(this.items, ($x) => typeof $x === 'boolean')");
+        result.Should().Be("$eq$query.where(this.items, ($x) => typeof $x === 'boolean')");
     }
 
     /// <summary>OfType asks what <c>is Order</c> asks, when its query is walked.</summary>
@@ -54,7 +54,7 @@ public class CastOfTypeLinqTests
     public void OfType_WithReferenceType_WalksWithAnInstanceofTest()
     {
         var result = TestHelper.ConvertExpression("list.Cast<object>().OfType<Order>()");
-        result.Should().Be("$eq.query.where(this.list, ($x) => $x instanceof Order)");
+        result.Should().Be("$eq$query.where(this.list, ($x) => $x instanceof Order)");
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class CastOfTypeLinqTests
     {
         var result = TestHelper.ConvertExpression("list.Cast<object>().OfType<Order>().Select(x => x.Id)");
         result.Should().Contain("($x) => $x instanceof Order)");
-        result.Should().Contain("$eq.query.select(");
+        result.Should().Contain("$eq$query.select(");
     }
 
     /// <summary>A sequence that says nothing of its elements may hold members as they are, as a list does, or in their

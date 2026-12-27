@@ -16,13 +16,13 @@ public class ConvertToDateTimeTests
 
     /// <summary>A text and an object are read by the twin, in the culture the call names; a date is itself.</summary>
     [Theory]
-    [InlineData("Convert.ToDateTime(str)", "$eq.time.dateTime.convert(this.str)")]
-    [InlineData("Convert.ToDateTime(str, null)", "$eq.time.dateTime.convert(this.str)")]
-    [InlineData("Convert.ToDateTime(str, " + Globalization + "CultureInfo.InvariantCulture)", "$eq.time.dateTime.convert(this.str, true)")]
+    [InlineData("Convert.ToDateTime(str)", "$eq$time$dateTime.convert(this.str)")]
+    [InlineData("Convert.ToDateTime(str, null)", "$eq$time$dateTime.convert(this.str)")]
+    [InlineData("Convert.ToDateTime(str, " + Globalization + "CultureInfo.InvariantCulture)", "$eq$time$dateTime.convert(this.str, true)")]
     [InlineData("Convert.ToDateTime(provider: " + Globalization + "CultureInfo.InvariantCulture, value: str)",
-        "$eq.time.dateTime.convert(this.str, true)")]
-    [InlineData("Convert.ToDateTime((object)str)", "$eq.time.dateTime.convert(this.str)")]
-    [InlineData("Convert.ToDateTime(DateTime.Now)", "$eq.time.dateTime.now()")]
+        "$eq$time$dateTime.convert(this.str, true)")]
+    [InlineData("Convert.ToDateTime((object)str)", "$eq$time$dateTime.convert(this.str)")]
+    [InlineData("Convert.ToDateTime(DateTime.Now)", "$eq$time$dateTime.now()")]
     public void AConvertToDateTime_ReadsByItsOverload(string code, string expected) =>
         TestHelper.ConvertExpression(code).Should().Be(expected);
 
@@ -35,7 +35,7 @@ public class ConvertToDateTimeTests
     [InlineData("Convert.ToDateTime(1.5m)", "Decimal")]
     public void AConvertToDateTime_OfAnotherType_Throws(string code, string type) =>
         TestHelper.ConvertExpression(code).Should()
-            .Contain($"throw $eq.exceptions.of('System.InvalidCastException', \"Invalid cast from '{type}' to 'DateTime'.\")");
+            .Contain($"throw $eq$exceptions$of('System.InvalidCastException', \"Invalid cast from '{type}' to 'DateTime'.\")");
 
     /// <summary>Any other culture fails the build, as a date's Parse does.</summary>
     [Fact]
@@ -47,5 +47,5 @@ public class ConvertToDateTimeTests
     [Fact]
     public void AConvertToDateTime_WithNoModel_IsReadWhenItRuns() =>
         new CSharpToJsConverter().ConvertExpression(SyntaxFactory.ParseExpression("Convert.ToDateTime(s)"))
-            .Should().Be("$eq.time.dateTime.convert(s)");
+            .Should().Be("$eq$time$dateTime.convert(s)");
 }

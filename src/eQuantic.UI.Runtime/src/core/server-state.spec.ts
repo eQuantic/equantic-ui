@@ -8,6 +8,8 @@ import {
 } from './component';
 import { lowerVisualNode } from '../shared/lowering';
 import type { VisualNodeValue } from '../shared/nodes';
+import { decimalRestorer } from '../utils/decimal';
+import { longRestorer } from '../utils/hydrate-scalars';
 
 interface Payload {
   __INITIAL_STATE__?: Record<string, Record<string, unknown>>;
@@ -134,14 +136,14 @@ describe('server-state adoption (C# IServerPrefetch twin)', () => {
 
   it('hydrates by the class $hydration map when the compiler emitted one — the typed boundary', () => {
     class Todo {
-      static $hydration = { id: 'long' as const };
+      static $hydration = { id: longRestorer };
       id = 0n;
       title = '';
     }
     class WalletPage {
       static $hydration = {
-        _total: 'decimal' as const,
-        _count: 'long' as const,
+        _total: decimalRestorer,
+        _count: longRestorer,
         _todos: [Todo] as const,
         _label: 'declared' as const,
       };
@@ -531,7 +533,7 @@ describe('server-state adoption by the hydration manifest', () => {
     class Stats {
       declare downloads: bigint | undefined;
       static get $hydration() {
-        return { downloads: 'long' as const };
+        return { downloads: longRestorer };
       }
     }
     const stats = new Stats();
@@ -572,13 +574,13 @@ describe('server-state adoption by the hydration manifest', () => {
         return this.title.toUpperCase();
       }
       static get $hydration() {
-        return { maxUpload: 'long' as const };
+        return { maxUpload: longRestorer };
       }
     }
     class AboutPage {
       _options: unknown = undefined;
       static get $hydration() {
-        return { _options: { members: { maxUpload: 'long' as const } } };
+        return { _options: { members: { maxUpload: longRestorer } } };
       }
     }
     const page = new AboutPage();

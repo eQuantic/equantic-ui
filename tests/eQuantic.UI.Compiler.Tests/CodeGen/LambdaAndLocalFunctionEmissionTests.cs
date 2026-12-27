@@ -17,9 +17,9 @@ public class LambdaAndLocalFunctionEmissionTests
     private static string Flat(string js) => Regex.Replace(js, @"\s+", "");
 
     [Theory]
-    [InlineData("var h = list1.Select(s => new { Len = s.Length });", "(s) => $eq.anonymous({ len: s.length })")]
-    [InlineData("var g = () => new { Name = name };", "() => $eq.anonymous({ name: this.name })")]
-    [InlineData("var f = (int x) => new { A = x, B = 2 };", "(x) => $eq.anonymous({ a: x, b: 2 })")]
+    [InlineData("var h = list1.Select(s => new { Len = s.Length });", "(s) => $eq$anonymous({ len: s.length })")]
+    [InlineData("var g = () => new { Name = name };", "() => $eq$anonymous({ name: this.name })")]
+    [InlineData("var f = (int x) => new { A = x, B = 2 };", "(x) => $eq$anonymous({ a: x, b: 2 })")]
     public void AnAnonymousObjectBody_IsItsMarkedObject(string code, string expected)
     {
         TestHelper.ConvertCodeBlock(code).Should().Contain(expected);

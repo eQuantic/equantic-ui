@@ -1,4 +1,10 @@
-import { $eq, TimeSpan } from "../runtime-exports";
+import { TimeSpan } from "../runtime-exports";
+import { toLower as $eq$text$toLower } from "../../utils/casing";
+import { timeSpan as $eq$time$timeSpan } from "../../utils/datetime";
+import { is as $eq$exceptions$is, typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear } from "../../utils/list-version";
+import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
+import { indexOf as $eq$text$indexOf } from "../../utils/string-search";
 import { CodeDocument } from "./CodeDocument";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
@@ -26,9 +32,9 @@ export class CodeSearchPattern {
             if (search.wholeWord) this._regex = CodeSearchPattern.whole(pattern, options) ?? this._regex;
         } catch ($e: any) {
             let refused = $e;
-            if ($eq.exceptions.is($e, 'System.ArgumentException')) {
+            if ($eq$exceptions$is($e, 'System.ArgumentException')) {
                 this.error = refused.message;
-            } else if ($eq.exceptions.is($e, 'System.NotSupportedException')) {
+            } else if ($eq$exceptions$is($e, 'System.NotSupportedException')) {
                 this.error = refused.message;
             } else {
                 throw $e;
@@ -49,11 +55,11 @@ export class CodeSearchPattern {
             if (CodeSearchPattern.$failure !== null) throw CodeSearchPattern.$failure;
             let $slots: any = CodeSearchPattern.$slots = {};
             try {
-                $slots.limit = $eq.time.timeSpan.zero;
-                $slots.limit = $eq.time.timeSpan.fromSeconds(1n);
+                $slots.limit = $eq$time$timeSpan.zero;
+                $slots.limit = $eq$time$timeSpan.fromSeconds(1n);
             } catch ($error) {
                 CodeSearchPattern.$slots = null;
-                throw CodeSearchPattern.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Code.CodeSearchPattern', $error);
+                throw CodeSearchPattern.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Code.CodeSearchPattern', $error);
             }
         }
         return CodeSearchPattern.$slots;
@@ -71,9 +77,9 @@ export class CodeSearchPattern {
         try {
             return new Regex(CodeSearchPattern.edge + '(?:' + pattern + ')' + CodeSearchPattern.edge, options, CodeSearchPattern.limit);
         } catch ($e: any) {
-            if ($eq.exceptions.is($e, 'System.ArgumentException')) {
+            if ($eq$exceptions$is($e, 'System.ArgumentException')) {
                 return null;
-            } else if ($eq.exceptions.is($e, 'System.NotSupportedException')) {
+            } else if ($eq$exceptions$is($e, 'System.NotSupportedException')) {
                 return null;
             } else {
                 throw $e;
@@ -83,16 +89,16 @@ export class CodeSearchPattern {
 
     in(document: CodeDocument) {
         let matches: CodeRange[] = [];
-        this.walk(document, (range, _) => $eq.collections.listAdd(matches, range));
-        if (!(this.error == null)) $eq.collections.listClear(matches);
+        this.walk(document, (range, _) => $eq$collections$listAdd(matches, range));
+        if (!(this.error == null)) $eq$collections$listClear(matches);
         return matches;
     }
 
     rewrites(document: CodeDocument, replacement: string) {
         let rewrites: CodeRewrite[] = [];
         let written = this._search.isRegex ? CodeSearchPattern.unescaped(replacement) : replacement;
-        this.walk(document, (range, match) => $eq.collections.listAdd(rewrites, new CodeRewrite(range, this._search.isRegex && !(match == null) ? match.result(written) : written)));
-        if (!(this.error == null)) $eq.collections.listClear(rewrites);
+        this.walk(document, (range, match) => $eq$collections$listAdd(rewrites, new CodeRewrite(range, this._search.isRegex && !(match == null) ? match.result(written) : written)));
+        if (!(this.error == null)) $eq$collections$listClear(rewrites);
         return rewrites;
     }
 
@@ -107,7 +113,7 @@ export class CodeSearchPattern {
             if (this._acrossLines) this.walkWhole(document, this._regex, found); else this.walkLines(document, this._regex, found);
         } catch ($e: any) {
             let late = $e;
-            if ($eq.exceptions.is($e, 'System.TimeoutException')) {
+            if ($eq$exceptions$is($e, 'System.TimeoutException')) {
                 this.error = late.message;
             } else {
                 throw $e;
@@ -116,14 +122,14 @@ export class CodeSearchPattern {
     }
 
     walkText(document: CodeDocument, found: (arg1: CodeRange, arg2: RegexMatch | null) => void) {
-        let pin = this._search.matchCase ? this._search.text : $eq.text.toLower(this._search.text, true);
+        let pin = this._search.matchCase ? this._search.text : $eq$text$toLower(this._search.text, true);
         for (let line = 0; line < document.lineCount; line = line + 1 | 0) {
             let raw = document.line(line);
-            let text = this._search.matchCase ? raw : $eq.text.toLower(raw, true);
-            let at = $eq.text.indexOf(text, pin, 'ordinal');
+            let text = this._search.matchCase ? raw : $eq$text$toLower(raw, true);
+            let at = $eq$text$indexOf(text, pin, 'ordinal');
             while (at >= 0) {
                 let next = this.report(document, line, at, line, at + pin.length | 0, null, found) ? at + pin.length | 0 : at + 1 | 0;
-                at = next <= text.length ? $eq.text.indexOf(text, pin, next, 'ordinal') : -1;
+                at = next <= text.length ? $eq$text$indexOf(text, pin, next, 'ordinal') : -1;
             }
         }
     }
@@ -170,7 +176,7 @@ export class CodeSearchPattern {
 
     static unescaped(replacement: string) {
         if (!replacement.includes('\\')) return replacement;
-        let written = $eq.text.stringBuilder();
+        let written = $eq$text$stringBuilder();
         for (let i = 0; i < replacement.length; i = i + 1 | 0) {
             let escaped = replacement[i] === '\\' && (i + 1 | 0) < replacement.length ? (() => { const $s = replacement[i + 1 | 0]; if ($s === 'n') return '\n'; if ($s === 't') return '\t'; if ($s === '\\') return '\\'; return null; })() : null;
             if (escaped == null) {

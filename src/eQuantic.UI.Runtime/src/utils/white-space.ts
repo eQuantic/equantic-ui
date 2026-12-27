@@ -80,7 +80,7 @@ export type NonWhiteSpaceText = string & { readonly [nonWhite]: true };
 
 /**
  * Whether `value` holds something besides white space: `!string.IsNullOrWhiteSpace(value)`, which
- * the transpiler writes as `(!$eq.text.hasNonWhiteSpace(value))`, reading its argument once.
+ * the transpiler writes as `(!$eq$text$hasNonWhiteSpace(value))`, reading its argument once.
  *
  * A predicate for one side only, as C#'s `[NotNullWhen(false)]` is: a true answer proves a string
  * (the branch where IsNullOrWhiteSpace answered false), and a false one proves nothing, since the

@@ -1,4 +1,15 @@
-import { $eq, BuildContext, DevelopmentNotices, GlobalKey, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { BuildContext, DevelopmentNotices, GlobalKey, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { remove as $eq$collections$remove, setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { equals as $eq$equals } from "../../utils/equals";
+import { create as $eq$exceptions$create, raise as $eq$exceptions$raise, typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { throwIfNull as $eq$guard$throwIfNull } from "../../utils/guards";
+import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
+import { listCopy as $eq$collections$listCopy, insert as $eq$collections$listInsert, removeAt as $eq$collections$listRemoveAt, listSortBy as $eq$collections$listSortBy } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listClear as $eq$collections$listClear, listSet as $eq$collections$listSet, listWalk as $eq$collections$listWalk, sequenceWalk as $eq$collections$sequenceWalk } from "../../utils/list-version";
+import { mapSet as $eq$mapSet } from "../../utils/overflow";
+import { of as $eq$types$of, same as $eq$types$same } from "../../utils/runtime-types";
+import { equals as $eq$text$equals } from "../../utils/string-statics";
 import { ComponentElement } from "./ComponentElement";
 import { Element } from "./Element";
 import { ElementIds } from "./ElementIds";
@@ -52,13 +63,13 @@ export class BuildOwner {
         this.windowWidth = 0;
         this.navigationRequested = null;
         this.keepsInstance = null;
-        this.keyScratch = $eq.collections.dictionary<string, Element>();
-        this._held = $eq.collections.dictionary<GlobalKey, any>(null, 'item');
-        this._parked = $eq.collections.dictionary<GlobalKey, Element>(null, 'item');
-        this._placed = $eq.collections.hashSet<Element>('item');
+        this.keyScratch = $eq$collections$dictionary<string, Element>();
+        this._held = $eq$collections$dictionary<GlobalKey, any>(null, 'item');
+        this._parked = $eq$collections$dictionary<GlobalKey, Element>(null, 'item');
+        this._placed = $eq$collections$hashSet<Element>('item');
         this._forgetful = [];
         this._settlingParked = false;
-        $eq.guard.throwIfNull(buildComponent, 'buildComponent');
+        $eq$guard$throwIfNull(buildComponent, 'buildComponent');
         this._buildComponent = buildComponent;
         this._ids = ids ?? new ElementIds();
         this.live = live;
@@ -109,11 +120,11 @@ export class BuildOwner {
     }
 
     get context(): BuildContext {
-        return this._context ?? $eq.exceptions.raise($eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A component built before its owner\'s frame began.'));
+        return this._context ?? $eq$exceptions$raise($eq$exceptions$create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A component built before its owner\'s frame began.'));
     }
 
     get waitsForALayer(): boolean {
-        for (const element of $eq.collections.listWalk(this._dirtyDeferred)) {
+        for (const element of $eq$collections$listWalk(this._dirtyDeferred)) {
             if (element.isActive && element.dirty) return true;
         }
         return false;
@@ -131,7 +142,7 @@ export class BuildOwner {
                 $slots.byDepth = ((a, b) => Math.sign(a.depth - b.depth)) satisfies (x: any, y: any) => number;
             } catch ($error) {
                 BuildOwner.$slots = null;
-                throw BuildOwner.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Primitives.BuildOwner', $error);
+                throw BuildOwner.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Primitives.BuildOwner', $error);
             }
         }
         return BuildOwner.$slots;
@@ -165,29 +176,29 @@ export class BuildOwner {
 
     canUpdate(current: VisualNode, next: VisualNode) {
         this.comparisons = this.comparisons + 1 | 0;
-        return $eq.types.same($eq.types.of(current), $eq.types.of(next)) && $eq.text.equals(current.key, next.key, 'ordinal') && (current.globalKey === next.globalKey);
+        return $eq$types$same($eq$types$of(current), $eq$types$of(next)) && $eq$text$equals(current.key, next.key, 'ordinal') && (current.globalKey === next.globalKey);
     }
 
     hold(key: GlobalKey, element: Element) {
         let holders!: Element[]; 
         if (!(($0) => ($0.has(key) ? ((holders = $0.get(key)), true) : ((holders = null!), false)))(this._held)) {
             holders = [];
-            $eq.mapSet(this._held, key, holders);
+            $eq$mapSet(this._held, key, holders);
         }
-        $eq.collections.listAdd(holders, element);
-        if (this._inFrameBuild) $eq.collections.setAdd(this._placed, element);
+        $eq$collections$listAdd(holders, element);
+        if (this._inFrameBuild) $eq$collections$setAdd(this._placed, element);
     }
 
     letGo(key: GlobalKey, element: Element) {
         let holders!: Element[]; 
         if (!(($0) => ($0.has(key) ? ((holders = $0.get(key)), true) : ((holders = null!), false)))(this._held)) return;
-        $eq.collections.remove(holders, element, 'item');
+        $eq$collections$remove(holders, element, 'item');
         if (holders.length === 0) this._held.delete(key);
     }
 
     park(key: GlobalKey, element: Element) {
         if (!this._inFrameBuild || this._settlingParked || this._parked.has(key)) return false;
-        $eq.mapSet(this._parked, key, element);
+        $eq$mapSet(this._parked, key, element);
         return true;
     }
 
@@ -200,7 +211,7 @@ export class BuildOwner {
                 parked.leave();
                 return null;
             }
-            $eq.collections.setAdd(this._placed, parked);
+            $eq$collections$setAdd(this._placed, parked);
             return parked;
         }
         let holders!: Element[]; 
@@ -213,8 +224,8 @@ export class BuildOwner {
             return null;
         }
         from.forgetChild(held);
-        $eq.collections.listAdd(this._forgetful, from);
-        $eq.collections.setAdd(this._placed, held);
+        $eq$collections$listAdd(this._forgetful, from);
+        $eq$collections$setAdd(this._placed, held);
         return held;
     }
 
@@ -222,9 +233,9 @@ export class BuildOwner {
         if (this._parked.size > 0) {
             this._settlingParked = true;
             try {
-                let leaving: Element[] = $eq.collections.listCopy(this._parked.values());
+                let leaving: Element[] = $eq$collections$listCopy(this._parked.values());
                 this._parked.clear();
-                for (const element of $eq.collections.listWalk(leaving)) element.leave();
+                for (const element of $eq$collections$listWalk(leaving)) element.leave();
             } finally {
                 this._settlingParked = false;
             }
@@ -232,7 +243,7 @@ export class BuildOwner {
         for (let i = 0; i < this._forgetful.length; i = i + 1 | 0) {
             if (this._forgetful[i].isActive) this._forgetful[i].fillForgotten();
         }
-        $eq.collections.listClear(this._forgetful);
+        $eq$collections$listClear(this._forgetful);
         this._placed.clear();
     }
 
@@ -269,67 +280,67 @@ export class BuildOwner {
     }
 
     static frameValuesDiffer(before: BuildContext, now: BuildContext) {
-        return !(before.theme === now.theme) || before.density !== now.density || !$eq.equals(before.typeScale, now.typeScale) || before.reducedMotion !== now.reducedMotion;
+        return !(before.theme === now.theme) || before.density !== now.density || !$eq$equals(before.typeScale, now.typeScale) || before.reducedMotion !== now.reducedMotion;
     }
 
     readFrame(reader: ComponentElement) {
         if (reader.frameReaderIndex >= 0) return;
         reader.frameReaderIndex = this._frameReaders.length;
-        $eq.collections.listAdd(this._frameReaders, reader);
+        $eq$collections$listAdd(this._frameReaders, reader);
     }
 
     forgetFrameReader(reader: ComponentElement) {
         let index = reader.frameReaderIndex;
         if (index < 0) return;
         let last = this._frameReaders[this._frameReaders.length - 1 | 0];
-        $eq.collections.listSet(this._frameReaders, index, last);
+        $eq$collections$listSet(this._frameReaders, index, last);
         last.frameReaderIndex = index;
-        $eq.collections.listRemoveAt(this._frameReaders, this._frameReaders.length - 1 | 0);
+        $eq$collections$listRemoveAt(this._frameReaders, this._frameReaders.length - 1 | 0);
         reader.frameReaderIndex = -1;
     }
 
     markFrameReaders() {
-        for (const reader of $eq.collections.listWalk(this._frameReaders)) reader.dependencyChanged();
+        for (const reader of $eq$collections$listWalk(this._frameReaders)) reader.dependencyChanged();
     }
 
     readRoute(reader: ComponentElement) {
         if (reader.routeReaderIndex >= 0) return;
         reader.routeReaderIndex = this._routeReaders.length;
-        $eq.collections.listAdd(this._routeReaders, reader);
+        $eq$collections$listAdd(this._routeReaders, reader);
     }
 
     forgetRouteReader(reader: ComponentElement) {
         let index = reader.routeReaderIndex;
         if (index < 0) return;
         let last = this._routeReaders[this._routeReaders.length - 1 | 0];
-        $eq.collections.listSet(this._routeReaders, index, last);
+        $eq$collections$listSet(this._routeReaders, index, last);
         last.routeReaderIndex = index;
-        $eq.collections.listRemoveAt(this._routeReaders, this._routeReaders.length - 1 | 0);
+        $eq$collections$listRemoveAt(this._routeReaders, this._routeReaders.length - 1 | 0);
         reader.routeReaderIndex = -1;
     }
 
     markRouteReaders() {
-        for (const reader of $eq.collections.listWalk(this._routeReaders)) reader.dependencyChanged();
+        for (const reader of $eq$collections$listWalk(this._routeReaders)) reader.dependencyChanged();
     }
 
     readAppMode(reader: ComponentElement) {
         if (reader.appModeReaderIndex >= 0) return;
         reader.appModeReaderIndex = this._appModeReaders.length;
-        $eq.collections.listAdd(this._appModeReaders, reader);
+        $eq$collections$listAdd(this._appModeReaders, reader);
     }
 
     forgetAppModeReader(reader: ComponentElement) {
         let index = reader.appModeReaderIndex;
         if (index < 0) return;
         let last = this._appModeReaders[this._appModeReaders.length - 1 | 0];
-        $eq.collections.listSet(this._appModeReaders, index, last);
+        $eq$collections$listSet(this._appModeReaders, index, last);
         last.appModeReaderIndex = index;
-        $eq.collections.listRemoveAt(this._appModeReaders, this._appModeReaders.length - 1 | 0);
+        $eq$collections$listRemoveAt(this._appModeReaders, this._appModeReaders.length - 1 | 0);
         reader.appModeReaderIndex = -1;
     }
 
     markAppModeReaders() {
-        for (const reader of $eq.collections.listWalk(this._appModeReaders)) reader.dependencyChanged();
+        for (const reader of $eq$collections$listWalk(this._appModeReaders)) reader.dependencyChanged();
     }
 
     drewOnly(parts: Element[]) {
@@ -342,7 +353,7 @@ export class BuildOwner {
         for (let i = this._deferred.length - 1 | 0; i >= 0; i = i - 1 | 0) {
             let holder = this._deferred[i];
             if (!holder.isActive) {
-                $eq.collections.listRemoveAt(this._deferred, i);
+                $eq$collections$listRemoveAt(this._deferred, i);
                 continue;
             }
             if (!(parts == null) && !BuildOwner.standsIn(holder, parts)) continue;
@@ -350,20 +361,20 @@ export class BuildOwner {
         }
         this.frame = this.frame + 1 | 0;
         this.rebuildingAll = false;
-        for (const element of $eq.collections.listWalk(this._dirtyDeferred)) {
-            if (element.isActive && element.dirty) $eq.collections.listAdd(this._dirtyNextFrame, element);
+        for (const element of $eq$collections$listWalk(this._dirtyDeferred)) {
+            if (element.isActive && element.dirty) $eq$collections$listAdd(this._dirtyNextFrame, element);
         }
-        $eq.collections.listClear(this._dirtyDeferred);
+        $eq$collections$listClear(this._dirtyDeferred);
         this.flushLifecycle();
         if (this._dirtyNextFrame.length === 0) return;
-        for (const element of $eq.collections.listWalk(this._dirtyNextFrame)) $eq.collections.listAdd(this._dirty, element);
-        $eq.collections.listClear(this._dirtyNextFrame);
+        for (const element of $eq$collections$listWalk(this._dirtyNextFrame)) $eq$collections$listAdd(this._dirty, element);
+        $eq$collections$listClear(this._dirtyNextFrame);
         this.buildRequested?.();
     }
 
     static standsIn(element: Element, parts: Element[]) {
         for (let at: Element | null = element; !(at == null); at = at.parent) {
-            for (const part of $eq.collections.sequenceWalk(parts)) {
+            for (const part of $eq$collections$sequenceWalk(parts)) {
                 if ((at === part)) return true;
             }
         }
@@ -377,11 +388,11 @@ export class BuildOwner {
             this.deactivate(root);
             this.root = null;
         }
-        $eq.collections.listClear(this._deferred);
-        $eq.collections.listClear(this._dirty);
-        $eq.collections.listClear(this._dirtyNextFrame);
-        $eq.collections.listClear(this._dirtyDeferred);
-        $eq.collections.listClear(this._mounting);
+        $eq$collections$listClear(this._deferred);
+        $eq$collections$listClear(this._dirty);
+        $eq$collections$listClear(this._dirtyNextFrame);
+        $eq$collections$listClear(this._dirtyDeferred);
+        $eq$collections$listClear(this._mounting);
         this.flushLifecycle();
     }
 
@@ -416,20 +427,20 @@ export class BuildOwner {
     }
 
     queueMount(element: ComponentElement) {
-        return $eq.collections.listAdd(this._mounting, element);
+        return $eq$collections$listAdd(this._mounting, element);
     }
 
     queueUnmount(component: StatefulComponent) {
-        return $eq.collections.listAdd(this._unmounting, component);
+        return $eq$collections$listAdd(this._unmounting, component);
     }
 
     trackDeferred(element: NodeElement) {
-        return $eq.collections.listAdd(this._deferred, element);
+        return $eq$collections$listAdd(this._deferred, element);
     }
 
     scheduleDependent(element: ComponentElement) {
         if (!(this._showing == null)) {
-            if (this._deferredCursor >= 0 && (BuildOwner.deferredHolderOf(element) === this._showing)) BuildOwner.insertBehind(this._deferredScratch, this._deferredCursor, element); else $eq.collections.listAdd(this._dirtyDeferred, element);
+            if (this._deferredCursor >= 0 && (BuildOwner.deferredHolderOf(element) === this._showing)) BuildOwner.insertBehind(this._deferredScratch, this._deferredCursor, element); else $eq$collections$listAdd(this._dirtyDeferred, element);
             return;
         }
         if (!this._inFrameBuild) {
@@ -437,7 +448,7 @@ export class BuildOwner {
             return;
         }
         if (this._dirtyCursor < 0) {
-            $eq.collections.listAdd(this._dirty, element);
+            $eq$collections$listAdd(this._dirty, element);
             return;
         }
         BuildOwner.insertBehind(this._dirty, this._dirtyCursor, element);
@@ -446,46 +457,46 @@ export class BuildOwner {
     static insertBehind(list: ComponentElement[], cursor: number, element: ComponentElement) {
         let at = list.length;
         while (at > (cursor + 1 | 0) && list[at - 1 | 0].depth > element.depth) at = at - 1 | 0;
-        $eq.collections.listInsert(list, at, element);
+        $eq$collections$listInsert(list, at, element);
     }
 
     schedule(element: ComponentElement) {
         if (this._building > 0) {
-            $eq.collections.listAdd(this._dirtyNextFrame, element);
+            $eq$collections$listAdd(this._dirtyNextFrame, element);
             return;
         }
-        $eq.collections.listAdd(this._dirty, element);
+        $eq$collections$listAdd(this._dirty, element);
         this.buildRequested?.();
     }
 
     buildDirty() {
         if (this._dirty.length === 0) return;
-        $eq.collections.listSortBy(this._dirty, BuildOwner.byDepth, 'System.Comparison`1[eQuantic.UI.Primitives.ComponentElement]');
+        $eq$collections$listSortBy(this._dirty, BuildOwner.byDepth, 'System.Comparison`1[eQuantic.UI.Primitives.ComponentElement]');
         for (let i = 0; i < this._dirty.length; i = i + 1 | 0) {
             this._dirtyCursor = i;
             let element = this._dirty[i];
             if (!this.waitsToBuild(element)) continue;
             if (!(BuildOwner.deferredHolderOf(element) == null)) {
-                $eq.collections.listAdd(this._dirtyDeferred, element);
+                $eq$collections$listAdd(this._dirtyDeferred, element);
                 continue;
             }
             element.rebuild(false);
         }
         this._dirtyCursor = -1;
-        $eq.collections.listClear(this._dirty);
+        $eq$collections$listClear(this._dirty);
     }
 
     buildDeferred(holder: NodeElement) {
         if (this._dirtyDeferred.length === 0) return;
         let mine = this._deferredScratch;
-        $eq.collections.listClear(mine);
+        $eq$collections$listClear(mine);
         for (let i = this._dirtyDeferred.length - 1 | 0; i >= 0; i = i - 1 | 0) {
             let element = this._dirtyDeferred[i];
             if (element.isActive && !(BuildOwner.deferredHolderOf(element) === holder)) continue;
-            $eq.collections.listRemoveAt(this._dirtyDeferred, i);
-            if (element.isActive) $eq.collections.listAdd(mine, element);
+            $eq$collections$listRemoveAt(this._dirtyDeferred, i);
+            if (element.isActive) $eq$collections$listAdd(mine, element);
         }
-        $eq.collections.listSortBy(mine, BuildOwner.byDepth, 'System.Comparison`1[eQuantic.UI.Primitives.ComponentElement]');
+        $eq$collections$listSortBy(mine, BuildOwner.byDepth, 'System.Comparison`1[eQuantic.UI.Primitives.ComponentElement]');
         try {
             for (let i = 0; i < mine.length; i = i + 1 | 0) {
                 this._deferredCursor = i;
@@ -494,7 +505,7 @@ export class BuildOwner {
         } finally {
             this._deferredCursor = -1;
         }
-        $eq.collections.listClear(mine);
+        $eq$collections$listClear(mine);
     }
 
     waitsToBuild(element: ComponentElement) {
@@ -510,13 +521,13 @@ export class BuildOwner {
     }
 
     flushLifecycle() {
-        for (const component of $eq.collections.listWalk(this._unmounting)) component.notifyUnmounted();
-        $eq.collections.listClear(this._unmounting);
-        for (const element of $eq.collections.listWalk(this._mounting)) {
+        for (const component of $eq$collections$listWalk(this._unmounting)) component.notifyUnmounted();
+        $eq$collections$listClear(this._unmounting);
+        for (const element of $eq$collections$listWalk(this._mounting)) {
             let stateful: any; 
             if ((($0) => (($0 instanceof StatefulComponent && $0.mountedAt != null && $0.mountedAt.isActive === true) && (stateful = $0, true)))(element.component)) stateful.notifyMounted();
         }
-        $eq.collections.listClear(this._mounting);
+        $eq$collections$listClear(this._mounting);
     }
 
     toString(): string {

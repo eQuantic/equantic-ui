@@ -33,7 +33,7 @@ public class OutParameterTests
 
         js.Should().Contain("head(text: string, at: number, rest: { v: number })");
         js.Should().Contain("rest.v = text.length - at | 0;");
-        js.Should().Contain("return $eq.text.substring(text, 0, at);", "the body answers what C#'s does, and nothing beside it");
+        js.Should().Contain("return $eq$text$substring(text, 0, at);", "the body answers what C#'s does, and nothing beside it");
     }
 
     /// <summary>
@@ -190,7 +190,7 @@ public class OutParameterTests
 
         // An element's position is one its array has, which .NET asks before the call (#2857).
         js.Should().Contain("this.bump((($r0) => ({ get v() { return $r0[0][$r0[1]]; }, set v($v) { $r0[0][$r0[1]] = $v; } }))(");
-        js.Should().Contain("$eq.collections.arrayIndex(");
+        js.Should().Contain("$eq$collections$arrayIndex(");
         js.Should().Contain("this.bump((($r0) => ({ get v() { return $r0._at; }, set v($v) { $r0._at = $v; } }))(this))");
     }
 

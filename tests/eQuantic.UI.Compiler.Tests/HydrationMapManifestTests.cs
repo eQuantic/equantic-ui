@@ -76,7 +76,7 @@ public class HydrationMapManifestTests
 
         // The property by the name the twin reads it under, coerced by its type, and the base's field
         // beside it: the manifest describes the component with everything it inherits.
-        Assert.Contains("return { _status: 'declared', downloads: 'long' };", twin);
+        Assert.Contains("return { _status: 'declared', downloads: $eq$hydrate$long };", twin);
         Assert.Contains("this.downloads", twin);
     }
 
@@ -151,7 +151,7 @@ public class HydrationMapManifestTests
         // from members that did not cross. The long it reads crosses as a string, so it is coerced.
         var twin = ServerTwin("AboutPage");
 
-        Assert.Contains("return { _options: { members: { maxUpload: 'long' } } };", twin);
+        Assert.Contains("return { _options: { members: { maxUpload: $eq$hydrate$long } } };", twin);
         Assert.DoesNotContain("_options: SiteOptions", twin);
     }
 
@@ -241,7 +241,7 @@ public class HydrationMapManifestTests
             }
             """, "Counts");
 
-        Assert.Contains("return { _items: ['long'] };", twin);
+        Assert.Contains("return { _items: [$eq$hydrate$long] };", twin);
     }
 
     [Fact]
@@ -304,7 +304,7 @@ public class HydrationMapManifestTests
             """, "Halves");
 
         // The slot the twin's own accessors read and write, coerced by the property's type.
-        Assert.Contains("return { $half: 'long' };", twin);
+        Assert.Contains("return { $half: $eq$hydrate$long };", twin);
         Assert.Contains("this.$half", twin);
     }
 

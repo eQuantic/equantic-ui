@@ -6,7 +6,7 @@ using Xunit;
 namespace eQuantic.UI.Compiler.Tests;
 
 /// <summary>
-/// <c>Sum()</c> over DECIMALS has to add them. A decimal crosses as a <c>$eq.num.dec</c> value, not
+/// <c>Sum()</c> over DECIMALS has to add them. A decimal crosses as a <c>$eq$num$dec</c> value, not
 /// a JS number, so a reduction written with <c>+</c> concatenates instead: a payments total came out
 /// as "R$ 01240.50640.00" — the seed, then each amount's text, glued end to end.
 /// </summary>
@@ -61,7 +61,7 @@ public class DecimalSumTests
         // (typed world), so the method applies to them directly; the seed constructs one.
         Assert.DoesNotContain("($a, $b) => $a + $b", js);
         Assert.Contains("$a.add($b)", js);
-        Assert.Contains("$eq.num.dec(0))", js);
+        Assert.Contains("$eq$num$dec(0))", js);
     }
 
     [Fact]
@@ -219,7 +219,7 @@ public class DecimalAverageTests
             """);
 
         // The runtime's Average adds and divides a decimal mean as Decimals (#719).
-        Assert.Contains("$eq.linq.average(v, undefined, 'decimal', false)", js);
+        Assert.Contains("$eq$linq$average(v, undefined, 'decimal', false)", js);
         Assert.DoesNotContain("($a, $b) => $a + $b", js);
     }
 
@@ -233,7 +233,7 @@ public class DecimalAverageTests
             """);
 
         // The selector's parameter annotation is the lambda strategy's, not this call's: asserted around it.
-        Assert.Contains("$eq.linq.average(v, (n", js);
+        Assert.Contains("$eq$linq$average(v, (n", js);
         Assert.Contains(") => n, 'decimal', false)", js);
     }
 
@@ -246,7 +246,7 @@ public class DecimalAverageTests
                     return new Text($"{x}", TypeRole.BodyM);
             """);
 
-        Assert.Contains("$eq.linq.average(v, undefined, 'int', false)", js);
+        Assert.Contains("$eq$linq$average(v, undefined, 'int', false)", js);
         Assert.DoesNotContain("'decimal'", js);
     }
 }

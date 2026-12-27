@@ -139,21 +139,21 @@ public class DictionaryStrategyTests
     /// a record or a decimal (found in review, #443).
     /// </summary>
     [Theory]
-    [InlineData("decimal", "$eq.collections.dictionary(null, true)")]
-    [InlineData("DateTime", "$eq.collections.dictionary(null, true)")]
-    [InlineData("TimeSpan", "$eq.collections.dictionary(null, true)")]
-    [InlineData("(int, int)", "$eq.collections.dictionary(null, true, undefined, [")]  // and then how it is written (#3037)
-    [InlineData("Version", "$eq.collections.dictionary(null, 'own')")]
-    [InlineData("string", "$eq.collections.dictionary()")]
-    [InlineData("int", "$eq.collections.dictionary()")]
-    [InlineData("long", "$eq.collections.dictionary()")]
-    [InlineData("char", "$eq.collections.dictionary()")]
-    [InlineData("DayOfWeek", "$eq.collections.dictionary(null, undefined, undefined, [")]
-    [InlineData("Guid", "$eq.collections.dictionary()")]
-    [InlineData("TestClass", "$eq.collections.dictionary(null, 'item')")]
-    [InlineData("List<int>", "$eq.collections.dictionary(null, 'item', undefined, [")]
-    [InlineData("object", "$eq.collections.dictionary(null, 'own')")]
-    [InlineData("IComparable", "$eq.collections.dictionary(null, 'own')")]
+    [InlineData("decimal", "$eq$collections$dictionary(null, true)")]
+    [InlineData("DateTime", "$eq$collections$dictionary(null, true)")]
+    [InlineData("TimeSpan", "$eq$collections$dictionary(null, true)")]
+    [InlineData("(int, int)", "$eq$collections$dictionary(null, true, undefined, [")]  // and then how it is written (#3037)
+    [InlineData("Version", "$eq$collections$dictionary(null, 'own')")]
+    [InlineData("string", "$eq$collections$dictionary()")]
+    [InlineData("int", "$eq$collections$dictionary()")]
+    [InlineData("long", "$eq$collections$dictionary()")]
+    [InlineData("char", "$eq$collections$dictionary()")]
+    [InlineData("DayOfWeek", "$eq$collections$dictionary(null, undefined, undefined, [")]
+    [InlineData("Guid", "$eq$collections$dictionary()")]
+    [InlineData("TestClass", "$eq$collections$dictionary(null, 'item')")]
+    [InlineData("List<int>", "$eq$collections$dictionary(null, 'item', undefined, [")]
+    [InlineData("object", "$eq$collections$dictionary(null, 'own')")]
+    [InlineData("IComparable", "$eq$collections$dictionary(null, 'own')")]
     public void AKey_IsFound_AsItsDefaultComparerFindsIt(string key, string factory)
     {
         var js = TestHelper.ConvertStatement($"var d = new Dictionary<{key}, int>();");
@@ -169,23 +169,23 @@ public class DictionaryStrategyTests
         var ts = TestHelper.ConvertClass("""
             public int Count<T>(T a, T b) { var d = new Dictionary<T, int>(); d[a] = 1; d[b] = 2; return d.Count; }
             """, "Keys");
-        ts.Should().Contain("$eq.collections.dictionary<any, number>(null, 'gen')");
+        ts.Should().Contain("$eq$collections$dictionary<any, number>(null, 'gen')");
     }
 
     [Theory]
     // A capacity sizes the dictionary as .NET's (#463); a copy copies, refusing a null source by the
     // name of the parameter it binds to (#726); an initializer seeds after what is copied.
-    [InlineData("new Dictionary<string, string>(16)", "$eq.collections.dictionary(16)")]
-    [InlineData("new Dictionary<double, int>(16)", "$eq.collections.dictionary(16, undefined, undefined, ['double'])")]  // how a key is written, where its type says it
-    [InlineData("new Dictionary<(int, int), int>()", "$eq.collections.dictionary(null, true, undefined, [($v) => $eq.text.tuple($v, ['int32', 'int32'])])")]
-    [InlineData("new SortedDictionary<int, double>()", "$eq.collections.sortedDictionary(null, 'value', undefined, [null, 'double'])")]  // and a sorted one's value
-    [InlineData("new SortedList<int, double>()", "$eq.collections.sortedList(null, 'value')")]  // which a SortedList never writes
-    [InlineData("new Dictionary<string, string>(dict)", "$eq.collections.dictionary(this.dict, undefined, 'dictionary')")]
-    [InlineData("new Dictionary<string, string>(dict) { [\"a\"] = \"b\" }", "$eq.collections.dictionary(this.dict, undefined, 'dictionary').set('a', 'b')")]  // an indexer overwrites what the copy has
-    [InlineData("new Dictionary<string, int> { { \"a\", 1 }, { \"b\", 2 } }", "$eq.collections.dictionary().add('a', 1).add('b', 2)")]  // one Add per entry, in order
-    [InlineData("new SortedDictionary<int, string>()", "$eq.collections.sortedDictionary(null, 'value')")]
-    [InlineData("new SortedList<int, string>(dictionaryOfInts)", "$eq.collections.sortedList(dictionaryOfInts, 'value', 'dictionary')")]
-    [InlineData("new SortedDictionary<string, int>()", "$eq.collections.sortedDictionary(null, 'text')")]
+    [InlineData("new Dictionary<string, string>(16)", "$eq$collections$dictionary(16)")]
+    [InlineData("new Dictionary<double, int>(16)", "$eq$collections$dictionary(16, undefined, undefined, ['double'])")]  // how a key is written, where its type says it
+    [InlineData("new Dictionary<(int, int), int>()", "$eq$collections$dictionary(null, true, undefined, [($v) => $eq$text$tuple($v, ['int32', 'int32'])])")]
+    [InlineData("new SortedDictionary<int, double>()", "$eq$collections$sortedDictionary(null, 'value', undefined, [null, 'double'])")]  // and a sorted one's value
+    [InlineData("new SortedList<int, double>()", "$eq$collections$sortedList(null, 'value')")]  // which a SortedList never writes
+    [InlineData("new Dictionary<string, string>(dict)", "$eq$collections$dictionary(this.dict, undefined, 'dictionary')")]
+    [InlineData("new Dictionary<string, string>(dict) { [\"a\"] = \"b\" }", "$eq$collections$dictionary(this.dict, undefined, 'dictionary').set('a', 'b')")]  // an indexer overwrites what the copy has
+    [InlineData("new Dictionary<string, int> { { \"a\", 1 }, { \"b\", 2 } }", "$eq$collections$dictionary().add('a', 1).add('b', 2)")]  // one Add per entry, in order
+    [InlineData("new SortedDictionary<int, string>()", "$eq$collections$sortedDictionary(null, 'value')")]
+    [InlineData("new SortedList<int, string>(dictionaryOfInts)", "$eq$collections$sortedList(dictionaryOfInts, 'value', 'dictionary')")]
+    [InlineData("new SortedDictionary<string, int>()", "$eq$collections$sortedDictionary(null, 'text')")]
     public void Construction_SeedsTheFactory(string csharp, string js)
     {
         var converted = csharp.Contains("dictionaryOfInts")

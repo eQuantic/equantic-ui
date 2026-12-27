@@ -59,7 +59,6 @@ internal static class InterfaceTests
     /// <summary>The test that the class of the value at <paramref name="access"/> declares <paramref name="name"/>.</summary>
     internal static string Declares(string access, string name, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
         return $"{Eq.TypesImplements}({access}, {JsStringLiteral.Quote(name)})";
     }
 

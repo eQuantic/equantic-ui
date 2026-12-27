@@ -11,7 +11,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// compares with, and a decimal or string literal.
 /// <list type="bullet">
 /// <item>A <c>decimal</c> is the runtime's Decimal, built from its exact invariant text, scale kept:
-/// <c>$eq.num.dec("1.50")</c>. Nothing else holds <c>decimal.MaxValue</c>'s 29 digits.</item>
+/// <c>$eq$num$dec("1.50")</c>. Nothing else holds <c>decimal.MaxValue</c>'s 29 digits.</item>
 /// <item>A <c>long</c> or a <c>ulong</c> is a BigInt, whatever its size: a small one written as a
 /// plain number met the first long it was mixed with as a TypeError (<c>t / TimeSpan.TicksPerSecond</c>).</item>
 /// <item>A <c>float</c> is the double it is ("R" of the widened value), since its own shortest text
@@ -27,7 +27,6 @@ internal static class ConstantLiteral
     /// <summary>The literal, registering the runtime import a decimal needs: for the paths that emit it.</summary>
     public static string? Write(object? value, ITypeSymbol? type, ConversionContext context)
     {
-        if (value is decimal) context.UsedHelpers.Add(Eq.Import);
         return Write(value, type);
     }
 

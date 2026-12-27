@@ -23,7 +23,7 @@ import { SheetSurface } from './sheet-surface-node';
 import { TableViewCell, TableViewport } from './table-nodes';
 import { Spreadsheet } from './components/Spreadsheet';
 import { FormulaBar } from './components/FormulaBar';
-import { $eq } from './runtime-exports';
+import { timeSpan as $eq$time$timeSpan } from '../utils/datetime';
 import { SizeValue } from './value-types';
 import { UNMEASURED_MARK } from '../dom/reconciler';
 import fixture from './component-parity.fixture.json';
@@ -147,7 +147,7 @@ describe('the spreadsheet pointer on the web', () => {
     const bar = document.createElement('div');
     document.body.appendChild(bar);
     new FormulaBar(sheet).mount(bar);
-    sheet.entry.signatureHelp.delay = $eq.time.timeSpan.zero;
+    sheet.entry.signatureHelp.delay = $eq$time$timeSpan.zero;
     sheet.selection = new SheetRange(new CellRef(4, 3));
     const field = bar.querySelector('textarea.eq-code-input') as HTMLTextAreaElement;
     field.focus();
@@ -174,7 +174,7 @@ describe('the spreadsheet pointer on the web', () => {
     new FormulaBar(sheet).mount(bar);
     const elsewhere = document.createElement('button');
     document.body.appendChild(elsewhere);
-    sheet.entry.signatureHelp.delay = $eq.time.timeSpan.zero;
+    sheet.entry.signatureHelp.delay = $eq$time$timeSpan.zero;
     sheet.selection = new SheetRange(new CellRef(4, 3));
     const field = bar.querySelector('textarea.eq-code-input') as HTMLTextAreaElement;
     field.focus();

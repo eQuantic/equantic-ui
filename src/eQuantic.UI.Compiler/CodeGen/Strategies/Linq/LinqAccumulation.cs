@@ -5,7 +5,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 
 /// <summary>
 /// How a total grows by one element, for <c>Sum</c> and <c>Average</c> alike, by the type of the values
-/// added, named as <c>$eq.linq.average</c> is told it (<c>Mean</c> in <c>utils/linq.ts</c>), though a sum adds in
+/// added, named as <c>$eq$linq$average</c> is told it (<c>Mean</c> in <c>utils/linq.ts</c>), though a sum adds in
 /// its own inline reduce: an <c>int</c> and a <c>long</c> through the runtime's checked
 /// addition, since <c>Enumerable.Sum</c> checks them whatever the context of the call (#1808); a decimal
 /// through its own method, since it is a runtime <c>Decimal</c>, whose <c>+</c> concatenates text; anything
@@ -47,10 +47,6 @@ internal static class LinqAccumulation
         "decimal" => $"{Eq.Dec}(0)",
         _ => "0",
     };
-
-    /// <summary>Whether adding the type's values reads the runtime: a decimal's zero is one of its values, and
-    /// an int's and a long's addition is its checked one.</summary>
-    internal static bool ReadsTheRuntime(string mean) => mean is "int" or "long" or "decimal";
 
     /// <summary>
     /// How the runtime adds the values an overload of <c>Sum</c> or <c>Average</c> means, and whether they are

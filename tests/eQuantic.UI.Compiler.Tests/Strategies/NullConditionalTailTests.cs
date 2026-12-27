@@ -28,7 +28,7 @@ public class NullConditionalTailTests
     {
         var (js, diagnostics) = Convert(
             "string s = \"abc\"; " + Needle + "return s?.StartsWith(await Needle(), StringComparison.Ordinal);");
-        js.Should().Contain("return (s == null ? null : $eq.text.startsWith(s, await needle(), 'ordinal'));");
+        js.Should().Contain("return (s == null ? null : $eq$text$startsWith(s, await needle(), 'ordinal'));");
         js.Should().NotMatchRegex(@"async \(\$\w+\) => \$\w+ == null", "no async arrow guards the tail");
         diagnostics.Should().BeEmpty();
     }
@@ -36,7 +36,7 @@ public class NullConditionalTailTests
     [Fact]
     public void ALocalNamedInTheTail_LeavesTheReceiverWhereItWas() =>
         Convert("string s = \"abc\"; return s?.Replace(s, \"x\");").Js
-            .Should().Contain("(s == null ? null : $eq.text.replace(s, s, 'x', 'ordinal'))");
+            .Should().Contain("(s == null ? null : $eq$text$replace(s, s, 'x', 'ordinal'))");
 
     [Fact]
     public void ACallReceiver_WithATailThatAwaits_IsBoundToATemporary_AndTheAwaitStaysInTheMethod()
@@ -44,7 +44,7 @@ public class NullConditionalTailTests
         var (js, diagnostics) = Convert(
             "string Get() => \"abc\"; " + Needle + "return Get()?.StartsWith(await Needle(), StringComparison.Ordinal);");
         js.Should().Contain("let $n0;");
-        js.Should().Contain("return (($n0 = get()) == null ? null : $eq.text.startsWith($n0, await needle(), 'ordinal'));");
+        js.Should().Contain("return (($n0 = get()) == null ? null : $eq$text$startsWith($n0, await needle(), 'ordinal'));");
         js.Should().NotContain("=> $n0");
         diagnostics.Should().BeEmpty();
     }
@@ -54,7 +54,7 @@ public class NullConditionalTailTests
     {
         var js = Convert("string Get() => \" abc \"; return Get()?.Trim();").Js;
         js.Should().Contain("let $n0;");
-        js.Should().Contain("return (($n0 = get()) == null ? null : $eq.text.trim($n0));");
+        js.Should().Contain("return (($n0 = get()) == null ? null : $eq$text$trim($n0));");
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public class NullConditionalTailTests
         var js = Convert(
             "string Get() => \"abc\"; string Other() => \" b \"; return Get()?.Replace(Other()?.Trim() ?? \"b\", \"x\");").Js;
         js.Should().Contain("let $n0;").And.Contain("let $n1;");
-        js.Should().Contain("(($n0 = get()) == null ? null : $eq.text.replace($n0, (($n1 = other()) == null ? null : $eq.text.trim($n1)) ?? 'b', 'x', 'ordinal'))");
+        js.Should().Contain("(($n0 = get()) == null ? null : $eq$text$replace($n0, (($n1 = other()) == null ? null : $eq$text$trim($n1)) ?? 'b', 'x', 'ordinal'))");
     }
 
     [Fact]
@@ -80,14 +80,14 @@ public class NullConditionalTailTests
     public void ABodyWrittenWithoutBraces_GetsTheBracesItsDeclarationNeeds()
     {
         var js = Convert("string Get() => \" abc \"; var flag = true; string x = null; if (flag) x = Get()?.Trim(); return x;").Js;
-        js.Should().MatchRegex(@"if \(flag\) \{\s*let \$n0;\s*x = \(\(\$n0 = get\(\)\) == null \? null : \$eq\.text\.trim\(\$n0\)\);\s*\}");
+        js.Should().MatchRegex(@"if \(flag\) \{\s*let \$n0;\s*x = \(\(\$n0 = get\(\)\) == null \? null : \$eq\$text\$trim\(\$n0\)\);\s*\}");
     }
 
     [Fact]
     public void AConciseLambda_ThatBindsATemporary_DeclaresItInABlockOfItsOwn()
     {
         var js = Convert("Func<Holder, bool> f = h => h.Items?.Contains(\"a\") == true; return f(new Holder());", Holder).Js;
-        js.Should().MatchRegex(@"\(h\) => \{\s*let \$n0;\s*return \(\(\$n0 = h\.items\) == null \? null : \$eq\.collections\.contains\(\$n0, 'a'\)\) === true;\s*\}");
+        js.Should().MatchRegex(@"\(h\) => \{\s*let \$n0;\s*return \(\(\$n0 = h\.items\) == null \? null : \$eq\$collections\$contains\(\$n0, 'a'\)\) === true;\s*\}");
         Count(js, "let $n0;").Should().Be(1, "the lambda declares it, and the statement around the lambda does not");
     }
 
@@ -97,7 +97,7 @@ public class NullConditionalTailTests
         var (js, diagnostics) = Convert(
             Needle + "Func<Holder, Task<bool?>> f = async h => h.Name?.StartsWith(await Needle(), StringComparison.Ordinal); return await f(new Holder());",
             Holder);
-        js.Should().MatchRegex(@"async \(h\) => \{\s*let \$n0;\s*return \(\(\$n0 = h\.name\) == null \? null : \$eq\.text\.startsWith\(\$n0, await needle\(\), 'ordinal'\)\);\s*\}");
+        js.Should().MatchRegex(@"async \(h\) => \{\s*let \$n0;\s*return \(\(\$n0 = h\.name\) == null \? null : \$eq\$text\$startsWith\(\$n0, await needle\(\), 'ordinal'\)\);\s*\}");
         diagnostics.Should().BeEmpty();
     }
 

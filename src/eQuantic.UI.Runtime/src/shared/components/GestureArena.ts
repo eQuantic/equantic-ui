@@ -1,10 +1,16 @@
-import { $eq, $GestureDispositionValue } from "../runtime-exports";
+import { $GestureDispositionValue } from "../runtime-exports";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
+import { removeAt as $eq$collections$listRemoveAt } from "../../utils/list";
+import { listAdd as $eq$collections$listAdd, listWalk as $eq$collections$listWalk } from "../../utils/list-version";
+import { mapSet as $eq$mapSet } from "../../utils/overflow";
+import { plain as $eq$text$plain } from "../../utils/plain-text";
 import { GestureArenaEntry } from "./GestureArenaEntry";
 import { GestureArenaPointer } from "./GestureArenaPointer";
 
 export class GestureArena {
     constructor() {
-        this._arenas = $eq.collections.dictionary<number, GestureArenaPointer>();
+        this._arenas = $eq$collections$dictionary<number, GestureArenaPointer>();
     }
 
     _arenas!: any;
@@ -13,11 +19,11 @@ export class GestureArena {
         let arena!: GestureArenaPointer; 
         if (!(($0) => ($0.has(pointer) ? ((arena = $0.get(pointer)), true) : ((arena = null!), false)))(this._arenas)) {
             arena = new GestureArenaPointer(pointer);
-            $eq.mapSet(this._arenas, pointer, arena);
+            $eq$mapSet(this._arenas, pointer, arena);
         } else if (arena.phase !== 'open') {
-            throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `The arena of pointer ${$eq.text.plain(pointer, 'int32')} is closed: no member joins it any more.`);
+            throw $eq$exceptions$create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `The arena of pointer ${$eq$text$plain(pointer, 'int32')} is closed: no member joins it any more.`);
         }
-        $eq.collections.listAdd(arena.members, member);
+        $eq$collections$listAdd(arena.members, member);
         return new GestureArenaEntry(this, arena, member);
     }
 
@@ -45,7 +51,7 @@ export class GestureArena {
         let arena!: GestureArenaPointer; 
         if (!(($0) => ($0.has(pointer) ? ((arena = $0.get(pointer)), true) : ((arena = null!), false)))(this._arenas)) return;
         this.decide(arena);
-        for (const member of $eq.collections.listWalk(arena.members)) member.rejectGesture(pointer);
+        for (const member of $eq$collections$listWalk(arena.members)) member.rejectGesture(pointer);
     }
 
     resolve(arena: GestureArenaPointer, member: any, disposition: $GestureDispositionValue) {
@@ -53,7 +59,7 @@ export class GestureArena {
         let at = GestureArena.indexOf(arena.members, member);
         if (at < 0) return;
         if (disposition === 'rejected') {
-            $eq.collections.listRemoveAt(arena.members, at);
+            $eq$collections$listRemoveAt(arena.members, at);
             if ((arena.eagerWinner === member)) arena.eagerWinner = null;
             member.rejectGesture(arena.pointer);
             if (arena.phase === 'closed') this.tryToDecide(arena);
@@ -82,7 +88,7 @@ export class GestureArena {
 
     decideFor(arena: GestureArenaPointer, winner: any) {
         this.decide(arena);
-        for (const member of $eq.collections.listWalk(arena.members)) if (!(member === winner)) member.rejectGesture(arena.pointer);
+        for (const member of $eq$collections$listWalk(arena.members)) if (!(member === winner)) member.rejectGesture(arena.pointer);
         winner.acceptGesture(arena.pointer);
     }
 

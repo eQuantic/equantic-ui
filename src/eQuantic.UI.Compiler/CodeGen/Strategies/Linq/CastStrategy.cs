@@ -35,7 +35,6 @@ public class CastStrategy : IExpressionIrStrategy
         var cast = Cast(source, written, item, context);
         if (ReferenceEquals(cast, item) && !query) return LinqSource.Ir(source, context);
 
-        context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier($"{Eq.Query}.select"), LinqSource.Lazy(source, context),
             ElementFunction.Of(cast, context));
     }

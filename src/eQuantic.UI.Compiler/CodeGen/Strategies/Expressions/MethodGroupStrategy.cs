@@ -137,7 +137,6 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         if (method.MethodKind == MethodKind.ReducedExtension || (type is not { IsReferenceType: true } && !type.IsNullableValue())
             || receiver is LiteralExpressionSyntax or InterpolatedStringExpressionSyntax or BaseObjectCreationExpressionSyntax)
             return converted;
-        context.UsedHelpers.Add(Eq.Import);
         // A virtual method is looked up on the instance, and a delegate's own Invoke is called directly.
         var looksUp = method.MethodKind != MethodKind.DelegateInvoke
             && (method.IsVirtual || method.IsOverride || method.IsAbstract || method.ContainingType.TypeKind == TypeKind.Interface);

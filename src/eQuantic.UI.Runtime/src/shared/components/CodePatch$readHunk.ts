@@ -1,4 +1,4 @@
-import { $eq } from "../runtime-exports";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { CodePatchHunk } from "./CodePatchHunk";
 import { CodePatchLine } from "./CodePatchLine";
 
@@ -16,13 +16,13 @@ export function CodePatch$readHunk(lines: string[], at: number, header: [number,
         let mark = line.length > 0 ? line[0] : ' ';
         let content = line.length > 0 ? line.slice(1) : '';
         if (mark === '-') {
-            $eq.collections.listAdd(body, new CodePatchLine('removed', content));
+            $eq$collections$listAdd(body, new CodePatchLine('removed', content));
             original = original + 1 | 0;
         } else if (mark === '+') {
-            $eq.collections.listAdd(body, new CodePatchLine('added', content));
+            $eq$collections$listAdd(body, new CodePatchLine('added', content));
             modified = modified + 1 | 0;
         } else if (mark === ' ') {
-            $eq.collections.listAdd(body, new CodePatchLine('context', content));
+            $eq$collections$listAdd(body, new CodePatchLine('context', content));
             original = original + 1 | 0;
             modified = modified + 1 | 0;
         } else break;
@@ -30,7 +30,7 @@ export function CodePatch$readHunk(lines: string[], at: number, header: [number,
     }
     while (i < lines.length && lines[i].startsWith('\\')) i = i + 1 | 0;
     let $n0: CodePatchHunk; 
-    $eq.collections.listAdd(hunks, ($n0 = new CodePatchHunk(header[1] === 0 ? header[0] : header[0] - 1 | 0, header[1], header[3] === 0 ? header[2] : header[2] - 1 | 0, header[3], header[4], body), $n0.header = headerLine, $n0));
+    $eq$collections$listAdd(hunks, ($n0 = new CodePatchHunk(header[1] === 0 ? header[0] : header[0] - 1 | 0, header[1], header[3] === 0 ? header[2] : header[2] - 1 | 0, header[3], header[4], body), $n0.header = headerLine, $n0));
     return i;
 }
 

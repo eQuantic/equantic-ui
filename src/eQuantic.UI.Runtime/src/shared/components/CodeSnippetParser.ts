@@ -1,13 +1,20 @@
-import { $eq, StringBuilder } from "../runtime-exports";
+import { StringBuilder } from "../runtime-exports";
+import { setAdd as $eq$collections$setAdd } from "../../utils/collections";
+import { dictionary as $eq$collections$dictionary } from "../../utils/dictionary";
+import { hashSet as $eq$collections$hashSet } from "../../utils/hash-set";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { mapGet as $eq$mapGet, mapSet as $eq$mapSet, substring as $eq$text$substring } from "../../utils/overflow";
+import { stringBuilder as $eq$text$stringBuilder } from "../../utils/string-builder";
+import { indexOfChar as $eq$text$indexOfChar } from "../../utils/string-search";
 import { CodeSnippetPart } from "./CodeSnippetPart";
 
 export class CodeSnippetParser {
     constructor(source: string) {
         this._source = null!;
         this._at = 0;
-        this._read = $eq.collections.dictionary<number, CodeSnippetPart>();
-        this._readTo = $eq.collections.dictionary<number, number>();
-        this._failed = $eq.collections.hashSet<number>();
+        this._read = $eq$collections$dictionary<number, CodeSnippetPart>();
+        this._readTo = $eq$collections$dictionary<number, number>();
+        this._failed = $eq$collections$hashSet<number>();
         this._source = source;
     }
 
@@ -24,7 +31,7 @@ export class CodeSnippetParser {
 
     parts(inPlaceholder: boolean): CodeSnippetPart[] {
         let parts: CodeSnippetPart[] = [];
-        let text = $eq.text.stringBuilder();
+        let text = $eq$text$stringBuilder();
         while (this._at < this._source.length) {
             let c = this._source[this._at];
             if (c === '\\' && (this._at + 1 | 0) < this._source.length && CodeSnippetParser.isEscaped(this._source[this._at + 1 | 0])) {
@@ -36,7 +43,7 @@ export class CodeSnippetParser {
             let part: any; 
             if (c === '$' && (part = this.construct()) != null) {
                 CodeSnippetParser.flush(text, parts);
-                $eq.collections.listAdd(parts, part);
+                $eq$collections$listAdd(parts, part);
                 continue;
             }
             text.append(c);
@@ -52,7 +59,7 @@ export class CodeSnippetParser {
 
     static flush(text: StringBuilder, parts: CodeSnippetPart[]) {
         if (text.length === 0) return;
-        $eq.collections.listAdd(parts, new CodeSnippetPart(text.toString(), -1, false, null, null));
+        $eq$collections$listAdd(parts, new CodeSnippetPart(text.toString(), -1, false, null, null));
         text.clear();
     }
 
@@ -60,14 +67,14 @@ export class CodeSnippetParser {
         let start = this._at;
         let known!: CodeSnippetPart; 
         if ((($0) => ($0.has(start) ? ((known = $0.get(start)), true) : ((known = null!), false)))(this._read)) {
-            this._at = $eq.mapGet(this._readTo, start);
+            this._at = $eq$mapGet(this._readTo, start);
             return known;
         }
         if (this._failed.has(start)) return null;
         let part = this.read();
-        if (part == null) $eq.collections.setAdd(this._failed, start); else {
-            $eq.mapSet(this._read, start, part);
-            $eq.mapSet(this._readTo, start, this._at);
+        if (part == null) $eq$collections$setAdd(this._failed, start); else {
+            $eq$mapSet(this._read, start, part);
+            $eq$mapSet(this._readTo, start, this._at);
         }
         return part;
     }
@@ -111,7 +118,7 @@ export class CodeSnippetParser {
 
     choices() {
         let options: string[] = [];
-        let option = $eq.text.stringBuilder();
+        let option = $eq$text$stringBuilder();
         while (this._at < this._source.length) {
             let c = this._source[this._at];
             if (c === '\\' && (this._at + 1 | 0) < this._source.length && (this._source[this._at + 1 | 0] === ',' || this._source[this._at + 1 | 0] === '|' || this._source[this._at + 1 | 0] === '\\')) {
@@ -121,7 +128,7 @@ export class CodeSnippetParser {
             }
             this._at = this._at + 1 | 0;
             if (c === ',' || c === '|') {
-                $eq.collections.listAdd(options, option.toString());
+                $eq$collections$listAdd(options, option.toString());
                 option.clear();
                 if (c === '|') return options;
                 continue;
@@ -146,7 +153,7 @@ export class CodeSnippetParser {
                 continue;
             }
             if (inFormat && c === '$' && (this._at + 1 | 0) < this._source.length && this._source[this._at + 1 | 0] === '{') {
-                let close = $eq.text.indexOfChar(this._source, '}', this._at);
+                let close = $eq$text$indexOfChar(this._source, '}', this._at);
                 if (close < 0) return false;
                 this._at = close + 1 | 0;
                 continue;
@@ -183,7 +190,7 @@ export class CodeSnippetParser {
     name() {
         let start = this._at;
         while (this._at < this._source.length && (CodeSnippetParser.isNameStart(this._source[this._at]) || CodeSnippetParser.isDigit(this._source[this._at]))) this._at = this._at + 1 | 0;
-        return $eq.text.substring(this._source, start, this._at - start | 0);
+        return $eq$text$substring(this._source, start, this._at - start | 0);
     }
 
     toString(): string {

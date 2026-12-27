@@ -3,12 +3,28 @@
  * it from its entry, and no other page downloads it. The regex translator is the first (#1131): about 10 KB gzip that the
  * core would make every page pay, and that only a page matching a pattern needs.
  *
- * Each entry is named after its module's file and re-exports the module whole, so a module here exports only what a page
+ * Each entry is named after its module's file (a domain of the semantics after its folder too, `semantics.text`) and re-exports the module whole, so a module here exports only what a page
  * names, under names no other module of the set uses. Nothing the core reaches may import one, or it would be in the core
  * after all: `ServedRuntimeCoreTests` reads the core's inputs and fails on it. The test that writes the twins copies this
  * list into `shared/components/modules.generated.json`, which `eqc runtime-set` builds the entries from.
  */
-export const STANDALONE_MODULES = ['utils/regex', 'shared/upload'] as const;
+export const STANDALONE_MODULES = [
+  'utils/regex',
+  'shared/upload',
+  // The .NET semantics by domain (#3046): each re-exports what a page's module names of it, so a page downloads the
+  // domains its own code uses. The names the core already runs on are `semantics/core`, which the public entry exports.
+  'semantics/async',
+  'semantics/collections',
+  'semantics/convert',
+  'semantics/decimal',
+  'semantics/format',
+  'semantics/language',
+  'semantics/linq',
+  'semantics/math',
+  'semantics/styles',
+  'semantics/text',
+  'semantics/time',
+] as const;
 
 /**
  * What a browser can do (#2340): the C# interface a page asks for, the module that answers it here and the class in it.

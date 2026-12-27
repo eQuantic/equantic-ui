@@ -1,4 +1,5 @@
-import { $eq } from "../runtime-exports";
+import { typeInitialization as $eq$exceptions$typeInitialization } from "../../utils/exceptions";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeToken } from "./CodeToken";
 
@@ -27,7 +28,7 @@ export class SheetEntryLanguage {
                 $slots.nothingPaired = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.brackets = [], $n0.quotes = [], $n0.indentAfter = [], $n0.outdentOn = [], $n0.insertSpaces = false, $n0); })();
             } catch ($error) {
                 SheetEntryLanguage.$slots = null;
-                throw SheetEntryLanguage.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Sheet.SheetEntryLanguage', $error);
+                throw SheetEntryLanguage.$failure = $eq$exceptions$typeInitialization('eQuantic.UI.Sheet.SheetEntryLanguage', $error);
             }
         }
         return SheetEntryLanguage.$slots;
@@ -42,7 +43,7 @@ export class SheetEntryLanguage {
     }
 
     tokenize(line: string, _state: number, into: CodeToken[]) {
-        if (line.length > 0) $eq.collections.listAdd(into, new CodeToken(0, line.length, 'plain'));
+        if (line.length > 0) $eq$collections$listAdd(into, new CodeToken(0, line.length, 'plain'));
         return 0;
     }
 

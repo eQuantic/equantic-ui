@@ -95,7 +95,7 @@ public class WhatALibrarysBaseLoadsTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        Adopted(built, "Row").Should().Equal("_own: 'declared'", "at: 'dateTimeOffset'", "kept: 'decimal'", "_private: 'declared'");
+        Adopted(built, "Row").Should().Equal("_own: 'declared'", "at: $eq$hydrate$dateTimeOffset", "kept: $eq$hydrate$decimal", "_private: 'declared'");
         Said(built, "App:App.Row").Should().Equal(OfLoading, "the app's own assembly says what the app's own type holds, and this the rest");
     }
 
@@ -262,7 +262,7 @@ public class WhatALibrarysBaseLoadsTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        Adopted(built, "PriceList").Should().Equal("_items: ['decimal']", "first: 'decimal'", "_count: 'declared'");
+        Adopted(built, "PriceList").Should().Equal("_items: [$eq$hydrate$decimal]", "first: $eq$hydrate$decimal", "_count: 'declared'");
         Said(built, "App:App.PriceList").Should().Equal("Common.Page`1._items Field", "Common.Page`1.first CapturedParameter", "Common.Prices._count Field");
     }
 
@@ -279,7 +279,7 @@ public class WhatALibrarysBaseLoadsTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        Adopted(built, "Clock").Should().Equal("at: 'dateTimeOffset'", "kept: 'decimal'", "_private: 'declared'");
+        Adopted(built, "Clock").Should().Equal("at: $eq$hydrate$dateTimeOffset", "kept: $eq$hydrate$decimal", "_private: 'declared'");
         Said(built, "Common:Common.Clock").Should().Equal(OfLoading.Select(entry => entry.Replace("Loading", "Clock")));
     }
 
@@ -296,7 +296,7 @@ public class WhatALibrarysBaseLoadsTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        Adopted(built, "Clock").Should().Equal("at: 'dateTimeOffset'", "kept: 'decimal'", "_private: 'declared'");
+        Adopted(built, "Clock").Should().Equal("at: $eq$hydrate$dateTimeOffset", "kept: $eq$hydrate$decimal", "_private: 'declared'");
         Hydration(built).Should().BeNull();
     }
 
@@ -321,7 +321,7 @@ public class WhatALibrarysBaseLoadsTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        Adopted(built, "Row").Should().BeEquivalentTo("_own: 'declared'", "middle: 'declared'", "at: 'dateTimeOffset'", "kept: 'decimal'", "_private: 'declared'");
+        Adopted(built, "Row").Should().BeEquivalentTo("_own: 'declared'", "middle: 'declared'", "at: $eq$hydrate$dateTimeOffset", "kept: $eq$hydrate$decimal", "_private: 'declared'");
         Said(built, "App:App.Row").Should().Equal(OfLoading);
     }
 

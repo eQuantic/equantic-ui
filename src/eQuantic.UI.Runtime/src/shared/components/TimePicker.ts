@@ -1,4 +1,11 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DevelopmentNotices, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, ScrollView, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TimeOnly, UiComponent, VisualNode } from "../runtime-exports";
+import { Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DevelopmentNotices, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, ScrollView, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TimeOnly, UiComponent, VisualNode } from "../runtime-exports";
+import { count as $eq$collections$count, item as $eq$collections$item } from "../../utils/collections";
+import { timeOnly as $eq$time$timeOnly } from "../../utils/datetime";
+import { boundDelegate as $eq$delegates$bound } from "../../utils/delegates";
+import { equals as $eq$equals } from "../../utils/equals";
+import { format as $eq$text$format } from "../../utils/format";
+import { listAdd as $eq$collections$listAdd } from "../../utils/list-version";
+import { hasNonWhiteSpace as $eq$text$hasNonWhiteSpace } from "../../utils/white-space";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { SdkStrings } from "./SdkStrings";
 import { TextInput } from "./TextInput";
@@ -45,7 +52,7 @@ export class TimePicker extends StatefulComponent {
     }
 
     build(context: BuildContext) {
-        let named = !(!$eq.text.hasNonWhiteSpace(this.semanticLabel));
+        let named = !(!$eq$text$hasNonWhiteSpace(this.semanticLabel));
         let title = TextInput.drawn(this.title);
         let theme = context.theme;
         let input = InputTheme.merge(theme.input, this.style);
@@ -57,7 +64,7 @@ export class TimePicker extends StatefulComponent {
         let rowHeight = input?.panelRowHeight ?? height;
         let open = this._open && !this.disabled;
         let times = open ? this.slots() : [];
-        let highlight = $eq.collections.count(times) > 0 ? Math.min(this._highlight, $eq.collections.count(times) - 1 | 0) : -1;
+        let highlight = $eq$collections$count(times) > 0 ? Math.min(this._highlight, $eq$collections$count(times) - 1 | 0) : -1;
         let field = new Row(gap, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
         field.add(new Icon(IconGlyph.fromIcons('clock'), input?.iconSize ?? 20, theme.textMuted));
         let value: any; 
@@ -66,9 +73,9 @@ export class TimePicker extends StatefulComponent {
         field.add(new Icon(IconGlyph.fromIcons('chevronDown'), 16, theme.textSecondary));
         let box = new Box(new BoxStyle({ height: height, width: SizeValue.fill, padding: EdgeInsets.symmetric(paddingX, 0), background: input?.fill ?? theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: input?.borderColor ?? theme.borderStrong, opacity: this.disabled ? theme.disabledOpacity : null, hover: this.disabled ? null : new StyleDiff({ borderColor: theme.colors('primary').base }) }), field);
         let list = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        for (let i = 0; i < $eq.collections.count(times); i = i + 1 | 0) {
-            let slot = $eq.collections.item(times, i);
-            let picked = $eq.equals(this.selected, slot);
+        for (let i = 0; i < $eq$collections$count(times); i = i + 1 | 0) {
+            let slot = $eq$collections$item(times, i);
+            let picked = $eq$equals(this.selected, slot);
             let highlighted = i === highlight;
             let row = new Row(gap, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
             row.add(new Text(TimePicker.format(slot), 'bodyM', picked ? theme.colors('primary').onSubtle : theme.textPrimary, 1));
@@ -76,12 +83,12 @@ export class TimePicker extends StatefulComponent {
         }
         let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: input?.panelBorderColor ?? theme.border, elevation: input?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), height: SizeValue.fixed(TimePicker.panelHeight), clip: true }), new ScrollView(list));
         let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
-        let picker: VisualNode = new Anchored(new Pressable(($n0 = box, $n1 = this.disabled ? null : $eq.delegates.bound(this, this.toggle), $n2 = this.disabled, $n3 = named ? this.semanticLabel : title == null ? SdkStrings.chooseTime : null, $n4 = this._open && !this.disabled, $n0), $n1, $n3, null, $n2, $n4), panel, 'bottomStart', null, 4, open, $eq.delegates.bound(this, this.close), true, false, 'listbox', open ? highlight : -1);
+        let picker: VisualNode = new Anchored(new Pressable(($n0 = box, $n1 = this.disabled ? null : $eq$delegates$bound(this, this.toggle), $n2 = this.disabled, $n3 = named ? this.semanticLabel : title == null ? SdkStrings.chooseTime : null, $n4 = this._open && !this.disabled, $n0), $n1, $n3, null, $n2, $n4), panel, 'bottomStart', null, 4, open, $eq$delegates$bound(this, this.close), true, false, 'listbox', open ? highlight : -1);
         let moving = open && highlight >= 0;
-        picker = new Shortcut(picker, KeyChord.escape, $eq.delegates.bound(this, this.close), false, open);
-        picker = new Shortcut(picker, KeyChord.arrowDown, () => this.setState(() => this._highlight = Math.min($eq.collections.count(times) - 1 | 0, highlight + 1 | 0)), false, moving);
+        picker = new Shortcut(picker, KeyChord.escape, $eq$delegates$bound(this, this.close), false, open);
+        picker = new Shortcut(picker, KeyChord.arrowDown, () => this.setState(() => this._highlight = Math.min($eq$collections$count(times) - 1 | 0, highlight + 1 | 0)), false, moving);
         picker = new Shortcut(picker, KeyChord.arrowUp, () => this.setState(() => this._highlight = Math.max(0, highlight - 1 | 0)), false, moving);
-        picker = new Shortcut(picker, KeyChord.enter, () => this.pick($eq.collections.item(times, highlight)), false, moving);
+        picker = new Shortcut(picker, KeyChord.enter, () => this.pick($eq$collections$item(times, highlight)), false, moving);
         if (title == null) return picker;
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         let drawn = new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: input?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, input?.labelGap ?? 6) }), title);
@@ -94,7 +101,7 @@ export class TimePicker extends StatefulComponent {
         let fresh: any; 
         if (!((next instanceof TimePicker && (fresh = next, true)))) return;
         let said: any; 
-        if ((said = this._reported) != null && fresh.selected == null && !this.composed) DevelopmentNotices.say(`A TimePicker reported ${$eq.text.format(said, 't')} through onChanged and was drawn again with no time, ` + 'so its field emptied: a picker shows the time it is handed. Hand it back the time onChanged reports.');
+        if ((said = this._reported) != null && fresh.selected == null && !this.composed) DevelopmentNotices.say(`A TimePicker reported ${$eq$text$format(said, 't')} through onChanged and was drawn again with no time, ` + 'so its field emptied: a picker shows the time it is handed. Hand it back the time onChanged reports.');
         this._reported = null;
         this.selected = fresh.selected;
         this.onChanged = fresh.onChanged;
@@ -114,10 +121,10 @@ export class TimePicker extends StatefulComponent {
 
     slots() {
         let slots: TimeOnly[] = [];
-        let first = this.min ?? $eq.time.timeOnly(0, 0);
-        let last = this.max ?? $eq.time.timeOnly(23, 59);
+        let first = this.min ?? $eq$time$timeOnly(0, 0);
+        let last = this.max ?? $eq$time$timeOnly(23, 59);
         for (let at = first; (at.compareTo(last) <= 0); at = at.addMinutes(this.stepMinutes)) {
-            $eq.collections.listAdd(slots, at);
+            $eq$collections$listAdd(slots, at);
             if ((at.addMinutes(this.stepMinutes).compareTo(at) <= 0)) break;
         }
         return slots;
@@ -141,8 +148,8 @@ export class TimePicker extends StatefulComponent {
 
     slotOf(value: TimeOnly) {
         let times = this.slots();
-        for (let i = 0; i < $eq.collections.count(times); i = i + 1 | 0) {
-            if ($eq.collections.item(times, i).equals(value)) return i;
+        for (let i = 0; i < $eq$collections$count(times); i = i + 1 | 0) {
+            if ($eq$collections$item(times, i).equals(value)) return i;
         }
         return 0;
     }
@@ -152,7 +159,7 @@ export class TimePicker extends StatefulComponent {
     }
 
     static format(time: TimeOnly) {
-        return `${$eq.text.format(time, 't')}`;
+        return `${$eq$text$format(time, 't')}`;
     }
 }
 

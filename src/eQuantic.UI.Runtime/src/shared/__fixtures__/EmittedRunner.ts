@@ -1,4 +1,4 @@
-import { $eq } from "@equantic/runtime";
+import { twinJson as $eq$json } from "../../utils/twin-json";
 
 export class EmittedRunner {
     constructor(step: (value: number) => number = undefined!, live: boolean = undefined!) {
@@ -26,7 +26,7 @@ export class EmittedRunner {
     }
 
     toJSON() {
-        return $eq.json(this, ['live']);
+        return $eq$json(this, ['live']);
     }
 
     toString(): string {

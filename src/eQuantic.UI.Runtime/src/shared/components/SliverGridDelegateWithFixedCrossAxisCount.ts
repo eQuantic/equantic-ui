@@ -1,4 +1,4 @@
-import { $eq } from "../runtime-exports";
+import { create as $eq$exceptions$create } from "../../utils/exceptions";
 import { SliverConstraints } from "./SliverConstraints";
 import { SliverContext } from "./SliverContext";
 import { SliverGridTiles } from "./SliverGridTiles";
@@ -9,7 +9,7 @@ export class SliverGridDelegateWithFixedCrossAxisCount extends SliverGridDelegat
         super();
         this._tiles = null!;
         this.crossAxisCount = 0;
-        if (crossAxisCount < 1) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A grid holds one column or more.', { paramName: 'crossAxisCount' });
+        if (crossAxisCount < 1) throw $eq$exceptions$create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A grid holds one column or more.', { paramName: 'crossAxisCount' });
         this.crossAxisCount = crossAxisCount;
         this._tiles = new SliverGridTiles(mainAxisSpacing, crossAxisSpacing, childAspectRatio, mainAxisExtent);
     }

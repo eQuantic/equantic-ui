@@ -143,7 +143,7 @@ to decide which kind it was.
 In the compiler and the SDK's C#, a predicate or a transformation on a symbol is an extension method
 (`type.IsStructuralValueType()`), shared behaviour is a base class, and a new static `XxxHelper`
 class used as a drawer of functions is not written. The TypeScript runtime is the exception: its
-`$eq` helpers carry .NET semantics JavaScript does not have.
+functions carry .NET semantics JavaScript does not have (`$eq$…`).
 
 ### 12. Generated files are written by a writer
 

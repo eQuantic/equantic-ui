@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { $eq } from '@equantic/runtime';
+import { equals as $eq$equals } from '../utils/equals';
+import { hashCombine as $eq$hash$combine } from '../utils/hash';
+import { twinJson as $eq$json } from '../utils/twin-json';
+import { withPatch as $eq$withPatch } from '../utils/with-patch';
 import { StatefulComponent } from '../core/component';
 import type { Component } from '../core/types';
 import { Color, ColorToken, EdgeInsets, Point, Rect } from '../shared/value-types';
@@ -10,6 +13,9 @@ import type { HydrationSpec } from '../utils/hydrate';
 import { RectangularArray, rectangular, rectangularOf } from '../utils/rectangular-array';
 import { sortedDictionary } from '../utils/sorted';
 import { capturePageState, restorePageState } from './hot-reload-state';
+import { dateTimeRestorer } from '../utils/datetime';
+import { decimalRestorer } from '../utils/decimal';
+import { longRestorer, singleRestorer } from '../utils/hydrate-scalars';
 
 /**
  * A page's fields cross a hot reload, as a write-once twin declares them: class fields on the page
@@ -258,7 +264,7 @@ describe('a hot reload gives back each value as it was, or leaves its initialize
       // An empty list types nothing, so a list of Points crosses where the page declares it, as eqc
       // declares `List<Point>` for a member its manifest carries.
       static get $hydration() {
-        return { _path: [{ of: Point, members: { x: 'single', y: 'single' } }] };
+        return { _path: [{ of: Point, members: { x: singleRestorer, y: singleRestorer } }] };
       }
       _at = new Point();
       _pad = new EdgeInsets();
@@ -329,12 +335,12 @@ describe('a hot reload gives back each value as it was, or leaves its initialize
       // types nothing, and the declaration says what each one holds.
       static get $hydration() {
         return {
-          _ids: ['long'],
-          _totals: { dict: 'long', key: 'number' },
-          _prices: { dict: null, key: 'decimal', byValue: true },
+          _ids: [longRestorer],
+          _totals: { dict: longRestorer, key: 'number' },
+          _prices: { dict: null, key: decimalRestorer, byValue: true },
           _meta: 'declared',
-          _maybe: 'long',
-          _due: 'dateTime',
+          _maybe: longRestorer,
+          _due: dateTimeRestorer,
         };
       }
       _ids: bigint[] = [];
@@ -443,17 +449,17 @@ class FRec {
     this.$x = 0;
   }
   equals(o: unknown) {
-    return o instanceof FRec && o.constructor === this.constructor && $eq.equals(this.$x, o.$x);
+    return o instanceof FRec && o.constructor === this.constructor && $eq$equals(this.$x, o.$x);
   }
   with(patch: Partial<this>): FRec {
-    return $eq.withPatch(this, patch);
+    return $eq$withPatch(this, patch);
   }
   static $record = true;
   getHashCode(): number {
-    return $eq.hash.combine(this.$x);
+    return $eq$hash$combine(this.$x);
   }
   toJSON(): Record<string, unknown> {
-    return $eq.json(this);
+    return $eq$json(this);
   }
   set x(value: number) {
     this.$x = value * 2;
@@ -471,17 +477,17 @@ class GRec {
     this.$x = 0;
   }
   equals(o: unknown) {
-    return o instanceof GRec && o.constructor === this.constructor && $eq.equals(this.$x, o.$x);
+    return o instanceof GRec && o.constructor === this.constructor && $eq$equals(this.$x, o.$x);
   }
   with(patch: Partial<this>): GRec {
-    return $eq.withPatch(this, patch);
+    return $eq$withPatch(this, patch);
   }
   static $record = true;
   getHashCode(): number {
-    return $eq.hash.combine(this.$x);
+    return $eq$hash$combine(this.$x);
   }
   toJSON(): Record<string, unknown> {
-    return $eq.json(this);
+    return $eq$json(this);
   }
   get x() {
     return this.$x + 1;
@@ -679,9 +685,9 @@ describe('a hot reload gives back a value exactly, into the type the reloaded pa
       static $typeId = 'App.Declared';
       static get $hydration() {
         return {
-          _ids: ['long'],
-          _due: 'dateTime',
-          _byId: { dict: 'long', key: 'number' },
+          _ids: [longRestorer],
+          _due: dateTimeRestorer,
+          _byId: { dict: longRestorer, key: 'number' },
           _names: 'declared',
         };
       }
@@ -697,7 +703,7 @@ describe('a hot reload gives back a value exactly, into the type the reloaded pa
     class Redeclared extends StatefulComponent {
       static $typeId = 'App.Declared';
       static get $hydration() {
-        return { _ids: 'declared', _due: 'declared', _byId: { dict: null }, _names: ['long'] };
+        return { _ids: 'declared', _due: 'declared', _byId: { dict: null }, _names: [longRestorer] };
       }
       _ids: string[] | null = null;
       _due: string | null = null;
@@ -837,7 +843,7 @@ describe('a hot reload carries a rectangular array, its lengths beside its eleme
   class Boards extends StatefulComponent {
     static $typeId = 'App.Boards';
     static $hydration: Record<string, HydrationSpec | 'declared'> = {
-      _late: { rectangular: 'long' },
+      _late: { rectangular: longRestorer },
     };
     _cells = rectangular([2, 3], () => 0);
     _empty = rectangular([0, 3], () => 0);

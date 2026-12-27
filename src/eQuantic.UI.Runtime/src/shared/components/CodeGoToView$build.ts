@@ -1,4 +1,5 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, SizeValue, TextEntry } from "../runtime-exports";
+import { Anchored, Box, BoxStyle, BuildContext, SizeValue, TextEntry } from "../runtime-exports";
+import { count as $eq$collections$count } from "../../utils/collections";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeFindBar } from "./CodeFindBar";
@@ -13,8 +14,8 @@ export function CodeGoToView$build(context: BuildContext, editor: CodeEditorCont
     let goTo = editor.goTo;
     let theme = context.theme;
     let places = CodeGoToView$lists(goTo.mode);
-    let listed = (goTo.mode === 'symbol' || places) && $eq.collections.count(goTo.entries) > 0;
-    let field = new TextEntry(goTo.query, typed, places ? CodeGoToView$title(goTo, $eq.collections.count(goTo.places)) : SdkStrings.goTo, places ? SdkStrings.filterPlaces : SdkStrings.goToStart, false, false, null, false, accept, (focused: boolean) => {
+    let listed = (goTo.mode === 'symbol' || places) && $eq$collections$count(goTo.entries) > 0;
+    let field = new TextEntry(goTo.query, typed, places ? CodeGoToView$title(goTo, $eq$collections$count(goTo.places)) : SdkStrings.goTo, places ? SdkStrings.filterPlaces : SdkStrings.goToStart, false, false, null, false, accept, (focused: boolean) => {
         if (!focused) dismiss();
     }, 'text', null, 'bodyL', true);
     let panel = listed ? CodeGoToView$list(theme, metrics, goTo, width, top, pick) : CodeGoToView$said(theme, metrics, CodeGoToView$saying(editor));
