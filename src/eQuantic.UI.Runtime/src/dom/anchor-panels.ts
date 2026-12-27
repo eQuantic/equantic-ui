@@ -19,6 +19,7 @@ import { PanelPlacement$across } from '../shared/components/PanelPlacement$acros
 import { PanelPlacement$down } from '../shared/components/PanelPlacement$down';
 import { PanelPlacement$edges } from '../shared/components/PanelPlacement$edges';
 import { cutEdgeOf, scaleOf } from './box-edges';
+import { measureRingIn } from './focus-ring';
 import {
   LAYER,
   RAISED,
@@ -348,6 +349,7 @@ export function placePanel(panel: HTMLElement): void {
   const host = panel.parentElement!;
   const scrolled = cut.get(panel) ?? panel;
   const offset = scrolled.scrollTop;
+  const stood = isInTopLayer(panel);
   putBack(panel);
   const open = !isClosed(panel);
   const anchor = host.getBoundingClientRect();
@@ -369,6 +371,7 @@ export function placePanel(panel: HTMLElement): void {
     else if (!panel.matches(REVEALED)) write(panel, panel, 'scale', '0');
   }
   if (scrolled.scrollTop !== offset) scrolled.scrollTop = offset;
+  if ((cut.get(panel) ?? panel) !== scrolled || isInTopLayer(panel) !== stood) measureRingIn(panel);
   if (isEmpty(panel)) placeOnceFilled(panel);
   else isFilled(panel);
   if (!open) {

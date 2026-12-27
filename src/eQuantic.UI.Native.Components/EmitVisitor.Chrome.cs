@@ -126,14 +126,9 @@ internal sealed partial class EmitVisitor
         EmitChrome(s, s.Node.Bounds, fill, style.CornerRadius, borderColor, borderWidth,
             style.Gradient, style.Patterns, style.Padding, style.Glow, style.BorderSides, style.InsetHighlight);
 
-        // Focus double ring (spec §01): 2dp Surface gap + 2dp FocusRing OUTSIDE the control,
-        // following the control's own radius — the first Box under the focused Pressable
-        // carries it (the same convention as the pressed fill swap).
-        if (box is not null && s.Press.PendingFocusRing)
-        {
-            s.Press.PendingFocusRing = false;
-            FocusRing(s, s.Node.Bounds, box.Style.CornerRadius);
-        }
+        // Focus double ring (spec §01): 2dp Surface gap + 2dp FocusRing OUTSIDE the control, following the radius of
+        // the box that fills it.
+        if (box is not null) PlaceRing(s, box.Style.CornerRadius);
     }
 
     /// <summary>
@@ -157,23 +152,60 @@ internal sealed partial class EmitVisitor
         return scrolled ? Over(resting, diff) : resting;
     }
 
+    /// <summary>The pending ring is this node's when the node stands where the ring goes: drawn now, outside it, or kept
+    /// for the end of the control's subtree when the clips around it leave it no room there (#2807).</summary>
+    private static void PlaceRing(in EmitState s, CornerRadii radii)
+    {
+        if (s.Ring is { Placed: false } ring && ring.Around == s.Node.Bounds) PlaceRing(s, ring, radii);
+    }
+
+    private static void PlaceRing(in EmitState s, PendingRing ring, CornerRadii radii)
+    {
+        ring.Placed = true;
+        ring.Under = s.Input.Transform;
+        ring.Inside = ClipRoom.InsideFor(ring.Room, ring.Around, ring.Under, radii);
+        if (ring.Inside is null) FocusRing(s, ring.Around, radii);
+    }
+
+    /// <summary>The focused control's subtree is drawn. One no box fills, a text, an image or a row of them, has its ring
+    /// around what it holds all the same, as the web's is on the control's child (#2830), and one with no room outside has
+    /// it over that, moved as the box it goes in was.</summary>
+    private static void EndRing(in EmitState s, PendingRing ring)
+    {
+        if (!ring.Placed) PlaceRing(s, ring, default);
+        if (ring.Inside is not { } inside || inside.Bounds.IsEmpty) return;
+        var moved = ring.Under != s.Input.Transform;
+        if (moved)
+        {
+            // From the box's own space to the control's: the ones around the control are drawn under already.
+            if ((s.Input.Transform ?? Matrix2D.Identity).Invert() is not { } toControl) return;
+            s.Builder.PushTransform((ring.Under ?? Matrix2D.Identity) * toControl);
+        }
+        var (bounds, radii) = inside;
+        // The middle of a line two wide: of a sliver thinner than that, its own middle.
+        var least = MathF.Min(bounds.Width, bounds.Height);
+        StrokeRing(s, bounds.Inflate(-MathF.Min(1, least / 2)), Grown(radii, -1), s.Theme.FocusRing);
+        // What is left of a sliver has no middle for the second line.
+        if (least > 6) StrokeRing(s, bounds.Inflate(-3), Grown(radii, -3), s.Theme.Surface);
+        if (moved) s.Builder.Pop();
+    }
+
     /// <summary>
     /// The focus ring of spec §01, from ONE place: 2dp of Surface then 2dp of FocusRing outside the
-    /// control, each following its radius. The Box arm draws it for every control that has a box;
-    /// a <see cref="Link"/> has none — it is words — and would otherwise leave the ring pending for
-    /// whatever box the tree emitted next, which is a ring drawn around the wrong control.
+    /// control, each following its radius.
     /// </summary>
     private static void FocusRing(in EmitState s, Rect bounds, CornerRadii radii)
     {
-        s.Builder.StrokeRRect(
-            new RRect(bounds.Inflate(1), new CornerRadii(
-                radii.TopLeft + 1, radii.TopRight + 1, radii.BottomRight + 1, radii.BottomLeft + 1)),
-            2, Paint.Solid(s.Theme.Surface.Resolve(s.Mode, s.Contrast)));
-        s.Builder.StrokeRRect(
-            new RRect(bounds.Inflate(3), new CornerRadii(
-                radii.TopLeft + 3, radii.TopRight + 3, radii.BottomRight + 3, radii.BottomLeft + 3)),
-            2, Paint.Solid(s.Theme.FocusRing.Resolve(s.Mode, s.Contrast)));
+        StrokeRing(s, bounds.Inflate(1), Grown(radii, 1), s.Theme.Surface);
+        StrokeRing(s, bounds.Inflate(3), Grown(radii, 3), s.Theme.FocusRing);
     }
+
+    private static void StrokeRing(in EmitState s, Rect bounds, CornerRadii radii, ColorToken color) =>
+        s.Builder.StrokeRRect(new RRect(bounds, radii), 2, Paint.Solid(color.Resolve(s.Mode, s.Contrast)));
+
+    private static CornerRadii Grown(CornerRadii radii, float by) => new(
+        MathF.Max(0, radii.TopLeft + by), MathF.Max(0, radii.TopRight + by),
+        MathF.Max(0, radii.BottomRight + by), MathF.Max(0, radii.BottomLeft + by));
 
     private void EmitFlexBackground(FlexNode flex, EmitState s)
     {
