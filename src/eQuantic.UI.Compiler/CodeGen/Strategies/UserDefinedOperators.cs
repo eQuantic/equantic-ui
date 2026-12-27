@@ -177,18 +177,23 @@ public static class UserDefinedOperators
     internal static JsExpr Conditional(IMethodSymbol method, string token, JsExpr left, JsExpr right, bool lifted,
         ConversionContext context)
     {
-        // The tests are declared by the type that declares the operator, or by a base of it, an interface's included.
-        IMethodSymbol? test = null;
-        IMethodSymbol? Of(INamedTypeSymbol type) =>
-            type.GetMembers(token == "&&" ? "op_False" : "op_True").OfType<IMethodSymbol>().FirstOrDefault();
-        for (var declaring = method.ContainingType; test is null && declaring is not null; declaring = declaring.BaseType)
-            test = Of(declaring);
-        test ??= method.ContainingType.AllInterfaces.Select(Of).FirstOrDefault(declared => declared is not null);
+        var test = TestOf(method, token == "&&");
         var hole = JsExpr.Identifier("{0}");
         if (test is null || Unary(test, token == "&&" ? "false" : "true", hole, lifted: false, context) is not { } asked
             || BinaryCall(method, token[..1], lifted, context)?.Invoke(hole, JsExpr.Identifier("{1}")) is not { } both)
             return context.Converting is { } applied ? JsExpr.Callish(context.Unhandled(applied, "user-defined operator")) : Nothing;
         return JsExpr.Template($"({JsExprWriter.Write(asked)} ? {{0}} : {JsExprWriter.Write(both)})", [left, right]);
+    }
+
+    /// <summary>The operator <c>a &amp;&amp; b</c> asks of <c>a</c>, <c>operator false</c>, or <c>operator true</c> for <c>||</c>, where C#
+    /// applies <paramref name="method"/> to the two: declared by the type that declares it, or by a base of it, an interface's
+    /// included.</summary>
+    internal static IMethodSymbol? TestOf(IMethodSymbol method, bool and)
+    {
+        IMethodSymbol? Of(INamedTypeSymbol type) => type.GetMembers(and ? "op_False" : "op_True").OfType<IMethodSymbol>().FirstOrDefault();
+        for (var declaring = method.ContainingType; declaring is not null; declaring = declaring.BaseType)
+            if (Of(declaring) is { } test) return test;
+        return method.ContainingType.AllInterfaces.Select(Of).FirstOrDefault(declared => declared is not null);
     }
 
     /// <summary>The call of the static <paramref name="name"/> on the operator's twin, introduced where it

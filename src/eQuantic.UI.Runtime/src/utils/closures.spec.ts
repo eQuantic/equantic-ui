@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closed, prototypeOf, statics } from './closures';
+import { closed, closing, prototypeOf, statics } from './closures';
 
 /** A static generic class's twin, as eqc writes one: statics reached through `this` (#1855). */
 class Cache {
@@ -83,6 +83,17 @@ describe('closed', () => {
     expect(of(() => new Cell())).toBe(of(() => new Cell()));
     expect(of(() => new Cell())).not.toBe(of(() => new Slot()));
     expect(of(() => new Cell())).not.toBe(of(() => new Cell(1)));
+  });
+
+  it('tells apart zeros the browser holds alike: data by its names, a pair from a tuple, a struct by its closed type', () => {
+    const of = (zero: () => unknown): typeof Ring => closed(Ring, null, zeros(zero));
+    const pair = (): unknown => Object.defineProperties([0, 0], { key: { get: () => 0 }, value: { get: () => 0 } });
+    expect(of(() => ({ r: 0, g: 0 }))).toBe(of(() => ({ r: 0, g: 0 })));
+    expect(of(() => ({ r: 0, g: 0 }))).not.toBe(of(() => ({ x: 0, y: 0 })));
+    expect(of(pair)).toBe(of(pair));
+    expect(of(pair)).not.toBe(of(() => [0, 0]));
+    expect(of(() => closing(new Cell(), 'int'))).toBe(of(() => closing(new Cell(), 'int')));
+    expect(of(() => closing(new Cell(), 'int'))).not.toBe(of(() => closing(new Cell(), 'double')));
   });
 
   it('makes a value of the twin, whose constructor it names and whose prototype it is read by', () => {

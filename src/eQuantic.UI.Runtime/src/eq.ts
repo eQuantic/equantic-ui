@@ -10,6 +10,7 @@ import { fixedSize, isReadOnly } from './utils/view';
 import {
   addToEvent,
   boundDelegate,
+  closedDelegate,
   combineDelegate,
   delegateOver,
   removeDelegate,
@@ -732,6 +733,7 @@ export const $eq = {
     combine: combineDelegate,
     remove: removeDelegate,
     bound: boundDelegate,
+    closed: closedDelegate,
     over: delegateOver,
     addToEvent,
     removeFromEvent,

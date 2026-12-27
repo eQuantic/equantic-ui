@@ -41,6 +41,12 @@ public class MissingStrategiesTests
         Assert.Equal("new Int32Array(10)", js);
     }
     
+    // JavaScript has no typed array for these: each slot holds the type's zero, where it was undefined until written (#2961).
+    [Theory]
+    [InlineData("stackalloc bool[3]", "new Array(3).fill(false)")]
+    [InlineData("stackalloc long[3]", "new Array(3).fill($eq.num.long(0))")]
+    public void StackAlloc_OfAnyOtherType_HoldsItsZero(string code, string emitted) => Assert.Equal(emitted, ConvertExpression(code));
+
     [Fact]
     public void StackAlloc_Initializer_ConvertsToTypedArrayWithValues()
     {

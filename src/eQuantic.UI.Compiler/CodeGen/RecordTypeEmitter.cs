@@ -544,10 +544,14 @@ public class RecordTypeEmitter
 
             if (IsStruct(type))
             {
-                var typeParameters = ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol closing
-                    ? TypeParameterZeros.ParametersOf(closing).Select(parameter => parameter.Name).ToList() : [];
-                var zeros = string.Join(", ", typeParameters.Select(parameter =>
-                    $"$z{parameter}{(tsTypeDeclarations ? ": any" : "")} = null"));
+                // By the parameter and not its name: a struct declared in a generic type may have a `T` beside that one's (#2961).
+                var typeParameters = new Dictionary<ISymbol, string>(SymbolEqualityComparer.Default);
+                if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol closing)
+                    foreach (var parameter in TypeParameterZeros.ParametersOf(closing))
+                        typeParameters.Add(parameter, SymbolEqualityComparer.Default.Equals(parameter.DeclaringType, closing)
+                            ? $"$z{parameter.Name}" : $"$z{parameter.DeclaringType!.TwinReference()}${parameter.Name}");
+                var zeros = string.Join(", ", typeParameters.Values.Select(parameter =>
+                    $"{parameter}{(tsTypeDeclarations ? ": any" : "")} = null"));
                 // Of the class it is called on where the struct answers its type arguments' zeros, its closed type's (#2961).
                 var made = $"Object.create({(TypeParameterZeros.AskedBy(ModelFor(type)?.GetDeclaredSymbol(type) as INamedTypeSymbol,
                     _converter.Compilation).Count > 0 ? "this" : name)}.prototype)";
@@ -555,7 +559,7 @@ public class RecordTypeEmitter
                     ? $"static $zero({zeros}): {staticType} {{ const $self: any = {made}; "
                     : $"static $zero({zeros}) {{ const $self = {made}; ");
                 foreach (var m in members)
-                    sb.Append($"$self.{m.Store} = {ZeroOf(m, typeParameters.Count == 0 ? null : parameter => typeParameters.Contains(parameter.Name) && parameter.TypeParameterKind == TypeParameterKind.Type ? $"$z{parameter.Name}" : null)}; ");
+                    sb.Append($"$self.{m.Store} = {ZeroOf(m, typeParameters.Count == 0 ? null : parameter => typeParameters.GetValueOrDefault(parameter.OriginalDefinition))}; ");
                 sb.Append("return $self; } ");
             }
 

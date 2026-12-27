@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addToEvent,
   boundDelegate,
+  closedDelegate,
   combineDelegate,
   delegateOver,
   removeDelegate,
@@ -37,6 +38,34 @@ describe('a delegate of a method', () => {
     const box = new Box();
     const added = combineDelegate(null, boundDelegate(box, box.m));
     expect(removeDelegate(added, boundDelegate(box, box.m))).toBeNull();
+  });
+});
+
+describe('a delegate of a generic method', () => {
+  const said = (zero: () => unknown, one: unknown): string => `${String(zero())} ${String(one)}`;
+  const int = (): number => 0;
+
+  it('is called with the zeros of its type arguments in front of its own', () => {
+    expect(closedDelegate(said, 'int', int)(...([4] as unknown as Parameters<typeof said>))).toBe('0 4');
+  });
+
+  it('is one function for a method and its type arguments', () => {
+    expect(closedDelegate(said, 'int', int)).toBe(closedDelegate(said, 'int', () => 0));
+    expect(closedDelegate(said, 'int', int)).not.toBe(closedDelegate(said, 'bool', () => false));
+    expect(closedDelegate(said, 'int', int)).not.toBe(closedDelegate(said, 'double', int));
+    expect(closedDelegate(said, 'int', int)).not.toBe(closedDelegate((zero: () => unknown) => zero(), 'int', int));
+  });
+
+  it('is the one named where generic code names none, whichever is made first', () => {
+    const first = (zero: () => unknown): unknown => zero();
+    const named = closedDelegate(first, 'int', int);
+    expect(closedDelegate(first, null, int)).toBe(named);
+    const later = (zero: () => unknown): unknown => zero();
+    const unnamed = closedDelegate(later, null, int);
+    expect(closedDelegate(later, null, int)).toBe(unnamed);
+    expect(closedDelegate(later, 'int', int)).toBe(unnamed);
+    expect(closedDelegate(later, 'double', int)).not.toBe(unnamed);
+    expect(closedDelegate(later, null, () => false)).not.toBe(unnamed);
   });
 });
 

@@ -93,6 +93,41 @@ public class TypeParameterZeroTests
         errors.Should().ContainSingle().Which.Should().StartWith("9: EQ2024");
     }
 
+    [Theory]
+    [InlineData("public class Kit<T> { public string Read() => $\"{Tally<T>.Last}\"; } public class Ints2 : Kit<int> { }", "6: EQ2024 'NS.Tally<T>.Last' starts from")]
+    [InlineData("public class Own<T> { static T Last = default!; public string Read() => $\"{Last}\"; } public class Ints2 : Own<int> { }", "6: EQ2024 'NS.Own<T>.Last' starts from")]
+    [InlineData("public class Kit<T> { public string Read() => $\"{Tally<T>.Last}\"; } public class Texts : Kit<string> { }", null)]
+    [InlineData("public abstract class Reads { public abstract string Read<T>(); } public class Kit : Reads { public override string Read<T>() => $\"{Tally<T>.Last}\"; }\npublic class Asks { public string Of(Reads from) => from.Read<int>(); public string Text(Reads from) => from.Read<string>(); }", "7: EQ2024 'NS.Tally<T>.Last' starts from")]
+    [InlineData("public interface IReads { string Read<T>(); } public class Kit : IReads { public string Read<T>() => $\"{Tally<T>.Last}\"; }\npublic class Asks { public string Of(IReads from) => from.Read<int>(); public string Text(IReads from) => from.Read<string>(); }", "7: EQ2024 'NS.Tally<T>.Last' starts from")]
+    [InlineData("public class Kept<T> { public static List<T> All; static Kept() { All = new List<T> { default! }; } }\npublic class Asks { public int Of() => Kept<int>.All.Count; public int Text() => Kept<string>.All.Count; }", "7: EQ2024 The static constructor of 'NS.Kept<T>' asks for the default")]
+    [InlineData("public class Kept<T> { static readonly T[] None = new T[0]; public int Count => None.Length; }\npublic class Asks { public int Of() => new Kept<int>().Count; }", null)]
+    public void AStaticThatStartsFromTheZero_IsRefusedWhereverAValueReachesIt(string types, string? refused)
+    {
+        // Through a base closed over the value, a method that answers for the one that is called, and what a static constructor gives.
+        var errors = Errors(Tally + types + "\n");
+
+        if (refused is null) errors.Should().BeEmpty();
+        else errors.Should().ContainSingle().Which.Should().StartWith(refused);
+    }
+
+    [Fact]
+    public void ATypeParametersZero_IsNamedApartFromAnothersOfItsName()
+    {
+        const string source = """
+            public class Kit<T>
+            {
+                public static string One() => $"{default(T)}";
+                public static string Two<T>() => $"{default(T)} {One()}";
+                public struct Small<T> { public T Of; }
+                public object Read() => Kit<int>.Two<bool>();
+            }
+            """;
+
+        Module(source, "Kit").Should().Contain("one($zeroOfKit$T: () => any)").And.Contain("two<T>($zeroOfKit$T: () => any, $zeroOfT: () => any)").And.Contain("Kit.two(() => 0, () => false)");
+        Module(source, "Kit$Small").Should().Contain("static $zero($zKit$T: any = null, $zT: any = null)").And.Contain("$self.of = $zT;");
+        Errors(source).Should().BeEmpty();
+    }
+
     private const string Home = """
         using eQuantic.UI.Primitives;
         using Common;
@@ -146,16 +181,36 @@ public class TypeParameterZeroTests
         else built.Errors.Should().NotContain("error EQ");
     }
 
+    [Theory]
+    [InlineData("public sealed class Both : IGive, IAlso { public T Give<T>(T one) => one; }", true)]
+    [InlineData("public sealed class Both : IGive { public T Give<T>(T one) => one; }", false)]
+    [InlineData("public class Base : IGive { public virtual T Give<T>(T one) => one; }\npublic sealed class Both : Base { public override T Give<T>(T one) => one; }", false)]
+    public void AMethodThatAnswersForAnotherAssemblyToo_IsCalledAsItIsWritten(string both, bool refused)
+    {
+        // The Package's calls hand no zero, and those through the app's own interface hand one: one method takes the one or the other.
+        using var solution = Of("public interface IGive { T Give<T>(T one); }",
+            "public interface IAlso { T Give<T>(T one); }\npublic sealed class Kit { public string Read() => $\"{new Both().Give(5)}\"; }\n" + both, isAPackage: true);
+        var built = solution.Build();
+
+        if (refused) built.Errors.Should().Contain("EQ2024").And.Contain("'Both' implements 'App.Screens.IAlso.Give<T>(T)' with 'App.Screens.Both.Give<T>(T)', which answers for a method of a referenced assembly too");
+        else
+        {
+            built.Errors.Should().NotContain("error EQ");
+            built.Module("Both").Should().Contain("give<T>(one: T)");
+            built.Module("Kit").Should().Contain("new Both().give(5)");
+        }
+    }
+
     [Fact]
     public void ALibrarysGenericType_IsMadeWithTheZeroByTheAppThatClosesIt()
     {
-        using var solution = Of("public class Slot<T> { public T Held = default!; public static T[] Row(int n) => new T[n]; }",
-            "public sealed class Kit { public string Read() => $\"{new Slot<int>().Held} {Slot<int>.Row(2)[1]}\"; }");
+        using var solution = Of("public class Slot<T> { public T Held = default!; public static T[] Row(int n) => new T[n]; }\npublic static class Slots { extension<T>(Slot<T> of) { public T First() => default!; } }",
+            "public sealed class Kit { public string Read() => $\"{new Slot<int>().Held} {Slot<int>.Row(2)[1]} {Slots.First(new Slot<int>())}\"; }");
         var built = solution.Build();
 
         built.Errors.Should().NotContain("error EQ");
-        built.Module("Kit").Should().Contain("$eq.closed(Slot, 'int', { $zeroOfSlotT: () => 0 })").And.Contain("Slot.row(() => 0, 2)");
-        built.Module("Slot").Should().Contain("static row($zeroOfT: () => any, n: number)");
+        built.Module("Kit").Should().Contain("$eq.closed(Slot, 'int', { $zeroOfSlotT: () => 0 })").And.Contain("Slot.row(() => 0, 2)").And.Contain("(() => 0, $eq.closing(new ");
+        built.Module("Slot").Should().Contain("static row($zeroOfSlot$T: () => any, n: number)");
     }
 
     [Fact]

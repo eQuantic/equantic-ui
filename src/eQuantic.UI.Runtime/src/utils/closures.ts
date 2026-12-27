@@ -75,13 +75,13 @@ const closedPrototypes = new WeakSet<object>();
  * The class of the closed type `typeArguments` names, for a generic type whose instances ask the zero of a type argument
  * (#2961): `default(T)` in a `Ring<int>` is 0, and the twin is one class for every argument. It is the twin with the
  * closed type's `zeros` on its prototype, where the constructor, the first values and every method find them, and is made
- * once. In generic code, which has no name for the closed type, it is told by the zeros themselves. A value of it is one of
- * the twin's, which its `constructor` goes on being.
+ * once. In generic code, which has no name for the closed type, it is told by the zeros themselves ({@link tellZeros}). A value
+ * of it is one of the twin's, which its `constructor` goes on being.
  */
 export const closed = <C extends { readonly prototype: object }>(type: C, typeArguments: string | null, zeros: Zeros): C => {
   let classes = closedClasses.get(type);
   if (!classes) closedClasses.set(type, (classes = new Map()));
-  const key = typeArguments ?? JSON.stringify(Object.values(zeros).map((zero) => told(zero())));
+  const key = typeArguments ?? tellZeros(Object.values(zeros));
   let held = classes.get(key) as C | undefined;
   if (!held) {
     held = class extends (type as unknown as new (...args: unknown[]) => object) {} as unknown as C;
@@ -103,12 +103,19 @@ export const prototypeOf = (value: object): object | null => {
 const classNumbers = new WeakMap<object, number>();
 let classCount = 0;
 
-/** What tells a zero from every other type's: its value, or its class and what it holds. */
+/**
+ * What tells a zero from every other type's: its value, or its class, the closed type it was built as and what it holds, each
+ * under its name, since a value the browser holds as data is of no class of its own. A tuple is an array here and a pair is
+ * one that answers its `key` and its `value` too.
+ */
 const told = (zero: unknown): unknown => {
   if (typeof zero !== 'object' || zero === null) return `${typeof zero} ${String(zero)}`;
-  if (Array.isArray(zero)) return zero.map(told);
+  if (Array.isArray(zero)) return ['key' in zero ? 'pair' : 'tuple', ...zero.map(told)];
   const type = prototypeOf(zero) ?? zero;
   let number = classNumbers.get(type);
   if (number === undefined) classNumbers.set(type, (number = ++classCount));
-  return [number, ...Object.values(zero).map(told)];
+  return [number, closureOf(zero) ?? null, ...Object.entries(zero).map(([name, held]) => [name, told(held)])];
 };
+
+/** What tells type arguments apart where nothing names them: the zero each one's maker makes. */
+export const tellZeros = (zeros: readonly (() => unknown)[]): string => JSON.stringify(zeros.map((zero) => told(zero())));

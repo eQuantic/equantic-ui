@@ -53,6 +53,18 @@ internal static class TupleEquality
         return comparisons.Count == 0 ? "true" : string.Join(" && ", comparisons);
     }
 
+    /// <summary>The operators of the app's a comparison of two tuples applies to their elements, at any depth.</summary>
+    internal static IEnumerable<IMethodSymbol> Operators(ITypeSymbol? left, ITypeSymbol? right) =>
+        left.UnwrapNullable() is INamedTypeSymbol { IsTupleType: true } one && right.UnwrapNullable() is INamedTypeSymbol { IsTupleType: true } other
+            ? one.TupleElements.Zip(other.TupleElements).SelectMany(pair => Operators(pair.First.Type, pair.Second.Type))
+            : (left.UnwrapNullable() ?? left) is { } type && Equality(type) is { } equality ? [equality] : [];
+
+    /// <summary>The == a type of the app's writes, or null: a record's own is written by the compiler, and is its value.</summary>
+    private static IMethodSymbol? Equality(ITypeSymbol type) =>
+        type.GetMembers("op_Equality").OfType<IMethodSymbol>()
+            .FirstOrDefault(method => !method.IsImplicitlyDeclared && method.Parameters.Length == 2) is { } equality
+        && UserDefinedOperators.IsInSource(equality) ? equality : null;
+
     private static string? Element(ITypeSymbol left, ITypeSymbol right, string a, string b, ConversionContext context)
     {
         if (left.UnwrapNullable() is INamedTypeSymbol { IsTupleType: true } nestedLeft
@@ -71,9 +83,7 @@ internal static class TupleEquality
         // type compares through C#'s lift of an operator declared over values, two absent values equal
         // and an absent one unequal to any value, without the operator (#948); one declared over the
         // nullable values takes them as they are.
-        if (type.GetMembers("op_Equality").OfType<IMethodSymbol>()
-                .FirstOrDefault(method => !method.IsImplicitlyDeclared && method.Parameters.Length == 2) is { } equality
-            && UserDefinedOperators.IsInSource(equality))
+        if (Equality(type) is { } equality)
         {
             var lifted = (left.IsNullableValue() || right.IsNullableValue())
                 && !equality.Parameters.Any(parameter => parameter.Type.IsNullableValue());

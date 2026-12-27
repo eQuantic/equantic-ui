@@ -319,6 +319,10 @@ public static class Eq
     /// and a method, so two delegates made over the same ones are equal, as .NET compares them.</summary>
     public const string DelegateBound = "$eq.delegates.bound";
 
+    /// <summary>The delegate of a generic method over the zeros of its type arguments (<c>utils/delegates.ts</c>, #2961): one
+    /// function for a method and its arguments.</summary>
+    public const string DelegateClosed = "$eq.delegates.closed";
+
     /// <summary>A delegate built from another (<c>utils/delegates.ts</c>): one function for a source, a new
     /// one beside it, which the source is not equal to.</summary>
     public const string DelegateOver = "$eq.delegates.over";

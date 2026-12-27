@@ -6,7 +6,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 
 /// <summary>
 /// Strategy for stackalloc array creation.
-/// Handles: stackalloc int[10] -> new Int32Array(10) or generic Array
+/// Handles: stackalloc int[10] -> new Int32Array(10), or an array filled with the zero of its element type where
+/// JavaScript has no typed one for it
 /// </summary>
 public class StackAllocArrayCreationStrategy : IConversionStrategy
 {
@@ -65,7 +66,9 @@ public class StackAllocArrayCreationStrategy : IConversionStrategy
              if (stackAlloc.Type is ArrayTypeSyntax arrayTypeForSize && arrayTypeForSize.RankSpecifiers.Count > 0)
              {
                  var size = context.Converter.ConvertExpression(arrayTypeForSize.RankSpecifiers[0].Sizes[0]);
-                 return $"new {jsType}({size})";
+                 return jsType == "Array"
+                     ? ArrayCreationStrategy.Sized(context.SemanticHelper.GetType(arrayTypeForSize.ElementType), arrayTypeForSize, size, context)
+                     : $"new {jsType}({size})";
              }
              
              return $"new {jsType}(0)";

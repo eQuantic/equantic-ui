@@ -102,7 +102,8 @@ internal static class TypeParameterZeros
             .Concat(parameters.Length == 0 ? [] : [parameters]));
 
     /// <summary><paramref name="translated"/>, the function a method group is, handed the zeros its method takes: what the delegate
-    /// is made over is decided where it is made, as its type arguments are. One that binds a receiver binds them with it.</summary>
+    /// is made over is decided where it is made, as its type arguments are, and is one for those arguments, since .NET finds two
+    /// delegates of a method equal. One that binds a receiver binds them with it.</summary>
     public static JsExpr Bound(ExpressionSyntax group, JsExpr translated, ConversionContext context)
     {
         // The bound tree names an extension in its static form whichever way it is written, and the symbol as it is written.
@@ -110,7 +111,9 @@ internal static class TypeParameterZeros
             || context.SemanticHelper.GetSymbol(group) is not IMethodSymbol { ReducedFrom: null } method || method.ExtensionBlockReceiver() is not null)
             return translated;
         var zeros = Handed(method, context);
-        return zeros.Count == 0 ? translated : JsExpr.Call(JsExpr.Member(translated, "bind"), [JsExpr.Literal(Null), .. zeros]);
+        if (zeros.Count == 0) return translated;
+        context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier(Eq.DelegateClosed), [translated, Quoted(Strategies.Expressions.ObjectCreationStrategy.ArgumentsOf(method)), .. zeros]);
     }
 
     /// <summary>
@@ -150,27 +153,29 @@ internal static class TypeParameterZeros
         foreach (var parameter in own) yield return (NameOn(parameter), Null);
         foreach (var inherited in Inherited(type))
         foreach (var parameter in AskedBy(inherited, converter.Compilation))
-            if (converter.DefaultAt(ArgumentOf(inherited, parameter), at,
+            if (!Refused(inherited.OriginalDefinition, parameter, ArgumentOf(inherited, parameter), at, converter) && converter.DefaultAt(ArgumentOf(inherited, parameter), at,
                     mine => own.Contains(mine, SymbolEqualityComparer.Default) ? $"this.{NameOn(mine)}()" : null) is var zero && zero != Null)
                 yield return (NameOn(parameter), zero);
     }
 
     /// <summary>
-    /// Refuses, at <paramref name="at"/>, a generic method <paramref name="type"/> implements an interface's with and has from
-    /// a type of another assembly, where the two take different zeros (EQ2024): that assembly's own build wrote the method, and
-    /// knew nothing of the interface, whose callers would hand it a zero for its first argument.
+    /// Refuses, at <paramref name="at"/>, a generic method <paramref name="type"/> implements an interface's with where the two take
+    /// different zeros (EQ2024), which the interface's callers would hand it for its first argument: one a type of another assembly
+    /// declares, whose own build wrote it and knew nothing of the interface, and one that answers for an interface no source
+    /// declares too, whose callers hand none.
     /// </summary>
     public static void RefuseMismatch(INamedTypeSymbol type, SyntaxNode at, CSharpToJsConverter converter)
     {
         IEnumerable<int> Taken(IMethodSymbol method) => TakenBy(method, converter.Compilation).Select(parameter => parameter.Ordinal);
         foreach (var member in type.AllInterfaces.SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Where(method => method is { Arity: > 0, IsStatic: false }))
-            if (type.FindImplementationForInterfaceMember(member) is IMethodSymbol implementation
-                && !SymbolEqualityComparer.Default.Equals(implementation.ContainingAssembly, type.ContainingAssembly)
-                && !Taken(member).SequenceEqual(Taken(implementation)))
+            if (type.FindImplementationForInterfaceMember(member) is IMethodSymbol implementation && !Taken(member).SequenceEqual(Taken(implementation)))
                 converter.Report(at, ConversionSeverity.Error, "EQ2024",
-                    $"'{type.Name}' implements '{member.ToDisplayString()}' with '{implementation.ToDisplayString()}', which it has from another assembly. "
-                    + "A call through the interface tells the browser the default of its type argument, and that method was built without it. "
-                    + $"Implement the method in '{type.Name}', or have the type that declares it implement the interface.");
+                    $"'{type.Name}' implements '{member.ToDisplayString()}' with '{implementation.ToDisplayString()}', "
+                    + (SymbolEqualityComparer.Default.Equals(implementation.ContainingAssembly, type.ContainingAssembly)
+                        ? "which answers for a method of a referenced assembly too. A call through one tells the browser the default of its type "
+                            + $"argument, and a call through the other does not. Give '{member.Name}' of '{member.ContainingType.Name}' a name of its own, or have another type implement it."
+                        : "which it has from another assembly. A call through the interface tells the browser the default of its type argument, "
+                            + $"and that method was built without it. Implement the method in '{type.Name}', or have the type that declares it implement the interface."));
     }
 
     /// <summary>The generic types whose code runs on an instance of <paramref name="type"/>: its base, and the interfaces whose
@@ -191,16 +196,20 @@ internal static class TypeParameterZeros
         && !holder.KeepsPerClosure()
         && ParametersOf(holder.OriginalDefinition).Any(parameter => Refused(member.OriginalDefinition, parameter, ArgumentOf(holder, parameter), context));
 
+    private static bool Refused(ISymbol asker, ITypeParameterSymbol parameter, ITypeSymbol argument, ConversionContext context) =>
+        context.Converting is { } at && Refused(asker, parameter, argument, context.SemanticHelper.Original(at), context.Converter);
+
     /// <summary>Whether <paramref name="asker"/>, given <paramref name="argument"/>, a value, for <paramref name="parameter"/>, reaches a static
-    /// that starts from its zero, which the build then refuses here.</summary>
-    private static bool Refused(ISymbol asker, ITypeParameterSymbol parameter, ITypeSymbol argument, ConversionContext context)
+    /// that starts from its zero, which the build then refuses at <paramref name="at"/>.</summary>
+    private static bool Refused(ISymbol asker, ITypeParameterSymbol parameter, ITypeSymbol argument, SyntaxNode at, CSharpToJsConverter converter)
     {
         if (!MayBeAValue(parameter) || argument is not { IsValueType: true } or ITypeParameterSymbol
-            || argument.IsNullableValue() || context.Converting is not { } at || context.Converter.Compilation is not { } compilation
+            || argument.IsNullableValue() || converter.Compilation is not { } compilation
             || Read.GetValue(compilation, static c => new Zeros(c)).StaticBehind(asker, parameter) is not { } held)
             return false;
-        context.Report(context.SemanticHelper.Original(at), ConversionSeverity.Error, "EQ2024",
-            $"'{held.ToDisplayString()}' starts from the default of its type parameter, which here is '{argument.ToDisplayString()}'. A static of a "
+        converter.Report(at, ConversionSeverity.Error, "EQ2024",
+            (held is IMethodSymbol ? $"The static constructor of '{held.ContainingType.ToDisplayString()}' asks for" : $"'{held.ToDisplayString()}' starts from")
+            + $" the default of its type parameter, which here is '{argument.ToDisplayString()}'. A static of a "
             + "generic type is one for every closed type in the browser, so it cannot start from this one's. Make it a static method, "
             + "which is told the type argument by its call, or a static of a static generic class, which has one for each closed type.");
         return true;
@@ -216,8 +225,11 @@ internal static class TypeParameterZeros
     private static JsExpr ClosureOf(INamedTypeSymbol type) =>
         Strategies.Expressions.ObjectCreationStrategy.ClosureOf(type) is { } closure
             && type.ContainingType is not { IsGenericType: true }
-            ? JsExpr.Literal($"'{closure}'")
+            ? Quoted(closure)
             : JsExpr.Literal(Null);
+
+    /// <summary>The names of type arguments, or null where one is known only at run time.</summary>
+    private static JsExpr Quoted(string? closure) => JsExpr.Literal(closure is null ? Null : $"'{closure}'");
 
     private static string? Taken(ISymbol member, ITypeParameterSymbol parameter, SyntaxNode at, ConversionContext context)
     {
@@ -254,8 +266,12 @@ internal static class TypeParameterZeros
         return null;
     }
 
-    /// <summary>The name a function takes the zero of <paramref name="parameter"/> by.</summary>
-    private static string NameOf(ITypeParameterSymbol parameter) => $"$zeroOf{parameter.Name}";
+    /// <summary>The name a function takes the zero of <paramref name="parameter"/> by: with its type's where a type declares it, since a
+    /// static method may have a <c>T</c> of its own beside its type's.</summary>
+    private static string NameOf(ITypeParameterSymbol parameter) =>
+        parameter is { TypeParameterKind: TypeParameterKind.Type, DeclaringType: { IsExtension: false } type }
+            ? $"$zeroOf{type.TwinReference()}${parameter.Name}"
+            : $"$zeroOf{parameter.Name}";
 
     /// <summary>The name an instance answers the zero of <paramref name="parameter"/> by: with its type's, since a type and its base
     /// may each have a <c>T</c>.</summary>
@@ -264,14 +280,22 @@ internal static class TypeParameterZeros
     /// <summary>Whether <paramref name="parameter"/> may stand for a value type, whose zero is no null.</summary>
     private static bool MayBeAValue(ITypeParameterSymbol parameter) => !parameter.IsReferenceType;
 
-    /// <summary>The function as its declaration that runs names it: the method an extension's call was reduced from, open, and a
-    /// partial one's half with the body.</summary>
+    /// <summary>The function as its declaration that runs names it: the method an extension's call was reduced from, open, a
+    /// partial one's half with the body, and the member of an extension block its static form is another name of.</summary>
     private static ISymbol Declared(ISymbol member)
     {
         if (member is not IMethodSymbol function) return member.OriginalDefinition;
         var declared = (function.ReducedFrom ?? function).OriginalDefinition;
-        return declared.PartialImplementationPart ?? declared;
+        return declared.PartialImplementationPart ?? InItsBlock(declared) ?? declared;
     }
+
+    /// <summary>The member of an extension block <paramref name="function"/> is the static form of, <c>Kit.Head(list)</c> of
+    /// <c>list.Head()</c>, which C# writes beside the block and which no declaration of its own is, or null.</summary>
+    private static IMethodSymbol? InItsBlock(IMethodSymbol function) =>
+        function is { IsStatic: true, IsImplicitlyDeclared: true, ContainingType: { IsStatic: true, IsExtension: false } home }
+            ? home.GetTypeMembers().Where(nested => nested.IsExtension).SelectMany(block => block.GetMembers(function.Name)).OfType<IMethodSymbol>()
+                .FirstOrDefault(member => SymbolEqualityComparer.Default.Equals(member.AssociatedExtensionImplementation?.OriginalDefinition, function))
+            : null;
 
     /// <summary>
     /// The type parameters whose arguments a call of <paramref name="member"/> knows and its body cannot read off an instance: the
@@ -305,6 +329,9 @@ internal static class TypeParameterZeros
     /// <summary>What <paramref name="reached"/>, a function or a type as code names it, is given for <paramref name="parameter"/>.</summary>
     private static ITypeSymbol ArgumentOf(ISymbol reached, ITypeParameterSymbol parameter)
     {
+        // The static form of a block's member takes the block's type arguments in front of the member's own.
+        if (reached is IMethodSymbol { IsStatic: true } form && InItsBlock(form.OriginalDefinition) is { } member)
+            return form.TypeArguments[parameter.Ordinal + (parameter.TypeParameterKind == TypeParameterKind.Method ? member.ContainingType.Arity : 0)];
         if (parameter.TypeParameterKind == TypeParameterKind.Method) return ((IMethodSymbol)reached).TypeArguments[parameter.Ordinal];
         for (var type = reached as INamedTypeSymbol ?? reached.ContainingType; type is not null; type = type.ContainingType)
             if (SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, parameter.DeclaringType))
@@ -338,12 +365,12 @@ internal static class TypeParameterZeros
     public static bool Makes(ITypeSymbol? type) => MadeFrom(type).Any();
 
     /// <summary>The type parameters the zero of <paramref name="type"/> is made from: itself, a tuple's elements' and a generic
-    /// struct's arguments'. A class's is null whatever it is closed over.</summary>
+    /// struct's arguments', those of the types it is declared in included. A class's is null whatever it is closed over.</summary>
     private static IEnumerable<ITypeParameterSymbol> MadeFrom(ITypeSymbol? type) => type switch
     {
         ITypeParameterSymbol parameter => MayBeAValue(parameter) ? [parameter.OriginalDefinition] : [],
         INamedTypeSymbol { IsTupleType: true } tuple => tuple.TupleElements.SelectMany(element => MadeFrom(element.Type)),
-        INamedTypeSymbol { IsValueType: true, IsGenericType: true } value when !value.IsNullableValue() => value.TypeArguments.SelectMany(MadeFrom),
+        INamedTypeSymbol { IsValueType: true, IsGenericType: true } value when !value.IsNullableValue() => ArgumentsOf(value).SelectMany(MadeFrom),
         _ => [],
     };
 
@@ -379,7 +406,7 @@ internal static class TypeParameterZeros
     private sealed class Zeros(Compilation compilation)
     {
         private readonly ConcurrentDictionary<ISymbol, Code> _code = new(Declarations.Same);
-        private readonly Lazy<Dictionary<ISymbol, bool>> _implementations = new(() => Implementations(compilation));
+        private readonly Lazy<Answers> _answers = new(() => AnswersOf(compilation));
 
         /// <summary>Whether <paramref name="asker"/> writes the zero of <paramref name="parameter"/>, or hands it to a function or a
         /// type that does.</summary>
@@ -388,13 +415,20 @@ internal static class TypeParameterZeros
                 || CodeOf(question.Asker).Writes.Contains(question.Parameter));
 
         /// <summary>The static that starts from the zero of <paramref name="parameter"/> and that <paramref name="asker"/> is or reaches,
-        /// one for every closed type on its twin, or null.</summary>
+        /// one for every closed type on its twin, or the static constructor that gives its type's one, or null. A call may run any
+        /// method that answers for the one it is bound to.</summary>
         public ISymbol? StaticBehind(ISymbol asker, ITypeParameterSymbol parameter) =>
-            From(asker, parameter).FirstOrDefault(question => question.Asker is IFieldSymbol or IPropertySymbol
-                && question.Asker.ContainingType is { IsExtension: false } holder && !holder.KeepsPerClosure() && Asks(question.Asker, question.Parameter)).Asker;
+            From(asker, parameter, whicheverRuns: true).FirstOrDefault(question => question.Asker switch
+            {
+                IFieldSymbol or IPropertySymbol => question.Asker.ContainingType is { IsExtension: false } holder && !holder.KeepsPerClosure()
+                    && !question.Asker.ContainingType.StaticConstructors.Any(first => Asks(first, question.Parameter)) && Asks(question.Asker, question.Parameter),
+                IMethodSymbol { MethodKind: MethodKind.StaticConstructor } first => Asks(first, question.Parameter),
+                _ => false,
+            }).Asker;
 
-        /// <summary>What <paramref name="asker"/> asks of <paramref name="parameter"/> and every question that puts to another, each once.</summary>
-        private IEnumerable<Question> From(ISymbol asker, ITypeParameterSymbol parameter)
+        /// <summary>What <paramref name="asker"/> asks of <paramref name="parameter"/> and every question that puts to another, each once:
+        /// to the methods that answer for one it calls too, where <paramref name="whicheverRuns"/> asks.</summary>
+        private IEnumerable<Question> From(ISymbol asker, ITypeParameterSymbol parameter, bool whicheverRuns = false)
         {
             var seen = new HashSet<Question>();
             var pending = new Stack<Question>([new Question(asker, parameter.OriginalDefinition)]);
@@ -404,6 +438,9 @@ internal static class TypeParameterZeros
                 yield return question;
                 foreach (var (own, theirs) in CodeOf(question.Asker).Passes)
                     if (Declarations.Same.Equals(own, question.Parameter)) pending.Push(theirs);
+                if (whicheverRuns && question is { Asker: IMethodSymbol called, Parameter.TypeParameterKind: TypeParameterKind.Method }
+                    && _answers.Value.For.TryGetValue(called, out var answering))
+                    foreach (var answer in answering) pending.Push(new Question(answer, answer.TypeParameters[question.Parameter.Ordinal]));
             }
         }
 
@@ -422,33 +459,48 @@ internal static class TypeParameterZeros
         public bool AnswersForAnother(IMethodSymbol function) =>
             function.TypeParameters.Length > 0 && function.ContainingType is { } type && function.MethodKind != MethodKind.LocalFunction
             && (type.TypeKind == TypeKind.Interface && !function.IsStatic || function.IsVirtual || function.IsAbstract || function.IsOverride
-                || _implementations.Value.ContainsKey(function));
+                || _answers.Value.Implements.ContainsKey(function));
 
         /// <summary>Whether <paramref name="function"/> overrides or implements a method no source declares, whose callers hand no
         /// zero, so that it takes none.</summary>
         public bool AnswersForOutside(IMethodSymbol function)
         {
             if (function.TypeParameters.Length == 0) return false;
-            var root = function;
-            while (root.OverriddenMethod is { } above) root = above.OriginalDefinition;
-            return root.DeclaringSyntaxReferences.Length == 0 || _implementations.Value.TryGetValue(function, out var outside) && outside;
+            // What it overrides may be what implements an interface's, and a call of the one runs the other.
+            for (var above = function; above is not null; above = above.OverriddenMethod?.OriginalDefinition)
+                if (above.DeclaringSyntaxReferences.Length == 0 || _answers.Value.Implements.TryGetValue(above, out var outside) && outside) return true;
+            return false;
         }
 
-        /// <summary>Every generic method that implements an interface's, and whether one of those is declared by no source. The type that
-        /// says so is of the method's own assembly: what another says of it, the build that writes the method cannot see
-        /// (<see cref="RefuseMismatch"/>). Read off the declarations, never a body.</summary>
-        private static Dictionary<ISymbol, bool> Implementations(Compilation compilation)
+        /// <summary>Which generic methods answer for which, over one compilation: every one that <paramref name="Implements"/> an
+        /// interface's, and whether one of those is declared by no source, and those that answer <paramref name="For"/> a virtual
+        /// method or an interface's.</summary>
+        private sealed record Answers(Dictionary<ISymbol, bool> Implements, Dictionary<ISymbol, List<IMethodSymbol>> For);
+
+        /// <summary>Read off the declarations, never a body. The type that says a method implements an interface's is of the method's
+        /// own assembly: what another says of it, the build that writes the method cannot see (<see cref="RefuseMismatch"/>).</summary>
+        private static Answers AnswersOf(Compilation compilation)
         {
-            var found = new Dictionary<ISymbol, bool>(SymbolEqualityComparer.Default);
+            var found = new Answers(new(SymbolEqualityComparer.Default), new(SymbolEqualityComparer.Default));
+            void Answering(IMethodSymbol answer, IMethodSymbol asked)
+            {
+                if (!found.For.TryGetValue(asked.OriginalDefinition, out var answers)) found.For.Add(asked.OriginalDefinition, answers = []);
+                answers.Add((IMethodSymbol)Declared(answer));
+            }
             void Of(INamedTypeSymbol type)
             {
                 foreach (var nested in type.GetTypeMembers()) Of(nested);
                 if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct)) return;
+                foreach (var own in type.GetMembers().OfType<IMethodSymbol>())
+                    if (own is { Arity: > 0, OverriddenMethod: { } overridden }) Answering(own, overridden);
                 foreach (var member in type.AllInterfaces.SelectMany(implemented => implemented.GetMembers().OfType<IMethodSymbol>()).Where(method => method.Arity > 0))
-                    if (type.FindImplementationForInterfaceMember(member) is IMethodSymbol implementation
-                        && SymbolEqualityComparer.Default.Equals(implementation.ContainingAssembly, type.ContainingAssembly))
-                        found[Declared(implementation)] = member.OriginalDefinition.DeclaringSyntaxReferences.Length == 0
-                            || found.GetValueOrDefault(Declared(implementation));
+                {
+                    if (type.FindImplementationForInterfaceMember(member) is not IMethodSymbol implementation) continue;
+                    Answering(implementation, member);
+                    if (SymbolEqualityComparer.Default.Equals(implementation.ContainingAssembly, type.ContainingAssembly))
+                        found.Implements[Declared(implementation)] = member.OriginalDefinition.DeclaringSyntaxReferences.Length == 0
+                            || found.Implements.GetValueOrDefault(Declared(implementation));
+                }
             }
             void In(INamespaceSymbol space)
             {
@@ -481,7 +533,7 @@ internal static class TypeParameterZeros
                         case IDefaultValueOperation: Write(each.Type); break;
                         case IVariableDeclaratorOperation { Parent: IVariableDeclarationOperation { Initializer: null }, Initializer: null } held: Unset(held.Symbol.Type); break;
                         case IArgumentOperation { Parameter.RefKind: RefKind.Out } filled: Unset(filled.Value.Type); break;
-                        case IArrayCreationOperation { Initializer: null, Type: IArrayTypeSymbol made }: Write(made.ElementType); break;
+                        case IArrayCreationOperation { Initializer: null, Type: IArrayTypeSymbol made } empty when !HoldsNothing(empty): Write(made.ElementType); break;
                         case IInvocationOperation call:
                             Called(call.TargetMethod);
                             // `Array.Clear(all)` takes any array, so what it empties is told by what it is handed.
@@ -490,14 +542,28 @@ internal static class TypeParameterZeros
                                     Write((argument.Value is IConversionOperation { IsImplicit: true } widened ? widened.Operand : argument.Value).Type is IArrayTypeSymbol array ? array.ElementType : null);
                             break;
                         case IMethodReferenceOperation group: Called(group.Method); break;
-                        case IBinaryOperation { OperatorMethod: { } applied }: Called(applied); break;
+                        case IBinaryOperation { OperatorMethod: { } applied } both:
+                            Called(applied);
+                            // The bound tree keeps the test `a && b` asks of `a` to itself.
+                            if (both.OperatorKind is BinaryOperatorKind.ConditionalAnd or BinaryOperatorKind.ConditionalOr
+                                && UserDefinedOperators.TestOf(applied, both.OperatorKind == BinaryOperatorKind.ConditionalAnd) is { } test) Called(test);
+                            break;
+                        // And the `==` it asks of each element.
+                        case ITupleBinaryOperation { LeftOperand.Type: var left, RightOperand.Type: var right }:
+                            foreach (var applied in Strategies.Expressions.TupleEquality.Operators(left, right)) Called(applied);
+                            break;
                         case IUnaryOperation { OperatorMethod: { } applied }: Called(applied); break;
                         case IIncrementOrDecrementOperation { OperatorMethod: { } applied }: Called(applied); break;
                         case ICompoundAssignmentOperation { OperatorMethod: { } applied }: Called(applied); break;
+                        case ISpreadOperation { ElementConversion.MethodSymbol: { } applied }: Called(applied); break;
                         case IConversionOperation { OperatorMethod: { } applied }: Called(applied); break;
                         // The bound tree names no method where a value is taken apart: the model does.
                         case IDeconstructionAssignmentOperation { Syntax: AssignmentExpressionSyntax parts }: TakenApart(model.GetDeconstructionInfo(parts)); break;
-                        case IForEachLoopOperation { Syntax: ForEachVariableStatementSyntax parts }: TakenApart(model.GetDeconstructionInfo(parts)); break;
+                        case IForEachLoopOperation { Syntax: CommonForEachStatementSyntax loop }:
+                            // Nor the conversion of an element to the type its variable is written with.
+                            if (model.GetForEachStatementInfo(loop).ElementConversion.MethodSymbol is { } converting) Called(converting);
+                            if (loop is ForEachVariableStatementSyntax taken) TakenApart(model.GetDeconstructionInfo(taken));
+                            break;
                         case IRecursivePatternOperation { DeconstructSymbol: IMethodSymbol applied }:
                             Called(applied);
                             foreach (var part in applied.Parameters.Where(part => part.RefKind == RefKind.Out)) Unset(part.Type);
@@ -513,11 +579,16 @@ internal static class TypeParameterZeros
                         case IMemberReferenceOperation { Member: { IsStatic: true, ContainingType.IsGenericType: true } reached and not IMethodSymbol }:
                             Pass(reached.OriginalDefinition, reached, ParametersOf(reached.ContainingType.OriginalDefinition));
                             break;
+                        // A `stackalloc` is no operation of its own to Roslyn.
+                        case { Syntax: StackAllocArrayCreationExpressionSyntax { Initializer: null, Type: ArrayTypeSyntax stack } }:
+                            Write(model.GetTypeInfo(stack.ElementType).Type);
+                            break;
                     }
             }
             void TakenApart(DeconstructionInfo info)
             {
                 if (info.Method is { } applied) Called(applied);
+                if (info.Conversion?.MethodSymbol is { } converting) Called(converting);
                 foreach (var part in info.Method?.Parameters.Where(part => part.RefKind == RefKind.Out) ?? []) Unset(part.Type);
                 foreach (var part in info.Nested) TakenApart(part);
             }
@@ -568,6 +639,9 @@ internal static class TypeParameterZeros
             // every member at its zero whatever its initializer says.
             if (asker is INamedTypeSymbol copied && RecordTypeEmitter.ChainDeclaresCopy(copied))
                 foreach (var held in copied.GetMembers().OfType<IFieldSymbol>().Where(held => !held.IsStatic)) Write(held.Type);
+            // What a static constructor gives a static, the static starts from.
+            if (asker is IFieldSymbol or IPropertySymbol && asker is { IsStatic: true, ContainingType: { IsGenericType: true } given } && !given.KeepsPerClosure())
+                foreach (var first in given.StaticConstructors) Pass(first, given, ParametersOf(given));
             // What a base or a default asks of its own arguments, the type that closes it answers.
             foreach (var inherited in asker is INamedTypeSymbol closing ? Inherited(closing) : [])
                 Pass(inherited.OriginalDefinition, inherited, ParametersOf(inherited.OriginalDefinition));
@@ -584,6 +658,9 @@ internal static class TypeParameterZeros
         }
 
         private static MemberDeclarationSyntax? Declaring(SyntaxNode declaration) => declaration.FirstAncestorOrSelf<MemberDeclarationSyntax>();
+
+        /// <summary>Whether <paramref name="made"/> is of a length C# knows is 0, <c>new T[0]</c>, which has no slot to start.</summary>
+        private static bool HoldsNothing(IArrayCreationOperation made) => made.DimensionSizes is [{ ConstantValue: { HasValue: true, Value: 0 } }];
 
         /// <summary>Whether a method of .NET's named <paramref name="name"/> answers a type's zero where it has nothing to answer.</summary>
         private static bool AnswersAZero(string name) => name.Contains("Default", StringComparison.Ordinal)

@@ -2,25 +2,35 @@
 
 ### Requirement: The zero of a type parameter is its argument's in a generic function
 
-C# decides `default(T)`, a slot of `new T[n]` and what a search leaves when it finds nothing by the type argument, which the
-browser does not carry. A generic method, a local function, an extension, an operator and a static method of a generic type
+C# decides `default(T)`, a slot of `new T[n]` or of `stackalloc T[n]` and what a search leaves when it finds nothing by the
+type argument, which the browser does not carry. A generic method, a local function, an extension, an operator and a static method of a generic type
 that asks for the zero of a type parameter that may be a value's, itself or through what it calls, SHALL answer the zero of
-the argument its caller closes it with, however many generic functions the call goes through, called or handed on as a method
-group. A zero that is an object, a struct's, SHALL be another one each time it is asked for, so two slots of an array are two
+the argument its caller closes it with, however many generic functions the call goes through, called, handed on as a method
+group, or applied where the C# spells no call: a conversion of each element of a loop, of a spread and of a value taken apart,
+a comparison of two tuples, and the test `&&` and `||` ask. The static form of an extension block's member SHALL take what the
+member takes. Two delegates of a method over the same type arguments SHALL be equal. A type parameter of a method and one of
+its type SHALL be told apart where they have one name. A zero that is an object, a struct's, SHALL be another one each time it is asked for, so two slots of an array are two
 values. A method that may run in another's place, a virtual one, an override, an interface's and one that implements it, SHALL
 take the same zeros as the one a call names. A function that asks for none, and a type parameter constrained to a class,
 SHALL take nothing.
 
 Where nothing can tell the zero, the build SHALL refuse the line with EQ2024, naming the type parameter and what to write
 instead, and only where the argument is a value's: a static field or property of a generic type that is not static, one for
-every closed type in the browser, read or written through a value's closed type; a generic method that answers for one a
-referenced assembly declares and asks for its own parameter's zero; and a method a type has from another assembly and
-implements an interface's with, where the two take different zeros.
+every closed type in the browser, read or written through a value's closed type, by the code itself, by a base the type closes
+or by any method that may run in the place of the one called, whether its first value or a static constructor asks for the
+zero; a generic method that answers for one a referenced assembly declares and asks for its own parameter's zero; and a method
+that implements an interface's, where the two take different zeros: one a type has from another assembly, and one that answers
+for a method of a referenced assembly too.
 
 #### Scenario: An array of a type parameter's
 
 - **WHEN** `T[] Make<T>(int n) => new T[n];` runs as `string.Join(",", Make<int>(3))` and `string.Join(",", Make<bool>(2))`
 - **THEN** they answer `0,0,0` and `False,False`, as in .NET, where they answered holes
+
+#### Scenario: The memory a stackalloc takes
+
+- **WHEN** a generic body writes `Span<T> all = stackalloc T[2];` over `bool`, and code writes `stackalloc long[2]`
+- **THEN** each slot holds the zero of its type, as in .NET, where it was undefined until written
 
 #### Scenario: An out set to its default
 
@@ -31,6 +41,23 @@ implements an interface's with, where the two take different zeros.
 
 - **WHEN** `T Through<T>() => Lit<T>();` runs over `int`, and `Func<int> f = Lit<int>;` is called
 - **THEN** both answer 0
+
+#### Scenario: A handler taken off again
+
+- **WHEN** `bell.Rang += Bell.Hear; bell.Rang -= Bell.Hear;` runs over `void Hear<T>(T one)`, which compares it with `default(T)`,
+  and the event is raised
+- **THEN** no handler runs, and `(Action<int>)Bell.Hear == (Action<int>)Bell.Hear` is True, as in .NET
+
+#### Scenario: The static form of a block's member
+
+- **WHEN** `Blocks.Head(new Lister<int>())` runs over `extension<T>(Lister<T> from) { public T Head() => …: default; }`
+- **THEN** it answers 0, as `new Lister<int>().Head()` does
+
+#### Scenario: An operator no call spells
+
+- **WHEN** a generic body writes `foreach (Money<T> one in numbers)`, `(a, b) == (a, b)` and `a && b` over a `Money<T>` whose
+  conversion and operators ask for `default(T)`
+- **THEN** each answers as in .NET
 
 #### Scenario: A value taken apart, and a struct filled one field at a time
 
@@ -54,6 +81,12 @@ implements an interface's with, where the two take different zeros.
 
 - **WHEN** a class reads `Tally<int>.Last` over `class Tally<T> { public static T Last; }`
 - **THEN** the build fails with EQ2024 at that line, and `Tally<string>.Last` builds
+
+#### Scenario: A static read behind a base or an override
+
+- **WHEN** `class IntKit : Kit<int>` is declared over a `Kit<T>` whose method reads `Tally<T>.Last`, or `reads.Read<int>()` calls a
+  virtual method one of whose overrides reads it
+- **THEN** the build fails with EQ2024 at the declaration and at the call
 
 ## MODIFIED Requirements
 

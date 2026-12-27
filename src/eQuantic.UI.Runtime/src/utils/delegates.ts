@@ -11,6 +11,8 @@
  * `Delegate.Remove` does when the same handler was added twice.
  */
 
+import { tellZeros } from './closures';
+
 /* eslint-disable @typescript-eslint/no-unsafe-function-type -- a delegate IS any function: these only
    store, combine and spread them, never call one with arguments of their own. */
 
@@ -51,6 +53,27 @@ export function boundDelegate<T extends Function>(target: object, method: T): T 
   let bound = methods.get(method);
   if (bound === undefined) methods.set(method, (bound = method.bind(target) as Function));
   return bound as T;
+}
+
+/** The delegates of each generic method, by the type arguments they are over. */
+const closedOver = new WeakMap<Function, { typeArguments: string | null; told: string; over: Function }[]>();
+
+/**
+ * The delegate of the generic `method` over the type arguments its `zeros` are the zeros of (#2961), which it is called with
+ * in front of the delegate's own arguments. .NET finds two delegates of a method over the same type arguments equal, so there
+ * is one function for them, as {@link boundDelegate} keeps one for a target. Generic code has no name for its type
+ * arguments: its delegate is the one of any others with the same zeros, and never of two that are named apart.
+ */
+export function closedDelegate<T extends Function>(method: T, typeArguments: string | null, ...zeros: (() => unknown)[]): T {
+  const told = tellZeros(zeros);
+  let made = closedOver.get(method);
+  if (made === undefined) closedOver.set(method, (made = []));
+  const alike = made.filter((one) => one.told === told);
+  let one = alike.find((each) => typeArguments === null || each.typeArguments === typeArguments)
+    ?? alike.find((each) => each.typeArguments === null);
+  if (one === undefined) made.push((one = { typeArguments, told, over: method.bind(null, ...zeros) as Function }));
+  one.typeArguments ??= typeArguments;
+  return one.over as T;
 }
 
 /** A delegate built from `source`, which `make` writes over it: one for a source, and never the source itself,

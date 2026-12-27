@@ -1,2 +1,3 @@
 #nullable enable
 const eQuantic.UI.Compiler.CodeGen.Eq.Closed = "$eq.closed" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.DelegateClosed = "$eq.delegates.closed" -> string!

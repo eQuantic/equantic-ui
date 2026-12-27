@@ -48,7 +48,7 @@ public class ArrayCreationStrategy : IConversionStrategy
             // A size C# takes as a long or a native integer is a BigInt here, and neither `new Array` nor
             // `Array.from` reads one as a length: the first made an array of the one BigInt, the second threw.
             var size = context.Converter.ConvertExpression(sizeExpr);
-            return Sized(sized, context.SemanticHelper.GetType(sizeExpr).IsLong() ? $"Number({size})" : size, context);
+            return Sized((context.SemanticHelper.GetType(sized) as IArrayTypeSymbol)?.ElementType, sized.Type, context.SemanticHelper.GetType(sizeExpr).IsLong() ? $"Number({size})" : size, context);
         }
 
         return "[]";
@@ -62,12 +62,15 @@ public class ArrayCreationStrategy : IConversionStrategy
     /// null, and a type not written as its keyword (<c>Int64</c>) as null too. A struct's zero is an
     /// object, and <c>fill</c> puts ONE object in every slot, so a write through one element showed
     /// through all of them: each slot builds its own, and so does a tuple's, which is an array here.
-    /// Every other default is a value nothing mutates, and one fills them all.
+    /// Every other default is a value nothing mutates, and one fills them all. The memory a <c>stackalloc</c> takes is
+    /// filled as an array is.
     /// </summary>
-    private static string Sized(ArrayCreationExpressionSyntax sized, string size, ConversionContext context)
+    internal static string Sized(ITypeSymbol? element, ArrayTypeSyntax type, string size, ConversionContext context)
     {
-        var element = (context.SemanticHelper.GetType(sized) as IArrayTypeSymbol)?.ElementType;
-        var fill = element is not null ? Strategies.DefaultValue.Of(element, context) : Unbound(sized.Type, context);
+        // One of no slots starts none, so it asks no zero, which a static's code of a generic type is not told (#2961).
+        if (TypeParameterZeros.Makes(element) && context.SemanticHelper.TryGetConstantValue(type.RankSpecifiers[0].Sizes[0], out var length) && length is 0)
+            return "[]";
+        var fill = element is not null ? Strategies.DefaultValue.Of(element, context) : Unbound(type, context);
         // A struct's zero and a tuple's (an array on this side) are objects: each slot builds its own,
         // whether the twin's constructor builds it or its `$zero(…)` does (#413). Asked of the type
         // where the model can say it: the zero's TEXT was read, and a generic struct's, which takes
