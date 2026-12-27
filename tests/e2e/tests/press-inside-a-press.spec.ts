@@ -7,6 +7,7 @@ import { hydration } from '../support/pages';
  * control at Enter, and says which elements are pressed while the button is down. The tree is mounted by the runtime the page
  * is served with, in the dashboard's page.
  */
+// Firefox too: which element hears a press on a disabled control, and which ones are pressed with it, is each engine's own (#2747).
 type Around = 'a row' | 'a column' | 'a box' | 'only it, a pressable' | 'an item that may not take the keyboard' | 'a link';
 type Control =
   | 'a button' | 'a disabled button' | 'a disabled button of the library' | 'an open panel' | 'a link in a disabled item' | 'a button with nothing to run'
