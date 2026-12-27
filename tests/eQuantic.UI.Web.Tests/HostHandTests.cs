@@ -525,7 +525,9 @@ public class HostHandTests
         ("a public property answers it, and its setter fills it with what it was given once it has checked it",
         [
             "eQuantic.UI.Primitives.BoxStyle._background", "eQuantic.UI.Primitives.BoxStyle._collapsed",
-            "eQuantic.UI.Primitives.ContentStyle._iconSize", "eQuantic.UI.Primitives.StyleDiff._background",
+            "eQuantic.UI.Primitives.BoxStyle._border", "eQuantic.UI.Primitives.BoxStyle._shadows",
+            "eQuantic.UI.Primitives.ContentStyle._iconSize",
+            "eQuantic.UI.Primitives.StyleDiff._background", "eQuantic.UI.Primitives.StyleDiff._shadows",
             "eQuantic.UI.Primitives.VectorShape._hover",
         ]),
         ("the wire writes a token by its legs, and each side reads them back (EqJson)",
@@ -538,6 +540,12 @@ public class HostHandTests
             "eQuantic.UI.Primitives.Gradient._resolved", "eQuantic.UI.Primitives.Gradient._stops",
             "eQuantic.UI.Primitives.LayeredBrush._layers",
             "eQuantic.UI.Primitives.OpacityGradient._resolved", "eQuantic.UI.Primitives.OpacityGradient._stops",
+        ]),
+        ("a border's sides are the constructor's, which its four sides answer and the twin holds, and the rest is what a setter of its own took",
+        [
+            "eQuantic.UI.Primitives.Border._align", "eQuantic.UI.Primitives.Border._overlay", "eQuantic.UI.Primitives.Border._rest",
+            "eQuantic.UI.Primitives.Border._start",
+            "eQuantic.UI.Primitives.ThemeBorder._align", "eQuantic.UI.Primitives.ThemeBorder._overlay",
         ]),
         ("the twin holds the members the wire writes, which each of them shows",
         [
