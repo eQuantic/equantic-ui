@@ -26,7 +26,7 @@ eQuantic.UI.Primitives.PartStyle.Populated.get -> eQuantic.UI.Primitives.PartDif
 eQuantic.UI.Primitives.PartStyle.Populated.init -> void
 eQuantic.UI.Primitives.PartStyle.Caret.get -> eQuantic.UI.Primitives.ThemeColor?
 eQuantic.UI.Primitives.PartStyle.Caret.init -> void
-static eQuantic.UI.Primitives.StyleDiff.ChangesType(in eQuantic.UI.Primitives.BoxStyle style) -> bool
+static eQuantic.UI.Primitives.StyleDiff.ChangesType(eQuantic.UI.Primitives.BoxStyle style) -> bool
 eQuantic.UI.Primitives.SemanticNode.ReadOnly.get -> bool
 eQuantic.UI.Primitives.SemanticNode.ReadOnly.init -> void
 eQuantic.UI.Primitives.SemanticNode.Deconstruct(out eQuantic.UI.Primitives.SemanticRole Role, out int Id, out eQuantic.UI.Primitives.Rect Bounds, out string! Label, out string? Value, out bool Disabled, out eQuantic.UI.Primitives.SemanticCheck? Checked, out bool? Expanded, out bool Current, out bool? Selected, out int HeadingLevel, out eQuantic.UI.Primitives.LiveRegionUrgency? Live, out eQuantic.UI.Primitives.RangeValue? Range, out eQuantic.UI.Primitives.TableRange? Place, out eQuantic.UI.Primitives.TableRange? Extent, out eQuantic.UI.Primitives.TreePlace? TreePlace, out bool Invalid, out string? Description, out eQuantic.UI.Primitives.TextSelection? Selection, out bool Obscured, out eQuantic.UI.Primitives.WholeReading? Whole, out bool ReadOnly, out string? Placeholder) -> void

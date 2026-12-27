@@ -103,7 +103,7 @@ public sealed record StyleDiff
 
     /// <summary>Whether a state of <paramref name="style"/> changes the type the box hands down (<see cref="Type"/>,
     /// #3010), so the box says its resting type and a text that states none follows it. Every realizer asks it.</summary>
-    public static bool ChangesType(in BoxStyle style) =>
+    public static bool ChangesType(BoxStyle style) =>
         (style.Hover?.Type ?? style.Focus?.Type ?? style.Pressed?.Type ?? style.Scrolled?.Type ?? style.Populated?.Type)
             is not null;
 
