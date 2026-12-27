@@ -235,6 +235,52 @@ public class InlinedConstantTests
         ts.Should().NotContain("LucideIcons");
     }
 
+    /// <summary>
+    /// A glyph under <c>using static</c> is the one its class names, whichever shape the pack holds it in: written
+    /// <c>LucideIcons.camera</c>, it named a module nobody writes, and the page threw as it was drawn (#2688). A name C# binds
+    /// to something else stays that.
+    /// </summary>
+    [Fact]
+    public void AGlyphNamedAlone_IsTheGlyphItsClassNames()
+    {
+        var ts = Transpile("""
+            using static eQuantic.UI.Lucide.LucideIcons;
+            using eQuantic.UI.Primitives;
+            namespace App;
+            public class IconStrip
+            {
+                public IconGlyph Build() => Camera;
+                public IconGlyph Held() => Heart;
+                public string Named(string Camera) => Camera + nameof(Heart);
+            }
+            """);
+
+        ts.Should().Contain("return new IconGlyph('camera', 'M14.5 4h-5L7 7', 'stroke');");
+        ts.Should().Contain("return new IconGlyph('heart', 'M12 21l-1-1');");
+        ts.Should().NotContain("LucideIcons").And.NotContain("return new IconGlyph('camera', 'M14.5 4h-5L7 7', 'stroke') +");
+    }
+
+    /// <summary>A glyph the app may assign holds what it was last given, so it is read and not written as what it was declared
+    /// with; and one of the class it is written in, or of a base, is its twin's own static.</summary>
+    [Fact]
+    public void AGlyphTheAppAssigns_AndOneOfTheClassAround_AreRead()
+    {
+        var ts = Transpile("""
+            using eQuantic.UI.Primitives;
+            namespace App;
+            public class IconStrip
+            {
+                public static IconGlyph Current = new("first", "M1 1");
+                public static readonly IconGlyph Mine = new("mine", "M2 2");
+                public void Choose(IconGlyph next) => Current = next;
+                public IconGlyph Build() => IconStrip.Current;
+                public IconGlyph Bare() => Mine;
+            }
+            """);
+
+        ts.Should().Contain("return IconStrip.current;").And.Contain("return IconStrip.mine;");
+    }
+
     [Fact]
     public void InlinedGlyph_ImportsIconGlyphFromTheRuntime()
     {

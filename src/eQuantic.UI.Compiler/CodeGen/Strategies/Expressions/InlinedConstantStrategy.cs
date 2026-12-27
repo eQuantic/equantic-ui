@@ -34,7 +34,10 @@ public class InlinedConstantStrategy : IConversionStrategy
         MemberAccessExpressionSyntax =>
             TryResolveConstant(node, context, out _) || NativeLimit(node, context) is not null
             || TryResolveInlinable(node, context, out _, out _),
-        IdentifierNameSyntax => TryResolveConstant(node, context, out _),
+        // `using static LucideIcons;` then a bare `Hand` is the glyph `LucideIcons.Hand` is, of a pack no module is written
+        // for (#2688).
+        IdentifierNameSyntax name => TryResolveConstant(node, context, out _)
+            || name.StandsAlone() && !IsOfTheClassAround(name, context) && TryResolveInlinable(node, context, out _, out _),
         _ => false,
     };
 
@@ -50,7 +53,7 @@ public class InlinedConstantStrategy : IConversionStrategy
         if (NativeLimit(node, context) is { } limit) return limit;
 
         if (!TryResolveInlinable(node, context, out var initializer, out var glyphTypeName))
-            return context.Converter.ConvertExpression(((MemberAccessExpressionSyntax)node).Expression);
+            throw new InvalidOperationException($"'{node}' is neither a constant nor a glyph: CanConvert says which are.");
 
         var outer = context.InlinedInitializer;
         context.InlinedInitializer = initializer;
@@ -144,6 +147,21 @@ public class InlinedConstantStrategy : IConversionStrategy
         return ConstantLiteral.Write(constant.ConstantValue, constant.Type) is null ? null : constant;
     }
 
+    /// <summary>Whether a bare name is a member of a class it is written in, or of a base of one, which its twin's static
+    /// answers there.</summary>
+    private static bool IsOfTheClassAround(SimpleNameSyntax name, ConversionContext context)
+    {
+        var owner = context.SemanticHelper.GetSymbol(name)?.ContainingType?.OriginalDefinition;
+        return context.SemanticHelper.Original(name).Ancestors().OfType<TypeDeclarationSyntax>()
+            .Select(declaration => context.SemanticHelper.GetDeclaredSymbol(declaration) as INamedTypeSymbol)
+            .Any(around =>
+            {
+                for (var type = around; type is not null; type = type.BaseType)
+                    if (SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, owner)) return true;
+                return false;
+            });
+    }
+
     /// <summary>A native integer's limits and size, which are no constants in C# since they depend on the
     /// process, as the 64 bits it has on every target this SDK ships to (#649).</summary>
     private static string? NativeLimit(SyntaxNode node, ConversionContext context) =>
@@ -209,7 +227,8 @@ public class InlinedConstantStrategy : IConversionStrategy
         var member = context.SemanticHelper.GetSymbol(node);
         ITypeSymbol? memberType = member switch
         {
-            IFieldSymbol { IsStatic: true } f => f.Type,
+            // One the app may assign holds what it was last given, not what it was declared with.
+            IFieldSymbol { IsStatic: true, IsReadOnly: true } f => f.Type,
             IPropertySymbol { IsStatic: true, GetMethod: not null } p => p.Type,
             _ => null,
         };
