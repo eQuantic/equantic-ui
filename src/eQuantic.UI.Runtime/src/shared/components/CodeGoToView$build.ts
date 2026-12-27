@@ -19,6 +19,6 @@ export function CodeGoToView$build(context: BuildContext, editor: CodeEditorCont
     }, 'text', null, 'bodyL', true);
     let panel = listed ? CodeGoToView$list(theme, metrics, goTo, width, top, pick) : CodeGoToView$said(theme, metrics, CodeGoToView$saying(editor));
     let coated = CodeFindBar.coat(theme, field, SizeValue.fill);
-    return new Box(new BoxStyle({ width: width }), new Anchored(coated, panel, 'bottomStart', null, 4, true, null, true, false, listed ? 'listbox' : 'none', listed ? goTo.selected - top | 0 : -1));
+    return new Box(new BoxStyle({ width: width }), new Anchored(coated, panel, 'bottomStart', null, null, true, null, true, false, listed ? 'listbox' : 'none', listed ? goTo.selected - top | 0 : -1));
 }
 

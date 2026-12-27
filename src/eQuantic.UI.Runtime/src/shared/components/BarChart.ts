@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Flexible, GridTrack, Point, Positioned, Pressable, Rect, Row, SizeValue, Stack, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Flexible, GridTrack, Point, Positioned, Pressable, Rect, Row, SizeValue, Space, Stack, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
 import { BarChartLayout$hitTest } from "./BarChartLayout$hitTest";
 import { BarChartLayout$solve } from "./BarChartLayout$solve";
 import { BarChartLayout$tickOffset } from "./BarChartLayout$tickOffset";
@@ -154,8 +154,8 @@ export class BarChart extends StatefulComponent {
         let tooltip = this.tooltip(theme);
         if (tooltip != null) stack.add(tooltip);
         let column = new Column(4, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        let plotRow = new Row(0, 'start', 'stretch');
-        let axisRow = new Row(0, 'start', 'start');
+        let plotRow = new Row(undefined, 'start', 'stretch');
+        let axisRow = new Row(undefined, 'start', 'start');
         if (vertical) {
             let ticks = BarChartLayout$ticks(this._series, this.visible(), $eq.collections.count(this._categories.categories), this._layout, this._values);
             let band = BarChart.valueBandWidth(this._values, ticks);
@@ -210,7 +210,7 @@ export class BarChart extends StatefulComponent {
 
     valueLabelsBelow(theme: any) {
         let ticks = BarChartLayout$ticks(this._series, this.visible(), $eq.collections.count(this._categories.categories), this._layout, this._values);
-        let row = new Row(0, 'spaceBetween');
+        let row = new Row(undefined, 'spaceBetween');
         for (let i = 0; i < ticks.count; i = i + 1 | 0) {
             row.add(new Text(this._values.label(ticks.at(i)), 'caption', theme.textMuted, 1, null, false, true));
         }
@@ -218,7 +218,7 @@ export class BarChart extends StatefulComponent {
     }
 
     axisTitles(theme: any, vertical: boolean) {
-        let row = new Row(0, 'spaceBetween', 'center');
+        let row = new Row(undefined, 'spaceBetween', 'center');
         let start = vertical ? this._values.title : this._categories.title;
         let end = vertical ? this._categories.title : this._values.title;
         row.add(new Text(start ?? '', 'labelSmall', theme.textSecondary, 1));
@@ -282,14 +282,14 @@ export class BarChart extends StatefulComponent {
         line.add(new Text(this._values.label(series.at(bar.category)), 'label', theme.textPrimary, 1, null, false, true));
         line.add(new Text(series.name, 'caption', theme.textSecondary, 1));
         card.add(line);
-        let box = new Box(new BoxStyle({ background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(8, 4) }), card);
+        let box = new Box(new BoxStyle({ background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(Space.fromFloat(8), Space.fromFloat(4)) }), card);
         let left = this._pointerX < Math.fround(geometry.width / 2);
         let above = this._pointerY < Math.fround(geometry.height / 2);
-        return new Positioned(box, above ? Math.fround(this._pointerY + 12) : null, left ? null : Math.fround(Math.fround(geometry.width - this._pointerX) + 12), above ? null : Math.fround(Math.fround(geometry.height - this._pointerY) + 12), left ? Math.fround(this._pointerX + 12) : null);
+        return new Positioned(box, above ? Space.fromFloat(Math.fround(this._pointerY + 12)) : null, left ? null : Space.fromFloat(Math.fround(Math.fround(geometry.width - this._pointerX) + 12)), above ? null : Space.fromFloat(Math.fround(Math.fround(geometry.height - this._pointerY) + 12)), left ? Space.fromFloat(Math.fround(this._pointerX + 12)) : null);
     }
 
     footer() {
-        let row = new Row(0, 'end');
+        let row = new Row(undefined, 'end');
         row.add(new Button(VisualNode.fromString(this._table ? SdkStrings.showAsChart : SdkStrings.showAsTable), 'ghost', 'small', () => this.setState(() => this._table = !this._table)));
         return row;
     }

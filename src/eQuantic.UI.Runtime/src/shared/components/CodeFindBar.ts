@@ -1,4 +1,4 @@
-import { $CodeCommandValue, $eq, $IconsValue, $KeyboardConventionValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, KeyChord, LiveRegion, Row, Shortcut, SizeValue, Text, TextEntry, VisualNode } from "../runtime-exports";
+import { $CodeCommandValue, $eq, $IconsValue, $KeyboardConventionValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, KeyChord, LiveRegion, Row, Shortcut, SizeValue, Space, Text, TextEntry, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeFind } from "./CodeFind";
@@ -67,7 +67,7 @@ export class CodeFindBar {
     }
 
     static coat(theme: any, child: VisualNode, width: SizeValue) {
-        return new Box(new BoxStyle({ width: width, background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(8, 4), shadow: theme.elevation(2) }), child);
+        return new Box(new BoxStyle({ width: width, background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(Space.fromFloat(8), Space.fromFloat(4)), shadow: theme.elevation(2) }), child);
     }
 
     static keyed(child: VisualNode, editor: CodeEditorController, which: (value: $CodeCommandValue) => boolean, act: (action: () => void) => void) {

@@ -214,14 +214,15 @@ export class CodeEditor extends StatefulComponent {
             }
             this._goToTop = Math.max(0, Math.min(this._goToTop, $eq.collections.count(goTo.entries) - 10 | 0));
             goTo.pageSize = 10;
-            let centred = new Row(0, 'center', 'center', false, null, null, { width: SizeValue.fill });
+            let centred = new Row(undefined, 'center', 'center', false, null, null, { width: SizeValue.fill });
             centred.add(CodeGoToView$build(context, editor, metrics, width, this._goToTop, (typed: string) => this.setState(() => goTo.query = typed), () => this.setState(() => {
                 if (goTo.accept()) this.notify(editor);
             }), () => this.setState(() => goTo.dismiss()), (index: number) => this.setState(() => {
                 goTo.select(index);
                 if (goTo.accept()) this.notify(editor);
             })));
-            layers.add(new Positioned(centred, 8, 0, null, 0));
+            let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
+            layers.add(new Positioned(($n0 = centred, $n1 = 8, $n2 = 0, $n3 = 0, $n0), $n1, $n3, null, $n2));
         } else this._goToTop = 0;
         let keyed: VisualNode = layers;
         keyed = this.goToKey(keyed, 'ArrowDown', goTo.isOpen, () => goTo.selectNext());
@@ -238,8 +239,8 @@ export class CodeEditor extends StatefulComponent {
     }
 
     create() {
-        let $n0: CodeEditorController; 
-        let editor = ($n0 = new CodeEditorController(this.initialCode, CodeLanguages.for(this.languageName)), $n0.readOnly = this.readOnly, $n0);
+        let $n4: CodeEditorController; 
+        let editor = ($n4 = new CodeEditorController(this.initialCode, CodeLanguages.for(this.languageName)), $n4.readOnly = this.readOnly, $n4);
         this._toldDocument = editor.document;
         this._toldSelection = editor.selection;
         editor.completion.changed = $eq.delegates.combine(editor.completion.changed, () => this.setState(() => {}));
@@ -474,28 +475,28 @@ export class CodeEditor extends StatefulComponent {
         let marks: CodeDecoration[] = $eq.collections.listCopy(this.decorations);
         let previewed: any; 
         if ((previewed = editor.goTo.preview) != null && previewed.end.line >= first && previewed.start.line <= last) {
-            let $n5: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n5 = new CodeDecoration(previewed, 'line'), $n5.color = theme.colors('info').subtle, $n5));
+            let $n9: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n9 = new CodeDecoration(previewed, 'line'), $n9.color = theme.colors('info').subtle, $n9));
         }
         let link: any; 
         if ((link = editor.definitions.link) != null && link.end.line >= first && link.start.line <= last) {
-            let $n6: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n6 = new CodeDecoration(link, 'underline'), $n6.color = theme.colors('primary').base, $n6));
+            let $n10: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n10 = new CodeDecoration(link, 'underline'), $n10.color = theme.colors('primary').base, $n10));
         }
         for (const placeholder of $eq.collections.sequenceWalk(editor.snippet.placeholdersIn(first, last))) {
-            let $n7: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n7 = new CodeDecoration(placeholder, 'highlight'), $n7.color = theme.colors('info').subtle, $n7));
+            let $n11: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n11 = new CodeDecoration(placeholder, 'highlight'), $n11.color = theme.colors('info').subtle, $n11));
         }
         for (const problem of $eq.collections.sequenceWalk(problems)) {
             if (problem.range.end.line < first || problem.range.start.line > last) continue;
-            let $n8: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n8 = new CodeDecoration(problem.range, problem.severity === 'hint' ? 'dots' : 'squiggle'), $n8.color = CodeHoverCard$severityColor(theme, problem.severity), $n8));
+            let $n12: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n12 = new CodeDecoration(problem.range, problem.severity === 'hint' ? 'dots' : 'squiggle'), $n12.color = CodeHoverCard$severityColor(theme, problem.severity), $n12));
         }
         let composition: any; 
         if ((composition = editor.composition) != null) $eq.collections.listAdd(marks, new CodeDecoration(composition, 'underline'));
         for (let i = CodeEditor.firstEndingOnOrAfter($eq.collections.count(occurrences), (at: number) => $eq.collections.item(occurrences, at).range.end.line, first); i < $eq.collections.count(occurrences) && $eq.collections.item(occurrences, i).range.start.line <= last; i = i + 1 | 0) {
-            let $n9: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n9 = new CodeDecoration($eq.collections.item(occurrences, i).range, 'highlight'), $n9.color = CodeBlock.occurrenceFor(this.inverse, theme, $eq.collections.item(occurrences, i).kind), $n9));
+            let $n13: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n13 = new CodeDecoration($eq.collections.item(occurrences, i).range, 'highlight'), $n13.color = CodeBlock.occurrenceFor(this.inverse, theme, $eq.collections.item(occurrences, i).kind), $n13));
         }
         if ($eq.collections.count(matches) > 0) {
             let current = editor.selection;

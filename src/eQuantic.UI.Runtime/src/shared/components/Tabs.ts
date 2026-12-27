@@ -1,4 +1,4 @@
-import { $eq, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, NavigationTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, Text, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
+import { $eq, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, NavigationTheme, Pressable, Row, SizeValue, Space, StatelessComponent, StyleDiff, Text, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
 
 export class Tabs extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Tabs';
@@ -35,7 +35,7 @@ export class Tabs extends StatelessComponent {
             if ((builder = this.tabBuilder) != null) labelRow.add(new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ role: 'caption', type: type, maxLines: 1 }) }), builder(index))); else labelRow.add(new Text($eq.collections.item(this.labels, i), 'caption', tint, 1, null, false, false, null, 0, false, false, null, null, null, { styleOverride: type }));
             let cell = new Column(0, 'start', 'stretch', false, null, null, { height: SizeValue.fill });
             cell.add(new Flexible(labelRow));
-            cell.add(new Box(new BoxStyle({ width: SizeValue.fill, height: indicator, padding: EdgeInsets.symmetric(slot?.indicatorInset ?? 16, 0) }), isActive ? new Box(new BoxStyle({ width: SizeValue.fill, height: indicator, background: primary.base, cornerRadius: new CornerRadii(slot?.indicatorRadius ?? 2, slot?.indicatorRadius ?? 2, 0, 0) })) : null));
+            cell.add(new Box(new BoxStyle({ width: SizeValue.fill, height: indicator, padding: EdgeInsets.symmetric(Space.fromFloat(slot?.indicatorInset ?? 16), Space.fromFloat(0)) }), isActive ? new Box(new BoxStyle({ width: SizeValue.fill, height: indicator, background: primary.base, cornerRadius: new CornerRadii(slot?.indicatorRadius ?? 2, slot?.indicatorRadius ?? 2, 0, 0) })) : null));
             let surface = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, pressed: new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }) }), cell);
             row.add(new Flexible(new Pressable(surface, this.onSelect == null ? null : () => this.onSelect!(index), $eq.collections.item(this.labels, i), isActive, false, null, 'tab')));
         }

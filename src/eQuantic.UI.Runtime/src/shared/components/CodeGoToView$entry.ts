@@ -1,4 +1,4 @@
-import { Box, BoxStyle, Brush, EdgeInsets, Pressable, Row, SizeValue, StyleDiff, Text } from "../runtime-exports";
+import { Box, BoxStyle, Brush, EdgeInsets, Pressable, Row, SizeValue, Space, StyleDiff, Text } from "../runtime-exports";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeCompletionView$fit } from "./CodeCompletionView$fit";
 import { CodeCompletionView$glyph } from "./CodeCompletionView$glyph";
@@ -23,6 +23,6 @@ export function CodeGoToView$entry(theme: any, metrics: CodeBlock$CodeMetrics, e
     }
     let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
     let container2: any; 
-    return new Pressable(($n0 = new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, padding: EdgeInsets.symmetric(8, 0), background: selected ? Brush.fromColorToken(theme.colors('primary').subtle) : null, hover: selected ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), $n1 = pressed, $n2 = selected, $n3 = (($0) => (($0 != null && $0.length > 0) && (container2 = $0, true)))(entry.container) ? entry.name + ', ' + container2 : entry.name, $n0), $n1, $n3, $n2, false, null, 'option', false);
+    return new Pressable(($n0 = new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, padding: EdgeInsets.symmetric(Space.fromFloat(8), Space.fromFloat(0)), background: selected ? Brush.fromColorToken(theme.colors('primary').subtle) : null, hover: selected ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), $n1 = pressed, $n2 = selected, $n3 = (($0) => (($0 != null && $0.length > 0) && (container2 = $0, true)))(entry.container) ? entry.name + ', ' + container2 : entry.name, $n0), $n1, $n3, $n2, false, null, 'option', false);
 }
 

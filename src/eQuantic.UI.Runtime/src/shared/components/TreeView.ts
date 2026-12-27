@@ -597,8 +597,8 @@ export class TreeView extends StatefulComponent {
         let line = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(2), background: TreeView.dropColor(context, slot) }));
         let stack = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fixed(this._rowHeight) });
         stack.add(surface);
-        let $n4: any; let $n5: any; let $n6: any; let $n7: any; let $n8: any; let $n9: any; let $n10: any; let $n11: any; 
-        stack.add(after ? new Positioned(($n4 = line, $n5 = 0, $n6 = start, $n7 = 0, $n4), null, $n7, $n5, $n6) : new Positioned(($n8 = line, $n9 = 0, $n10 = start, $n11 = 0, $n8), $n9, $n11, null, $n10));
+        let $n10: any; let $n11: any; let $n12: any; let $n13: any; let $n14: any; let $n15: any; let $n16: any; let $n17: any; 
+        stack.add(after ? new Positioned(($n10 = line, $n11 = 0, $n12 = start, $n13 = 0, $n10), null, $n13, $n11, $n12) : new Positioned(($n14 = line, $n15 = 0, $n16 = start, $n17 = 0, $n14), $n15, $n17, null, $n16));
         return stack;
     }
 

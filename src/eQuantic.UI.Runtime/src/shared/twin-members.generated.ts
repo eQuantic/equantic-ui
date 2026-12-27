@@ -342,7 +342,8 @@ export type DropZoneMembers = [
 ];
 
 export type EdgeInsetsMembers = [
-    Reads<EdgeInsets, 'bottom' | 'end' | 'horizontal' | 'start' | 'top' | 'vertical'>,
+    Reads<EdgeInsets, 'bottom' | 'end' | 'start' | 'top'>,
+    Calls<EdgeInsets, 'resolve'>,
     Reads<typeof EdgeInsets, 'zero'>,
     Calls<typeof EdgeInsets, 'all' | 'symmetric'>,
 ];
