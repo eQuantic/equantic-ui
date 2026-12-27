@@ -15,7 +15,7 @@ slice. A group's C# lands with its TypeScript twin in the same commits.
       cut.
 - [ ] 1.4 Check: the pins of 1.3 are green on the branch as cut, on both targets.
 
-## 2. A part's look in a theme's values (V1)
+## 2. A part's look in a theme's values (V1) (#3147)
 
 - [ ] 2.1 `ThemeRecordShape` accepts an abstract type of the vocabulary the wire writes by its kind; a test holds
       its list to `EqJson`'s. EQ3108 and EQ2020 still refuse a delegate, a node and an interface.
@@ -29,7 +29,7 @@ slice. A group's C# lands with its TypeScript twin in the same commits.
       rest, on both targets; a record that does not implement the interface replaces, as before; `PhotonTheme`'s
       JSON byte for byte.
 
-## 3. A chart's chrome (V2)
+## 3. A chart's chrome (V2) (#3154)
 
 - [ ] 3.1 `ChartTheme`, `ChartAxisTheme`, `ChartLegendTheme`, `ChartTooltipTheme` with `Merge` and `Default`;
       `BarChart(style:)` and its factory; the three public constants go.
@@ -41,7 +41,7 @@ slice. A group's C# lands with its TypeScript twin in the same commits.
       `ChartTheme` with no axis line and a grid at 0.2 draws it on both; a page with no chart imports no module
       of the record.
 
-## 4. A chart's marks, and a dashed line on a canvas (V3)
+## 4. A chart's marks, and a dashed line on a canvas (V3) (#3155)
 
 - [ ] 4.1 `ICanvasPainter.Line` takes a `BorderLine`; the web's canvas, Photon's painter and the reference
       backend draw it with a border side's lengths; the twin in `nodes.ts`.
@@ -51,7 +51,7 @@ slice. A group's C# lands with its TypeScript twin in the same commits.
       with a square end and one 16 thick drawn from a record; the remaining lines of `charts.baseline.txt` are
       `kept:`.
 
-## 5. A diagram (G1)
+## 5. A diagram (G1) (#3151)
 
 - [ ] 5.1 `DiagramTheme` and `DiagramParts` with `Merge` and `Default`; `IAppTheme.Diagram`, `OverriddenTheme`,
       `With(diagram:)`; the mirrors and the bridge's pin; `MarkdownTheme.Diagram` where #2576's M1 is on `main`.
@@ -63,7 +63,7 @@ slice. A group's C# lands with its TypeScript twin in the same commits.
 - [ ] 5.4 Proof: `mermaid-layout.txt` unchanged under `Default`; the diagram's goldens unchanged on both targets;
       a theme whose `Sequence` states another line draws it in a sequence diagram alone.
 
-## 6. The spreadsheet's parts (S1)
+## 6. The spreadsheet's parts (S1) (#3156)
 
 - [ ] 6.1 `SheetTheme` as `design.md` states it, `SheetParts`, `SheetBarTheme`, with `Merge` and `Default`; the 17
       colours and `Spreadsheet`'s public constants go. The mirror, the bridge's pin, `SheetPalette`.

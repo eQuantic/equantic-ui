@@ -16,7 +16,7 @@ slice. A group's C# lands with its TypeScript twin in the same commits.
       against `#101418`.
 - [ ] 1.5 Check: the pins of 1.1 are green on the branch as cut, on both targets.
 
-## 2. A code block's frame, gutter, rows and marks (E1)
+## 2. A code block's frame, gutter, rows and marks (E1) (#3149)
 
 - [ ] 2.1 `CodeTheme`, `CodeRowParts`, `CodeMarks` and `CodeGutterMarks` with `Merge` and `Default`;
       `IAppTheme.CodeSurfaces`, `OverriddenTheme`, `With(codeSurfaces:)`. The mirrors in `theme-slots.ts`, the
@@ -38,7 +38,7 @@ slice. A group's C# lands with its TypeScript twin in the same commits.
       both targets; the inverse slab at Standard and More with a mark and a marker stepping up; the block in an
       email; the surface's role, name and keys unchanged.
 
-## 3. A diff (E2)
+## 3. A diff (E2) (#3150)
 
 - [ ] 3.1 `CodeDiffTheme` and `CodeTheme.Diff`; `Added`, `Removed` and `Filler` read by the diff and by a block
       handed diff rows. `CodeDiff.WordAlpha` goes. The mirrors and the bridge's pin.
@@ -50,7 +50,7 @@ slice. A group's C# lands with its TypeScript twin in the same commits.
 - [ ] 3.5 Proof: the matrix's file byte for byte; a theme that states `Added.LineNumber` washes the number's cell
       on both targets; the diff's keys and what it says unchanged.
 
-## 4. The views over the code (E3)
+## 4. The views over the code (E3) (#3152)
 
 - [ ] 4.1 `CodeListTheme`, `CodeOptionParts`, `CodeNoteTheme`, `CodeFindTheme`, `CodeRenameTheme` with `Merge`.
       The mirrors and the bridge's pin.
@@ -64,7 +64,7 @@ slice. A group's C# lands with its TypeScript twin in the same commits.
       under a slot whose row states another padding, on both targets; the listbox's keys, the highlighted option
       and what a note says unchanged.
 
-## 5. A rendered document (M1)
+## 5. A rendered document (M1) (#3153)
 
 - [ ] 5.1 `RunStyle` with `Merge` and `ApplyTo`; `MarkdownTheme` as D6 states it, with `Merge` and `Default`; the
       29 members go. The mirrors, the bridge's pin, `PhotonTheme`.
@@ -75,7 +75,7 @@ slice. A group's C# lands with its TypeScript twin in the same commits.
 - [ ] 5.4 Proof: the goldens of a document on both targets, moved only where a link is, with the reason beside
       them; a heading's level and a link's stop unchanged; the document in an email.
 
-## 6. A run's line and the fill behind it (T1)
+## 6. A run's line and the fill behind it (T1) (#3148)
 
 - [ ] 6.1 `TextDecoration`; `TypeStyle.Decoration`, `ContentStyle.Decoration`, `PartStyle.Decoration` and the
       mirror test; `TextRun.Decoration`, `.Background`, `.BackgroundRadius`, `.Inset`; `RunStyle`'s four members.
