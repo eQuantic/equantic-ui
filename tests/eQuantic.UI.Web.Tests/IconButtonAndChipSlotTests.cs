@@ -92,7 +92,7 @@ public class IconButtonAndChipSlotTests
             Selected = new IconButtonStyles { Standard = new PartStyle { Elevation = 3 } },
         });
         IconButton Built(bool selected, bool toggles = true) => new(new Icon(Icons.Heart), "Favourite",
-            selectedIcon: toggles ? new Icon(Icons.Check) : null) { Selected = selected };
+            selectedIcon: toggles ? new Icon(Icons.Check) : null, selected: selected);
 
         var on = Container(Built(true), theme);
         var off = Container(Built(false), theme);
