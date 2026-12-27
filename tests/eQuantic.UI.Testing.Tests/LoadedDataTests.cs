@@ -91,6 +91,19 @@ public class LoadedDataTests
         shown.Should().Equal("acme=10 beta=20", "beta=20 acme=10", "beta=20", "beta=20 acme=10", "acme=10 beta=20");
     }
 
+    /// <summary>A page is asked before it is built (#3117), and what it was handed is noted before that: one handed the same is
+    /// drawn with what the first loaded, and what its load wrote is never taken for something it was handed.</summary>
+    [Fact]
+    public async Task APageHandedAgain_KeepsWhatItLoaded()
+    {
+        using var tester = new ComponentTester();
+        await tester.PumpPageAsync(Row("acme", keyed: false));
+
+        tester.Pump(Row("acme", keyed: false, chosen: true));
+
+        tester.Semantics.Select(stop => stop.Name).Should().Equal("acme=10!");
+    }
+
     [Fact]
     public async Task ARowTheServerNeverLoaded_HasItsDefaults()
     {
