@@ -14,7 +14,7 @@
 <div class="eq-box eq-1i979hd eq-1ir9jz eq-1p0bb5o eq-1su9m49 eq-bbdhpy eq-bo3n4y eq-p40tzu">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-p40tzu">
-<svg class="eq-15y68qx eq-16x7aca eq-r2od8e" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-15y68qx eq-16x7aca eq-r2od8e" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z">
 </path>
 </svg>
