@@ -278,6 +278,11 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     for (const child of children) node.add(child as never);
     return node;
   };
+  const filling = (child: unknown) => {
+    const node = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
+    node.add(child as never);
+    return node;
+  };
   const line = (wrap: boolean, ...children: unknown[]) => {
     const node = new Row(0, 'start', 'center', wrap);
     for (const child of children) node.add(child as never);
@@ -516,6 +521,71 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             new Text('two', 'bodyM', photonTheme.textPrimary),
           ),
         ),
+      ),
+    ),
+    'least-height-filled': still(
+      new Box(
+        new BoxStyle({ width: SizeValue.fill, minHeight: 60, hover: new StyleDiff({ background: photonTheme.surfaceSubtle }) }),
+        filling(new Text('one', 'bodyM', photonTheme.textPrimary)),
+      ),
+    ),
+    'least-height-control': still(
+      new Box(new BoxStyle({ minHeight: 60 }), new Pressable(new Box(new BoxStyle({ width: 40, height: SizeValue.fill })), () => {}, 'Press')),
+    ),
+    'least-height-arms': still(
+      new Box(
+        new BoxStyle({ minHeight: 60 }),
+        new AdaptiveNode(
+          filling(new Text('one', 'bodyM', photonTheme.textPrimary)),
+          new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill }),
+          new Link('/one', new Box(new BoxStyle({ width: 40, height: SizeValue.fill }))),
+        ),
+      ),
+    ),
+    'least-height-arms-that-hug': still(
+      new Box(
+        new BoxStyle({ minHeight: 60, maxHeight: 120 }),
+        new AdaptiveNode(
+          new Row(0),
+          new Box(new BoxStyle({ clip: true }), new Text('one', 'bodyM', photonTheme.textPrimary)),
+          filling(new Text('one', 'bodyM', photonTheme.textPrimary)),
+        ),
+      ),
+    ),
+    'capped-arms': still(
+      new Box(
+        new BoxStyle({ maxHeight: 120, padding: EdgeInsets.all(8), borderWidth: 1 }),
+        new AdaptiveNode(
+          new Pressable(new Text('one', 'bodyM', photonTheme.textPrimary), () => {}, 'Press'),
+          new Box(new BoxStyle({ clip: true, maxHeight: 300 }), new Text('one', 'bodyM', photonTheme.textPrimary)),
+          filling(new Text('one', 'bodyM', photonTheme.textPrimary)),
+        ),
+      ),
+    ),
+    'capped-arms-of-the-window': still(
+      new Box(
+        new BoxStyle({ maxHeight: SizeValue.windowMinus(88) }),
+        new AdaptiveNode(
+          new Box(new BoxStyle({ height: SizeValue.windowMinus(0) })),
+          new Overlay(new Text('Saved', 'bodyM', photonTheme.textPrimary)),
+          filling(new Text('one', 'bodyM', photonTheme.textPrimary)),
+        ),
+      ),
+    ),
+    'filling-box-arms': still(
+      new Box(
+        new BoxStyle({ height: SizeValue.fill, minHeight: 60 }),
+        new AdaptiveNode(
+          new Link('/one', new Text('one', 'bodyM', photonTheme.textPrimary)),
+          new Box(new BoxStyle({ clip: true }), new Text('one', 'bodyM', photonTheme.textPrimary)),
+          filling(new Text('one', 'bodyM', photonTheme.textPrimary)),
+        ),
+      ),
+    ),
+    'capped-box-that-is-filled': still(
+      new Box(
+        new BoxStyle({ maxHeight: 120 }),
+        new Box(new BoxStyle({ height: SizeValue.fill }), new ScrollView(new Text('one', 'bodyM', photonTheme.textPrimary))),
       ),
     ),
     'filled-scrollers': still(
