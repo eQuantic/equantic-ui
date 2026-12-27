@@ -34,7 +34,7 @@ internal static class StyleSample
     [
         typeof(bool), typeof(byte), typeof(int), typeof(long), typeof(float), typeof(double), typeof(string),
         typeof(ColorToken), typeof(Color), typeof(SizeValue), typeof(TileLength), typeof(FontFamily), typeof(VectorDrawing),
-        typeof(IconGlyph), typeof(GradientLine), typeof(RadialExtent), typeof(TypeScaling),
+        typeof(IconGlyph), typeof(ImageSource), typeof(GradientLine), typeof(RadialExtent), typeof(TypeScaling),
     ];
 
     /// <summary>A gradient's line in each of its forms: toward each side and corner, at an angle and between two
@@ -127,6 +127,9 @@ internal static class StyleSample
             return [new ThemeShadow(0, 4, 8, 0, Colors[0]), new ThemeShadow(2, 2, 4, 1, Colors[1])];
         if (core == typeof(VectorDrawing)) return [Mark];
         if (core == typeof(IconGlyph)) return [new IconGlyph("diamond", "M2 12 L12 2 L22 12 L12 22 Z")];
+        // A picture is set whole: its address and the size it states go together (#682).
+        if (core == typeof(ImageSource))
+            return [new ImageSource("https://sample.example/photo.png", 64, 40), new ImageSource("https://sample.example/other.png", 32, 20)];
         if (StyleSurface.ElementOf(core) == typeof(Brush))
             // The layers of a layered brush: one of each other kind, which a layered brush takes apart.
             return

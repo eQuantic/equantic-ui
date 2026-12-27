@@ -92,8 +92,7 @@ public sealed class ModuleBundler : IDisposable
         {
             answer = Ask(request.ToJsonString());
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or JsonException
-                                       or TimeoutException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (IsTheWorkersEnd(ex))
         {
             // A worker that died answers nothing: the next bundle starts another, and this one says why.
             Stop();
@@ -156,6 +155,38 @@ public sealed class ModuleBundler : IDisposable
         }
         return null;
     }
+
+    /// <summary>
+    /// What each of <paramref name="modules"/> imports for a value, by the specifier it wrote: TypeScript's annotations go before
+    /// a browser reads a module, and an import that only one of them names goes with them. Read by the parser that bundles them,
+    /// so an edge between two modules is one the browser follows (<see cref="ModuleFiles"/>, #2915).
+    /// </summary>
+    /// <param name="modules">Each module's TypeScript, by its name.</param>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> ValueImports(IReadOnlyDictionary<string, string> modules)
+    {
+        var request = new JsonObject
+        {
+            ["modules"] = new JsonObject(modules.Select(module => KeyValuePair.Create(module.Key, (JsonNode?)module.Value))),
+        };
+        JsonObject answer;
+        try
+        {
+            answer = Ask(request.ToJsonString());
+        }
+        catch (Exception ex) when (IsTheWorkersEnd(ex))
+        {
+            Stop();
+            throw new IOException($"bun's bundle worker stopped: {ex.Message}", ex);
+        }
+        if (answer["ok"]?.GetValue<bool>() != true) throw new IOException(answer["error"]?.GetValue<string>() ?? "bun failed");
+        return answer["imports"]!.AsObject().ToDictionary(module => module.Key,
+            module => (IReadOnlyList<string>)module.Value!.AsArray().Select(specifier => specifier!.GetValue<string>()).ToList(),
+            StringComparer.Ordinal);
+    }
+
+    /// <summary>A worker that died, hung or answered what is no answer: the next request starts another.</summary>
+    private static bool IsTheWorkersEnd(Exception ex) => ex is IOException or InvalidOperationException or JsonException
+        or TimeoutException or System.ComponentModel.Win32Exception;
 
     /// <summary>Stops bun.</summary>
     public void Dispose() => Stop();
