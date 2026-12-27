@@ -8,4 +8,4 @@
 ## 2. What it says outside the code
 
 - [x] 2.1 The wiki's CodeEditor page in five languages, Upgrading, the ledger
-- [ ] 2.2 The served runtime's delta
+- [x] 2.2 The served runtime's delta
