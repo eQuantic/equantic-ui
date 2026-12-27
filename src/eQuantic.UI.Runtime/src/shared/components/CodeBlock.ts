@@ -29,11 +29,11 @@ export class CodeBlock extends StatelessComponent {
     static outlinePass: number = 2;
     static waveHeight: number = 4;
     static wavePeriod: number = 4;
-    static hintWash: number = 0.07999999821186066;
     static spaceStep: number = 0.009999999776482582;
     static mostWideLetters: number = 32;
     _measure: ((arg1: string, arg2: TypeStyle) => number) | null = null;
     _spacesLetters: any = null;
+    static hintWash: number = 0.07999999821186066;
     declare document: CodeDocument;
     declare language: any;
     declare showLineNumbers: boolean;
