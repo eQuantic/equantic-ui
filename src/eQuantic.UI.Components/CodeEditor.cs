@@ -79,6 +79,10 @@ public sealed class CodeEditor : StatefulComponent
     public SizeVariant Size { get; set; } = SizeVariant.Small;
     public bool Inverse { get; set; }
     public bool ReadOnly { get; set; }
+
+    /// <summary>Whether the code takes the keyboard when the editor first appears, unless somebody is typing in a field
+    /// of the same scope (<see cref="Focus.Autofocus"/>). To give it the keyboard later, ask its controller's
+    /// <see cref="CodeEditorController.FocusNode"/>.</summary>
     public bool Autofocus { get; set; }
     public string? Caption { get; set; }
 
@@ -217,6 +221,18 @@ public sealed class CodeEditor : StatefulComponent
     public IReadOnlyList<ICodeSemanticTokenProvider> SemanticTokenProviders { get; set; } = [];
 
     /// <summary>
+    /// The language services that say what nobody wrote inside the lines (<see cref="ICodeInlayHintProvider"/>, #1124): the
+    /// name of the parameter an argument is given to, the type a name was inferred to have. A hint is drawn in the line and
+    /// is no text of it: the caret steps over it, and nothing copies or finds it. None, the default, says nothing. Put in
+    /// and taken out as <see cref="DiagnosticProviders"/> are, and the hints asked again when they change.
+    /// </summary>
+    public IReadOnlyList<ICodeInlayHintProvider> InlayHintProviders { get; set; } = [];
+
+    /// <summary>Whether what <see cref="InlayHintProviders"/> say is drawn: true. Without it they are not asked, and a key or
+    /// a menu of the app's own can turn it.</summary>
+    public bool ShowInlayHints { get; set; } = true;
+
+    /// <summary>
     /// The edits a rename (#1121) or an action (#1122) makes in OTHER documents, all in one call, after this one's are written. The editor
     /// holds one document, so the app writes them where it keeps the others
     /// (<see cref="CodeEditorController.EditRequested"/>).
@@ -294,6 +310,8 @@ public sealed class CodeEditor : StatefulComponent
         editor.Formatting.Changed += () => SetState(() => Notify(editor));
         // And the colours a language service gives the names, which arrive after the text rests (#1123).
         editor.SemanticTokens.Changed += () => SetState(() => { });
+        // And what is said inside the lines, which arrives after the text or the view rests (#1124).
+        editor.InlayHints.Changed += () => SetState(() => { });
         // And a paste, whose text the web's clipboard hands over after the key that asked: drawn, and heard by the
         // app as any edit is (#1028).
         editor.Pasted += () => SetState(() => Notify(editor));
@@ -331,6 +349,20 @@ public sealed class CodeEditor : StatefulComponent
     private List<ICodeActionProvider> _advisers = [];
     private List<ICodeFormattingProvider> _formatters = [];
     private List<ICodeSemanticTokenProvider> _namers = [];
+    private List<ICodeInlayHintProvider> _annotators = [];
+
+    /// <summary>Whether the editor is in the tree, which on a server it never is.</summary>
+    private bool _inTree;
+
+    /// <summary>
+    /// What is said inside the lines is asked for from here on: the question waits for the view to say how much of the code
+    /// shows, and a server, which mounts nothing, would hear the answer in the middle of the page it was writing.
+    /// </summary>
+    protected override void OnMount()
+    {
+        _inTree = true;
+        Editor.InlayHints.Enabled = ShowInlayHints;
+    }
 
     /// <summary>
     /// Reports <see cref="Diagnostics"/> when they are other problems than the last ones, and hands the
@@ -432,6 +464,15 @@ public sealed class CodeEditor : StatefulComponent
             foreach (var provider in _namers) editor.SemanticTokens.Providers.Add(provider);
             // The colours came from the providers before.
             editor.SemanticTokens.Check();
+        }
+        editor.InlayHints.Enabled = ShowInlayHints && _inTree;
+        if (!SameProviders(InlayHintProviders, _annotators))
+        {
+            TakeOut(editor.InlayHints.Providers, _annotators, at => editor.InlayHints.Providers.RemoveAt(at));
+            _annotators = [.. InlayHintProviders];
+            foreach (var provider in _annotators) editor.InlayHints.Providers.Add(provider);
+            // The hints came from the providers before.
+            editor.InlayHints.Check();
         }
     }
 
@@ -783,6 +824,8 @@ public sealed class CodeEditor : StatefulComponent
         ActionProviders = fresh.ActionProviders;
         FormattingProviders = fresh.FormattingProviders;
         SemanticTokenProviders = fresh.SemanticTokenProviders;
+        InlayHintProviders = fresh.InlayHintProviders;
+        ShowInlayHints = fresh.ShowInlayHints;
         OnEditRequested = fresh.OnEditRequested;
         OnOpenRequested = fresh.OnOpenRequested;
         KeyBindings = fresh.KeyBindings;
@@ -923,6 +966,7 @@ public sealed class CodeEditor : StatefulComponent
             SelectionBands = editor.SelectionBandsIn(first, last),
             Selections = editor.SelectionsIn(first, last),
             WidestLine = editor.WidestLine,
+            LineCells = line => editor.CellsOf(line),
         };
 
         // The room over the code, in the surface's coordinates: the viewport, inside the surface, since the
@@ -945,7 +989,6 @@ public sealed class CodeEditor : StatefulComponent
 
         VisualNode surface = new CodeSurface(block, editor)
         {
-            Autofocus = Autofocus,
             Label = Caption ?? SdkStrings.CodeEditor,
             // The caret writes with the BLOCK's ink, not the page's — see CodeBlock.InkFor.
             CaretColor = CodeBlock.InkFor(Inverse, context.Theme),
@@ -1012,7 +1055,9 @@ public sealed class CodeEditor : StatefulComponent
         // the viewport, and a file longer than its pane was cut at its bottom with nothing to scroll.
         var row = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
         if (ShowLineNumbers) row.Add(block.Gutter(context));
-        row.Add(new Flexible(viewport));
+        // The editor's autofocus is the Focus around the code alone: the gutter before it holds stops of its own, the line
+        // numbers an app gives a press. There whether it asks or not, so the code keeps its place in the tree.
+        row.Add(new Flexible(new Focus(viewport, autofocus: Autofocus)));
         viewport = row;
 
         if (windowed)

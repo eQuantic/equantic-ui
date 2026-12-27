@@ -53,6 +53,9 @@ public class ServerActionCancellationTests
         [ServerAction]
         public Task<string> In(string word, in CancellationToken cancellationToken) => Said(word, cancellationToken);
 
+        [ServerAction]
+        public Task<string> Read(ref readonly string word, ref readonly CancellationToken cancellationToken) => Said(word, cancellationToken);
+
         /// <summary>Works until its caller leaves.</summary>
         [ServerAction]
         public async Task<string> Wait(string call, CancellationToken cancellationToken)
@@ -260,6 +263,7 @@ public class ServerActionCancellationTests
     [InlineData("Alone", "[]", "alone True False")]
     [InlineData("Optional", """["tea"]""", "tea True False")]
     [InlineData("In", """["tea"]""", "tea True False")]
+    [InlineData("Read", """["tea"]""", "tea True False")]
     [InlineData("Last", """["tea",{"isCancellationRequested":true}]""", "tea True False")]
     [InlineData("Last", """["tea",null]""", "tea True False")]
     public async Task AnActionsToken_IsTheRequests_WhateverTheRequestSends(string action, string arguments, string answer)

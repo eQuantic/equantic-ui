@@ -474,9 +474,10 @@ internal sealed partial class WebLoweringVisitor
             RawAttributes = attributes,
         };
     }
-    /// <summary>Spec A11 lowering: an explicitly sized <c>&lt;img&gt;</c> with object-fit and the
-    /// rrect clip via border-radius; empty alt = decorative (HTML semantics).</summary>
-    private HtmlElement LowerImage(Primitives.Image image)
+    /// <summary>Spec A11 lowering: an <c>&lt;img&gt;</c> whose box is written before its file arrives
+    /// (<see cref="ImageBox"/>), with object-fit and the rrect clip via border-radius; empty alt = decorative (HTML
+    /// semantics).</summary>
+    private HtmlElement LowerImage(Primitives.Image image, bool? horizontalAxis)
     {
         // The focal point and the zoom (#1785) in the browser's own terms: `object-position` holds the
         // picture's point at the same fraction of the box, and a scale around that point zooms it, which
@@ -487,31 +488,35 @@ internal sealed partial class WebLoweringVisitor
         var origin = held ? $"{Fraction(image.FocalPoint.X)} {Fraction(image.FocalPoint.Y)}" : null;
         var zoomed = image.Zoom != 1;
         var radius = image.CornerRadius.IsZero ? null : TokenCss.Radius(image.CornerRadius);
+        var (box, inPixels) = ImageBox(image, horizontalAxis);
+        // Inside a zoom's frame the picture is the box's pixels where both are known, and the frame's whole otherwise.
+        var style = !zoomed ? box : new HtmlStyle
+        {
+            Display = Display.Block,
+            Width = inPixels ? box.Width : "100%",
+            Height = inPixels ? box.Height : "100%",
+        };
+        style.ObjectFit = image.Fit switch
+        {
+            ImageFit.Contain => "contain",
+            ImageFit.Stretch => "fill",
+            _ => "cover",
+        };
+        style.ObjectPosition = origin;
+        style.Transform = zoomed ? $"scale({TokenCss.Number(image.Zoom)})" : null;
+        style.TransformOrigin = zoomed ? origin : null;
+        style.BorderRadius = zoomed ? null : radius;
         var element = new RealizedElement("img")
         {
             ClassName = Ink,
-            Style = new HtmlStyle
-            {
-                Width = TokenCss.Px(image.Width),
-                Height = TokenCss.Px(image.Height),
-                ObjectFit = image.Fit switch
-                {
-                    ImageFit.Contain => "contain",
-                    ImageFit.Stretch => "fill",
-                    _ => "cover",
-                },
-                ObjectPosition = origin,
-                Transform = zoomed ? $"scale({TokenCss.Number(image.Zoom)})" : null,
-                TransformOrigin = zoomed ? origin : null,
-                BorderRadius = zoomed ? null : radius,
-            },
+            Style = style,
             RawAttributes = new Dictionary<string, string>
             {
-                ["src"] = image.Source,
+                ["src"] = image.Source.Location,
                 ["alt"] = image.Label,
             },
         };
-        if (image.DarkSource is not { Length: > 0 } darkSource) return zoomed ? Framed(image, radius, element) : element;
+        if (image.DarkSource?.Location is not { Length: > 0 } darkSource) return zoomed ? Framed(box, radius, element) : element;
 
         // A PAIR of artworks, resolved the way a ColorToken is: both ship, CSS shows one. The
         // generated .eq-themed-* rules follow the OS preference AND the app's own forced mode
@@ -533,27 +538,81 @@ internal sealed partial class WebLoweringVisitor
         };
         pair.Children.Add(element);
         pair.Children.Add(dark);
-        return zoomed ? Framed(image, radius, pair) : pair;
+        return zoomed ? Framed(box, radius, pair) : pair;
     }
 
     /// <summary>A fraction of the box as a CSS percentage, the single product written as every number
     /// is (<see cref="TokenCss.Number"/>), so the twin's <c>num</c> mints the same atomic class.</summary>
     private static string Fraction(float value) => TokenCss.Number(value * 100f) + "%";
 
-    /// <summary>The box a zoomed picture is clipped by: its size, its radius, and no overflow.</summary>
-    private static HtmlElement Framed(Primitives.Image image, string? radius, HtmlElement picture)
+    /// <summary>
+    /// The declarations an image's box is laid out by before its file is read (#682), the same for the picture and for
+    /// the frame of a zoomed one, and whether both sizes are pixels. A size the box does not give is computed from the
+    /// other where that one is a number, and otherwise left to <c>fit-content</c> and the ratio, so no line stretches the
+    /// axis the aspect decides. The ratio is a bare number, never <c>auto</c>, which would yield to the file's; no
+    /// <c>width</c> or <c>height</c> attribute is written, since they map to <c>auto w / h</c>. An image whose sizes say
+    /// nothing of its shape, or whose height fills with its width left out, takes no extent from its picture
+    /// (<c>contain: size</c>). The twin writes the same.
+    /// </summary>
+    private (HtmlStyle Box, bool InPixels) ImageBox(Primitives.Image image, bool? horizontalAxis)
     {
-        var frame = new RealizedElement("span")
+        var (width, height) = (image.Width, image.Height);
+        var (fitWidth, fitHeight) = (false, false);
+        if (width.Kind == SizeKind.Hug && height.Kind == SizeKind.Hug)
+            (width, height) = (image.Source.Width, image.HeightAt(image.Source.Width));
+        else if (height.Kind == SizeKind.Hug)
         {
-            Style = new HtmlStyle
+            if (width.Kind == SizeKind.Fixed) height = image.HeightAt(width.Value);
+            else fitHeight = true;
+        }
+        else if (width.Kind == SizeKind.Hug)
+        {
+            if (height.Kind == SizeKind.Fixed) width = image.WidthAt(height.Value);
+            else fitWidth = true;
+        }
+
+        var inPixels = width.Kind == SizeKind.Fixed && height.Kind == SizeKind.Fixed;
+        // A height that fills with the width left out is bounded by nothing where the parent takes its height from its
+        // content, and the picture decided it once it arrived: contained, with the source's size standing in for it,
+        // which is Photon's rectangle there. Where the height is known, the ratio gives the width either way.
+        var filledHeight = fitWidth && height.Kind == SizeKind.Fill;
+        return (new HtmlStyle
+        {
+            // Every image is a block, as a drawing is: an inline one leaves the text line's descent under it.
+            Display = Display.Block,
+            Width = fitWidth ? "fit-content" : Size(width),
+            Height = fitHeight ? "fit-content" : Size(height, vertical: true),
+            AspectRatio = !inPixels && image.Aspect > 0 ? TokenCss.Number(image.Aspect) : null,
+            Contain = !inPixels && (image.Aspect <= 0 || filledHeight) ? "size" : null,
+            ContainIntrinsicSize = filledHeight && image.Source.Width > 0
+                ? $"{TokenCss.Px(image.Source.Width)} {TokenCss.Px(image.HeightAt(image.Source.Width))}"
+                : null,
+            // A filling one may shrink, as every filling box may.
+            MinWidth = width.Kind == SizeKind.Fill ? "0" : null,
+            MinHeight = height.Kind == SizeKind.Fill ? "0" : null,
+            // A size along the line that is stated (a number, or the window less an inset) or that the ratio derives is
+            // not squeezed, as Photon holds it: a browser squeezed one before its file arrived and not after. One across
+            // the line says nothing of what the line may take, so a filling image beside a stated height gives room back
+            // (#682; a box's `Rigid` reads either side, which is #3006). With no line known it is as a box.
+            FlexShrink = horizontalAxis switch
             {
-                Display = Display.InlineBlock,
-                Width = TokenCss.Px(image.Width),
-                Height = TokenCss.Px(image.Height),
-                Overflow = "hidden",
-                BorderRadius = radius,
+                true => Stated(width) || fitWidth ? "0" : null,
+                false => Stated(height) || fitHeight ? "0" : null,
+                null => Rigid(width, height),
             },
-        };
+        }, inPixels);
+    }
+
+    /// <summary>Whether a side says its own extent: every one but a fill, which takes what its parent offers, and one
+    /// left out, which follows from the other.</summary>
+    private static bool Stated(SizeValue size) => size.Kind is not (SizeKind.Fill or SizeKind.Hug);
+
+    /// <summary>The box a zoomed picture is clipped by: the image's own box, its radius, and no overflow.</summary>
+    private static HtmlElement Framed(HtmlStyle box, string? radius, HtmlElement picture)
+    {
+        box.Overflow = "hidden";
+        box.BorderRadius = radius;
+        var frame = new RealizedElement("span") { Style = box };
         frame.Children.Add(picture);
         return frame;
     }
