@@ -9,6 +9,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// of one name would share it: in .NET the class's own member serves both without a word, and in a page an explicit one beside it
 /// has no name to be written under (EQ1007). So no two contracts of the editor name a member alike (#3016).
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public sealed class OneClassAnswersEveryQuestionTests
 {
     /// <summary>What a language says when it speaks only of its completion's characters.</summary>

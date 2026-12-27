@@ -75,7 +75,8 @@ export class CodeFindBar {
         for (const convention of CodeFindBar.conventions) {
             for (const binding of $eq.collections.sequenceWalk(CodeKeymap.bindings(editor, convention))) {
                 if (!(binding.first == null) || !which(binding.command)) continue;
-                keyed = new Shortcut(keyed, binding.chord, () => act(() => editor.execute(binding.command)), true, editor.canExecute(binding.command), convention);
+                let chord = binding.chord;
+                keyed = new Shortcut(keyed, chord, () => act(() => CodeKeymap.handle(editor, chord.key, chord.modifiers, convention)), true, editor.canExecute(binding.command), convention);
             }
         }
         return keyed;

@@ -74,6 +74,62 @@ public class WebRealizerTests
     }
 
     /// <summary>
+    /// What draws takes the pointer where it is drawn (#2871): words by the class of their role, everything else by
+    /// <c>eq-ink</c>. Those of a disabled control and of a layer the page is used through take what is around them. The
+    /// nodes that draw are listed here one by one, and one that forgets the class fails.
+    /// </summary>
+    [Fact]
+    public void WhatDraws_SaysSoByItsClass_AndTheStylesheetGivesItThePointer()
+    {
+        VisualNode[] pictures =
+        [
+            new Icon(Icons.Check), new Vector(CuratedIcons.Resolve(Icons.Check), 24), new Spinner(), new Image("/a.png", 40, 40), new Image("/a.png", 40, 40, zoom: 2),
+            new CameraPreview(null, 40, 40),
+            new Drawing(new VectorDrawing(0, 0, 10, 10, [new VectorShape("M0 0H10V10H0Z", VectorPaint.Solid(Color.FromRgb(200, 120, 107)))]), 40),
+            new Canvas(_ => { }, SizeValue.Fixed(40), SizeValue.Fixed(40)),
+        ];
+
+        foreach (var picture in pictures)
+        {
+            Walk(Render(picture)).Where(node => (node.Attributes.GetValueOrDefault("class") ?? "").Split(' ').Contains("eq-ink"))
+                .Should().ContainSingle($"{picture.GetType().Name} draws");
+        }
+
+        var css = ThemeStylesheet.Generate(Theme);
+        var box = css.IndexOf("\n.eq-box {", StringComparison.Ordinal);
+        var ink = css.IndexOf("\n[class*=eq-type-], .eq-ink { pointer-events: auto; }", StringComparison.Ordinal);
+        var gives = css.IndexOf("\n:is([class*=eq-type-], .eq-ink):where(.eq-pressable :is([disabled], "
+            + "[aria-disabled=\"true\"]) *, .eq-overlay-passthrough :not(.eq-press *)) { pointer-events: inherit; }",
+            StringComparison.Ordinal);
+        box.Should().BePositive();
+        ink.Should().BeGreaterThan(box);
+        gives.Should().BeGreaterThan(ink, "the two weigh the same, so the one that gives it up comes last");
+    }
+
+    /// <summary>A shape of a drawing that takes a press takes it under what is drawn after it (#674), so the shapes that
+    /// only decorate such a drawing are no target (#2871). Both stand in the drawing itself, where the rule finds them.</summary>
+    [Fact]
+    public void AShapeThatOnlyDecoratesADrawingWithInputs_IsNoTarget()
+    {
+        var land = VectorPaint.Solid(Color.FromRgb(200, 120, 107));
+        var map = Render(new Drawing(new VectorDrawing(0, 0, 10, 10,
+            [new VectorShape("M0 0H10V10H0Z", land) { OnPressed = () => { }, Label = "West" }, new VectorShape("M0 5H10V6H0Z", land)]), 40));
+
+        map.Attributes["class"].Should().Contain("eq-ink");
+        map.Children.Where(child => child.Tag == "path").Select(child => (child.Attributes.GetValueOrDefault("class") ?? "").Split(' ').Contains("eq-shape"))
+            .Should().Equal(true, false);
+        ThemeStylesheet.Generate(Theme).Should().Contain("\n.eq-ink:has(> .eq-shape) > :not(.eq-shape) { pointer-events: none; }");
+    }
+
+    /// <summary>What a hint is about is one thing under the pointer, the room between its parts included, as under
+    /// Flutter's Tooltip: in a layer that gives the pointer up where it draws nothing, the hint stays open across it.</summary>
+    [Fact]
+    public void WhatAHintIsAbout_IsUnderThePointerOverTheWholeOfIt() =>
+        ThemeStylesheet.Generate(Theme).Should().Contain("\n.eq-hoverreveal { pointer-events: auto; }");
+
+    private static IEnumerable<HtmlNode> Walk(HtmlNode node) => node.Children.SelectMany(Walk).Prepend(node);
+
+    /// <summary>
     /// FIXED means fixed. A flex item's <c>flex-shrink</c> is 1 by default, so a box with an
     /// explicit width beside an overflowing sibling was quietly squeezed — the code editor's gutter
     /// lost width on exactly the lines whose code ran past the viewport, and every number in it slid

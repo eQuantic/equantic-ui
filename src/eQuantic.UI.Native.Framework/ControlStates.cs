@@ -11,50 +11,10 @@ namespace eQuantic.UI.Native.Framework;
 /// </summary>
 public class ControlStates
 {
-    /// <param name="pressed">The control held, by reference, where no position says it (tests).</param>
-    /// <param name="focused">The control the keyboard is on, by reference, where no id says it.</param>
-    /// <param name="hovered">The node under the pointer, by reference, where no chain says it.</param>
-    /// <param name="pressedAt">The position of the held control, which survives a rebuild.</param>
-    /// <param name="focusedId">The id of the focused control's position, or zero.</param>
-    /// <param name="hoveredAt">The positions under the pointer, the hover's chain.</param>
-    public ControlStates(Pressable? pressed = null, Pressable? focused = null, VisualNode? hovered = null,
-        Element? pressedAt = null, int focusedId = 0, IReadOnlyList<Element>? hoveredAt = null)
-    {
-        Pressed = pressed;
-        Focused = focused;
-        Hovered = hovered;
-        PressedAt = pressedAt;
-        FocusedId = focusedId;
-        HoveredAt = hoveredAt;
-    }
+    private readonly FrameInput _frame;
 
-    /// <summary>The control held, by reference.</summary>
-    public Pressable? Pressed { get; }
-
-    /// <summary>The control the keyboard is on, by reference.</summary>
-    public Pressable? Focused { get; }
-
-    /// <summary>Where the held press LIVES, its control's position, which is what survives a rebuild.</summary>
-    public Element? PressedAt { get; }
-
-    /// <summary>The focused control's position, by its id, or zero.</summary>
-    public int FocusedId { get; }
-
-    /// <summary>The node the pointer is over, by reference (tests).</summary>
-    public VisualNode? Hovered { get; }
-
-    /// <summary>Where the hover LIVES — the positions under the pointer, which survive a rebuild exactly as
-    /// <see cref="PressedAt"/> does for the press, and a CHAIN because CSS :hover matches every ancestor under the pointer
-    /// (the web twin's semantics). Null = reference-only (tests).</summary>
-    public IReadOnlyList<Element>? HoveredAt { get; }
-
-    /// <summary>The text entry under edit, by its position: a <see cref="Primitives.Control"/> that holds it is focused,
-    /// however the field came to be edited.</summary>
-    public Element? EditingAt { get; init; }
-
-    /// <summary>The position of the innermost <see cref="Primitives.Control"/> under a held pointer, the one a press on any
-    /// part of it presses (#2602), or null while none is held.</summary>
-    public Element? HeldControlAt { get; init; }
+    /// <param name="frame">What the host tracks, held once for the frame and read here by every layer of it (#3021).</param>
+    internal ControlStates(FrameInput frame) => _frame = frame;
 
     /// <summary>The states this subtree is being DRAWN as, set by a <see cref="Primitives.Simulated"/> node
     /// (<see cref="Picture"/>). Not part of the host's tracking: nothing was pressed, the picture just says it was.</summary>
@@ -102,25 +62,29 @@ public class ControlStates
     /// <summary>True when this node is the pressed control: by its position when the host tracks one (the tree may have been
     /// rebuilt since), by reference otherwise.</summary>
     public bool IsPressed(Element? at, VisualNode node) =>
-        PressedAt is not null ? ReferenceEquals(at, PressedAt) : Pressed is not null && ReferenceEquals(node, Pressed);
+        _frame.PressedAt is not null
+            ? ReferenceEquals(at, _frame.PressedAt)
+            : _frame.Pressed is not null && ReferenceEquals(node, _frame.Pressed);
 
     /// <summary>True when this node is the focused control: by its position's id when the host tracks one, by reference
     /// otherwise.</summary>
     public bool IsFocused(Element? at, VisualNode node) =>
-        FocusedId != 0 ? at is not null && at.Id == FocusedId : Focused is not null && ReferenceEquals(node, Focused);
+        _frame.FocusedId != 0
+            ? at is not null && at.Id == _frame.FocusedId
+            : _frame.Focused is not null && ReferenceEquals(node, _frame.Focused);
 
     /// <summary>True when this node is under the pointer: by its position's place in the hover chain when the host supplied
     /// one, by reference against the topmost otherwise.</summary>
     public bool IsHovered(Element? at, VisualNode? candidate)
     {
-        if (HoveredAt is { Count: > 0 } chain)
+        if (_frame.HoveredAt is { Count: > 0 } chain)
         {
             if (at is null) return false;
             for (var i = 0; i < chain.Count; i++)
                 if (ReferenceEquals(chain[i], at)) return true;
             return false;
         }
-        return candidate is not null && ReferenceEquals(Hovered, candidate);
+        return candidate is not null && ReferenceEquals(_frame.Hovered, candidate);
     }
 
     /// <summary>
@@ -145,7 +109,7 @@ public class ControlStates
         if (disabled || InControl) Simulated = SimulatedState.None;
         InControl = true;
         InDisabledControl = disabled;
-        InPressedControl = !disabled && (node is Control ? at is not null && ReferenceEquals(at, HeldControlAt) : IsPressed(at, node));
+        InPressedControl = !disabled && (node is Control ? at is not null && ReferenceEquals(at, _frame.HeldControlAt) : IsPressed(at, node));
         InFocusedControl = !disabled && (node is Control ? at is not null && HoldsFocus(at) : IsFocused(at, node));
         // The hover is the control's too (#614): its own place in the host's hover chain.
         ControlHovered = !disabled && IsHovered(at, node);
@@ -196,7 +160,7 @@ public class ControlStates
     // it, whose focus is its own (#2602): the focused stop by its id or its node, or the entry under edit.
     private bool HoldsFocus(Element control)
     {
-        if (ReferenceEquals(control, EditingAt) || IsFocused(control, control.Configuration)) return true;
+        if (ReferenceEquals(control, _frame.TextAt) || IsFocused(control, control.Configuration)) return true;
         var held = false;
         control.VisitChildren(child =>
         {
