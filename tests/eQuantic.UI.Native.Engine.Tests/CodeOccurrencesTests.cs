@@ -8,6 +8,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// The places of the name at the caret, with no screen (#1121): when they are asked, who is asked, and what is shown
 /// of the answer. The editor's own tests look at the wash.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeOccurrencesTests : IDisposable
 {
     private const string Text = "var total = 1;\ntotal = total + totals;\nreturn;";

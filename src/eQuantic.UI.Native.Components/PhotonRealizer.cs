@@ -469,23 +469,32 @@ public static class PhotonRealizer
         // The tree BUILDS first, and the layout measures what it built (docs/ELEMENT-TREE-PLAN.md, 3.2).
         var builds = owner ?? new ComponentBoundary().StructuralOwner();
         var rootElement = builds.Build(root, context.Components, viewportWidth, rebuildAll);
-        // An InView reports in a tree that is drawn again, as a lifecycle hook runs: a callback that
-        // sets state for a tree laid out once would set it for nobody.
-        var reportsInView = builds.Live;
-        // ONE per layer, asked by both walks (#2569): the measure for a box a state sizes, the paint for every box.
-        PressScope Scope() => new(pressed, focused, hovered, pressedAt, focusedId, textAt, caretIndex, caretVisible,
-            selectionStart, selectionEnd, density, hoveredAt)
+        // What the host holds this frame, one for the page and every layer over it, read by both walks (#2569):
+        // the measure for a box a state sizes, the paint for every box.
+        var held = new FrameInput
         {
-            HoveredPart = hoveredPart,
+            Density = density,
+            Pressed = pressed,
+            PressedAt = pressedAt,
+            Focused = focused,
+            FocusedId = focusedId,
             HeldControlAt = heldControlAt,
+            Hovered = hovered,
+            HoveredAt = hoveredAt,
+            HoveredPart = hoveredPart,
+            TextAt = textAt,
+            CaretIndex = caretIndex,
+            CaretVisible = caretVisible,
+            SelectionStart = selectionStart,
+            SelectionEnd = selectionEnd,
             MarkedText = markedText,
-            EditingComposes = markedText.Length > 0,
             Composing = composing,
-            Surface = new Rect(0, 0, viewportWidth, viewportHeight),
             Window = new Rect(0, 0, viewportWidth, viewportHeight),
-            ReportsInView = reportsInView,
+            // An InView reports in a tree that is drawn again, as a lifecycle hook runs: a callback that
+            // sets state for a tree laid out once would set it for nobody.
+            ReportsInView = builds.Live,
         };
-        var pageScope = Scope();
+        var pageScope = new PressScope(held);
         context.States = pageScope;
         var layout = LayoutEngine.Layout(root, viewportWidth, viewportHeight, context,
             rootStretch: StretchKind.Block, rootElement: rootElement);
@@ -545,9 +554,7 @@ public static class PhotonRealizer
                     $"Overlay layer {i} of this frame has no position to build in."))
                 .ShowDeferred(queued.Layer.Child);
             // The layer's states, measured and painted alike: its header's scroll and collapse are where it was queued.
-            var layerScope = Scope();
-            layerScope.InScrolledHeader = queued.InScrolledHeader;
-            layerScope.CollapseFraction = queued.CollapseFraction;
+            var layerScope = new PressScope(held) { InScrolledHeader = queued.InScrolledHeader, CollapseFraction = queued.CollapseFraction };
             context.States = layerScope;
             // Under the look where the layer was queued (#1577), measured and painted alike.
             var overlayLayout = LayoutEngine.Layout(queued.Layer.Child, viewportWidth, viewportHeight,

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { hydration, nextFrames, open } from '../support/pages';
+import { hydration, mounted, nextFrames, open } from '../support/pages';
 
 /**
  * What a table's cell draws stays inside its column (#2681). A flexible column holds its share of the table whatever its cells
@@ -82,7 +82,7 @@ const NAME = 'The Constantinople and Trebizond Trading Company of the East';
 async function mountTable(page: Page): Promise<void> {
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async (name) => {
+  await mounted(page, async (name) => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
     const { StatefulComponent, Text, SizeValue, GridTrack, Column, Row, Box, BoxStyle, ScrollView } =
       (await import('@equantic/runtime')) as Record<string, any>;
@@ -248,10 +248,11 @@ test('a tooltip that grows once it is shown stays at its anchor (#2681)', async 
   expect(await panelOf(page, 'A sentence'), 'wider').toMatchObject({ covered: 0, end: 0 });
 });
 
-test('a list opened in a table of a dialog, or of a scaled box, is drawn whole at its field (#2681)', async ({ page }) => {
+// Each in a page of its own: an open dialog keeps the page under it from being pressed.
+for (const plan of ['Dialog', 'Scaled']) test(`a list opened in a table of a ${plan === 'Dialog' ? 'dialog' : 'scaled box'} is drawn whole at its field (#2681)`, async ({ page }) => {
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async () => {
+  await mounted(page, async (plan) => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
     const { StatefulComponent, Text, SizeValue, GridTrack, Column, Box, BoxStyle, ScrollView } =
       (await import('@equantic/runtime')) as Record<string, any>;
@@ -259,16 +260,16 @@ test('a list opened in a table of a dialog, or of a scaled box, is drawn whole a
       ['DataTable', 'DataColumn', 'DataRow', 'Select', 'overlay-nodes'].map(load));
     // The plan's column holds the longest plan in every machine's fallback font: a list wider than its field for its text alone
     // would end past it, on a Linux machine and not on a Mac.
-    const table = (plan: string) => new DataTable([new DataColumn('Customer', GridTrack.flex()), new DataColumn('Plan', GridTrack.fixed(240))],
+    const table = () => new DataTable([new DataColumn('Customer', GridTrack.flex()), new DataColumn('Plan', GridTrack.fixed(240))],
       [new DataRow('a', [new Text('Ana'), new Box(new BoxStyle({ width: SizeValue.fill }), new Select([`${plan} Free`, `${plan} Enterprise`], 0, () => {}))])]);
 
     // A list 200 wide that scrolls, one of whose rows shows a layer over the page, as a row that opens a dialog does.
     class Probe extends StatefulComponent {
       build() {
         const column = new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill });
-        column.add(new Box(new BoxStyle({ width: SizeValue.fill, transform: { scaleX: 0.8, scaleY: 0.8 } }), table('Scaled')));
-        const layer = new Box(new BoxStyle({ width: SizeValue.fixed(400), height: SizeValue.fixed(200) }), table('Dialog'));
-        column.add(new Overlay(layer));
+        column.add(plan === 'Dialog'
+          ? new Overlay(new Box(new BoxStyle({ width: SizeValue.fixed(400), height: SizeValue.fixed(200) }), table()))
+          : new Box(new BoxStyle({ width: SizeValue.fill, transform: { scaleX: 0.8, scaleY: 0.8 } }), table()));
         return new ScrollView(column, 'vertical', { width: SizeValue.fill, height: SizeValue.fixed(300) });
       }
     }
@@ -277,14 +278,10 @@ test('a list opened in a table of a dialog, or of a scaled box, is drawn whole a
     host.style.cssText = 'position: fixed; left: 700px; top: 80px; width: 400px; z-index: 9; background: white;';
     document.body.appendChild(host);
     new Probe().mount(host);
-  });
+  }, plan);
   await nextFrames(page);
-  const place = { covered: 0, start: 0, end: 0 };
-  for (const table of ['Dialog', 'Scaled']) {
-    await page.locator('#table-probe').getByText(`${table} Free`, { exact: true }).first().click({ force: true });
-    expect(await panelOf(page, `${table} Enterprise`), table).toMatchObject(place);
-    await page.keyboard.press('Escape');
-  }
+  await page.locator('#table-probe').getByText(`${plan} Free`, { exact: true }).first().click({ force: true });
+  expect(await panelOf(page, `${plan} Enterprise`)).toMatchObject({ covered: 0, start: 0, end: 0 });
 });
 
 /**
@@ -294,7 +291,7 @@ test('a list opened in a table of a dialog, or of a scaled box, is drawn whole a
 async function mountCell(page: Page, kind: 'glide' | 'nested' | 'tip' | 'long' | 'whole' | 'said'): Promise<void> {
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async (kind) => {
+  await mounted(page, async (kind) => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
     const { StatefulComponent, Text, SizeValue, GridTrack, Column, Box, BoxStyle, Anchored, TransitionSpec } =
       (await import('@equantic/runtime')) as Record<string, any>;
@@ -432,7 +429,7 @@ test('a panel that was whole in the box that cuts leaves it when it grows past i
 test('a list opened in a cell of a table view goes under the header with its field (#2681)', async ({ page }) => {
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async () => {
+  await mounted(page, async () => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
     const { StatelessComponent, Text, SizeValue, Box, BoxStyle } = (await import('@equantic/runtime')) as Record<string, any>;
     const [{ TableView }, { UniformTableSpans }, { Select }] = await Promise.all(['TableView', 'UniformTableSpans', 'Select'].map(load));
@@ -625,7 +622,7 @@ test('a name of one line ends in an ellipsis where its cell\'s inset starts (#26
 test('a panel opened in a table view that was scrolled across stays inside the window (#2681)', async ({ page }) => {
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async () => {
+  await mounted(page, async () => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
     const { StatefulComponent, Text, SizeValue, Box, BoxStyle, Anchored } = (await import('@equantic/runtime')) as Record<string, any>;
     const [{ TableView }, { UniformTableSpans }, { Button }] = await Promise.all(['TableView', 'UniformTableSpans', 'Button'].map(load));

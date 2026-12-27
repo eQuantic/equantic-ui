@@ -69,7 +69,7 @@ paint.
 - [x] 5.3 The Reference backend, then `Sdf.slang`, `./scripts/generate-shaders.sh`, the generated files committed.
 - [x] 5.4 `GoldenScenes` gains: four colours on a square and on a rounded box, two widths meeting, one side alone
       on a rounded box, a dashed and a dotted rounded box at widths 1, 2 and 3.
-- [ ] 5.5 Check: `MetalParityTests` and `VulkanParityTests` on this machine; the design's frame times measured
+- [x] 5.5 Check: `MetalParityTests` and `VulkanParityTests` on this machine; the design's frame times measured
       again on the three backends for a border as one command and as four colours, written in the pull request.
 
 ## 6. Photon (`src/eQuantic.UI.Native.Components`)

@@ -169,6 +169,14 @@ export class SdkStrings {
         return $eq.str('SdkResources', 'CannotRename');
     }
 
+    static get showCodeActions(): string {
+        return $eq.str('SdkResources', 'ShowCodeActions');
+    }
+
+    static get noCodeActions(): string {
+        return $eq.str('SdkResources', 'NoCodeActions');
+    }
+
     static get copyCode(): string {
         return $eq.str('SdkResources', 'CopyCode');
     }

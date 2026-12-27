@@ -5,7 +5,7 @@
 <button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13H5v-2h14z">
 </path>
 </svg>
@@ -20,7 +20,7 @@
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z">
 </path>
 </svg>
@@ -87,7 +87,7 @@ Stepper 0 0 480x32
 <button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1amv73n eq-1gudvpj eq-1jjc6f6 eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13H5v-2h14z">
 </path>
 </svg>
@@ -102,7 +102,7 @@ Stepper 0 0 480x32
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1amv73n eq-1gudvpj eq-1jjc6f6 eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z">
 </path>
 </svg>
@@ -169,7 +169,7 @@ Stepper 0 0 480x26
 <button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1xrfuoj eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13H5v-2h14z">
 </path>
 </svg>
@@ -184,7 +184,7 @@ Stepper 0 0 480x26
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1xrfuoj eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z">
 </path>
 </svg>
@@ -251,7 +251,7 @@ Stepper 0 0 480x40
 <button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13H5v-2h14z">
 </path>
 </svg>
@@ -266,7 +266,7 @@ Stepper 0 0 480x40
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z">
 </path>
 </svg>
@@ -333,7 +333,7 @@ Stepper 0 0 480x32
 <button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-bo3n4y eq-ra6ajf">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13H5v-2h14z">
 </path>
 </svg>
@@ -348,7 +348,7 @@ Stepper 0 0 480x32
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-bo3n4y eq-ra6ajf">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z">
 </path>
 </svg>
@@ -415,7 +415,7 @@ Stepper 0 0 480x48
 <button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1xrfuoj eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13H5v-2h14z">
 </path>
 </svg>
@@ -430,7 +430,7 @@ Stepper 0 0 480x48
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1xrfuoj eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z">
 </path>
 </svg>
@@ -497,7 +497,7 @@ Stepper 0 0 480x40
 <button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-bo3n4y eq-xil8w0">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13H5v-2h14z">
 </path>
 </svg>
@@ -512,7 +512,7 @@ Stepper 0 0 480x40
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-bo3n4y eq-xil8w0">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z">
 </path>
 </svg>
@@ -579,7 +579,7 @@ Stepper 0 0 480x56
 <button aria-label="Decrease" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-bo3n4y eq-ra6ajf">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13H5v-2h14z">
 </path>
 </svg>
@@ -594,7 +594,7 @@ Stepper 0 0 480x56
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-bo3n4y eq-ra6ajf">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-7gvrt4 eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z">
 </path>
 </svg>
