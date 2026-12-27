@@ -123,7 +123,7 @@ public class ScrollViewRealizerTests
         { new Drawing(SvgDocument.Parse("<svg viewBox=\"0 0 24 12\"/>"), SizeValue.Fill), "eq-ink eq-fill-w" },
         { new Drawing(SvgDocument.Parse("<svg viewBox=\"0 0 24 12\"/>"), 240), "eq-ink" },
         { new WebFrame(WebContent.Url("/map"), "Map"), "eq-fill-w" },
-        { new WebFrame(WebContent.Url("/map"), "Map") { Width = 240 }, null },
+        { new WebFrame(WebContent.Url("/map"), "Map", width: 240), null },
     };
 
     /// <summary>The classes an element was given a name for, without the ones hashed from its style.</summary>

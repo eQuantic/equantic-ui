@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ColorToken } from './value-types';
 import { lowerVisualNode } from './lowering';
-<<<<<<< HEAD
 import './canvas-node';
-=======
 import './focus-nodes';
->>>>>>> origin/main
 import './sheet-surface-node';
 import './web-frame-node';
 import { effectiveStyle } from './style-atomizer';

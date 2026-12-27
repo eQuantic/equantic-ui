@@ -235,7 +235,7 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
     const scenes: Record<string, () => any> = {
       canvas,
       drawing: () => new Drawing({ minX: 0, minY: 0, width: 24, height: 12, shapes: [] }, SizeValue.fill),
-      frame: () => new WebFrame(WebContent.document('<p>a</p>'), 'A frame', { height: SizeValue.fixed(40) }),
+      frame: () => new WebFrame(WebContent.document('<p>a</p>'), 'A frame', 1, undefined, null, null, null, 40),
       'shares that fit': () => shares('one', 'two'),
       'shares that do not': () => shares(long, 'two'),
       long: () => line(long),
