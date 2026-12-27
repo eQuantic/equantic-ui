@@ -31,6 +31,7 @@ import * as rawGestureDetectorNode from './raw-gesture-detector-node';
 import * as sheetSurfaceNode from './sheet-surface-node';
 import * as sortableNodes from './sortable-nodes';
 import * as tableNodes from './table-nodes';
+import * as transitionSpec from './transition-spec';
 import * as webFrameNode from './web-frame-node';
 import * as zoneNodes from './zone-nodes';
 
@@ -157,6 +158,7 @@ const deferredOwners = {
   ...sheetSurfaceNode,
   ...sortableNodes,
   ...tableNodes,
+  ...transitionSpec,
   ...webFrameNode,
   ...zoneNodes,
 };

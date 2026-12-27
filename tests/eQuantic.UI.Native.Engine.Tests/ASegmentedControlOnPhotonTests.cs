@@ -31,7 +31,7 @@ public class ASegmentedControlOnPhotonTests
     /// <summary>The five filters at the small size, whose labels of 13 take three lines of one and two of the other in
     /// 390; at the default size three of them do not fit a line.</summary>
     private static SegmentedControl SmallFilters(int selected, Action<int>? chosen = null) =>
-        new(Filters, selected, chosen ?? (_ => { })) { Size = SizeVariant.Small };
+        new(Filters, selected, chosen ?? (_ => { }), size: SizeVariant.Small);
 
     private sealed record Drawn(LayoutNode Root, IReadOnlyList<SemanticNode> Semantics, DisplayList Frame)
     {
