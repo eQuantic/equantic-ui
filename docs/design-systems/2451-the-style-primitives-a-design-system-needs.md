@@ -4,8 +4,8 @@ The plan of feature [#2451](https://github.com/eQuantic/equantic-ui/issues/2451)
 [#1035](https://github.com/eQuantic/equantic-ui/issues/1035), written on 2026-12-19 against the tree
 this branch was cut from (`70ac89f83`, the branch of #2450's plan). The epic's frame is
 [README.md](README.md), and the plan before this one is
-[#2450's](2450-the-theme-holds-every-value-a-design-system-varies.md). Nothing here is implemented
-yet: section 6 is the order the slices land in.
+[#2450's](2450-the-theme-holds-every-value-a-design-system-varies.md). Section 6 is the order the
+slices land in, and slice 19 (#2602) is implemented, with #2452's slice 3.
 
 Every claim about the tree names the file or the command that shows it. Every claim about a design
 system, a framework, a platform or a browser names the page it was read on, in section 9, with the
@@ -231,6 +231,15 @@ Metal, Vulkan and the browser's WebGPU. `docs/FLUTTER-PARITY.md` records why the
 `FragmentProgram`: "a consumer shader would have to exist twice and match". Written once in C#, it
 exists once.
 
+**P14. A part is drawn for its control's state, and a control is a scope (#2602).** Added on
+2026-12-22, with #2452's slice 3. Since #1391 a box inside an enabled `Pressable` takes that
+control's hover, focus and press, on both targets. What was missing is every other control: one made
+of several nodes (a field, a slider) says it is one with the `Control` node, and the boxes whose
+nearest control it is take its states; a `Pressable` inside it is a part of it, a `Control` nested in
+it a control of its own; a disabled control shows none of its states, its hover included; and a
+slot states a part beside the container (`ButtonTheme.Icon`). Selected and disabled stay conditions,
+laid over when the part is built (#2568).
+
 ## 3. Where the SDK keeps a language from its author's values, and the change that closes each
 
 Each row is a limit of ours, never of a target.
@@ -257,6 +266,8 @@ Each row is a limit of ours, never of a target.
 | H18 | The window's own material cannot be asked for | Fluent 2's mica; macOS's blending behind the window | the backdrop brush, read by the shells (P4) | 16 |
 | H19 | A material of the app's own has no door, and Photon's shaders reach no browser | #1049 | the shader brush (P13) | 17, 18 |
 | H20 | Read, not driven: a box's shadows are written to the web in the list's order, where CSS paints the first on top, and Photon draws them in the list's order, the first underneath | `ShadowList` in `WebLoweringVisitor.Containers.cs`; the `foreach` in `EmitVisitor.Chrome.cs` | one order, the author's (the first on top), on both. Slice 2's first task is the test that shows it | 2 |
+| H21 | Only a `Pressable` is a control, and a slot states one part of a button | `TextInput.cs` keeps `_focused` and rebuilds on focus; Fluent's input wrapper (`:hover`, `:focus-within`) and its `subtle` button's icon; Material Web's `.selected:not(.disabled):active .handle` | the `Control` node and `ButtonTheme.Icon` (P14) | 19 |
+| H22 | A box glides every channel on one motion | Compose: a state layer in 15 ms, a button's shape on a spring of 1.0 and 1600, a handle on one of 0.9 and 1400 | a box's transition states a motion per channel | #2728 |
 
 ## 4. The surface that moves
 
@@ -355,8 +366,9 @@ the orchestrator to set against what the board delivered before.
 | 16 | A window takes its platform's backdrop material | User Story | 8 | #2535, under #1041 | 4 |
 | 17 | A brush of the app's own is a shader written in C#, drawn by every Photon backend | User Story | 13 | #2536, under #1049 | 3 |
 | 18 | The same shader is drawn by the browser, with its stated fallback where there is no WebGPU | User Story | 8 | #2537, under #1049 | 17 |
+| 19 | A part takes its look for its control's state, and a control of several nodes is one control | User Story | 8 | #2602, under #2451 | #2568, #2569 (`docs/design-systems/2452-…`, slices 2 and 3) |
 
-147 points by this estimate, beside #1947 and #1948 as they are filed. #498 is closed as delivered
+155 points by this estimate, beside #1947 and #1948 as they are filed. #498 is closed as delivered
 by #614. #1041 and #1049 stay parent Features, as #1040 did in #2450, and #203 closes when slices 7,
 8, 9 and 11 have.
 
