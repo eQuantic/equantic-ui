@@ -42,16 +42,22 @@ public class RunningCompilerTests
     /// stream nothing would close (#997, where the rebuild MSBuild then ran per save did the same).
     /// </summary>
     [Fact]
-    public void AnMsBuildThatLeavesItsOutputHeld_DoesNotHoldTheSaveThatAsked()
+    public async Task AnMsBuildThatLeavesItsOutputHeld_DoesNotHoldTheSaveThatAsked()
     {
         if (OperatingSystem.IsWindows()) return;
         using var compiler = new RunningCompiler(_ => null);
-        var held = RunningCompiler.Started("/bin/sh", Path.GetTempPath(), ["-c", "sleep 8 & exit 1"]);
+        var folder = Directory.CreateTempSubdirectory("eq-held-").FullName;
+        // The output is held until the test lets go of it, so an ask that answered did not wait for its end, however long
+        // the machine took over it (#2692). The turns are counted, so nothing outlives a test that was stopped.
+        var held = RunningCompiler.Started("/bin/sh", folder,
+            ["-c", "i=0; while [ ! -e released ] && [ $i -lt 600 ]; do sleep 0.5; i=$((i+1)); done & exit 1"]);
 
-        var watch = Stopwatch.StartNew();
-        compiler.Asked(held, Path.GetTempPath(), TimeSpan.FromSeconds(1)).Should().BeNull();
+        var ask = Task.Run(() => compiler.Asked(held, folder, TimeSpan.FromSeconds(1)));
+        var first = await Task.WhenAny(ask, Task.Delay(TimeSpan.FromMinutes(2)));
+        File.WriteAllText(Path.Combine(folder, "released"), "");
 
-        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5), "what it wrote is read within what is left of its time");
+        first.Should().BeSameAs(ask, "what it wrote is read within what is left of its time, and the output is still held");
+        (await ask).Should().BeNull();
     }
 
     /// <summary>What the server starts leaves no MSBuild node, MSBuild server or compiler server behind

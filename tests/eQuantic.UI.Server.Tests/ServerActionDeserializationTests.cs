@@ -75,6 +75,22 @@ public class ServerActionDeserializationTests
         IsAllowed(mw, typeof(SampleDto)).Should().BeFalse();
     }
 
+    /// <summary>A tuple and a pair are read item by item, so each is as safe as what it holds (#3110).</summary>
+    [Fact]
+    public void ATupleAndAPair_AreAllowed_WhereEachItemIs()
+    {
+        var scanned = CreateEndpoint(scanTestAssembly: true);
+        var alone = CreateEndpoint(scanTestAssembly: false);
+
+        IsAllowed(alone, typeof((string, long))).Should().BeTrue();
+        IsAllowed(alone, typeof((int, int, int, int, int, int, int, List<string>)?)).Should().BeTrue();
+        IsAllowed(alone, typeof(List<KeyValuePair<string, decimal>>)).Should().BeTrue();
+        IsAllowed(scanned, typeof((SampleDto, int))).Should().BeTrue();
+        IsAllowed(alone, typeof((SampleDto, int))).Should().BeFalse();
+        IsAllowed(scanned, typeof((int, int, int, int, int, int, int, Uri))).Should().BeFalse();
+        IsAllowed(scanned, typeof(KeyValuePair<string, Uri>)).Should().BeFalse();
+    }
+
     [Fact]
     public void FrameworkType_IsRejected()
     {

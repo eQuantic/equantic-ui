@@ -190,6 +190,7 @@
   "Image",
   "ImageData",
   "ImagePattern",
+  "ImageSource",
   "InFlow",
   "InView",
   "IndentationFoldProvider",
