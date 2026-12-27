@@ -2367,8 +2367,20 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     {
         var (first, last) = BlockLines(carets);
         CodeLanguageRules rules = Highlighter.LanguageOf(_document, first).Rules;
+        CodeLanguageRules page = Highlighter.Language.Rules;
+        // The page's own comment comes off a line it made another language's: the tag that closes a script, commented, is the script's.
+        if (page.LineComment is null && page.BlockComment is { } around && IsWrapped(first, last, around.Open, around.Close)) rules = page;
         if (rules.LineComment is { } marker) return CommentBlock(carets, marker);
         return rules.BlockComment is { } marks ? WrapInComment(carets, first, last, marks.Open, marks.Close) : null;
+    }
+
+    /// <summary>Whether the lines from <paramref name="first"/> to <paramref name="last"/> are one comment, from the first character that
+    /// is no space to the last.</summary>
+    private bool IsWrapped(int first, int last, string open, string close)
+    {
+        var head = _document.Line(first).Trim();
+        return head.StartsWith(open, StringComparison.Ordinal) && _document.Line(last).TrimEnd().EndsWith(close, StringComparison.Ordinal)
+            && (first != last || head.Length >= open.Length + close.Length);
     }
 
     /// <summary>The lines from <paramref name="first"/> to <paramref name="last"/> in one comment, from the first character of the
@@ -2381,8 +2393,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         var head = _document.Line(first)[start.Column..];
         var tail = _document.Line(last)[..end.Column];
         var room = first == last ? end.Column - start.Column : int.MaxValue;
-        var wrapped = head.StartsWith(open, StringComparison.Ordinal) && tail.EndsWith(close, StringComparison.Ordinal)
-            && room >= open.Length + close.Length;
+        var wrapped = IsWrapped(first, last, open, close);
 
         // How many of each line the opening mark and the closing one put in, or take out, at the two places.
         var opening = open.Length + 1;

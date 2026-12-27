@@ -20,8 +20,14 @@ public class CodeTextStylesTests
     private const string Page = "# One\nplain **two** *three*";
 
     /// <summary>A face whose letters are as wide as their style says.</summary>
-    private sealed class Face(Func<TypeStyle, float> advance) : ITextRasterizer
+    private sealed class Face(Func<TypeStyle, float> advance) : ITextRasterizer, ITextMeasurer
     {
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
+        {
+            var width = content.Length * advance(style);
+            return new TextMeasurement(width, style.LineHeight, style.LineHeight, [new MeasuredLine(width, false)]);
+        }
+
         public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines, float scale, TextAlignment align)
         {
             if (content.Length == 0) return null;
@@ -34,7 +40,8 @@ public class CodeTextStylesTests
     /// <summary>What the block draws, run by run, in a face whose letters are as wide as <paramref name="advance"/> says.</summary>
     private static List<Text> Runs(Func<TypeStyle, float> advance)
     {
-        var host = new PhotonHost(new CodeBlock(Page, "markdown"), PhotonTheme.Instance, TestSettings.Light, 700, 300) { TextRasterizer = new Face(advance) };
+        var face = new Face(advance);
+        var host = new PhotonHost(new CodeBlock(Page, "markdown"), PhotonTheme.Instance, TestSettings.Light, 700, 300, face) { TextRasterizer = face };
         host.RenderFrame(new DisplayListBuilder());
         var runs = new List<Text>();
         void Walk(LayoutNode node)

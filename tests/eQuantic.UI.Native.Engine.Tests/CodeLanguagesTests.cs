@@ -205,8 +205,9 @@ public class CodeLanguagesTests
     public void AStringInAnExpression_IsReadSixteenDeep()
     {
         var tokens = new List<CodeToken>();
-        new AskedForExpressions().Tokenize(Repeated("\"${", 100) + Repeated("}\"", 100), 0, tokens);
-        tokens.Where(token => token.Kind == CodeTokenKind.Punctuation && token.Length == 2).Select(token => token.Start)
+        var line = Repeated("\"${", 100) + Repeated("}\"", 100);
+        new AskedForExpressions().Tokenize(line, 0, tokens);
+        tokens.Where(token => token.Kind == CodeTokenKind.Punctuation && line[token.Start..token.End] == "${").Select(token => token.Start)
             .Should().Equal(Enumerable.Range(0, 16).Select(open => open * 3 + 1), "the seventeenth string holds text alone");
     }
 

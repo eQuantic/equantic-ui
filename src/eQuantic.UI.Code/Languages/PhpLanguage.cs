@@ -75,7 +75,7 @@ public sealed class PhpLanguage : CurlyBraceLanguage
     private static bool StartsWithATag(string line)
     {
         var text = line.TrimStart();
-        return text.Length > 1 && text[0] == '<' && (char.IsLetter(text[1]) || text[1] is '!' or '?' or '/');
+        return text.Length > 0 && text[0] == '<' && (text.Length == 1 || char.IsLetter(text[1]) || text[1] is '!' or '?' or '/');
     }
 
     /// <summary>Where the next <c>&lt;?php</c> or <c>&lt;?=</c> opens, or -1.</summary>
