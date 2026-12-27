@@ -117,12 +117,18 @@ let open: LoweredRecord | null = null;
 /** The positions the owner built while `collectBuilds` runs, in the order they built. */
 let built: Position[] | null = null;
 
-/**
- * Called for every position an owner builds (`element-engine.ts`): kept while a collection runs. What was lowered for the
- * position, and for each one it stands in, no longer says what the page draws.
- */
-export function noteBuilt(position: Position | null): void {
+/** Called for every position an owner is about to build (`element-engine.ts`): kept while a collection runs. */
+export function noteBuilding(position: Position | null): void {
   if (built && position) built.push(position);
+}
+
+/**
+ * `position` built `node`. What was lowered for it, and for each one it stands in, no longer says what the page draws,
+ * unless the node is the very one it built before: what is below that one builds and says so for itself. A frame that
+ * builds every position has something no build is told of changed, so there the same node may draw something else.
+ */
+export function noteBuilt(position: Position | null, node: unknown, everyPosition: boolean): void {
+  if (!everyPosition && position?.childAt(0)?.configuration === node) return;
   for (let at = position; at; at = at.parent) {
     const record = byPosition.get(at);
     if (record) record.stale = true;

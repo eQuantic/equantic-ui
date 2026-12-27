@@ -75,6 +75,27 @@ class Line extends StatelessComponent {
   }
 }
 
+/** A component that keeps what it built while what it was built from is the same. */
+class Kept extends StatefulComponent {
+  private built: VisualNodeValue | null = null;
+
+  constructor(
+    public words: string,
+    private readonly draws: (words: string) => unknown = text,
+  ) {
+    super();
+  }
+
+  adoptConfig(next: Kept): void {
+    if (next.words !== this.words) this.built = null;
+    this.words = next.words;
+  }
+
+  build(): VisualNodeValue {
+    return (this.built ??= this.draws(this.words) as VisualNodeValue);
+  }
+}
+
 class Counter extends StatefulComponent {
   count = 0;
 
@@ -583,6 +604,43 @@ describe('what an ancestor writes inside a component that stood', () => {
     await changed(page, container);
 
     expect(container.querySelectorAll('[aria-hidden]')).toHaveLength(0);
+  });
+
+  it('stands when its build answers the node it answered before', async () => {
+    let words = 'one';
+    const { page, container } = mount(() => column(new Kept(words), new Kept('other')));
+    expect(await page.change()).toBe(0);
+    expect(container.textContent).toBe('oneother');
+    words = 'two';
+    expect(await page.change()).toBe(1);
+    expect(container.textContent).toBe('twoother');
+  });
+
+  it('is lowered again under the name of a new configuration, the node it built being the same', async () => {
+    let name = 'first';
+    const { page, container } = mount(() =>
+      column(Object.assign(new Kept('one'), { bookmark: name })),
+    );
+    name = 'second';
+    await page.change();
+    expect(container.querySelector('#second')?.textContent).toBe('one');
+    expect(container.querySelector('#first')).toBeNull();
+  });
+
+  it('is lowered again when what it holds builds, the node it built being the same', async () => {
+    const counter = new Counter('inside');
+    const { page, container } = mount(() => column(new Kept('one', () => column(counter))));
+    await page.change();
+    container.querySelector<HTMLElement>('[aria-label="inside"]')!.click();
+    await nextFrame();
+    expect(container.textContent).toBe('inside: 1');
+    await page.change();
+    expect(container.textContent).toBe('inside: 1');
+  });
+
+  it('is lowered again by a render that builds every position', async () => {
+    const { page } = mount(() => column(new Kept('one'), new Kept('other')));
+    expect(await page.whole()).toBe(2);
   });
 });
 

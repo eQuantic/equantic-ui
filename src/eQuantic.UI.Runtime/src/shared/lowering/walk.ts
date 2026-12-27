@@ -1,3 +1,4 @@
+    decoratedAlike(was.node, node) &&
 /**
  * The walk: what belongs to the walk and to no node kind. `lowerVisualNode` and `relowerBuilt` are its two doors,
  * `lowerNode` the funnel every node passes through (`decorate`, the lowered records, the naming walk's settle), and
@@ -397,12 +398,12 @@ export function lowerNode(
   const position = recorded ? context.frame?.elementAt(node) : null;
   const mark = beginParts();
   // A component nothing built in since it was lowered comes to the same markup again (`standing`, #2288).
-  const stood = position && node.nodeKind === 'component' ? standsAt(position, context, path) : null;
+  const stood = position && node.nodeKind === 'component' ? standsAt(node, position, context, path) : null;
   const lowered = stood
     ? stood.root
     : !position
     ? decorate(node, lowerNodeKind(node, context, horizontalAxis, path))
-    : lowerAtPosition(position, inputsOf(context, horizontalAxis, path), () =>
+    : lowerAtPosition(position, { ...inputsOf(context, horizontalAxis, path), node }, () =>
         decorate(node, lowerNodeKind(node, context, horizontalAxis, path)),
       );
   if (lowered) {
@@ -420,8 +421,8 @@ export function lowerNode(
  * does in a render that builds every position, asked for when something no build is told of changed (the theme, the
  * density, the language, the window), since every one built.
  */
-function standsAt(position: Position, context: LoweringContext, path: string): LoweredRecord | null {
-  const record = standing(position, (was) => loweredWith(was, context, path));
+function standsAt(node: VisualNodeValue, position: Position, context: LoweringContext, path: string): LoweredRecord | null {
+  const record = standing(position, (was) => loweredWith(was, node, context, path));
   if (!record) return null;
   // Where it moved to is where it would be lowered alone.
   const inputs = record.inputs as LoweringInputs;
@@ -435,9 +436,10 @@ function standsAt(position: Position, context: LoweringContext, path: string): L
  * which never stand, and by the records inside, so a component that holds none is the same wherever it moved among its
  * siblings. What is not asked cannot differ: the axis and being in a control come from the kind of the nodes above, which
  * is the same while the position is (a global key that carries a component to other nodes builds it), and only nodes that
- * never stand read the theme over a part of the page and the arms around.
+ * never stand read the theme over a part of the page and the arms around. A component that built the node it had built
+ * before stands under a new configuration, so what `decorate` writes of that one is asked too.
  */
-function loweredWith(record: LoweredRecord, context: LoweringContext, path: string): boolean {
+function loweredWith(record: LoweredRecord, node: VisualNodeValue, context: LoweringContext, path: string): boolean {
   const was = record.inputs as LoweringInputs;
   return (
     (!record.holds || was.path === path) &&
@@ -446,6 +448,14 @@ function loweredWith(record: LoweredRecord, context: LoweringContext, path: stri
     was.ambients.inDisabledControl === walkState.inDisabledControl &&
     was.ambients.inEnabledControl === walkState.inEnabledControl
   );
+}
+
+/** Whether `decorate` writes the same of both, the key aside: a position whose key changed is another position. */
+function decoratedAlike(was: VisualNodeValue | undefined, node: VisualNodeValue): boolean {
+  if (was === node) return true;
+  const a = (was ?? {}) as { bookmark?: string; origin?: string; originLabel?: string };
+  const b = node as typeof a;
+  return a.bookmark === b.bookmark && a.origin === b.origin && a.originLabel === b.originLabel;
 }
 
 /** Whether two content looks say the same: a box lays its own over the one around it and makes a new one every time. */
@@ -483,6 +493,8 @@ interface LoweringInputs {
   readonly horizontalAxis: boolean | null;
   readonly path: string;
   readonly ambients: WalkAmbients;
+  /** The component as its parent handed it. None where a node lowers a subtree of its own. */
+  readonly node?: VisualNodeValue;
 }
 
 /** The state a walk carries down to what it lowers, set by a parent around its children. */
