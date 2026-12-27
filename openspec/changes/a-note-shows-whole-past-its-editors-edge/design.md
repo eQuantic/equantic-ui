@@ -88,9 +88,23 @@ A report arrives after the build it is for, which would draw a list on the wrong
   does with how far the code has slid. What it costs is one comparison a frame.
 - **On the web** the surface is measured once the pass is written. A change asks for a build, which runs at the end of the
   same task (`render-scheduler.ts`), before the browser paints. So the frame a person sees is right even for the first note
-  of an editor, and nothing is measured between passes while nothing shows.
+  of an editor.
 
 While something shows, both targets go on telling: a page that scrolls under an open list changes the room and nothing else.
+The web measures in every frame then. While nothing shows it measures after a scroll and after a resize, once a frame: a
+list whose line left the view shows nothing, and only the scroll that brings the line back can say so. A room told while
+nothing is offered asks for no build.
+
+### A press is read in the size the surface is laid out at
+
+A surface drawn scaled is told its room in its own size, and in a browser it read the pointer in the screen's: the press on
+the word a note explains fell on another line, and no card opened in an editor drawn at half its size (#2924). The two
+surfaces take a point through the one function every model of the runtime does (`pointIn`, `dom/point-in.ts`), which now
+divides by the scale `scaleOf` reads, as the room and the notes do. A table's viewport and a context menu's target take it
+too, so the sheet's cells and scrollbars, a finger's pan of any table, the cell a focus brings in and the place a menu opens
+at are read in the same size. What a pan leaves to the page is given back in the screen's, which is what the page moves by.
+Photon takes the point back through the whole transform since #658. A turned surface stays Photon's alone: a browser's box
+does not say the angle.
 
 ### The list and the notes are drawn in the window's layer, and stay where they are in the tree
 
@@ -98,14 +112,18 @@ While something shows, both targets go on telling: a page that scrolls under an 
   and not in the surface's own walk: with no clip, over the page, under a layer opened later. An editor inside a dialog
   queues them while the dialog's layer is walked, so they stand over the dialog. The semantics walk does not change, and a
   reader still finds the options after the field. A note outside the editor can now stand over a field, a link or another
-  editor of the page, so its box is recorded as an anchored panel's is (`AnchoredPanelLayer`), and a press or a pointer there
-  is the note's.
-- **The web** raises the wrappers with `toTopLayer` (#2806), at the place of the window the surface's box and the note's
-  origin give. They stay in the document where they are, so `aria-controls`, `aria-activedescendant`, the listeners that keep
+  editor of the page, so its box is recorded as an anchored panel's is, in one list for both (`PanelLayer`), and a press or a
+  pointer there is the note's. While a phone's keyboard lifts the page, the window the room is read from starts where the
+  lift ends, so what is placed in it is in sight.
+- **The web** raises the wrappers with `raisePanel` (#2806, #3060), at the place of the window the surface's box and the
+  note's origin give, as strongly as what holds the surface is drawn. The order over the page is the document's, so a dialog
+  opened over the editor stays over a note that comes back with its line. They stay in the document where they are, so `aria-controls`, `aria-activedescendant`, the listeners that keep
   the pointer and the live regions hold. The loop that follows an open panel follows them too. In a browser with no top layer
   they stay in the surface, placed in the editor's own view, as today.
 
-A scale around the editor does not reach them, as it does not reach a panel.
+A transform around the editor reaches them on Photon: they are drawn at the exact place the surface was, scaled and turned
+with the code they explain, as they were before, and the room is taken back through that transform, so a list at half the
+size still ends inside the window. The web takes the scale of the surface's box on the page, and turns nothing.
 
 ### A note leaves with its line
 
@@ -130,3 +148,5 @@ able to close it.
 - On a phone's browser the on-screen keyboard shrinks the visual viewport and not the window, and the room reads the window,
   as an anchored panel's does (#2806).
 - An editor in a page the server wrote shows no note until the runtime runs, as today.
+- On Photon a wheel over a list or a note, and a `Listener` or a `ContextTarget` around the editor, hear nothing of the
+  pointer there, as over an anchored panel: what is under it is covered.

@@ -35,9 +35,12 @@ const config = defineConfig({
     // The grid sliver's flexible tracks in a scroller of a fractional width are each engine's own rounding, so whether
     // the last tile stays inside the edge is asked of Firefox too (#2066). What Tab stops at is asked of both (#2124),
     // and so is whether a layer that opens with a motion takes the focus: each computes its own transitions (#2913).
+    // What a code editor shows past its edge rests on the browser's top layer, which each engine draws and lays out
+    // itself (#1024).
     {
       name: 'firefox',
-      testMatch: /(azulejo|brushes|code-wide-letters|field-guide-collapse|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
+      testMatch:
+        /(azulejo|brushes|code-wide-letters|field-guide-collapse|notes-past-the-edge|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

@@ -44,6 +44,7 @@ internal sealed class CodeNoteBuilder
 
     private readonly ComponentContext _context;
     private readonly float _most;
+    private readonly float _tallest;
     private readonly Column _stack;
     private float _wanted;
     private float _width;
@@ -52,12 +53,14 @@ internal sealed class CodeNoteBuilder
     private bool _fitted;
 
     /// <summary>
-    /// A note of an editor drawn on <paramref name="metrics"/>, in a view <paramref name="viewWidth"/> wide (zero
-    /// while nothing has measured it), which it never outgrows, nor <see cref="MaxColumns"/> columns of code.
+    /// A note of an editor drawn on <paramref name="metrics"/>, in a window <paramref name="windowWidth"/> wide (zero
+    /// while nothing has measured it), which it never outgrows, nor <see cref="MaxColumns"/> columns of code. One that
+    /// comes out taller than <paramref name="tallest"/> is cut there; zero cuts nothing.
     /// </summary>
-    internal CodeNoteBuilder(ComponentContext context, CodeBlock.CodeMetrics metrics, float viewWidth)
+    internal CodeNoteBuilder(ComponentContext context, CodeBlock.CodeMetrics metrics, float windowWidth, float tallest = 0)
     {
         _context = context;
+        _tallest = tallest;
         Code = metrics.Style;
         Prose = metrics.Style with { Mono = false };
         // The heights a line of each face lays out at: a text's own, and never the code's row, which
@@ -65,7 +68,7 @@ internal sealed class CodeNoteBuilder
         CodeLine = Code.ScaledLineHeight(context.TypeScale);
         ProseLine = Prose.ScaledLineHeight(context.TypeScale);
         _most = MaxColumns * metrics.ColumnWidth + Across;
-        if (viewWidth > 0) _most = MathF.Min(_most, viewWidth);
+        if (windowWidth > 0) _most = MathF.Min(_most, windowWidth);
         _stack = new Column(gap: Gap) { Width = SizeValue.Fill };
         _height = Down;
     }
@@ -151,46 +154,50 @@ internal sealed class CodeNoteBuilder
 
     /// <summary>
     /// Where a note <paramref name="width"/> by <paramref name="height"/> stands over <paramref name="line"/>, where
-    /// what it explains starts (in the surface's coordinates): its left at the line's, never out of the view on the
-    /// left or on the right, the view being from <paramref name="viewLeft"/> across <paramref name="viewWidth"/> (zero
-    /// while nothing has measured it); on the side of the line its surface prefers (<paramref name="aboveFirst"/>: its
+    /// what it explains starts (in the surface's coordinates), in the <paramref name="room"/> its surface has: across as
+    /// <see cref="AcrossFrom"/> says, and on the side of the line its surface prefers (<paramref name="aboveFirst"/>: its
     /// bottom at the top of the line, as a code editor stands it, or its top at the bottom of the line, as a sheet
-    /// stands the hint under its cell), and on the other side when the view has no room on that one. When something
+    /// stands the hint under its cell), or on the other side when the window has no room on that one. When something
     /// else holds one side of the line (<paramref name="aboveTaken"/>: the side above when true, the side below when
-    /// false), the note takes the other, and stands nowhere, null, when that side has no room.
+    /// false), the note takes the other. It stands whole or nowhere: null when no side it may take has room for it.
     /// </summary>
-    internal static Point? Place(Rect line, float viewTop, float viewBottom, float viewLeft, float viewWidth,
-        float width, float height, bool? aboveTaken, bool aboveFirst)
+    internal static Point? Place(Rect line, SurfaceRoom room, float width, float height, bool? aboveTaken, bool aboveFirst)
     {
         var above = line.Y - height;
         var below = line.Y + line.Height;
-        var roomAbove = above >= viewTop;
-        var roomBelow = below + height <= viewBottom;
-        float y;
-        if (aboveTaken is null) y = aboveFirst ? (roomAbove ? above : below) : (roomBelow ? below : above);
-        else if (aboveTaken == false)
-        {
-            if (!roomAbove) return null;
-            y = above;
-        }
-        else
-        {
-            if (!roomBelow) return null;
-            y = below;
-        }
-        var x = line.X;
-        if (viewWidth > 0) x = MathF.Min(x, viewLeft + viewWidth - width);
-        x = MathF.Max(x, viewLeft);
-        return new Point(x, y);
+        var roomAbove = aboveTaken != true && above >= room.Window.Top;
+        var roomBelow = aboveTaken != false && below + height <= room.Window.Bottom;
+        if (!roomAbove && !roomBelow) return null;
+        var y = roomAbove && (aboveFirst || !roomBelow) ? above : below;
+        return new Point(AcrossFrom(line.X, width, room), y);
     }
+
+    /// <summary>
+    /// The left of what is <paramref name="width"/> wide and wants to stand at <paramref name="x"/>: never left of the part
+    /// of the surface in sight, so it stays beside the code it belongs to however far the code has slid, and never out of
+    /// the window, whose width is zero while nothing has measured it. The list of a completion stands by it too.
+    /// </summary>
+    internal static float AcrossFrom(float x, float width, SurfaceRoom room)
+    {
+        x = MathF.Max(x, room.Shown.Left);
+        if (room.Window.Width > 0) x = MathF.Min(x, room.Window.Right - width);
+        return MathF.Max(x, room.Window.Left);
+    }
+
+    /// <summary>The most room there is on one side of <paramref name="line"/>, above it or below it: the tallest a note that
+    /// is drawn cut, rather than not at all, may be.</summary>
+    internal static float Tallest(Rect line, SurfaceRoom room) =>
+        MathF.Max(line.Y - room.Window.Top, room.Window.Bottom - (line.Y + line.Height));
 
     private (VisualNode Card, float Width, float Height) Framed(VisualNode content, float height, bool announced)
     {
         Fitted();
         var theme = _context.Theme;
+        var cut = _tallest > 0 && height > _tallest;
         VisualNode card = new Box(new BoxStyle
         {
             Width = _width,
+            MaxHeight = cut ? SizeValue.Fixed(_tallest) : SizeValue.Hug,
             Background = theme.Surface,
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
             BorderWidth = Border,
@@ -200,7 +207,7 @@ internal sealed class CodeNoteBuilder
             Clip = true,
         }, content);
         if (announced) card = new LiveRegion(card);
-        return (card, _width, height);
+        return (card, _width, cut ? _tallest : height);
     }
 
     private void Fitted()

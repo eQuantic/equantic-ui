@@ -1,0 +1,17 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.Place.get -> eQuantic.UI.Native.Engine.DrawPlace
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PushPlace(in eQuantic.UI.Native.Engine.DrawPlace place) -> void
+[EQX0001]eQuantic.UI.Native.Engine.DrawPlace
+[EQX0001]eQuantic.UI.Native.Engine.DrawPlace.Current.get -> eQuantic.UI.Primitives.Matrix2D
+[EQX0001]eQuantic.UI.Native.Engine.DrawPlace.Current.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.DrawPlace.Deconstruct(out eQuantic.UI.Primitives.Matrix2D Current, out eQuantic.UI.Primitives.Matrix2D? Placed) -> void
+[EQX0001]eQuantic.UI.Native.Engine.DrawPlace.DrawPlace() -> void
+[EQX0001]eQuantic.UI.Native.Engine.DrawPlace.DrawPlace(eQuantic.UI.Primitives.Matrix2D Current, eQuantic.UI.Primitives.Matrix2D? Placed) -> void
+[EQX0001]eQuantic.UI.Native.Engine.DrawPlace.Equals(eQuantic.UI.Native.Engine.DrawPlace other) -> bool
+[EQX0001]eQuantic.UI.Native.Engine.DrawPlace.Placed.get -> eQuantic.UI.Primitives.Matrix2D?
+[EQX0001]eQuantic.UI.Native.Engine.DrawPlace.Placed.init -> void
+[EQX0001]override eQuantic.UI.Native.Engine.DrawPlace.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Engine.DrawPlace.operator !=(eQuantic.UI.Native.Engine.DrawPlace left, eQuantic.UI.Native.Engine.DrawPlace right) -> bool
+[EQX0001]static eQuantic.UI.Native.Engine.DrawPlace.operator ==(eQuantic.UI.Native.Engine.DrawPlace left, eQuantic.UI.Native.Engine.DrawPlace right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.DrawPlace.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.DrawPlace.ToString() -> string

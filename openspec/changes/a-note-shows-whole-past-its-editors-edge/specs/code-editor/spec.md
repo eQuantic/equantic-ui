@@ -45,3 +45,13 @@ comes back, with what it held. While its line is in sight it SHALL follow it, wh
 
 - **WHEN** a card shows for a word, and a scroller around the editor cuts the word's line away
 - **THEN** no card is drawn over the page
+
+### Requirement: A press lands where it is drawn, whatever scale the editor is drawn at
+
+A code editor drawn at another size than it is laid out at SHALL take a press, a drag, a release and a resting pointer at
+the line and the column drawn under the point, on both targets.
+
+#### Scenario: An editor drawn at half its size
+
+- **WHEN** a `CodeEditor` stands under a scale of a half, and a person presses on the third column of its second line
+- **THEN** the caret stands there, and not in the line and column that point would fall on at full size

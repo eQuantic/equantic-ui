@@ -18,6 +18,7 @@ import { cssCursor, element, prependClass } from './styles';
 import { lowerNode } from './walk';
 import { textLeaves } from './text';
 import { lowerOffers } from './offers';
+import { declareSurfaceRoom } from '../surface-rooms';
 import { keyboardConvention } from '../../dom/keyboard';
 import { doorModifiers, mark, openTextDoor, readAfterRender, textDoor } from './text-door';
 
@@ -135,7 +136,8 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
 
   // What the surface EXPLAINS and OFFERS (C# twin: LowerCodeSurface): its notes over the code and the caret, and its
   // completion list as the input's listbox, lowered as the sheet surface lowers its own.
-  lowerOffers(node, surface, input, context, path, id);
+  const places = lowerOffers(node, surface, input, context, path, id);
+  declareSurfaceRoom(`[data-eq-code="${id}"]`, node.onRoomChanged, places);
 
   if (typeof document === 'undefined') return surface; // SSR: the marks are enough
 
@@ -259,7 +261,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
     // changed next, with no move, is heard there, and the pointer looks as the model answers there now.
     if (event.pointerType === 'touch') return;
     const box = element.getBoundingClientRect();
-    if (at.x < 0 || at.y < 0 || at.x > box.width || at.y > box.height) return;
+    if (at.x < 0 || at.y < 0 || event.clientX > box.left + box.width || event.clientY > box.top + box.height) return;
     resting = { model, element, id, clientX: event.clientX, clientY: event.clientY, modifiers: held, changed };
     element.style.cursor = cssCursor(model.cursorAt(at));
   }) as unknown as EventHandler;

@@ -169,10 +169,14 @@ which is the hop VS Code cannot remove.
 ### 7. Overlays live in the code's own coordinate space
 
 The completion list, the signature panel, the hover card and the find widget are components,
-positioned from the engine's geometry inside the same scrolling layer as the code — so they move
-with it, frame for frame, and are clamped (flipped above the caret, shifted left) against the visible
-viewport the editor already tracks. The vocabulary's `Anchored` cannot do this on the web (it does
-not escape an `overflow:hidden` scroller); nothing here needs it to.
+positioned from the engine's geometry in the same coordinates as the code, so they move with it, frame
+for frame. The find widget stays inside the editor. What the surface offers and explains (the completion
+list, the list of actions, the hover card, the message, the signature panel) is measured against the WINDOW
+([#1024](https://github.com/eQuantic/equantic-ui/issues/1024)): the realizer tells the surface the room around
+it in its own coordinates (`OnRoomChanged`, a `SurfaceRoom` of the window and of the part of the surface in
+sight), `CodeOffers` flips and shifts against that, and both realizers draw them in the window's layer, over
+whatever the page has there. So an editor one line tall shows each of them whole, and none is drawn, nor
+takes a key, while its line is out of sight.
 
 ### 8. The net
 

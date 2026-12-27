@@ -9,7 +9,7 @@ export function SheetKeymap$handleEntry(sheet: SheetController, key: string, mod
     let shift = (modifiers & 1) !== 0;
     let plain = (modifiers & (~1 & 0xFF)) === 0;
     let listed: any; 
-    if (sheet.entry.completion.isOpen && modifiers === 0 && (listed = SheetKeymap$listCommand(key)) != null) {
+    if ((($0) => (() => { let $p5127_0: any; return ($0 != null && ($p5127_0 ?? ($p5127_0 = [$0.isOpen]))[0] === true && $0.isDrawn === true); })())(sheet.entry.completion) && modifiers === 0 && (listed = SheetKeymap$listCommand(key)) != null) {
         sheet.entry.execute(listed);
         return true;
     }

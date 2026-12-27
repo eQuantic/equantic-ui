@@ -25,12 +25,14 @@ needs #1122 alone, group 3 needs both.
 
 ## 3. The web
 
-- [ ] 3.1 The room measured after the pass, and in every frame while something shows
+- [ ] 3.1 The room measured after the pass, and in every frame while something shows, and after a scroll or a resize while nothing does
 - [ ] 3.2 The wrappers raised in the top layer, placed and followed, with the fallback where there is none
 - [ ] 3.3 The server's realizer and the runtime agree on the wrappers (the parity net)
 - [ ] 3.4 Proof in Chromium and in Firefox: the three notes of a one-line editor pressed point by point down their whole
       height, in a page, in a scroller, under a transform, and by a sheet's last row; what a reader is told of the list
-- [ ] 3.5 The served runtime's delta and the page budgets, measured
+- [ ] 3.5 A press, a hover and a release read in the size the surface is laid out at, under a scale (#2924), with the version
+      that reads the screen's failing
+- [ ] 3.6 The served runtime's delta and the page budgets, measured
 
 ## 4. Documentation
 
