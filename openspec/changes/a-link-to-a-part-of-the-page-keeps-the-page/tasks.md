@@ -1,0 +1,23 @@
+# Tasks
+
+## 1. The router
+
+- [x] 1.1 The router holds the address of the page on screen, and compares every `popstate` with it
+- [x] 1.2 The scroll is written on the entry a link to a part of the page leaves, and `Navigator.Go` to one is the browser's move
+- [x] 1.3 A page still loading is let go when the reader comes back, and the route and the title are given back
+- [x] 1.4 The boot script says when the next page is on screen
+- [x] 1.5 Eight cases of `router.spec.ts`, each failing with the router of `main`
+
+## 2. In a browser
+
+- [x] 2.1 `/parts` and `/parts/opened` in the hydration site, and `tests/e2e/tests/part-of-a-page.spec.ts` over them
+- [ ] 2.2 The cases pass in Chromium, Firefox and WebKit, and fail with the router of `main`
+
+## 3. What goes with it
+
+- [ ] 3.1 The served runtime's delta
+- [ ] 3.2 The wiki's Routes and Navigation page in its five languages, and Upgrading in its two
+- [ ] 3.3 The ledger's entry
+- [ ] 3.4 The company site searched for what it says of a link within a page
+- [ ] 3.5 What .NET MAUI's Shell does with a fragment, and what Photon does with one, read in the source and said in the design
+- [ ] 3.6 The change archived
