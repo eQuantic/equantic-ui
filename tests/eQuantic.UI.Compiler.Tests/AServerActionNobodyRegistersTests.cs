@@ -122,14 +122,34 @@ public sealed class AServerActionNobodyRegistersTests
         solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle().Which.Should().Contain("EQ2012");
     }
 
-    /// <summary>An abstract component that only overrides an action has none the server serves either, and is told at the
-    /// override.</summary>
-    [Fact]
-    public void AnAbstractComponentThatOverridesAnAction_IsToldAtTheOverride()
+    /// <summary>An explicit implementation that hands its call to an override of an action calls the action. Read as a method like the
+    /// rest, the override handed it back to the type's own method of that name, and the action was never called.</summary>
+    [Theory]
+    [InlineData("[ServerAction] ")]
+    [InlineData("")]
+    public void AHandOffToAnAction_CallsItsStub(string mark)
     {
         using var solution = new Solution().App("App", files: ("Screens/Home.cs",
-            $"{Head}\nnamespace App.Screens;\npublic class Shelf : StatelessComponent {{ [ServerAction] public virtual string Of() => null!; {Build} }}\n"
-            + $"public abstract class Mid : Shelf {{\npublic override string Of() => \"kept\"; }}\npublic class Store : Mid {{ public override string Of() => \"kept\"; }}\n{Home("public object Go() => new Store().Of();")}"));
+            $"{Head}\nnamespace App.Screens;\npublic interface IStore {{ Task<string> Take(); }}\npublic class Shelf : StatelessComponent {{ [ServerAction] public virtual Task<string> Go() => null!; {Build} }}\n"
+            + $"public sealed class Store : Shelf, IStore {{ Task<string> IStore.Take() => Go(); {mark}public override Task<string> Go() => Take(); public Task<string> Take() => Task.FromResult(\"n\"); }}\n"
+            + $"{Home("public Task<string> Run(IStore store) => store.Take(); public object Made() => new Store();")}"));
+
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Store").Should().Contain("this.go()").And.Contain(".invoke('App.Screens.Store/Go', [])");
+    }
+
+    /// <summary>An abstract component that only overrides an action has none the server serves either, and is told at the
+    /// override.</summary>
+    [Theory]
+    [InlineData("string")]
+    [InlineData("object")]
+    public void AnAbstractComponentThatOverridesAnAction_IsToldAtTheOverride(string answered)
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs",
+            $"{Head}\nnamespace App.Screens;\npublic class Shelf : StatelessComponent {{ [ServerAction] public virtual {answered} Of() => null!; {Build} }}\n"
+            + $"public abstract class Mid : Shelf {{\npublic override string Of() => \"kept\"; }}\n{Home("public object? Go() => null as Mid;")}"));
 
         solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
             .Which.Should().Contain("Home.cs(5,").And.Contain("EQ2012").And.Contain("'Mid' is abstract and carries 1 [ServerAction]");
@@ -182,6 +202,21 @@ public sealed class AServerActionNobodyRegistersTests
             .Which.Should().Contain("Home.cs(3,").And.Contain("EQ2025").And.Contain("Take the `file` off it");
     }
 
+    /// <summary>A package's default has no source to cross, which is told as that and once (EQ1008).</summary>
+    [Theory]
+    [InlineData("[ServerAction] string Of() => \"served\";")]
+    [InlineData("string Of { [ServerAction] get => \"served\"; }")]
+    public void AMarkedDefaultOfACompiledPackage_IsToldAsADefaultWithNoSource(string contract)
+    {
+        using var solution = new Solution()
+            .Package("Pack", ("IStore.cs", $"{Head}\nnamespace Pack;\npublic interface IStore {{ {contract} }}"))
+            .WithTheSdk("Pack")
+            .App("App", references: ["Pack"], files: ("Screens/Home.cs",
+                $"{Head}\nnamespace App.Screens;\npublic class Store : Pack.IStore {{ }}\n{Home("public object Go() => new Store();")}"));
+
+        solution.Build().Errors.Split('\n').Where(line => line.Contains("error ")).Should().ContainSingle().Which.Should().Contain("EQ1008");
+    }
+
     /// <summary>A component is a <c>UiComponent</c>, whatever the app calls the classes between.</summary>
     [Theory]
     [InlineData("public abstract class ComponentState : StatelessComponent { }", "ComponentState", null)]
@@ -203,16 +238,19 @@ public sealed class AServerActionNobodyRegistersTests
     /// <summary>Where nothing binds a type's base, the build writes a component by the <c>Build</c> it declares, with a stub, and
     /// any other as a class, whose bodies cross.</summary>
     [Theory]
-    [InlineData(Build, false)]
-    [InlineData("", true)]
-    public void ATypeOverABaseNothingBinds_IsToldWhereItsBodyWouldCross(string build, bool refused)
+    [InlineData("Missing", "public", Build, null)]
+    [InlineData("Missing", "public", "", "'Panel' is no component")]
+    [InlineData("Missing.StatelessComponent", "private", Build, "this one is not public")]
+    public void ATypeOverABaseNothingBinds_IsToldWhereItsBodyWouldCross(string above, string access, string build, string? why)
     {
+        var refused = why is not null;
         var panel = new ComponentCompiler().CompileSource(
-            $"{Head}\npublic class Panel : Missing {{ [ServerAction] public string Of() => \"the body\"; {build} }}\n{Home("public string Go() => new Panel().Of();")}", "Home.cs")
+            $"{Head}\npublic class Panel : {above} {{ [ServerAction] {access} string Of() => \"the body\"; {build} }}\n{Home("public object Go() => new Panel();")}", "Home.cs")
             .Single(result => result.ComponentName == "Panel");
 
         panel.Errors.Select(error => error.Code).Should().Equal(refused ? ["EQ2025"] : Array.Empty<string>());
-        if (!refused) panel.TypeScript.Should().Contain("/Of', [])").And.NotContain("the body");
+        if (refused) panel.Errors.Single().Message.Should().Contain(why);
+        else panel.TypeScript.Should().Contain("/Of', [])").And.NotContain("the body");
     }
 
     /// <summary>The mark is inherited, so the server runs an override of a marked method as the action of its own type,
@@ -407,6 +445,8 @@ public sealed class AServerActionNobodyRegistersTests
     [InlineData("public class Store { public int N => 1; [ServerOnly] public string Go() { var of = [ServerAction] () => \"the body\"; return of(); } }", "new Store().N")]
     [InlineData("public class Store : StatelessComponent { public int N => 1; [ServerAction] public string Go() { [ServerAction] string Of() => \"the body\"; return Of(); } " + Build + " }", "new Store().N")]
     [InlineData("public interface IStore { [ServerAction] string Of() => \"the body\"; static int N => 1; }", "IStore.N")]
+    [InlineData("public interface IStore { [ServerAction] static string Of() => \"the body\"; int N => 1; } public class Store : IStore { }", "((IStore)new Store()).N")]
+    [InlineData("public interface IStore { static string Of { [ServerAction] get => \"the body\"; } int N => 1; } public class Store : IStore { }", "((IStore)new Store()).N")]
     public void AMarkInCodeThatStaysOnTheServer_IsNotTold(string source, string use)
     {
         using var solution = new Solution().App("App", files: ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\n{source}\n{Home($"public int Go() => {use};")}"));
