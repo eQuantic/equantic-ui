@@ -154,22 +154,23 @@ CodeEditor 0 0 480x800
                                                 Text 7.24 13 6.76x16 1 line(s)
                                             Row 14 12 20x18
                                     Flexible 46 0 434x42
-                                      ScrollView 46 0 434x42
-                                        CodeSurface 46 0 30.76x42
-                                          CodeBlock 46 0 30.76x42
-                                            Directionality 46 0 30.76x42
-                                              Box 46 0 30.76x42
-                                                Stack 46 0 30.76x42
-                                                  Stack 46 0 30.76x0
-                                                    Positioned 46 12 30.76x18
-                                                      Box 46 12 30.76x18
-                                                  Box 46 0 30.76x42
-                                                    Column 46 12 30.76x18
-                                                      Memo 46 12 30.76x18
-                                                        Row 46 12 30.76x18
-                                                          Box 46 13 27.9x16
-                                                            Row 58 13 3.9x16
-                                                              Text 58 13 3.9x16 1 line(s)
+                                      Focus 46 0 434x42
+                                        ScrollView 46 0 434x42
+                                          CodeSurface 46 0 30.76x42
+                                            CodeBlock 46 0 30.76x42
+                                              Directionality 46 0 30.76x42
+                                                Box 46 0 30.76x42
+                                                  Stack 46 0 30.76x42
+                                                    Stack 46 0 30.76x0
+                                                      Positioned 46 12 30.76x18
+                                                        Box 46 12 30.76x18
+                                                    Box 46 0 30.76x42
+                                                      Column 46 12 30.76x18
+                                                        Memo 46 12 30.76x18
+                                                          Row 46 12 30.76x18
+                                                            Box 46 13 27.9x16
+                                                              Row 58 13 3.9x16
+                                                                Text 58 13 3.9x16 1 line(s)
 
 ## Small · Compact
 ### web
@@ -327,22 +328,23 @@ CodeEditor 0 0 480x800
                                                 Text 6.02 13.25 5.98x14.5 1 line(s)
                                             Row 12 12 20x17
                                     Flexible 44 0 436x41
-                                      ScrollView 44 0 436x41
-                                        CodeSurface 44 0 29.98x41
-                                          CodeBlock 44 0 29.98x41
-                                            Directionality 44 0 29.98x41
-                                              Box 44 0 29.98x41
-                                                Stack 44 0 29.98x41
-                                                  Stack 44 0 29.98x0
-                                                    Positioned 44 12 29.98x17
-                                                      Box 44 12 29.98x17
-                                                  Box 44 0 29.98x41
-                                                    Column 44 12 29.98x17
-                                                      Memo 44 12 29.98x17
-                                                        Row 44 12 29.98x17
-                                                          Box 44 13.25 27.45x14.5
-                                                            Row 56 13.25 3.45x14.5
-                                                              Text 56 13.25 3.45x14.5 1 line(s)
+                                      Focus 44 0 436x41
+                                        ScrollView 44 0 436x41
+                                          CodeSurface 44 0 29.98x41
+                                            CodeBlock 44 0 29.98x41
+                                              Directionality 44 0 29.98x41
+                                                Box 44 0 29.98x41
+                                                  Stack 44 0 29.98x41
+                                                    Stack 44 0 29.98x0
+                                                      Positioned 44 12 29.98x17
+                                                        Box 44 12 29.98x17
+                                                    Box 44 0 29.98x41
+                                                      Column 44 12 29.98x17
+                                                        Memo 44 12 29.98x17
+                                                          Row 44 12 29.98x17
+                                                            Box 44 13.25 27.45x14.5
+                                                              Row 56 13.25 3.45x14.5
+                                                                Text 56 13.25 3.45x14.5 1 line(s)
 
 ## Medium · Comfortable
 ### web
@@ -500,22 +502,23 @@ CodeEditor 0 0 480x800
                                                 Text 8.2 13.5 7.8x19 1 line(s)
                                             Row 16 12 20x22
                                     Flexible 48 0 432x46
-                                      ScrollView 48 0 432x46
-                                        CodeSurface 48 0 31.8x46
-                                          CodeBlock 48 0 31.8x46
-                                            Directionality 48 0 31.8x46
-                                              Box 48 0 31.8x46
-                                                Stack 48 0 31.8x46
-                                                  Stack 48 0 31.8x0
-                                                    Positioned 48 12 31.8x22
-                                                      Box 48 12 31.8x22
-                                                  Box 48 0 31.8x46
-                                                    Column 48 12 31.8x22
-                                                      Memo 48 12 31.8x22
-                                                        Row 48 12 31.8x22
-                                                          Box 48 13.5 28.5x19
-                                                            Row 60 13.5 4.5x19
-                                                              Text 60 13.5 4.5x19 1 line(s)
+                                      Focus 48 0 432x46
+                                        ScrollView 48 0 432x46
+                                          CodeSurface 48 0 31.8x46
+                                            CodeBlock 48 0 31.8x46
+                                              Directionality 48 0 31.8x46
+                                                Box 48 0 31.8x46
+                                                  Stack 48 0 31.8x46
+                                                    Stack 48 0 31.8x0
+                                                      Positioned 48 12 31.8x22
+                                                        Box 48 12 31.8x22
+                                                    Box 48 0 31.8x46
+                                                      Column 48 12 31.8x22
+                                                        Memo 48 12 31.8x22
+                                                          Row 48 12 31.8x22
+                                                            Box 48 13.5 28.5x19
+                                                              Row 60 13.5 4.5x19
+                                                                Text 60 13.5 4.5x19 1 line(s)
 
 ## Medium · Compact
 ### web
@@ -673,22 +676,23 @@ CodeEditor 0 0 480x800
                                                 Text 7.24 13 6.76x16 1 line(s)
                                             Row 14 12 20x18
                                     Flexible 46 0 434x42
-                                      ScrollView 46 0 434x42
-                                        CodeSurface 46 0 30.76x42
-                                          CodeBlock 46 0 30.76x42
-                                            Directionality 46 0 30.76x42
-                                              Box 46 0 30.76x42
-                                                Stack 46 0 30.76x42
-                                                  Stack 46 0 30.76x0
-                                                    Positioned 46 12 30.76x18
-                                                      Box 46 12 30.76x18
-                                                  Box 46 0 30.76x42
-                                                    Column 46 12 30.76x18
-                                                      Memo 46 12 30.76x18
-                                                        Row 46 12 30.76x18
-                                                          Box 46 13 27.9x16
-                                                            Row 58 13 3.9x16
-                                                              Text 58 13 3.9x16 1 line(s)
+                                      Focus 46 0 434x42
+                                        ScrollView 46 0 434x42
+                                          CodeSurface 46 0 30.76x42
+                                            CodeBlock 46 0 30.76x42
+                                              Directionality 46 0 30.76x42
+                                                Box 46 0 30.76x42
+                                                  Stack 46 0 30.76x42
+                                                    Stack 46 0 30.76x0
+                                                      Positioned 46 12 30.76x18
+                                                        Box 46 12 30.76x18
+                                                    Box 46 0 30.76x42
+                                                      Column 46 12 30.76x18
+                                                        Memo 46 12 30.76x18
+                                                          Row 46 12 30.76x18
+                                                            Box 46 13 27.9x16
+                                                              Row 58 13 3.9x16
+                                                                Text 58 13 3.9x16 1 line(s)
 
 ## Large · Comfortable
 ### web
@@ -846,22 +850,23 @@ CodeEditor 0 0 480x800
                                                 Text 8.68 13.5 8.32x20 1 line(s)
                                             Row 17 12 20x23
                                     Flexible 49 0 431x47
-                                      ScrollView 49 0 431x47
-                                        CodeSurface 49 0 32.32x47
-                                          CodeBlock 49 0 32.32x47
-                                            Directionality 49 0 32.32x47
-                                              Box 49 0 32.32x47
-                                                Stack 49 0 32.32x47
-                                                  Stack 49 0 32.32x0
-                                                    Positioned 49 12 32.32x23
-                                                      Box 49 12 32.32x23
-                                                  Box 49 0 32.32x47
-                                                    Column 49 12 32.32x23
-                                                      Memo 49 12 32.32x23
-                                                        Row 49 12 32.32x23
-                                                          Box 49 13.5 28.8x20
-                                                            Row 61 13.5 4.8x20
-                                                              Text 61 13.5 4.8x20 1 line(s)
+                                      Focus 49 0 431x47
+                                        ScrollView 49 0 431x47
+                                          CodeSurface 49 0 32.32x47
+                                            CodeBlock 49 0 32.32x47
+                                              Directionality 49 0 32.32x47
+                                                Box 49 0 32.32x47
+                                                  Stack 49 0 32.32x47
+                                                    Stack 49 0 32.32x0
+                                                      Positioned 49 12 32.32x23
+                                                        Box 49 12 32.32x23
+                                                    Box 49 0 32.32x47
+                                                      Column 49 12 32.32x23
+                                                        Memo 49 12 32.32x23
+                                                          Row 49 12 32.32x23
+                                                            Box 49 13.5 28.8x20
+                                                              Row 61 13.5 4.8x20
+                                                                Text 61 13.5 4.8x20 1 line(s)
 
 ## Large · Compact
 ### web
@@ -1019,22 +1024,23 @@ CodeEditor 0 0 480x800
                                                 Text 8.46 13.5 7.54x18 1 line(s)
                                             Row 16 12 20x21
                                     Flexible 48 0 432x45
-                                      ScrollView 48 0 432x45
-                                        CodeSurface 48 0 31.54x45
-                                          CodeBlock 48 0 31.54x45
-                                            Directionality 48 0 31.54x45
-                                              Box 48 0 31.54x45
-                                                Stack 48 0 31.54x45
-                                                  Stack 48 0 31.54x0
-                                                    Positioned 48 12 31.54x21
-                                                      Box 48 12 31.54x21
-                                                  Box 48 0 31.54x45
-                                                    Column 48 12 31.54x21
-                                                      Memo 48 12 31.54x21
-                                                        Row 48 12 31.54x21
-                                                          Box 48 13.5 28.35x18
-                                                            Row 60 13.5 4.35x18
-                                                              Text 60 13.5 4.35x18 1 line(s)
+                                      Focus 48 0 432x45
+                                        ScrollView 48 0 432x45
+                                          CodeSurface 48 0 31.54x45
+                                            CodeBlock 48 0 31.54x45
+                                              Directionality 48 0 31.54x45
+                                                Box 48 0 31.54x45
+                                                  Stack 48 0 31.54x45
+                                                    Stack 48 0 31.54x0
+                                                      Positioned 48 12 31.54x21
+                                                        Box 48 12 31.54x21
+                                                    Box 48 0 31.54x45
+                                                      Column 48 12 31.54x21
+                                                        Memo 48 12 31.54x21
+                                                          Row 48 12 31.54x21
+                                                            Box 48 13.5 28.35x18
+                                                              Row 60 13.5 4.35x18
+                                                                Text 60 13.5 4.35x18 1 line(s)
 
 ## XLarge · Comfortable
 ### web
@@ -1192,22 +1198,23 @@ CodeEditor 0 0 480x800
                                                 Text 9.16 13.5 8.84x21 1 line(s)
                                             Row 18 12 20x24
                                     Flexible 50 0 430x48
-                                      ScrollView 50 0 430x48
-                                        CodeSurface 50 0 32.84x48
-                                          CodeBlock 50 0 32.84x48
-                                            Directionality 50 0 32.84x48
-                                              Box 50 0 32.84x48
-                                                Stack 50 0 32.84x48
-                                                  Stack 50 0 32.84x0
-                                                    Positioned 50 12 32.84x24
-                                                      Box 50 12 32.84x24
-                                                  Box 50 0 32.84x48
-                                                    Column 50 12 32.84x24
-                                                      Memo 50 12 32.84x24
-                                                        Row 50 12 32.84x24
-                                                          Box 50 13.5 29.1x21
-                                                            Row 62 13.5 5.1x21
-                                                              Text 62 13.5 5.1x21 1 line(s)
+                                      Focus 50 0 430x48
+                                        ScrollView 50 0 430x48
+                                          CodeSurface 50 0 32.84x48
+                                            CodeBlock 50 0 32.84x48
+                                              Directionality 50 0 32.84x48
+                                                Box 50 0 32.84x48
+                                                  Stack 50 0 32.84x48
+                                                    Stack 50 0 32.84x0
+                                                      Positioned 50 12 32.84x24
+                                                        Box 50 12 32.84x24
+                                                    Box 50 0 32.84x48
+                                                      Column 50 12 32.84x24
+                                                        Memo 50 12 32.84x24
+                                                          Row 50 12 32.84x24
+                                                            Box 50 13.5 29.1x21
+                                                              Row 62 13.5 5.1x21
+                                                                Text 62 13.5 5.1x21 1 line(s)
 
 ## XLarge · Compact
 ### web
@@ -1365,20 +1372,21 @@ CodeEditor 0 0 480x800
                                                 Text 8.94 13.25 8.06x19.5 1 line(s)
                                             Row 17 12 20x22
                                     Flexible 49 0 431x46
-                                      ScrollView 49 0 431x46
-                                        CodeSurface 49 0 32.06x46
-                                          CodeBlock 49 0 32.06x46
-                                            Directionality 49 0 32.06x46
-                                              Box 49 0 32.06x46
-                                                Stack 49 0 32.06x46
-                                                  Stack 49 0 32.06x0
-                                                    Positioned 49 12 32.06x22
-                                                      Box 49 12 32.06x22
-                                                  Box 49 0 32.06x46
-                                                    Column 49 12 32.06x22
-                                                      Memo 49 12 32.06x22
-                                                        Row 49 12 32.06x22
-                                                          Box 49 13.25 28.65x19.5
-                                                            Row 61 13.25 4.65x19.5
-                                                              Text 61 13.25 4.65x19.5 1 line(s)
+                                      Focus 49 0 431x46
+                                        ScrollView 49 0 431x46
+                                          CodeSurface 49 0 32.06x46
+                                            CodeBlock 49 0 32.06x46
+                                              Directionality 49 0 32.06x46
+                                                Box 49 0 32.06x46
+                                                  Stack 49 0 32.06x46
+                                                    Stack 49 0 32.06x0
+                                                      Positioned 49 12 32.06x22
+                                                        Box 49 12 32.06x22
+                                                    Box 49 0 32.06x46
+                                                      Column 49 12 32.06x22
+                                                        Memo 49 12 32.06x22
+                                                          Row 49 12 32.06x22
+                                                            Box 49 13.25 28.65x19.5
+                                                              Row 61 13.25 4.65x19.5
+                                                                Text 61 13.25 4.65x19.5 1 line(s)
 
