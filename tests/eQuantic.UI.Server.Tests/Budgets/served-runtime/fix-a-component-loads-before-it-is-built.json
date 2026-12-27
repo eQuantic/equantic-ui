@@ -1,0 +1,4 @@
+{
+  "deltaBytes": -58,
+  "bought": "a component that loads is built once, so no position is handed a fresh instance while the rounds run"
+}
