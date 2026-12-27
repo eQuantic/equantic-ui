@@ -121,8 +121,8 @@ public class MaterialSelectionControlsInTheBrowserTests
         Skip.If(chrome is null, "No Chrome on this host.");
         var error = M.Colors(Variant.Destructive).Base;
 
-        var checkedBox = Sized(Draw(chrome!, new Checkbox(true, () => { }) { Error = true }), 18, 18);
-        var unchecked_ = Sized(Draw(chrome!, new Checkbox(false, () => { }) { Error = true }), 18, 18);
+        var checkedBox = Sized(Draw(chrome!, new Checkbox(true, () => { }, error: true)), 18, 18);
+        var unchecked_ = Sized(Draw(chrome!, new Checkbox(false, () => { }, error: true)), 18, 18);
 
         checkedBox.Fill.Should().Be(Css(error));
         unchecked_.Fill.Should().Be("rgba(0, 0, 0, 0)");
@@ -135,7 +135,7 @@ public class MaterialSelectionControlsInTheBrowserTests
         var chrome = HeadlessChrome.Path;
         Skip.If(chrome is null, "No Chrome on this host.");
 
-        var drawn = Draw(chrome!, As(SimulatedState.Hovered, new Checkbox(true, () => { }) { Disabled = true }));
+        var drawn = Draw(chrome!, As(SimulatedState.Hovered, new Checkbox(true, () => { }, disabled: true)));
 
         drawn.Where(d => Is(d, 40, 40)).Should().OnlyContain(d => d.Fill == "rgba(0, 0, 0, 0)");
     }
