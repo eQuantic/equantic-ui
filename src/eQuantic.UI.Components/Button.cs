@@ -15,8 +15,10 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Button : StatelessComponent
 {
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2143).</summary>
     public Button(VisualNode child, Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium,
-        Action? onPressed = null, ButtonTheme? style = null, VisualNode? leading = null)
+        Action? onPressed = null, ButtonTheme? style = null, VisualNode? leading = null, bool disabled = false,
+        bool expand = false, bool loading = false)
     {
         Child = child;
         Leading = leading;
@@ -24,6 +26,9 @@ public sealed class Button : StatelessComponent
         Size = size;
         OnPressed = onPressed;
         Style = style;
+        Disabled = disabled;
+        Expand = expand;
+        Loading = loading;
     }
 
     /// <summary>
@@ -44,14 +49,10 @@ public sealed class Button : StatelessComponent
     public ButtonTheme? Style { get; init; }
 
     /// <summary>Disabled = the recipe's disabled look, or the theme's disabled opacity over its fill, ink and outline (spec §01), and presses swallowed.</summary>
-    public bool Disabled { get; init; }
+    public bool Disabled { get; }
 
     /// <summary>Fills the parent row instead of hugging the label (checkout CTAs, spec A12).</summary>
-    public bool Expand { get; init; }
-
-    /// <summary>When a focus trap opens around this button, the INITIAL focus lands here — §10's
-    /// rule for a confirm dialog: the SAFE action takes it, so Enter on reflex cancels.</summary>
-    public bool InitialFocus { get; init; }
+    public bool Expand { get; }
 
     /// <summary>
     /// What leads the label (spec A12's icon and label form): <c>Icon(Icons.Plus)</c>, or a node of the developer's own
@@ -68,7 +69,7 @@ public sealed class Button : StatelessComponent
     /// which is the truth: it cannot be actioned. The 400ms spinner appear delay (spec B15) keeps a
     /// fast round-trip from flashing.
     /// </summary>
-    public bool Loading { get; init; }
+    public bool Loading { get; }
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -100,10 +101,13 @@ public sealed class Button : StatelessComponent
         var labelType = look.Type;
         if (labelType is null && look.Role is { } role) labelType = theme.Type(role);
         if (labelType is { } typed)
-            look = look with
-            {
-                Type = typed with { Size = labelSize, LineHeight = MathF.Round(labelSize * 1.25f * 2f) / 2f, Fluid = null },
-            };
+        {
+            // One that grows by a table keeps the table's own line boxes, which the size moves with it (#343).
+            var sized = typed.WithSize(labelSize);
+            if (typed.Scaling.Kind != TypeScalingKind.Stops)
+                sized = sized with { LineHeight = MathF.Round(labelSize * 1.25f * 2f) / 2f };
+            look = look with { Type = sized };
+        }
 
         var content = new Row(gap: gap)
         {
@@ -131,12 +135,9 @@ public sealed class Button : StatelessComponent
             Content = new ContentStyle { MaxLines = 1, IconSize = iconSize },
         }, theme, Variant, inert), content);
 
-        return new Pressable(container, inert ? null : OnPressed)
-        {
-            Disabled = inert,
+        return new Pressable(container, inert ? null : OnPressed,
             // No Label: the button is named by the words of its child, as both targets name a control
             // that states none, so a child of the developer's own still names it (#1607).
-            InitialFocus = InitialFocus,
-        };
+            disabled: inert);
     }
 }

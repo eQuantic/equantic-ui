@@ -106,7 +106,7 @@ public class ABoxHandsItsLookDownTests
     [Fact]
     public void ATextThatNamesItsOwnRole_KeepsThatRolesTypeWhole()
     {
-        var look = new ContentStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(30, FontWeight.SemiBold) };
+        var look = new ContentStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(30, FontWeight.SemiBold, 0f, TypeScaling.Platform) };
 
         var own = Measured(Within(look, new Text("Note", TypeRole.Caption)));
         var caption = Measured(Within(null, new Text("Note", TypeRole.Caption)));

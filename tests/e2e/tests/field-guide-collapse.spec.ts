@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hydration } from '../support/pages';
 
+/** The page's own scroll view, which stands in the layout's: every scroll view carries the marker. */
+const VIEW = '[data-eq-scroll] [data-eq-scroll]';
+
 /**
  * The field guide's collapsing bar and pinned section headers, measured in a real browser (#1558, tasks 4.3, 5.5 and 5.6),
  * on the sample's `/field-guide`, in chromium and in firefox.
@@ -89,7 +92,7 @@ async function open(page: Page): Promise<void> {
 
 /** Scrolls the guide's own view, the surface the bar and the headers pin to. */
 async function scrollTo(page: Page, offset: number): Promise<void> {
-  await page.locator('[data-eq-scroll]').evaluate((view, top) => {
+  await page.locator(VIEW).evaluate((view, top) => {
     view.scrollTop = top;
   }, offset);
 }
@@ -122,7 +125,7 @@ async function measure(page: Page, row: { offset: number; fraction: number }, he
  * heading, and the background the box the bar's stack draws first.
  */
 function read(page: Page): Promise<Reading> {
-  return page.locator('[data-eq-scroll]').evaluate((view): Reading => {
+  return page.locator(VIEW).evaluate((view): Reading => {
     const viewRect = view.getBoundingClientRect();
     const rect = (element: Element): Rect => {
       const box = element.getBoundingClientRect();

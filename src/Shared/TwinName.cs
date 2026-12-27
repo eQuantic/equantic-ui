@@ -31,8 +31,27 @@ internal static class TwinName
     /// The slot a twin keeps a property's own store in when its accessors read or write it through C#'s
     /// <c>field</c>: the property's twin name after a <c>$</c>, which no C# identifier can start with, so
     /// the slot never meets a member the author declared.
+    /// <para>
+    /// An override has a store of its own in C#, beside the one of the property it overrides, so its slot names the
+    /// type that declares it too: <c>$title$Home</c>, over the <c>$title</c> of its base. On one slot, what a base's
+    /// constructor wrote to the property and what the base starts its own store as could not be told apart (#2772).
+    /// </para>
     /// </summary>
-    public static string BackingSlot(string property) => "$" + Of(property);
+    /// <param name="property">The property's C# name.</param>
+    /// <param name="overriding">The twin name of the type that declares it, for an override; null for any other.</param>
+    public static string BackingSlot(string property, string? overriding = null) =>
+        overriding is null ? "$" + Of(property) : "$" + Of(property) + "$" + overriding;
+
+    /// <summary>
+    /// The slot a twin holds a primary constructor's parameter in when a member reads it: its twin name, and one that
+    /// names the type that captures it, <c>title$Home</c>, where a base has a member of that name. C# keeps the
+    /// parameter in a field of its own, and on one name the derived type's was written over the inherited one (#2772).
+    /// </summary>
+    /// <param name="parameter">The parameter's C# name.</param>
+    /// <param name="meeting">The twin name of the type that captures it, where it inherits a member of the parameter's
+    /// name; null for any other.</param>
+    public static string HeldSlot(string parameter, string? meeting) =>
+        meeting is null ? Of(parameter) : Of(parameter) + "$" + meeting;
 
     /// <summary>
     /// The name a type's twin and its module take: its own name after the twin names of the types that

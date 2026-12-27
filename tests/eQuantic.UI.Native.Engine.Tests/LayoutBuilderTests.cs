@@ -177,6 +177,29 @@ public class LayoutBuilderTests
         public override VisualNode Build(ComponentContext context) => child(_count);
     }
 
+    /// <summary>A sideways view its content fills tells a builder in it one room, the view's width, whatever runs past that
+    /// width beside it. It was told no bound as well, between two measures of the same width, so each frame built two children
+    /// and what the component of either held was lost (#2722).</summary>
+    [Fact]
+    public void InASidewaysViewThatItsContentFills_ABuilderBesideWhatRunsPast_KeepsItsComponent()
+    {
+        var log = new List<string>();
+        var told = new List<BoxConstraints>();
+        var badged = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fixed(80) };
+        badged.Add(Telling(told, _ => new Wide(log)));
+        badged.Add(new Positioned(new Box(new BoxStyle { Width = 16, Height = 16 }), top: -4, end: -4));
+        var host = Open(new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = 300 }, badged), ScrollAxis.Horizontal)
+        {
+            Width = SizeValue.Fill,
+            FillViewport = true,
+        }, width: 980, height: 300);
+
+        for (var frame = 1; frame <= 3; frame++) Frame(host, 16 * frame);
+
+        log.Should().Equal("wide mounted");
+        told.Should().ContainSingle().Which.MaxWidth.Should().Be(980);
+    }
+
     /// <summary>The builder is the closure of the component that holds it, so when that component builds
     /// again the node is a new one, and the builder runs again with what the component now holds.</summary>
     [Fact]

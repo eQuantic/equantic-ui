@@ -502,6 +502,35 @@ public class ElementTreeTests
         log.Should().Equal("mounted", "unmounted");
     }
 
+    /// <summary>
+    /// A part of the tree is drawn again between two builds of the whole of it: an animated builder's own frame on
+    /// the web. It ends as any frame does, so a layer it showed stays and one it did not show has closed (#2751).
+    /// </summary>
+    [Fact]
+    public void APartDrawnAgainWithNoBuild_KeepsTheLayerItShows_AndTakesOutTheOneItDoesNot()
+    {
+        var log = new List<string>();
+        var owner = new ComponentBoundary().Owner();
+        var layer = new Tracked(log);
+        var column = new Column();
+        column.Add(new Opener(layer));
+
+        var root = owner.Build(column, Context, 400f, rebuildAll: true);
+        var opener = root.ChildAt(0)!;
+        var holder = (NodeElement)opener.ChildAt(0)!;
+        holder.ShowDeferred(layer);
+        owner.EndFrame();
+
+        holder.ShowDeferred(layer);
+        owner.DrewOnly([opener]);
+        owner.EndFrame();
+        log.Should().Equal(["mounted"], "the part showed the layer again");
+
+        owner.DrewOnly([opener]);
+        owner.EndFrame();
+        log.Should().Equal("mounted", "unmounted");
+    }
+
     /// <summary>A position marked inside a layer waits for the layer to be shown, and the owner says so,
     /// for a realizer that draws only parts of the tree and would never show it (#1575).</summary>
     [Fact]

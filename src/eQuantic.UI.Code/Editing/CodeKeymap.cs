@@ -52,9 +52,12 @@ public static class CodeKeymap
     /// Runs the command <paramref name="key"/> means, and answers whether the editor CLAIMED it.
     /// False means the key belongs to whatever is around the editor — Tab moving to the next
     /// control once Escape has released it, Escape closing the dialog the editor sits in.
+    /// <paramref name="unmodified"/> is the key a modifier changed the character of, or null: the bindings are asked
+    /// for the character typed and then for it, so ⌥⌘C is a chord of C, and a German Mac's ⌥⌘5 one of the bracket it
+    /// types (#2629).
     /// </summary>
     public static bool Handle(CodeEditorController editor, string key, KeyModifiers modifiers,
-        KeyboardConvention convention, ITextClipboard? clipboard = null)
+        KeyboardConvention convention, ITextClipboard? clipboard = null, string? unmodified = null)
     {
         // ---- the Tab trap --------------------------------------------------------------------
         // An editor TAKES Tab, which is the point — and a keyboard user must still be able to leave
@@ -74,28 +77,45 @@ public static class CodeKeymap
         var first = editor.PendingChord;
         editor.PendingChord = null;
 
-        var chord = new KeyChord(key, modifiers);
         var bindings = Bindings(editor, convention);
-        // The second half of a chord of two keys. It is the chord's even when none of its commands did
-        // anything, as VS Code has it: the key that completes a chord is never handed on as itself. A key
-        // that is not the second half is handled as itself.
+        var typed = new KeyChord(key, modifiers);
+        KeyChord? plain = unmodified is null ? null : new KeyChord(unmodified, modifiers);
         if (first is { } waited)
         {
-            var completes = false;
-            foreach (var binding in bindings)
-            {
-                if (binding.First is not { } starts || !Matches(starts, waited) || !Matches(binding.Chord, chord))
-                    continue;
-                completes = true;
-                if (editor.Execute(binding.Command, clipboard)) return true;
-            }
-            if (completes) return true;
+            if (Completes(editor, bindings, waited, typed, clipboard)) return true;
+            if (plain is { } second && Completes(editor, bindings, waited, second, clipboard)) return true;
         }
+        return Runs(editor, bindings, typed, clipboard) || (plain is { } alone && Runs(editor, bindings, alone, clipboard));
+    }
 
-        // ---- the chord on its own, and the first half of a chord of two keys --------------------------
-        // In the table's order, so an app's binding of either kind comes before every default: an app's
-        // ⌘A ⌘D starts on ⌘A though the defaults select all there. A first half waits only while its
-        // second half's command could run: with no card to show, a browser's Ctrl+K stays the browser's.
+    /// <summary>
+    /// The second half of a chord of two keys. It is the chord's even when none of its commands did
+    /// anything, as VS Code has it: the key that completes a chord is never handed on as itself. A key
+    /// that is not the second half is handled as itself.
+    /// </summary>
+    private static bool Completes(CodeEditorController editor, IReadOnlyList<CodeKeyBinding> bindings, KeyChord waited,
+        KeyChord chord, ITextClipboard? clipboard)
+    {
+        var completes = false;
+        foreach (var binding in bindings)
+        {
+            if (binding.First is not { } starts || !Matches(starts, waited) || !Matches(binding.Chord, chord))
+                continue;
+            completes = true;
+            if (editor.Execute(binding.Command, clipboard)) return true;
+        }
+        return completes;
+    }
+
+    /// <summary>
+    /// The chord on its own, and the first half of a chord of two keys, in the table's order, so an app's binding of
+    /// either kind comes before every default: an app's ⌘A ⌘D starts on ⌘A though the defaults select all there. A
+    /// first half waits only while its second half's command could run: with no card to show, a browser's Ctrl+K stays
+    /// the browser's.
+    /// </summary>
+    private static bool Runs(CodeEditorController editor, IReadOnlyList<CodeKeyBinding> bindings, KeyChord chord,
+        ITextClipboard? clipboard)
+    {
         foreach (var binding in bindings)
         {
             if (binding.First is { } starts)
@@ -144,8 +164,9 @@ public static class CodeKeymap
     /// <see cref="CodeCommand.None"/> is the host's, and the default ⌘K ⌘I started there all the same
     /// (Copilot's second round on #1027). A chord of the app's own that starts where a default's does
     /// leaves the default alone: both wait on the same first half.
+    /// <para>What an editor draws of its own around the code answers by it too: the find bar's fields (#1120).</para>
     /// </summary>
-    private static IReadOnlyList<CodeKeyBinding> Bindings(CodeEditorController editor, KeyboardConvention convention)
+    public static IReadOnlyList<CodeKeyBinding> Bindings(CodeEditorController editor, KeyboardConvention convention)
     {
         var defaults = Table(convention);
         var own = editor.KeyBindings;
@@ -233,6 +254,11 @@ public static class CodeKeymap
             // ---- the card and the problems: ⌘K ⌘I shows the card at the caret, and F8 and ⇧F8 walk the
             // problems.
             new(new KeyChord("i", command), CodeCommand.HoverShow) { First = new KeyChord("k", command) },
+            // What can be done at the caret, and the formatting (#1122). ⇧⌥F in both conventions: VS Code's other choice,
+            // Ctrl+Shift+I, opens a browser's developer tools.
+            Bind(".", command, CodeCommand.ShowActions),
+            Bind("f", shift | alt, CodeCommand.FormatDocument),
+            new(new KeyChord("f", command), CodeCommand.FormatSelection) { First = new KeyChord("k", command) },
             Bind("F8", none, CodeCommand.ProblemNext),
             Bind("F8", shift, CodeCommand.ProblemPrevious),
 
@@ -343,6 +369,9 @@ public static class CodeKeymap
             Bind("F4", none, CodeCommand.NextReference),
             Bind("F4", shift, CodeCommand.PreviousReference),
 
+            // ---- rename, F2 in both conventions, as VS Code has it (#1121).
+            Bind("F2", none, CodeCommand.Rename),
+
             // ---- folding, as VS Code binds it in both conventions (#1119): ⌘K ⌘[ and ⌘K ⌘] fold and unfold a
             // region with every region inside it, ⌘K ⌘L toggles it, ⌘K ⌘0 folds them all and ⌘K ⌘J unfolds them.
             new(new KeyChord("[", command), CodeCommand.FoldRecursively) { First = new KeyChord("k", command) },
@@ -350,11 +379,22 @@ public static class CodeKeymap
             new(new KeyChord("l", command), CodeCommand.ToggleFold) { First = new KeyChord("k", command) },
             new(new KeyChord("0", command), CodeCommand.FoldAll) { First = new KeyChord("k", command) },
             new(new KeyChord("j", command), CodeCommand.UnfoldAll) { First = new KeyChord("k", command) },
+
+            // ---- find and replace, as VS Code binds them in both conventions (#1120): ⌘F finds, F3 and ⇧F3 walk
+            // the matches, ⇧⌘1 replaces one and ⌥⌘Enter all, and ⌥Enter selects every match. ⇧ makes the 1 an
+            // exclamation mark in a browser, so the key is named both ways.
+            Bind("f", command, CodeCommand.Find),
+            Bind("F3", none, CodeCommand.FindNext),
+            Bind("F3", shift, CodeCommand.FindPrevious),
+            Bind("1", shift | command, CodeCommand.ReplaceOne),
+            Bind("!", shift | command, CodeCommand.ReplaceOne),
+            Bind("Enter", alt | command, CodeCommand.ReplaceAll),
+            Bind("Enter", alt, CodeCommand.SelectAllMatches),
         };
         if (apple)
         {
             // ⌃G goes to a line, and ⌃- and ⌃⇧- walk the jump list: the CONTROL key, which a Mac reports
-            // apart from ⌘ (the web's text door included), so ⌘G stays the browser's next match and ⌘- its
+            // apart from ⌘ (the web's text door included), so ⌘G stays the next match and ⌘- the browser's
             // zoom. ⌃⇧- arrives as "_" on a layout that types it with ⇧, and a host may name the key itself.
             bindings.Add(Bind("g", control, CodeCommand.GoToLine));
             bindings.Add(Bind("-", control, CodeCommand.NavigateBack));
@@ -378,12 +418,17 @@ public static class CodeKeymap
             // stays the browser's.
             bindings.Add(Bind("j", control, CodeCommand.JoinLines));
             bindings.Add(Bind("j", command, CodeCommand.JoinLines));
-            // ⌥⌘[ and ⌥⌘] fold and unfold the region at the caret. ⌥ makes the bracket key type a quotation mark on
-            // a Mac, which a host may report as the key, so the key is named both ways.
+            // ⌥⌘[ and ⌥⌘] fold and unfold the region at the caret.
             bindings.Add(Bind("[", alt | command, CodeCommand.Fold));
-            bindings.Add(Bind("\u201C", alt | command, CodeCommand.Fold));
             bindings.Add(Bind("]", alt | command, CodeCommand.Unfold));
-            bindings.Add(Bind("\u2018", alt | command, CodeCommand.Unfold));
+            // ⌥⌘F opens the replacement, ⌘G and ⇧⌘G walk the matches, and ⌥⌘C, ⌥⌘W and ⌥⌘R turn the find's three
+            // choices over.
+            bindings.Add(Bind("f", alt | command, CodeCommand.FindReplace));
+            bindings.Add(Bind("g", command, CodeCommand.FindNext));
+            bindings.Add(Bind("g", shift | command, CodeCommand.FindPrevious));
+            bindings.Add(Bind("c", alt | command, CodeCommand.ToggleFindMatchCase));
+            bindings.Add(Bind("w", alt | command, CodeCommand.ToggleFindWholeWord));
+            bindings.Add(Bind("r", alt | command, CodeCommand.ToggleFindRegex));
         }
         else
         {
@@ -398,6 +443,11 @@ public static class CodeKeymap
             bindings.Add(Bind("{", shift | command, CodeCommand.Fold));
             bindings.Add(Bind("]", shift | command, CodeCommand.Unfold));
             bindings.Add(Bind("}", shift | command, CodeCommand.Unfold));
+            // Ctrl+H opens the replacement, and Alt+C, Alt+W and Alt+R turn the find's three choices over.
+            bindings.Add(Bind("h", command, CodeCommand.FindReplace));
+            bindings.Add(Bind("c", alt, CodeCommand.ToggleFindMatchCase));
+            bindings.Add(Bind("w", alt, CodeCommand.ToggleFindWholeWord));
+            bindings.Add(Bind("r", alt, CodeCommand.ToggleFindRegex));
         }
         // Ctrl+↑ scrolls the view in every Standard editor; there is no view to scroll from here, so it
         // is left to the host rather than guessed at.

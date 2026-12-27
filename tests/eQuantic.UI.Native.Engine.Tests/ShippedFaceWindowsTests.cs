@@ -23,7 +23,7 @@ public class ShippedFaceWindowsTests
         new FontFile(Assembly, "eQuantic.UI.Fonts/TestFace-Regular.ttf", 400, 400),
         new FontFile(Assembly, "eQuantic.UI.Fonts/TestFace-Italic.ttf", 400, 400, Italic: true));
 
-    private static readonly TypeStyle Body = new(17, 22, FontWeight.Regular, 0, 1.4f);
+    private static readonly TypeStyle Body = new(17, 22, FontWeight.Regular, 0, TypeScaling.Linear(1, 1.4f));
 
     public ShippedFaceWindowsTests() => FaceResolution.Clear();
 
@@ -32,7 +32,7 @@ public class ShippedFaceWindowsTests
     {
         using var text = new DirectWriteTextService();
 
-        var shipped = text.Measure("Handgloves", Body with { Family = TestFace }, 1f, float.PositiveInfinity, 1);
+        var shipped = text.Measure("Handgloves", Body with { Family = TestFace }, TypeScale.None, float.PositiveInfinity, 1);
 
         shipped.Width.Should().BeApproximately(10 * 17, 0.5f, "every glyph of the shipped face is one em wide");
         FaceResolution.Unresolved.Should().BeEmpty();
@@ -49,7 +49,7 @@ public class ShippedFaceWindowsTests
         using var text = new DirectWriteTextService();
         var brand = new FontFamily("Brand Sans", new FontFile(Assembly, "eQuantic.UI.Fonts/TestFace-Regular.ttf", 400, 400));
 
-        var measured = text.Measure("Handgloves", Body with { Family = brand }, 1f, float.PositiveInfinity, 1);
+        var measured = text.Measure("Handgloves", Body with { Family = brand }, TypeScale.None, float.PositiveInfinity, 1);
 
         measured.Width.Should().BeApproximately(10 * 17, 0.5f, "the file's name table calls the family eQuantic Test Face");
         FaceResolution.Unresolved.Should().BeEmpty();
@@ -60,8 +60,8 @@ public class ShippedFaceWindowsTests
     {
         using var text = new DirectWriteTextService();
 
-        var upright = text.Rasterize("Handgloves", Body with { Family = TestFace }, 1f, float.PositiveInfinity, 1, 1f, TextAlignment.Start)!;
-        var italic = text.Rasterize("Handgloves", Body with { Family = TestFace, Italic = true }, 1f, float.PositiveInfinity, 1, 1f, TextAlignment.Start)!;
+        var upright = text.Rasterize("Handgloves", Body with { Family = TestFace }, TypeScale.None, float.PositiveInfinity, 1, 1f, TextAlignment.Start)!;
+        var italic = text.Rasterize("Handgloves", Body with { Family = TestFace, Italic = true }, TypeScale.None, float.PositiveInfinity, 1, 1f, TextAlignment.Start)!;
 
         ShippedFacePhotonTests.InkColumns(upright).Should().BeGreaterThan(140);
         ShippedFacePhotonTests.InkColumns(italic).Should().BeGreaterThan(140);
@@ -74,7 +74,7 @@ public class ShippedFaceWindowsTests
         using var text = new DirectWriteTextService();
         var missing = new FontFamily("Nowhere Sans", new FontFile(Assembly, "eQuantic.UI.Fonts/Nowhere.ttf", 400, 400));
 
-        var measured = text.Measure("Handgloves", Body with { Family = missing }, 1f, float.PositiveInfinity, 1);
+        var measured = text.Measure("Handgloves", Body with { Family = missing }, TypeScale.None, float.PositiveInfinity, 1);
 
         FaceResolution.Unresolved.Should().Equal(["Nowhere Sans"]);
         measured.Width.Should().BeLessThan(10 * 17 * 0.8f, "the platform's face is narrower than the shipped one");
@@ -89,7 +89,7 @@ public class ShippedFaceWindowsTests
             new FontFile(Assembly, "eQuantic.UI.Fonts/TestFace-Regular.ttf", 400, 400),
             new FontFile(Assembly, "eQuantic.UI.Fonts/TestFace-Missing-Italic.ttf", 400, 400, Italic: true));
 
-        var measured = text.Measure("Handgloves", Body with { Family = half }, 1f, float.PositiveInfinity, 1);
+        var measured = text.Measure("Handgloves", Body with { Family = half }, TypeScale.None, float.PositiveInfinity, 1);
 
         FaceResolution.Unresolved.Should().Equal(["eQuantic Test Face"]);
         measured.Width.Should().BeLessThan(10 * 17 * 0.8f, "the platform's face, not the half that registered");
@@ -106,7 +106,7 @@ public class ShippedFaceWindowsTests
         using var text = new DirectWriteTextService();
         var arial = new FontFamily("Arial", new FontFile(Assembly, "eQuantic.UI.Fonts/Arial-Missing.ttf", 400, 400));
 
-        text.Measure("Handgloves", Body with { Family = arial }, 1f, float.PositiveInfinity, 1);
+        text.Measure("Handgloves", Body with { Family = arial }, TypeScale.None, float.PositiveInfinity, 1);
 
         FaceResolution.Unresolved.Should().Equal(["Arial"]);
     }

@@ -104,6 +104,32 @@ internal sealed class RuntimeMetafile
     }
 
     /// <summary>
+    /// How <paramref name="from"/> reaches <paramref name="to"/> by static import, the shortest way, written as the names of
+    /// the modules on it, or null where it does not. A module is named as the runtime's source names it,
+    /// <c>utils/format</c>, and one the set does not hold fails, since a path from nowhere would never be found.
+    /// </summary>
+    public string? Way(string from, string to)
+    {
+        string Input(string module) => _imports.Keys.SingleOrDefault(input => input.EndsWith($"/src/{module}.ts", StringComparison.Ordinal))
+            ?? throw new InvalidOperationException($"the metafile holds no module {module}");
+        var target = Input(to);
+        var reachedFrom = new Dictionary<string, string?>(StringComparer.Ordinal) { [Input(from)] = null };
+        var pending = new Queue<string>(reachedFrom.Keys);
+        while (pending.TryDequeue(out var input))
+        {
+            if (input == target)
+            {
+                var way = new Stack<string>();
+                for (string? at = input; at is not null; at = reachedFrom[at]) way.Push(Path.GetFileNameWithoutExtension(at));
+                return string.Join(" > ", way);
+            }
+            foreach (var import in _imports.GetValueOrDefault(input, []))
+                if (reachedFrom.TryAdd(import, input)) pending.Enqueue(import);
+        }
+        return null;
+    }
+
+    /// <summary>
     /// The twins of the core that no hand-written module of the core imports, each with the modules that do import it. A twin the
     /// core reaches only through another twin the core needs is accounted for: the engine's modules import each other. A twin
     /// reached through a module under <c>shared/components/</c> that is not a twin (a barrel) is not: the barrel imports every

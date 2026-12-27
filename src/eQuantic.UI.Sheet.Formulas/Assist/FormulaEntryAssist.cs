@@ -199,8 +199,8 @@ internal sealed class FormulaEntryAssist : ISheetEntryAssist
     }
 
     /// <summary>
-    /// The catalogue's names that start with the name the caret ends, where an operand may start, case aside, as the
-    /// entry shows them, each written with its opening parenthesis over the whole name: none outside a claimed text, or
+    /// The catalogue's names, in the interface's language, that start with the name the caret ends, where an operand may
+    /// start, case aside, each written with its opening parenthesis over the whole name: none outside a claimed text, or
     /// where the caret ends no name. Asked again as the name changes.
     /// </summary>
     internal CodeCompletionList Names(string text, CodePosition caret)
@@ -208,7 +208,8 @@ internal sealed class FormulaEntryAssist : ISheetEntryAssist
         if (!_calculator.Claims(text)) return CodeCompletionList.Empty;
         var document = CodeDocument.FromText(text);
         var offset = document.OffsetOf(caret);
-        var tokens = new FormulaTokenizer(text, Dialect).Read();
+        var dialect = Dialect;
+        var tokens = new FormulaTokenizer(text, dialect).Read();
         for (var i = 0; i < tokens.Count; i++)
         {
             var token = tokens[i];
@@ -221,7 +222,7 @@ internal sealed class FormulaEntryAssist : ISheetEntryAssist
             var items = new List<CodeCompletionItem>();
             foreach (var function in _catalog.Functions)
             {
-                var name = function.Name.ToUpperInvariant();
+                var name = dialect.NameOf(function);
                 if (!name.StartsWith(typed, StringComparison.Ordinal)) continue;
                 items.Add(new CodeCompletionItem(name, CodeCompletionKind.Function)
                 {
@@ -248,7 +249,7 @@ internal sealed class FormulaEntryAssist : ISheetEntryAssist
         var dialect = Dialect;
         var call = InnermostCall(text, CodeDocument.FromText(text).OffsetOf(caret), dialect);
         if (call is null) return null;
-        return _catalog.Find(call.Name) is { } function ? Signature(function, call.Argument, dialect) : null;
+        return _catalog.Find(dialect.Stored(call.Name)) is { } function ? Signature(function, call.Argument, dialect) : null;
     }
 
     /// <inheritdoc />
@@ -301,7 +302,7 @@ internal sealed class FormulaEntryAssist : ISheetEntryAssist
     private static CodeSignatureHelp Signature(FormulaFunction function, int argument, FormulaDialect dialect)
     {
         var separator = dialect.ListSeparator + " ";
-        var name = function.Name.ToUpperInvariant();
+        var name = dialect.NameOf(function);
         var parameters = function.Parameters;
         var count = parameters.Count;
         var repeats = count > 0 && parameters[count - 1].Repeating;
@@ -314,7 +315,7 @@ internal sealed class FormulaEntryAssist : ISheetEntryAssist
             label = name + "(" + string.Join(separator, shown) + (repeats ? separator + "..." : "") + ")";
             active = argument < count ? argument : -1;
         }
-        else
+        else if (function.RepeatingFrom == count - 1)
         {
             var repeating = parameters[count - 1];
             var step = argument - (count - 1);
@@ -322,6 +323,16 @@ internal sealed class FormulaEntryAssist : ISheetEntryAssist
             shown.Add(Shown(Numbered(repeating.Name, step + 1), repeating.Optional));
             label = name + "(..." + separator + shown[0] + separator + shown[1] + separator + "...)";
             active = 0;
+        }
+        else
+        {
+            // Parameters that repeat together are shown together, the turn the argument is in.
+            var first = function.RepeatingFrom;
+            var turn = (argument - first) / (count - first);
+            for (var i = first; i < count; i++)
+                shown.Add(Shown(Numbered(parameters[i].Name, turn), parameters[i].Optional));
+            label = name + "(..." + separator + string.Join(separator, shown) + separator + "...)";
+            active = (argument - first) % (count - first);
         }
         var labelled = new List<CodeSignatureParameter>();
         foreach (var parameter in shown) labelled.Add(new CodeSignatureParameter(parameter));

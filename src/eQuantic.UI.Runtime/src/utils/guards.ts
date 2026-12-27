@@ -5,14 +5,15 @@
  * `ParamName`, its `ActualValue` and its words, measured on .NET 10.
  *
  * What the browser cannot see the compiler hands over: the parameter's name, which C# fills from the
- * caller's argument text; the type's default equality, or its ordering; and how a value of the type is
- * written in the current culture, as `string.Format` writes it in the message, called only to throw.
+ * caller's argument text; the type's default equality, or its ordering; how a value of the type is
+ * written in the current culture, as `string.Format` writes it in the message; and, last and only where it is
+ * another value, what one is as the `object` `ActualValue` holds. The last two are called only to throw.
  */
 import { box, SINGLE } from './box';
-import { Decimal } from './decimal';
 import { exception, receiver } from './exceptions';
 import { format } from './format';
 import { comparerOf, type Ordering } from './ordering';
+import { answers, SIGN } from './protocols';
 import { isWhiteSpace } from './white-space';
 
 /** What `ThrowIfNegative` says of a value it refuses. */
@@ -20,6 +21,10 @@ const NON_NEGATIVE = 'must be a non-negative value.';
 
 /** The type's `EqualityComparer<T>.Default.Equals`. */
 type Equality = (value: unknown, other: unknown) => boolean;
+
+/** What a value of the type is as an `object`: a float and an enum's member boxed with their type, a list compared by
+ * reference (#3051). Left out where it is the value itself. */
+type AsObject<T> = (value: T) => unknown;
 
 /** A value of the app's own type, or a date, which orders by the `CompareTo` its twin carries. */
 interface Comparable {
@@ -50,8 +55,8 @@ export function throwIfNullOrWhiteSpace(argument: string | null, paramName: stri
 }
 
 /** `ArgumentOutOfRangeException.ThrowIfNegative(value, paramName)`. */
-export function throwIfNegative<T>(value: T, paramName: string | null, text: (value: T) => string): void {
-  if (isNegative(value)) throw outOfRange(value, paramName, text, NON_NEGATIVE);
+export function throwIfNegative<T>(value: T, paramName: string | null, text: (value: T) => string, held?: AsObject<T>): void {
+  if (isNegative(value)) throw outOfRange(value, paramName, text, held, NON_NEGATIVE);
 }
 
 /**
@@ -64,7 +69,7 @@ export function throwIfNegative<T>(value: T, paramName: string | null, text: (va
  * the quotient of -1 and 2 and for the remainder of -4 and 2, which a real's guard refuses as .NET's does.
  */
 export function throwIfNegativeCount(value: number, paramName: string): void {
-  if (value < 0) throw outOfRange(value, paramName, int32Text, NON_NEGATIVE);
+  if (value < 0) throw outOfRange(value, paramName, int32Text, undefined, NON_NEGATIVE);
 }
 
 /**
@@ -100,7 +105,17 @@ export function int64Text(value: bigint): string {
  * no `float` to a type test.
  */
 export function refusedSingle(paramName: string, value: number, message: string): Error {
-  return refusedValue(paramName, box(value, SINGLE), message, (held) => format(held, null));
+  return refusedValue(paramName, box(value, SINGLE), message, () => singleText(value));
+}
+
+/** `new ArgumentOutOfRangeException(paramName, message)`, which holds no value and states none. */
+export function refused(paramName: string, message: string): Error {
+  return exception('System.ArgumentOutOfRangeException', message, { paramName });
+}
+
+/** A `float` as `string.Format` writes it in the current culture. */
+export function singleText(value: number): string {
+  return format(box(value, SINGLE), null);
 }
 
 /** `ThrowIfLessThan(capacity, count)`'s exception: a collection trimmed to less than it holds. */
@@ -114,73 +129,71 @@ export function int32Text(value: number): string {
 }
 
 /** `ArgumentOutOfRangeException.ThrowIfZero(value, paramName)`. */
-export function throwIfZero<T>(value: T, paramName: string | null, text: (value: T) => string): void {
-  if (isZero(value)) throw outOfRange(value, paramName, text, 'must be a non-zero value.');
+export function throwIfZero<T>(value: T, paramName: string | null, text: (value: T) => string, held?: AsObject<T>): void {
+  if (isZero(value)) throw outOfRange(value, paramName, text, held, 'must be a non-zero value.');
 }
 
 /** `ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value, paramName)`. */
-export function throwIfNegativeOrZero<T>(value: T, paramName: string | null, text: (value: T) => string): void {
+export function throwIfNegativeOrZero<T>(value: T, paramName: string | null, text: (value: T) => string, held?: AsObject<T>): void {
   if (isNegative(value) || isZero(value)) {
-    throw outOfRange(value, paramName, text, 'must be a non-negative and non-zero value.');
+    throw outOfRange(value, paramName, text, held, 'must be a non-negative and non-zero value.');
   }
 }
 
 /** `ArgumentOutOfRangeException.ThrowIfEqual(value, other, paramName)`, by the type's default equality. */
-export function throwIfEqual<T>(value: T, other: T, paramName: string | null, equals: Equality, text: (value: T) => string): void {
-  if (equals(value, other)) throw outOfRange(value, paramName, text, `must not be equal to '${shownOrNull(other, text)}'.`, shownOrNull);
+export function throwIfEqual<T>(value: T, other: T, paramName: string | null, equals: Equality, text: (value: T) => string, held?: AsObject<T>): void {
+  if (equals(value, other)) throw outOfRange(value, paramName, text, held, `must not be equal to '${shownOrNull(other, text)}'.`, shownOrNull);
 }
 
 /** `ArgumentOutOfRangeException.ThrowIfNotEqual(value, other, paramName)`. */
-export function throwIfNotEqual<T>(value: T, other: T, paramName: string | null, equals: Equality, text: (value: T) => string): void {
-  if (!equals(value, other)) throw outOfRange(value, paramName, text, `must be equal to '${shownOrNull(other, text)}'.`, shownOrNull);
+export function throwIfNotEqual<T>(value: T, other: T, paramName: string | null, equals: Equality, text: (value: T) => string, held?: AsObject<T>): void {
+  if (!equals(value, other)) throw outOfRange(value, paramName, text, held, `must be equal to '${shownOrNull(other, text)}'.`, shownOrNull);
 }
 
 /** `ArgumentOutOfRangeException.ThrowIfGreaterThan(value, other, paramName)`. */
-export function throwIfGreaterThan<T>(value: T, other: T, paramName: string | null, ordering: Ordering, text: (value: T) => string): void {
+export function throwIfGreaterThan<T>(value: T, other: T, paramName: string | null, ordering: Ordering, text: (value: T) => string, held?: AsObject<T>): void {
   if (compared(value, other, ordering) > 0) {
-    throw outOfRange(value, paramName, text, `must be less than or equal to '${shown(other, text)}'.`);
+    throw outOfRange(value, paramName, text, held, `must be less than or equal to '${shown(other, text)}'.`);
   }
 }
 
 /** `ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(value, other, paramName)`. */
-export function throwIfGreaterThanOrEqual<T>(value: T, other: T, paramName: string | null, ordering: Ordering, text: (value: T) => string): void {
+export function throwIfGreaterThanOrEqual<T>(value: T, other: T, paramName: string | null, ordering: Ordering, text: (value: T) => string, held?: AsObject<T>): void {
   if (compared(value, other, ordering) >= 0) {
-    throw outOfRange(value, paramName, text, `must be less than '${shown(other, text)}'.`);
+    throw outOfRange(value, paramName, text, held, `must be less than '${shown(other, text)}'.`);
   }
 }
 
 /** `ArgumentOutOfRangeException.ThrowIfLessThan(value, other, paramName)`. */
-export function throwIfLessThan<T>(value: T, other: T, paramName: string | null, ordering: Ordering, text: (value: T) => string): void {
+export function throwIfLessThan<T>(value: T, other: T, paramName: string | null, ordering: Ordering, text: (value: T) => string, held?: AsObject<T>): void {
   if (compared(value, other, ordering) < 0) {
-    throw outOfRange(value, paramName, text, `must be greater than or equal to '${shown(other, text)}'.`);
+    throw outOfRange(value, paramName, text, held, `must be greater than or equal to '${shown(other, text)}'.`);
   }
 }
 
 /** `ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(value, other, paramName)`. */
-export function throwIfLessThanOrEqual<T>(value: T, other: T, paramName: string | null, ordering: Ordering, text: (value: T) => string): void {
+export function throwIfLessThanOrEqual<T>(value: T, other: T, paramName: string | null, ordering: Ordering, text: (value: T) => string, held?: AsObject<T>): void {
   if (compared(value, other, ordering) <= 0) {
-    throw outOfRange(value, paramName, text, `must be greater than '${shown(other, text)}'.`);
+    throw outOfRange(value, paramName, text, held, `must be greater than '${shown(other, text)}'.`);
   }
 }
 
 /**
  * `T.IsNegative(value)`: a number below zero, a negative zero, and a NaN, which .NET's `double.NaN`
- * is, its sign bit set, and whose sign the browser does not show; a long below zero; a decimal by its
- * mantissa, which keeps no sign for zero; and never a char, which is unsigned.
+ * is, its sign bit set, and whose sign the browser does not show; a long below zero; a decimal by the sign
+ * it answers, which zero has none of; and never a char, which is unsigned.
  */
 function isNegative(value: unknown): boolean {
   if (typeof value === 'number') return value < 0 || Object.is(value, -0) || Number.isNaN(value);
   if (typeof value === 'bigint') return value < 0n;
-  if (value instanceof Decimal) return value.mantissa < 0n;
-  return false;
+  return answers(value, SIGN) && value[SIGN] < 0;
 }
 
 /** `T.IsZero(value)`: a negative zero is one, and a decimal at any scale, and the char U+0000. */
 function isZero(value: unknown): boolean {
   if (typeof value === 'number') return value === 0;
   if (typeof value === 'bigint') return value === 0n;
-  if (value instanceof Decimal) return value.mantissa === 0n;
-  return value === '\0';
+  return answers(value, SIGN) ? value[SIGN] === 0 : value === '\0';
 }
 
 /**
@@ -211,16 +224,19 @@ function outOfRange<T>(
   value: T,
   paramName: string | null,
   text: (value: T) => string,
+  held: AsObject<T> | undefined,
   rule: string,
   write: (value: T, text: (value: T) => string) => string = shown,
 ): Error {
-  return refusedValue(paramName, value, `${paramName ?? ''} ('${write(value, text)}') ${rule}`, text);
+  return refusedValue(paramName, held ? held(value) : value, `${paramName ?? ''} ('${write(value, text)}') ${rule}`, () => text(value));
 }
 
+/** `new ArgumentNullException(paramName)`. */
 function nullArgument(paramName: string | null): Error {
   return exception('System.ArgumentNullException', 'Value cannot be null.', { paramName });
 }
 
-function invalidArgument(message: string, paramName: string | null): Error {
+/** `new ArgumentException(message, paramName)`. */
+export function invalidArgument(message: string, paramName: string | null): Error {
   return exception('System.ArgumentException', message, { paramName });
 }

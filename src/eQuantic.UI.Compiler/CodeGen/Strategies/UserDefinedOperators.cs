@@ -151,11 +151,44 @@ public static class UserDefinedOperators
         ConversionContext context)
     {
         if (Refused(method, context)) return (_, _) => Nothing;
-        if (!OperatorCrosses(method) || RecordTypeEmitter.OperatorMethodName(token) is not { } name) return null;
+        if (!OperatorCrosses(method)) return null;
+        // One this has no static for is refused where it is applied, and never written as JavaScript's own operator, which
+        // answers 0 or NaN for two objects and says nothing (#2898): C# 14's instance `void operator +=(…)`, which writes the
+        // value in place, is one, and an operator a later C# brings is the next.
+        if (!method.IsStatic || RecordTypeEmitter.OperatorMethodName(token) is not { } name)
+        {
+            if (context.Converting is { } applied) context.Unhandled(applied, "user-defined operator");
+            return (_, _) => Nothing;
+        }
         var call = Caller(method, name, context);
         return lifted
             ? (left, right) => NullableLift.Operator(token, left, right, (a, b) => call([a, b]), context)
             : (left, right) => call([left, right]);
+    }
+
+    /// <summary>
+    /// <c>a &amp;&amp; b</c> and <c>a || b</c> over a type that says when it is false or true (#2898), as C# defines them:
+    /// <c>a</c> itself where <c>operator false</c> (<c>operator true</c> for <c>||</c>) answers yes of it, and
+    /// <c>operator &amp;</c> (<c>|</c>) of the two otherwise. <c>a</c> is evaluated once, and <c>b</c> only where C# evaluates it.
+    /// JavaScript's own <c>&amp;&amp;</c> asks whether an object is there, which it always is. <paramref name="lifted"/>, over
+    /// nullable values, <c>operator &amp;</c> runs only over two values, and the tests, which C# asks to take the nullable, over
+    /// whatever is there.
+    /// </summary>
+    internal static JsExpr Conditional(IMethodSymbol method, string token, JsExpr left, JsExpr right, bool lifted,
+        ConversionContext context)
+    {
+        // The tests are declared by the type that declares the operator, or by a base of it, an interface's included.
+        IMethodSymbol? test = null;
+        IMethodSymbol? Of(INamedTypeSymbol type) =>
+            type.GetMembers(token == "&&" ? "op_False" : "op_True").OfType<IMethodSymbol>().FirstOrDefault();
+        for (var declaring = method.ContainingType; test is null && declaring is not null; declaring = declaring.BaseType)
+            test = Of(declaring);
+        test ??= method.ContainingType.AllInterfaces.Select(Of).FirstOrDefault(declared => declared is not null);
+        var hole = JsExpr.Identifier("{0}");
+        if (test is null || Unary(test, token == "&&" ? "false" : "true", hole, lifted: false, context) is not { } asked
+            || BinaryCall(method, token[..1], lifted, context)?.Invoke(hole, JsExpr.Identifier("{1}")) is not { } both)
+            return context.Converting is { } applied ? JsExpr.Callish(context.Unhandled(applied, "user-defined operator")) : Nothing;
+        return JsExpr.Template($"({JsExprWriter.Write(asked)} ? {{0}} : {JsExprWriter.Write(both)})", [left, right]);
     }
 
     /// <summary>The call of the static <paramref name="name"/> on the operator's twin, introduced where it

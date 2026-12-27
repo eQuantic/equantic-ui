@@ -21,12 +21,13 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <c>(x, y)</c> from its corner is drawn <c>(2x, 2y)</c> from the corner of its box on screen.
 /// </para>
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class TransformedSurfaceTests
 {
     /// <summary>8dp per character, so a column is a number a test can name.</summary>
     private sealed class FixedWidthMeasurer : Framework.ITextMeasurer
     {
-        public Framework.TextMeasurement Measure(string text, TypeStyle style, float typeScale,
+        public Framework.TextMeasurement Measure(string text, TypeStyle style, TypeScale typeScale,
             float maxWidth, int maxLines) =>
             new(text.Length * 8f, style.LineHeight, style.LineHeight,
                 [new Framework.MeasuredLine(text.Length * 8f, false)]);
@@ -401,7 +402,7 @@ public class TransformedSurfaceTests
         var code = string.Join("\n", Enumerable.Range(0, 80).Select(i => $"line {i}"));
         var editor = new CodeEditor(code, "csharp") { ShowLineNumbers = false, MaxHeight = 100 };
         var host = Mount(editor, transform, width: 300);
-        editor.Editor.RequestFocus();
+        editor.Editor.FocusNode.RequestFocus();
         host.RenderFrame(new DisplayListBuilder());
 
         for (var i = 0; i < 20; i++)

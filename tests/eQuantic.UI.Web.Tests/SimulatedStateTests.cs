@@ -22,7 +22,7 @@ public class SimulatedStateTests
     {
         var sink = new StyleSink();
         var html = HtmlRenderer.RenderNode(
-            WebRealizer.Lower(node, Theme, 1f, sink).Render());
+            WebRealizer.Lower(node, Theme, TypeScale.None, sink).Render());
         return (html, sink.Css);
     }
 
@@ -110,7 +110,8 @@ public class SimulatedStateTests
                 Pressed = new StyleDiff { Transform = Transform2D.Scale(0.985f) },
                 Focus = new StyleDiff { Opacity = 0.9f },
                 Hover = new StyleDiff { Opacity = 0.7f },
-            }, new Text("x", TypeRole.BodyM)), () => { }) { Disabled = true }));
+            }, new Text("x", TypeRole.BodyM)), () => { },
+                disabled: true)));
 
         css.Should().NotContain("scale(0.985)", "a disabled control is never pressed, pictured or real");
         css.Should().NotContain("opacity:0.9", "nor focused");
@@ -126,7 +127,7 @@ public class SimulatedStateTests
         var (_, css) = Render(new Primitives.Pressable(new Primitives.Pressable(new Primitives.Box(new BoxStyle
         {
             Pressed = new StyleDiff { Transform = Transform2D.Scale(0.985f) },
-        }, new Text("x", TypeRole.BodyM)), () => { }) { Disabled = true }, () => { }));
+        }, new Text("x", TypeRole.BodyM)), () => { }, disabled: true), () => { }));
 
         css.Should().NotContain("scale(0.985)");
     }
@@ -160,7 +161,7 @@ public class SimulatedStateTests
         var t when t == typeof(ColorToken) => Theme.FocusRing,
         var t when t == typeof(float) => 0.5f,
         var t when t == typeof(int) => 3,
-        var t when t == typeof(LinearGradient) => new LinearGradient(Theme.Surface, Theme.SurfaceSubtle),
+        var t when t == typeof(Brush) => Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle),
         var t when t == typeof(Transform2D) => Transform2D.Translate(0, -2),
         var t when t == typeof(IReadOnlyList<ShadowSpec>) => new[] { new ShadowSpec(4, 8, 0, Theme.Border) },
         var t => throw new InvalidOperationException(

@@ -37,11 +37,11 @@ public sealed class XmlLanguage : ICodeLanguage
         while (i < line.Length)
         {
             var c = line[i];
-            if (char.IsWhiteSpace(c)) { i++; continue; }
+            if (IsXmlWhiteSpace(c)) { i++; continue; }
 
             if (c == '<')
             {
-                if (line[i..].StartsWith("<!--", StringComparison.Ordinal))
+                if (i + 3 < line.Length && line[i + 1] == '!' && line[i + 2] == '-' && line[i + 3] == '-')
                 {
                     var close = line.IndexOf("-->", i, StringComparison.Ordinal);
                     if (close < 0)
@@ -99,10 +99,13 @@ public sealed class XmlLanguage : ICodeLanguage
         return Normal;
     }
 
+    /// <summary>The white space XML has (XML 1.0, production S). Any other, the no-break space among them, is text.</summary>
+    private static bool IsXmlWhiteSpace(char c) => c is ' ' or '\t' or '\n' or '\r';
+
     private static char NextNonSpace(string line, int from)
     {
         for (var i = from; i < line.Length; i++)
-            if (!char.IsWhiteSpace(line[i])) return line[i];
+            if (!IsXmlWhiteSpace(line[i])) return line[i];
         return '\0';
     }
 }

@@ -15,6 +15,7 @@
  */
 
 import { bagEntries, type Bag } from '../utils/dictionary';
+import { throwIfNull } from '../utils/guards';
 
 /**
  * A record with NO prototype, for keys that come from a URL.
@@ -50,6 +51,7 @@ export class RouteValues {
     // object change a route already handed to a page.
     this.parameters = ownProperties(parameters);
     this.queries = ownProperties(query);
+    throwIfNull(path, 'path');
     this.path = path;
   }
 

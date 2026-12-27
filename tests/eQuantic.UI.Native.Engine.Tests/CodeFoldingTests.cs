@@ -39,8 +39,8 @@ public class CodeFoldingTests : IDisposable
     }
 
     private static bool Press(CodeEditorController editor, string key, KeyModifiers modifiers = KeyModifiers.None,
-        KeyboardConvention convention = KeyboardConvention.Apple) =>
-        editor.HandleKey(key, modifiers, convention, null);
+        KeyboardConvention convention = KeyboardConvention.Apple, string? unmodified = null) =>
+        editor.HandleKey(key, modifiers, convention, null, unmodified);
 
     private static IEnumerable<int> Hidden(CodeEditorController editor) =>
         Enumerable.Range(0, editor.Document.LineCount).Where(editor.Folding.IsHidden);
@@ -299,10 +299,14 @@ public class CodeFoldingTests : IDisposable
     {
         var editor = Editor(caretLine: 4);
 
-        Press(editor, "“", Alt | Command).Should().BeTrue();
+        // The quotation marks a US keyboard types there, with the keys they stand on.
+        Press(editor, "“", Alt | Command, unmodified: "[").Should().BeTrue();
         Hidden(editor).Should().Equal(4);
-        Press(editor, "‘", Alt | Command).Should().BeTrue();
+        Press(editor, "‘", Alt | Command, unmodified: "]").Should().BeTrue();
         Hidden(editor).Should().BeEmpty();
+        // And a German one's, which types the brackets with ⌥ on its 5 and its 6.
+        Press(editor, "[", Alt | Command, unmodified: "5").Should().BeTrue();
+        Hidden(editor).Should().Equal(4);
     }
 
     // ---- what is worked on ------------------------------------------------------------------------------

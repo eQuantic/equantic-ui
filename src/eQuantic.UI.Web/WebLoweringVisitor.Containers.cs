@@ -137,6 +137,7 @@ internal sealed partial class WebLoweringVisitor
             var shift = TokenCss.Shift(positioned.ShiftX, positioned.ShiftY);
             var anchor = new RealizedElement("div")
             {
+                ClassName = Layer,
                 Style = new HtmlStyle
                 {
                     Position = Position.Absolute,
@@ -184,6 +185,7 @@ internal sealed partial class WebLoweringVisitor
         // while a hug child sits at the Stack.Align anchor.
         var cell = new RealizedElement("div")
         {
+            ClassName = Layer,
             Style = new HtmlStyle
             {
                 GridArea = "1 / 1",
@@ -206,29 +208,11 @@ internal sealed partial class WebLoweringVisitor
                 // A grid item takes z-index without needing `position` — this is what keeps a
                 // filtered child from jumping above the siblings drawn after it.
                 ZIndex = depth.ToString(),
-                // …and a cell whose LAYER is intangible has to be intangible too. The cell stretches
-                // to the whole stack and carries the layer's z-index, so a closed Drawer (a bare
-                // Box, see PaintsNothing) covered the viewport with an invisible interactive
-                // rectangle: on a phone the shell's own menu button could not be tapped. Marking
-                // only the inner box left the cell in the way. The layer is read through every wrapper
-                // the vocabulary calls layout-transparent (LayerCore): an OpacityMask around that box
-                // left the cell spanning the stack at the top and taking the presses meant for what lies
-                // under it, where Photon gives the box no target (#1938). A wrapper that takes the
-                // pointer itself (a Pressable) writes `pointer-events: auto` on its own element, so it
-                // still takes the press inside it.
-                PointerEvents = LayerCore(child) is Box bare && PaintsNothing(bare) ? "none" : null,
             },
         };
         cell.Children.Add(content);
         return cell;
     }
-
-    /// <summary>
-    /// What a stack's layer draws, seen through every wrapper the vocabulary calls layout-transparent: the node
-    /// those wrappers stand in for, whose box spans the cell (TS twin: <c>layerCore</c>).
-    /// </summary>
-    private static VisualNode LayerCore(VisualNode layer) =>
-        layer is SingleChildNode wrapper && wrapper.IsLayoutTransparent() ? LayerCore(wrapper.Child) : layer;
 
     /// <summary>
     /// The axes a Stack caps a layer on, where Photon measures the layer against the stack's own
@@ -281,9 +265,9 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>
     /// Wave 3 anchored overlay: a position:relative host wrapping the anchor; while Open, an
     /// invisible fixed scrim (a real Pressable — tap-outside dismisses through the ordinary event
-    /// pipeline) and the absolute panel, positioned ENTIRELY by the generated placement classes
-    /// (no JS). The gap rides the margin on the placement axis as an atomic declaration. Keep
-    /// anchors out of overflow-hidden scrollers and transformed subtrees (the documented fences).
+    /// pipeline) and the absolute panel, positioned by the generated placement classes. The gap rides
+    /// the margin on the placement axis as an atomic declaration. The classes hold until the runtime runs: it
+    /// draws every open panel over the page and places it in the window (#2806), in <c>dom/anchor-panels.ts</c>.
     /// </summary>
     private HtmlElement LowerAnchored(Anchored anchored)
     {
@@ -308,13 +292,11 @@ internal sealed partial class WebLoweringVisitor
                 : $"eq-tip-at-{LoweringPath.Scope(_path)}";
         }
 
-        // The menu/listbox panel id: FNV of the panel's text. The TS producer hashes its PATH
-        // instead (unique when an adaptive shell mounts the same menu twice) — the spellings may
-        // differ because an OPEN panel never comes from SSR, so hydration never compares them.
-        // An app that does SSR an open listbox gets a benign id patch on hydration, nothing more.
-        var panelId = anchored.PanelRole != AnchorPanelRole.None
-            ? $"eq-panel-{StyleAtomizer.Hash(TextContentOf(anchored.Panel))}"
-            : null;
+        // The menu/listbox panel's id is its place in the tree, as a label's and a cell's are, and the client writes the
+        // same one: a panel with a motion is in the server's page while it is closed, so hydration compares it (#2913). Not
+        // a hash of its words: an adaptive shell draws the same menu twice, and two panels of one id would send
+        // aria-activedescendant to whichever stands first.
+        var panelId = anchored.PanelRole != AnchorPanelRole.None ? $"eq-panel-{LoweringPath.Scope(_path)}" : null;
 
         // The name a listbox takes from the textarea it completes (TS twin): a combobox names the list it controls,
         // and a textbox does not, so the list is named after the field, as a web autocomplete labels its listbox by
@@ -401,22 +383,22 @@ internal sealed partial class WebLoweringVisitor
         // both the dismissal and the page veil.
         var scrimBox = new Box((anchored.ScrimStyle ?? default) with { Width = SizeValue.Fill, Height = SizeValue.Fill });
         if (anchored.OnDismiss is { } dismiss
-            && Lower(new Pressable(scrimBox, dismiss) { Label = "Dismiss" }, horizontalAxis: null, LoweringPath.Scrim) is { } scrim)
+            && Lower(new Pressable(scrimBox, dismiss, label: "Dismiss"), horizontalAxis: null, LoweringPath.Scrim) is { } scrim)
         {
             scrim.ClassName = string.IsNullOrEmpty(scrim.ClassName)
                 ? "eq-anchor-scrim" : $"{scrim.ClassName} eq-anchor-scrim";
             if (anchored.Motion is { } scrimMotion)
             {
                 // The scrim cross-fades with the panel; closed it is hidden — invisible, out of
-                // hit-testing AND the focus order (visibility rides the same transition, flipping
-                // at the fade's end on exit / start on enter, the CSS-native contract).
+                // hit-testing AND the focus order (visibility rides the transition on the way out).
                 scrim.Style ??= new HtmlStyle();
-                scrim.Style.Transition = MotionTransition(scrimMotion, withTransform: false);
+                scrim.Style.Transition = MotionTransition(scrimMotion, withTransform: false, anchored.Open);
                 if (!anchored.Open)
                 {
                     scrim.Style.Opacity = "0";
                     scrim.Style.Visibility = "hidden";
                     scrim.Style.PointerEvents = "none";
+                    if (scrim is RealizedElement realized) (realized.RawAttributes ??= [])["inert"] = "";
                 }
             }
             host.Children.Add(scrim);
@@ -529,14 +511,17 @@ internal sealed partial class WebLoweringVisitor
         {
             // Open/close glide: fade + a MotionLiftDp nudge toward the anchor (up for bottom
             // placements, down for top). Closed ends visibility:hidden — gone from hit-testing
-            // and the Tab order once the exit completes.
-            panel.Style.Transition = MotionTransition(motion, withTransform: true);
+            // and the Tab order once the exit completes. It is inert too, as a closed overlay is: its controls are no
+            // stops of the focus manager's, so an autofocus in it asks each time the panel opens, as on Photon, which
+            // draws no closed panel (#2913).
+            panel.Style.Transition = MotionTransition(motion, withTransform: true, anchored.Open);
             if (!anchored.Open)
             {
                 panel.Style.Opacity = "0";
                 panel.Style.Transform = $"translateY({TokenCss.Px(top ? Anchored.MotionLiftDp : -Anchored.MotionLiftDp)})";
                 panel.Style.Visibility = "hidden";
                 panel.Style.PointerEvents = "none";
+                panel.RawAttributes = new Dictionary<string, string> { ["inert"] = "" };
             }
         }
         // A layer of a live tree is SHOWN before it lowers, so its components build in the slot
@@ -553,17 +538,18 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>
-    /// The Anchored open/close transition list: opacity (+ transform for the panel) riding the
-    /// spec's duration/easing, and ALWAYS visibility — it flips at the fade's end on exit and its
-    /// start on enter (the CSS discrete-interpolation rule), which is what parks a closed panel
-    /// outside hit-testing and the focus order without JS.
+    /// The transition list of a layer kept mounted while it is closed (an overlay, an anchored panel, its scrim): opacity
+    /// (+ transform for the panel) riding the spec's duration/easing, and visibility on the way OUT alone, where it flips
+    /// at the fade's end, which is what parks a closed layer outside hit-testing and the focus order without JS. A browser
+    /// takes the transition of the style it changes to, so an opening layer is visible at once. With visibility in that
+    /// list too it was still hidden in the frame it opened in, at the transition's start, and the browser refused the
+    /// focus of everything in it (#2913).
     /// </summary>
-    private string MotionTransition(TransitionSpec motion, bool withTransform)
+    private string MotionTransition(TransitionSpec motion, bool withTransform, bool open)
     {
         var timing = $"{TokenCss.MotionTime(motion.DurationMs)} {TokenCss.Bezier(motion.Easing)}";
-        return withTransform
-            ? $"opacity {timing}, transform {timing}, visibility {timing}"
-            : $"opacity {timing}, visibility {timing}";
+        var list = withTransform ? $"opacity {timing}, transform {timing}" : $"opacity {timing}";
+        return open ? list : $"{list}, visibility {timing}";
     }
 
     private string PlacementClass(AnchorPlacement placement) => placement switch
@@ -611,21 +597,24 @@ internal sealed partial class WebLoweringVisitor
             // at its last destination instead of reaching the bottom of the window.
             // The whole width contract, as every wrapper carries it: a fill AND its cap, or a capped
             // child would sit at the start of a full-width area with nothing to centre it.
-            var (fillsWidth, fillsHeight, cap) = AsksForAll(child);
-            if (fillsWidth || fillsHeight)
-            {
-                element.Style.BoxSizing = "border-box";
-                element.Style.Width = fillsWidth ? "100%" : null;
-                element.Style.MaxWidth = fillsWidth ? cap : null;
-                element.Style.Height = fillsHeight ? "100%" : null;
-                // FILL means the parent's extent, never more, as LowerFlex writes it: a flex item's
-                // automatic minimum would let one long line grow the area past its parent.
-                element.Style.MinWidth = fillsWidth ? "0" : null;
-                element.Style.MinHeight = fillsHeight ? "0" : null;
-            }
+            if (TakeAllItAsksFor(element.Style, child)) element.Style.BoxSizing = "border-box";
             element.Children.Add(child);
         }
         return element;
+    }
+
+    /// <summary>
+    /// Gives a wrapper's own style the axes the child it holds asks its parent for all of (<see cref="AsksForAll"/>), with
+    /// the child's cap, and answers whether it asked for any. The TypeScript twin is <c>takeAllItAsksFor</c>.
+    /// </summary>
+    private static bool TakeAllItAsksFor(HtmlStyle style, HtmlElement child)
+    {
+        var (width, height, cap) = AsksForAll(child);
+        // FILL means the parent's extent, never more, as LowerFlex writes it: a flex item's
+        // automatic minimum would let one long line grow the wrapper past its parent.
+        if (width) (style.Width, style.MaxWidth, style.MinWidth) = ("100%", cap ?? style.MaxWidth, "0");
+        if (height) (style.Height, style.MinHeight) = ("100%", "0");
+        return width || height;
     }
 
     /// <summary>
@@ -736,7 +725,11 @@ internal sealed partial class WebLoweringVisitor
         // Gradient, a Transform and the Shadows did nothing. Each declaration lands in the scrolled
         // variant, which applies while the runtime marks the header scrolled.
         if (pinned.ScrolledStyle is { IsEmpty: false } scrolled)
+        {
             element.ScrolledDeclarations.AddRange(DiffDeclarations(scrolled, Pinned.ScrolledBase));
+            // And a header that paints is in the way of what scrolls under it, where the stack it is a layer of is not (#2865).
+            if (Paints(scrolled)) element.ScrolledDeclarations.Add(("pointer-events", "auto"));
+        }
 
         if (Lower(pinned.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
@@ -752,8 +745,8 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>Spec A6 lowering: native browser scrolling — <c>overflow-y/x: auto</c> on the axis
     /// (the browser owns physics, momentum and the scrollbar); the cross axis stays hidden so content
-    /// never leaks. The programmatic Offset is a native-side concept (browser scroll state lives in
-    /// the DOM).</summary>
+    /// never leaks. The offset the view starts at is not written here: a page is sent at the top, and the
+    /// runtime scrolls the element once it is there (scroll-viewports.ts).</summary>
     private HtmlElement LowerScrollView(ScrollView scroll, bool? horizontalAxis)
     {
         var element = new RealizedElement("div")
@@ -867,7 +860,7 @@ internal sealed partial class WebLoweringVisitor
         };
         // §10 dialog semantics + the trap marker (TS twin: lowerOverlay). A modal, OPEN layer is a
         // dialog: aria-modal is what tells assistive tech the page behind is inert, tabindex=-1
-        // makes the container the initial-focus fallback, and data-eq-trap is the marker the
+        // makes the container able to hold the focus when it has no control, and data-eq-trap is the marker the
         // client's controller discovers after each pass — SSR emits no listeners, exactly as
         // Pressable's click and Shortcut's chord don't. A toast layer is none of this, and a
         // closed one is not a dialog right now.
@@ -878,20 +871,22 @@ internal sealed partial class WebLoweringVisitor
             // screen reader says a wall appeared but not which.
             element.Role = overlay.Alert ? "alertdialog" : "dialog";
             element.AriaModal = true;
-            element.AriaLabel = overlay.Label;
+            element.AriaLabel = Name(overlay.Label);
             element.TabIndex = -1;
             element.RawAttributes = new Dictionary<string, string> { ["data-eq-trap"] = "" };
         }
         if (overlay.Motion is { } motion)
         {
             // Keep-mounted open/close (the Anchored.Motion twin): the layer fades both ways, and a
-            // closed one is hidden — gone from hit-testing and the focus order.
-            element.Style = new HtmlStyle { Transition = MotionTransition(motion, withTransform: false) };
+            // closed one is hidden — gone from hit-testing and the focus order. It is inert too, which is how the focus
+            // manager's driver knows its controls are no stops: visibility is a style, and reading one costs a layout.
+            element.Style = new HtmlStyle { Transition = MotionTransition(motion, withTransform: false, overlay.Open) };
             if (!overlay.Open)
             {
                 element.Style.Opacity = "0";
                 element.Style.Visibility = "hidden";
                 element.Style.PointerEvents = "none";
+                element.RawAttributes = new Dictionary<string, string> { ["inert"] = "" };
             }
         }
         var layer = _frame?.Show(overlay, overlay.Child) ?? overlay.Child;
@@ -918,11 +913,41 @@ internal sealed partial class WebLoweringVisitor
     private bool PaintsNothing(Box box) =>
         box.Child is null
         && box.Style.Background is null
-        && box.Style.Gradient is null
-        && box.Style.Glow is null
-        && box.Style.Patterns is null or []
         && box.Style.BorderWidth == 0
         && box.Style.Elevation == 0;
+
+    /// <summary>Whether a state's look paints a surface, a fill, a border or a shadow, on a box that has none.</summary>
+    private static bool Paints(StyleDiff diff) =>
+        diff.Background is not null || diff.BorderWidth > 0 || diff.Elevation > 0 || diff.Shadows is { Count: > 0 };
+
+    /// <summary>
+    /// The box's <c>transition</c>. What its collapsed look names is left out, since it follows the scroll exactly (#1558).
+    /// A change to or from a fill that is not one colour applies at once (#2528), and CSS takes the transition from the
+    /// style arrived at, so a box that can show such a fill, at rest or in a state, leaves <c>background-color</c> out too:
+    /// entering the state and leaving it, the colour under the images changes with them. Where that leaves nothing and a
+    /// state sets the fill, it says so all the same, because the first child of a pressable glides <c>background-color</c>
+    /// by the theme's sheet. The twin is <c>boxTransition</c> in lowering/containers.ts.
+    /// </summary>
+    private static string? BoxTransition(in BoxStyle style, CollapsedLook? collapsed)
+    {
+        var states = StateFills(style);
+        var layered = !IsOneColor(style.Background) || states.Any(fill => !IsOneColor(fill));
+        if (!layered && collapsed is null)
+            return style.Transition is { } whole ? TokenCss.Transition(whole) : null;
+
+        var left = new HashSet<string>(collapsed?.Properties ?? (IEnumerable<string>)[], StringComparer.Ordinal);
+        if (layered) left.Add("background-color");
+        var kept = style.Transition is { } transition ? TokenCss.TransitionExcept(transition, left) : null;
+        var swaps = layered && (style.Transition is not null || states.Any(fill => fill is not null));
+        return kept ?? (swaps ? "background-color 0s" : null);
+    }
+
+    /// <summary>The fill each state of a box states, or null where it states none.</summary>
+    private static Brush?[] StateFills(in BoxStyle style) =>
+        [style.Hover?.Background, style.Focus?.Background, style.Pressed?.Background, style.Scrolled?.Background];
+
+    /// <summary>Whether a fill is nothing or one colour, which a <c>background-color</c> alone draws.</summary>
+    private static bool IsOneColor(Brush? fill) => fill is null or SolidBrush;
 
     /// <summary>
     /// A custom layout (#1556): the room is a box that fills, as a builder's is, positioned so its children's
@@ -977,6 +1002,12 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     internal const string LayoutBox = "eq-box";
 
+    /// <summary>The class of the element a stack puts around each of its layers, the cell of one it aligns and the anchor of
+    /// one it places. It draws nothing, so the theme's stylesheet makes it no target: a press beside what the layer draws
+    /// belongs to what lies under the layer, as in Flutter, whose RenderStack answers false for itself (#2865). What the layer
+    /// holds speaks for itself. TS twin: <c>LAYER</c>.</summary>
+    internal const string Layer = "eq-layer";
+
     private HtmlElement LowerBox(Box box)
     {
         var style = box.Style;
@@ -1016,7 +1047,6 @@ internal sealed partial class WebLoweringVisitor
                 Padding = TokenCss.Padding(style.Padding),
                 PaddingBlock = TokenCss.PaddingBlock(style.Padding),
                 PaddingInline = TokenCss.PaddingInline(style.Padding),
-                BackgroundColor = style.Background is { } bg ? TokenCss.Value(bg) : null,
                 // The foreground the text and icons inside inherit when they name none (#614): CSS's
                 // own inheritance is DefaultTextStyle's, so it is one declaration here.
                 Color = style.Foreground is { } fg ? TokenCss.Value(fg) : null,
@@ -1061,10 +1091,7 @@ internal sealed partial class WebLoweringVisitor
                 AspectRatio = style.AspectRatio > 0 ? TokenCss.Number(style.AspectRatio) : null,
                 // Spec S6 — changes to the covered channels GLIDE (hover diffs, the scrolled
                 // variant, re-rendered values). Native fence: the style interpolator (snap).
-                // What the box's collapsed look names is left out: it follows the scroll exactly (#1558).
-                Transition = style.Transition is { } transition
-                    ? collapsed is null ? TokenCss.Transition(transition) : TokenCss.TransitionExcept(transition, collapsed.Properties)
-                    : null,
+                Transition = BoxTransition(style, collapsed),
                 // The CSS cursor mirror (Photon twin: a cursor region the host answers from).
                 Cursor = style.Cursor != PointerCursor.Default ? TokenCss.Cursor(style.Cursor) : null,
                 // "Draw nothing" means intercept nothing — see PaintsNothing. And the other
@@ -1075,10 +1102,9 @@ internal sealed partial class WebLoweringVisitor
                 PointerEvents = PaintsNothing(box) ? "none" : null,
             },
         };
-        // Layers compose like CSS: the FIRST entry paints on top, so a gradient sits over the glow and
-        // the patterns, and all of them over background-color (#1937).
-        if (style.Gradient is not null || style.Glow is not null || style.Patterns is { Count: > 0 })
-            new BackgroundLayers(style, _context.Theme).WriteInto(element.Style!);
+        // The fill: its bottom colour as background-color and the layers over it as background images, the
+        // first on top as CSS composes them (#1937, #2528).
+        new BackgroundLayers(style.Background, _context.Theme, DrawsBorder(style)).WriteInto(element.Style!);
 
         // ELEVATION DECIDES WHAT IS ON TOP, not just how deep the shadow is.
         //
@@ -1255,6 +1281,9 @@ internal sealed partial class WebLoweringVisitor
         return parts.Count == 0 ? null : $"{TokenCss.RingSlot}, {string.Join(", ", parts)}";
     }
 
+    /// <summary>Whether the box draws a border, under which CSS starts a gradient laid in the padding box again.</summary>
+    private static bool DrawsBorder(in BoxStyle style) => style.BorderWidth > 0 && style.BorderSides != BorderSides.None;
+
     /// <summary>
     /// The box-shadow list while a state is active, or null when the state changes no shadow and the
     /// base's list stands (#504). CSS replaces <c>box-shadow</c> whole, so a state that changes one
@@ -1281,10 +1310,9 @@ internal sealed partial class WebLoweringVisitor
     /// A list the base composes (the shadows, the background layers) is composed again from the
     /// state's members and the base's, since CSS replaces the property whole (#504).
     /// </summary>
-    private List<(string Property, string Value)> DiffDeclarations(StyleDiff diff, in BoxStyle style)
+    private List<(string Property, string Value)> DiffDeclarations(StyleDiff diff, in BoxStyle style, string variants = "s")
     {
         var declarations = new List<(string, string)>();
-        if (diff.Background is { } bg) declarations.Add(("background-color", TokenCss.Value(bg)));
         if (diff.Foreground is { } fg) declarations.Add(("color", TokenCss.Value(fg)));
         // The border along the edges the BASE draws, in the base's own shape: the shorthand for every
         // edge, per-side widths for some. The shorthand put a hover's border on all four edges of a
@@ -1310,10 +1338,20 @@ internal sealed partial class WebLoweringVisitor
         else if (diff.BorderColor is { } onlyColor) declarations.Add(("border-color", TokenCss.Value(onlyColor)));
         if (StateShadowList(style, diff) is { } shadows) declarations.Add(("box-shadow", shadows));
         if (diff.Opacity is { } alpha) declarations.Add(("opacity", TokenCss.Number(alpha)));
-        // Every list, padded for the gradient's layer: CSS repeats a short list from its start, so the
-        // base's lists would otherwise shift by one layer under the state.
-        if (diff.Gradient is { } gradient)
-            declarations.AddRange(new BackgroundLayers(style with { Gradient = gradient }, _context.Theme).Declarations());
+        // A state's fill replaces the base's whole: CSS replaces each background property on its own, so every
+        // list it writes, the base's included, is written again for the state's layers (#2528).
+        if (diff.Background is { } fill)
+        {
+            var bordered = DrawsBorder(style) || diff.BorderWidth > 0;
+            Brush?[] fills = [style.Background, .. StateFills(style)];
+            var others = fills.Select(other => new BackgroundLayers(other, _context.Theme, bordered)).ToList();
+            declarations.AddRange(new BackgroundLayers(fill, _context.Theme, bordered, variants).Replacing(others));
+        }
+        // A border only the state draws: the resting gradient runs under it, as under one the box always has. CSS starts
+        // it again inside a border unless its origin says otherwise, which a box with no border at rest does not say.
+        else if (diff.BorderWidth > 0 && !DrawsBorder(style)
+            && new BackgroundLayers(style.Background, _context.Theme, bordered: true).Origins is { } origins)
+            declarations.Add(("background-origin", origins));
         if (diff.BackdropBlur is { } blur)
         {
             var filter = blur > 0 ? $"blur({TokenCss.Px(blur)})" : "none";
@@ -1356,6 +1394,11 @@ internal sealed partial class WebLoweringVisitor
                 case "background-clip": style.BackgroundClip = value; break;
                 case "-webkit-background-clip": break;
                 case "background-attachment": style.BackgroundAttachment = value; break;
+                // A varying image's custom property, which the state's image reads.
+                case var custom when custom.StartsWith("--", StringComparison.Ordinal):
+                    style.CustomProperties ??= new Dictionary<string, string>(StringComparer.Ordinal);
+                    style.CustomProperties[custom] = value;
+                    break;
                 // HtmlStyle writes both spellings from the one property.
                 case "backdrop-filter": style.BackdropFilter = value; break;
                 case "-webkit-backdrop-filter": break;
@@ -1378,7 +1421,6 @@ internal sealed partial class WebLoweringVisitor
         BorderWidth = over.BorderWidth ?? under.BorderWidth,
         Elevation = over.Elevation ?? under.Elevation,
         Opacity = over.Opacity ?? under.Opacity,
-        Gradient = over.Gradient ?? under.Gradient,
         BackdropBlur = over.BackdropBlur ?? under.BackdropBlur,
         Transform = over.Transform ?? under.Transform,
         Shadows = over.Shadows ?? under.Shadows,
@@ -1387,9 +1429,21 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>Spec S5: a StyleDiff's set members as pseudo-state declarations (base values keep).</summary>
     private void AppendDiff(RealizedElement element, string pseudo, StyleDiff diff, in BoxStyle style)
     {
-        foreach (var (property, value) in DiffDeclarations(diff, style))
+        foreach (var (property, value) in DiffDeclarations(diff, style, VariantsOf(pseudo)))
             element.PseudoDeclarations.Add((pseudo, property, value));
     }
+
+    /// <summary>
+    /// The letter of the custom properties a state's varying image reads: one per state, since two states can
+    /// apply at once, and a shared name would let one state's image read the other's artwork.
+    /// </summary>
+    private static string VariantsOf(string pseudo) => pseudo switch
+    {
+        StyleSink.ControlFocus => "f",
+        StyleSink.ControlPressed => "a",
+        StyleSink.HeaderScrolled => "c",
+        _ => "h",
+    };
     private HtmlElement LowerFlex(FlexNode flex)
     {
         var horizontal = flex is Row;
@@ -1434,7 +1488,6 @@ internal sealed partial class WebLoweringVisitor
                 Padding = TokenCss.Padding(flex.Padding),
                 PaddingBlock = TokenCss.PaddingBlock(flex.Padding),
                 PaddingInline = TokenCss.PaddingInline(flex.Padding),
-                BackgroundColor = flex.Background is { } bg ? TokenCss.Value(bg) : null,
                 // A layout node that PAINTS NOTHING is not a hit target — the framework's
                 // inspiration decides it this way, and the two runtimes disagree by default:
                 // Flutter's RenderBox.hitTestSelf answers false, so a Row is invisible to a tap
@@ -1447,6 +1500,7 @@ internal sealed partial class WebLoweringVisitor
                 BorderRadius = flex.CornerRadius.IsZero ? null : TokenCss.Radius(flex.CornerRadius),
             },
         };
+        new BackgroundLayers(flex.Background, _context.Theme, bordered: false).WriteInto(element.Style!);
 
         Func<VisualNode, HtmlElement?> item = child => LowerFlexItem(child, horizontal);
         for (var index = 0; index < flex.Children.Count; index++)
@@ -1553,10 +1607,11 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement? Arm(VisualNode arm, Func<VisualNode, HtmlElement?> place, int index) =>
         At(LoweringPath.Item(index), () => place(arm));
 
-    /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(0, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
+    /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(min, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
     /// per child.</summary>
     private HtmlElement LowerGrid(Grid grid)
     {
+        var unit = WeightUnit(grid.Columns);
         var tracks = string.Join(" ", grid.Columns.Select(t => t.Kind switch
         {
             // An auto-fill track is the whole list: as many columns as fit the minimum, sharing the rest.
@@ -1564,9 +1619,9 @@ internal sealed partial class WebLoweringVisitor
             // Photon draws it, rather than the minimum overflowing it.
             _ when t.Repeats => $"repeat(auto-fill, minmax(min({TokenCss.Px(t.Min)}, 100%), {TokenCss.Number(t.Value)}fr))",
             SizeKind.Fixed => TokenCss.Px(t.Value),
-            // `minmax(0, …)`: a bare `fr` is `minmax(auto, fr)`, and a child wider than its share widened the track and
-            // shrank the others, where Photon holds every flexible track to its share (#2554).
-            SizeKind.Fill => $"minmax(0, {TokenCss.Number(t.Value)}fr)",
+            // `minmax(0, …)`, or the track's own minimum: a bare `fr` is `minmax(auto, fr)`, and a child wider than its
+            // share widened the track and shrank the others, where Photon holds every flexible track to its share (#2554).
+            SizeKind.Fill => $"minmax({(t.Min > 0 ? TokenCss.Px(t.Min) : "0")}, {TokenCss.Number(t.Value / unit)}fr)",
             _ => "auto",
         }));
         var rowGap = grid.RowGap ?? grid.Gap;
@@ -1594,6 +1649,19 @@ internal sealed partial class WebLoweringVisitor
             if (At(LoweringPath.Item(index), () => Place(child, LowerGridItem)) is { } lowered) element.Children.Add(lowered);
         }
         return element;
+    }
+
+    /// <summary>
+    /// What a grid's weights are divided by, so that the least of them is written as <c>1fr</c> at least: CSS counts weights
+    /// that add up to less than 1 as 1, and once a track is held at its minimum the ones left can, so a part of the width
+    /// went to no column, where Photon shares it all (#2722, TS twin: <c>weightUnit</c>).
+    /// </summary>
+    private static float WeightUnit(IReadOnlyList<GridTrack> tracks)
+    {
+        var unit = 1f;
+        foreach (var track in tracks)
+            if (track is { Kind: SizeKind.Fill, Value: > 0 }) unit = MathF.Min(unit, track.Value);
+        return unit;
     }
 
     /// <summary>One cell of a grid: the child, spanning as many columns as it asks for (spec S4).</summary>

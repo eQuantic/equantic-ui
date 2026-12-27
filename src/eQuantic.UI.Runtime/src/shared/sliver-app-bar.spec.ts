@@ -54,6 +54,7 @@ const bar = (
     leading?: unknown;
     actions?: unknown;
     style?: NavigationTheme | null;
+    headingLevel?: number;
   } = {},
 ) =>
   new SliverAppBar(
@@ -64,6 +65,7 @@ const bar = (
     options.expandedHeight ?? 200,
     options.pinned ?? true,
     options.style ?? null,
+    options.headingLevel,
   );
 
 const built = (appBar: SliverAppBar, overlap = 0) =>
@@ -114,6 +116,30 @@ describe('a pinned bar, transpiled', () => {
 
     expect(shape(short.layout(at(0), context))).toEqual([56, 56, 0, 0, 56]);
     expect(built(short).collapseExtent).toBe(0);
+  });
+});
+
+describe('the level of the title, transpiled', () => {
+  // With a cover the title is the region's, without one it is the toolbar's: two trees, one heading each (#2675).
+  it.each([
+    [undefined, 1, true],
+    [undefined, 1, false],
+    [2, 2, true],
+    [2, 2, false],
+  ])(
+    'a bar told %s has one heading, of level %d (with a cover: %s)',
+    (headingLevel, level, withCover) => {
+      const flexibleSpace = withCover ? new FlexibleSpaceBar(cover()) : null;
+      const headings = walk(built(bar({ headingLevel, flexibleSpace }))).filter(
+        (node) => node instanceof MergeSemantics,
+      ) as MergeSemantics[];
+
+      expect(headings.map((heading) => heading.headingLevel)).toEqual([level]);
+    },
+  );
+
+  it.each([0, 7])('refuses %d where it is written', (headingLevel) => {
+    expect(() => bar({ headingLevel })).toThrow(/headingLevel/);
   });
 });
 

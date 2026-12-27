@@ -4,6 +4,7 @@ import { CultureOption } from "./CultureOption";
 import { Menu } from "./Menu";
 import { MenuItem } from "./MenuItem";
 import { SegmentedControl } from "./SegmentedControl";
+import { WebCultureController as $WebCultureController } from "../devices/culture-controller";
 
 export class CultureSwitcher extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.CultureSwitcher';
@@ -14,22 +15,22 @@ export class CultureSwitcher extends StatelessComponent {
     declare icon: any;
     declare onChanged: ((string: string) => void) | null;
 
-    constructor(options?: any, style: any = null, icon: any = null, props?: any) {
+    constructor(options?: any, style: any = null, icon: any = null, size: any = 'small', shape: any = 'auto', onChanged: any = null, props?: any) {
         super();
-        if (options !== undefined) this.options = options;
-        if (style !== undefined) this.style = style;
-        if (icon !== undefined) this.icon = icon;
         if (this.size === undefined) this.size = 'small';
         if (this.shape === undefined) this.shape = 'auto';
         this.options = options;
         this.style = style;
         this.icon = icon;
+        this.size = size;
+        this.shape = shape;
+        this.onChanged = onChanged;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
         if ($eq.collections.count(this.options) === 0) return new Box();
-        let controller = context.getService('ICultureController');
+        let controller = context.getService($eq.services.provide('ICultureController', () => new $WebCultureController(), 'singleton'));
         let current = controller?.uICulture ?? '';
         let selected = 0;
         for (let i = 0; i < $eq.collections.count(this.options); i = i + 1 | 0) {
@@ -42,7 +43,7 @@ export class CultureSwitcher extends StatelessComponent {
         if (this.shape !== 'menu' && (this.shape === 'segments' || $eq.collections.count(this.options) <= 3)) {
             let labels: string[] = [];
             for (const option of $eq.collections.sequenceWalk(this.options)) $eq.collections.listAdd(labels, option.label);
-            return new SegmentedControl(labels, selected, (index: number) => this.switch(controller, index), this.style, null, { size: this.size, stretch: false });
+            return new SegmentedControl(labels, selected, (index: number) => this.switch(controller, index), this.style, null, false, this.size);
         }
         let items: MenuItem[] = [];
         for (const option of $eq.collections.sequenceWalk(this.options)) {

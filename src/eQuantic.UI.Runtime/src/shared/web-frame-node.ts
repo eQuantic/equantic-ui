@@ -20,32 +20,37 @@ export class WebFrame extends VisualNode {
   readonly nodeKind = 'webFrame';
   content: WebContent;
   title: string;
-  sandbox = 1;
-  width: SizeValue | number = SizeValue.fill;
-  height: SizeValue | number = SizeValue.fill;
-  cornerRadius?: CornerRadii;
+  sandbox: number;
+  width: SizeValue;
+  height: SizeValue;
+  cornerRadius: CornerRadii;
   /** What the framed document posts, from the frame's own origin only (C# `WebFrame.OnMessage`, #2078). */
-  onMessage: ((message: FrameMessage) => void) | null = null;
+  onMessage: ((message: FrameMessage) => void) | null;
   /** A message for the framed document, posted once per version (C# `WebFrame.Post`, #2078). */
-  post: FramePost | null = null;
+  post: FramePost | null;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2148).
   constructor(
     content: WebContent,
     title: string,
-    config?: VisualNodeConfig & {
-      sandbox?: number;
-      width?: SizeValue | number;
-      height?: SizeValue | number;
-      cornerRadius?: CornerRadii;
-      onMessage?: ((message: FrameMessage) => void) | null;
-      post?: FramePost | null;
-    },
+    sandbox = 1,
+    // The factory hands over what it was given, and C#'s default of a struct is a value.
+    cornerRadius: CornerRadii = new CornerRadii(),
+    onMessage: ((message: FrameMessage) => void) | null = null,
+    post: FramePost | null = null,
+    width: SizeValue | number | null = null,
+    height: SizeValue | number | null = null,
+    config?: VisualNodeConfig,
   ) {
     super();
     this.content = WebContent.from(content);
     this.title = title;
+    this.sandbox = sandbox;
+    this.cornerRadius = cornerRadius;
+    this.onMessage = onMessage;
+    this.post = post;
+    this.width = width == null ? SizeValue.fill : SizeValue.from(width);
+    this.height = height == null ? SizeValue.fill : SizeValue.from(height);
     if (config) Object.assign(this, config);
-    this.width = SizeValue.from(this.width)!;
-    this.height = SizeValue.from(this.height)!;
   }
 }

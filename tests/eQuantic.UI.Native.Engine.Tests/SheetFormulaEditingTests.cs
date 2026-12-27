@@ -410,16 +410,18 @@ public class SheetFormulaEditingTests : IDisposable
     public void APressFromTheFormulaBar_WritesTheCell_AndTheBarKeepsTheKeyboard()
     {
         var sheet = Sheet("B1");
+        var keyboard = TestKeyboard.On(sheet.FormulaBar.FocusNode, sheet.FocusNode);
         sheet.FormulaBar.HandleText("=");
         sheet.FormulaBar.HandleText("1");
         sheet.FormulaBar.HandleText("+");
-        var focus = sheet.FormulaBar.FocusVersion;
+        keyboard.MovesTo(sheet.FocusNode);
 
         Press(sheet, Center("C3"));
 
         Text(sheet).Should().Be("=1+C3");
         sheet.EntryView.Should().Be(SheetEntryView.FormulaBar);
-        sheet.FormulaBar.FocusVersion.Should().BeGreaterThan(focus, "the bar asks for the keyboard back");
+        keyboard.AskedFor().Should().BeSameAs(sheet.FormulaBar.FocusNode, "the bar asks for the keyboard back");
+        keyboard.MovesTo(sheet.FormulaBar.FocusNode);
         sheet.FormulaBar.HandleKey("ArrowDown", KeyModifiers.None, KeyboardConvention.Standard, null);
         Text(sheet).Should().Be("=1+C4", "an arrow in Point mode moves the pointed cell, from the bar as from the cell");
     }
@@ -431,11 +433,12 @@ public class SheetFormulaEditingTests : IDisposable
     public void APressFromTheFormulaBar_ThatPoints_KeepsTheHintOfTheCall()
     {
         var sheet = Sheet("B1");
+        var keyboard = TestKeyboard.On(sheet.FormulaBar.FocusNode);
         foreach (var character in "=SUM(") sheet.FormulaBar.HandleText(character.ToString());
         sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue();
 
         ((ISheetSurfaceModel)sheet).PressBegins();
-        sheet.FormulaBar.FocusChanged(false);
+        keyboard.Leaves();
         Press(sheet, Center("C3"));
 
         Text(sheet).Should().Be("=SUM(C3");
@@ -446,9 +449,10 @@ public class SheetFormulaEditingTests : IDisposable
 
         // Where no press would point, the keyboard leaving the bar closes the hint, as it always did.
         var literal = Sheet("B1");
+        var other = TestKeyboard.On(literal.FormulaBar.FocusNode);
         foreach (var character in "=SUM(1") literal.FormulaBar.HandleText(character.ToString());
         literal.Entry.SignatureHelp.IsOpen.Should().BeTrue();
-        literal.FormulaBar.FocusChanged(false);
+        other.Leaves();
         literal.Entry.SignatureHelp.IsOpen.Should().BeFalse("a press after a literal points nothing: the hint goes with the keyboard");
     }
 
@@ -459,10 +463,11 @@ public class SheetFormulaEditingTests : IDisposable
     public void TheKeyboardLeavingTheBar_ClosesTheHint_ForWhateverItWentTo()
     {
         var sheet = Sheet("B1");
+        var keyboard = TestKeyboard.On(sheet.FormulaBar.FocusNode);
         foreach (var character in "=SUM(") sheet.FormulaBar.HandleText(character.ToString());
         sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue();
 
-        sheet.FormulaBar.FocusChanged(false);
+        keyboard.Leaves();
 
         sheet.Entry.SignatureHelp.IsOpen.Should().BeFalse("nothing pressed the grid: the call is not the one being written");
         sheet.Editing.Should().BeTrue("leaving the bar keeps the entry open");
@@ -474,14 +479,16 @@ public class SheetFormulaEditingTests : IDisposable
     public void WhatAPressRemembered_EndsWithThePress()
     {
         var sheet = Sheet("B1");
+        var keyboard = TestKeyboard.On(sheet.FormulaBar.FocusNode);
         foreach (var character in "=SUM(") sheet.FormulaBar.HandleText(character.ToString());
         ((ISheetSurfaceModel)sheet).PressBegins();
-        sheet.FormulaBar.FocusChanged(false);
+        keyboard.Leaves();
         Press(sheet, Center("C3"));
         sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue("the press pointed into the call");
 
+        keyboard.MovesTo(sheet.FormulaBar.FocusNode);
         sheet.FormulaBar.HandleText(",");
-        sheet.FormulaBar.FocusChanged(false);
+        keyboard.Leaves();
         Press(sheet, Center("D4"));
 
         Text(sheet).Should().Be("=SUM(C3,D4", "the second press points too");
@@ -495,10 +502,11 @@ public class SheetFormulaEditingTests : IDisposable
     public void ABlurNoPressOfTheGridCaused_ClosesTheHintForGood_ThoughALaterPressPoints()
     {
         var sheet = Sheet("B1");
+        var keyboard = TestKeyboard.On(sheet.FormulaBar.FocusNode);
         foreach (var character in "=SUM(") sheet.FormulaBar.HandleText(character.ToString());
         sheet.Entry.SignatureHelp.IsOpen.Should().BeTrue();
 
-        sheet.FormulaBar.FocusChanged(false);
+        keyboard.Leaves();
         Press(sheet, Center("C3"));
 
         Text(sheet).Should().Be("=SUM(C3", "the press still points");
@@ -651,11 +659,11 @@ public class SheetFormulaEditingTests : IDisposable
 
         sheet.Entry.Completion.IsOpen.Should().BeTrue();
         sheet.Entry.Completion.Items.Select(match => match.Item.Label)
-            .Should().Equal("CONCAT", "CONCATENATE", "COUNT", "COUNTA", "COUNTBLANK");
+            .Should().Equal("COLUMN", "COLUMNS", "CONCAT", "CONCATENATE", "COUNT", "COUNTA", "COUNTBLANK", "COUNTIF", "COUNTIFS");
 
         Key(sheet, "Tab");
 
-        Text(sheet).Should().Be("=CONCAT(");
+        Text(sheet).Should().Be("=COLUMN(");
         sheet.Editing.Should().BeTrue("Tab takes the name and commits nothing");
         sheet.ActiveCell.Should().Be(At("D5"));
     }
@@ -664,7 +672,7 @@ public class SheetFormulaEditingTests : IDisposable
     public void TabWritingTheName_OpensItsHint_AndASeparatorMovesIt()
     {
         var sheet = Sheet("D5");
-        Type(sheet, "=co");
+        Type(sheet, "=conc");
         Key(sheet, "ArrowDown");
 
         Key(sheet, "Tab");
@@ -688,7 +696,7 @@ public class SheetFormulaEditingTests : IDisposable
 
         Key(sheet, "ArrowDown");
 
-        sheet.Entry.Completion.Selected.Should().Be(1, "CONCATENATE is selected");
+        sheet.Entry.Completion.Selected.Should().Be(1, "COLUMNS is selected");
         Text(sheet).Should().Be("=co");
         sheet.EditMode.Should().Be(SheetEditMode.Enter);
         sheet.Editing.Should().BeTrue();
@@ -775,7 +783,7 @@ public class SheetFormulaEditingTests : IDisposable
         Type(sheet, "=co");
         sheet.Entry.Completion.IsOpen.Should().BeTrue("the list asks the calculator the document holds when it is asked");
         Key(sheet, "Tab");
-        Text(sheet).Should().Be("=CONCAT(");
+        Text(sheet).Should().Be("=COLUMN(");
         Key(sheet, "Escape");
         Key(sheet, "Escape");
 
@@ -792,7 +800,7 @@ public class SheetFormulaEditingTests : IDisposable
         Type(sheet, "=co");
         sheet.Entry.Completion.IsOpen.Should().BeFalse("a sheet with no calculator completes no name");
         Key(sheet, "Tab");
-        Text(sheet).Should().NotContain("CONCAT");
+        Text(sheet).Should().NotContain("COLUMN");
         Key(sheet, "Escape");
 
         Type(sheet, "=SUM(");
@@ -870,7 +878,7 @@ public class SheetFormulaEditingTests : IDisposable
     public void TheDateChord_LeavesPointMode()
     {
         var sheet = Sheet("B1");
-        sheet.Now = () => new DateTime(2026, 12, 13);
+        sheet.Document.Now = () => new DateTime(2026, 12, 13);
         Type(sheet, "=");
         Key(sheet, "ArrowDown");
 
@@ -878,7 +886,7 @@ public class SheetFormulaEditingTests : IDisposable
 
         sheet.EditMode.Should().Be(SheetEditMode.Enter);
         sheet.Pointed.Should().BeNull();
-        Text(sheet).Should().StartWith("=B2").And.HaveLength(3 + sheet.Now().ToString("d").Length);
+        Text(sheet).Should().StartWith("=B2").And.HaveLength(3 + sheet.Document.Now().ToString("d").Length);
     }
 
     // ---- a touch tap points -----------------------------------------------------------------------
@@ -1032,14 +1040,14 @@ public class SheetFormulaEditingTests : IDisposable
     public void WithOneItemInTheList_ItsKeysAreStillClaimed(string key)
     {
         var sheet = Sheet("D5");
-        Type(sheet, "=AV");
+        Type(sheet, "=PROD");
         sheet.Entry.Completion.IsOpen.Should().BeTrue();
-        sheet.Entry.Completion.Items.Should().HaveCount(1, "AVERAGE is the one name that starts so");
+        sheet.Entry.Completion.Items.Should().HaveCount(1, "PRODUCT is the one name that starts so");
 
         Key(sheet, key).Should().BeTrue("the list shows, so its keys are its own and the host keeps its caret");
 
         sheet.Editing.Should().BeTrue();
-        Text(sheet).Should().Be("=AV");
+        Text(sheet).Should().Be("=PROD");
         sheet.ActiveCell.Should().Be(At("D5"));
     }
 }

@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class IsTextFunction
 {
     public static FormulaFunction Create() =>
-        new("ISTEXT", [new FormulaParameter("value")], Evaluate, FormulaCategory.Information);
+        new("ISTEXT", [new FormulaParameter("value")], Evaluate, FormulaCategory.Information)
+        {
+            LocalName = () => FormulaNames.ISTEXT,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromBoolean(args.Value(0).Kind == SheetValueKind.Text);
     }

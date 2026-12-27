@@ -12,9 +12,7 @@ import type {
   AnchorPlacementValue,
   ITextInputFormatter,
   NavigableMoveValue,
-  NavigableNode,
   PositionedNode,
-  PressableNode,
   StyleDiffValue,
   VectorGradientValue,
   VisualNodeValue,
@@ -23,7 +21,9 @@ import type { NodeKind } from './node-kinds.generated';
 import type {
   AnimationRepeatValue,
   BoxAreaValue,
+  GradientDirectionValue,
   ImageFitValue,
+  KeyboardConventionValue,
   LoopEffectValue,
   RadialExtentKindValue,
   TextDirectionValue,
@@ -34,7 +34,16 @@ import type {
 import type { HtmlNode } from '../core/types';
 import type { AppTheme, ContextRequest, Size } from './value-types';
 import { iconPaths, iconsMatchingTextDirection } from './icons.generated';
-import { exception } from '../utils/exceptions';
+import { exception, receiver } from '../utils/exceptions';
+import {
+  invalidArgument,
+  refused,
+  refusedInt32,
+  refusedSingle,
+  refusedValue,
+  singleText,
+  throwIfNull,
+} from '../utils/guards';
 import type {
   BoxStyleValue,
   ColorTokenValue,
@@ -46,18 +55,22 @@ import type {
   MainAlignValue,
   TypeStyleValue,
 } from './nodes';
-import { CanvasPointer } from './canvas-pointer';
 import type { PickedFile } from './picked-file';
-export { CanvasPointer };
 import { floatText } from './css-values';
+import { initialize, type Settled } from '../utils/initializer';
+import { listAdd, listWalk } from '../utils/list-version';
 import { lowerVisualNode } from './lowering';
 import { ambientLoweringContext, registerDirectionalityNode, registerThemeNode } from './photon-context';
 import {
   artworkAspect,
+  ColorToken,
+  Color,
   CornerRadii,
   EdgeInsets,
+  NO_COLOR,
   Point,
   ScrollRequest,
+  ShadowSpec,
   SizeValue,
   StyleChannels,
   TreePlace,
@@ -65,10 +78,13 @@ import {
 import { Curve, Motion } from './design-system.generated';
 import { bindStyleClasses } from './theme-slots';
 import type { ContentStyle } from './content-style';
+import { requireIconSize } from './icon-size';
 import type { MotionSpec } from './primitive-values';
 import { hashesByValue } from '../utils/hash';
+import { hydrate, type HydrationSpec } from '../utils/hydrate';
+import { twinJson } from '../utils/twin-json';
 
-export { StyleChannels } from './value-types';
+export { ShadowSpec, StyleChannels } from './value-types';
 
 /** Base of every abstract node: the wire discriminator + self-lowering into the web pipeline. */
 /**
@@ -125,8 +141,8 @@ export abstract class VisualNode {
 
   /** Spec S1 `align-self` — overrides the parent flex container's cross alignment for this child. */
   alignSelf?: CrossAlignValue | null;
-  /** Spec S4 — how many grid COLUMNS this child spans. */
-  gridSpan?: number;
+  /** Spec S4: how many grid COLUMNS this child spans, 0 and 1 being its own alone. */
+  gridSpan = 0;
 
   /** Lowers this subtree with the ambient Photon context — the web pipeline's `Component.render()` seam. */
   render(): HtmlNode {
@@ -149,15 +165,15 @@ export type VisualChild = VisualNode;
 
 /** Mirror of the C# `StyleDiff` record (spec S5): a partial style applied over the base while
  * an interaction state is active — only the set members override. */
-export class StyleDiff {
-  background?: StyleDiffValue['background'];
+export class StyleDiff implements Settled {
+  /** The fill while active, replacing the base's whole (C# `StyleDiff.Background`). */
+  background?: Brush | null;
   /** The foreground while active (C# `StyleDiff.Foreground`, #614). */
   foreground?: StyleDiffValue['foreground'];
   borderColor?: StyleDiffValue['borderColor'];
   borderWidth?: StyleDiffValue['borderWidth'];
   elevation?: StyleDiffValue['elevation'];
   opacity?: StyleDiffValue['opacity'];
-  gradient?: StyleDiffValue['gradient'];
   backdropBlur?: StyleDiffValue['backdropBlur'];
   /** The transform while active, replacing the base's (C# `StyleDiff.Transform`). */
   transform?: StyleDiffValue['transform'];
@@ -165,7 +181,17 @@ export class StyleDiff {
   shadows?: StyleDiffValue['shadows'];
 
   constructor(config?: StyleDiffValue) {
-    if (config) Object.assign(this, config);
+    if (config) initialize(this, config);
+  }
+
+  /** A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused. */
+  $settle(): void {
+    if (this.background !== undefined) this.background = sized(Brush.from(this.background));
+  }
+
+  /** Whether the state changes nothing (C# `StyleDiff.IsEmpty`): every member is null. */
+  get isEmpty(): boolean {
+    return Object.values(this).every((member) => member == null);
   }
 }
 
@@ -178,33 +204,19 @@ export class TextRun {
   weight: string | null = null;
   /** The SLANTED cut for this run (C# `TextRun.Italic`) — markdown's `*single asterisk*`. */
   italic = false;
+  /** A size of its own, for a run that is not the size of the text around it (C# `TextRun.StyleOverride`). */
+  styleOverride: TypeStyleValue | null = null;
+  /** Where the run links to (C# `TextRun.Destination`). */
+  destination: string | null = null;
 
   constructor(
     content: string,
     color: ColorTokenValue | null = null,
     mono = false,
-    config?: EqConfig,
   ) {
     this.content = content;
     this.color = color;
     this.mono = mono;
-    if (config) Object.assign(this, config);
-  }
-}
-
-/** Mirror of the C# `ShadowSpec` record struct — positional constructor, like the transpiler emits. */
-export class ShadowSpec {
-  offsetY: number;
-  blur: number;
-  spread: number;
-  color: ColorTokenValue;
-
-  constructor(offsetY = 0, blur = 0, spread = 0, color?: ColorTokenValue, config?: EqConfig) {
-    this.offsetY = offsetY;
-    this.blur = blur;
-    this.spread = spread;
-    this.color = color as ColorTokenValue;
-    if (config) Object.assign(this, config);
   }
 }
 
@@ -227,7 +239,7 @@ export interface VisualNodeConfig {
  * What an object initializer may set on every node with one child: the C# `SingleChildNode.Child`, besides what every
  * node takes. The child is a constructor parameter too, and an initializer that sets it reaches the config (#1823).
  */
-interface SingleChildNodeConfig extends VisualNodeConfig {
+export interface SingleChildNodeConfig extends VisualNodeConfig {
   child?: VisualChild;
 }
 
@@ -246,7 +258,8 @@ type ConfigOf<Wire extends VisualNodeValue, Taken extends keyof Wire = never> = 
  * written from the class, as `ConfigOf` is from a wire shape, so a member is declared ONCE and the two cannot disagree
  * on it.
  */
-type BoxStyleConfig = Partial<Omit<BoxStyle, 'width' | 'height' | 'maxWidth' | 'maxHeight'>> & {
+type BoxStyleConfig = Partial<Omit<BoxStyle, 'width' | 'height' | 'maxWidth' | 'maxHeight' | 'background'>> & {
+  background?: Brush | ColorTokenValue | null;
   width?: SizeValue | number;
   height?: SizeValue | number;
   /** A SizeValue in C# (a cap can be the window less an inset), or the number its implicit float
@@ -257,9 +270,9 @@ type BoxStyleConfig = Partial<Omit<BoxStyle, 'width' | 'height' | 'maxWidth' | '
 
 /** Mirror of the C# `BoxStyle` record — constructed from the transpiled initializer config object.
  * Raw numbers normalize to fixed sizes (C#'s implicit float→SizeValue conversion). */
-export class BoxStyle {
-  width?: SizeValue;
-  height?: SizeValue;
+export class BoxStyle implements Settled {
+  width: SizeValue = SizeValue.hug;
+  height: SizeValue = SizeValue.hug;
   minWidth = 0;
   minHeight = 0;
   /** The C# `SizeValue` caps, Hug (unbounded) unless set. A number is the size its float converts to, a zero
@@ -267,23 +280,19 @@ export class BoxStyle {
   maxWidth: SizeValue = SizeValue.hug;
   maxHeight: SizeValue = SizeValue.hug;
   padding: EdgeInsetsValue = new EdgeInsets();
-  background?: ColorTokenValue | null;
+  /** What the box is filled with (C# `BoxStyle.Background`): null paints nothing. */
+  background?: Brush | null;
   /** What the text and icons inside that name no colour inherit (C# `BoxStyle.Foreground`, #614). */
   foreground?: ColorTokenValue | null;
   /** What the text and icons inside that name no role, line limit, alignment or size take (C# `BoxStyle.Content`, #1577). */
   content?: ContentStyle | null;
   cornerRadius: CornerRadii = new CornerRadii();
   borderWidth = 0;
-  borderColor?: ColorTokenValue;
+  borderColor: ColorTokenValue = NO_COLOR;
   /** Every edge (C# `BorderSides.All` = 15) — so nothing written before this changes. */
   borderSides = 15;
   elevation = 0;
   clip = false;
-  gradient: LinearGradient | null = null;
-  /** The repeating artwork behind the content, painted in order, the last on top (C# `BoxStyle.Patterns`, #1937). */
-  patterns: (GridPattern | DrawingPattern | ImagePattern)[] | null = null;
-  /** The elliptical spotlight glow (null = none). */
-  glow: RadialGradient | null = null;
   /** Spec S1 group opacity (null = opaque). */
   opacity?: number | null;
   /** Spec S1 static transform (the Transform2D wire shape). */
@@ -309,40 +318,34 @@ export class BoxStyle {
   /** The nearest collapsing header's collapse (C# `BoxStyle.Collapsed`, #1558). */
   collapsed?: StyleDiff | null;
   /** CSS cursor mirror — the C# PointerCursor member name in camelCase ('crosshair', 'colResize'). */
-  cursor?: string;
+  cursor = 'default';
 
   constructor(config?: BoxStyleConfig) {
-    if (!config) return;
-    const { width, height, maxWidth, maxHeight, ...rest } = config;
-    Object.assign(this, rest);
+    if (config) initialize(this, config);
+  }
+
+  $settle(): void {
     // A number arrives raw: C#'s float to SizeValue conversion passes through, and the twin makes it the size C#
     // made (SizeSeamsTests holds every member a number reaches this way, #2418).
-    this.width = SizeValue.from(width);
-    this.height = SizeValue.from(height);
-    this.maxWidth = SizeValue.from(maxWidth) ?? SizeValue.hug;
-    this.maxHeight = SizeValue.from(maxHeight) ?? SizeValue.hug;
-    // The C# `Collapsed` init accessor's refusals: a gradient does not interpolate, and a border width moves layout.
-    if (this.collapsed?.gradient != null) {
-      throw exception(
-        'System.ArgumentException',
-        "A collapsed look cannot set Gradient: a gradient does not interpolate between two looks. (Parameter 'Collapsed')",
+    this.width = SizeValue.from(this.width);
+    this.height = SizeValue.from(this.height);
+    this.maxWidth = SizeValue.from(this.maxWidth);
+    this.maxHeight = SizeValue.from(this.maxHeight);
+    // A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused.
+    if (this.background !== undefined) this.background = sized(Brush.from(this.background));
+    // The C# `Collapsed` init accessor's refusals: only one plain colour interpolates, and a border width moves layout.
+    const collapsed = this.collapsed?.background;
+    if (collapsed != null && !(collapsed.brushKind === 'solid' && collapsed.area === 'border' && collapsed.clipTo === 'border')) {
+      throw invalidArgument(
+        "A collapsed look's Background is one plain colour: a gradient or artwork does not interpolate between two looks, and neither does where a fill is laid or clipped.",
+        'Background',
       );
     }
     if (this.collapsed?.borderWidth != null) {
-      throw exception(
-        'System.ArgumentException',
-        "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint. (Parameter 'Collapsed')",
+      throw invalidArgument(
+        "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint.",
+        'Collapsed',
       );
-    }
-    // The C# `Patterns` init accessor's refusals: a tile's fit is set after its constructor, so a tile
-    // sized by neither is refused where it enters a box, the first place both are known.
-    for (const pattern of this.patterns ?? []) {
-      if (pattern == null) {
-        throw exception('System.ArgumentNullException', "A pattern of the list is null. (Parameter 'Patterns')");
-      }
-      if (pattern instanceof ArtworkPattern && !pattern.isSized) {
-        throw exception('System.ArgumentOutOfRangeException', UNSIZED_TILE);
-      }
     }
   }
 }
@@ -364,6 +367,17 @@ export class Box extends VisualNode {
   }
 }
 
+/**
+ * What an object initializer sets on a node with a width and a height, each of which arrives as the number C#'s
+ * conversion took and is held as the size it made.
+ */
+export function assignSized(node: { width: SizeValue; height: SizeValue }, config: object | null | undefined): void {
+  if (!config) return;
+  Object.assign(node, config);
+  node.width = SizeValue.from(node.width);
+  node.height = SizeValue.from(node.height);
+}
+
 interface FlexConfig extends VisualNodeConfig {
   /** Also a constructor parameter: an initializer that sets it reaches the config (#1823). */
   gap?: number;
@@ -374,11 +388,37 @@ interface FlexConfig extends VisualNodeConfig {
   padding?: EdgeInsetsValue;
   width?: SizeValue | number;
   height?: SizeValue | number;
-  background?: ColorTokenValue | null;
+  background?: Brush | ColorTokenValue | null;
   cornerRadius?: CornerRadii;
 }
 
-abstract class FlexNode extends VisualNode {
+/**
+ * What the nodes that hold a list of children share: `Row`, `Column`, `Grid` and `Stack`. A `foreach` over a container
+ * walks its children, as the C# `IEnumerable<VisualNode>` of a flex node and of a grid does.
+ */
+abstract class ContainerNode extends VisualNode {
+  children: VisualChild[] = [];
+
+  add(child: VisualChild): void {
+    listAdd(this.children, child);
+  }
+
+  /** C# twin of `VisualNodeExtensions.With` — add a child and hand the container back. */
+  with(child: VisualChild): this {
+    this.add(child);
+    return this;
+  }
+
+  getEnumerator(): IterableIterator<VisualChild> {
+    return listWalk(this.children);
+  }
+
+  [Symbol.iterator](): IterableIterator<VisualChild> {
+    return this.getEnumerator();
+  }
+}
+
+abstract class FlexNode extends ContainerNode {
   gap: number;
   /** Spec S3 flow wrapping (children keep natural size; lines stack with runGap). */
   wrap = false;
@@ -389,31 +429,18 @@ abstract class FlexNode extends VisualNode {
    * (the ES2022 class-field order) — the exact hydration bug the e2e identity test caught. */
   cross: CrossAlignValue;
   padding: EdgeInsetsValue = new EdgeInsets();
-  width?: SizeValue;
-  height?: SizeValue;
-  background?: ColorTokenValue | null;
+  width: SizeValue = SizeValue.hug;
+  height: SizeValue = SizeValue.hug;
+  background?: Brush | null;
   cornerRadius: CornerRadii = new CornerRadii();
-  children: VisualChild[] = [];
 
   protected constructor(gap: number, defaultCross: CrossAlignValue, config?: FlexConfig) {
     super();
     this.gap = gap;
     this.cross = defaultCross;
-    if (!config) return;
-    const { width, height, ...rest } = config;
-    Object.assign(this, rest);
-    if (width !== undefined) this.width = SizeValue.from(width);
-    if (height !== undefined) this.height = SizeValue.from(height);
-  }
-
-  add(child: VisualChild): void {
-    this.children.push(child);
-  }
-
-  /** C# twin of `VisualNodeExtensions.With` — add a child and hand the container back. */
-  with(child: VisualChild): this {
-    this.children.push(child);
-    return this;
+    assignSized(this, config);
+    // A bare token passed through C#'s conversion is the solid C# made.
+    if (this.background !== undefined) this.background = sized(Brush.from(this.background));
   }
 }
 
@@ -527,24 +554,24 @@ export class Draggable extends VisualNode {
 /** Mirror of the C# `SafeArea` — the system's own margins, which only the host knows. */
 export class SafeArea extends VisualNode {
   readonly nodeKind = 'safeArea';
-  extra: EdgeInsets | null = null;
+  extra: EdgeInsets = EdgeInsets.zero;
 
   constructor(
     readonly child: VisualChild,
     readonly edges = 15,
-    config?: SingleChildNodeConfig & { edges?: number; extra?: EdgeInsets | null },
+    config?: SingleChildNodeConfig & { edges?: number; extra?: EdgeInsets },
   ) {
     super();
     if (config) Object.assign(this, config);
   }
 }
 
-export class Pinned extends VisualNode {
+export class Pinned extends VisualNode implements Settled {
   /** C# `Pinned.ScrolledThreshold`: how far, in dp, a header's surface scrolls before its scrolled style applies. */
-  static readonly ScrolledThreshold = 8;
+  static readonly scrolledThreshold = 8;
   /** C# `Pinned.ScrolledBase`: what the scrolled style is laid over, the hairline along the bottom edge
    * (BorderSides.Bottom = 4). */
-  static readonly ScrolledBase = { borderSides: 4 } as const;
+  static readonly scrolledBase = new BoxStyle({ borderSides: 4 });
   readonly nodeKind = 'pinned';
   float = false;
   /** C# `Pinned.CollapseExtent`: how much of the header scrolls away before it pins (dp). */
@@ -566,13 +593,13 @@ export class Pinned extends VisualNode {
     },
   ) {
     super();
-    if (config) Object.assign(this, config);
+    initialize(this, config);
+  }
+
+  $settle(): void {
     // The C# `CollapseExtent` init accessor's refusal: NaN and infinity are no distance either.
     if (!Number.isFinite(this.collapseExtent) || this.collapseExtent < 0) {
-      throw exception(
-        'System.ArgumentOutOfRangeException',
-        "A header collapses by a distance of zero or more, and never by less than none. (Parameter 'CollapseExtent')",
-      );
+      throw refusedSingle('CollapseExtent', this.collapseExtent, 'A header collapses by a distance of zero or more, and never by less than none.');
     }
   }
 }
@@ -627,13 +654,15 @@ export class LayoutId extends VisualNode {
     config?: EqConfig,
   ) {
     super();
+    throwIfNull(id, 'id');
+    throwIfNull(child, 'child');
     if (config) Object.assign(this, config);
   }
 }
 
 /** Mirror of the C# `GridTrack` statics. */
 export class GridTrack {
-  /** The narrowest an auto-fill track may be, in dp; 0 for every other track. */
+  /** The narrowest a flexible or an auto-fill track may be, in dp; 0 for every other track. */
   readonly min: number = 0;
   /** Whether this track repeats as often as it fits (`autoFill`). */
   readonly repeats: boolean = false;
@@ -641,16 +670,15 @@ export class GridTrack {
   constructor(
     readonly kind: 'fixed' | 'fill' | 'hug',
     readonly value: number,
-    config?: EqConfig,
-  ) {
-    if (config) Object.assign(this, config);
-  }
+  ) {}
 
   static fixed(dp: number): GridTrack {
     return new GridTrack('fixed', dp);
   }
-  static flex(weight = 1): GridTrack {
-    return new GridTrack('fill', weight);
+  static flex(weight = 1, min = 0): GridTrack {
+    // The C# refusal, word for word.
+    if (!(min >= 0) || !Number.isFinite(min)) throw refused('min', 'A flexible track needs a finite minimum of at least 0dp.');
+    return Object.assign(new GridTrack('fill', weight), { min });
   }
   static get auto(): GridTrack {
     return new GridTrack('hug', 0);
@@ -661,9 +689,9 @@ export class GridTrack {
   /** C# `GridTrack.AutoFill` twin: as many columns as fit `min`, sharing the rest by `weight`. */
   static autoFill(min: number, weight = 1): GridTrack {
     // The C# refusals, word for word: an infinite minimum or weight is `Infinitypx`/`Infinityfr`.
-    if (!(min >= 1) || !Number.isFinite(min)) throw new RangeError('An auto-fill track needs a finite minimum of at least 1dp.');
-    if (!(weight >= 1) || !Number.isFinite(weight)) throw new RangeError('An auto-fill track needs a finite weight of at least 1.');
-    return new GridTrack('fill', weight, { min, repeats: true });
+    if (!(min >= 1) || !Number.isFinite(min)) throw refused('min', 'An auto-fill track needs a finite minimum of at least 1dp.');
+    if (!(weight >= 1) || !Number.isFinite(weight)) throw refused('weight', 'An auto-fill track needs a finite weight of at least 1.');
+    return Object.assign(new GridTrack('fill', weight), { min, repeats: true });
   }
 }
 
@@ -677,41 +705,27 @@ interface GridConfig extends VisualNodeConfig {
 }
 
 /** Mirror of the C# `Grid` (spec S4). */
-export class Grid extends VisualNode {
+export class Grid extends ContainerNode {
   readonly nodeKind = 'grid';
   columns: GridTrack[];
   gap: number;
   rowGap?: number | null;
   padding: EdgeInsetsValue = new EdgeInsets();
-  width?: SizeValue;
-  height?: SizeValue;
-  children: VisualChild[] = [];
+  width: SizeValue = SizeValue.hug;
+  height: SizeValue = SizeValue.hug;
 
   constructor(columns: GridTrack[], gap = 0, rowGap: number | null = null, config?: GridConfig) {
     super();
     // The C# constructor's refusal, word for word: an auto-fill track is the whole column list.
-    if (columns?.length > 1 && columns.some((c) => c.repeats))
-      throw new Error(
-        'An auto-fill track (GridTrack.AutoFill) is the grid\'s whole column list; it cannot stand beside another track.',
+    if (receiver(columns).length > 1 && columns.some((c) => c.repeats))
+      throw invalidArgument(
+        "An auto-fill track (GridTrack.AutoFill) is the grid's whole column list; it cannot stand beside another track.",
+        'columns',
       );
     this.columns = columns;
     this.gap = gap;
     this.rowGap = rowGap;
-    if (!config) return;
-    const { width, height, ...rest } = config;
-    Object.assign(this, rest);
-    if (width !== undefined) this.width = SizeValue.from(width);
-    if (height !== undefined) this.height = SizeValue.from(height);
-  }
-
-  add(child: VisualChild): void {
-    this.children.push(child);
-  }
-
-  /** C# twin of `VisualNodeExtensions.With` — add a child and hand the container back. */
-  with(child: VisualChild): this {
-    this.children.push(child);
-    return this;
+    assignSized(this, config);
   }
 }
 
@@ -778,20 +792,9 @@ export class Column extends FlexNode {
   }
 }
 
-/**
- * A heading level as the C# `Text` accepts it — 1 to 6, or 0 for text that is not a heading.
- * Throws where C# throws, because whoever builds a Text is CODE and a wrong level is a bug in it.
- * The lowering is the other half and behaves differently on purpose: it reads plain objects that
- * may predate the field, so it degrades rather than taking the page down.
- */
-function level(value: number): number {
-  if (!Number.isInteger(value) || value < 0 || value > 6) {
-    throw new RangeError(
-      `Heading level ${value} is not 1 to 6 — HTML has six, and 0 is text that is not a heading.`,
-    );
-  }
-  return value;
-}
+/** What `Text` and `MergeSemantics` say of a level that no heading has. */
+const HEADING_LEVELS =
+  "A heading level is 1 to 6 — HTML has six, and every other target's outline is read from the same number.";
 
 interface TextConfig extends VisualNodeConfig {
   /** Also constructor parameters: an initializer that sets one reaches the config (#1823). */
@@ -811,7 +814,7 @@ interface TextConfig extends VisualNodeConfig {
   // C# has no initializer for them (#2147).
 }
 
-export class Text extends VisualNode {
+export class Text extends VisualNode implements Settled {
   readonly nodeKind = 'text';
   content: string;
   /** Null takes the role of the box around it, and `bodyL` where none states one (C# `Text.Role`, #1577). */
@@ -820,7 +823,7 @@ export class Text extends VisualNode {
   /** Null takes the box's line limit, and none where none states one. */
   maxLines: number | null;
   styleOverride: TypeStyleValue | null = null;
-  gradient: LinearGradient | null = null;
+  gradient: Gradient | null = null;
   /** Null takes the box's alignment, and the start where none states one. */
   align: string | null = null;
   mono = false;
@@ -858,7 +861,7 @@ export class Text extends VisualNode {
     italic?: boolean,
     excludeFromSemantics?: boolean,
     spans?: import('./nodes').TextRunValue[] | null,
-    gradient?: LinearGradient | null,
+    gradient?: Gradient | null,
     transition?: TransitionSpec | null,
     config?: TextConfig,
   ) {
@@ -868,7 +871,7 @@ export class Text extends VisualNode {
     this.color = color;
     this.maxLines = maxLines;
     if (typeof align === 'object' && align !== null) {
-      Object.assign(this, align);
+      initialize(this, align);
     } else {
       if (align !== undefined) this.align = align;
       if (mono !== undefined) this.mono = mono;
@@ -880,13 +883,21 @@ export class Text extends VisualNode {
       if (spans !== undefined) this.spans = spans;
       if (gradient !== undefined) this.gradient = gradient;
       if (transition !== undefined) this.transition = transition;
-      if (config) Object.assign(this, config);
+      initialize(this, config);
     }
-    // LAST, after every path that can write the field — the positional argument, the config in
-    // the align slot, and the config in the trailing slot, which the object initializer of the C#
-    // side becomes. Checking any earlier only guards the writes that came before it, which is the
-    // bug this line replaced: a trailing `{ headingLevel: 7 }` overwrote a validated value.
-    this.headingLevel = level(this.headingLevel);
+  }
+
+  /**
+   * A heading level as the C# `Text` accepts it, 1 to 6, or 0 for text that is not a heading, whichever path wrote it:
+   * the positional argument, the config in the align slot or the trailing one the C# object initializer becomes. The
+   * lowering is the other half and behaves differently on purpose: it reads plain objects that may predate the field,
+   * so it degrades rather than taking the page down.
+   */
+  $settle(): void {
+    const level = this.headingLevel;
+    if (!Number.isInteger(level) || level < 0 || level > 6) {
+      throw refusedInt32('HeadingLevel', level, `${HEADING_LEVELS} 0 is text that is not a heading.`);
+    }
   }
 
   /**
@@ -899,9 +910,6 @@ export class Text extends VisualNode {
   }
 }
 
-// `onPressed` is also a constructor parameter: an initializer that sets it reaches the config (#1823).
-interface PressableConfig extends SingleChildNodeConfig, ConfigOf<PressableNode, 'child'> {}
-
 export class Pressable extends VisualNode {
   readonly nodeKind = 'pressable';
   child: VisualChild;
@@ -913,18 +921,37 @@ export class Pressable extends VisualNode {
   mixed = false;
   /** Controls a disclosure, and whether it is open — lowers to aria-expanded. */
   expanded: boolean | null = null;
-  /** §10 initial focus: when a trap opens around this pressable, focus lands here first. */
-  initialFocus = false;
   /** False: a press leaves the keyboard where it is, and the pressable leaves the Tab order. */
   canRequestFocus = true;
   role = 'button';
   /** Where a tree item stands (C# `Pressable.TreePlace`), or null. */
   treePlace: TreePlace | null = null;
 
-  constructor(child: VisualChild, onPressed: (() => void) | null = null, config?: PressableConfig) {
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2143).
+  constructor(
+    child: VisualChild,
+    onPressed: (() => void) | null = null,
+    label: string | null = null,
+    selected: boolean | null = null,
+    disabled = false,
+    expanded: boolean | null = null,
+    role = 'button',
+    canRequestFocus = true,
+    mixed = false,
+    treePlace: TreePlace | null = null,
+    config?: SingleChildNodeConfig,
+  ) {
     super();
     this.child = child;
     this.onPressed = onPressed;
+    this.label = label;
+    this.selected = selected;
+    this.disabled = disabled;
+    this.expanded = expanded;
+    this.role = role;
+    this.canRequestFocus = canRequestFocus;
+    this.mixed = mixed;
+    this.treePlace = treePlace;
     if (config) Object.assign(this, config);
   }
 }
@@ -976,6 +1003,7 @@ export abstract class InheritedComponent extends VisualNode {
 
   constructor(child: VisualChild, config?: EqConfig) {
     super();
+    throwIfNull(child, 'child');
     this.child = child;
     if (config) Object.assign(this, config);
   }
@@ -998,6 +1026,7 @@ export class Theme extends InheritedComponent {
 
   constructor(value: AppTheme, child: VisualChild, config?: EqConfig) {
     super(child, config);
+    throwIfNull(value, 'value');
     this.value = value;
   }
 
@@ -1107,42 +1136,6 @@ export class ContextTarget extends VisualNode {
   }
 }
 
-/** Mirror of the C# `Overlay` (Phase C): the viewport layer above the page. */
-export class Overlay extends VisualNode {
-  readonly nodeKind = 'overlay';
-  child: VisualChild;
-  /** False = non-modal layer (toasts): pointer passes through except the layer's pressables. */
-  modal = true;
-  /** The dialog's accessible NAME (aria-label) — a Dialog passes its title. */
-  label: string | null = null;
-  /** An ALERT dialog (destructive confirm) — role="alertdialog". */
-  alert = false;
-  /** Visibility while `motion` is set — a closed layer stays mounted and animates out. */
-  open = true;
-  /** Open/close motion: the layer stays mounted in both states and fades between them. */
-  motion: TransitionSpec | null = null;
-
-  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2141).
-  constructor(
-    child: VisualChild,
-    modal = true,
-    label: string | null = null,
-    alert = false,
-    open = true,
-    motion: TransitionSpec | null = null,
-    config?: SingleChildNodeConfig,
-  ) {
-    super();
-    this.child = child;
-    this.modal = modal;
-    this.label = label;
-    this.alert = alert;
-    this.open = open;
-    this.motion = motion;
-    if (config) Object.assign(this, config);
-  }
-}
-
 /** Spec §06 enter motion: the wrapped subtree animates in on first appearance ('fade' | 'slideUp').
  * Layout-transparent — the web lowering rides the animation class on the child's own root. */
 export class Presence extends VisualNode {
@@ -1171,14 +1164,23 @@ export class Link extends VisualNode {
   /** Opens the destination beside the page, in a new tab (C# twin, #941). */
   opensBeside = false;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2143).
   constructor(
     destination: string,
     child: VisualChild,
-    config?: SingleChildNodeConfig & { destination?: string; label?: string | null; keepsPosition?: boolean; current?: boolean; opensBeside?: boolean },
+    label: string | null = null,
+    current = false,
+    opensBeside = false,
+    keepsPosition = false,
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.destination = destination;
     this.child = child;
+    this.label = label;
+    this.current = current;
+    this.opensBeside = opensBeside;
+    this.keepsPosition = keepsPosition;
     if (config) Object.assign(this, config);
   }
 }
@@ -1215,7 +1217,6 @@ export class TextEntry extends VisualNode {
   /** The value fails validation — surfaced as aria-invalid, never worded into the name. */
   invalid = false;
   onSubmit: (() => void) | null = null;
-  onFocusChanged: ((focused: boolean) => void) | null = null;
   disabled = false;
   obscure = false;
   /** What the field takes: its keyboard, its autofill, and that a value is no prose. */
@@ -1223,7 +1224,6 @@ export class TextEntry extends VisualNode {
   /** The rule every edit passes through before it lands (#1966); null takes edits as made. */
   formatter: ITextInputFormatter | null = null;
   role = 'bodyL';
-  autofocus = false;
   selectOnFocus = false;
   lines = 1;
 
@@ -1238,11 +1238,9 @@ export class TextEntry extends VisualNode {
     description: string | null = null,
     invalid = false,
     onSubmit: (() => void) | null = null,
-    onFocusChanged: ((focused: boolean) => void) | null = null,
     kind: TextEntryKindValue = 'text',
     formatter: ITextInputFormatter | null = null,
     role = 'bodyL',
-    autofocus = false,
     selectOnFocus = false,
     lines = 1,
     config?: VisualNodeConfig,
@@ -1257,24 +1255,13 @@ export class TextEntry extends VisualNode {
     this.description = description;
     this.invalid = invalid;
     this.onSubmit = onSubmit;
-    this.onFocusChanged = onFocusChanged;
     this.kind = kind;
     this.formatter = formatter;
     this.role = role;
-    this.autofocus = autofocus;
     this.selectOnFocus = selectOnFocus;
     this.lines = lines;
     if (config) Object.assign(this, config);
   }
-}
-
-interface LinearGradientConfig {
-  /** Also constructor parameters: an initializer that sets one reaches the config (#1823). */
-  from?: ColorTokenValue;
-  to?: ColorTokenValue;
-  direction?: string;
-  via?: ColorTokenValue | null;
-  viaPosition?: number;
 }
 
 /** Mirror of the C# `KeyChord` record struct: a DOM key name + [Flags] KeyModifiers (numeric). */
@@ -1282,10 +1269,9 @@ export class KeyChord {
   key: string;
   modifiers: number;
 
-  constructor(key: string, modifiers = 0, config?: EqConfig) {
+  constructor(key: string, modifiers = 0) {
     this.key = key;
     this.modifiers = modifiers;
-    if (config) Object.assign(this, config);
   }
 
   /** C# twin: `KeyChord.Command("k")` — ⌘K on Apple, Ctrl+K elsewhere. */
@@ -1326,19 +1312,22 @@ export class Shortcut extends VisualNode {
   readonly nodeKind = 'shortcut';
   child: VisualChild;
   chord: KeyChord;
-  onPressed: (() => void) | null;
+  onPressed: () => void;
   /** Only while the keyboard focus is inside this subtree: a component's own chord. */
   focusScoped = false;
   /** Whether the chord answers at all (C# `Shortcut.Enabled`): off, it stays in the tree and the key
    * goes on to whatever else would take it. */
   enabled = true;
+  /** The keyboard tradition the chord belongs to (C# `Shortcut.Convention`); null for both. */
+  convention: KeyboardConventionValue | null = null;
 
   constructor(
     child: VisualChild,
     chord: KeyChord,
-    onPressed: (() => void) | null = null,
+    onPressed: () => void,
     focusScoped = false,
     enabled = true,
+    convention: KeyboardConventionValue | null = null,
     config?: EqConfig,
   ) {
     super();
@@ -1347,38 +1336,9 @@ export class Shortcut extends VisualNode {
     this.onPressed = onPressed;
     this.focusScoped = focusScoped;
     this.enabled = enabled;
+    this.convention = convention;
     if (config) Object.assign(this, config);
   }
-}
-
-/** Mirror of the C# `LinearGradient` record: two token stops on a straight axis (engine fence),
- * plus the optional `via` midpoint (the design system's from/via/to triple). */
-export class LinearGradient {
-  from: ColorTokenValue;
-  to: ColorTokenValue;
-  direction: string;
-  via: ColorTokenValue | null = null;
-  viaPosition = 0.5;
-
-  constructor(
-    from: ColorTokenValue,
-    to: ColorTokenValue,
-    direction = 'toRight',
-    config?: LinearGradientConfig,
-  ) {
-    this.from = from;
-    this.to = to;
-    this.direction = direction;
-    if (config) Object.assign(this, config);
-  }
-}
-
-interface TransitionSpecConfig {
-  /** Also constructor parameters: an initializer that sets one reaches the config (#1823). */
-  channels?: number;
-  durationMs?: number;
-  delayMs?: number;
-  easing?: CurveValue;
 }
 
 /**
@@ -1403,17 +1363,15 @@ export class TransitionSpec {
     channels: number,
     durationMs: number = Motion.baseMs,
     delayMs = 0,
-    config?: TransitionSpecConfig,
   ) {
     this.channels = channels;
     this.durationMs = durationMs;
     this.delayMs = delayMs;
-    if (config) Object.assign(this, config);
   }
 
   /** C# twin: `TransitionSpec.Of(channels, Motion.Press)` — a NAMED role, duration AND curve. */
   static of(channels: number, motion: MotionSpec): TransitionSpec {
-    return new TransitionSpec(channels, motion.durationMs, 0, { easing: motion.curve });
+    return Object.assign(new TransitionSpec(channels, motion.durationMs, 0), { easing: motion.curve });
   }
 
   /** C# twin: `TransitionSpec.Colors()` — the ubiquitous hover-tint glide (fast feedback). */
@@ -1427,80 +1385,455 @@ export class TransitionSpec {
   }
 }
 
-/** Mirror of the C# `RadialGradient`: two-stop elliptical spotlight; center in box fractions. */
-export class RadialGradient {
-  constructor(
-    readonly from: ColorTokenValue,
-    readonly to: ColorTokenValue,
-    readonly centerX: number,
-    readonly centerY: number,
-    readonly radiusX: number,
-    readonly radiusY: number,
-    config?: EqConfig,
-  ) {
-    if (config) Object.assign(this, config);
-  }
+/** Which kind a brush is (the C# `BrushKind`, written by EqJson): what the lowering switches on, with an exhaustive
+ * check, so a kind added to the set fails the type check until it is drawn, as the C# visitor fails the build. */
+type BrushKindName = 'solid' | 'linear' | 'radial' | 'grid' | 'drawing' | 'image' | 'layered';
+
+/** A copy of `brush`, of its own class, with `patch` written through it: what `with` does to a C# brush. */
+function patched<T extends Brush>(brush: T, patch: object): T {
+  return Object.assign(Object.create(Object.getPrototypeOf(brush)) as T, brush, patch);
 }
 
 /**
- * Mirror of the C# `Pattern` (#1937): repeating artwork a box paints behind its content, one layer of
- * `BoxStyle.patterns`. A CLOSED set — a grid, a drawing tile and an image tile — told apart by
- * `patternKind`, on which the lowering switches with an exhaustive check, so a kind added here fails
- * the type check until it is drawn, as the C# visitor fails the build.
+ * Mirror of the C# `Brush` (#2528): what a box, a flex container or a text is filled with — a colour, a gradient,
+ * repeating artwork, or several over one another. A CLOSED set, told apart by `brushKind`.
+ *
+ * A colour is a brush: C#'s conversion from a `ColorToken` passes through into the construction of a twin, so
+ * `BoxStyle`, `StyleDiff` and `FlexNode` take what they are handed through {@link Brush.from}, which makes a bare token
+ * a solid. `area` and `clipTo` are accessors over `$` stores, so a layered brush can set them on its layers.
  */
-export abstract class Pattern {
-  abstract readonly patternKind: 'grid' | 'drawing' | 'image';
+export abstract class Brush {
+  abstract readonly brushKind: BrushKindName;
+
+  protected $area: BoxAreaValue = 'border';
+  protected $clipTo: BoxAreaValue = 'border';
+
+  /** Where the brush is placed: the whole box by default, the padding area for a pattern. */
+  get area(): BoxAreaValue {
+    return this.$area;
+  }
+
+  set area(value: BoxAreaValue) {
+    this.$area = value;
+  }
+
+  /** Where the brush is clipped: the whole box by default. */
+  get clipTo(): BoxAreaValue {
+    return this.$clipTo;
+  }
+
+  set clipTo(value: BoxAreaValue) {
+    this.$clipTo = value;
+  }
 
   /**
-   * Which twin a payload is, from the kind it carries as data (the C# `PatternKind`, written by EqJson): a pattern in
-   * a component's state or a Server Action's result is rebuilt as its own kind, never on this abstract base (#1938).
+   * What the browser sends a server action (C# `EqJson`): the members under their names, the areas among them, which the
+   * twin keeps in stores behind accessors so a layered brush can set them on its layers.
    */
-  static $kindOf(
-    value: Readonly<Record<string, unknown>>,
-  ): typeof GridPattern | typeof DrawingPattern | typeof ImagePattern | undefined {
-    switch (value.patternKind) {
+  toJSON(): Record<string, unknown> {
+    return twinJson(this);
+  }
+
+  /**
+   * Every colour the brush paints with, in its own order (C# `Brush.Colors`): the one a solid and a grid hold in `color`,
+   * and none for an image. A kind that holds its colours elsewhere answers for itself.
+   */
+  get colors(): ColorToken[] {
+    // By the member and not by its value: `default(ColorToken)` is a colour the brush paints with, and crosses as undefined.
+    return 'color' in this ? [this.color as ColorToken] : [];
+  }
+
+  /** The same brush painting with `colors`, given in {@link colors}' order, everything else kept. */
+  withColors(colors: readonly ColorToken[]): Brush {
+    throwIfNull(colors, 'colors');
+    const painted = this.colors.length;
+    if (colors.length !== painted) {
+      throw invalidArgument(`This brush paints with ${painted} colour(s), and ${colors.length} were given.`, 'colors');
+    }
+    return this.repaint(colors);
+  }
+
+  /** The kind's half of {@link withColors}, handed as many colours as it paints with. */
+  protected repaint(colors: readonly ColorToken[]): Brush {
+    return colors.length === 0 ? this : patched(this, { color: colors[0] });
+  }
+
+  /** The brush with every colour's alpha scaled by `opacity` (C# `Brush.WithOpacity`). */
+  withOpacity(opacity: number): Brush {
+    return this.repaint(this.colors.map((color) => color.withOpacity(opacity)));
+  }
+
+  /** A value where a brush is taken: a brush as it is, a bare token as a solid, and nothing as nothing. */
+  static from(value: Brush | ColorTokenValue | null | undefined): Brush | null | undefined {
+    if (value == null) return value;
+    return value instanceof Brush ? value : new SolidBrush(value as ColorToken);
+  }
+
+  /** C#'s conversion from a `ColorToken` and from a `ColorToken?`, which eqc calls wherever no twin takes the token. */
+  static fromColorToken(color: ColorToken | null): SolidBrush | null {
+    return color == null ? null : new SolidBrush(color);
+  }
+
+  /** C# `Brush.Solid`. */
+  static solid(color: ColorToken): SolidBrush {
+    return new SolidBrush(color);
+  }
+
+  /** C# `Brush.Linear`. */
+  static linear(line: GradientLine, ...stops: GradientStop[]): LinearGradient {
+    return new LinearGradient(line, stops);
+  }
+
+  /** C# `Brush.Radial`, both of them: with a centre and an extent, or the middle out to the farthest corner. */
+  static radial(first?: Point | GradientStop, second?: RadialExtent | GradientStop, ...rest: GradientStop[]): RadialGradient {
+    if (first instanceof Point) return new RadialGradient(first, second as RadialExtent, rest);
+    const stops = [first, second as GradientStop | undefined, ...rest].filter((stop): stop is GradientStop => stop !== undefined);
+    return new RadialGradient(new Point(0.5, 0.5), RadialExtent.farthestCorner, stops);
+  }
+
+  /** C# `Brush.Layered`. */
+  static layered(...layers: Brush[]): LayeredBrush {
+    return new LayeredBrush(layers);
+  }
+
+  /** Which twin a payload is, from the kind it carries as data (#1938, #2528). */
+  static $kindOf(value: Readonly<Record<string, unknown>>) {
+    switch (value.brushKind) {
+      case 'solid':
+        return SolidBrush;
+      case 'linear':
+        return LinearGradient;
+      case 'radial':
+        return RadialGradient;
       case 'grid':
         return GridPattern;
       case 'drawing':
         return DrawingPattern;
       case 'image':
         return ImagePattern;
+      case 'layered':
+        return LayeredBrush;
       default:
         return undefined;
     }
   }
 
-  /** Where the pattern is placed: the padding area by default. */
-  area: BoxAreaValue = 'padding';
-  /** Where the pattern is clipped: the whole box by default. */
-  clipTo: BoxAreaValue = 'border';
+  /**
+   * A payload that is no kind's object: a solid, which crosses as the token it holds, so the bytes of a fill written
+   * before a fill was a brush did not change. Undefined for a payload that names its kind.
+   */
+  static $revive(value: unknown): SolidBrush | undefined {
+    if (typeof value !== 'object' || value === null || 'brushKind' in value) return undefined;
+    return new SolidBrush(hydrate(value, ColorToken) as ColorToken);
+  }
+}
+
+/** A point of a brush as it comes back from the wire: its coordinates the singles C# holds. */
+function pointSpec(): HydrationSpec {
+  return { members: { x: 'single', y: 'single' }, of: Point };
+}
+
+/** Mirror of the C# `SolidBrush`: one colour. */
+export class SolidBrush extends Brush {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { color: ColorToken };
+  }
+
+  readonly brushKind = 'solid' as const;
+  readonly color: ColorToken;
+
+  constructor(color: ColorToken) {
+    super();
+    this.color = color;
+  }
+}
+
+/** Mirror of the C# `GradientStop`: a colour, and where along the gradient it stands, or null for CSS's place. */
+export class GradientStop {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { color: ColorToken, offset: 'single' };
+  }
+
+  readonly color: ColorToken;
+  readonly offset: number | null;
+
+  constructor(color: ColorToken = new ColorToken({ r: 0, g: 0, b: 0, a: 0 }), offset: number | null = null) {
+    this.color = color;
+    this.offset = offset == null ? null : Math.fround(offset);
+  }
+
+  /** C#'s conversion from a colour: a stop with no offset of its own. */
+  static fromColorToken(color: ColorToken): GradientStop {
+    return new GradientStop(color);
+  }
+}
+
+/** Mirror of the C# `GradientLine`: toward a side or corner (the default, toward right), at an angle, or between two
+ * points of the box. */
+export class GradientLine {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { degrees: 'single', start: pointSpec(), end: pointSpec() };
+  }
+
+  readonly kind: 'direction' | 'angle' | 'between' = 'direction';
+  readonly direction: GradientDirectionValue = 'toRight';
+  readonly degrees: number = 0;
+  readonly start: Point = new Point(0, 0);
+  readonly end: Point = new Point(0, 0);
+
+  constructor(config?: EqConfig) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `GradientLine.Angle`: degrees clockwise from toward the top. */
+  static angle(degrees: number): GradientLine {
+    const single = Math.fround(degrees);
+    if (!OpacityGradient.holds(single)) {
+      throw refusedSingle('degrees', single, "A gradient's angle is a finite number of degrees, clockwise from toward the top, at most a million either way.");
+    }
+    return new GradientLine({ kind: 'angle', degrees: single });
+  }
+
+  /** C# `GradientLine.Between`: from one point of the box to another, as fractions of it. */
+  static between(start: Point, end: Point): GradientLine {
+    for (const [point, name] of [[start, 'start'], [end, 'end']] as const) {
+      if (!(OpacityGradient.holds(point.x) && OpacityGradient.holds(point.y))) {
+        throw refusedPoint(name, point, "A gradient's point is a finite fraction of the box on each axis, at most a million either way.");
+      }
+    }
+    if (start.x === end.x && start.y === end.y) {
+      throw refusedPoint('end', end, "A gradient's line needs two different points: between one point and itself there is no direction to change along.");
+    }
+    return new GradientLine({ kind: 'between', start, end });
+  }
+
+  /** C#'s conversion from a side or corner. */
+  static fromGradientDirection(direction: GradientDirectionValue): GradientLine {
+    return new GradientLine({ direction });
+  }
+}
+
+/** Mirror of the C# `Gradient`: a brush whose colour changes along a list of stops. */
+export abstract class Gradient extends Brush {
+  /** The stops as they were written. */
+  readonly stops: GradientStop[];
+
+  protected constructor(stops: readonly GradientStop[]) {
+    super();
+    throwIfNull(stops, 'stops');
+    if (stops.length === 0) {
+      throw exception('System.ArgumentOutOfRangeException', 'A gradient needs at least one stop: with none there is no colour to give any point.', {
+        paramName: 'stops',
+        actualValue: stops,
+      });
+    }
+    for (const { offset } of stops) {
+      if (offset != null && !OpacityGradient.holds(offset)) {
+        throw refusedSingle('stops', offset, "A gradient's stop sits at a finite offset along the gradient, at most a million either way.");
+      }
+    }
+    this.stops = [...stops];
+  }
+
+  /**
+   * The stops after CSS's fix-up, each with its offset (C# `Gradient.Resolved`, in the same float arithmetic): the
+   * ends at 0 and 1, nothing before what came earlier, and the runs with no offset spread between the placed stops.
+   * Derived from `stops`, so a gradient rebuilt from the wire answers it from the stops it was given.
+   */
+  get resolved(): GradientStop[] {
+    const offsets: (number | null)[] = this.stops.map((stop) => stop.offset);
+    const last = offsets.length - 1;
+    offsets[0] ??= 0;
+    offsets[last] ??= 1;
+    let floor = Number.NEGATIVE_INFINITY;
+    for (let i = 0; i <= last; i++) {
+      const offset = offsets[i];
+      if (offset == null) continue;
+      floor = Math.max(floor, offset);
+      offsets[i] = floor;
+    }
+    let placed = 0;
+    for (let i = 1; i <= last; i++) {
+      const next = offsets[i];
+      if (next == null) continue;
+      const from = offsets[placed]!;
+      const steps = i - placed;
+      for (let j = 1; j < steps; j++) {
+        offsets[placed + j] = Math.fround(from + Math.fround(Math.fround(Math.fround(next - from) * j) / steps));
+      }
+      placed = i;
+    }
+    return this.stops.map((stop, i) => new GradientStop(stop.color, offsets[i]));
+  }
+
+  override get colors(): ColorToken[] {
+    return this.stops.map((stop) => stop.color);
+  }
+
+  protected override repaint(colors: readonly ColorToken[]): Brush {
+    return patched(this, { stops: this.stops.map((stop, i) => new GradientStop(colors[i], stop.offset)) });
+  }
+}
+
+/** Mirror of the C# `LinearGradient`: a gradient along a straight line. */
+export class LinearGradient extends Gradient {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { line: GradientLine, stops: [GradientStop] };
+  }
+
+  readonly brushKind = 'linear' as const;
+  readonly line: GradientLine;
+
+  constructor(line: GradientLine, stops: readonly GradientStop[]) {
+    super(stops);
+    this.line = line;
+  }
+}
+
+/** Mirror of the C# `RadialGradient`: a gradient out from a centre, given as fractions of the box, along an ellipse. */
+export class RadialGradient extends Gradient {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { center: pointSpec(), extent: RadialExtent, stops: [GradientStop] };
+  }
+
+  readonly brushKind = 'radial' as const;
+  readonly center: Point;
+  readonly extent: RadialExtent;
+
+  constructor(center: Point, extent: RadialExtent, stops: readonly GradientStop[]) {
+    super(stops);
+    if (!(OpacityGradient.holds(center.x) && OpacityGradient.holds(center.y))) {
+      throw refusedPoint(
+        'center',
+        center,
+        "A radial gradient's centre is a finite fraction of the box on each axis, at most a million either way: (0.5, 0.5) is its middle.",
+      );
+    }
+    this.center = center;
+    this.extent = extent;
+  }
+}
+
+/**
+ * Mirror of the C# `LayeredBrush`: brushes over one another, the last on top, one level deep. An `area` or a `clipTo`
+ * set on it is set on every layer. The setters push only where the field already holds a value, which a brush built by
+ * its constructor or copied does: one rebuilt from the wire adopts its members onto an empty object, and its layers
+ * arrive with their own.
+ */
+export class LayeredBrush extends Brush {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { layers: [Brush] };
+  }
+
+  readonly brushKind = 'layered' as const;
+  readonly layers: Brush[];
+
+  constructor(layers: readonly Brush[]) {
+    super();
+    throwIfNull(layers, 'layers');
+    const flat: Brush[] = [];
+    for (const layer of layers) {
+      if (layer == null) {
+        throw exception('System.ArgumentNullException', 'A layer of a layered brush is null.', { paramName: 'layers' });
+      }
+      if (layer instanceof LayeredBrush) flat.push(...layer.layers);
+      else flat.push(sized(Brush.from(layer))!);
+    }
+    if (flat.length === 0) {
+      throw exception('System.ArgumentOutOfRangeException', 'A layered brush needs at least one layer: with none there is nothing to paint.', {
+        paramName: 'layers',
+        actualValue: layers,
+      });
+    }
+    this.layers = flat;
+  }
+
+  override get area(): BoxAreaValue {
+    return this.$area;
+  }
+
+  override set area(value: BoxAreaValue) {
+    const push = this.$area !== undefined && this.layers !== undefined;
+    this.$area = value;
+    if (push) this.placeLayers({ area: value });
+  }
+
+  override get clipTo(): BoxAreaValue {
+    return this.$clipTo;
+  }
+
+  override set clipTo(value: BoxAreaValue) {
+    const push = this.$clipTo !== undefined && this.layers !== undefined;
+    this.$clipTo = value;
+    if (push) this.placeLayers({ clipTo: value });
+  }
+
+  private placeLayers(placement: { area?: BoxAreaValue; clipTo?: BoxAreaValue }): void {
+    (this as { layers: Brush[] }).layers = this.layers.map((layer) => patched(layer, placement));
+  }
+
+  override get colors(): ColorToken[] {
+    return this.layers.flatMap((layer) => layer.colors);
+  }
+
+  override withOpacity(opacity: number): Brush {
+    return patched(this, { layers: this.layers.map((layer) => layer.withOpacity(opacity)) });
+  }
+
+  protected override repaint(colors: readonly ColorToken[]): Brush {
+    let taken = 0;
+    const layers = this.layers.map((layer) => {
+      const count = layer.colors.length;
+      const painted = layer.withColors(colors.slice(taken, taken + count));
+      taken += count;
+      return painted;
+    });
+    return patched(this, { layers });
+  }
+}
+
+/**
+ * Mirror of the C# `Pattern` (#1937): a brush of repeating artwork, placed in the padding area by default, as CSS
+ * places a background image.
+ */
+export abstract class Pattern extends Brush {
   /** What the pattern is placed against: its box by default, or the window. */
   attachment: TileAttachmentValue = 'box';
+
+  constructor() {
+    super();
+    this.$area = 'padding';
+  }
 }
 
 /**
  * Mirror of the C# `GridPattern`: repeating hairline grid (square cell, token line color). The C#
  * init accessors' refusals run once the config is applied, word for word.
  */
-export class GridPattern extends Pattern {
-  readonly patternKind = 'grid' as const;
+export class GridPattern extends Pattern implements Settled {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { cell: 'single', color: ColorToken, lineWidth: 'single' };
+  }
+
+  readonly brushKind = 'grid' as const;
   cell: number;
-  color: ColorTokenValue;
+  color: ColorToken;
   lineWidth: number;
 
-  constructor(cell: number, color: ColorTokenValue, lineWidth = 1, config?: EqConfig) {
+  constructor(cell: number, color: ColorToken, lineWidth = 1) {
     super();
     this.cell = cell;
     this.color = color;
     this.lineWidth = lineWidth;
-    if (config) Object.assign(this, config);
+    this.$settle();
+  }
+
+  $settle(): void {
     if (!(this.cell > 0 && Number.isFinite(this.cell))) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A grid's cell is the distance between its rules in dp, a finite number above 0. (Parameter 'Cell')");
+      throw refusedSingle('Cell', this.cell, "A grid's cell is the distance between its rules in dp, a finite number above 0.");
     }
     if (!(this.lineWidth > 0 && Number.isFinite(this.lineWidth))) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A grid's rule is a line in dp, a finite number above 0. (Parameter 'LineWidth')");
+      throw refusedSingle('LineWidth', this.lineWidth, "A grid's rule is a line in dp, a finite number above 0.");
     }
   }
 }
@@ -1511,6 +1844,10 @@ export class GridPattern extends Pattern {
  * `TileLength.from` normalizes it here, refusing what the conversion refuses.
  */
 export class TileLength {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { value: 'single' };
+  }
+
   readonly value: number = 0;
   readonly isFraction: boolean = false;
   /**
@@ -1533,8 +1870,7 @@ export class TileLength {
   /** C# twin: a fraction of the placing area on the side's axis, refused outside (0, 1]. */
   static fraction(fraction: number): TileLength {
     if (!(fraction > 0 && fraction <= 1)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile's fraction is a part of the area it is placed in, above 0 and at most 1. (Parameter 'fraction')");
+      throw refusedSingle('fraction', fraction, "A tile's fraction is a part of the area it is placed in, above 0 and at most 1.");
     }
     return TileLength.of(fraction, true);
   }
@@ -1552,23 +1888,39 @@ export class TileLength {
     if (length == null) return new TileLength();
     if (typeof length !== 'number') return length;
     if (!(length >= 0 && Number.isFinite(length))) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile's length in dp is a finite number, zero or more. (Parameter 'dp')");
+      throw refusedSingle('dp', length, "A tile's length in dp is a finite number, zero or more.");
     }
     return TileLength.of(length, false);
   }
 }
 
+/** `new ArgumentOutOfRangeException(paramName, point, message)`, the point written as its record writes it. */
+function refusedPoint(paramName: string, value: Point, message: string): Error {
+  return refusedValue(paramName, value, message, ({ x, y }) => `Point { X = ${singleText(x)}, Y = ${singleText(y)} }`);
+}
+
+/** What an image tile says of a source that names nothing (C# `ImagePattern.EmptySource`). */
+const EMPTY_SOURCE = "A tile's image source names the image it repeats, so it is never empty.";
+
 /** Why a tile with neither a length nor a fit is refused (C# `ArtworkPattern.Unsized`). */
 const UNSIZED_TILE =
-  "A tile needs a width, a height or a Fit: it is never sized by its artwork's own pixels, which are not dp. (Parameter 'Fit')";
+  "A tile needs a width, a height or a Fit: it is never sized by its artwork's own pixels, which are not dp.";
+
+/** A fill about to be kept (C# `Brush.Sized`): a tile sized by neither a length nor a fit is refused where it enters a
+ * box, a flex or a layered brush, the first place both are known. */
+function sized<T extends Brush | null | undefined>(brush: T): T {
+  if (brush instanceof ArtworkPattern && !brush.isSized) {
+    throw exception('System.ArgumentOutOfRangeException', UNSIZED_TILE, { paramName: 'Fit', actualValue: brush });
+  }
+  return brush;
+}
 
 /**
  * Mirror of the C# `ArtworkPattern` (#1937): what a drawing tile and an image tile share — the size,
  * the repetition per axis and the position. The C# init accessors' refusals run once the config is
  * applied, word for word, so a page refuses in the browser what it refuses on the server.
  */
-export abstract class ArtworkPattern extends Pattern {
+export abstract class ArtworkPattern extends Pattern implements Settled {
   width: TileLength;
   height: TileLength;
   fit: ImageFitValue | null = null;
@@ -1588,71 +1940,96 @@ export abstract class ArtworkPattern extends Pattern {
     return this.fit != null || !this.width.isAuto || !this.height.isAuto;
   }
 
-  /** The C# refusals of the members the config sets. */
-  protected refuse(): void {
+  $settle(): void {
     if (this.fit != null && !(this.width.isAuto && this.height.isAuto)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile is sized by a fit or by its lengths, never both: a fit beside a width or a height has nothing left to decide. (Parameter 'Fit')");
+      throw refusedValue('Fit', this.fit, 'A tile is sized by a fit or by its lengths, never both: a fit beside a width or a height has nothing left to decide.', (fit) => fit.charAt(0).toUpperCase() + fit.slice(1));
     }
     const { x, y } = this.anchor;
     if (!(x >= 0 && x <= 1) || !(y >= 0 && y <= 1)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile's anchor is a fraction of the area it is placed in on each axis, from 0 to 1. (Parameter 'Anchor')");
+      throw refusedPoint('Anchor', this.anchor, "A tile's anchor is a fraction of the area it is placed in on each axis, from 0 to 1.");
     }
     if (!Number.isFinite(this.offset.x) || !Number.isFinite(this.offset.y)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile's offset is a finite distance in dp on each axis. (Parameter 'Offset')");
+      throw refusedPoint('Offset', this.offset, "A tile's offset is a finite distance in dp on each axis.");
     }
   }
 }
 
 /** Mirror of the C# `DrawingPattern` (#1937): a vector drawing repeated behind a box. */
 export class DrawingPattern extends ArtworkPattern {
-  readonly patternKind = 'drawing' as const;
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return {
+      artwork: VectorDrawing,
+      tint: ColorToken,
+      opacity: 'single',
+      width: TileLength,
+      height: TileLength,
+      anchor: pointSpec(),
+      offset: pointSpec(),
+    };
+  }
+
+  readonly brushKind = 'drawing' as const;
   artwork: VectorDrawing;
-  tint: ColorTokenValue | null;
+  tint: ColorToken | null;
   opacity = 1;
 
   constructor(
     artwork: VectorDrawing,
     width?: TileLength | number | null,
     height?: TileLength | number | null,
-    tint: ColorTokenValue | null = null,
-    config?: EqConfig,
+    tint: ColorToken | null = null,
   ) {
     super(width, height);
-    if (artwork == null) {
-      throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'artwork')");
-    }
+    throwIfNull(artwork, 'artwork');
     this.artwork = artwork;
     this.tint = tint;
-    if (config) Object.assign(this, config);
-    this.refuse();
+    this.$settle();
+  }
+
+  $settle(): void {
+    super.$settle();
     if (!(this.opacity >= 0 && this.opacity <= 1)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile's opacity is a fraction from 0 (nothing shows) to 1 (fully opaque). (Parameter 'Opacity')");
+      throw refusedSingle('Opacity', this.opacity, "A tile's opacity is a fraction from 0 (nothing shows) to 1 (fully opaque).");
     }
+  }
+
+  override get colors(): ColorToken[] {
+    return this.tint == null ? [] : [this.tint];
+  }
+
+  /** The tile fades as a whole (C# `DrawingPattern.WithOpacity`). */
+  override withOpacity(opacity: number): Brush {
+    return patched(this, { opacity: Math.min(Math.max(Math.fround(this.opacity * Math.fround(opacity)), 0), 1) });
+  }
+
+  protected override repaint(colors: readonly ColorToken[]): Brush {
+    return this.tint == null ? this : patched(this, { tint: colors[0] });
   }
 }
 
 /** Mirror of the C# `ImagePattern` (#1937): a raster image repeated behind a box, with its dark pair. */
 export class ImagePattern extends ArtworkPattern {
-  readonly patternKind = 'image' as const;
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { width: TileLength, height: TileLength, anchor: pointSpec(), offset: pointSpec() };
+  }
+
+  readonly brushKind = 'image' as const;
   source: string;
   darkSource: string | null = null;
 
-  constructor(source: string, width?: TileLength | number | null, height?: TileLength | number | null, config?: EqConfig) {
+  constructor(source: string, width?: TileLength | number | null, height?: TileLength | number | null) {
     super(width, height);
     if (!source) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile's image source names the image it repeats, so it is never empty. (Parameter 'source')");
+      throw refusedValue('source', source, EMPTY_SOURCE, String);
     }
     this.source = source;
-    if (config) Object.assign(this, config);
-    this.refuse();
+    this.$settle();
+  }
+
+  $settle(): void {
+    super.$settle();
     if (this.darkSource === '') {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A tile's image source names the image it repeats, so it is never empty. (Parameter 'DarkSource')");
+      throw refusedValue('DarkSource', this.darkSource, EMPTY_SOURCE, String);
     }
   }
 }
@@ -1665,10 +2042,7 @@ export class OpacityStop {
   constructor(
     readonly offset = 0,
     readonly opacity = 0,
-    config?: EqConfig,
-  ) {
-    if (config) Object.assign(this, config);
-  }
+  ) {}
 }
 
 /**
@@ -1677,6 +2051,10 @@ export class OpacityStop {
  * C# `default(RadialExtent)` is, and a bare `new RadialExtent()` is it.
  */
 export class RadialExtent {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { x: 'single', y: 'single' };
+  }
+
   readonly kind: RadialExtentKindValue = 'farthestCorner';
   readonly x: number = 0;
   readonly y: number = 0;
@@ -1693,8 +2071,11 @@ export class RadialExtent {
   private static positive(radius: number, parameter: string): number {
     const single = Math.fround(radius);
     if (!(single > 0 && OpacityGradient.holds(single))) {
-      throw exception('System.ArgumentOutOfRangeException',
-        `An ellipse's radius is a finite number above 0 and at most a million: a radius of nothing has no ellipse to fade along. (Parameter '${parameter}')`);
+      throw refusedSingle(
+        parameter,
+        single,
+        "An ellipse's radius is a finite number above 0 and at most a million: a radius of nothing has no ellipse to fade along.",
+      );
     }
     return single;
   }
@@ -1717,6 +2098,26 @@ export class RadialExtent {
   /** The ellipse that reaches the farthest corner, in the proportions of the farthest side: the default. */
   static get farthestCorner(): RadialExtent {
     return RadialExtent.of('farthestCorner', 0, 0);
+  }
+
+  /** The circle that reaches the closest side. */
+  static get closestSideCircle(): RadialExtent {
+    return RadialExtent.of('closestSideCircle', 0, 0);
+  }
+
+  /** The circle that reaches the farthest side. */
+  static get farthestSideCircle(): RadialExtent {
+    return RadialExtent.of('farthestSideCircle', 0, 0);
+  }
+
+  /** The circle that reaches the closest corner. */
+  static get closestCornerCircle(): RadialExtent {
+    return RadialExtent.of('closestCornerCircle', 0, 0);
+  }
+
+  /** The circle that reaches the farthest corner. */
+  static get farthestCornerCircle(): RadialExtent {
+    return RadialExtent.of('farthestCornerCircle', 0, 0);
   }
 
   /** Radii that are fractions of the box's width and height, refused unless each is a finite number above 0. */
@@ -1780,21 +2181,19 @@ export abstract class OpacityGradient {
   }
 
   protected constructor(stops: OpacityStop[]) {
-    if (stops == null) {
-      throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'stops')");
-    }
+    throwIfNull(stops, 'stops');
     if (stops.length === 0) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A gradient needs at least one stop: with none there is no opacity to give any point. (Parameter 'stops')");
+      throw exception('System.ArgumentOutOfRangeException', 'A gradient needs at least one stop: with none there is no opacity to give any point.', {
+        paramName: 'stops',
+        actualValue: stops,
+      });
     }
     for (const stop of stops) {
       if (!OpacityGradient.holds(stop.offset)) {
-        throw exception('System.ArgumentOutOfRangeException',
-          "A mask's stop sits at a finite offset along its gradient's ray, at most a million either way. (Parameter 'stops')");
+        throw refusedSingle('stops', stop.offset, "A mask's stop sits at a finite offset along its gradient's ray, at most a million either way.");
       }
       if (!(stop.opacity >= 0 && stop.opacity <= 1)) {
-        throw exception('System.ArgumentOutOfRangeException',
-          "A mask's stop keeps an opacity from 0 (nothing shows) to 1 (all of it shows). (Parameter 'stops')");
+        throw refusedSingle('stops', stop.opacity, "A mask's stop keeps an opacity from 0 (nothing shows) to 1 (all of it shows).");
       }
     }
     this.stops = [...stops];
@@ -1806,14 +2205,12 @@ export class LinearOpacityGradient extends OpacityGradient {
   readonly gradientKind = 'linear' as const;
   readonly angle: number;
 
-  constructor(angle: number, stops: OpacityStop[], config?: EqConfig) {
+  constructor(angle: number, stops: OpacityStop[]) {
     super(stops);
     if (!OpacityGradient.holds(angle)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A linear mask's angle is a finite number of degrees, clockwise from toward the top, at most a million either way. (Parameter 'angle')");
+      throw refusedSingle('angle', angle, "A linear mask's angle is a finite number of degrees, clockwise from toward the top, at most a million either way.");
     }
     this.angle = angle;
-    if (config) Object.assign(this, config);
   }
 }
 
@@ -1823,15 +2220,13 @@ export class RadialOpacityGradient extends OpacityGradient {
   readonly center: Point;
   readonly extent: RadialExtent;
 
-  constructor(center: Point, extent: RadialExtent, stops: OpacityStop[], config?: EqConfig) {
+  constructor(center: Point, extent: RadialExtent, stops: OpacityStop[]) {
     super(stops);
     if (!OpacityGradient.holds(center.x) || !OpacityGradient.holds(center.y)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A radial mask's centre is a finite fraction of the box on each axis, at most a million either way: (0.5, 0.5) is its middle. (Parameter 'center')");
+      throw refusedPoint('center', center, "A radial mask's centre is a finite fraction of the box on each axis, at most a million either way: (0.5, 0.5) is its middle.");
     }
     this.center = center;
     this.extent = extent;
-    if (config) Object.assign(this, config);
   }
 }
 
@@ -1846,9 +2241,7 @@ export class OpacityMask extends VisualNode {
 
   constructor(gradient: OpacityGradient, child: VisualChild, config?: EqConfig) {
     super();
-    if (gradient == null) {
-      throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'gradient')");
-    }
+    throwIfNull(gradient, 'gradient');
     this.gradient = gradient;
     this.child = child;
     if (config) Object.assign(this, config);
@@ -1877,11 +2270,10 @@ export class LoopMotion extends VisualNode {
   ) {
     super();
     if (repeat === 'none') {
-      throw exception('System.ArgumentException', "A loop repeats: Restart or Reverse, never None. (Parameter 'repeat')");
+      throw invalidArgument('A loop repeats: Restart or Reverse, never None.', 'repeat');
     }
     if (!(phase >= 0 && phase < 1)) {
-      throw exception('System.ArgumentOutOfRangeException',
-        "A loop's phase is at least 0 and below 1. (Parameter 'phase')");
+      throw refusedSingle('phase', phase, "A loop's phase is at least 0 and below 1.");
     }
     if (config) Object.assign(this, config);
   }
@@ -1891,9 +2283,9 @@ export class ScrollView extends VisualNode {
   readonly nodeKind = 'scrollView';
   child: VisualChild;
   axis: string;
-  width?: SizeValue;
-  height?: SizeValue;
-  offset: number;
+  width: SizeValue = SizeValue.hug;
+  height: SizeValue = SizeValue.hug;
+  offset = 0;
   /** Where it is asked to go, honoured once per version (C# `ScrollView.Request`). */
   request: ScrollRequest | null = null;
   /** Where it IS, whenever that changes — what a windowed list reads to know what to build. */
@@ -1922,10 +2314,7 @@ export class ScrollView extends VisualNode {
     super();
     this.child = child;
     this.axis = axis;
-    if (config) Object.assign(this, config);
-    this.offset = config?.offset ?? 0;
-    if (config?.width !== undefined) this.width = SizeValue.from(config.width);
-    if (config?.height !== undefined) this.height = SizeValue.from(config.height);
+    assignSized(this, config);
   }
 }
 
@@ -1936,10 +2325,10 @@ export class Image extends VisualNode {
   height: number;
   fit: string;
   label: string;
-  cornerRadius?: CornerRadii;
+  cornerRadius: CornerRadii = new CornerRadii();
   darkSource?: string | null;
   /** C# `Image.FocalPoint` (#1785): fractions of the picture, 0..1 on each axis; the centre by default. */
-  focalPoint: { x: number; y: number } = { x: 0.5, y: 0.5 };
+  focalPoint: Point = new Point(0.5, 0.5);
   /** C# `Image.Zoom` (#1785): 1, the fit, or closer. */
   zoom = 1;
 
@@ -1952,7 +2341,7 @@ export class Image extends VisualNode {
     // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2147).
     darkSource: string | null = null,
     cornerRadius?: CornerRadii | null,
-    focalPoint: { x: number; y: number } | null = null,
+    focalPoint: Point | null = null,
     zoom = 1,
     config?: VisualNodeConfig & {
       // Also constructor parameters: an initializer that sets one reaches the config (#1823).
@@ -1974,10 +2363,10 @@ export class Image extends VisualNode {
     // The C# constructor's rules, so a page refuses in the browser what it refuses on the server.
     const { x, y } = this.focalPoint;
     if (!(x >= 0 && x <= 1) || !(y >= 0 && y <= 1)) {
-      throw exception('System.ArgumentOutOfRangeException', 'A focal point is a fraction of the picture on each axis, from 0 to 1. (Parameter \'focalPoint\')');
+      throw refusedPoint('focalPoint', this.focalPoint, 'A focal point is a fraction of the picture on each axis, from 0 to 1.');
     }
     if (!(this.zoom >= 1) || !Number.isFinite(this.zoom)) {
-      throw exception('System.ArgumentOutOfRangeException', 'A zoom draws the picture at its fit (1) or closer, never farther. (Parameter \'zoom\')');
+      throw refusedSingle('zoom', this.zoom, 'A zoom draws the picture at its fit (1) or closer, never farther.');
     }
   }
 }
@@ -2012,12 +2401,10 @@ export class RangeValue {
     now: number,
     min: number,
     max: number,
-    config?: { now?: number; min?: number; max?: number },
   ) {
     this.now = now;
     this.min = min;
     this.max = max;
-    if (config) Object.assign(this, config);
   }
 
   /**
@@ -2123,9 +2510,7 @@ export class MergeSemantics extends VisualNode {
 function mergeHeadingLevel(value: number | null | undefined): number | null {
   if (value === null || value === undefined) return null;
   if (!Number.isInteger(value) || value < 1 || value > 6) {
-    throw new RangeError(
-      `Heading level ${value} is not 1 to 6 — HTML has six, and null is a merge that is not a heading.`,
-    );
+    throw refusedInt32('headingLevel', value, `${HEADING_LEVELS} null is a merge that is not a heading.`);
   }
   return value;
 }
@@ -2259,15 +2644,25 @@ export class Navigable extends VisualNode {
    * crosses as a plain array, so that is the type; the realizer reads exactly two entries. */
   activeCell: readonly number[] | null = null;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2145).
   constructor(
     onMove: (move: NavigableMoveValue) => void,
     rows: VisualNode[],
-    // `rows` and `onMove` are also constructor parameters: an initializer that sets one reaches the config (#1823).
-    config?: VisualNodeConfig & ConfigOf<NavigableNode, 'rows'> & { rows?: VisualNode[] },
+    label = '',
+    role: 'grid' | 'tree' = 'grid',
+    hasHeaderRow = false,
+    activeCell: readonly number[] | null = null,
+    onTextSearch: ((text: string) => void) | null = null,
+    config?: VisualNodeConfig,
   ) {
     super();
     this.onMove = onMove;
     this.rows = rows;
+    this.label = label;
+    this.role = role;
+    this.hasHeaderRow = hasHeaderRow;
+    this.activeCell = activeCell;
+    this.onTextSearch = onTextSearch;
     if (config) Object.assign(this, config);
   }
 }
@@ -2293,7 +2688,6 @@ export class IconGlyph {
     strokeWidth = 2,
     evenOdd = false,
     matchTextDirection = false,
-    config?: EqConfig,
   ) {
     this.name = name;
     this.path = path;
@@ -2302,7 +2696,6 @@ export class IconGlyph {
     this.strokeWidth = strokeWidth;
     this.evenOdd = evenOdd;
     this.matchTextDirection = matchTextDirection;
-    if (config) Object.assign(this, config);
   }
 
   /** C# `implicit operator IconGlyph(Icons glyph)` — a curated glyph IS a glyph. eqc calls this
@@ -2329,9 +2722,7 @@ export class Icon extends VisualNode {
     config?: EqConfig,
   ) {
     super();
-    if (size !== null && size !== 16 && size !== 20 && size !== 24 && size !== 32) {
-      throw new RangeError(`Icon size ${size} is not on the §07 whitelist (16/20/24/32).`);
-    }
+    if (size !== null) requireIconSize(size, 'size');
     // A curated glyph arrives through its conversion (`IconGlyph.fromIcons`), a pack glyph as the
     // glyph it is: either way, an IconGlyph.
     this.glyph = glyph;
@@ -2361,6 +2752,8 @@ export class Vector extends VisualNode {
     config?: EqConfig,
   ) {
     super();
+    if (!Number.isFinite(size) || size <= 0) throw refused('size', 'A vector needs a positive size.');
+    if (!Number.isFinite(height) || height < 0) throw refused('height', "A vector's height cannot be negative.");
     this.glyph = glyph;
     this.size = size;
     this.height = height > 0 ? height : size;
@@ -2379,10 +2772,9 @@ export class VectorStop {
   offset: number;
   color: ColorValue;
 
-  constructor(offset: number, color: ColorValue, config?: EqConfig) {
+  constructor(offset: number, color: ColorValue) {
     this.offset = offset;
     this.color = color;
-    if (config) Object.assign(this, config);
   }
 }
 
@@ -2404,7 +2796,6 @@ export class VectorGradient {
     radius: number,
     userSpace: boolean,
     stops: VectorStop[],
-    config?: EqConfig,
   ) {
     this.x1 = x1;
     this.y1 = y1;
@@ -2413,7 +2804,6 @@ export class VectorGradient {
     this.radius = radius;
     this.userSpace = userSpace;
     this.stops = stops;
-    if (config) Object.assign(this, config);
   }
 }
 
@@ -2424,10 +2814,9 @@ export class VectorPaint {
   /** The run this paint is, when it is one — null for every other kind. */
   gradient: VectorGradientValue | null = null;
 
-  constructor(kind: string, color: ColorValue, config?: EqConfig) {
+  constructor(kind: string, color: ColorValue) {
     this.kind = kind;
     this.color = color;
-    if (config) Object.assign(this, config);
   }
 
   // FIELDS, because that is what they are in C# — `public static readonly VectorPaint None`. eqc
@@ -2447,19 +2836,34 @@ export class VectorPaint {
   /** A run between colours: the kind says linear or radial, the gradient says the rest. */
   static gradients(kind: string, gradient: VectorGradientValue): VectorPaint {
     const first = gradient.stops.length > 0 ? gradient.stops[0].color : { r: 0, g: 0, b: 0, a: 0 };
-    return new VectorPaint(kind, first, { gradient });
+    return Object.assign(new VectorPaint(kind, first), { gradient });
   }
 
   /** Whether this paint is a run of colours rather than one. */
-  isGradient(): boolean {
+  get isGradient(): boolean {
     return (
       (this.kind === 'linearGradient' || this.kind === 'radialGradient') && this.gradient !== null
     );
   }
+
+  get paints(): boolean {
+    return this.kind !== 'none';
+  }
+
+  /** How much of its colour the paint applies (C# `VectorPaint.Alpha`). */
+  get alpha(): number {
+    return this.paints ? Math.fround(this.color.a / 255) : 0;
+  }
+
+  /** The colour to draw with under a tint (C# `VectorPaint.Resolve`): the tint answers for `inherit` alone. */
+  resolve(tint: ColorValue): ColorValue {
+    if (this.kind === 'inherit') return Color.withOpacity(tint, this.alpha);
+    return this.paints ? this.color : Color.transparent;
+  }
 }
 
 /** Mirror of the C# `VectorShape`: a picture, and with `onPressed` an input as well (#674). */
-export class VectorShape {
+export class VectorShape implements Settled {
   path: string;
   fill: VectorPaint;
   stroke: VectorPaint;
@@ -2482,7 +2886,6 @@ export class VectorShape {
     strokeWidth = 1,
     evenOdd = false,
     opacity = 1,
-    config?: EqConfig,
   ) {
     this.path = path;
     this.fill = fill;
@@ -2494,17 +2897,21 @@ export class VectorShape {
     this.onPressed = null;
     this.selected = null;
     this.hover = null;
-    if (config) Object.assign(this, config);
+    this.$settle();
+  }
+
+  $settle(): void {
     // The C# `Hover` init's refusal, word for word, so a diff a path cannot apply fails the same way
     // on both targets.
-    // Read back through its declared type: the null above is what the narrowing saw, not the config.
-    const diff = this.hover as StyleDiff | null;
-    if (diff && (diff.elevation != null || diff.gradient != null || diff.backdropBlur != null
+    const diff = this.hover;
+    const hoverFill = Brush.from(diff?.background);
+    if (diff && (diff.elevation != null || (hoverFill != null && hoverFill.brushKind !== 'solid') || diff.backdropBlur != null
       || diff.transform != null || diff.shadows != null))
-      throw new RangeError(
-        "A shape's hover can change its fill (Background), its stroke (BorderColor, BorderWidth) "
-        + 'and its opacity, and nothing else: a path has no elevation, gradient layer, backdrop, '
-        + 'transform or shadow list.');
+      throw invalidArgument(
+        "A shape's hover can change its fill (Background, one colour), its stroke (BorderColor, BorderWidth) "
+          + 'and its opacity, and nothing else: a path has no elevation, gradient fill, backdrop, '
+          + 'transform or shadow list.',
+        'Hover');
   }
 
   /** Whether the shape takes a press, and with it the focus and the hover (C# `IsInput`). */
@@ -2527,18 +2934,27 @@ export class VectorDrawing {
     width: number,
     height: number,
     shapes: VectorShape[],
-    config?: EqConfig,
   ) {
     this.minX = minX;
     this.minY = minY;
     this.width = width;
     this.height = height;
     this.shapes = shapes;
-    if (config) Object.assign(this, config);
   }
 
+  static readonly empty = new VectorDrawing(0, 0, 0, 0, []);
+
   get aspect(): number {
-    return this.height <= 0 ? 1 : this.width / this.height;
+    return this.height <= 0 ? 1 : Math.fround(this.width / this.height);
+  }
+
+  get isEmpty(): boolean {
+    return this.shapes.length === 0 || this.width <= 0 || this.height <= 0;
+  }
+
+  /** The grid as an SVG attribute (C# `VectorDrawing.ViewBox`), four decimals a number. */
+  get viewBox(): string {
+    return [this.minX, this.minY, this.width, this.height].map((side) => floatText(side, 4)).join(' ');
   }
 }
 
@@ -2566,11 +2982,11 @@ export class Drawing extends VisualNode {
     // A number arrives raw: the C# float → SizeValue conversion passes through to the twin. The
     // C# constructor's refusals, word for word, so a bad width fails the same way on both targets.
     // A width eqc never omits; only the vocabulary probe builds one without it.
-    const size = SizeValue.from(width) ?? SizeValue.fill;
-    if (size.kind === 'fixed' && !(size.value > 0)) throw new RangeError('A drawing needs a positive width.');
+    const size = width == null ? SizeValue.fill : SizeValue.from(width);
+    if (size.kind === 'fixed' && size.value <= 0) throw refused('width', 'A drawing needs a positive width.');
     if (size.kind === 'hug')
-      throw new RangeError("A drawing has no content to hug: give it a width in dp, or SizeValue.Fill for its parent's.");
-    if (height < 0) throw new RangeError("A drawing's height cannot be negative.");
+      throw refused('width', "A drawing has no content to hug: give it a width in dp, or SizeValue.Fill for its parent's.");
+    if (height < 0) throw refused('height', "A drawing's height cannot be negative.");
     this.width = size;
     this.height = height;
     this.tint = tint;
@@ -2589,16 +3005,15 @@ export class Drawing extends VisualNode {
 
   /** The height this drawing takes at `width` dp: the decided one, or the aspect's. */
   heightAt(width: number): number {
-    return this.height > 0 ? this.height : width / this.aspect;
+    return this.height > 0 ? this.height : Math.fround(width / this.aspect);
   }
 }
 
-export class Stack extends VisualNode {
+export class Stack extends ContainerNode {
   readonly nodeKind = 'stack';
   align: string;
-  width?: SizeValue;
-  height?: SizeValue;
-  children: VisualChild[] = [];
+  width: SizeValue = SizeValue.hug;
+  height: SizeValue = SizeValue.hug;
 
   constructor(
     align = 'topStart',
@@ -2606,20 +3021,7 @@ export class Stack extends VisualNode {
   ) {
     super();
     this.align = align;
-    // Everything the initializer set lands first; the two sizes are then NORMALIZED over it.
-    if (config) Object.assign(this, config);
-    if (config?.width !== undefined) this.width = SizeValue.from(config.width);
-    if (config?.height !== undefined) this.height = SizeValue.from(config.height);
-  }
-
-  add(child: VisualChild): void {
-    this.children.push(child);
-  }
-
-  /** C# twin of `VisualNodeExtensions.With` — add a child and hand the container back. */
-  with(child: VisualChild): this {
-    this.children.push(child);
-    return this;
+    assignSized(this, config);
   }
 }
 
@@ -2657,6 +3059,23 @@ export class Positioned extends VisualNode {
     this.start = start;
     if (config) Object.assign(this, config);
   }
+
+  // Whether each edge is given, as a point or as a fraction.
+  get anchorsStart(): boolean {
+    return this.start != null || this.startFraction != null;
+  }
+
+  get anchorsEnd(): boolean {
+    return this.end != null || this.endFraction != null;
+  }
+
+  get anchorsTop(): boolean {
+    return this.top != null || this.topFraction != null;
+  }
+
+  get anchorsBottom(): boolean {
+    return this.bottom != null || this.bottomFraction != null;
+  }
 }
 
 interface FlexibleConfig extends SingleChildNodeConfig {
@@ -2667,7 +3086,7 @@ interface FlexibleConfig extends SingleChildNodeConfig {
   animateChanges?: boolean;
 }
 
-export class Flexible extends VisualNode {
+export class Flexible extends VisualNode implements Settled {
   readonly nodeKind = 'flexible';
   child: VisualChild;
   /** CSS flex-grow. 0 takes no share of the leftover: the child keeps its basis, or its content. */
@@ -2684,29 +3103,30 @@ export class Flexible extends VisualNode {
     this.flex = flex;
     this.basis = basis;
     this.shrink = shrink;
-    if (config) Object.assign(this, config);
-    // LAST, after every path that writes a number, for the reason Text checks its heading level
-    // there: the trailing config is the C# object initializer, and it runs after the parameters.
-    refuseFlexNumbers(this);
+    initialize(this, config);
   }
-}
 
-/**
- * A Flexible's numbers as the C# accepts them (#680), refused where C# refuses them rather than
- * clamped: a clamp once turned `flex: 0` into an item that grew. A weight and a shrink are whole
- * numbers, zero or more; a basis is a finite size, zero or more. The lowering reads plain objects
- * and degrades instead, like Text's heading level.
- */
-function refuseFlexNumbers(flexible: Flexible): void {
-  const whole = (value: number) => Number.isInteger(value) && value >= 0;
-  if (!whole(flexible.flex)) {
-    throw new RangeError(`A flex weight is zero or more, not ${flexible.flex}.`);
-  }
-  if (!Number.isFinite(flexible.basis) || flexible.basis < 0) {
-    throw new RangeError(`A flex basis is a size in dp, zero or more, not ${flexible.basis}.`);
-  }
-  if (!whole(flexible.shrink)) {
-    throw new RangeError(`A flex shrink is zero or more, not ${flexible.shrink}.`);
+  /**
+   * A Flexible's numbers as the C# accepts them (#680), refused where C# refuses them rather than
+   * clamped: a clamp once turned `flex: 0` into an item that grew. A weight and a shrink are whole
+   * numbers, zero or more; a basis is a finite size, zero or more. The lowering reads plain objects
+   * and degrades instead, like Text's heading level.
+   */
+  $settle(): void {
+    const whole = (value: number) => Number.isInteger(value) && value >= 0;
+    if (!whole(this.flex)) {
+      throw refusedInt32(
+        'Flex',
+        this.flex,
+        'A flex weight is zero or more. Zero takes no share of the leftover: the child keeps its basis, or its own size when it has none.',
+      );
+    }
+    if (!Number.isFinite(this.basis) || this.basis < 0) {
+      throw refusedSingle('Basis', this.basis, 'A flex basis is a size in dp, zero or more, and zero is no basis.');
+    }
+    if (!whole(this.shrink)) {
+      throw refusedInt32('Shrink', this.shrink, 'A flex shrink is zero or more, and zero refuses to give space back.');
+    }
   }
 }
 
@@ -2718,13 +3138,14 @@ export class Spinner extends VisualNode {
 
   constructor(size = 20, color: ColorTokenValue | null = null, config?: EqConfig) {
     super();
+    requireIconSize(size, 'size');
     this.size = size;
     this.color = color;
     if (config) Object.assign(this, config);
   }
 }
 
-export class Spacer extends VisualNode {
+export class Spacer extends VisualNode implements Settled {
   readonly nodeKind = 'spacer';
   flex: number;
   fixedLength: number;
@@ -2738,11 +3159,17 @@ export class Spacer extends VisualNode {
     super();
     this.flex = flex;
     this.fixedLength = 0;
-    if (config) Object.assign(this, config);
-    // LAST, after the trailing config the C# initializer becomes, as the C# accessor refuses it:
-    // a weight below 1 used to be raised to 1 here without a word (#691).
+    initialize(this, config);
+  }
+
+  $settle(): void {
+    // A weight below 1 used to be raised to 1 here without a word (#691).
     if (!Number.isInteger(this.flex) || this.flex < 1) {
-      throw new RangeError(`A spacer's weight is 1 or more, not ${this.flex}.`);
+      throw refusedInt32(
+        'Flex',
+        this.flex,
+        "A spacer's weight is 1 or more: a spacer with no share has no size. A rigid gap is Spacer.Fixed(length), Gap(length) through the factories.",
+      );
     }
   }
 
@@ -2763,13 +3190,16 @@ export class Spacer extends VisualNode {
 hashesByValue(
   StyleDiff,
   TextRun,
-  ShadowSpec,
   BoxStyle,
   GridTrack,
   KeyChord,
+  SolidBrush,
+  GradientStop,
+  GradientLine,
   LinearGradient,
-  TransitionSpec,
   RadialGradient,
+  LayeredBrush,
+  TransitionSpec,
   GridPattern,
   DrawingPattern,
   ImagePattern,
@@ -2788,4 +3218,4 @@ hashesByValue(
 );
 
 /** A part look builds boxes and diffs, and cannot import this module (it is imported by the design system it is part of). */
-bindStyleClasses({ BoxStyle, StyleDiff });
+bindStyleClasses({ BoxStyle, StyleDiff, Brush, SolidBrush });

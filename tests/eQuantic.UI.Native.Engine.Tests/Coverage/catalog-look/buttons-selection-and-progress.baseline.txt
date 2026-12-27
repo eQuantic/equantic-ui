@@ -10,7 +10,7 @@ Checkbox  Icon.Size  16  #2572
 Chip  Box.Background  Colors(Primary).Subtle  #2572
 Chip  Box.BorderColor  Colors(Primary).Base  #2572
 Chip  Box.Content.Role  Caption  #2572
-Chip  Box.Content.Type.MaxScale  1.3  #2572
+Chip  Box.Content.Type.Scaling  Linear(1,1.3)  #2572
 Chip  Box.Foreground  Colors(Primary).OnSubtle  #2572
 Chip  Box.Foreground  TextPrimary  #2572
 Chip  Icon.Color  Colors(Primary).OnSubtle  #2572
@@ -57,6 +57,7 @@ IconButton  Box.Foreground  Colors(Primary).OnBase  #2572
 IconButton  Box.Foreground  Colors(Primary).OnSubtle  #2572
 IconButton  Box.Hover.Background  Colors(Primary).OnBase  #2572
 IconButton  Box.Pressed.Background  Colors(Primary).Pressed  #2572
+IconButton  Text.Role  LabelSmall  #2576: the mark the code editor's find hands each of its choices
 IconButtonTheme.Controls.Gap.Large  moves nothing  #2572: no component reads it
 IconButtonTheme.Controls.Gap.Medium  moves nothing  #2572: no component reads it
 IconButtonTheme.Controls.Gap.Small  moves nothing  #2572: no component reads it
@@ -113,11 +114,11 @@ RadioGroup  Column.Gap  4  #2572
 RadioGroup  Text.Color  TextMuted  #2572
 RadioGroup  Text.Color  TextPrimary  #2572
 RadioGroup  Text.Role  BodyM  #2572
+Skeleton  Box.Background.Line  ToRight  kept: the shimmer's glint sweeps along X (LoopMotion slideX), so its gradient runs the way it moves
 Skeleton  Box.CornerRadius.BottomLeft  999  #2572
 Skeleton  Box.CornerRadius.BottomRight  999  #2572
 Skeleton  Box.CornerRadius.TopLeft  999  #2572
 Skeleton  Box.CornerRadius.TopRight  999  #2572
-Skeleton  Box.Gradient.ViaPosition  0.5  #2572
 Skeleton  LoopMotion.DurationMs  1400  #2572
 Skeleton  LoopMotion.From  -1  #2572
 Skeleton  LoopMotion.To  1  #2572

@@ -40,6 +40,33 @@ public class AKeptBundlerTests
         });
     }
 
+    /// <summary>
+    /// A build starts the bun it has just unpacked, and Linux refuses a program while any process holds it open for
+    /// writing, as one forked at that moment does until it execs: the bundle failed with "Text file busy" (#2805). The
+    /// stand-in is held here, so the refusal comes on every run and not on the race.
+    /// </summary>
+    [SkippableFact]
+    public void ABunHeldOpenForWriting_BundlesOnceItIsLetGo()
+    {
+        Skip.IfNot(OperatingSystem.IsLinux(), "only Linux refuses to start a program that is open for writing (ETXTBSY)");
+        Bundling((bun, ts, output) =>
+        {
+            var standIn = Path.Combine(Path.GetDirectoryName(output)!, "bun-stand-in");
+            File.WriteAllText(standIn, $"#!/bin/sh\nexec '{bun}' \"$@\"\n");
+            if (!OperatingSystem.IsWindows())
+                File.SetUnixFileMode(standIn, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            var held = new FileStream(standIn, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            var letGo = Task.Delay(TimeSpan.FromMilliseconds(300)).ContinueWith(_ => held.Dispose());
+
+            using var bundler = new ModuleBundler(standIn, ts);
+            var refused = bundler.Bundle(Pages(ts), output, ts, SourceMapMode.None);
+
+            letGo.Wait(TimeSpan.FromSeconds(10)).Should().BeTrue();
+            refused.Should().BeNull("bun starts once nothing holds it open for writing");
+            File.Exists(Path.Combine(output, "Second.js")).Should().BeTrue();
+        });
+    }
+
     [SkippableFact]
     public void ASecondBundle_RewritesNothingThatDidNotChange()
     {

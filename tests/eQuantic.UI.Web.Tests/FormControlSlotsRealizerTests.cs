@@ -146,7 +146,7 @@ public class FormControlSlotsRealizerTests
         Expect("the compact search bar", new SearchField("harbour", _ => { }), "height:56px");
         Expect("the compact chip", new Chip("Income", ChipKind.Filter, false, () => { }), "height:32px");
         Expect("the compact small segmented button",
-            new SegmentedControl(["All", "Income"], 0, _ => { }) { Size = SizeVariant.Small }, "height:40px");
+            new SegmentedControl(["All", "Income"], 0, _ => { }, size: SizeVariant.Small), "height:40px");
 
         missing.Should().BeEmpty("Material 3 does not shrink these controls for a dense layout or a size");
     }
@@ -193,7 +193,7 @@ public class FormControlSlotsRealizerTests
     private static string Css(VisualNode node, IAppTheme theme, Density density)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(node, theme, 1f, sink, density).Render();
+        WebRealizer.Lower(node, theme, TypeScale.None, sink, density).Render();
         return sink.Css;
     }
 }

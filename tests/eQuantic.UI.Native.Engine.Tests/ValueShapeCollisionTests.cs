@@ -69,8 +69,8 @@ public class ValueShapeCollisionTests
             + "the other and never mixes them. "
             + "Nothing here composes with anything else here."),
         ["Single,Single"] = (
-            ["FrameTick", "OpacityStop", "Point", "Size"],
-            "a position, an extent, a clock reading (seconds and delta), and a mask's stop (#1938). Point "
+            ["OpacityStop", "Point", "Size"],
+            "a position, an extent, and a mask's stop (#1938). Point "
             + "and Size are deliberately NOT one type: adding two sizes is meaningless and adding two points "
             + "is not, which is the distinction dart:ui draws with Offset and Size and we draw here. "
             + "OpacityStop JOINED this group asked its own reason rather than let in on theirs: it is an "
@@ -91,19 +91,22 @@ public class ValueShapeCollisionTests
             + "each, handed to a command list before a draw. It counts pixels, where the other two index "
             + "text and cells, and nothing outside the engine ever holds one."),
         ["Int32,Int32"] = (
-            ["CellRef", "CodePosition", "TextSelection"],
+            ["CellRef", "CodePosition", "CodeStringStart", "TextSelection"],
             "a spreadsheet cell is (row, column) and a caret is (line, character). They look alike "
             + "and are never interchanged: one indexes a grid, the other a text buffer, and one of "
             + "them is 1-based to its user. A selection a reader is told (#2180) is two offsets into "
             + "ONE flat string, an anchor and a caret, with no line in it: a code surface's caret is "
-            + "a CodePosition in its document and a TextSelection in the lines it hands a reader."),
+            + "a CodePosition in its document and a TextSelection in the lines it hands a reader. "
+            + "CodeStringStart JOINED this group asked its own reason rather than let in on theirs (#3087): "
+            + "one of its numbers is a column and the other is no place at all, it is the state a language reads "
+            + "the text of the string in. It is answered and read inside one pass over one line."),
         ["Single,Boolean"] = (
             ["MeasuredLine", "TileLength"],
             "a laid-out line's width and whether it was cut short, and one side of a tile (#1937): a number and "
             + "whether it is a fraction of the area rather than dp. One is a measurement the text engine answers, "
             + "the other a request a pattern makes; neither is ever read as the other."),
         ["Single,Single,Single"] = (
-            ["FluidSize", "MotionVector", "RangeValue", "SpringSpec"],
+            ["FluidSize", "MotionVector", "RangeValue", "SpringSpec", "TypeStop"],
             "a device's three axes of acceleration, a spring's stiffness, damping and mass, and "
             + "where a value sits between two ends. RangeValue JOINED this group when #243 moved "
             + "the WORDS off it onto the nodes — it was (Single,Single,Single,String) and is now "
@@ -112,7 +115,9 @@ public class ValueShapeCollisionTests
             + "are independent and a spring's three are unrelated units. None of them adds to, "
             + "converts to, or is ever passed as another. FluidSize joined with #652, asked its own "
             + "reason too: a type size's floor, share of the window and ceiling, a clamp that "
-            + "resolves to ONE number in dp and is read nowhere but a TypeStyle."),
+            + "resolves to ONE number in dp and is read nowhere but a TypeStyle. TypeStop joined with #343, asked "
+            + "its own reason: a factor of the person's text size and the size and the line box a style has at it, "
+            + "a row of a table that is read nowhere but a TypeScaling."),
     };
 
     /// <summary>

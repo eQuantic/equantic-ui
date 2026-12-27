@@ -63,8 +63,9 @@ the code.
 
 The regions and the folded ones SHALL be carried through every edit until the next answer, a folded region
 whose start line is kept staying folded when it arrives unless it would hide a line a selection ends on. An edit
-that changes a hidden line SHALL unfold the regions hiding it, a region whose header line is removed or joined to
-the line above SHALL go, and a selection that moves into a hidden line SHALL unfold the regions hiding it. A
+that changes a hidden line SHALL unfold the regions hiding it, a formatting's aside, which SHALL leave folded what is
+folded and not hide a line a selection ends on. An undo of a formatting is an edit like any other. A region whose
+header line is removed or joined to the line above SHALL go, and a selection that moves into a hidden line SHALL unfold the regions hiding it. A
 command that folds a region over an end of a selection SHALL put that end at the end of the region's header, the
 other end where it was. When what is folded changes, the line at the top of the view SHALL stay at its top. A copy or a cut
 across a folded region SHALL take its hidden lines.
@@ -94,6 +95,11 @@ across a folded region SHALL take its hidden lines.
 - **WHEN** the region starting on line 1 is folded, lines 1 to 6 are selected and copied
 - **THEN** the text copied holds lines 1 to 6, the hidden ones among them
 
+#### Scenario: A formatting
+
+- **WHEN** the region starting on line 1 is folded, the caret is on line 0 and the document is formatted, line 4 with it
+- **THEN** the region is folded still
+
 ### Requirement: The keys of folding
 
 The defaults SHALL bind `Fold` and `Unfold` to ⌥⌘[ and ⌥⌘] on Apple and Ctrl+Shift+[ and Ctrl+Shift+] elsewhere,
@@ -104,3 +110,35 @@ The defaults SHALL bind `Fold` and `Unfold` to ⌥⌘[ and ⌥⌘] on Apple and 
 
 - **WHEN** the caret stands on line 0 of the document above and ⌥⌘[ is pressed
 - **THEN** the key is not claimed
+
+#### Scenario: The bracket's key with Option
+
+- **WHEN** ⌥⌘[ is pressed on a US keyboard, where the key types `“`, and on a German one, where it is ⌥⌘5
+- **THEN** the region at the caret folds on both
+
+### Requirement: A key asks nothing of the folds of the rest of the file
+
+An edit that moves no line SHALL leave every region as it is, whatever the number of carets, and SHALL only unfold the
+regions hiding the line it is on. `CodeFolding.RegionsIn` SHALL answer the regions whose header is on the lines asked
+for, `CodeFolding.FoldedRegions` the folded ones whose header shows, and a `CodeEditor` SHALL hand its block those
+alone: the regions of the lines a build draws, and the folded ones.
+
+#### Scenario: A key at a hundred carets
+
+- **WHEN** a letter is typed at a hundred carets of a file with a thousand regions
+- **THEN** the regions are the same ones as before the key, and nothing says they changed
+
+#### Scenario: A replacement on a hidden line
+
+- **WHEN** a region is folded and a word of a line it hides is replaced from the find bar, the caret on another line
+- **THEN** the region unfolds, and every other region is as it was
+
+#### Scenario: A view of a long file
+
+- **WHEN** an editor 300 pixels high opens a file of a thousand regions, one far below the view folded
+- **THEN** its block is handed the regions of the lines it draws and the folded one
+
+#### Scenario: What an app does with no key
+
+- **WHEN** an app writes, undoes or moves the caret through the editor's controller, with folding on or off
+- **THEN** the code is drawn again at the next frame, as it is for a key

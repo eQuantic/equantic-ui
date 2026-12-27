@@ -8,6 +8,7 @@ namespace eQuantic.UI.Primitives;
 /// Flutter's <c>TextInputFormatter</c>, handed the edit rather than a second value. A mask
 /// (<c>eQuantic.UI.Masking.MaskFormatter</c>) is one; an app may write its own.
 /// </summary>
+[NotAService]
 public interface ITextInputFormatter
 {
     /// <summary>The field's state after <paramref name="edit"/>, or <paramref name="current"/> itself when the edit is

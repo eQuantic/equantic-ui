@@ -74,6 +74,62 @@ public class WebRealizerTests
     }
 
     /// <summary>
+    /// What draws takes the pointer where it is drawn (#2871): words by the class of their role, everything else by
+    /// <c>eq-ink</c>. Those of a disabled control and of a layer the page is used through take what is around them. The
+    /// nodes that draw are listed here one by one, and one that forgets the class fails.
+    /// </summary>
+    [Fact]
+    public void WhatDraws_SaysSoByItsClass_AndTheStylesheetGivesItThePointer()
+    {
+        VisualNode[] pictures =
+        [
+            new Icon(Icons.Check), new Vector(CuratedIcons.Resolve(Icons.Check), 24), new Spinner(), new Image("/a.png", 40, 40), new Image("/a.png", 40, 40, zoom: 2),
+            new CameraPreview(null, 40, 40),
+            new Drawing(new VectorDrawing(0, 0, 10, 10, [new VectorShape("M0 0H10V10H0Z", VectorPaint.Solid(Color.FromRgb(200, 120, 107)))]), 40),
+            new Canvas(_ => { }, SizeValue.Fixed(40), SizeValue.Fixed(40)),
+        ];
+
+        foreach (var picture in pictures)
+        {
+            Walk(Render(picture)).Where(node => (node.Attributes.GetValueOrDefault("class") ?? "").Split(' ').Contains("eq-ink"))
+                .Should().ContainSingle($"{picture.GetType().Name} draws");
+        }
+
+        var css = ThemeStylesheet.Generate(Theme);
+        var box = css.IndexOf("\n.eq-box {", StringComparison.Ordinal);
+        var ink = css.IndexOf("\n[class*=eq-type-], .eq-ink { pointer-events: auto; }", StringComparison.Ordinal);
+        var gives = css.IndexOf("\n:is([class*=eq-type-], .eq-ink):where(.eq-pressable :is([disabled], "
+            + "[aria-disabled=\"true\"]) *, .eq-overlay-passthrough :not(.eq-press *)) { pointer-events: inherit; }",
+            StringComparison.Ordinal);
+        box.Should().BePositive();
+        ink.Should().BeGreaterThan(box);
+        gives.Should().BeGreaterThan(ink, "the two weigh the same, so the one that gives it up comes last");
+    }
+
+    /// <summary>A shape of a drawing that takes a press takes it under what is drawn after it (#674), so the shapes that
+    /// only decorate such a drawing are no target (#2871). Both stand in the drawing itself, where the rule finds them.</summary>
+    [Fact]
+    public void AShapeThatOnlyDecoratesADrawingWithInputs_IsNoTarget()
+    {
+        var land = VectorPaint.Solid(Color.FromRgb(200, 120, 107));
+        var map = Render(new Drawing(new VectorDrawing(0, 0, 10, 10,
+            [new VectorShape("M0 0H10V10H0Z", land) { OnPressed = () => { }, Label = "West" }, new VectorShape("M0 5H10V6H0Z", land)]), 40));
+
+        map.Attributes["class"].Should().Contain("eq-ink");
+        map.Children.Where(child => child.Tag == "path").Select(child => (child.Attributes.GetValueOrDefault("class") ?? "").Split(' ').Contains("eq-shape"))
+            .Should().Equal(true, false);
+        ThemeStylesheet.Generate(Theme).Should().Contain("\n.eq-ink:has(> .eq-shape) > :not(.eq-shape) { pointer-events: none; }");
+    }
+
+    /// <summary>What a hint is about is one thing under the pointer, the room between its parts included, as under
+    /// Flutter's Tooltip: in a layer that gives the pointer up where it draws nothing, the hint stays open across it.</summary>
+    [Fact]
+    public void WhatAHintIsAbout_IsUnderThePointerOverTheWholeOfIt() =>
+        ThemeStylesheet.Generate(Theme).Should().Contain("\n.eq-hoverreveal { pointer-events: auto; }");
+
+    private static IEnumerable<HtmlNode> Walk(HtmlNode node) => node.Children.SelectMany(Walk).Prepend(node);
+
+    /// <summary>
     /// FIXED means fixed. A flex item's <c>flex-shrink</c> is 1 by default, so a box with an
     /// explicit width beside an overflowing sibling was quietly squeezed — the code editor's gutter
     /// lost width on exactly the lines whose code ran past the viewport, and every number in it slid
@@ -165,7 +221,7 @@ public class WebRealizerTests
     [Fact]
     public void ARun_CarriesItsOwnSlantAndItsOwnSize()
     {
-        var code = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1.3f, Mono: true);
+        var code = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, TypeScaling.Linear(1, 1.3f), Mono: true);
         var text = new Primitives.Text("", TypeRole.BodyM,
             spans: [
                 new TextRun("plain "),
@@ -176,7 +232,7 @@ public class WebRealizerTests
 
         var runs = Render(text).Children;
         runs[1].Attributes["style"].Should().Contain("font-style: italic");
-        runs[3].Attributes["style"].Should().Contain("font-size: 13.5px");
+        runs[3].Attributes["style"].Should().Contain("font-size: clamp(6.75px, calc(0.84375 * var(--eq-rem)), 27px)");
         // An unemphasised run states nothing — a declaration nobody asked for is a class nobody
         // shares, and every extra class is a byte on every paragraph on the page. (The empty
         // attribute itself never reaches a page: the atomizer drops a style with no declarations.)
@@ -292,7 +348,7 @@ public class WebRealizerTests
     public void Pressable_LowersToNeutralizedButton()
     {
         var fired = false;
-        var pressable = new Pressable(new Primitives.Text("Go"), onPressed: () => fired = true) { Label = "Go" };
+        var pressable = new Pressable(new Primitives.Text("Go"), onPressed: () => fired = true, label: "Go");
         var element = WebRealizer.Lower(pressable, Theme);
         var node = element.Render();
 
@@ -303,7 +359,9 @@ public class WebRealizerTests
         node.Attributes["class"].Should().Be("eq-pressable eq-press");
         node.Attributes.GetValueOrDefault("style").Should().BeNullOrEmpty();
         var sheet = ThemeStylesheet.Generate(Theme);
-        sheet.Should().MatchRegex(@"\n\.eq-press \{ padding: 0; background: none; border: none; font-family: inherit; color: inherit; text-align: start; pointer-events: auto; \}");
+        sheet.Should().MatchRegex(@"\n\.eq-press \{ display: block; padding: 0; background: none; border: none; font-family: inherit; color: inherit; text-align: start; pointer-events: auto; \}");
+        sheet.Should().MatchRegex(@"\n\.eq-press \{[^}]*\}\s+\.eq-press-around \{ display: inline-block; vertical-align: top; \}",
+            "a press around one control hugs it (#2763), and only after the reset, whose weight it shares");
         sheet.Should().Contain("\n.eq-pressable { cursor: pointer; }");
 
         element.OnClick!.Invoke();
@@ -313,7 +371,7 @@ public class WebRealizerTests
     [Fact]
     public void PressableDisabled_SetsDisabledAndDropsHandler()
     {
-        var pressable = new Pressable(new Primitives.Text("X"), onPressed: () => { }) { Disabled = true };
+        var pressable = new Pressable(new Primitives.Text("X"), onPressed: () => { }, disabled: true);
         var element = WebRealizer.Lower(pressable, Theme);
 
         element.OnClick.Should().BeNull();
@@ -339,7 +397,7 @@ public class WebRealizerTests
 
         var label = box.Children[0].Children[0];
         label.Tag.Should().Be("span");
-        label.Attributes["style"].Should().Contain("font-size: 15px", "Medium label from the size table");
+        label.Attributes["style"].Should().Contain("font-size: clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)", "Medium label from the size table, which grows with the person's text size to 1.3 of it, as the theme's Label does");
         label.Children[0].TextContent.Should().Be("Continuar");
     }
 

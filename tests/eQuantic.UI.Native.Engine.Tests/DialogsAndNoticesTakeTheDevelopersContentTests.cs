@@ -167,17 +167,17 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
         node.Children.SelectMany(Measured).Prepend(node);
 
     [Fact]
-    public void TheGhostActionStillCarriesTheInitialFocusMarker_OnPhoton()
+    public void TheGhostActionStillAsksForTheFocus_OnPhoton()
     {
-        // The host lands the focus on the Pressable marked to take it first. Exactly one action is marked, the safe one,
-        // and the content it holds is the action's node.
+        // The dialog starts on the action that asks for the focus. Exactly one does, the safe one, and the content it
+        // holds is the action's node.
         using var tester = new PhotonTester(Theme, width: 800, height: 600);
         tester.Pump(new Dialog("Delete card?", "Gone.", [new DialogAction(new Words("Keep"), null, Variant.Ghost),
             new DialogAction("Delete", null, Variant.Destructive)]));
 
-        var marked = tester.Layers.SelectMany(Measured).Where(node => node.Node is Pressable { InitialFocus: true }).ToArray();
-        marked.Should().HaveCount(1);
-        Measured(marked[0]).Select(node => node.Node).OfType<Text>().Select(text => text.PlainContent).Should().Equal("Keep");
+        var asking = tester.Layers.SelectMany(Measured).Where(node => node.Node is Focus { Autofocus: true }).ToArray();
+        asking.Should().HaveCount(1);
+        Measured(asking[0]).Select(node => node.Node).OfType<Text>().Select(text => text.PlainContent).Should().Equal("Keep");
     }
 
     // ---- the notices ----------------------------------------------------------------------------
@@ -429,7 +429,7 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
     /// <summary>The widths Chrome gives a small avatar's letters: "MWM" is 28.2 dp in a circle of 24, "WW" 20.2.</summary>
     private sealed class AsWideAsChromes : ITextMeasurer
     {
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             var natural = content switch { "MWM" => 28.2f, "WW" => 20.2f, _ => throw new ArgumentException(content) };
             return new TextMeasurement(MathF.Min(natural, maxWidth), style.LineHeight, style.LineHeight,

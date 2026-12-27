@@ -25,10 +25,12 @@
     "Breadcrumb": "Breadcrumb",
     "BuildOwner": "BuildOwner",
     "Button": "Button",
+    "CLanguage": "eQuantic.UI.Code",
     "CSharpLanguage": "eQuantic.UI.Code",
     "Calendar": "Calendar",
     "CameraPreview": "camera-preview-node",
     "Canvas": "canvas-node",
+    "CanvasPointer": "canvas-node",
     "Card": "Card",
     "CategoryAxis": "CategoryAxis",
     "CellRef": "eQuantic.UI.Sheet",
@@ -43,6 +45,11 @@
     "ChildSlots$offeringSlots": "NodeSlots",
     "ChildSlots$oneArm": "NodeSlots",
     "Chip": "Chip",
+    "CodeAction": "eQuantic.UI.Code",
+    "CodeActionOffer": "eQuantic.UI.Code",
+    "CodeActionRequest": "eQuantic.UI.Code",
+    "CodeActionView": "CodeActionView",
+    "CodeActions": "eQuantic.UI.Code",
     "CodeBlock": "CodeBlock",
     "CodeBlock$CodeMetrics": "CodeBlock",
     "CodeCaret": "eQuantic.UI.Code",
@@ -61,6 +68,7 @@
     "CodeCompletionView$border": "CodeCompletionView",
     "CodeCompletionView$build": "CodeCompletionView",
     "CodeCompletionView$cellsOf": "CodeCompletionView",
+    "CodeCompletionView$columnsIn": "CodeCompletionView",
     "CodeCompletionView$columnsOf": "CodeCompletionView",
     "CodeCompletionView$documentation": "CodeCompletionView",
     "CodeCompletionView$documentationBudget": "CodeCompletionView",
@@ -70,6 +78,7 @@
     "CodeCompletionView$documentationLines": "CodeCompletionView",
     "CodeCompletionView$documentationLinesOf": "CodeCompletionView",
     "CodeCompletionView$documentationStyle": "CodeCompletionView",
+    "CodeCompletionView$entry": "CodeCompletionView",
     "CodeCompletionView$entryColumns": "CodeCompletionView",
     "CodeCompletionView$fit": "CodeCompletionView",
     "CodeCompletionView$glyph": "CodeCompletionView",
@@ -82,6 +91,7 @@
     "CodeCompletionView$maxColumns": "CodeCompletionView",
     "CodeCompletionView$minColumns": "CodeCompletionView",
     "CodeCompletionView$option": "CodeCompletionView",
+    "CodeCompletionView$page": "CodeCompletionView",
     "CodeCompletionView$pageMark": "CodeCompletionView",
     "CodeCompletionView$pageMarkWidth": "CodeCompletionView",
     "CodeCompletionView$pageRows": "CodeCompletionView",
@@ -90,6 +100,8 @@
     "CodeCompletionView$widthOf": "CodeCompletionView",
     "CodeDecoration": "eQuantic.UI.Code",
     "CodeDefinitions": "eQuantic.UI.Code",
+    "CodeDelimiter$keyOf": "eQuantic.UI.Code",
+    "CodeDelimiter$most": "eQuantic.UI.Code",
     "CodeDiagnostic": "eQuantic.UI.Code",
     "CodeDiagnostics": "eQuantic.UI.Code",
     "CodeDiff": "CodeDiff",
@@ -105,15 +117,23 @@
     "CodeDiffer$innerChanges": "eQuantic.UI.Code",
     "CodeDiffer$innerTokenLimit": "eQuantic.UI.Code",
     "CodeDiffer$maxRounds": "eQuantic.UI.Code",
+    "CodeDiffer$regions": "eQuantic.UI.Code",
     "CodeDiffer$span": "eQuantic.UI.Code",
     "CodeDiffer$tokenize": "eQuantic.UI.Code",
     "CodeDocument": "eQuantic.UI.Code",
+    "CodeDocumentEdit": "eQuantic.UI.Code",
     "CodeEdit": "eQuantic.UI.Code",
+    "CodeEditSet": "eQuantic.UI.Code",
     "CodeEditor": "CodeEditor",
     "CodeEditorController": "eQuantic.UI.Code",
     "CodeFiller": "eQuantic.UI.Code",
+    "CodeFind": "eQuantic.UI.Code",
+    "CodeFindBar": "CodeFindBar",
     "CodeFold": "eQuantic.UI.Code",
     "CodeFolding": "eQuantic.UI.Code",
+    "CodeFormatting": "eQuantic.UI.Code",
+    "CodeFormatting$Answer": "eQuantic.UI.Code",
+    "CodeFormattingRequest": "eQuantic.UI.Code",
     "CodeFuzzyMatch": "eQuantic.UI.Code",
     "CodeGoTo": "eQuantic.UI.Code",
     "CodeGoToEntry": "eQuantic.UI.Code",
@@ -155,7 +175,16 @@
     "CodeLineCells": "eQuantic.UI.Code",
     "CodeLineChange": "eQuantic.UI.Code",
     "CodeLocation": "eQuantic.UI.Code",
+    "CodeNarrowing$at": "eQuantic.UI.Code",
+    "CodeNarrowing$blanks": "eQuantic.UI.Code",
+    "CodeNarrowing$eachSaid": "eQuantic.UI.Code",
+    "CodeNarrowing$lines": "eQuantic.UI.Code",
+    "CodeNarrowing$of": "eQuantic.UI.Code",
+    "CodeNarrowing$rewrite": "eQuantic.UI.Code",
+    "CodeNarrowing$said": "eQuantic.UI.Code",
     "CodeNoteBuilder": "CodeNoteBuilder",
+    "CodeOccurrence": "eQuantic.UI.Code",
+    "CodeOccurrences": "eQuantic.UI.Code",
     "CodeOffers": "CodeOffers",
     "CodePatch$gitHeaderPaths": "eQuantic.UI.Code",
     "CodePatch$header": "eQuantic.UI.Code",
@@ -169,8 +198,22 @@
     "CodePosition": "eQuantic.UI.Code",
     "CodeRange": "eQuantic.UI.Code",
     "CodeReferences": "eQuantic.UI.Code",
+    "CodeRename": "eQuantic.UI.Code",
+    "CodeRenameEdits": "eQuantic.UI.Code",
+    "CodeRenameField$build": "CodeRenameField",
+    "CodeRenameField$height": "CodeRenameField",
+    "CodeRenameField$width": "CodeRenameField",
+    "CodeRenameRefusal": "eQuantic.UI.Code",
+    "CodeRenameTarget": "eQuantic.UI.Code",
     "CodeRow": "eQuantic.UI.Code",
     "CodeRows": "eQuantic.UI.Code",
+    "CodeSearch": "eQuantic.UI.Code",
+    "CodeSearchPattern": "eQuantic.UI.Code",
+    "CodeSemanticLayer": "eQuantic.UI.Code",
+    "CodeSemanticToken": "eQuantic.UI.Code",
+    "CodeSemanticTokens": "eQuantic.UI.Code",
+    "CodeShift": "eQuantic.UI.Code",
+    "CodeShifts": "eQuantic.UI.Code",
     "CodeSignature": "eQuantic.UI.Code",
     "CodeSignatureCard$build": "CodeSignatureCard",
     "CodeSignatureCard$described": "List",
@@ -190,11 +233,14 @@
     "CodeSnippetSession": "eQuantic.UI.Code",
     "CodeSnippetStop": "eQuantic.UI.Code",
     "CodeStep": "eQuantic.UI.Code",
+    "CodeStringStart": "eQuantic.UI.Code",
     "CodeSurface": "code-surface-node",
     "CodeSymbol": "eQuantic.UI.Code",
     "CodeSymbols": "eQuantic.UI.Code",
+    "CodeTextEdit": "eQuantic.UI.Code",
     "CodeToken": "eQuantic.UI.Code",
     "CodeWordCompletionProvider": "eQuantic.UI.Code",
+    "CodeWordOccurrenceProvider": "eQuantic.UI.Code",
     "ComponentElement": "ComponentElement",
     "ConstrainedBox": "ConstrainedBox",
     "ContextMenu": "ContextMenu",
@@ -209,6 +255,7 @@
     "ControlMetrics$rung": "ControlMetrics",
     "ControlMetrics$rungAt": "ControlMetrics",
     "CookieConsent": "CookieConsent",
+    "CppLanguage": "eQuantic.UI.Code",
     "Crumb": "Crumb",
     "CultureOption": "CultureOption",
     "CultureSwitcher": "CultureSwitcher",
@@ -273,11 +320,16 @@
     "GestureRecognizerFactoryWithHandlers": "GestureRecognizerFactoryWithHandlers",
     "GestureRecognizerMember": "GestureRecognizerMember",
     "GestureRouter": "GestureRouter",
+    "GoLanguage": "eQuantic.UI.Code",
     "ICodeDefinitionProvider": "eQuantic.UI.Code",
     "ICodeDiagnosticProvider": "eQuantic.UI.Code",
     "ICodeFoldProvider": "eQuantic.UI.Code",
+    "ICodeFormattingProvider": "eQuantic.UI.Code",
     "ICodeHoverProvider": "eQuantic.UI.Code",
+    "ICodeOccurrenceProvider": "eQuantic.UI.Code",
     "ICodeReferenceProvider": "eQuantic.UI.Code",
+    "ICodeRenameProvider": "eQuantic.UI.Code",
+    "ICodeSemanticTokenProvider": "eQuantic.UI.Code",
     "ICodeSymbolProvider": "eQuantic.UI.Code",
     "IGestureArenaMember": "IGestureArenaMember",
     "ISheetCalculator": "eQuantic.UI.Sheet",
@@ -285,7 +337,10 @@
     "IconButton": "IconButton",
     "IndentationFoldProvider": "eQuantic.UI.Code",
     "InheritedElement": "InheritedElement",
+    "JavaLanguage": "eQuantic.UI.Code",
     "JsonLanguage": "eQuantic.UI.Code",
+    "KotlinLanguage": "eQuantic.UI.Code",
+    "LayerFocus": "LayerFocus",
     "LayoutBuilder": "layout-builder-node",
     "LeadingSpans": "LeadingSpans",
     "List": "List",
@@ -366,7 +421,9 @@
     "MermaidPlacedNode": "MermaidPlacedNode",
     "MermaidScene": "MermaidScene",
     "MermaidSegment": "MermaidSegment",
+    "ModalLayer": "ModalLayer",
     "MoneyInput": "MoneyInput",
+    "MultiChildLayoutDelegate": "custom-layout-nodes",
     "NameBox": "NameBox",
     "NavItem": "NavItem",
     "NavigationRail": "NavigationRail",
@@ -376,11 +433,19 @@
     "NumberEntry": "NumberEntry",
     "NumberInput": "NumberInput",
     "OptionGroup": "OptionGroup",
+    "Overlay": "overlay-nodes",
     "PageIndicator": "PageIndicator",
     "Pagination": "Pagination",
+    "PanelPlacement$across": "PanelPlacement",
+    "PanelPlacement$down": "PanelPlacement",
+    "PanelPlacement$edges": "PanelPlacement",
+    "PanelPlacement$inset": "PanelPlacement",
+    "PhpLanguage": "eQuantic.UI.Code",
     "PlainTextLanguage": "eQuantic.UI.Code",
     "Popover": "Popover",
     "ProgressBar": "ProgressBar",
+    "ProviderQuestion": "eQuantic.UI.Code",
+    "ProviderRequest$answer": "eQuantic.UI.Code",
     "ProviderRequest$cancel": "eQuantic.UI.Code",
     "PullToRefresh": "PullToRefresh",
     "PythonLanguage": "eQuantic.UI.Code",
@@ -394,15 +459,19 @@
     "Rules$range": "FieldRule",
     "Rules$required": "FieldRule",
     "Rules$when": "FieldRule",
+    "RustLanguage": "eQuantic.UI.Code",
     "SdkStrings": "SdkStrings",
     "SearchField": "SearchField",
     "SegmentedControl": "SegmentedControl",
     "Select": "Select",
     "ServerValidationException": "ServerValidationException",
+    "SheetCalendarNames": "eQuantic.UI.Sheet",
     "SheetCellInput": "eQuantic.UI.Sheet",
     "SheetCellSnapshot": "eQuantic.UI.Sheet",
+    "SheetClock": "eQuantic.UI.Sheet",
     "SheetController": "eQuantic.UI.Sheet",
     "SheetCopy": "eQuantic.UI.Sheet",
+    "SheetDateParts": "eQuantic.UI.Sheet",
     "SheetDocument": "eQuantic.UI.Sheet",
     "SheetEdit": "eQuantic.UI.Sheet",
     "SheetEntryCompletion": "eQuantic.UI.Sheet",
@@ -423,9 +492,11 @@
     "SheetKeymap$isModifierKey": "eQuantic.UI.Sheet",
     "SheetKeymap$isUndoChord": "eQuantic.UI.Sheet",
     "SheetKeymap$listCommand": "eQuantic.UI.Sheet",
+    "SheetMomentReader": "eQuantic.UI.Sheet",
     "SheetNameBox": "eQuantic.UI.Sheet",
     "SheetPalette": "SheetPalette",
     "SheetRange": "eQuantic.UI.Sheet",
+    "SheetRecalculation": "eQuantic.UI.Sheet",
     "SheetReference$digits": "eQuantic.UI.Sheet",
     "SheetReference$inside": "eQuantic.UI.Sheet",
     "SheetReference$letters": "eQuantic.UI.Sheet",
@@ -449,6 +520,7 @@
     "SheetView": "SheetView",
     "SheetWrite": "eQuantic.UI.Sheet",
     "Simulation": "Simulation",
+    "SingleChildLayoutDelegate": "custom-layout-nodes",
     "Skeleton": "Skeleton",
     "Slider": "Slider",
     "Sliver": "Sliver",
@@ -502,6 +574,7 @@
     "SpreadsheetsUI$statusBar": "StatusBar",
     "StatusBar": "StatusBar",
     "Stepper": "Stepper",
+    "SwiftLanguage": "eQuantic.UI.Code",
     "SwipeableRow": "SwipeableRow",
     "Switch": "Switch",
     "Table": "Table",
@@ -523,8 +596,10 @@
     "TreeView": "TreeView",
     "TreeViewRow": "TreeViewRow",
     "TsvCodec$escape": "eQuantic.UI.Sheet",
+    "TsvCodec$maxLength": "eQuantic.UI.Sheet",
     "TsvCodec$parse": "eQuantic.UI.Sheet",
     "TsvCodec$serialize": "eQuantic.UI.Sheet",
+    "TsvCodec$written": "eQuantic.UI.Sheet",
     "TypeScriptLanguage": "eQuantic.UI.Code",
     "UI$adaptiveNode": "UI",
     "UI$adjustable": "UI",
@@ -603,7 +678,7 @@
     "UI$navigationRail": "NavigationRail",
     "UI$numberInput": "NumberInput",
     "UI$opacityMask": "UI",
-    "UI$overlay": "UI",
+    "UI$overlay": "overlay-nodes",
     "UI$pageIndicator": "PageIndicator",
     "UI$pagination": "Pagination",
     "UI$pinned": "UI",
@@ -666,8 +741,12 @@
     "ICodeDefinitionProvider",
     "ICodeDiagnosticProvider",
     "ICodeFoldProvider",
+    "ICodeFormattingProvider",
     "ICodeHoverProvider",
+    "ICodeOccurrenceProvider",
     "ICodeReferenceProvider",
+    "ICodeRenameProvider",
+    "ICodeSemanticTokenProvider",
     "ICodeSymbolProvider",
     "IGestureArenaMember",
     "ISheetCalculator",
@@ -698,7 +777,8 @@
       "module": "shared/canvas-node",
       "entry": "canvas-node",
       "exports": [
-        "Canvas"
+        "Canvas",
+        "CanvasPointer"
       ]
     },
     {
@@ -713,7 +793,9 @@
       "entry": "custom-layout-nodes",
       "exports": [
         "CustomMultiChildLayout",
-        "CustomSingleChildLayout"
+        "CustomSingleChildLayout",
+        "MultiChildLayoutDelegate",
+        "SingleChildLayoutDelegate"
       ]
     },
     {
@@ -736,6 +818,13 @@
       "entry": "listener-node",
       "exports": [
         "Listener"
+      ]
+    },
+    {
+      "module": "shared/overlay-nodes",
+      "entry": "overlay-nodes",
+      "exports": [
+        "Overlay"
       ]
     },
     {
@@ -786,6 +875,177 @@
   ],
   "standalone": [
     {
+      "module": "shared/devices/analytics",
+      "entry": "WebAnalytics",
+      "exports": [
+        "WebAnalytics"
+      ]
+    },
+    {
+      "module": "shared/devices/app-lifecycle",
+      "entry": "WebAppLifecycle",
+      "exports": [
+        "AppLifecycleRelay",
+        "WebAppLifecycle"
+      ]
+    },
+    {
+      "module": "shared/devices/app-storage",
+      "entry": "WebAppStorage",
+      "exports": [
+        "WebAppStorage"
+      ]
+    },
+    {
+      "module": "shared/devices/biometrics",
+      "entry": "WebBiometrics",
+      "exports": [
+        "WebBiometrics"
+      ]
+    },
+    {
+      "module": "shared/devices/camera",
+      "entry": "WebCamera",
+      "exports": [
+        "WebCamera"
+      ]
+    },
+    {
+      "module": "shared/devices/clock",
+      "entry": "WebClock",
+      "exports": [
+        "WebClock"
+      ]
+    },
+    {
+      "module": "shared/devices/consent",
+      "entry": "WebConsent",
+      "exports": [
+        "WebConsent"
+      ]
+    },
+    {
+      "module": "shared/devices/culture-controller",
+      "entry": "WebCultureController",
+      "exports": [
+        "WebCultureController"
+      ]
+    },
+    {
+      "module": "shared/devices/file-picker",
+      "entry": "WebFilePicker",
+      "exports": [
+        "WebFilePicker"
+      ]
+    },
+    {
+      "module": "shared/devices/file-saver",
+      "entry": "WebFileSaver",
+      "exports": [
+        "WebFileSaver"
+      ]
+    },
+    {
+      "module": "shared/devices/frame-host",
+      "entry": "WebFrameHost",
+      "exports": [
+        "WebFrameHost"
+      ]
+    },
+    {
+      "module": "shared/devices/frame-ticker",
+      "entry": "WebFrameTicker",
+      "exports": [
+        "WebFrameTicker"
+      ]
+    },
+    {
+      "module": "shared/devices/location",
+      "entry": "WebLocation",
+      "exports": [
+        "WebLocation"
+      ]
+    },
+    {
+      "module": "shared/devices/maps",
+      "entry": "WebMaps",
+      "exports": [
+        "WebMaps"
+      ]
+    },
+    {
+      "module": "shared/devices/motion-sensor",
+      "entry": "WebMotionSensor",
+      "exports": [
+        "WebMotionSensor"
+      ]
+    },
+    {
+      "module": "shared/devices/network-status",
+      "entry": "WebNetworkStatus",
+      "exports": [
+        "WebNetworkStatus"
+      ]
+    },
+    {
+      "module": "shared/devices/passkeys",
+      "entry": "WebPasskeys",
+      "exports": [
+        "WebPasskeys"
+      ]
+    },
+    {
+      "module": "shared/devices/photo-library",
+      "entry": "WebPhotoLibrary",
+      "exports": [
+        "WebPhotoLibrary"
+      ]
+    },
+    {
+      "module": "shared/devices/server-events",
+      "entry": "WebServerEvents",
+      "exports": [
+        "WebServerEvents"
+      ]
+    },
+    {
+      "module": "shared/devices/text-clipboard",
+      "entry": "WebTextClipboard",
+      "exports": [
+        "WebTextClipboard"
+      ]
+    },
+    {
+      "module": "shared/devices/theme-controller",
+      "entry": "WebThemeController",
+      "exports": [
+        "WebThemeController"
+      ]
+    },
+    {
+      "module": "shared/devices/ui-dispatcher",
+      "entry": "WebUiDispatcher",
+      "exports": [
+        "WebUiDispatcher",
+        "UiDispatcher"
+      ]
+    },
+    {
+      "module": "shared/devices/uploads",
+      "entry": "WebUploads",
+      "exports": [
+        "WebUploads"
+      ]
+    },
+    {
+      "module": "shared/upload",
+      "entry": "upload",
+      "exports": [
+        "UploadSlots",
+        "Upload"
+      ]
+    },
+    {
       "module": "utils/regex",
       "entry": "regex",
       "exports": [
@@ -797,5 +1057,30 @@
         "Regex"
       ]
     }
-  ]
+  ],
+  "capabilities": {
+    "IAnalytics": "WebAnalytics",
+    "IAppLifecycle": "WebAppLifecycle",
+    "IAppStorage": "WebAppStorage",
+    "IBiometrics": "WebBiometrics",
+    "ICamera": "WebCamera",
+    "IClock": "WebClock",
+    "IConsent": "WebConsent",
+    "ICultureController": "WebCultureController",
+    "IFilePicker": "WebFilePicker",
+    "IFileSaver": "WebFileSaver",
+    "IFrameHost": "WebFrameHost",
+    "IFrameTicker": "WebFrameTicker",
+    "ILocation": "WebLocation",
+    "IMaps": "WebMaps",
+    "IMotionSensor": "WebMotionSensor",
+    "INetworkStatus": "WebNetworkStatus",
+    "IPasskeys": "WebPasskeys",
+    "IPhotoLibrary": "WebPhotoLibrary",
+    "IServerEvents": "WebServerEvents",
+    "ITextClipboard": "WebTextClipboard",
+    "IThemeController": "WebThemeController",
+    "IUiDispatcher": "WebUiDispatcher",
+    "IUploads": "WebUploads"
+  }
 }

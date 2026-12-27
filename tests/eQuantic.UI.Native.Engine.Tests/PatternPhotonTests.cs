@@ -102,7 +102,7 @@ public class PatternPhotonTests
         {
             Width = 2560,
             Height = 1440,
-            Patterns = [new DrawingPattern(Desk, 330)],
+            Background = new DrawingPattern(Desk, 330),
         }), 2560, 1440);
 
         var list = Frame(host);
@@ -131,10 +131,9 @@ public class PatternPhotonTests
         {
             Width = 120,
             Height = 100,
-            Background = Theme.Surface,
-            Patterns = [new GridPattern(50, Theme.Border), new DrawingPattern(Desk, 30)],
-            Glow = new RadialGradient(Theme.SurfaceHighlight, new ColorToken(Color.Transparent), 0.5f, 0.5f, 60, 50),
-            Gradient = new LinearGradient(new ColorToken(Color.Transparent), Theme.SurfaceHighlight),
+            Background = Brush.Layered(Theme.Surface, new GridPattern(50, Theme.Border), new DrawingPattern(Desk, 30),
+                Brush.Radial(new Point(0.5f, 0.5f), RadialExtent.Dp(60, 50), Theme.SurfaceHighlight, new ColorToken(Color.Transparent)),
+                Brush.Linear(GradientDirection.ToRight, new ColorToken(Color.Transparent), Theme.SurfaceHighlight)),
         }), 120, 100);
 
         var commands = Frame(host).Commands.ToArray()
@@ -156,7 +155,7 @@ public class PatternPhotonTests
         {
             Width = 400,
             Height = 300,
-            Patterns = [new DrawingPattern(Desk, 120)],
+            Background = new DrawingPattern(Desk, 120),
         }), 400, 300, scale: 2);
 
         var first = Frame(host);
@@ -184,7 +183,7 @@ public class PatternPhotonTests
             BorderWidth = 2,
             BorderColor = Theme.Border,
             Padding = new EdgeInsets(10, 10, 10, 10),
-            Patterns = [new DrawingPattern(Desk, 50) { Area = BoxArea.Content, ClipTo = BoxArea.Padding }],
+            Background = new DrawingPattern(Desk, 50) { Area = BoxArea.Content, ClipTo = BoxArea.Padding },
         }), 200, 150);
 
         var command = Tiled(Frame(host)).Single();
@@ -204,7 +203,7 @@ public class PatternPhotonTests
             BorderWidth = 4,
             BorderColor = new ColorToken(Color.Transparent),
             CornerRadius = new CornerRadii(16),
-            Patterns = [new GridPattern(50, Theme.Border)],
+            Background = new GridPattern(50, Theme.Border),
         }), 200, 120);
 
         var rules = Frame(host).Commands.ToArray().Where(c => c.Kind == DrawCommandKind.FillRRect).ToList();
@@ -230,8 +229,8 @@ public class PatternPhotonTests
     {
         Width = SizeValue.Fill,
         Height = 1200,
-        Background = new ColorToken(Color.FromRgb(240, 236, 220)),
-        Patterns = [new DrawingPattern(Corner, 40) { Attachment = attachment }],
+        Background = Brush.Layered(new ColorToken(Color.FromRgb(240, 236, 220)),
+            new DrawingPattern(Corner, 40) { Attachment = attachment }),
     };
 
     [Fact]
@@ -282,7 +281,7 @@ public class PatternPhotonTests
         {
             Width = 80,
             Height = 80,
-            Patterns = [new DrawingPattern(Corner, 40) { Attachment = TileAttachment.Window }],
+            Background = new DrawingPattern(Corner, 40) { Attachment = TileAttachment.Window },
         });
         var page = new Box(new BoxStyle { Padding = EdgeInsets.All(10) }, new LoopMotion(desk, effect, from, to, 1000));
 
@@ -299,7 +298,7 @@ public class PatternPhotonTests
         {
             Width = 400,
             Height = 300,
-            Patterns = [new ImagePattern("img/linen.png", 120)],
+            Background = new ImagePattern("img/linen.png", 120),
         }), 400, 300, scale: 2, images: true);
 
         var list = Frame(host);
@@ -319,7 +318,7 @@ public class PatternPhotonTests
         {
             Width = 400,
             Height = 300,
-            Patterns = [new ImagePattern("img/linen.png", 120) { DarkSource = "img/linen-dark.png" }],
+            Background = new ImagePattern("img/linen.png", 120) { DarkSource = "img/linen-dark.png" },
         });
         var host = new PhotonHost(root, Theme, TestSettings.Dark, 400, 300) { ImageLoader = new Images() };
         var list = Frame(host);
@@ -334,7 +333,7 @@ public class PatternPhotonTests
         {
             Width = 200,
             Height = 100,
-            Patterns = [new DrawingPattern(Desk, 50), new ImagePattern("img/linen.png", 50)],
+            Background = Brush.Layered(new DrawingPattern(Desk, 50), new ImagePattern("img/linen.png", 50)),
         }), Theme, TestSettings.Light, 200, 100);
 
         Tiled(Frame(host)).Should().BeEmpty();
@@ -350,8 +349,8 @@ public class PatternPhotonTests
         {
             Width = 100,
             Height = 60,
-            Patterns = [new DrawingPattern(new VectorDrawing(0, 0, 10, 10,
-                [new VectorShape("M0 0 H10 V10 H0 Z", VectorPaint.Solid(Brick))]), 33)],
+            Background = new DrawingPattern(new VectorDrawing(0, 0, 10, 10,
+                [new VectorShape("M0 0 H10 V10 H0 Z", VectorPaint.Solid(Brick))]), 33),
         }), 120, 80, scale: 2.625f);
 
         var list = Frame(host);
@@ -375,9 +374,8 @@ public class PatternPhotonTests
         {
             Width = 100,
             Height = 60,
-            Background = new ColorToken(Color.FromRgb(0, 0, 0)),
-            Patterns = [new DrawingPattern(new VectorDrawing(0, 0, 10, 10,
-                [new VectorShape("M0 0 H10 V10 H0 Z", VectorPaint.Solid(Color.White))]), 20) { Opacity = 0.5f }],
+            Background = Brush.Layered(new ColorToken(Color.FromRgb(0, 0, 0)), new DrawingPattern(new VectorDrawing(0, 0, 10, 10,
+                [new VectorShape("M0 0 H10 V10 H0 Z", VectorPaint.Solid(Color.White))]), 20) { Opacity = 0.5f }),
         }), 100, 60);
 
         var pixels = Pixels(Frame(host), 100, 60);
@@ -400,7 +398,7 @@ public class PatternPhotonTests
             BorderWidth = 4,
             BorderColor = new ColorToken(Color.Transparent),
             CornerRadius = new CornerRadii(16),
-            Patterns = [pattern],
+            Background = pattern,
         };
 
         var tile = Pixels(Frame(Host(new Box(Rounded(new DrawingPattern(Desk, 50))), 200, 120)), 200, 120);
@@ -422,11 +420,11 @@ public class PatternPhotonTests
         {
             Width = 100,
             Height = 80,
-            Patterns = [new DrawingPattern(Mark, 100, 80)
+            Background = new DrawingPattern(Mark, 100, 80)
             {
                 HorizontalRepeat = TileRepeat.Once,
                 VerticalRepeat = TileRepeat.Once,
-            }],
+            },
         }), 100, 80, scale: 2));
         var drawing = Frame(Host(new Drawing(Mark, 100, 80), 100, 80, scale: 2));
 

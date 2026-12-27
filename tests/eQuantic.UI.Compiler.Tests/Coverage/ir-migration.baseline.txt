@@ -37,7 +37,6 @@ ReferenceEqualsStrategy
 RegexStrategy
 ResourceAccessorStrategy
 ReverseStrategy
-RuntimeUtilityStrategy
 SequenceEqualStrategy
 ServiceProviderStrategy
 SingleStrategy
@@ -51,7 +50,6 @@ TaskMethodStrategy
 TimeSpanStrategy
 ToStringStrategy
 TupleExpressionStrategy
-TupleMemberAccessStrategy
 TypeofExpressionStrategy
 UnsupportedConstructStrategy
 WebPrimitiveStrategy

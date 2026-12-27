@@ -123,3 +123,28 @@ themes made from a seed, light and dark, at either contrast. The rest of a chang
 - **WHEN** the primary text is measured on a changed word's wash, for an added and a removed word, light and dark, at
   either contrast, in Photon's theme, Material's and Material's from a red, a green and a violet seed
 - **THEN** it reads at 4.5:1 or more in every case
+
+### Requirement: A long diff opens on the rows a view can show
+
+A `CodeDiff` that scrolls its code SHALL build, on its first frame and in the page a server writes, the rows a view as tall as
+its fixed `Height`, its `MaxHeight` or 4,320 dp could show, on each side, however many the comparison has.
+
+#### Scenario: A long file with its unchanged lines in view
+
+- **WHEN** a diff of two files of 10,000 lines, no run of them folded, fills an 800 by 600 window
+- **THEN** its first frame builds as many rows as that of files of 1,000 lines
+
+#### Scenario: A diff kept under a tab
+
+- **WHEN** a person scrolls a diff the app keeps, the app shows another tab in its place, and then the diff again
+- **THEN** its new view stands at the top, and its first frame holds the rows there
+
+### Requirement: A row that stays in view keeps what is drawn for it
+
+On the web, a scroll of a `CodeDiff` that scrolls its code SHALL leave the elements of every row that stays among the rows it builds
+as they are, on both sides, in the code and in the gutters.
+
+#### Scenario: A notch of the wheel
+
+- **WHEN** a diff of two files of 2,000 lines, no run of them folded, is scrolled by three rows
+- **THEN** the rows still in view and their numbers are the elements they were, on both sides
