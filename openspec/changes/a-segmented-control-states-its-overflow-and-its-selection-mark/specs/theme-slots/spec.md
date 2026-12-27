@@ -58,7 +58,7 @@ and a control that does not stretch SHALL be no wider than what holds it.
 #### Scenario: Five filters on a phone
 
 - **WHEN** a control of "Todos · 7", "Por verificar · 7", "Em verificação · 0", "Verificado · 0" and
-  "Não elegível · 0" is drawn 390 wide under `Overflow = SegmentedOverflow.Wrap`
+  "Não elegível · 0" is drawn 390 wide at the small size under `Overflow = SegmentedOverflow.Wrap`
 - **THEN** every label is whole, the segments are on two lines, and the track holds both, on the web and on Photon
 
 #### Scenario: The same control, cut

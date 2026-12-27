@@ -88,7 +88,7 @@ and Compose two composables.
 ### D1. The slot: parts, and the looks laid over a segment
 
 ```csharp
-public enum SegmentedOverflow { Truncate, Wrap }
+public enum SegmentedOverflow { Truncate, Wrap, BreakLabel }
 
 public sealed record SegmentedTheme
 {
@@ -144,11 +144,16 @@ sibling, which nothing can say yet.
   left, and without it they hug. `First` and `Last` are the first and the last of the control, not of a line: no
   author draws a joined control on two lines, so a brand that wraps states a look that needs no place. Cura's.
 
-The name is `Truncate` and not the plan's `Clip`, by what the tree draws. A third behaviour may be Material's: by
-Compose's source a label that does not fit its share is not cut (`Text` wraps by default, and the row states a
-minimum height, not a height), so the label would break onto lines inside its segment and the row grow. That is
-read, not run: task 1.2 draws five long labels at 390dp in Compose, and if it is so the set gains `BreakLabel` in
-this slice and `MaterialTheme` states it, since a language is held to what its author draws.
+The name is `Truncate` and not the plan's `Clip`, by what the tree draws.
+
+- **`BreakLabel`**, Material's by Compose's source (Open 3): a label that does not fit its segment breaks onto lines
+  inside it, never cut; that segment grows, the others keep their height, and they are centred against the tallest.
+  With `Stretch` the segments share the width alike, as under `Truncate`.
+
+Under `Wrap` with `Stretch`, the segments of a line share what it has left, but never less than their own label: the
+flex's share alone would cut a label in a segment that is narrower than it, so a segment's `Flexible` says it keeps
+its content, a structure change of the vocabulary this slice adds (`Flexible.KeepsContent`, CSS
+`min-width: max-content`; Photon's flex freezes such an item at its content and shares the rest, CSS Flexbox 9.7).
 
 The keyboard and the roles do not change: one tab stop, a radio group of radios, the arrows moving the choice by one
 in the order the segments were given and wrapping at the ends, on one line or several.
@@ -163,7 +168,7 @@ segments and makes the padding 11.
 A `Row` and a `Column` take a negative `Gap` on both targets: each child after the first starts that much before the
 end of the one before it, and later children are drawn over earlier ones. On the web the row writes the gap as a
 start margin on its children, since CSS's `gap` takes no negative length; on Photon it is the same arithmetic the
-positive gap is. Task 1.3 measures what each target does with one today.
+positive gap is. Measured: the web drew no gap for one, and Photon already overlapped.
 
 ### D5. The selected mark
 
@@ -175,6 +180,9 @@ corner does since #2569). It is drawn before a `segmentBuilder`'s content too, a
 accessibility tree: the radio already says it is selected. A theme that states no glyph draws none, which is every
 pinned cell.
 
+A segment's text changes its ink with the colour channel of the segment's transition and no other: the fill's and
+the shadow's are its box's, so a label of the SDK's own theme glides as it did.
+
 ### D6. `Stepper`
 
 `StepperParts` has `Container` (a fill, a border, a shape, and `Disabled`), `Button` (the two glyphs: an icon size,
@@ -184,10 +192,13 @@ container, as a kept entry with that reason, until #2454 says otherwise.
 
 ### D7. What each language states
 
-**`PhotonTheme`**, what the controls draw today: `Overflow = Truncate`; `Track` on `SurfaceSubtle` with a padding of
-3 and the ladder's radius; `Segment` in the `Label` role at the ladder's size and `TextSecondary`, with the press
-transition on colours and shadow; `Selected` on `Surface`, `TextPrimary`, elevation 1; `Gap = 0`; `Disabled` as the
-theme's disabled opacity on each part. No pinned cell moves, and `docs/design/tokens.json` gains the recipes.
+**`PhotonTheme`**, what the controls draw today, `SegmentedTheme.Default`: `Overflow = Truncate`; `Track` on
+`SurfaceSubtle` with a padding of 3 and the ladder's radius; `Segment` in the `Label` role at the ladder's size and
+`TextSecondary`, with the press transition on colours and shadow; `Selected` on `Surface`, `TextPrimary`, elevation
+1; `Gap = 0`; the stepper's container on `Surface` outlined in `BorderStrong`, its glyphs `Dense` and `TextMuted`
+when disabled. A disabled part with no `Disabled` of its own dims its own fill and ink at the theme's disabled
+opacity (`PartStyle`'s rule), where the control dimmed itself whole before: a disabled control's pixels move, no
+default cell does. `docs/design/tokens.json` gains the recipes, held by `HandoffTokenPinTests`.
 
 **`MaterialTheme`**, from `OutlinedSegmentedButtonTokens.kt` at 41.1.19 unless marked:
 
@@ -199,15 +210,16 @@ theme's disabled opacity on each part. No pinned cell moves, and `docs/design/to
 | `Gap` | -1 (Compose's `space = BorderWidth`) |
 | `Selected` | `SecondaryContainer`, `OnSecondaryContainer` |
 | `SelectedGlyph`, `SelectedMark` | a check, 18dp, 8dp from the label (Compose's `IconSpacing`), in the selected ink |
-| `Overflow` | `Truncate`, unless task 1.2 finds otherwise |
+| `Overflow` | `BreakLabel` (Open 3) |
 
 Not stated, because not read: the state layers of a segment (the token file names none; Compose draws its
 indication), the selected container of a disabled segment, and the colours of a connected button group's buttons
 (their token file was not found under the two names tried). `MaterialSegments.Connected` is therefore not in this
 slice: the slot can state it, and its values are #1045's to read.
 
-**Cura**: `Segmented = new SegmentedTheme { Overflow = SegmentedOverflow.Wrap }` over the SDK's own theme, and its
-five filters show on a 390dp phone in two lines.
+**Cura**: `Segmented = new SegmentedTheme { Overflow = SegmentedOverflow.Wrap }`, and its five filters show on a
+390dp phone in two lines where its labels are 13, as at the SDK's small size. At the SDK's default size, a label of
+15 with 16 about it, they take three lines (2, 2 and 1) on both targets.
 
 ## Gaps this found
 
@@ -218,6 +230,34 @@ five filters show on a 390dp phone in two lines.
 | G3 | A row's child cannot be drawn over a later sibling | Compose's `interactionZIndex` | a box states its layer among its siblings, and a state may raise it | not needed by Material, whose outline is one colour selected or not; proposed under #2451 for a handoff whose selected outline is another colour |
 | G4 | A mark cannot slide from one segment to another of another width | D2 | a box placed where layout put a sibling | #2454's HIG slice |
 | G5 | A slot holds no glyph | D5 | `IconGlyph` crosses in the theme's JSON as it crosses in a node | this change, group 3 |
+
+## Measured
+
+The start is the branch as cut, `6fb67b4f0`, whose committed pins are the baseline.
+
+- **1.2, Compose's labels.** Read, not run (no Android toolchain): Open 3 says what the source says.
+- **1.3, a `Row(gap: -1)`.** The web drew no gap: `gapValue` wrote one only above zero, and a wrapped row whose
+  `RunGap` differed would have written an invalid negative length. Photon's flex arithmetic already took it, which
+  `AGapBelowZeroOverlapsOnPhotonTests` shows with no change to the engine. The web takes it now as a start margin on
+  each child after the first (`AGapBelowZeroOverlapsInTheBrowserTests`, left to right and right to left).
+- **1.4, a width a rebuild changes.** It glides on both: Photon's layout glides a fixed width under
+  `StyleChannels.Size` (`TheMarksWidth_Glides_WhereItsLookSaysSo`: half way at 50 of 100 ms), and the web writes
+  `transition: width` for that channel.
+- **1.5, corners and direction.** Physical on both: `CornerRadii` was `TopLeft`, `TopRight`, `BottomRight`,
+  `BottomLeft`, and `border-radius` read them as written. Material's first and last segments cannot be drawn right
+  to left with that, so the four are stated from the start now (`TopStart`, `TopEnd`, `BottomEnd`, `BottomStart`),
+  and the web writes a corner that differs from the one across by the direction's sign (`--eq-inline`). Photon draws
+  no right to left (nothing of it mirrors, `EdgeInsets` included), so there the start is the left
+  (`MaterialsSegments_AreJoined…` of `ASegmentedControlInTheBrowserTests`, both directions).
+- **1.6, a hugging control wider than what holds it.** Photon cut it within: a row gives back what overflows it from
+  every item. The web drew it 673 wide in 390, in a browser: a flex item keeps its `min-content`, which for a label of
+  one line is all of it, and the wrapper a radio group hugs with takes its child's `min-content` too. A hugging
+  control states both halves now: its segments are `Flexible` of weight zero, which gives width back and takes no
+  share, and the track and the segments are capped at what holds them (`MaxWidth = SizeValue.Fill`), which the
+  wrapper takes from its child. No realizer changes, and a stretching control's classes do not move
+  (`AHuggingControlWiderThanWhatHoldsIt_IsCutWithinIt`, on both targets).
+- **1.7, a glyph in a slot.** `ThemeBridge` had no form for an `IconGlyph` and threw; it writes one now, and the twin
+  reads it (`ThemeSlotsTests`).
 
 **This change closes G2.** `CornerRadii` named its corners `TopLeft`, `TopRight`, `BottomRight` and `BottomLeft`, so a
 corner stayed on its side in either direction, and Material's joined row could not be drawn right to left: the first
@@ -248,18 +288,27 @@ do not move.
 
 ## Open, the owner's
 
-1. **No `Selection` set in this slice** (D2), against the issue's done-when. Recommended: yes; the three marks are
-   values, and the member a sliding thumb needs arrives with the HIG.
-2. **`Truncate` for the plan's `Clip`**. Recommended: yes, by what is drawn.
-3. **Material's rule when labels do not fit** waits for task 1.2. Recommended: hold `MaterialTheme` to what Compose
-   draws, a third value if it breaks the label.
-4. **`Stepper` in this slice**, with its census lines retagged from `#815`. Recommended: yes, it reads this slot.
+1. **No `Selection` set in this slice** (D2), against the issue's done-when. Decided 2026-12-26, as recommended: the
+   three marks are values, and the member a sliding thumb needs arrives with the HIG.
+2. **`Truncate` for the plan's `Clip`**. Decided 2026-12-26, as recommended.
+3. **Material's rule when labels do not fit**. Settled 2026-12-26 by the source, not run (no Android toolchain on the
+   machine that did it). `SegmentedButton.kt` gives each segment `Modifier.weight(1f)` and
+   `defaultMinSize(minWidth = ButtonDefaults.MinWidth, minHeight = ButtonDefaults.MinHeight)` and no height, the row
+   `defaultMinSize(minHeight = 40.dp)` and `verticalAlignment = Alignment.CenterVertically`, and measures the label
+   with the segment's width; `Text.kt`'s defaults are `overflow = TextOverflow.Clip`, `softWrap = true` and
+   `maxLines = Int.MAX_VALUE`. So a label that does not fit is neither cut nor ellipsed: it breaks onto lines inside
+   its segment, that segment grows, and the others keep their height, centred. The set gains `BreakLabel` in this
+   slice and `MaterialTheme` states it. What the source does not settle, and nobody measured: the row's
+   `width(IntrinsicSize.Min)`, which sizes Compose's row to the longest word of its labels; how wide the control is
+   stays `Stretch`'s to say.
+4. **`Stepper` in this slice**, with its census lines retagged from `#815`. Decided 2026-12-26, as recommended.
 5. **The estimate**: 8 points (the plan says 5): the slot, the looks by place, the negative gap, the mark, the
-   stepper and two themes. G2 is 3 more if a corner turns out physical.
+   stepper and two themes. Decided 2026-12-26, as recommended. G2 turned out physical (see "Measured"), and is done
+   here, since task 6.2 cannot be drawn right to left without it.
 6. **Several choices at once** (Material's multi-select row, macOS's): not in this slice, and not in the catalog.
-   Recommended: a story of #2454, since it changes the control's signature and its roles.
+   Decided 2026-12-26, as recommended: a story of #2454, since it changes the control's signature and its roles.
 7. **The names**: `SegmentedOverflow`, `Truncate`, `Wrap`, `First`, `Last`, `Only`, `SelectedGlyph`, `SelectedMark`,
-   `StepperParts`.
+   `StepperParts`. Decided 2026-12-26, as recommended.
 
 ## Sources, each read on 2026-12-26
 
