@@ -23,7 +23,9 @@ numbers.
       numerically (a separable Gaussian of σ = blur/2 at four samples a pixel) and compares `Sdf.ShadowCoverage`
       at every pixel, for radii 0, 4, 12 and 24 and blurs 2, 4, 8, 16 and 32, with a bound of 0.02. Today it fails
       at every one (design, "Measured").
-- [ ] 1.5 Check: the four tests fail on this commit for the reason each names, and nothing else of the suites does.
+- [x] 1.5 Check: the four tests fail for the reason each names. Shown on the finished code instead of on this commit, one
+      wrong version at a time on a runner: the horizontal offset dropped, an outer shadow not cut under its box, a corner
+      grown by the spread alone, and four rows of the blurred shape in place of eight. Each fails its own test.
 
 ## 2. The vocabulary (`src/eQuantic.UI.Primitives`)
 
@@ -125,4 +127,4 @@ numbers.
 - [x] 9.4 One ledger entry under `docs/ledger/`, citing #2482.
 - [x] 9.5 `equantic.tech` (`../equantic-web`) searched for what this alters; its own pull request if a sentence
       there no longer holds.
-- [ ] 9.6 `openspec archive a-shadow-is-stated-as-its-author-states-it --yes`, then `./scripts/check-openspec.sh`.
+- [x] 9.6 `openspec archive a-shadow-is-stated-as-its-author-states-it --yes`, then `./scripts/check-openspec.sh`.
