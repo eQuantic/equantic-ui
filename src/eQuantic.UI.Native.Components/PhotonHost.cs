@@ -3441,7 +3441,7 @@ public sealed partial class PhotonHost
     {
         if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return null;
         for (var i = targets.Count - 1; i >= 0; i--)
-            if (targets[i].Solid && targets[i].Visible.Contains(point) && !UnderAPanel(targets, i, point))
+            if (targets[i].Solid && Covers(targets, i, targets[i].Visible, point))
                 return targets[i].Element;
         return null;
     }

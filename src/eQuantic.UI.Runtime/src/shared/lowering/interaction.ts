@@ -29,7 +29,7 @@ import { positionOf } from '../node-states';
 import { reachedInto, writeByRule } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, atomicAttrs, bezier, chordId, controlAtRoot, element, gradientExtentName, gradientFraction, pct, prependClass, px, sizeValue, towardEnd } from './styles';
-import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
+import { carryKey, liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
 import { asksForAll, capsAt, drawsNoBox, fills, fixedSize, takesTheWidthItIsGiven } from './containers';
 import { keepTheKeyboard } from './focusables';
@@ -817,6 +817,9 @@ export function lowerNavigable(node: NavigableNode, context: LoweringContext, pa
     const isHeader = node.hasHeaderRow === true && index === 0;
     if (lowered) {
       row.children.push(lowered);
+      // The wrapper is the sibling the reconciler matches, so it is the wrapper that carries the row's key: one level
+      // down, the key matched nothing, and a reorder rebuilt every row with the focus and the state in it (#2566).
+      carryKey(rows[index], row);
       if (isHeader) markColumnHeaders(lowered);
     }
     // The cells are IDENTIFIED — an aria-activedescendant pointing at an id nothing carries is a
@@ -827,20 +830,42 @@ export function lowerNavigable(node: NavigableNode, context: LoweringContext, pa
   return host;
 }
 
-/** Ids every cell of the composite's kind (a grid's gridcells, a tree's treeitems) of one row in
- * tree order — the C# twin numbers the same way. */
+/**
+ * Ids every cell of the composite's kind (a grid's gridcells, a tree's treeitems) of one row in
+ * tree order — the C# twin numbers the same way. Answers whether it wrote one at `node` or below.
+ *
+ * A component between the row and its cells was reached into: drawn alone, it would lose the ids and
+ * number no cell it gained. One that IS a cell has its id put back with the rest of its root, and one
+ * inside a cell holds nothing the composite wrote, so each still draws by itself.
+ *
+ * A grid or a tree inside it numbered its own cells, which its own active descendant names: the walk
+ * stops there (a date field's calendar, open in a cell).
+ */
 function numberCells(
   node: HtmlNode,
   role: 'gridcell' | 'treeitem',
   scope: string,
   row: number,
   counter: { next: number },
-): void {
-  if (node.attributes?.role === role) {
+  inCell = false,
+): boolean {
+  const cell = node.attributes?.role === role;
+  if (cell) {
     node.attributes['id'] = navigableCellId(scope, row, counter.next);
     counter.next++;
   }
-  for (const child of node.children ?? []) numberCells(child as HtmlNode, role, scope, row, counter);
+  let below = false;
+  const inside = isComposite(node) ? [] : (node.children ?? []);
+  for (const child of inside)
+    below = numberCells(child as HtmlNode, role, scope, row, counter, inCell || cell) || below;
+  if (below || !(inCell || cell)) reachedInto(node);
+  return below || cell;
+}
+
+/** Whether `node` is the host of a grid or a tree, a `Navigable`'s or a table view's (C# twin: IsComposite). */
+function isComposite(node: HtmlNode): boolean {
+  const role = node.attributes?.role;
+  return role === 'grid' || role === 'tree';
 }
 
 /** Whether an event's target is a text field (or inside one): what it receives is the field's, never the
@@ -866,6 +891,8 @@ function isTextSearch(event: KeyboardEvent): boolean {
  * is structural rather than a guess about what a header looks like.
  */
 function markColumnHeaders(rowContent: HtmlNode): void {
+  // Its children are written into, so the component whose root it is cannot be drawn without the grid.
+  reachedInto(rowContent);
   for (const child of rowContent.children ?? []) {
     const cell = child as HtmlNode;
     if (cell.attributes) cell.attributes['role'] = 'columnheader';
