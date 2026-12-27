@@ -314,7 +314,7 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'an arm': () => new AdaptiveNode(canvas(), null, canvas()),
         'a run': () => new AnimatedBuilder(1, canvas, null, 0),
         'a grid column that shares': () => grid([GridTrack.flex(1)], canvas()),
-        'a cell over a column as wide as what it holds and one that shares': () => grid([GridTrack.auto, GridTrack.flex(1)], Object.assign(canvas(), { gridSpan: 2 })),
+        'a box in a column that is stretched there': () => column('center', Object.assign(box(), { alignSelf: 'stretch' })),
       },
       hugs: {
         'cards of a row': () => into(new Row(8), box({ padding: EdgeInsets.all(8) }), box({ padding: EdgeInsets.all(8) })),
@@ -330,11 +330,20 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'a card in a grid': () => grid([GridTrack.auto, GridTrack.flex(1)], box(), new Text('Beside it', 'bodyM')),
         'a card a row stretches': () => into(new Row(), Object.assign(box({ padding: EdgeInsets.all(8) }), { alignSelf: 'stretch' })),
         'an item of a row that takes no share': () => into(new Row(), new Flexible(box(), 0)),
+        'one that shrinks twice as much': () => into(new Row(), new Flexible(new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), box()), 0, 0, 2)),
+        'a view down in a row': () => into(new Row(), new ScrollView(canvas(), 'vertical')),
+        'a view across in a card': () => into(new Row(), new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), new ScrollView(canvas(), 'horizontal'))),
+        'a grid column beside a label': () => grid([GridTrack.auto, GridTrack.flex(1)], new Text('Beside it', 'bodyM'), canvas()),
+        'a cell over a column as wide as what it holds and one that shares': () => grid([GridTrack.auto, GridTrack.flex(1)], Object.assign(canvas(), { gridSpan: 2 })),
+        'a place watched for, over the two': () => grid([GridTrack.auto, GridTrack.flex(1)], Object.assign(new InView(canvas(), nothing), { gridSpan: 2 })),
+        'a run over the two': () => grid([GridTrack.auto, GridTrack.flex(1)], Object.assign(new AnimatedBuilder(1, canvas, null, 0), { gridSpan: 2 })),
       },
       shares: {
         'two grid columns': () => grid([GridTrack.flex(1), GridTrack.flex(1)], canvas(), new Pressable(canvas(), nothing)),
         'columns as many as fit': () => grid([GridTrack.autoFill(80)], canvas(), canvas()),
-        'a grid column beside a label': () => grid([GridTrack.auto, GridTrack.flex(1)], new Box(new BoxStyle({ width: SizeValue.fixed(100) })), canvas()),
+        'a fixed grid column and one that shares': () => grid([GridTrack.fixed(100), GridTrack.flex(1)], canvas(), canvas()),
+        'two shares of a row': () => into(new Row(), new Flexible(canvas()), new Flexible(box())),
+        'two shares watched for': () => into(new Row(), new InView(new Flexible(canvas()), nothing), new InView(new Flexible(canvas()), nothing)),
       },
     };
     const seen: Record<string, Record<string, number[]>> = {};
