@@ -49,13 +49,15 @@ public class CodeActionsTests : IDisposable
 
     private static CodeAction Spelling => Fix("Change to 'total'", new CodeTextEdit(On(1, 12, 16), "total"));
 
-    private static CodeEditorController Editor(params ICodeActionProvider[] providers)
+    private static CodeEditorController Editor(params ICodeActionProvider[] providers) => Editor(out _, providers);
+
+    private static CodeEditorController Editor(out TestKeyboard keyboard, params ICodeActionProvider[] providers)
     {
         var editor = new CodeEditorController(Text, CodeLanguages.CSharp);
         editor.Actions.Delay = TimeSpan.Zero;
         foreach (var provider in providers) editor.Actions.Providers.Add(provider);
         editor.Actions.Enabled = true;
-        editor.FocusChanged(true);
+        keyboard = TestKeyboard.On(editor.FocusNode);
         return editor;
     }
 
@@ -126,8 +128,8 @@ public class CodeActionsTests : IDisposable
         Caret(read, 1, 14);
         Ask(read).Should().BeFalse();
 
-        var left = Editor(provider);
-        left.FocusChanged(false);
+        var left = Editor(out var keyboard, provider);
+        keyboard.Leaves();
         provider.Asked.Clear();
         Caret(left, 1, 14);
         provider.Asked.Should().BeEmpty();
@@ -192,7 +194,7 @@ public class CodeActionsTests : IDisposable
     {
         var once = true;
         var provider = new Provider(_ => Task.FromResult<IReadOnlyList<CodeAction>>(once ? [Spelling] : []));
-        var editor = Editor(provider);
+        var editor = Editor(out var keyboard, provider);
         Caret(editor, 1, 14);
         once = false;
         editor.Insert("x");
@@ -201,7 +203,7 @@ public class CodeActionsTests : IDisposable
         once = true;
         Caret(editor, 1, 2);
         editor.Actions.IsOffering.Should().BeTrue();
-        editor.FocusChanged(false);
+        keyboard.Leaves();
         editor.Actions.IsOffering.Should().BeFalse();
     }
 

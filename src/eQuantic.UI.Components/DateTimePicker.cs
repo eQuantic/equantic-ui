@@ -26,7 +26,8 @@ public sealed class DateTimePicker : StatefulComponent
         DateTime? min = null, DateTime? max = null, int stepMinutes = 30,
         VisualNode? dateTitle = null, VisualNode? timeTitle = null, InputTheme? style = null,
         CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null, string? dateSemanticLabel = null,
-        string? timeSemanticLabel = null, bool titleHidden = false, bool disabled = false)
+        string? timeSemanticLabel = null, bool titleHidden = false, bool disabled = false,
+        FocusNode? focusNode = null, bool autofocus = false)
     {
         Selected = selected;
         OnChanged = onChanged;
@@ -42,6 +43,8 @@ public sealed class DateTimePicker : StatefulComponent
         FirstDayOfWeek = firstDayOfWeek;
         TitleHidden = titleHidden;
         Disabled = disabled;
+        _focusNode = focusNode;
+        _autofocus = autofocus;
         _date = selected is { } value ? DateOnly.FromDateTime(value) : null;
         _time = selected is { } moment ? TimeOnly.FromDateTime(moment) : null;
     }
@@ -78,6 +81,13 @@ public sealed class DateTimePicker : StatefulComponent
     /// (<see cref="TextInput.Disabled"/>).</summary>
     public bool Disabled { get; private set; }
 
+    /// <summary>The node of the <see cref="Focus"/> around the two fields (#1900), or null: a request puts the keyboard in
+    /// the date, and the node has the focus while the date or the time does.</summary>
+    private FocusNode? _focusNode;
+
+    /// <summary>Whether the date takes the keyboard when the picker first appears.</summary>
+    private bool _autofocus;
+
     /// <summary>Whether both titles are left out of the drawing for a form that lays its labels out itself; the
     /// date is then named by <see cref="DateSemanticLabel"/> and the time by <see cref="TimeSemanticLabel"/>
     /// (<see cref="TextInput.TitleHidden"/>).</summary>
@@ -113,6 +123,8 @@ public sealed class DateTimePicker : StatefulComponent
         FirstDayOfWeek = fresh.FirstDayOfWeek;
         Disabled = fresh.Disabled;
         TitleHidden = fresh.TitleHidden;
+        _focusNode = fresh._focusNode;
+        _autofocus = fresh._autofocus;
         // The app moved the moment, so both halves follow it — the same rule the Calendar keeps
         // for its view, and for the same reason: a control that ignores the value it was handed
         // looks broken long before anyone calls it wrong.
@@ -137,7 +149,7 @@ public sealed class DateTimePicker : StatefulComponent
             style: Style, semanticLabel: TimeSemanticLabel,
             disabled: Disabled)
         { Composed = true }));
-        return row;
+        return new Focus(row, _focusNode, _autofocus);
     }
 
     private void PickDate(DateOnly day)
