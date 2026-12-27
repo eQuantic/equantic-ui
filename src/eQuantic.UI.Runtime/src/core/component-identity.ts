@@ -16,3 +16,18 @@ export function componentIdentity(instance: object): string {
   const type = instance.constructor as { $typeId?: string; name?: string };
   return type.$typeId ?? type.name ?? '';
 }
+
+/**
+ * What C# calls a component's class, for a message: the last name of its identity, with no arity. The served set keeps no
+ * class's own name, so a message that read it said `f` for an `Accordion` (#3065).
+ */
+export function componentName(instance: object): string {
+  const identity = componentIdentity(instance);
+  return identity.slice(Math.max(identity.lastIndexOf('.'), identity.lastIndexOf('+')) + 1).replace(/`\d+$/, '') || 'Component';
+}
+
+/** What C# calls what stands at a position, for a message: a node by its `NodeKind`, a component by its class. */
+export function configurationName(configuration: object): string {
+  const kind = (configuration as { nodeKind?: string }).nodeKind;
+  return kind === undefined || kind === 'component' ? componentName(configuration) : kind.charAt(0).toUpperCase() + kind.slice(1);
+}

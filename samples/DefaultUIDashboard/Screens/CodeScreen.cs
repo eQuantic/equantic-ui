@@ -15,8 +15,8 @@ namespace DefaultUIDashboard.Screens;
 /// (<see cref="LedgerSignatures"/>), the snippets it completes, walked with Tab
 /// (<see cref="CodeSnippetCompletionProvider"/>), what the file declares, for ⇧⌘O to go to
 /// (<see cref="LedgerSymbols"/>), where a name is defined and used, for F12, ⇧F12 and ⌘ over it
-/// (<see cref="LedgerNames"/>), the fixes the light bulb and ⌘. list (<see cref="LedgerFixes"/>), and the formatter of
-/// ⇧⌥F (<see cref="LedgerFormat"/>).
+/// (<see cref="LedgerNames"/>), the fixes the light bulb and ⌘. list (<see cref="LedgerFixes"/>), the formatter of
+/// ⇧⌥F (<see cref="LedgerFormat"/>), and the colours of what its names are (<see cref="LedgerMeanings"/>).
 /// </summary>
 [Page("/code", Title = "Code editor — eQuantic Console")]
 public sealed class CodeScreen : StatefulComponent
@@ -32,8 +32,13 @@ public sealed class CodeScreen : StatefulComponent
     private readonly LedgerNames _names;
     private readonly LedgerFixes _fixes = new();
     private readonly LedgerFormat _format = new();
+    private readonly LedgerMeanings _meanings;
 
-    public CodeScreen() => _names = new LedgerNames(_symbols);
+    public CodeScreen()
+    {
+        _names = new LedgerNames(_symbols);
+        _meanings = new LedgerMeanings(_symbols);
+    }
 
     /// <summary>Before the language's words and the file's, so a prefix that is also a keyword offers its
     /// snippet first: a loop, a walk over a collection, and a property whose access is a choice.</summary>
@@ -135,6 +140,7 @@ public sealed class CodeScreen : StatefulComponent
             RenameProviders = [_names],
             ActionProviders = [_fixes],
             FormattingProviders = [_format],
+            SemanticTokenProviders = [_meanings],
             // The framework's names are defined in its own source, which this screen does not have: an IDE opens it.
             OnOpenRequested = place => SetState(() => _status =
                 $"{place.Document}, line {place.Range.Start.Line + 1}: an IDE opens it here."),

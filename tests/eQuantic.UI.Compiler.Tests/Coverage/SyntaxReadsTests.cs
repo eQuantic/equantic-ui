@@ -28,7 +28,7 @@ public class SyntaxReadsTests
     {
         ["src/eQuantic.UI.Compiler/CodeGen/ExplicitImplementations.cs:Cache"] =
             "keeps the files it read beside each answer, and notes them where the answer is taken",
-        ["src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueCopies.cs:Mutating"] =
+        ["src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueCopies.cs:Known"] =
             "keeps the files it read beside each answer, and notes them where the answer is taken",
         ["src/eQuantic.UI.Compiler/CodeGen/Recursion.cs:Graphs"] =
             "holds one call graph a compilation: the function names it gathers only narrow which names it binds, every function the compilation declares among them, and each of its answers is the next entry's",
@@ -67,6 +67,8 @@ public class SyntaxReadsTests
             "is made and dropped inside the compile of the one component that holds objects, which notes each file as it reads it",
         ["src/eQuantic.UI.Compiler/CodeGen/DerivedClasses.cs:Known"] =
             "reads declarations alone (each class, its bases and its interfaces), which a save that changed bodies alone leaves as they were",
+        ["src/eQuantic.UI.Compiler/CodeGen/Strategies/TypesAskedByName.cs:Known"] =
+            "reads declarations alone (the interfaces each type answers and the types they are over), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/CodeGen/MemberWrites.Held.cs:_named"] =
             "is made and dropped inside the compile of the component whose methods it reads, which notes each file as it reads it",
         ["src/eQuantic.UI.Compiler/CodeGen/SpecTable.cs:_entries"] =
