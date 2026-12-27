@@ -132,6 +132,12 @@ public class TableBuildersTests
         headerBuilder: c => new Text(Heads[c]),
         cellBuilder: (r, c) => c == 1 ? new Icon(Icons.Check) : new Text(Cells[r][c]));
 
+    /// <summary>A checkbox beside a cell that makes its row tall, as an editor open in one does.</summary>
+    private static Table WithACheckboxInATallRow() => new(Heads, Cells, style: Heading,
+        headerBuilder: c => c == 1 ? new Pressable(new Text(Heads[c]), () => { }) : new Text(Heads[c]),
+        cellBuilder: (r, c) => c == 1 ? new Checkbox(false, () => { }) { Bookmark = $"pick-{r}" }
+            : c == 2 && r == 0 ? new Box(new BoxStyle { Width = 10, Height = 90 }) : new Text(Cells[r][c]));
+
     private static IEnumerable<LayoutNode> Grids(LayoutNode root) => Walk(root).Where(node => node.Source is Grid);
 
     private static string[] SpansOf(string html) =>
@@ -155,23 +161,36 @@ public class TableBuildersTests
         SpansOf(html).Should().HaveCount(9).And.Contain(span => span.Contains("eq-type-label")).And.Contain(span => span.Contains("eq-type-bodym"));
     }
 
+    /// <summary>CSS stretches a grid's item on both axes. A checkbox that was the item was pressed across the whole column, and
+    /// sat in the middle of a row an open editor had made tall while the words beside it stayed at the top.</summary>
     [Fact]
-    public void ABuildersIcon_IsTheGridsItem_OnTheWeb()
+    public void AControlInACell_IsHeldByABox_ThatTheGridStretchesInItsPlace_OnTheWeb()
     {
-        HtmlOf(ByBuildersWithAnIcon()).Should().NotMatchRegex("<div class=\"eq-box[^\"]*\"><(span|svg)",
-            "a cell that is not a text gets no box either");
+        var html = HtmlOf(WithACheckboxInATallRow());
+        Regex.Matches(html, "<div class=\"eq-box\"><button[^>]*id=\"pick-\\d\"").Should().HaveCount(2, "one checkbox a row, each in a box that states nothing");
+        html.Should().MatchRegex("<div class=\"eq-box\"><button[^>]*><span class=\"eq-type-label[^\"]*\">Amount", "a heading that is pressed is held as a cell is");
+        html.Should().NotMatchRegex("<div class=\"eq-box[^\"]*\"><span", "a text is still the grid's item");
     }
 
     [Fact]
-    public void ABuildersCellAndHeading_AreTheGridsItems_OnPhoton()
+    public void AControlInACell_KeepsItsSizeAtTheCellsStart_HoweverTallTheRow_OnPhoton()
+    {
+        var rows = Grids(Laid(WithACheckboxInATallRow(), width: 400)).Skip(1).ToList();
+        rows[0].Bounds.Height.Should().BeGreaterThan(rows[1].Bounds.Height, "the first row holds the tall cell");
+        // The bounds of what the second cell's box holds, from the start of its row.
+        rows.Select(row => (row, held: row.Children[1].Children.Single().Bounds))
+            .Select(at => (at.held.X, at.held.Y - at.row.Bounds.Y, at.held.Width, at.held.Height))
+            .Distinct().Should().ContainSingle("the tall row neither stretches nor moves a control").Which.Item2.Should().Be(0);
+    }
+
+    [Fact]
+    public void ABuildersTexts_AreTheGridsItems_OnPhoton()
     {
         var grids = Grids(Laid(ByBuildersWithAnIcon(), width: 400)).ToList();
         grids.Should().HaveCount(3, "the header's and the two rows'");
-        foreach (var grid in grids)
-            grid.Children.Select(child => child.Source).Should().AllSatisfy(source => source.Should().NotBeOfType<Box>(),
-                "the look is stated on the box that holds the grid, so the grid's items are the builder's own nodes");
         grids[0].Children.Select(child => child.Source).Should().AllBeOfType<Text>();
-        grids[1].Children.Select(child => child.Source.GetType()).Should().Equal(typeof(Text), typeof(Icon), typeof(Text));
+        grids[1].Children.Select(child => child.Source.GetType()).Should().Equal([typeof(Text), typeof(Box), typeof(Text)],
+            "the look is stated on the box that holds the grid, so a text is the grid's item, and what keeps its own size is held by a box");
     }
 
     [Fact]

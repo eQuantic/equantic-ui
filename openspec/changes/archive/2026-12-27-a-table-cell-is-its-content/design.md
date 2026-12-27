@@ -68,7 +68,7 @@ is the grid's item with no node added.
 - `DataTable`'s heading box. There is one per column, not per cell. It sits inside a `Row` with the sort chevron and
   carries the sorted colour for its column. A `Row` has no style to state it on, so the box stays.
 - How a grid lays its items. A flex track has had no content minimum on the web since #2554, as on Photon, and whether an
-  item fills its cell on Photon as it does on the web is #2829.
+  item fills its cell on Photon as it does on the web is #2829. A table's controls keep their size on both either way.
 
 ## Decisions
 
@@ -76,17 +76,27 @@ is the grid's item with no node added.
 
 - The row's `Box` gains `Content = new ContentStyle { Role = BodyM, MaxLines = 1 }`.
 - The header's `Box` gains `Foreground = headerColor` and `Content = new ContentStyle { Role = Label, MaxLines = 1 }`.
-- A builder's node is added to the grid as it is.
+- A text a builder returns is added to the grid as it is. Anything else is added in a box that states nothing.
 
 The strings' path is unchanged. Its `Text` names its own role, colour and line limit, and those win over the box's
 (`content-defaults`). The look reaches the content through the `Grid` on all three producers (Context).
 
-Two alternatives were rejected:
+A grid stretches its item on both axes in a browser: across the column, and down to the tallest cell of the row. A text
+draws the same stretched. A control does not. A first version of this design added every node as it is and marked that
+as its risk, and the measurement of task 1.5 met it: on `/grid`, the checkbox's button became as wide as its column
+(192.7 where it had been 20), and with the quantity editor open the box it draws sat 8.5 lower, in the middle of a row
+whose words stayed at the top. So the box stays where it is what the grid stretches in the control's place, and it
+carries no look, which the row's box states.
+
+Three alternatives were rejected:
 
 - A look carried by the `Grid` itself (a `Content` member on `Grid`). That is a second place to state the same thing, for
   a box that is already there.
-- Keeping the wrapper only when the content is not a `Text`. The look reaches any node the same way, so this branch
-  would be a rule with no reason.
+- The grid's items held at the row's top (`align-items: start`), with no box at all. It keeps the control in place and
+  not in size, and a grid whose items are held at the column's start would no longer cut a long line there, nor align a
+  number to its end.
+- The box around every node, as before. It is what #2293 is about: a text is what most cells hold, and its box does
+  nothing.
 
 `Table.ts` is transpiled from the C#, so the browser's table changes in the same step. The parity fixture
 `table-with-builders` pins both lowerings.
@@ -102,10 +112,9 @@ shapes in a browser, and they have to be the same.
 
 ## Risks / Trade-offs
 
-- **The content is what stretches to the row's height on the web, where the wrapper was.** For a text the block grows with
-  nothing to see. For a control its outer element grows, and what it draws must not move. `/grid` has the case, a
-  `Checkbox` beside the taller quantity editor, and the parity fixture holds elements and not their geometry, so task 1.5
-  measures the row in a browser with the editor open.
+- **A text is what stretches to the row's height on the web, where the wrapper was.** The block grows with nothing to
+  see. `/grid` has the case, words beside the taller quantity editor, and the parity fixture holds elements and not
+  their geometry, so task 1.5 measures the row in a browser with the editor open.
 
 ## Migration Plan
 
