@@ -384,6 +384,51 @@ export class SizeValue {
 }
 
 /**
+ * Mirror of the C# `ImageSource` (#682): where a picture is, and the size its file states for it as it is displayed,
+ * what an `Image` lays its box out with before the file is read. 0 is a size not known, which a string converts to.
+ * A record in C#: it compares and hashes by what it holds.
+ */
+export class ImageSource {
+  readonly location: string;
+  readonly width: number;
+  readonly height: number;
+
+  constructor(location: string, width = 0, height = 0) {
+    throwIfNull(location, 'location');
+    const [wide, tall] = [f(width), f(height)];
+    const unstated = "A picture's size is zero or more, and finite; 0 is a size not known.";
+    if (!(wide >= 0) || wide === Infinity) throw refusedSingle('width', wide, unstated);
+    if (!(tall >= 0) || tall === Infinity) throw refusedSingle('height', tall, unstated);
+    if (wide > 0 !== tall > 0) {
+      throw invalidArgument(
+        `A picture's size is both numbers or neither: a width of ${singleText(wide)} with a height of ${singleText(tall)} is half of one.`,
+        wide > 0 ? 'height' : 'width',
+      );
+    }
+    this.location = location;
+    this.width = wide;
+    this.height = tall;
+  }
+
+  /** Width over height, or 0 when the size is not known (C# `Aspect`). */
+  get aspect(): number {
+    return this.height > 0 ? f(this.width / this.height) : 0;
+  }
+
+  /** C#'s `implicit operator ImageSource?(string?)`, which eqc calls wherever a string lands in code it writes (#2425):
+   * a null address is no source. */
+  static fromString(location: string | null): ImageSource | null {
+    return location === null || location === undefined ? null : new ImageSource(location);
+  }
+
+  /** A source as the `Image` twin receives it: an address as C#'s conversion makes it one, a source, or nothing. */
+  static from(value: ImageSource | string | null | undefined): ImageSource | null {
+    if (value === null || value === undefined) return null;
+    return typeof value === 'string' ? new ImageSource(value) : value;
+  }
+}
+
+/**
  * C#'s `WebContent`: what an embedded document IS — an address to load, or a document handed over
  * whole. Exactly one of the two, which is the entire reason the type exists: `WebFrame` used to
  * carry both as nullable strings with a precedence between them, stated only in the web realizer's
@@ -2158,6 +2203,7 @@ hashesByValue(
   SurfaceRoom,
   SizeValue,
   WebContent,
+  ImageSource,
   EdgeInsets,
   Point,
   Size,

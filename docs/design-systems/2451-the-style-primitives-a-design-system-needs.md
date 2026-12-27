@@ -412,7 +412,10 @@ Fluent's input is drawn from its source on both targets, and falei.pt's two dash
 **Slice 8** closes H10. Its first task draws SwiftUI's continuous corner beside the superellipse at
 several exponents and settles the one both targets share.
 
-**Slices 9 and 10** are #1037 and #682 as written.
+**Slices 9 and 10** are #1037 and #682 as written. Slice 10 is delivered (#682): `Image` takes a `SizeValue` on each
+axis and an `aspectRatio`, its source is an `ImageSource` (a location with the size its file states), the web SDK writes
+the pictures under `wwwroot` into a typed catalog, `Images`, each size read from the file's header, and a box nothing can
+know is a build error (EQ3109) or an exception that names the source.
 
 **Slice 11** closes H13 and Track S's last fence. A distance that steps by class is a case of
 #2448's `Space` beside the one #2450's M4 adds, in the room #2467 left for it.

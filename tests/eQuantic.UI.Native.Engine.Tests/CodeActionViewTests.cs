@@ -156,6 +156,38 @@ public class CodeActionViewTests : IDisposable
         bulb.X.Should().BeApproximately(start.X + bulbColumn * cell.Width - (before ? bulb.Width : 0), 0.5f);
     }
 
+    private sealed class Says(CodeInlayHint hint) : ICodeInlayHintProvider
+    {
+        public Task<IReadOnlyList<CodeInlayHint>?> HintsAsync(CodeDocument document, CodeRange range, CancellationToken cancellation) =>
+            Task.FromResult<IReadOnlyList<CodeInlayHint>?>([hint]);
+    }
+
+    /// <summary>Nor over what a language service says inside the lines (#1124): past the one at the line's end, before the
+    /// one in front of its code, and on no empty line that has one.</summary>
+    [Theory]
+    [InlineData("a;\nlet total\nb;", 1, 9, 1, 10, true, false)]
+    [InlineData("a;\n        total;\nb;", 1, 8, 1, 8, false, true)]
+    [InlineData("\ntotal = 1;\nb;", 0, 0, 1, 11, false, false)]
+    public void TheBulbStandsPastWhatIsSaidInsideTheLine(string text, int hintLine, int hintColumn, int bulbLine, int bulbColumn,
+        bool pastTheHint, bool before)
+    {
+        var hint = new CodeInlayHint(new CodePosition(hintLine, hintColumn), ": number");
+        var screen = new Screen(text, new Offers(Writes("Fix", "sum")));
+        screen.Editor.Editor.InlayHints.ViewDelay = TimeSpan.Zero;
+        screen.Editor.Editor.InlayHints.Providers.Add(new Says(hint));
+        screen.Editor.Editor.InlayHints.Check();
+        screen.Draw();
+        screen.Editor.Editor.InlayHints.Items.Should().ContainSingle();
+        screen.Click(1, 0);
+
+        var bulb = screen.Bulb!.Value;
+        var start = screen.At(0, 1).X - screen.Editor.Editor.Grid.Cell.Width;
+        if (hintLine == 0) start = screen.At(bulbLine, 0).X;
+        bulb.Y.Should().BeApproximately(screen.At(bulbLine, 0).Y, 0.5f);
+        bulb.X.Should().BeApproximately(start + (bulbColumn + (pastTheHint ? hint.Cells : 0)) * screen.Editor.Editor.Grid.Cell.Width
+            - (before ? bulb.Width : 0), 0.5f);
+    }
+
     [Fact]
     public void WithLineNumbers_TheBulbStandsInTheCodesOwnColumn()
     {

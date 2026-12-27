@@ -796,12 +796,10 @@ public class TreePrefetchTests
     /// A chain deeper than the cap stops, and the MARKUP AND THE PAYLOAD STILL AGREE.
     ///
     /// <para>
-    /// The loop draws at the top, so awaiting on the last allowed pass would load values nothing
-    /// ever draws: the page would serve a link reading "pending" while the payload told the client
-    /// it was "loaded", and hydration would swap the text a moment after the page appeared — the
-    /// very symptom this whole change exists to remove, reintroduced at the boundary. It stops
-    /// before that await, so both say "pending" and the page is visibly incomplete instead of
-    /// self-contradictory.
+    /// The link the bound stopped at was reached and not asked, and is built with its defaults in one more
+    /// drawing: the markup and the payload both say "pending", and the page is visibly incomplete instead of
+    /// self-contradictory. Left as the round that found it left it, it would be missing from the markup while the
+    /// payload named it.
     /// </para>
     /// </summary>
     [Fact]
@@ -812,10 +810,12 @@ public class TreePrefetchTests
         var result = await CreateService().RenderPageAsync(typeof(PageWithADeepChain), context);
 
         result.Success.Should().BeTrue(result.Error);
-        result.Html.Should().Contain("link0:loaded", "the cap stops a chain, it does not break the page");
+        result.Html.Should().Contain("link8:loaded", "the cap stops a chain, it does not break the page")
+            .And.Contain("link9:pending", "ten rounds load nine levels").And.NotContain("link10");
         result.SerializedState.Should().NotBeNull();
 
         using var payload = JsonDocument.Parse(result.SerializedState!);
+        payload.RootElement.EnumerateObject().Should().HaveCount(10);
         foreach (var entry in payload.RootElement.EnumerateObject())
         {
             if (!entry.Value.TryGetProperty("_value", out var value)) continue;
@@ -1133,16 +1133,23 @@ public class TreePrefetchTests
         }
     }
 
-    [Fact]
-    public async Task AStatefulSectionThePageHandsWhatItLoaded_IsDrawnWithIt()
+    /// <summary>The same component composed by a page that loads nothing.</summary>
+    [Page("/tree-prefetch-into-a-stateful-section-below")]
+    private sealed class PageComposingWhatHandsItsData : Primitives.StatelessComponent
     {
-        // The page is drawn before its prefetch runs, and the section with it, handed -1. A position keeps
-        // a stateful instance, so the second drawing kept that one, and the served page said "Page: 675617"
-        // over "Section: -1" (#1776). The section loads nothing of its own: it takes what the page hands it.
+        public override VisualNode Build(ComponentContext context) => new PageHandingItsDataToAStatefulSection();
+    }
+
+    [Theory]
+    [InlineData(typeof(PageHandingItsDataToAStatefulSection))]
+    [InlineData(typeof(PageComposingWhatHandsItsData))]
+    public async Task AStatefulSectionHandedWhatWasLoaded_IsDrawnWithIt(Type page)
+    {
+        // A position keeps a stateful instance, so a section made before what holds it had loaded was handed -1 and
+        // kept, and the served page said "Page: 675617" over "Section: -1" (#1776). The section loads nothing of its own.
         var context = RequestWith(out _);
 
-        var result = await CreateService()
-            .RenderPageAsync(typeof(PageHandingItsDataToAStatefulSection), context);
+        var result = await CreateService().RenderPageAsync(page, context);
 
         result.Success.Should().BeTrue(result.Error);
         result.Html.Should().Contain("Page: 675617").And.Contain("Section: 675617").And.NotContain("Section: -1");

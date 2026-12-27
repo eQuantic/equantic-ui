@@ -185,6 +185,8 @@ export {
 } from './value-types';
 // A page placing a WebFrame names this to say WHICH form its content is; same implicit promise.
 export { WebContent } from './value-types';
+// A page naming a picture by its size (C# `ImageSource`), as a generated catalog's members do (#682).
+export { ImageSource } from './value-types';
 export {
   ArtworkPattern,
   Directionality,

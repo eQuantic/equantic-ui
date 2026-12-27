@@ -5,8 +5,8 @@ namespace HydrationSite.Pages;
 
 /// <summary>
 /// The wiki's own example of a page whose controller stays with each side (Server Integration, "An object each side makes
-/// stays with it"): the name its prefetch loads crosses, and each side gives it to its own form (#2771). The server builds
-/// the page once before the prefetch, so the form takes its field only when there is a name.
+/// stays with it"): the name its prefetch loads crosses, and each side gives it to its own form (#2771), which takes its
+/// field once, when there is a name.
 /// </summary>
 [Page("/profile")]
 public sealed class ProfilePage : StatefulComponent, IServerPrefetch

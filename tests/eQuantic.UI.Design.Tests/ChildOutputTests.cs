@@ -8,6 +8,7 @@ namespace eQuantic.UI.Design.Tests;
 /// reading either stream, so a renderer that wrote more than a pipe holds blocked on the full pipe, never
 /// exited, and was reported as a page whose Build() does not return.
 /// </summary>
+[Collection(ProcessPoolCollection.Name)]
 public sealed class ChildOutputTests
 {
     [Fact]
@@ -55,5 +56,39 @@ public sealed class ChildOutputTests
         var (ended, _, _) = ChildOutput.Read(child, TimeSpan.FromMilliseconds(500));
 
         ended.Should().BeFalse("a stream ends when the last process holding it closes it, not at the exit");
+    }
+
+    /// <summary>What the child wrote was read, and its end told, on a thread of the pool, so a frame drawn at once was refused
+    /// as a page that hangs when none came free (#3173). Both callers are here because .NET 10 runs first, on Windows, what a
+    /// thread of the pool queued before it blocks, and so spares it what a caller with a thread of its own waited for.</summary>
+    [Theory]
+    [InlineData(TaskCreationOptions.None)]
+    [InlineData(TaskCreationOptions.LongRunning)]
+    public async Task AProcessWithEveryPoolThreadTaken_HearsItsChildEnd(TaskCreationOptions caller)
+    {
+        // Never disposed: most of what is queued here waits on it after the child was heard, and passes at once.
+        var over = new ManualResetEvent(false);
+
+        var (pooled, ended, output) = await Task.Factory.StartNew(() =>
+        {
+            try
+            {
+                // More than the pool can start in the time given: it adds one or two a second when none comes free.
+                for (var taken = 0; taken < 1000; taken++) ThreadPool.QueueUserWorkItem(_ => over.WaitOne());
+                using var child = OperatingSystem.IsWindows()
+                    ? ChildProcess.Started("cmd", ["/c", "echo heard"])
+                    : ChildProcess.Started("sh", ["-c", "echo heard"]);
+                var read = ChildOutput.Read(child, TimeSpan.FromSeconds(30));
+                return (Thread.CurrentThread.IsThreadPoolThread, read.Ended, read.Output);
+            }
+            finally
+            {
+                over.Set();
+            }
+        }, CancellationToken.None, caller, TaskScheduler.Default);
+
+        pooled.Should().Be(caller == TaskCreationOptions.None);
+        ended.Should().BeTrue("the child ended at once, and nothing of the wait needs a thread of the pool");
+        output.Trim().Should().Be("heard");
     }
 }
