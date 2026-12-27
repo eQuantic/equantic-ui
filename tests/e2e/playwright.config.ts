@@ -39,7 +39,7 @@ const config = defineConfig({
     // matches and glides there is read in both (#2569, #2602).
     {
       name: 'firefox',
-      testMatch: /(azulejo|brushes|control-states|field-guide-collapse|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
+      testMatch: /(azulejo|brushes|code-wide-letters|control-states|field-guide-collapse|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
       // A headless Firefox on a runner with no mouse reports no pointer that hovers, so no rule under
       // `@media (hover: hover)` applies in it. A desktop has one: fine and hovering (Gecko's bits 2 and 4).
       use: {

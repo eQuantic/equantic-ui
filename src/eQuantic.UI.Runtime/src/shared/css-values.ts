@@ -35,13 +35,34 @@ export const CUTOUT_VARIABLES: readonly string[] = [
  */
 export function floatText(value: number, places: number): string {
   if (!Number.isFinite(value)) return String(value);
+  if (Number.isInteger(value) && !Object.is(value, -0) && Math.abs(value) < 1e7)
+    return String(value);
+  let texts = written[places];
+  if (texts === undefined || texts.size === TEXTS_KEPT) texts = written[places] = new Map();
+  const known = texts.get(value);
+  if (known !== undefined) return known;
+  const text = workedOut(value, places);
+  texts.set(value, text);
+  return text;
+}
+
+/**
+ * The texts worked out, by how many places they were asked with. A page writes the same few sizes at every render,
+ * and each cost its rounding again: a third of a key in a long line of code (#3116). An animation asks for values that
+ * never come back, so what is kept starts over once it is this many. A zero is kept only as the negative one, the
+ * other being whole.
+ */
+const written: Map<number, string>[] = [];
+const TEXTS_KEPT = 4096;
+
+/** The text of a value that is not a whole number .NET writes as it is, rounded as {@link floatText} says. */
+function workedOut(value: number, places: number): string {
   const negative = value < 0 || Object.is(value, -0);
-  if (Number.isInteger(value) && !Object.is(value, -0) && Math.abs(value) < 1e7) return String(value);
   // Thirty digits past the first say whether what follows the seventh is exactly a half.
   const [mantissa, exponent] = Math.abs(value).toExponential(30).split('e');
-  const written = mantissa.replace('.', '');
-  const rest = written.slice(7);
-  let digits = BigInt(written.slice(0, 7));
+  const significand = mantissa.replace('.', '');
+  const rest = significand.slice(7);
+  let digits = BigInt(significand.slice(0, 7));
   if (rest === '5'.padEnd(rest.length, '0') ? digits % 2n === 1n : rest > '5') digits += 1n;
   const shift = Number(exponent) - 6 + places;
   const scale = 10n ** BigInt(Math.abs(shift));

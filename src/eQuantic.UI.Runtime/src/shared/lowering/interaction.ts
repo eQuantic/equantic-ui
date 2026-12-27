@@ -10,6 +10,7 @@ import { exception } from '../../utils/exceptions';
 import { installDraggableController } from '../../dom/draggable';
 import { dropHandlers, installDropGuard } from '../../dom/file-drop';
 import { installContextController } from '../../dom/context-request';
+import { installDisabledPress } from '../../dom/disabled-press';
 import { installDragDismissController } from '../../dom/drag-dismiss';
 import type { LinearOpacityGradient, RadialOpacityGradient } from '../vocabulary';
 import { declareInView } from '../in-view';
@@ -477,8 +478,12 @@ export function lowerPressable(
     // A button's word and no other role's: a checkbox the pressable lent itself to says what it is in aria-checked (#2803).
     said.attributes['aria-pressed'] = pressable.selected ? 'true' : 'false';
   }
-  if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
-  if (disabled && (wrapping || treeItem)) node.attributes['aria-disabled'] = 'true';
+  // A browser sends no mousedown from a disabled button, to it or to anything around it, and takes the keyboard from
+  // whatever has it all the same. So one that may not take the keyboard says it is disabled, as what is no button
+  // does, and its press is still cancelled (C# twin, #1122). Its click, which a browser would send, is stopped.
+  const saysDisabled = wrapping || treeItem || pressable.canRequestFocus === false;
+  if (disabled) node.attributes[saysDisabled ? 'aria-disabled' : 'disabled'] = saysDisabled ? 'true' : '';
+  if (disabled && saysDisabled && node.tag === 'button') installDisabledPress();
   if (!disabled && pressable.onPressed) node.events['click'] = pressable.onPressed as EventHandler;
   // A pressable that may not take the keyboard (Flutter's canRequestFocus): out of the Tab order, as
   // the C# realizer writes it, and its press cancelled before the browser moves the focus to it, so

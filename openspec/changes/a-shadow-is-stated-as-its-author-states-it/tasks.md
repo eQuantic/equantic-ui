@@ -80,7 +80,7 @@ numbers.
 - [x] 5.4 `Sdf.slang` transliterated, `./scripts/generate-shaders.sh`, the generated files committed as written.
 - [x] 5.5 `GoldenScenes` gains an outer and an inner shadow at a square and a rounded corner, a negative spread and
       a half pixel, so `MetalParityTests` and `VulkanParityTests` hold both backends to the Reference.
-- [ ] 5.6 Check: 1.4 passes; the Metal and Vulkan parity suites pass on this machine (MoltenVK is installed); and
+- [x] 5.6 Check: 1.4 passes; the Metal and Vulkan parity suites pass on this machine (MoltenVK is installed); and
       the frame times of the design's scenes are measured again on the three backends and written in the pull
       request beside the design's.
 
