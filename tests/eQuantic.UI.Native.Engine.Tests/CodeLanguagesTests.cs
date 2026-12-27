@@ -1,4 +1,5 @@
 using eQuantic.UI.Code;
+using eQuantic.UI.Primitives;
 using FluentAssertions;
 using Xunit;
 
@@ -39,5 +40,88 @@ public class CodeLanguagesTests
     public void AnUnknownNameIsPlainText_NotAnError()
     {
         CodeLanguages.For("NoSuchLanguage").Should().BeSameAs(CodeLanguages.PlainText);
+    }
+
+    [Theory]
+    [InlineData("java", "Java")]
+    [InlineData(".kt", "Kotlin")]
+    [InlineData("kts", "Kotlin")]
+    [InlineData("golang", "Go")]
+    [InlineData(".rs", "Rust")]
+    [InlineData("h", "C")]
+    [InlineData("C++", "C++")]
+    [InlineData(".hpp", "C++")]
+    [InlineData("Swift", "Swift")]
+    [InlineData("phtml", "PHP")]
+    public void AFilesExtension_FindsItsLanguage(string name, string language)
+    {
+        CodeLanguages.For(name).Name.Should().Be(language);
+    }
+
+    /// <summary>The commands follow a language's rules: what comments a line, what Enter indents by, and the block that
+    /// folds.</summary>
+    [Theory]
+    [InlineData("java", "    ")]
+    [InlineData("kotlin", "    ")]
+    [InlineData("go", "\t")]
+    [InlineData("rust", "    ")]
+    [InlineData("c", "    ")]
+    [InlineData("cpp", "    ")]
+    [InlineData("swift", "    ")]
+    [InlineData("php", "    ")]
+    public void ALanguageWrittenWithBraces_IsCommentedIndentedAndFolded(string name, string step)
+    {
+        var editor = new CodeEditorController("f() {}", CodeLanguages.For(name)) { Selection = new CodeRange(new CodePosition(0, 5)) };
+        editor.Folding.Delay = TimeSpan.Zero;
+
+        editor.InsertNewLine();
+        editor.Type('x');
+        editor.Document.Text.Should().Be($"f() {{\n{step}x\n}}");
+
+        editor.Folding.Regions.Should().ContainSingle().Which.StartLine.Should().Be(0);
+
+        editor.ToggleLineComment();
+        editor.Document.Text.Should().Be($"f() {{\n{step}// x\n}}");
+        editor.ToggleLineComment();
+        editor.Document.Text.Should().Be($"f() {{\n{step}x\n}}");
+    }
+
+    [Fact]
+    public void ALifetimesQuote_DoesNotCloseItself_AndAStringsDoes()
+    {
+        var rust = new CodeEditorController("", CodeLanguages.Rust);
+        rust.Type('\'');
+        rust.Document.Text.Should().Be("'");
+
+        var go = new CodeEditorController("", CodeLanguages.Go);
+        go.Type('`');
+        go.Document.Text.Should().Be("``");
+    }
+
+    /// <summary>A language of an app's own that says only its words.</summary>
+    private sealed class ItsWordsAlone : CurlyBraceLanguage
+    {
+        public override string Name => "Toy";
+        protected override IReadOnlySet<string> ReservedWords { get; } = new HashSet<string> { "let" };
+        protected override IReadOnlySet<string> TypeWords { get; } = new HashSet<string> { "num" };
+    }
+
+    [Fact]
+    public void ALanguageThatSaysOnlyItsWords_HasTheCommentsAndTheConstantsOfItsFamily()
+    {
+        var toy = new ItsWordsAlone();
+        var editor = new CodeEditorController("let a = null;", toy);
+        var tokens = new List<CodeToken>();
+        toy.Tokenize(editor.Document.Line(0), 0, tokens);
+        tokens.Should().ContainSingle(token => token.Start == 8).Which.Kind.Should().Be(CodeTokenKind.Constant);
+
+        editor.ToggleLineComment();
+        editor.Document.Text.Should().Be("// let a = null;");
+    }
+
+    [Fact]
+    public void ACompletion_OffersEveryWordOfALanguage_TheSoftOnesToo()
+    {
+        CodeLanguages.Kotlin.Keywords.Should().Contain(["data", "fun", "Int", "null"]).And.OnlyHaveUniqueItems();
     }
 }

@@ -8,12 +8,7 @@ public sealed class TypeScriptLanguage : CurlyBraceLanguage
     protected override bool HasTemplateStrings => true;
     protected override bool HasAtDecorators => true;
 
-    public override CodeLanguageRules Rules { get; } = new()
-    {
-        LineComment = "//",
-        BlockComment = ("/*", "*/"),
-        IndentWidth = 2,
-    };
+    public override CodeLanguageRules Rules { get; } = SharedRules with { IndentWidth = 2 };
 
     protected override IReadOnlySet<string> ReservedWords { get; } = new HashSet<string>
     {

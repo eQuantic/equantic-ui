@@ -1,0 +1,93 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Code.CurlyBraceLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
+*REMOVED*static eQuantic.UI.Code.CurlyBraceLanguage.ScanNumber(string! line, int from) -> int
+*REMOVED*virtual eQuantic.UI.Code.CurlyBraceLanguage.CloseMultilineString(string! line) -> int
+override eQuantic.UI.Code.CLanguage.DigitSeparator.get -> char
+override eQuantic.UI.Code.CLanguage.StringAt(string! line, int index) -> eQuantic.UI.Code.CodeStringStart?
+override eQuantic.UI.Code.CLanguage.StringEnd(string! line, int from, int state) -> int
+override eQuantic.UI.Code.CLanguage.WordEnd(string! line, int index) -> int
+override eQuantic.UI.Code.CLanguage.AttributeEnd(string! line, int index) -> int
+override eQuantic.UI.Code.CLanguage.WordKind(string! word, string! line, int afterIndex) -> eQuantic.UI.Primitives.CodeTokenKind
+static eQuantic.UI.Code.CLanguage.PrefixEnd(string! line, int index) -> int
+eQuantic.UI.Code.CLanguage
+eQuantic.UI.Code.CLanguage.CLanguage() -> void
+override eQuantic.UI.Code.CLanguage.ReservedWords.get -> System.Collections.Generic.IReadOnlySet<string!>!
+override eQuantic.UI.Code.CLanguage.TypeWords.get -> System.Collections.Generic.IReadOnlySet<string!>!
+override eQuantic.UI.Code.CLanguage.Name.get -> string!
+override eQuantic.UI.Code.CLanguage.ConstantWords.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static readonly eQuantic.UI.Code.CodeLanguages.Java -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Kotlin -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Go -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Rust -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.C -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Cpp -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Swift -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Php -> eQuantic.UI.Code.ICodeLanguage!
+eQuantic.UI.Code.CodeStringStart
+eQuantic.UI.Code.CodeStringStart.CodeStringStart() -> void
+eQuantic.UI.Code.CodeStringStart.CodeStringStart(int TextStart, int State) -> void
+eQuantic.UI.Code.CodeStringStart.Deconstruct(out int TextStart, out int State) -> void
+eQuantic.UI.Code.CodeStringStart.Equals(eQuantic.UI.Code.CodeStringStart other) -> bool
+override eQuantic.UI.Code.CodeStringStart.GetHashCode() -> int
+static eQuantic.UI.Code.CodeStringStart.operator !=(eQuantic.UI.Code.CodeStringStart left, eQuantic.UI.Code.CodeStringStart right) -> bool
+static eQuantic.UI.Code.CodeStringStart.operator ==(eQuantic.UI.Code.CodeStringStart left, eQuantic.UI.Code.CodeStringStart right) -> bool
+~override eQuantic.UI.Code.CodeStringStart.Equals(object obj) -> bool
+~override eQuantic.UI.Code.CodeStringStart.ToString() -> string
+eQuantic.UI.Code.CodeStringStart.TextStart.get -> int
+eQuantic.UI.Code.CodeStringStart.TextStart.init -> void
+eQuantic.UI.Code.CodeStringStart.State.get -> int
+eQuantic.UI.Code.CodeStringStart.State.init -> void
+eQuantic.UI.Code.CppLanguage
+eQuantic.UI.Code.CppLanguage.CppLanguage() -> void
+override eQuantic.UI.Code.CppLanguage.Name.get -> string!
+virtual eQuantic.UI.Code.CurlyBraceLanguage.StringAt(string! line, int index) -> eQuantic.UI.Code.CodeStringStart?
+virtual eQuantic.UI.Code.CurlyBraceLanguage.StringEnd(string! line, int from, int state) -> int
+virtual eQuantic.UI.Code.CurlyBraceLanguage.SpansLines(int state) -> bool
+virtual eQuantic.UI.Code.CurlyBraceLanguage.LeavesAt(string! line, int index) -> bool
+virtual eQuantic.UI.Code.CurlyBraceLanguage.OpensLineComment(string! line, int index) -> bool
+virtual eQuantic.UI.Code.CurlyBraceLanguage.LineCommentEnd(string! line, int index) -> int
+virtual eQuantic.UI.Code.CurlyBraceLanguage.WordEnd(string! line, int index) -> int
+static eQuantic.UI.Code.CurlyBraceLanguage.WordCharsEnd(string! line, int index) -> int
+virtual eQuantic.UI.Code.CurlyBraceLanguage.AttributeEnd(string! line, int index) -> int
+eQuantic.UI.Code.CurlyBraceLanguage.BracketsEnd(string! line, int index) -> int
+const eQuantic.UI.Code.CurlyBraceLanguage.StateQuoted = 3 -> int
+const eQuantic.UI.Code.CurlyBraceLanguage.StateSingleQuoted = 4 -> int
+static eQuantic.UI.Code.CurlyBraceLanguage.Add(System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into, int start, int length, eQuantic.UI.Primitives.CodeTokenKind kind) -> void
+static eQuantic.UI.Code.CurlyBraceLanguage.QuotesAt(string! line, int index) -> int
+static eQuantic.UI.Code.CurlyBraceLanguage.CloseRaw(string! line, int from, int quotes) -> int
+eQuantic.UI.Code.CurlyBraceLanguage.ScanNumber(string! line, int from) -> int
+static eQuantic.UI.Code.CurlyBraceLanguage.ScanTripleQuoted(string! line, int from) -> int
+static eQuantic.UI.Code.CurlyBraceLanguage.QuotedNameEnd(string! line, int index) -> int
+static eQuantic.UI.Code.CurlyBraceLanguage.IsLineHead(string! line, int index) -> bool
+virtual eQuantic.UI.Code.CurlyBraceLanguage.NestsBlockComments.get -> bool
+virtual eQuantic.UI.Code.CurlyBraceLanguage.DigitSeparator.get -> char
+virtual eQuantic.UI.Code.CurlyBraceLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
+eQuantic.UI.Code.CurlyBraceLanguage.Scan(string! line, int from, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> (int At, int State)
+override eQuantic.UI.Code.GoLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+eQuantic.UI.Code.GoLanguage
+eQuantic.UI.Code.GoLanguage.GoLanguage() -> void
+override eQuantic.UI.Code.GoLanguage.Name.get -> string!
+eQuantic.UI.Code.JavaLanguage
+eQuantic.UI.Code.JavaLanguage.JavaLanguage() -> void
+override eQuantic.UI.Code.JavaLanguage.Name.get -> string!
+eQuantic.UI.Code.KotlinLanguage
+eQuantic.UI.Code.KotlinLanguage.KotlinLanguage() -> void
+override eQuantic.UI.Code.KotlinLanguage.Name.get -> string!
+eQuantic.UI.Code.PhpLanguage
+eQuantic.UI.Code.PhpLanguage.PhpLanguage() -> void
+override eQuantic.UI.Code.PhpLanguage.Name.get -> string!
+override eQuantic.UI.Code.PhpLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
+eQuantic.UI.Code.RustLanguage
+eQuantic.UI.Code.RustLanguage.RustLanguage() -> void
+override eQuantic.UI.Code.RustLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+override eQuantic.UI.Code.RustLanguage.Name.get -> string!
+override eQuantic.UI.Code.SwiftLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+eQuantic.UI.Code.SwiftLanguage
+eQuantic.UI.Code.SwiftLanguage.SwiftLanguage() -> void
+override eQuantic.UI.Code.SwiftLanguage.Name.get -> string!
+virtual eQuantic.UI.Code.CurlyBraceLanguage.SoftWords.get -> System.Collections.Generic.IReadOnlySet<string!>!
+*REMOVED*override eQuantic.UI.Code.CSharpLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+*REMOVED*abstract eQuantic.UI.Code.CurlyBraceLanguage.ConstantWords.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static eQuantic.UI.Code.CurlyBraceLanguage.CountOf(string! line, int index, char mark) -> int
+static readonly eQuantic.UI.Code.CurlyBraceLanguage.SharedRules -> eQuantic.UI.Code.CodeLanguageRules!
+virtual eQuantic.UI.Code.CurlyBraceLanguage.ConstantWords.get -> System.Collections.Generic.IReadOnlySet<string!>!
