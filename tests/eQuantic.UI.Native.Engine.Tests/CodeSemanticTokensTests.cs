@@ -10,6 +10,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// over the grammar's, moved by every edit until the next answer, and asked again once typing pauses. What is slow
 /// is answered by hand, so what happens meanwhile is what is tested.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeSemanticTokensTests : IDisposable
 {
     private readonly IUiDispatcher? _outer = UiDispatcher.Current;
