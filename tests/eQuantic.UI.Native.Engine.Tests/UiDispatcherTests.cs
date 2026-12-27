@@ -9,6 +9,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// Photon's side of the threading contract: work posted from anywhere runs at the top of a frame,
 /// on the thread that draws, and an idle window wakes up to run it.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class UiDispatcherTests : IDisposable
 {
     private sealed class Screen : StatelessComponent
@@ -162,6 +163,7 @@ public class UiDispatcherTests : IDisposable
 /// The two things a PROCESS-STATIC queue must not do: hold dead hosts alive, and pay for its own
 /// size every frame.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class PhotonDispatcherLifetimeTests
 {
     private sealed class Screen : StatelessComponent
@@ -222,6 +224,7 @@ public class PhotonDispatcherLifetimeTests
     }
 }
 
+[Collection(ProcessDispatcherCollection.Name)]
 public class PhotonDispatcherFaultTests
 {
     private sealed class Screen : StatelessComponent
