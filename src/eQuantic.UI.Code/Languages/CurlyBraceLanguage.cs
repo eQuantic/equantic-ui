@@ -476,6 +476,18 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
         return null;
     }
 
+    /// <summary>The first expression or name from <paramref name="from"/> in a string no mark in the line closes, a backslash escaping
+    /// what follows it (<see cref="StringStop"/>).</summary>
+    protected CodeStringStop? ScanHeld(string line, int from, int state)
+    {
+        for (var i = from; i < line.Length; i++)
+        {
+            if (HeldAt(line, i, state) is { } held) return held;
+            if (line[i] == '\\') i++;
+        }
+        return null;
+    }
+
     /// <summary>Where the string or the character that opens at <paramref name="index"/> ends, its expressions read as text,
     /// <paramref name="index"/> when none opens there, and the line's end when the line does not close it.</summary>
     internal int LiteralEnd(string line, int index)
@@ -622,11 +634,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     }
 
     /// <summary>Where the white space that runs from <paramref name="index"/> ends.</summary>
-    protected static int PastSpace(string line, int index)
-    {
-        while (index < line.Length && char.IsWhiteSpace(line[index])) index++;
-        return index;
-    }
+    protected static int PastSpace(string line, int index) => CodeLineScan.PastSpace(line, index);
 
     /// <summary>Where the white space that runs up to <paramref name="index"/> starts.</summary>
     protected static int SpaceStart(string line, int index)

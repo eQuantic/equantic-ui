@@ -150,12 +150,7 @@ export class PhpLanguage extends CurlyBraceLanguage {
             let end = CurlyBraceLanguage.wordCharsEnd(line, start);
             if (end > start && PhpLanguage.hereDocument(line.slice(start, end), (state - CurlyBraceLanguage.stateRawString | 0) % 2 === 1) === state) return new CodeStringStop(start, end, 'closes');
         }
-        for (let i = from; expressions && i < line.length; i = i + 1 | 0) {
-            let held: any; 
-            if ((held = this.heldAt(line, i, state)) != null) return held;
-            if (line[i] === '\\') i = i + 1 | 0;
-        }
-        return null;
+        return expressions ? this.scanHeld(line, from, state) : null;
     }
 
     expressionStart(line: string, index: number, state: number) {

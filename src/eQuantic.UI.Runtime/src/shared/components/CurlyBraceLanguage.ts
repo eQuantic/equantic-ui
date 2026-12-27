@@ -1,6 +1,7 @@
 import { $CodeTokenKindValue, $eq } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeLanguageRules } from "./CodeLanguageRules";
+import { CodeLineScan$pastSpace } from "./CodeLineScan$pastSpace";
 import { CodeState } from "./CodeState";
 import { CodeStringStart } from "./CodeStringStart";
 import { CodeStringStop } from "./CodeStringStop";
@@ -423,6 +424,15 @@ export abstract class CurlyBraceLanguage {
         return null;
     }
 
+    scanHeld(line: string, from: number, state: number) {
+        for (let i = from; i < line.length; i = i + 1 | 0) {
+            let held: any; 
+            if ((held = this.heldAt(line, i, state)) != null) return held;
+            if (line[i] === '\\') i = i + 1 | 0;
+        }
+        return null;
+    }
+
     literalEnd(line: string, index: number) {
         let text: any; 
         if (!((text = this.stringAt(line, index)) != null)) return index;
@@ -526,8 +536,7 @@ export abstract class CurlyBraceLanguage {
     }
 
     static pastSpace(line: string, index: number) {
-        while (index < line.length && $eq.text.isWhiteSpace(line[index])) index = index + 1 | 0;
-        return index;
+        return CodeLineScan$pastSpace(line, index);
     }
 
     static spaceStart(line: string, index: number) {

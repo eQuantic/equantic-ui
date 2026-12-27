@@ -1,5 +1,7 @@
 import { $eq } from "../runtime-exports";
 import { CodeLanguageRules } from "./CodeLanguageRules";
+import { CodeLineScan$nextQuote } from "./CodeLineScan$nextQuote";
+import { CodeLineScan$pastSpace } from "./CodeLineScan$pastSpace";
 import { CodeState } from "./CodeState";
 import { CodeToken } from "./CodeToken";
 import { CodeTokenLayer$add } from "./CodeTokenLayer$add";
@@ -163,11 +165,8 @@ export class YamlLanguage {
     }
 
     static quoteEnd(line: string, from: number, quote: string) {
-        for (let i = from; i < line.length; i = i + 1 | 0) {
-            if (line[i] === '\\' && quote === '"') i = i + 1 | 0; else if (line[i] === quote) {
-                if (quote === '"' || (i + 1 | 0) === line.length || line[i + 1 | 0] !== quote) return i + 1 | 0;
-                i = i + 1 | 0;
-            }
+        for (let i = CodeLineScan$nextQuote(line, from, quote); i < line.length; i = CodeLineScan$nextQuote(line, i + 2 | 0, quote)) {
+            if (quote === '"' || (i + 1 | 0) === line.length || line[i + 1 | 0] !== quote) return i + 1 | 0;
         }
         return -1;
     }
@@ -207,8 +206,7 @@ export class YamlLanguage {
     }
 
     static pastSpace(line: string, index: number) {
-        while (index < line.length && $eq.text.isWhiteSpace(line[index])) index = index + 1 | 0;
-        return index;
+        return CodeLineScan$pastSpace(line, index);
     }
 
     closesBlock(after: string) {

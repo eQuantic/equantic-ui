@@ -125,9 +125,5 @@ public sealed class IniLanguage : ICodeLanguage
         return i < value.Length && points < 2 ? CodeTokenKind.Number : CodeTokenKind.Plain;
     }
 
-    private static int PastSpace(string line, int index)
-    {
-        while (index < line.Length && char.IsWhiteSpace(line[index])) index++;
-        return index;
-    }
+    private static int PastSpace(string line, int index) => CodeLineScan.PastSpace(line, index);
 }

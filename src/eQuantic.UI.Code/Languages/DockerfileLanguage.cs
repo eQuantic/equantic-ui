@@ -103,9 +103,5 @@ public sealed class DockerfileLanguage : ICodeLanguage
         return end;
     }
 
-    private static int PastSpace(string line, int index)
-    {
-        while (index < line.Length && char.IsWhiteSpace(line[index])) index++;
-        return index;
-    }
+    private static int PastSpace(string line, int index) => CodeLineScan.PastSpace(line, index);
 }

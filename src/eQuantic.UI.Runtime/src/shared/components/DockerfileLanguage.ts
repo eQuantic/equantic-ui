@@ -1,6 +1,7 @@
 import { $eq } from "../runtime-exports";
 import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeLanguages } from "./CodeLanguages";
+import { CodeLineScan$pastSpace } from "./CodeLineScan$pastSpace";
 import { CodeState } from "./CodeState";
 import { CodeToken } from "./CodeToken";
 import { CodeTokenLayer$add } from "./CodeTokenLayer$add";
@@ -91,8 +92,7 @@ export class DockerfileLanguage {
     }
 
     static pastSpace(line: string, index: number) {
-        while (index < line.length && $eq.text.isWhiteSpace(line[index])) index = index + 1 | 0;
-        return index;
+        return CodeLineScan$pastSpace(line, index);
     }
 
     get folds(): any {

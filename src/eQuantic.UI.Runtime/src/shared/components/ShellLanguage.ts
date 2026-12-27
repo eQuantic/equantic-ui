@@ -136,12 +136,7 @@ export class ShellLanguage extends CurlyBraceLanguage {
         }
         if (state < CurlyBraceLanguage.stateRawString) return this.scanQuoted(line, from, '"', state, expressions);
         if (from === 0 && ShellLanguage.closes(line, state)) return new CodeStringStop(0, line.length, 'closes');
-        for (let i = from; expressions && i < line.length; i = i + 1 | 0) {
-            let held: any; 
-            if ((held = this.heldAt(line, i, state)) != null) return held;
-            if (line[i] === '\\') i = i + 1 | 0;
-        }
-        return null;
+        return expressions ? this.scanHeld(line, from, state) : null;
     }
 
     spansLines(_line: string, _state: number) {

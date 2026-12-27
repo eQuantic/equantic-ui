@@ -133,12 +133,7 @@ public sealed class PhpLanguage : CurlyBraceLanguage
             var end = WordCharsEnd(line, start);
             if (end > start && HereDocument(line[start..end], (state - StateRawString) % 2 == 1) == state) return new CodeStringStop(start, end, CodeStringStopKind.Closes);
         }
-        for (var i = from; expressions && i < line.Length; i++)
-        {
-            if (HeldAt(line, i, state) is { } held) return held;
-            if (line[i] == '\\') i++;
-        }
-        return null;
+        return expressions ? ScanHeld(line, from, state) : null;
     }
 
     /// <summary>A string between double quotes and a here-document hold expressions, each from the brace before a variable:

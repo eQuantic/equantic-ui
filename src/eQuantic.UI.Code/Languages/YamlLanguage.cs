@@ -206,14 +206,9 @@ public sealed class YamlLanguage : ICodeLanguage
     /// between single ones and escaped between double ones.</summary>
     private static int QuoteEnd(string line, int from, char quote)
     {
-        for (var i = from; i < line.Length; i++)
+        for (var i = CodeLineScan.NextQuote(line, from, quote); i < line.Length; i = CodeLineScan.NextQuote(line, i + 2, quote))
         {
-            if (line[i] == '\\' && quote == '"') i++;
-            else if (line[i] == quote)
-            {
-                if (quote == '"' || i + 1 == line.Length || line[i + 1] != quote) return i + 1;
-                i++;
-            }
+            if (quote == '"' || i + 1 == line.Length || line[i + 1] != quote) return i + 1;
         }
         return -1;
     }
@@ -264,9 +259,5 @@ public sealed class YamlLanguage : ICodeLanguage
         return digits > 0;
     }
 
-    private static int PastSpace(string line, int index)
-    {
-        while (index < line.Length && char.IsWhiteSpace(line[index])) index++;
-        return index;
-    }
+    private static int PastSpace(string line, int index) => CodeLineScan.PastSpace(line, index);
 }

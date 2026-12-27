@@ -1,5 +1,7 @@
 import { $eq } from "../runtime-exports";
 import { CodeLanguageRules } from "./CodeLanguageRules";
+import { CodeLineScan$nextQuote } from "./CodeLineScan$nextQuote";
+import { CodeLineScan$pastSpace } from "./CodeLineScan$pastSpace";
 import { CodeState } from "./CodeState";
 import { CodeToken } from "./CodeToken";
 import { CodeTokenLayer$add } from "./CodeTokenLayer$add";
@@ -116,21 +118,18 @@ export class TomlLanguage {
     }
 
     static textEnd(line: string, from: number, quote: string, marks: number): [number, boolean] {
-        for (let i = from; i < line.length; i = i + 1 | 0) {
-            if (line[i] === '\\' && quote === '"') i = i + 1 | 0; else if (line[i] === quote) {
-                if (marks === 1) return [i + 1 | 0, true];
-                let end = i;
-                while (end < line.length && end < (i + 5 | 0) && line[end] === quote) end = end + 1 | 0;
-                if ((end - i | 0) >= marks) return [end, true];
-                i = end - 1 | 0;
-            }
+        let end = from;
+        for (let i = CodeLineScan$nextQuote(line, from, quote); i < line.length; i = CodeLineScan$nextQuote(line, end, quote)) {
+            if (marks === 1) return [i + 1 | 0, true];
+            end = i;
+            while (end < line.length && end < (i + 5 | 0) && line[end] === quote) end = end + 1 | 0;
+            if ((end - i | 0) >= marks) return [end, true];
         }
         return [line.length, false];
     }
 
     static pastSpace(line: string, index: number) {
-        while (index < line.length && $eq.text.isWhiteSpace(line[index])) index = index + 1 | 0;
-        return index;
+        return CodeLineScan$pastSpace(line, index);
     }
 
     opensBlock(before: string) {

@@ -68,12 +68,7 @@ public sealed class ShellLanguage : CurlyBraceLanguage, ICodeLanguage
         if (state < StateRawString) return ScanQuoted(line, from, '"', state, expressions);
 
         if (from == 0 && Closes(line, state)) return new CodeStringStop(0, line.Length, CodeStringStopKind.Closes);
-        for (var i = from; expressions && i < line.Length; i++)
-        {
-            if (HeldAt(line, i, state) is { } held) return held;
-            if (line[i] == '\\') i++;
-        }
-        return null;
+        return expressions ? ScanHeld(line, from, state) : null;
     }
 
     /// <summary>Every string goes on over its lines.</summary>

@@ -142,25 +142,17 @@ public sealed class TomlLanguage : ICodeLanguage
     /// <paramref name="quote"/>, and whether it closes on the line. A backslash escapes between double quotes.</summary>
     private static (int At, bool Closed) TextEnd(string line, int from, char quote, int marks)
     {
-        for (var i = from; i < line.Length; i++)
+        var end = from;
+        for (var i = CodeLineScan.NextQuote(line, from, quote); i < line.Length; i = CodeLineScan.NextQuote(line, end, quote))
         {
-            if (line[i] == '\\' && quote == '"') i++;
-            else if (line[i] == quote)
-            {
-                if (marks == 1) return (i + 1, true);
-                // Two more quotes may stand right before what closes: """a""""".
-                var end = i;
-                while (end < line.Length && end < i + 5 && line[end] == quote) end++;
-                if (end - i >= marks) return (end, true);
-                i = end - 1;
-            }
+            if (marks == 1) return (i + 1, true);
+            // Two more quotes may stand right before what closes: """a""""".
+            end = i;
+            while (end < line.Length && end < i + 5 && line[end] == quote) end++;
+            if (end - i >= marks) return (end, true);
         }
         return (line.Length, false);
     }
 
-    private static int PastSpace(string line, int index)
-    {
-        while (index < line.Length && char.IsWhiteSpace(line[index])) index++;
-        return index;
-    }
+    private static int PastSpace(string line, int index) => CodeLineScan.PastSpace(line, index);
 }
