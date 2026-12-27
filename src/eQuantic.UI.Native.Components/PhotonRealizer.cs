@@ -248,6 +248,21 @@ public sealed class RealizeResult
     /// in a frame with nothing to sort.</summary>
     internal IReadOnlyList<SortRegion> SortRegions { get; init; } = Array.Empty<SortRegion>();
 
+    /// <summary>The fields and surfaces inside a composite, which are no stops of the frame and take the keyboard all the
+    /// same (#1900).</summary>
+    internal IReadOnlyList<ApartStop> ApartStops { get; init; } = Array.Empty<ApartStop>();
+
+    /// <summary>What holds the keyboard under <paramref name="id"/>: a stop, or a field or a surface a composite keeps out
+    /// of the Tab order. Null when the frame has neither.</summary>
+    internal FocusStop? HolderOf(int id)
+    {
+        for (var i = 0; i < FocusStops.Count; i++)
+            if (FocusStops[i].Id == id) return FocusStops[i];
+        for (var i = 0; i < ApartStops.Count; i++)
+            if (ApartStops[i].Stop.Id == id) return ApartStops[i].Stop;
+        return null;
+    }
+
     /// <summary>The chains of focus nodes the frame's stops stand under, each kept once (#1897): <see cref="ChainOf"/>
     /// reads them. Empty in a frame with no <see cref="Focus"/>, <see cref="FocusScope"/> or modal layer.</summary>
     internal IReadOnlyList<IReadOnlyList<FocusAttachment>> FocusChains { get; init; } = Array.Empty<IReadOnlyList<FocusAttachment>>();
@@ -436,7 +451,10 @@ public static class PhotonRealizer
         // Where layout says what it decided that the developer did not write (LayoutContext.Log).
         Action<string>? log = null,
         // The innermost control of several nodes under a held pointer (#2602), which a press on any part of it presses.
-        Element? heldControlAt = null)
+        Element? heldControlAt = null,
+        // What hears that the keyboard came to a code surface or a sheet, or left it, handed the surface's OnChanged: the
+        // HOST, which asks for the frame that shows it. Null calls the handler and asks for nothing.
+        Action<Action?>? surfaceChanged = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var (mode, contrast, reducedMotion, typeScale) =
@@ -498,6 +516,7 @@ public static class PhotonRealizer
             rootStretch: StretchKind.Block, rootElement: rootElement);
 
         var regions = discarded?.Regions?.Reuse() ?? new FrameRegions(sizedLike);
+        regions.SurfaceChanged = surfaceChanged;
         var motion = new MotionScope(timeMs, reducedMotion)
         {
             Presences = presences,
@@ -551,8 +570,10 @@ public static class PhotonRealizer
             var layerElement = (queued.Holder ?? throw new InvalidOperationException(
                     $"Overlay layer {i} of this frame has no position to build in."))
                 .ShowDeferred(queued.Layer.Child);
-            // The layer's states, measured and painted alike: its header's scroll and collapse are where it was queued.
+            // The layer's states, measured and painted alike: its header's scroll and collapse, and its control's states,
+            // are where it was queued.
             var layerScope = new PressScope(held) { InScrolledHeader = queued.InScrolledHeader, CollapseFraction = queued.CollapseFraction };
+            layerScope.Leave(queued.States);
             context.States = layerScope;
             // Under the look where the layer was queued (#1577), measured and painted alike.
             var overlayLayout = LayoutEngine.Layout(queued.Layer.Child, viewportWidth, viewportHeight,
@@ -633,6 +654,7 @@ public static class PhotonRealizer
             PanelLayers = regions.PanelsOrEmpty,
             ContextRegions = regions.ContextsOrEmpty,
             DropRegions = regions.DropsOrEmpty,
+            ApartStops = regions.ApartOrEmpty,
             PointerTargets = regions.PointerOrEmpty,
             SortRegions = regions.SortsOrEmpty,
             OverlayLooks = layerLooks,

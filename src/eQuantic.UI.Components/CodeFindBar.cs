@@ -59,8 +59,7 @@ internal static class CodeFindBar
             description: find.Error,
             invalid: find.Error is not null,
             onSubmit: () => act(() => find.Next()),
-            autofocus: true,
-            selectOnFocus: true)), focusNode: field),
+            selectOnFocus: true)), focusNode: field, autofocus: true),
             new KeyChord("Enter", KeyModifiers.Shift), () => act(() => find.Previous()), focusScoped: true));
 
         var choices = new Row(gap: Space.S1) { Cross = CrossAlign.Center };

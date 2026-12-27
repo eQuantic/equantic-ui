@@ -714,8 +714,8 @@ page's.
 
 #### Scenario: A layout builds while a navigation is on its way
 
-- **WHEN** a layout draws a component that loads on the server over the item in the address, keyed by the item, and
-  builds again after the address has moved to the next item and before that page's data arrives
+- **WHEN** a layout draws a component that loads on the server over an item, keyed by the item, and builds again with
+  the next item while a navigation to its page is on its way and before that page's data arrives
 - **THEN** the component shows the next item with its own defaults, never what was loaded for the page before, and shows
   what was loaded for the next item once the navigation brings it
 
