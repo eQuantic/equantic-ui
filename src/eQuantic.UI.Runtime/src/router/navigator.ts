@@ -22,27 +22,6 @@ export function setNavigationHandler(next: NavigationHandler | null): void {
   handler = next;
 }
 
-/** What `Navigator.of(context)` answers: the C# `Navigator` instance a component navigates through. */
-export interface ContextNavigator {
-  go(destination: string): void;
-  /**
-   * The path of the page being shown (C# `Navigator.Location`), as the app writes it: the address's
-   * without the language segment (`/pt-BR/charts` is `/charts`), so a layout compares it with the
-   * href it wrote. The router updates the address (`pushState`) before anything builds for a
-   * navigation, so a layout building around the new page reads the new path. With no document, the
-   * route's.
-   */
-  readonly location: string;
-  /**
-   * C# `Navigator.OpenAsync`: the address in a new tab, beside the app (#1787). A browser lets a page
-   * open one for a few seconds after a person's press, so a handler that awaited an action still may;
-   * past that it blocks the tab, and the answer is false.
-   */
-  openAsync(address: string): Promise<boolean>;
-  /** C# `Navigator.DownloadAsync`: the file at the address, downloaded under the name. */
-  downloadAsync(address: string, fileName: string): Promise<boolean>;
-}
-
 /**
  * The address resolved against the page, or null for one the browser must not be handed: only `http`
  * and `https` open, so an address a server or a person wrote can never run script in a tab the page
@@ -76,31 +55,52 @@ function openTab(url: URL): boolean {
   return true;
 }
 
-export const Navigator = {
+/** The C# `Navigator`: a class, since C# asks a value whether it is one (#3163). `of` answers the document's one instance. */
+export class Navigator {
   /** Navigates to `destination` — through the active router, else a full document load. The
    * parameter is named the way the vocabulary names it; `location.assign` takes an href because
    * that is what a browser's own API calls it, which is the one place the word belongs. */
-  go(destination: string): void {
+  static go(destination: string): void {
     if (!destination) return;
     if (handler) {
       handler(destination);
       return;
     }
     if (typeof window !== 'undefined') window.location.assign(destination);
-  },
+  }
 
   /**
    * The navigator for a context (the C# `Navigator.Of(context)`): the host found from the position.
    * The browser has one host per document, the router this module holds, so every context answers
-   * the same navigator, which goes where `go` does.
+   * the same navigator, which goes where the static `go` does.
    */
-  of(_context: unknown): ContextNavigator {
-    return contextNavigator;
-  },
-};
+  static of(_context: unknown): Navigator {
+    return ofTheDocument;
+  }
 
-const contextNavigator: ContextNavigator = {
-  go: (destination: string) => Navigator.go(destination),
+  go(destination: string): void {
+    Navigator.go(destination);
+  }
+
+  /**
+   * The path of the page being shown (C# `Navigator.Location`), as the app writes it: the address's
+   * without the language segment (`/pt-BR/charts` is `/charts`), so a layout compares it with the
+   * href it wrote. The router updates the address (`pushState`) before anything builds for a
+   * navigation, so a layout building around the new page reads the new path. With no document, the
+   * route's.
+   */
+  get location(): string {
+    // The page's own route, not the bar's address: that one has moved on while the next page loads, and a menu that
+    // builds meanwhile would mark a page nobody sees. The bar answers where no route did, as on a status page.
+    const route = getCurrentRoute();
+    return route !== RouteValues.empty || typeof window === 'undefined' ? route.path : splitCulturePath(window.location.pathname)[1];
+  }
+
+  /**
+   * C# `Navigator.OpenAsync`: the address in a new tab, beside the app (#1787). A browser lets a page
+   * open one for a few seconds after a person's press, so a handler that awaited an action still may;
+   * past that it blocks the tab, and the answer is false.
+   */
   openAsync(address: string): Promise<boolean> {
     try {
       const url = opened(address);
@@ -108,7 +108,9 @@ const contextNavigator: ContextNavigator = {
     } catch (error) {
       return Promise.reject(error);
     }
-  },
+  }
+
+  /** C# `Navigator.DownloadAsync`: the file at the address, downloaded under the name. */
   downloadAsync(address: string, fileName: string): Promise<boolean> {
     try {
       throwIfNullOrEmpty(fileName, 'fileName');
@@ -131,11 +133,7 @@ const contextNavigator: ContextNavigator = {
     } catch (error) {
       return Promise.reject(error);
     }
-  },
-  get location(): string {
-    // The page's own route, not the bar's address: that one has moved on while the next page loads, and a menu that
-    // builds meanwhile would mark a page nobody sees. The bar answers where no route did, as on a status page.
-    const route = getCurrentRoute();
-    return route !== RouteValues.empty || typeof window === 'undefined' ? route.path : splitCulturePath(window.location.pathname)[1];
-  },
-};
+  }
+}
+
+const ofTheDocument = new Navigator();
