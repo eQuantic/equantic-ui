@@ -124,8 +124,11 @@ public class ScrollViewRealizerTests
     [InlineData(1, 0, 1, false)]
     public void AnItemOfARowThatTakesNoShare_SaysSo(int flex, float basis, int shrink, bool own)
     {
-        Render(new Row { new Flexible(new Text("x"), flex, basis, shrink) }).Children[0].Attributes["class"]!.Split(' ').Contains("eq-own-width").Should().Be(own);
-        Render(new Column { new Flexible(new Text("x"), flex, basis, shrink) }).Children[0].Attributes["class"]!.Split(' ').Should().NotContain("eq-own-width");
+        bool SaysSo(VisualNode line) =>
+            (Render(line).Children[0].Attributes.GetValueOrDefault("class") ?? "").Split(' ').Contains("eq-own-width");
+
+        SaysSo(new Row { new Flexible(new Text("x"), flex, basis, shrink) }).Should().Be(own);
+        SaysSo(new Column { new Flexible(new Text("x"), flex, basis, shrink) }).Should().BeFalse();
     }
 
     public static TheoryData<VisualNode, string?> PicturesAndFrames() => new()
