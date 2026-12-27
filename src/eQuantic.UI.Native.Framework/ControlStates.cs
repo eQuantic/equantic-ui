@@ -11,10 +11,11 @@ namespace eQuantic.UI.Native.Framework;
 /// </summary>
 public class ControlStates
 {
-    private readonly FrameInput _frame;
-
     /// <param name="frame">What the host tracks, held once for the frame and read here by every layer of it (#3021).</param>
-    internal ControlStates(FrameInput frame) => _frame = frame;
+    internal ControlStates(FrameInput frame) => Frame = frame;
+
+    /// <summary>What the host tracks for the frame.</summary>
+    internal FrameInput Frame { get; }
 
     /// <summary>True while the subtree of a POPULATED <see cref="Primitives.Control"/> is walked: one that says so
     /// (<see cref="Primitives.Control.Populated"/>), or one that says nothing and holds an entry with text, in no control
@@ -68,29 +69,29 @@ public class ControlStates
     /// <summary>True when this node is the pressed control: by its position when the host tracks one (the tree may have been
     /// rebuilt since), by reference otherwise.</summary>
     public bool IsPressed(Element? at, VisualNode node) =>
-        _frame.PressedAt is not null
-            ? ReferenceEquals(at, _frame.PressedAt)
-            : _frame.Pressed is not null && ReferenceEquals(node, _frame.Pressed);
+        Frame.PressedAt is not null
+            ? ReferenceEquals(at, Frame.PressedAt)
+            : Frame.Pressed is not null && ReferenceEquals(node, Frame.Pressed);
 
     /// <summary>True when this node is the focused control: by its position's id when the host tracks one, by reference
     /// otherwise.</summary>
     public bool IsFocused(Element? at, VisualNode node) =>
-        _frame.FocusedId != 0
-            ? at is not null && at.Id == _frame.FocusedId
-            : _frame.Focused is not null && ReferenceEquals(node, _frame.Focused);
+        Frame.FocusedId != 0
+            ? at is not null && at.Id == Frame.FocusedId
+            : Frame.Focused is not null && ReferenceEquals(node, Frame.Focused);
 
     /// <summary>True when this node is under the pointer: by its position's place in the hover chain when the host supplied
     /// one, by reference against the topmost otherwise.</summary>
     public bool IsHovered(Element? at, VisualNode? candidate)
     {
-        if (_frame.HoveredAt is { Count: > 0 } chain)
+        if (Frame.HoveredAt is { Count: > 0 } chain)
         {
             if (at is null) return false;
             for (var i = 0; i < chain.Count; i++)
                 if (ReferenceEquals(chain[i], at)) return true;
             return false;
         }
-        return candidate is not null && ReferenceEquals(_frame.Hovered, candidate);
+        return candidate is not null && ReferenceEquals(Frame.Hovered, candidate);
     }
 
     /// <summary>
@@ -115,7 +116,7 @@ public class ControlStates
         if (disabled || InControl) Simulated = SimulatedState.None;
         InControl = true;
         InDisabledControl = disabled;
-        InPressedControl = !disabled && (node is Control ? at is not null && ReferenceEquals(at, _frame.HeldControlAt) : IsPressed(at, node));
+        InPressedControl = !disabled && (node is Control ? at is not null && ReferenceEquals(at, Frame.HeldControlAt) : IsPressed(at, node));
         InFocusedControl = !disabled && (node is Control ? at is not null && HoldsFocus(at) : IsFocused(at, node));
         // The hover is the control's too (#614): its own place in the host's hover chain.
         ControlHovered = !disabled && IsHovered(at, node);
@@ -170,7 +171,7 @@ public class ControlStates
     // it, whose focus is its own (#2602): the focused stop by its id or its node, or the entry under edit.
     private bool HoldsFocus(Element control)
     {
-        if (ReferenceEquals(control, _frame.TextAt) || IsFocused(control, control.Configuration)) return true;
+        if (ReferenceEquals(control, Frame.TextAt) || IsFocused(control, control.Configuration)) return true;
         var held = false;
         control.VisitChildren(child =>
         {
