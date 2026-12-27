@@ -124,8 +124,8 @@ public class JsTemplateTests
     public void ATemplateThatIsAStatement_TakesNoNameAPartHas()
     {
         Statement(JsExpr.Template("({0}[0] = {0}[1])", Call("$0.next()"))).Should().Be("{ const $$0 = $0.next(); ($$0[0] = $$0[1]); }");
-        Statement(JsExpr.Template("({0}[{1}] = {0}[1])", Call("(($1) => $1.a)(b())"), Call("next()")))
-            .Should().Be("{ const $0 = (($1) => $1.a)(b()), $$1 = next(); ($0[$$1] = $0[1]); }");
+        Statement(JsExpr.Template("({0}[{1}] = {0}[{1}])", Call("(($1) => $1.a)(b())"), Call("next()")))
+            .Should().Be("{ const $0 = (($1) => $1.a)(b()), $$1 = next(); ($0[$$1] = $0[$$1]); }");
     }
 
     /// <summary>A text that may refuse runs none of itself before a part: the value of a plain write ran before C# asked whether

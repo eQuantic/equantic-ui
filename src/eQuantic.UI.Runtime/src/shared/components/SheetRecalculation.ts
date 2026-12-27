@@ -5,21 +5,17 @@ import { SheetValue } from "./SheetValue";
 
 export class SheetRecalculation {
     constructor(document: SheetDocument, written: CellRef[], owed: any) {
-        this._owed = null;
-        this._read = false;
         this._now = $eq.time.dateTime.minValue();
-        this.document = null!;
-        this.written = null!;
         this.document = document;
         this.written = written;
         this._owed = owed;
     }
 
-    _owed!: any;
-    _read!: boolean;
+    _owed: any = null;
+    _read: boolean = false;
     _now!: DateTime;
-    document!: SheetDocument;
-    written!: CellRef[];
+    document: SheetDocument = null!;
+    written: CellRef[] = null!;
 
     get now(): DateTime {
         if (this._read) return this._now;

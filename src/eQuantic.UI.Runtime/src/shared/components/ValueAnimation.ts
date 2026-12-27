@@ -4,13 +4,8 @@ import { Simulation } from "./Simulation";
 
 export class ValueAnimation {
     constructor(target: number, from: number | null, motion: MotionSpec, repeat: $AnimationRepeatValue, reduced: boolean, nowMs: number) {
-        this._run = null;
-        this._startMs = 0;
-        this._endOwed = false;
-        this.target = 0;
         this.motion = undefined!;
         this.repeat = 'none';
-        this.from = null;
         this.target = target;
         this.motion = motion;
         this.repeat = repeat;
@@ -19,13 +14,13 @@ export class ValueAnimation {
         if ((start = from) != null) this.start(start, nowMs, reduced);
     }
 
-    _run!: Simulation | null;
-    _startMs!: number;
-    _endOwed!: boolean;
-    target!: number;
+    _run: Simulation | null = null;
+    _startMs: number = 0;
+    _endOwed: boolean = false;
+    target: number = 0;
     motion!: MotionSpec;
     repeat!: $AnimationRepeatValue;
-    from!: number | null;
+    from: number | null = null;
 
     retarget(target: number, from: number | null, motion: MotionSpec, repeat: $AnimationRepeatValue, reduced: boolean, nowMs: number) {
         this.motion = motion;

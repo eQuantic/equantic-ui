@@ -2,12 +2,11 @@ export class MarkdownLinkMatch {
     constructor() {
         this.label = '';
         this.href = '';
-        this.end = 0;
     }
 
     label!: string;
     href!: string;
-    end!: number;
+    end: number = 0;
 
     toString(): string {
         return 'eQuantic.UI.Components.MarkdownLinkMatch';

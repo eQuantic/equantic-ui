@@ -3,14 +3,12 @@ import { TableSpans } from "../runtime-exports";
 export class LeadingSpans extends TableSpans {
     constructor(rest: TableSpans, lead: number) {
         super();
-        this._rest = null!;
-        this._lead = 0;
         this._rest = rest;
         this._lead = lead;
     }
 
-    _rest!: TableSpans;
-    _lead!: number;
+    _rest: TableSpans = null!;
+    _lead: number = 0;
 
     get rest(): TableSpans {
         return this._rest;

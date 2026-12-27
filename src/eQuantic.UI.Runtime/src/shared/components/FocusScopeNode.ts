@@ -6,12 +6,11 @@ export class FocusScopeNode extends FocusNode {
         const $$traversalEdgeBehavior: $TraversalEdgeBehaviorValue = 'closedLoop';
         const $$directionalTraversalEdgeBehavior: $TraversalEdgeBehaviorValue = 'stop';
         super();
-        this.focusedChild = null;
         this.traversalEdgeBehavior = $$traversalEdgeBehavior;
         this.directionalTraversalEdgeBehavior = $$directionalTraversalEdgeBehavior;
     }
 
-    focusedChild!: FocusNode | null;
+    focusedChild: FocusNode | null = null;
     traversalEdgeBehavior!: $TraversalEdgeBehaviorValue;
     directionalTraversalEdgeBehavior!: $TraversalEdgeBehaviorValue;
 

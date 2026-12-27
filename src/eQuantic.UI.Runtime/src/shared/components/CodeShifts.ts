@@ -6,7 +6,6 @@ import { CodeTextEdit } from "./CodeTextEdit";
 
 export class CodeShifts {
     constructor(edits: CodeTextEdit[]) {
-        this._edits = null!;
         this._starts = [];
         this._ends = [];
         this._edits = edits;
@@ -17,7 +16,7 @@ export class CodeShifts {
         }
     }
 
-    _edits!: CodeTextEdit[];
+    _edits: CodeTextEdit[] = null!;
     _starts!: CodePosition[];
     _ends!: CodePosition[];
 

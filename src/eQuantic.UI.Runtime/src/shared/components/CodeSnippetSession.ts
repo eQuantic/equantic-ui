@@ -7,23 +7,18 @@ import { CodeSnippetStop } from "./CodeSnippetStop";
 
 export class CodeSnippetSession {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
-        this._stops = null;
-        this._current = -1;
         this._reached = '';
-        this._placing = false;
-        this.changed = null;
         this._editor = editor;
         editor.changed = $eq.delegates.combine(editor.changed, $eq.delegates.bound(this, this.carry));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.followed());
     }
 
-    _editor!: CodeEditorController;
-    _stops!: CodeSnippetStop[] | null;
-    _current!: number;
+    _editor: CodeEditorController = null!;
+    _stops: CodeSnippetStop[] | null = null;
+    _current: number = -1;
     _reached!: string;
-    _placing!: boolean;
-    changed!: (() => void) | null;
+    _placing: boolean = false;
+    changed: (() => void) | null = null;
 
     get isActive(): boolean {
         return !(this._stops == null);
@@ -170,9 +165,9 @@ export class CodeSnippetSession {
     growing() {
         let growing = new Array(this._stops?.length ?? 0).fill(false);
         if (this._stops == null || this._current < 0) return growing;
-        $eq.collections.arraySet(growing, this._current, true);
+        { const $0 = growing, $1 = this._current; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = true); }
         let current = this._stops[this._current];
-        for (let s = 0; s < this._stops.length; s = s + 1 | 0) if (!this._stops[s].final && current.nestedIn(this._stops[s].index)) $eq.collections.arraySet(growing, s, true);
+        for (let s = 0; s < this._stops.length; s = s + 1 | 0) if (!this._stops[s].final && current.nestedIn(this._stops[s].index)) (growing[s >= 0 && s < growing.length ? s : $eq.collections.arrayIndex(growing, s)] = true);
         return growing;
     }
 

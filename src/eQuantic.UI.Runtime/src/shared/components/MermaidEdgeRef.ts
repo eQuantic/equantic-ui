@@ -1,13 +1,11 @@
 export class MermaidEdgeRef {
     constructor() {
-        this.arrow = false;
         this.label = '';
-        this.end = 0;
     }
 
-    arrow!: boolean;
+    arrow: boolean = false;
     label!: string;
-    end!: number;
+    end: number = 0;
 
     toString(): string {
         return 'eQuantic.UI.Components.MermaidEdgeRef';

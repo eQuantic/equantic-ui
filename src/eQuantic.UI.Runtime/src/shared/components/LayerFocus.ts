@@ -3,29 +3,19 @@ import { FocusScopeNode } from "./FocusScopeNode";
 
 export class LayerFocus {
     constructor(scope: FocusScopeNode) {
-        this.scope = null!;
-        this.recorded = false;
-        this.placed = false;
-        this.onScreen = false;
-        this.opener = null;
-        this.place = -1;
-        this.beneath = null;
-        this.start = null;
-        this.autofocus = null;
-        this.entered = false;
         this.scope = scope;
     }
 
-    scope!: FocusScopeNode;
-    recorded!: boolean;
-    placed!: boolean;
-    onScreen!: boolean;
-    opener!: any;
-    place!: number;
-    beneath!: FocusScopeNode | null;
-    start!: any;
-    autofocus!: FocusNode | null;
-    entered!: boolean;
+    scope: FocusScopeNode = null!;
+    recorded: boolean = false;
+    placed: boolean = false;
+    onScreen: boolean = false;
+    opener: any = null;
+    place: number = -1;
+    beneath: FocusScopeNode | null = null;
+    start: any = null;
+    autofocus: FocusNode | null = null;
+    entered: boolean = false;
 
     enter() {
         this.entered = true;

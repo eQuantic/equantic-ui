@@ -3,13 +3,6 @@ import { FieldRule } from "./FieldRule";
 
 export class FormField {
     constructor(name: string, initial: string = '', rules: FieldRule[] | null = null, relevantWhen: (() => boolean) | null = null) {
-        this._rules = null!;
-        this._relevantWhen = null;
-        this.name = null!;
-        this.initial = null!;
-        this.value = null!;
-        this.touched = false;
-        this.error = null;
         this.name = name;
         this.initial = initial;
         this.value = initial;
@@ -18,13 +11,13 @@ export class FormField {
         this.revalidate();
     }
 
-    _rules!: FieldRule[];
-    _relevantWhen!: (() => boolean) | null;
-    name!: string;
-    initial!: string;
-    value!: string;
-    touched!: boolean;
-    error!: string | null;
+    _rules: FieldRule[] = null!;
+    _relevantWhen: (() => boolean) | null = null;
+    name: string = null!;
+    initial: string = null!;
+    value: string = null!;
+    touched: boolean = false;
+    error: string | null = null;
 
     get dirty(): boolean {
         return this.value !== this.initial;

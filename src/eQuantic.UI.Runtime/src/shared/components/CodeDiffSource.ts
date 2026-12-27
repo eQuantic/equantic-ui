@@ -8,14 +8,6 @@ import { CodePatchFile } from "./CodePatchFile";
 
 export class CodeDiffSource {
     constructor(original: CodeDocument, originalLineCount: number, modified: CodeDocument, modifiedLineCount: number, changes: CodeLineChange[], originalNumbers: number[] | null, modifiedNumbers: number[] | null, gaps: CodeDiffGap[]) {
-        this._originalNumbers = null;
-        this._modifiedNumbers = null;
-        this.original = null!;
-        this.modified = null!;
-        this.originalLineCount = 0;
-        this.modifiedLineCount = 0;
-        this.changes = null!;
-        this.gaps = null!;
         this.original = original;
         this.originalLineCount = originalLineCount;
         this.modified = modified;
@@ -26,14 +18,14 @@ export class CodeDiffSource {
         this.gaps = gaps;
     }
 
-    _originalNumbers!: number[] | null;
-    _modifiedNumbers!: number[] | null;
-    original!: CodeDocument;
-    modified!: CodeDocument;
-    originalLineCount!: number;
-    modifiedLineCount!: number;
-    changes!: CodeLineChange[];
-    gaps!: CodeDiffGap[];
+    _originalNumbers: number[] | null = null;
+    _modifiedNumbers: number[] | null = null;
+    original: CodeDocument = null!;
+    modified: CodeDocument = null!;
+    originalLineCount: number = 0;
+    modifiedLineCount: number = 0;
+    changes: CodeLineChange[] = null!;
+    gaps: CodeDiffGap[] = null!;
 
     originalNumber(line: number) {
         let numbers: any; 

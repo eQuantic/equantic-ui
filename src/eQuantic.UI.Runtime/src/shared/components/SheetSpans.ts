@@ -4,12 +4,7 @@ import { SheetDocument } from "./SheetDocument";
 export class SheetSpans extends TableSpans {
     constructor(document: SheetDocument, axis: $SheetAxisValue) {
         super();
-        this._document = null!;
         this._axis = 'rows';
-        this._readAt = 0;
-        this._indices = null!;
-        this._added = null!;
-        this.asked = 0;
         this._document = document;
         this._axis = axis;
         this._readAt = -1;
@@ -17,12 +12,12 @@ export class SheetSpans extends TableSpans {
         this._added = [0];
     }
 
-    _document!: SheetDocument;
+    _document: SheetDocument = null!;
     _axis!: $SheetAxisValue;
-    _readAt!: number;
-    _indices!: number[];
-    _added!: number[];
-    asked!: number;
+    _readAt: number = 0;
+    _indices: number[] = null!;
+    _added: number[] = null!;
+    asked: number = 0;
 
     get count(): number {
         return this._axis === 'rows' ? this._document.rows : this._document.cols;
@@ -69,7 +64,7 @@ export class SheetSpans extends TableSpans {
         $eq.collections.listSort(indices, $eq.collections.order('value', 'comparable'));
         this._indices = indices.slice();
         this._added = new Array(this._indices.length + 1 | 0).fill(0);
-        for (let k = 0; k < this._indices.length; k = k + 1 | 0) $eq.collections.arraySet(this._added, k + 1 | 0, this._added[k] + ($eq.mapGet(sizes, this._indices[k]) - this.extent));
+        for (let k = 0; k < this._indices.length; k = k + 1 | 0) { const $0 = this._added, $1 = k + 1 | 0, $2 = this._added[k] + ($eq.mapGet(sizes, this._indices[k]) - this.extent); ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
     }
 
     before(index: number) {

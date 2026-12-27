@@ -5,12 +5,11 @@ export class EmittedArena {
     constructor() {
         this._arenas = $eq.collections.dictionary<number, EmittedPointer>();
         this._routes = $eq.collections.dictionary<number, any>();
-        this._last = null;
     }
 
     _arenas!: any;
     _routes!: any;
-    _last!: EmittedPointer | null;
+    _last: EmittedPointer | null = null;
 
     count(pointer: number) {
         let arena!: EmittedPointer; 

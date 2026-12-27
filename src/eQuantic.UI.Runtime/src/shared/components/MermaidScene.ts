@@ -6,8 +6,6 @@ import { MermaidSegment } from "./MermaidSegment";
 
 export class MermaidScene {
     constructor() {
-        this.width = 0;
-        this.height = 0;
         this.nodes = [];
         this.segments = [];
         this.curves = [];
@@ -15,8 +13,8 @@ export class MermaidScene {
         this.labels = [];
     }
 
-    width!: number;
-    height!: number;
+    width: number = 0;
+    height: number = 0;
     nodes!: MermaidPlacedNode[];
     segments!: MermaidSegment[];
     curves!: MermaidCurve[];

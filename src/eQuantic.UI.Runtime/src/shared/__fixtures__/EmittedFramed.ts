@@ -3,10 +3,9 @@ import { EmittedShape } from "./EmittedShape";
 export abstract class EmittedFramed extends EmittedShape {
     constructor() {
         super();
-        this.child = null;
     }
 
-    child!: EmittedShape | null;
+    child: EmittedShape | null = null;
 
     toString(): string {
         return 'eQuantic.UI.Web.Tests.Fixtures.EmittedFramed';

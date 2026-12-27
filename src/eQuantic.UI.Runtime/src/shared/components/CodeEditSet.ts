@@ -5,14 +5,12 @@ import { CodeTextEdit } from "./CodeTextEdit";
 
 export class CodeEditSet {
     constructor(here: CodeTextEdit[], elsewhere: CodeDocumentEdit[]) {
-        this.here = null!;
-        this.elsewhere = null!;
         this.here = here;
         this.elsewhere = elsewhere;
     }
 
-    here!: CodeTextEdit[];
-    elsewhere!: CodeDocumentEdit[];
+    here: CodeTextEdit[] = null!;
+    elsewhere: CodeDocumentEdit[] = null!;
 
     static of(documents: CodeDocumentEdit[], document: CodeDocument) {
         let here: CodeTextEdit[] = [];

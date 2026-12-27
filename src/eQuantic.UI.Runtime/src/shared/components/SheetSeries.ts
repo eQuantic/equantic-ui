@@ -4,18 +4,8 @@ import { SheetValueReader } from "./SheetValueReader";
 
 export class SheetSeries {
     constructor(inputs: string[], values: SheetValue[], reader: SheetValueReader, series: boolean = true) {
-        this._inputs = null!;
-        this._reader = null!;
-        this._kind = 0;
-        this._start = 0;
-        this._step = 0;
-        this._names = null;
         this._prefix = '';
-        this._digits = 0;
         this._case = '';
-        this._dotless = false;
-        this._percent = false;
-        this._time = false;
         this._inputs = $eq.collections.listCopy(inputs);
         this._kind = SheetSeries.copyLine;
         this._reader = reader;
@@ -79,18 +69,18 @@ export class SheetSeries {
         this._kind = SheetSeries.numberedLine;
     }
 
-    _inputs!: string[];
-    _reader!: SheetValueReader;
-    _kind!: number;
-    _start!: number;
-    _step!: number;
-    _names!: string[] | null;
+    _inputs: string[] = null!;
+    _reader: SheetValueReader = null!;
+    _kind: number = 0;
+    _start: number = 0;
+    _step: number = 0;
+    _names: string[] | null = null;
     _prefix!: string;
-    _digits!: number;
+    _digits: number = 0;
     _case!: string;
-    _dotless!: boolean;
-    _percent!: boolean;
-    _time!: boolean;
+    _dotless: boolean = false;
+    _percent: boolean = false;
+    _time: boolean = false;
     static copyLine: number = 0;
     static numberLine: number = 1;
     static dateLine: number = 2;

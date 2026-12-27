@@ -10,21 +10,17 @@ import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeFormatting {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
-        this._question = null!;
         this.providers = [];
-        this.changed = null;
-        this.failed = null;
         this._editor = editor;
         this._question = new ProviderQuestion((error) => this.failed?.(error));
         editor.changed = $eq.delegates.combine(editor.changed, (_) => this.drop());
     }
 
-    _editor!: CodeEditorController;
-    _question!: ProviderQuestion;
+    _editor: CodeEditorController = null!;
+    _question: ProviderQuestion = null!;
     providers!: any[];
-    changed!: (() => void) | null;
-    failed!: ((exception: Error) => void) | null;
+    changed: (() => void) | null = null;
+    failed: ((exception: Error) => void) | null = null;
 
     get isFormatting(): boolean {
         return this._question.isOut;

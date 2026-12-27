@@ -7,16 +7,14 @@ import { SheetKeymap$isModifierKey } from "./SheetKeymap$isModifierKey";
 
 export class SheetFormulaBar {
     constructor(sheet: SheetController) {
-        this._sheet = null!;
-        this._pressed = false;
         this.grid = CodeGrid.default;
         this.focusNode = new FocusNode();
         this._sheet = sheet;
         this.focusNode.changed = $eq.delegates.combine(this.focusNode.changed, $eq.delegates.bound(this, this.keyboardMoved));
     }
 
-    _sheet!: SheetController;
-    _pressed!: boolean;
+    _sheet: SheetController = null!;
+    _pressed: boolean = false;
     grid!: CodeGrid;
     focusNode!: FocusNode;
 

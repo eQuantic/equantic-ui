@@ -9,7 +9,6 @@ export class CodeChoiceProvider {
     static $interfaces = ['eQuantic.UI.Code.ICodeCompletionProvider'];
 
     constructor(options: string[]) {
-        this._list = null!;
         let items: CodeCompletionItem[] = [];
         for (let i = 0; i < $eq.collections.count(options); i = i + 1 | 0) {
             let $n0: CodeCompletionItem; 
@@ -18,7 +17,7 @@ export class CodeChoiceProvider {
         this._list = new CodeCompletionList(items);
     }
 
-    _list!: CodeCompletionList;
+    _list: CodeCompletionList = null!;
 
     async completeAsync(_document: CodeDocument, _position: CodePosition, _context: CodeCompletionContext, _cancellation: CancellationToken) {
         return Promise.resolve(this._list);

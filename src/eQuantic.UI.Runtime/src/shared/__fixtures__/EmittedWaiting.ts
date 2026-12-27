@@ -11,7 +11,6 @@ export class EmittedWaiting {
         this._pending = $eq.collections.queue<EmittedPointer>();
         this._ranks = $eq.collections.sortedSet<number>([3, 1], 'value');
         this._seen = $eq.collections.hashSetOf<EmittedPointer>([], 'item');
-        this._next = null;
     }
 
     _queue!: any;
@@ -22,7 +21,7 @@ export class EmittedWaiting {
     _pending!: any;
     _ranks!: any;
     _seen!: Set<EmittedPointer>;
-    _next!: EmittedPointer | null;
+    _next: EmittedPointer | null = null;
 
     count() {
         return (((this._queue.count + this._stack.count | 0) + this._list.count | 0) + this._sorted.count | 0) + this._set.size | 0;

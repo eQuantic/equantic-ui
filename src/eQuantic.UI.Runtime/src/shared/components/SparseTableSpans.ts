@@ -3,11 +3,7 @@ import { $eq, TableSpans } from "../runtime-exports";
 export class SparseTableSpans extends TableSpans {
     constructor(count: number, extent: number, extents: any) {
         super();
-        this._indices = null!;
-        this._extents = null!;
-        this._added = null!;
         if (this.$count$SparseTableSpans === undefined) this.$count$SparseTableSpans = 0;
-        this.extent = 0;
         this.$count$SparseTableSpans = Math.max(0, count);
         this.extent = Math.max(0, extent);
         let kept: number[] = [];
@@ -17,16 +13,16 @@ export class SparseTableSpans extends TableSpans {
         this._extents = new Array(this._indices.length).fill(0);
         this._added = new Array(this._indices.length + 1 | 0).fill(0);
         for (let k = 0; k < this._indices.length; k = k + 1 | 0) {
-            $eq.collections.arraySet(this._extents, k, Math.max(0, $eq.mapGet(extents, this._indices[k])));
-            $eq.collections.arraySet(this._added, k + 1 | 0, this._added[k] + (this._extents[k] - this.extent));
+            { const $0 = this._extents, $1 = k, $2 = Math.max(0, $eq.mapGet(extents, this._indices[k])); ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
+            { const $0 = this._added, $1 = k + 1 | 0, $2 = this._added[k] + (this._extents[k] - this.extent); ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
         }
     }
 
-    _indices!: number[];
-    _extents!: number[];
-    _added!: number[];
+    _indices: number[] = null!;
+    _extents: number[] = null!;
+    _added: number[] = null!;
     declare $count$SparseTableSpans: number;
-    extent!: number;
+    extent: number = 0;
 
     get count(): number {
         return this.$count$SparseTableSpans;

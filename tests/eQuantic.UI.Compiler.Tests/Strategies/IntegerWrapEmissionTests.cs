@@ -47,13 +47,22 @@ public class IntegerWrapEmissionTests
     /// <summary>Statements that step one unsigned number settle it in the last of them, while each reads its bits alone (#3249):
     /// a sum, a copy, another variable and a call read the settled number.</summary>
     [Theory]
-    [InlineData("uint s = 1; s ^= s << 13; s ^= s >> 17; s ^= s << 5;", "s = s ^ s << 13; s = s ^ s >>> 17; s = (s ^ s << 5) >>> 0;")]
-    [InlineData("uint s = 1; s ^= s << 13; s += 3;", "s = (s ^ s << 13) >>> 0; s = s + 3 >>> 0;")]
-    [InlineData("uint s = 1; uint t = 2; s ^= s << 13; t ^= s;", "s = (s ^ s << 13) >>> 0; t = (t ^ s) >>> 0;")]
-    [InlineData("uint s = 1; s ^= s << 13; System.Console.WriteLine(); s ^= s >> 17;", "s = (s ^ s << 13) >>> 0; console.log")]
-    public void StatementsThatStepOneNumber_SettleItInTheLast(string code, string expected)
+    [InlineData("s ^= s << 13; s ^= s >> 17; s ^= s << 5;", "s = s ^ s << 13; s = s ^ s >>> 17; s = (s ^ s << 5) >>> 0;")]
+    [InlineData("_seed ^= _seed << 13; _seed ^= s;", "this._seed = this._seed ^ this._seed << 13; this._seed = (this._seed ^ s) >>> 0;")]
+    [InlineData("s ^= s << 13; s += 3;", "s = (s ^ s << 13) >>> 0; s = s + 3 >>> 0;")]
+    [InlineData("s ^= s << 13; _seed ^= s;", "s = (s ^ s << 13) >>> 0; this._seed = (this._seed ^ s) >>> 0;")]
+    [InlineData("s ^= s << 13; Heard(); s ^= s >> 17;", "s = (s ^ s << 13) >>> 0; this.heard(); s = (s ^ s >>> 17) >>> 0;")]
+    [InlineData("s ^= s << 13; s ^= s >> Heard();", "s = (s ^ s << 13) >>> 0; s = (s ^ s >>> this.heard()) >>> 0;")]
+    [InlineData("Seed ^= Seed << 13; Seed ^= Seed >> 17;", "this.seed = (this.seed ^ this.seed << 13) >>> 0; this.seed = (this.seed ^ this.seed >>> 17) >>> 0;")]
+    public void StatementsThatStepOneNumber_SettleItInTheLast(string statements, string expected)
     {
-        System.Text.RegularExpressions.Regex.Replace(TestHelper.ConvertCodeBlock(code), @"\s+", " ").Should().Contain(expected);
+        var ts = TestHelper.ConvertClass($$"""
+            private uint _seed = 2463534242;
+            public uint Seed { get => _seed; set => _seed = value; }
+            private int Heard() => 1;
+            public uint Step(uint s) { {{statements}} return s; }
+            """);
+        System.Text.RegularExpressions.Regex.Replace(ts, @"\s+", " ").Should().Contain(expected);
     }
 
     [Fact]

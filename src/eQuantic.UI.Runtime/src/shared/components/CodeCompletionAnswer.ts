@@ -8,11 +8,6 @@ export class CodeCompletionAnswer {
     constructor(provider: any, askedWord: string, asked: number, list: CodeCompletionList) {
         this._from = CodeRange.$zero();
         this._to = CodeRange.$zero();
-        this._through = -1;
-        this.provider = null;
-        this.askedWord = null!;
-        this.asked = 0;
-        this.isIncomplete = false;
         this.offers = [];
         this.provider = provider;
         this.askedWord = askedWord;
@@ -23,11 +18,11 @@ export class CodeCompletionAnswer {
 
     _from!: CodeRange;
     _to!: CodeRange;
-    _through!: number;
-    provider!: any;
-    askedWord!: string;
-    asked!: number;
-    isIncomplete!: boolean;
+    _through: number = -1;
+    provider: any = null;
+    askedWord: string = null!;
+    asked: number = 0;
+    isIncomplete: boolean = false;
     offers!: CodeCompletionOffer[];
 
     carried(range: CodeRange, edits: CodeEdit[]) {

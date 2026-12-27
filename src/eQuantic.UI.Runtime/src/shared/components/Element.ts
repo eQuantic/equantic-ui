@@ -3,31 +3,20 @@ import { BuildOwner } from "./BuildOwner";
 
 export abstract class Element {
     constructor(configuration: VisualNode) {
-        this.configuration = null!;
-        this.parent = null;
-        this.depth = 0;
-        this.isActive = false;
-        this.id = 0;
-        this.slot = 0;
-        this.owner = null!;
-        this.componentDepth = 0;
-        this.underInFlow = false;
-        this.nearestInherited = null;
-        this.matchStamp = 0;
         this.configuration = configuration;
     }
 
-    configuration!: VisualNode;
-    parent!: Element | null;
-    depth!: number;
-    isActive!: boolean;
-    id!: number;
-    slot!: number;
-    owner!: BuildOwner;
-    componentDepth!: number;
-    underInFlow!: boolean;
-    nearestInherited!: InheritedElement | null;
-    matchStamp!: number;
+    configuration: VisualNode = null!;
+    parent: Element | null = null;
+    depth: number = 0;
+    isActive: boolean = false;
+    id: number = 0;
+    slot: number = 0;
+    owner: BuildOwner = null!;
+    componentDepth: number = 0;
+    underInFlow: boolean = false;
+    nearestInherited: InheritedElement | null = null;
+    matchStamp: number = 0;
 
     slotsBelow(depth: number) {
         let slots: number[] = [];

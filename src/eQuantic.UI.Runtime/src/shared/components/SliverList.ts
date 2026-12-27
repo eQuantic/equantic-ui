@@ -8,11 +8,6 @@ import { Sliver } from "./Sliver";
 export class SliverList extends Sliver {
     constructor(count: number, itemBuilder: (value: number) => VisualNode, itemExtent: number = 0, itemExtentBuilder: ((value: number) => number) | null = null) {
         super();
-        this._starts = null;
-        this.count = 0;
-        this.itemBuilder = null!;
-        this.itemExtent = 0;
-        this.itemExtentBuilder = null;
         if (count < 0) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A list holds no fewer than no items.', { paramName: 'count' });
         if (itemExtent > 0 === (!(itemExtentBuilder == null))) throw $eq.exceptions.create(['System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A SliverList takes its items\' extent once: an itemExtent for all of them, or an itemExtentBuilder for ' + 'each, and not both.', { paramName: 'itemExtent' });
         this.count = count;
@@ -21,11 +16,11 @@ export class SliverList extends Sliver {
         this.itemExtentBuilder = itemExtentBuilder;
     }
 
-    _starts!: number[] | null;
-    count!: number;
-    itemBuilder!: (value: number) => VisualNode;
-    itemExtent!: number;
-    itemExtentBuilder!: ((value: number) => number) | null;
+    _starts: number[] | null = null;
+    count: number = 0;
+    itemBuilder: (value: number) => VisualNode = null!;
+    itemExtent: number = 0;
+    itemExtentBuilder: ((value: number) => number) | null = null;
 
     layout(constraints: SliverConstraints, _context: SliverContext) {
         let extent = this.startOf(this.count);
@@ -65,7 +60,7 @@ export class SliverList extends Sliver {
     starts() {
         if (!(this._starts == null)) return this._starts;
         let starts = new Array(this.count + 1 | 0).fill(0);
-        for (let i = 0; i < this.count; i = i + 1 | 0) $eq.collections.arraySet(starts, i + 1 | 0, Math.fround(starts[i] + Math.max(0, (this.itemExtentBuilder!)(i))));
+        for (let i = 0; i < this.count; i = i + 1 | 0) { const $0 = starts, $1 = i + 1 | 0, $2 = Math.fround(starts[i] + Math.max(0, (this.itemExtentBuilder!)(i))); ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
         this._starts = starts;
         return starts;
     }

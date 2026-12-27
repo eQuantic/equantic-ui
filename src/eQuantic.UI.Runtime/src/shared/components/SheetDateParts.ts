@@ -7,14 +7,13 @@ export class SheetDateParts {
         this._lead = '';
         this.numbers = [];
         this.words = [];
-        this.wordAt = 0;
     }
 
     _marks!: string[];
     _lead!: string;
     numbers!: string[];
     words!: string[];
-    wordAt!: number;
+    wordAt: number = 0;
 
     get hasLead(): boolean {
         return $eq.text.trim(this._lead).length > 0;

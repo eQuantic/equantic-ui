@@ -3,18 +3,8 @@ import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 
 export class CodeNoteBuilder {
     constructor(context: BuildContext, metrics: CodeBlock$CodeMetrics, viewWidth: number) {
-        this._context = null!;
-        this._most = 0;
-        this._stack = null!;
-        this._wanted = 0;
-        this._width = 0;
-        this._height = 0;
-        this._parts = 0;
-        this._fitted = false;
         this.code = undefined!;
         this.prose = undefined!;
-        this.codeLine = 0;
-        this.proseLine = 0;
         this._context = context;
         this.code = metrics.style;
         this.prose = $eq.withPatch(metrics.style, { mono: false });
@@ -26,18 +16,18 @@ export class CodeNoteBuilder {
         this._height = CodeNoteBuilder.down;
     }
 
-    _context!: BuildContext;
-    _most!: number;
-    _stack!: Column;
-    _wanted!: number;
-    _width!: number;
-    _height!: number;
-    _parts!: number;
-    _fitted!: boolean;
+    _context: BuildContext = null!;
+    _most: number = 0;
+    _stack: Column = null!;
+    _wanted: number = 0;
+    _width: number = 0;
+    _height: number = 0;
+    _parts: number = 0;
+    _fitted: boolean = false;
     code!: TypeStyle;
     prose!: TypeStyle;
-    codeLine!: number;
-    proseLine!: number;
+    codeLine: number = 0;
+    proseLine: number = 0;
     static maxColumns: number = 80;
     static maxLinesEach: number = 8;
     static border: number = 1;

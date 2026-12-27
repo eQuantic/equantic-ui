@@ -4,13 +4,12 @@ export class UniformTableSpans extends TableSpans {
     constructor(count: number, extent: number) {
         super();
         if (this.$count$UniformTableSpans === undefined) this.$count$UniformTableSpans = 0;
-        this.extent = 0;
         this.$count$UniformTableSpans = Math.max(0, count);
         this.extent = Math.max(0, extent);
     }
 
     declare $count$UniformTableSpans: number;
-    extent!: number;
+    extent: number = 0;
 
     get count(): number {
         return this.$count$UniformTableSpans;

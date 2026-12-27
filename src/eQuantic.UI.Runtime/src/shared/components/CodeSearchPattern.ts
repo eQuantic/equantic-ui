@@ -9,10 +9,6 @@ import { RegexMatch } from "../../utils/regex";
 
 export class CodeSearchPattern {
     constructor(search: CodeSearch) {
-        this._search = null!;
-        this._regex = null;
-        this._acrossLines = false;
-        this.error = null;
         this._search = search;
         if (search.text.length === 0) return;
         this._acrossLines = search.isRegex ? CodeSearchPattern.crossesLines(search.text) : search.text.includes('\n');
@@ -36,10 +32,10 @@ export class CodeSearchPattern {
         }
     }
 
-    _search!: CodeSearch;
-    _regex!: Regex | null;
-    _acrossLines!: boolean;
-    error!: string | null;
+    _search: CodeSearch = null!;
+    _regex: Regex | null = null;
+    _acrossLines: boolean = false;
+    error: string | null = null;
     static edge: string = '(?!(?<=[\\p{L}\\p{Nd}_])[\\p{L}\\p{Nd}_])';
     static $slots: any = null;
     static $failure: any = null;

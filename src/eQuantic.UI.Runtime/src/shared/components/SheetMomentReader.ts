@@ -5,11 +5,9 @@ import { SheetDateParts } from "./SheetDateParts";
 import { SheetValue } from "./SheetValue";
 
 export class SheetMomentReader {
-    constructor() {
-        this._held = null;
-    }
+    constructor() {}
 
-    _held!: SheetCalendarNames | null;
+    _held: SheetCalendarNames | null = null;
     static lastCenturyFrom: number = 30;
     static leapDayOf1900: number = 60;
 

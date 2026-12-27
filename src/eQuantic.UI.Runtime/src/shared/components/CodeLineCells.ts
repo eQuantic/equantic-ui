@@ -4,13 +4,6 @@ import { CodeInlayHint } from "./CodeInlayHint";
 
 export class CodeLineCells {
     constructor(text: string, tabSize: number, hints: CodeInlayHint[] | null = null) {
-        this._columns = null!;
-        this._cells = null!;
-        this._ends = null!;
-        this._carets = null!;
-        this.text = null!;
-        this.tabSize = 0;
-        this.hints = null!;
         this.text = text;
         this.tabSize = Math.max(1, tabSize);
         this.hints = hints ?? [];
@@ -25,26 +18,26 @@ export class CodeLineCells {
         let next = 0;
         for (let i = 0; i <= starts.length; i = i + 1 | 0) {
             let start = i < starts.length ? starts[i] : text.length;
-            $eq.collections.arraySet(this._columns, i, start);
-            $eq.collections.arraySet(this._ends, i, cell + said | 0);
-            $eq.collections.arraySet(this._carets, i, cell + said | 0);
+            { const $0 = this._columns; ($0[i >= 0 && i < $0.length ? i : $eq.collections.arrayIndex($0, i)] = start); }
+            { const $0 = this._ends, $1 = i, $2 = cell + said | 0; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
+            { const $0 = this._carets, $1 = i, $2 = cell + said | 0; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
             while (next < $eq.collections.count(this.hints) && $eq.collections.item(this.hints, next).position.column <= start) {
                 said = said + $eq.collections.item(this.hints, next).cells | 0;
-                if ($eq.collections.item(this.hints, next).isAboutWhatFollows(start > 0 ? text[start - 1 | 0] : ' ', start < text.length ? text[start] : ' ')) $eq.collections.arraySet(this._carets, i, cell + said | 0);
+                if ($eq.collections.item(this.hints, next).isAboutWhatFollows(start > 0 ? text[start - 1 | 0] : ' ', start < text.length ? text[start] : ' ')) { const $0 = this._carets, $1 = i, $2 = cell + said | 0; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
                 next = next + 1 | 0;
             }
-            $eq.collections.arraySet(this._cells, i, cell + said | 0);
+            { const $0 = this._cells, $1 = i, $2 = cell + said | 0; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
             if (i < starts.length) cell = cell + this.elementWidth(text, start, (i + 1 | 0) < starts.length ? starts[i + 1 | 0] : text.length, cell) | 0;
         }
     }
 
-    _columns!: number[];
-    _cells!: number[];
-    _ends!: number[];
-    _carets!: number[];
-    text!: string;
-    tabSize!: number;
-    hints!: CodeInlayHint[];
+    _columns: number[] = null!;
+    _cells: number[] = null!;
+    _ends: number[] = null!;
+    _carets: number[] = null!;
+    text: string = null!;
+    tabSize: number = 0;
+    hints: CodeInlayHint[] = null!;
 
     get withoutHints(): CodeLineCells {
         return $eq.collections.count(this.hints) === 0 ? this : new CodeLineCells(this.text, this.tabSize);

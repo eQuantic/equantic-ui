@@ -682,7 +682,7 @@ export class CodeBlock extends StatelessComponent {
             $eq.collections.listAdd(inks, stretch[2]);
             let from = $eq.num.clamp(stretch[0], 0, length, 'int32');
             let to = $eq.num.clamp(stretch[1], from, length, 'int32');
-            for (let i = from; i < to; i = i + 1 | 0) $eq.collections.arraySet(at, i, inks.length - 1 | 0);
+            for (let i = from; i < to; i = i + 1 | 0) { const $0 = at, $1 = i, $2 = inks.length - 1 | 0; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
         }
         return [at, inks];
     }

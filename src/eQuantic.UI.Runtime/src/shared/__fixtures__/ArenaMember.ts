@@ -4,14 +4,12 @@ export class ArenaMember {
     static $interfaces = ['eQuantic.UI.Primitives.IGestureArenaMember'];
 
     constructor(name: string, heard: string[]) {
-        this._name = null!;
-        this._heard = null!;
         this._name = name;
         this._heard = heard;
     }
 
-    _name!: string;
-    _heard!: string[];
+    _name: string = null!;
+    _heard: string[] = null!;
 
     acceptGesture(pointer: number) {
         return $eq.collections.listAdd(this._heard, `${this._name}.accept ${$eq.text.format(pointer, null, undefined, undefined, 'int32')}`);

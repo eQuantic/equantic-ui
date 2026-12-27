@@ -6,11 +6,10 @@ import { SliverGeometry } from "./SliverGeometry";
 
 export class SliverSequence {
     constructor(slivers: Sliver[]) {
-        this.slivers = null!;
         this.slivers = slivers;
     }
 
-    slivers!: Sliver[];
+    slivers: Sliver[] = null!;
 
     layOut(within: SliverConstraints, context: SliverContext) {
         let laid: [SliverConstraints, SliverGeometry][] = [];

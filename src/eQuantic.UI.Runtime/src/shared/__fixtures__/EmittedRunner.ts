@@ -12,14 +12,12 @@ export class EmittedRunner {
             step = $c0;
             live = $c1;
         }
-        this._step = null!;
-        this.live = false;
         this._step = step;
         this.live = live;
     }
 
-    _step!: (value: number) => number;
-    live!: boolean;
+    _step: (value: number) => number = null!;
+    live: boolean = false;
 
     run(value: number) {
         return this._step(value);

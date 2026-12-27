@@ -5,18 +5,14 @@ import { CodeSurface } from "../code-surface-node";
 
 export class EntryDecorator {
     constructor(rebuild: () => void, followed: () => boolean) {
-        this._rebuild = null!;
-        this._followed = null!;
-        this._viewportWidth = 0;
-        this.slid = 0;
         this._rebuild = rebuild;
         this._followed = followed;
     }
 
-    _rebuild!: () => void;
-    _followed!: () => boolean;
-    _viewportWidth!: number;
-    slid!: number;
+    _rebuild: () => void = null!;
+    _followed: () => boolean = null!;
+    _viewportWidth: number = 0;
+    slid: number = 0;
 
     decorate(theme: any, controller: SheetController, model: any, lines: VisualNode, textWidth: number, height: number, padding: EdgeInsets, width: SizeValue, label: string, problem: string | null) {
         let palette = SheetPalette.of(theme);

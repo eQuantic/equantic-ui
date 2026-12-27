@@ -6,12 +6,8 @@ import { CodeRange } from "./CodeRange";
 
 export class CodeJumpList {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
         this._places = [];
-        this._index = -1;
         this._heard = CodeRange.$zero();
-        this._walking = false;
-        this._jumping = false;
         this._editor = editor;
         this._heard = editor.selection;
         $eq.collections.listAdd(this._places, this._heard);
@@ -20,12 +16,12 @@ export class CodeJumpList {
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, $eq.delegates.bound(this, this.heard));
     }
 
-    _editor!: CodeEditorController;
+    _editor: CodeEditorController = null!;
     _places!: CodeRange[];
-    _index!: number;
+    _index: number = -1;
     _heard!: CodeRange;
-    _walking!: boolean;
-    _jumping!: boolean;
+    _walking: boolean = false;
+    _jumping: boolean = false;
     static distance: number = 10;
     static capacity: number = 50;
 

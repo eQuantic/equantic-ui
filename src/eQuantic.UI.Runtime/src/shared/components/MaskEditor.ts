@@ -4,15 +4,12 @@ import { MaskEngine } from "./MaskEngine";
 export class MaskEditor {
     constructor(engine: MaskEngine = null!) {
         this.engine = engine;
-        this.selectionStart = 0;
-        this.selectionLength = 0;
-        this._caretTestPos = 0;
     }
 
     engine!: MaskEngine;
-    selectionStart!: number;
-    selectionLength!: number;
-    _caretTestPos!: number;
+    selectionStart: number = 0;
+    selectionLength: number = 0;
+    _caretTestPos: number = 0;
 
     get textOutput(): string {
         return String($eq.receiver(this.engine));

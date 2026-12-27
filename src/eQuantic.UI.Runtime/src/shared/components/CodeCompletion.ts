@@ -20,59 +20,44 @@ import { UiThread$run } from "./UiThread$run";
 
 export class CodeCompletion {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
         this._answers = [];
         this._candidates = [];
-        this._groups = 0;
         this._items = [];
         this._shown = [];
-        this._selected = -1;
-        this._moved = false;
-        this._accepted = null;
-        this._active = false;
         this._openedBy = 'invoked';
-        this._openedBySpace = false;
         this._start = CodePosition.$zero();
-        this._openedEmpty = false;
-        this._choosing = false;
         this._edits = [];
         this._requests = [];
-        this._list = null;
         this.providers = [];
-        this.opensAsYouType = true;
-        this.pageSize = 12;
-        this.changed = null;
-        this.failed = null;
-        this.acceptedLate = null;
         this._editor = editor;
         editor.changed = $eq.delegates.combine(editor.changed, $eq.delegates.bound(this, this.carry));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.follow());
     }
 
-    _editor!: CodeEditorController;
+    _editor: CodeEditorController = null!;
     _answers!: CodeCompletionAnswer[];
     _candidates!: CodeCompletionOffer[];
-    _groups!: number;
+    _groups: number = 0;
     _items!: CodeCompletionMatch[];
     _shown!: CodeCompletionOffer[];
-    _selected!: number;
-    _moved!: boolean;
-    _accepted!: CodeCompletionOffer | null;
-    _active!: boolean;
+    _selected: number = -1;
+    _moved: boolean = false;
+    _accepted: CodeCompletionOffer | null = null;
+    _active: boolean = false;
     _openedBy!: $CodeCompletionTriggerValue;
-    _openedBySpace!: boolean;
+    _openedBySpace: boolean = false;
     _start!: CodePosition;
-    _openedEmpty!: boolean;
-    _choosing!: boolean;
+    _openedEmpty: boolean = false;
+    _choosing: boolean = false;
     _edits!: CodeEdit[];
     _requests!: CodeCompletionRequest[];
-    _list!: CancellationTokenSource | null;
+    _list: CancellationTokenSource | null = null;
     providers!: any[];
-    opensAsYouType!: boolean;
-    pageSize!: number;
-    changed!: (() => void) | null;
-    failed!: ((exception: Error) => void) | null;
-    acceptedLate!: (() => void) | null;
+    opensAsYouType: boolean = true;
+    pageSize: number = 12;
+    changed: (() => void) | null = null;
+    failed: ((exception: Error) => void) | null = null;
+    acceptedLate: (() => void) | null = null;
 
     get isOpen(): boolean {
         return this._active && this._items.length > 0;
@@ -307,7 +292,7 @@ export class CodeCompletion {
             let match: any; 
             if (!((match = CodeFuzzyMatch.of(typed, offer.filter)) != null)) continue;
             offer.typed = typed;
-            $eq.collections.arraySet(listed, offer.group, true);
+            { const $0 = listed, $1 = offer.group; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = true); }
             let highlights = offer.filter === item.label ? match.positions : CodeFuzzyMatch.of(typed, item.label, true)?.positions ?? [];
             $eq.collections.listAdd(matches, new CodeCompletionMatch(item, match.score, highlights));
             $eq.collections.listAdd(offers, offer);

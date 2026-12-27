@@ -168,7 +168,7 @@ public sealed record JsTemplate(string Text, IReadOnlyList<JsExpr> Parts) : JsEx
 {
     /// <summary>Whether the text may refuse, so every part runs before any of it: C# checks the position a plain write names
     /// once its value ran, and a part left in place would run after the check.</summary>
-    internal bool PartsFirst { get; init; }
+    public bool PartsFirst { get; init; }
 
     public override JsPrecedence Precedence => JsPrecedence.Call;
 }

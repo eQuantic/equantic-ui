@@ -18,8 +18,8 @@ export function MermaidLayout$sortByNeighbors(rankOrder: number[], graph: Mermai
             sum = sum + position[neighbor] | 0;
             n = n + 1 | 0;
         }
-        $eq.collections.arraySet(sums, k, n === 0 ? position[node] : sum);
-        $eq.collections.arraySet(counts, k, n === 0 ? 1 : n);
+        { const $0 = sums, $1 = k, $2 = n === 0 ? position[node] : sum; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
+        { const $0 = counts, $1 = k, $2 = n === 0 ? 1 : n; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
     }
     for (let k = 1; k < rankOrder.length; k = k + 1 | 0) {
         let node = rankOrder[k];
@@ -28,13 +28,13 @@ export function MermaidLayout$sortByNeighbors(rankOrder: number[], graph: Mermai
         let j = k - 1 | 0;
         while (j >= 0 && Math.imul(sums[j], n) > Math.imul(sum, counts[j])) {
             $eq.collections.listSet(rankOrder, j + 1 | 0, rankOrder[j]);
-            $eq.collections.arraySet(sums, j + 1 | 0, sums[j]);
-            $eq.collections.arraySet(counts, j + 1 | 0, counts[j]);
+            { const $0 = sums, $1 = j + 1 | 0, $2 = sums[j]; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
+            { const $0 = counts, $1 = j + 1 | 0, $2 = counts[j]; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
             j = j - 1 | 0;
         }
         $eq.collections.listSet(rankOrder, j + 1 | 0, node);
-        $eq.collections.arraySet(sums, j + 1 | 0, sum);
-        $eq.collections.arraySet(counts, j + 1 | 0, n);
+        { const $0 = sums, $1 = j + 1 | 0; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = sum); }
+        { const $0 = counts, $1 = j + 1 | 0; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = n); }
     }
 }
 

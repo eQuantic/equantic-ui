@@ -1,11 +1,8 @@
 export class EmittedSelfWalk {
-    constructor() {
-        this.next = null;
-        this.weight = 0;
-    }
+    constructor() {}
 
-    next!: EmittedSelfWalk | null;
-    weight!: number;
+    next: EmittedSelfWalk | null = null;
+    weight: number = 0;
 
     count() {
         let n: EmittedSelfWalk | null = this;

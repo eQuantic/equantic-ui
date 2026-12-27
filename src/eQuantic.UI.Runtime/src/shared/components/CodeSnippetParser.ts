@@ -3,16 +3,14 @@ import { CodeSnippetPart } from "./CodeSnippetPart";
 
 export class CodeSnippetParser {
     constructor(source: string) {
-        this._source = null!;
-        this._at = 0;
         this._read = $eq.collections.dictionary<number, CodeSnippetPart>();
         this._readTo = $eq.collections.dictionary<number, number>();
         this._failed = $eq.collections.hashSet<number>();
         this._source = source;
     }
 
-    _source!: string;
-    _at!: number;
+    _source: string = null!;
+    _at: number = 0;
     _read!: any;
     _readTo!: any;
     _failed!: Set<number>;

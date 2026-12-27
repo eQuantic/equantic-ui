@@ -2,11 +2,10 @@ import { $eq } from "@equantic/runtime";
 
 export class EmittedWeekday {
     constructor(first: string | null) {
-        this.first = null;
         this.first = first;
     }
 
-    first!: string | null;
+    first: string | null = null;
 
     get start(): number {
         let day: any; 

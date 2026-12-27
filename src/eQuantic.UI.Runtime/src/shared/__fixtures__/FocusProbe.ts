@@ -3,22 +3,18 @@ import { FocusNode } from "../components/FocusNode";
 
 export class FocusProbe {
     constructor(name: string, heard: string[], node: FocusNode) {
-        this._name = null!;
-        this._heard = null!;
-        this._node = null!;
         this._handlers = $eq.collections.dictionary<string, () => void>();
-        this.onFocusChange = null!;
         this._name = name;
         this._heard = heard;
         this._node = node;
         this.onFocusChange = (hasFocus: boolean) => $eq.collections.listAdd(this._heard, `${this._name}.onFocusChange ${(hasFocus ? 'true' : 'false')}`);
     }
 
-    _name!: string;
-    _heard!: string[];
-    _node!: FocusNode;
+    _name: string = null!;
+    _heard: string[] = null!;
+    _node: FocusNode = null!;
     _handlers!: any;
-    onFocusChange!: (bool: boolean) => void;
+    onFocusChange: (bool: boolean) => void = null!;
 
     watch() {
         return this.add(`${this._name}.changed`);

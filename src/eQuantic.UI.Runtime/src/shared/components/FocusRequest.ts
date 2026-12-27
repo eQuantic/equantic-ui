@@ -5,12 +5,7 @@ import { FocusNode } from "./FocusNode";
 export class FocusRequest {
     constructor(kind: $FocusRequestKindValue, node: FocusNode, ticket: number, chained: boolean = false, from: any = null, direction: $TraversalDirectionValue = 'up', steps: DirectionalStep[] | null = null) {
         this.kind = 'focus';
-        this.node = null!;
-        this.ticket = 0;
-        this.chained = false;
-        this.from = null;
         this.direction = 'up';
-        this.steps = null;
         this.kind = kind;
         this.node = node;
         this.ticket = ticket;
@@ -21,12 +16,12 @@ export class FocusRequest {
     }
 
     kind!: $FocusRequestKindValue;
-    node!: FocusNode;
-    ticket!: number;
-    chained!: boolean;
-    from!: any;
+    node: FocusNode = null!;
+    ticket: number = 0;
+    chained: boolean = false;
+    from: any = null;
     direction!: $TraversalDirectionValue;
-    steps!: DirectionalStep[] | null;
+    steps: DirectionalStep[] | null = null;
 
     toString(): string {
         return 'eQuantic.UI.Primitives.FocusRequest';

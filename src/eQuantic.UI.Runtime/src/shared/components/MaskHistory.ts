@@ -4,14 +4,12 @@ export class MaskHistory {
     constructor() {
         this._undo = [];
         this._redo = [];
-        this._shown = null;
-        this._typing = false;
     }
 
     _undo!: TextEditingValue[];
     _redo!: TextEditingValue[];
-    _shown!: TextEditingValue | null;
-    _typing!: boolean;
+    _shown: TextEditingValue | null = null;
+    _typing: boolean = false;
     static limit: number = 100;
 
     meet(current: TextEditingValue) {

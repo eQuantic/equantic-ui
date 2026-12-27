@@ -9,31 +9,24 @@ import { Regex } from "../../utils/regex";
 
 export class CodeFind {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
         this._search = new CodeSearch('');
         this._pattern = new CodeSearchPattern(new CodeSearch(''));
         this._replacement = '';
-        this._replacing = false;
         this._matches = [];
-        this._matchedIn = null;
-        this.hasBar = false;
-        this.isOpen = false;
-        this.changed = null;
-        this.opened = null;
         this._editor = editor;
     }
 
-    _editor!: CodeEditorController;
+    _editor: CodeEditorController = null!;
     _search!: CodeSearch;
     _pattern!: CodeSearchPattern;
     _replacement!: string;
-    _replacing!: boolean;
+    _replacing: boolean = false;
     _matches!: CodeRange[];
-    _matchedIn!: CodeDocument | null;
-    hasBar!: boolean;
-    isOpen!: boolean;
-    changed!: (() => void) | null;
-    opened!: (() => void) | null;
+    _matchedIn: CodeDocument | null = null;
+    hasBar: boolean = false;
+    isOpen: boolean = false;
+    changed: (() => void) | null = null;
+    opened: (() => void) | null = null;
 
     get isReplacing(): boolean {
         return this.isOpen && this._replacing && !this._editor.readOnly;

@@ -1,9 +1,7 @@
 export class ElementIds {
-    constructor() {
-        this._last = 0;
-    }
+    constructor() {}
 
-    _last!: number;
+    _last: number = 0;
 
     next() {
         return this._last = this._last + 1 | 0;

@@ -6,7 +6,6 @@ import { MarkdownRun } from "./MarkdownRun";
 export class MarkdownBlock {
     constructor() {
         this.kind = 'paragraph';
-        this.level = 0;
         this.text = '';
         this.id = '';
         this.runs = [];
@@ -18,7 +17,7 @@ export class MarkdownBlock {
     }
 
     kind!: string;
-    level!: number;
+    level: number = 0;
     text!: string;
     id!: string;
     runs!: MarkdownRun[];

@@ -10,18 +10,15 @@ import { Sliver } from "./Sliver";
 export class SliverGrid extends Sliver {
     constructor(count: number, gridDelegate: SliverGridDelegate, itemBuilder: (value: number) => VisualNode) {
         super();
-        this.count = 0;
-        this.gridDelegate = null!;
-        this.itemBuilder = null!;
         if (count < 0) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A grid holds no fewer than no tiles.', { paramName: 'count' });
         this.count = count;
         this.gridDelegate = gridDelegate;
         this.itemBuilder = itemBuilder;
     }
 
-    count!: number;
-    gridDelegate!: SliverGridDelegate;
-    itemBuilder!: (value: number) => VisualNode;
+    count: number = 0;
+    gridDelegate: SliverGridDelegate = null!;
+    itemBuilder: (value: number) => VisualNode = null!;
 
     layout(constraints: SliverConstraints, context: SliverContext) {
         return this.layOut(this.layoutFor(constraints, context), constraints);

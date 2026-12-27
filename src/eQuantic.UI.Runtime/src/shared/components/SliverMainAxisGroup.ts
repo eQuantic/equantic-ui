@@ -9,14 +9,12 @@ import { Sliver } from "./Sliver";
 export class SliverMainAxisGroup extends Sliver {
     constructor(slivers: Sliver[]) {
         super();
-        this._sequence = null!;
-        this.slivers = null!;
         this.slivers = slivers;
         this._sequence = new SliverSequence(slivers);
     }
 
-    _sequence!: SliverSequence;
-    slivers!: Sliver[];
+    _sequence: SliverSequence = null!;
+    slivers: Sliver[] = null!;
 
     layout(constraints: SliverConstraints, context: SliverContext) {
         return SliverMainAxisGroup.describe(this._sequence.layOut(constraints, context), constraints);

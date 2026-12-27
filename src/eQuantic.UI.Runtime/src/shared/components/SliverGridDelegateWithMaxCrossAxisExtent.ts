@@ -7,15 +7,13 @@ import { SliverGridDelegate } from "./SliverGridDelegate";
 export class SliverGridDelegateWithMaxCrossAxisExtent extends SliverGridDelegate {
     constructor(maxCrossAxisExtent: number, mainAxisSpacing: number = 0, crossAxisSpacing: number = 0, childAspectRatio: number = 1, mainAxisExtent: number | null = null) {
         super();
-        this._tiles = null!;
-        this.maxCrossAxisExtent = 0;
         if (!(maxCrossAxisExtent > 0)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'The widest a tile may be is above zero.', { paramName: 'maxCrossAxisExtent' });
         this.maxCrossAxisExtent = maxCrossAxisExtent;
         this._tiles = new SliverGridTiles(mainAxisSpacing, crossAxisSpacing, childAspectRatio, mainAxisExtent);
     }
 
-    _tiles!: SliverGridTiles;
-    maxCrossAxisExtent!: number;
+    _tiles: SliverGridTiles = null!;
+    maxCrossAxisExtent: number = 0;
 
     get mainAxisSpacing(): number {
         return this._tiles.mainAxisSpacing;

@@ -16,40 +16,33 @@ import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeFolding {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
         this._regions = [];
         this._folded = [];
-        this._rows = null;
         this._collapses = [];
         this._foldedRegions = [];
-        this._carried = null;
         this._carriedFolded = [];
-        this._question = null!;
         this.providers = [];
-        this._enabled = true;
         this.delay = $eq.time.timeSpan.fromMilliseconds(200n);
-        this.changed = null;
-        this.failed = null;
         this._editor = editor;
         this._question = new ProviderQuestion((error) => this.failed?.(error));
         editor.changed = $eq.delegates.combine(editor.changed, $eq.delegates.bound(this, this.edited));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, $eq.delegates.bound(this, this.selected));
     }
 
-    _editor!: CodeEditorController;
+    _editor: CodeEditorController = null!;
     _regions!: CodeFold[];
     _folded!: boolean[];
-    _rows!: CodeRows | null;
+    _rows: CodeRows | null = null;
     _collapses!: CodeCollapse[];
     _foldedRegions!: CodeFold[];
-    _carried!: CodeFold[] | null;
+    _carried: CodeFold[] | null = null;
     _carriedFolded!: number[];
-    _question!: ProviderQuestion;
+    _question: ProviderQuestion = null!;
     providers!: any[];
-    _enabled!: boolean;
+    _enabled: boolean = true;
     delay!: TimeSpan;
-    changed!: (() => void) | null;
-    failed!: ((exception: Error) => void) | null;
+    changed: (() => void) | null = null;
+    failed: ((exception: Error) => void) | null = null;
     static lineEnd: number = 1048576;
 
     get enabled(): boolean {

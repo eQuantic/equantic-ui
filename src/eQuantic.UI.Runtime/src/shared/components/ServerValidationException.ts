@@ -6,10 +6,9 @@ export class ServerValidationException extends $eq.exceptions.Exception {
 
     constructor(message: string, errors: FieldError[]) {
         super(message);
-        this.errors = null!;
         this.errors = errors;
     }
 
-    errors!: FieldError[];
+    errors: FieldError[] = null!;
 }
 

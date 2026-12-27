@@ -12,8 +12,6 @@ export class CodeRows {
         this._rowCounts = [];
         this._sources = [];
         this._labels = [];
-        this.lineCount = 0;
-        this.rowCount = 0;
         this.lineCount = Math.max(0, lineCount);
         let sortedFillers = $eq.linq.toArray($eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((filler) => filler.beforeLine); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), $eq.query.where(fillers, (filler) => filler.rows > 0)));
         let sortedCollapses = $eq.linq.toArray($eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((collapse) => collapse.firstLine); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), $eq.query.where(collapses, (collapse) => collapse.lastLine >= collapse.firstLine)));
@@ -57,8 +55,8 @@ export class CodeRows {
     _rowCounts!: number[];
     _sources!: number[];
     _labels!: (string | null)[];
-    lineCount!: number;
-    rowCount!: number;
+    lineCount: number = 0;
+    rowCount: number = 0;
 
     add(kind: $CodeRowKindValue, line: number, lineCount: number, row: number, rowCount: number, source: number, label: string | null) {
         $eq.collections.listAdd(this._kinds, kind);

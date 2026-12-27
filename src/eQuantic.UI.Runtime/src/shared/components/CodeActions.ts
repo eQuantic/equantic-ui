@@ -11,22 +11,10 @@ import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeActions {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
         this._offers = [];
         this._items = [];
-        this._line = 0;
-        this._enabled = false;
-        this._focused = false;
-        this._invoked = false;
-        this._question = null!;
-        this._completing = null!;
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(250n);
-        this.isOpen = false;
-        this.selected = -1;
-        this.nothingAt = null;
-        this.changed = null;
-        this.failed = null;
         this._editor = editor;
         this._question = new ProviderQuestion((error) => this.failed?.(error));
         this._completing = new ProviderQuestion((error) => this.failed?.(error));
@@ -35,22 +23,22 @@ export class CodeActions {
         editor.diagnostics.changed = $eq.delegates.combine(editor.diagnostics.changed, $eq.delegates.bound(this, this.askSoon));
     }
 
-    _editor!: CodeEditorController;
+    _editor: CodeEditorController = null!;
     _offers!: CodeActionOffer[];
     _items!: CodeAction[];
-    _line!: number;
-    _enabled!: boolean;
-    _focused!: boolean;
-    _invoked!: boolean;
-    _question!: ProviderQuestion;
-    _completing!: ProviderQuestion;
+    _line: number = 0;
+    _enabled: boolean = false;
+    _focused: boolean = false;
+    _invoked: boolean = false;
+    _question: ProviderQuestion = null!;
+    _completing: ProviderQuestion = null!;
     providers!: any[];
     delay!: TimeSpan;
-    isOpen!: boolean;
-    selected!: number;
-    nothingAt!: CodePosition | null;
-    changed!: (() => void) | null;
-    failed!: ((exception: Error) => void) | null;
+    isOpen: boolean = false;
+    selected: number = -1;
+    nothingAt: CodePosition | null = null;
+    changed: (() => void) | null = null;
+    failed: ((exception: Error) => void) | null = null;
 
     get enabled(): boolean {
         return this._enabled;

@@ -7,7 +7,6 @@ export class CodeShift {
     constructor(edit: CodeEdit) {
         this._range = CodeRange.$zero();
         this._inserted = CodePosition.$zero();
-        this._beginsWithBreak = false;
         this._range = edit.range;
         this._inserted = edit.insertedRange.end;
         this._beginsWithBreak = edit.beginsWithBreak;
@@ -15,7 +14,7 @@ export class CodeShift {
 
     _range!: CodeRange;
     _inserted!: CodePosition;
-    _beginsWithBreak!: boolean;
+    _beginsWithBreak: boolean = false;
 
     get lines(): number {
         return this._inserted.line - this._range.end.line | 0;

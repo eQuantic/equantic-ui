@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Compiler.CodeGen.Ir.JsTemplate.PartsFirst.get -> bool
+eQuantic.UI.Compiler.CodeGen.Ir.JsTemplate.PartsFirst.init -> void

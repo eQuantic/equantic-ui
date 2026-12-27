@@ -5,13 +5,12 @@ export class MaskCharDescriptor {
         this.maskPosition = maskPosition;
         this.charType = charType;
         this.caseConversion = 'none';
-        this.isAssigned = false;
     }
 
     maskPosition!: number;
     charType!: number;
     caseConversion!: $MaskCaseConversionValue;
-    isAssigned!: boolean;
+    isAssigned: boolean = false;
 
     get isEditPosition(): boolean {
         return this.charType === 2 || this.charType === 1;

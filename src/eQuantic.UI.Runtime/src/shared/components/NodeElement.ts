@@ -6,23 +6,16 @@ import { Element } from "./Element";
 export class NodeElement extends Element {
     constructor(configuration: VisualNode) {
         const $$_children: (Element | null)[] = [];
-        const $$_deferred: number = -1;
-        const $$_shownInFrame: number = -1;
         super(configuration);
         this._children = $$_children;
-        this._spare = null;
-        this._deferred = $$_deferred;
-        this._shownInFrame = $$_shownInFrame;
-        this.state = null;
-        this._partIds = null;
     }
 
     _children!: (Element | null)[];
-    _spare!: (Element | null)[] | null;
-    _deferred!: number;
-    _shownInFrame!: number;
-    state!: any;
-    _partIds!: number[] | null;
+    _spare: (Element | null)[] | null = null;
+    _deferred: number = -1;
+    _shownInFrame: number = -1;
+    state: any = null;
+    _partIds: number[] | null = null;
 
     childAt(slot: number) {
         return slot >>> 0 < this._children.length >>> 0 ? this._children[slot] : null;

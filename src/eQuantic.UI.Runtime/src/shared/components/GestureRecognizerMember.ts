@@ -4,11 +4,10 @@ export class GestureRecognizerMember {
     static $interfaces = ['eQuantic.UI.Primitives.IGestureArenaMember'];
 
     constructor(recognizer: GestureRecognizer) {
-        this._recognizer = null!;
         this._recognizer = recognizer;
     }
 
-    _recognizer!: GestureRecognizer;
+    _recognizer: GestureRecognizer = null!;
 
     acceptGesture(pointer: number) {
         return this._recognizer.won(pointer);

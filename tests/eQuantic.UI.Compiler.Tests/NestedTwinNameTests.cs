@@ -201,7 +201,7 @@ public class NestedTwinNameTests
     }
 
     private static string Annotation(string typeScript, string field) =>
-        System.Text.RegularExpressions.Regex.Match(typeScript, $@"\b{field}!: (.+);").Groups[1].Value;
+        System.Text.RegularExpressions.Regex.Match(typeScript, $@"\b{field}!?: (.+?)(?: = null!?)?;").Groups[1].Value;
 
     private const string KeptOutPrelude = """
         [eQuantic.UI.Primitives.ServerOnly] public class Vault

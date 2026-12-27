@@ -182,7 +182,7 @@ public class EmittedTypeSurfaceTests
             public Sample(Func<string, string?> lookup) { _lookup = lookup; }
             """);
 
-        ts.Should().Contain("this._lookup = null!;").And.Contain("this._maybe = null;");
+        ts.Should().Contain("_lookup: (value: string) => string | null = null!;").And.Contain("_maybe: (() => string) | null = null;");
     }
 
     /// <summary>A member of a vocabulary struct whose twin builds no zero of its own (one not marked
@@ -199,7 +199,7 @@ public class EmittedTypeSurfaceTests
             public Sample(eQuantic.UI.Primitives.TypeStyle code) { Code = code; }
             """);
 
-        ts.Should().Contain("this.code = undefined!;").And.Contain("this.maybe = null;");
+        ts.Should().Contain("this.code = undefined!;").And.Contain("maybe: TypeStyle | null = null;");
     }
 
     [Fact]

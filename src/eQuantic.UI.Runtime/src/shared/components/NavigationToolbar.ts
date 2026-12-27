@@ -2,11 +2,6 @@ import { $eq, Box, BoxStyle, ColorToken, ContentStyle, EdgeInsets, Flexible, Mer
 
 export class NavigationToolbar {
     constructor(theme: any, slot: NavigationTheme | null, leading: VisualNode | null, actions: VisualNode[] | null, headingLevel: number) {
-        this._theme = null;
-        this._slot = null;
-        this._leading = null;
-        this._actions = null;
-        this._headingLevel = 0;
         this._theme = theme;
         this._slot = slot;
         this._leading = leading;
@@ -14,11 +9,11 @@ export class NavigationToolbar {
         this._headingLevel = headingLevel;
     }
 
-    _theme!: any;
-    _slot!: NavigationTheme | null;
-    _leading!: VisualNode | null;
-    _actions!: VisualNode[] | null;
-    _headingLevel!: number;
+    _theme: any = null;
+    _slot: NavigationTheme | null = null;
+    _leading: VisualNode | null = null;
+    _actions: VisualNode[] | null = null;
+    _headingLevel: number = 0;
 
     get ink(): ColorToken {
         return this._slot?.titleColor ?? this._theme.textPrimary;

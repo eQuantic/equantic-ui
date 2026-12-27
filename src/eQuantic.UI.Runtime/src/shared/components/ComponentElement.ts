@@ -4,33 +4,20 @@ import { Element } from "./Element";
 
 export class ComponentElement extends Element {
     constructor(component: UiComponent) {
-        const $$frameReaderIndex: number = -1;
-        const $$routeReaderIndex: number = -1;
-        const $$appModeReaderIndex: number = -1;
         super(component);
-        this._child = null;
-        this._context = null;
-        this._dependencies = null;
-        this.component = null!;
-        this.dirty = false;
-        this.builtInFrame = 0;
-        this.dependenciesChanged = false;
-        this.frameReaderIndex = $$frameReaderIndex;
-        this.routeReaderIndex = $$routeReaderIndex;
-        this.appModeReaderIndex = $$appModeReaderIndex;
         this.component = component;
     }
 
-    _child!: Element | null;
-    _context!: BuildContext | null;
-    _dependencies!: Set<InheritedElement> | null;
-    component!: UiComponent;
-    dirty!: boolean;
-    builtInFrame!: number;
-    dependenciesChanged!: boolean;
-    frameReaderIndex!: number;
-    routeReaderIndex!: number;
-    appModeReaderIndex!: number;
+    _child: Element | null = null;
+    _context: BuildContext | null = null;
+    _dependencies: Set<InheritedElement> | null = null;
+    component: UiComponent = null!;
+    dirty: boolean = false;
+    builtInFrame: number = 0;
+    dependenciesChanged: boolean = false;
+    frameReaderIndex: number = -1;
+    routeReaderIndex: number = -1;
+    appModeReaderIndex: number = -1;
 
     get context(): BuildContext {
         return this._context ?? (this._context = new ComponentContext(this));

@@ -6,15 +6,12 @@ import { FormField } from "./FormField";
 export class FormController {
     constructor() {
         this._fields = [];
-        this.changed = null;
-        this.submitting = false;
-        this.submitError = null;
     }
 
     _fields!: FormField[];
-    changed!: (() => void) | null;
-    submitting!: boolean;
-    submitError!: string | null;
+    changed: (() => void) | null = null;
+    submitting: boolean = false;
+    submitError: string | null = null;
 
     get fields(): FormField[] {
         return this._fields;

@@ -7,15 +7,13 @@ import { UiThread$run } from "./UiThread$run";
 
 export class CodeReferences {
     constructor(editor: CodeEditorController) {
-        this._editor = null!;
         this.providers = [];
-        this.failed = null;
         this._editor = editor;
     }
 
-    _editor!: CodeEditorController;
+    _editor: CodeEditorController = null!;
     providers!: any[];
-    failed!: ((exception: Error) => void) | null;
+    failed: ((exception: Error) => void) | null = null;
 
     async requestAsync(position: CodePosition, cancellation: CancellationToken) {
         let document = this._editor.document;

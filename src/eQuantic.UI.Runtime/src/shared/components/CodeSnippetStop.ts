@@ -3,24 +3,19 @@ import { CodeRange } from "./CodeRange";
 
 export class CodeSnippetStop {
     constructor(index: number, final: boolean) {
-        this.index = 0;
-        this.final = false;
-        this.choices = null;
         this.ranges = [];
         this.enclosing = [];
-        this.hasPrimary = false;
-        this.dropped = false;
         this.index = index;
         this.final = final;
     }
 
-    index!: number;
-    final!: boolean;
-    choices!: string[] | null;
+    index: number = 0;
+    final: boolean = false;
+    choices: string[] | null = null;
     ranges!: CodeRange[];
     enclosing!: number[][];
-    hasPrimary!: boolean;
-    dropped!: boolean;
+    hasPrimary: boolean = false;
+    dropped: boolean = false;
 
     add(range: CodeRange, enclosing: number[], first: boolean) {
         if (first) {

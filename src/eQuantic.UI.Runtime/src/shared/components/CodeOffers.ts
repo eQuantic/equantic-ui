@@ -21,15 +21,11 @@ import { CodeSignatureCard$build } from "./CodeSignatureCard$build";
 import { SdkStrings } from "./SdkStrings";
 
 export class CodeOffers {
-    constructor() {
-        this._listTop = 0;
-        this._listColumns = 0;
-        this._measured = null;
-    }
+    constructor() {}
 
-    _listTop!: number;
-    _listColumns!: number;
-    _measured!: CodeCompletionMatch[] | null;
+    _listTop: number = 0;
+    _listColumns: number = 0;
+    _measured: CodeCompletionMatch[] | null = null;
 
     build(context: BuildContext, editor: CodeEditorController, metrics: CodeBlock$CodeMetrics, viewTop: number, viewBottom: number, viewLeft: number, viewWidth: number, notesAbove: boolean, notesUnderList: boolean, around: ((value: Rect) => Rect) | null, explained: CodePosition | null, pick: (int: number) => void, bulb: Rect | null = null): [VisualNode | null, Point, number, Positioned[]] {
         const beside = (line: Rect): Rect => {

@@ -120,7 +120,7 @@ export class EmittedScopes extends EmittedScopedBase {
             let held!: EmittedPointer;
             switch (kind) {
                 case 1:
-                    (($0) => ($0.has(kind) ? ((held = $0.get(kind)), true) : ((held = null!), false)))(EmittedScopes.pointers);
+                    { const $0 = EmittedScopes.pointers; ($0.has(kind) ? ((held = $0.get(kind)), true) : ((held = null!), false)); }
                     for (const member of $eq.collections.listWalk((held!).members)) total = total + member.length | 0;
                     break;
             }

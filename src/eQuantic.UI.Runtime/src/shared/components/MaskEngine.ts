@@ -3,22 +3,8 @@ import { MaskCharDescriptor } from "./MaskCharDescriptor";
 
 export class MaskEngine {
     constructor(mask: string, allowPromptAsInput: boolean = true, promptChar: string = '_', passwordChar: string = '\u0000', asciiOnly: boolean = false) {
-        this._text = null!;
-        this._descriptors = null!;
-        this._requiredEditChars = 0;
-        this._optionalEditChars = 0;
-        this._requiredCharCount = 0;
-        this.mask = null!;
-        this.allowPromptAsInput = false;
-        this.asciiOnly = false;
         this.promptChar = '\u0000';
         this.passwordChar = '\u0000';
-        this.resetOnPrompt = true;
-        this.resetOnSpace = true;
-        this.skipLiterals = true;
-        this.includePrompt = false;
-        this.includeLiterals = true;
-        this.assignedEditPositionCount = 0;
         $eq.guard.throwIfNullOrEmpty(mask, 'mask');
         for (const c of mask.split('')) {
             if (!MaskEngine.isPrintableChar(c)) throw $eq.exceptions.create(['System.ArgumentException', 'System.SystemException', 'System.Exception'], 'The specified mask contains invalid characters.');
@@ -106,22 +92,22 @@ export class MaskEngine {
         this._text = text.toString().split('');
     }
 
-    _text!: string[];
-    _descriptors!: MaskCharDescriptor[];
-    _requiredEditChars!: number;
-    _optionalEditChars!: number;
-    _requiredCharCount!: number;
-    mask!: string;
-    allowPromptAsInput!: boolean;
-    asciiOnly!: boolean;
+    _text: string[] = null!;
+    _descriptors: MaskCharDescriptor[] = null!;
+    _requiredEditChars: number = 0;
+    _optionalEditChars: number = 0;
+    _requiredCharCount: number = 0;
+    mask: string = null!;
+    allowPromptAsInput: boolean = false;
+    asciiOnly: boolean = false;
     promptChar!: string;
     passwordChar!: string;
-    resetOnPrompt!: boolean;
-    resetOnSpace!: boolean;
-    skipLiterals!: boolean;
-    includePrompt!: boolean;
-    includeLiterals!: boolean;
-    assignedEditPositionCount!: number;
+    resetOnPrompt: boolean = true;
+    resetOnSpace: boolean = true;
+    skipLiterals: boolean = true;
+    includePrompt: boolean = false;
+    includeLiterals: boolean = true;
+    assignedEditPositionCount: number = 0;
     static invalidIndex: number = -1;
     static space: string = ' ';
 
@@ -679,7 +665,7 @@ export class MaskEngine {
                 input = $eq.text.toUpper(input);
             }
         }
-        $eq.collections.arraySet(this._text, position, input);
+        { const $0 = this._text; ($0[position >= 0 && position < $0.length ? position : $eq.collections.arrayIndex($0, position)] = input); }
         if (!descriptor.isAssigned) {
             descriptor.isAssigned = true;
             this.assignedEditPositionCount = this.assignedEditPositionCount + 1 | 0;
@@ -691,7 +677,7 @@ export class MaskEngine {
         let descriptor = this._descriptors[position];
         if (!descriptor.isEditPosition || !descriptor.isAssigned) return;
         descriptor.isAssigned = false;
-        $eq.collections.arraySet(this._text, position, this.promptChar);
+        { const $0 = this._text, $1 = position, $2 = this.promptChar; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
         this.assignedEditPositionCount = this.assignedEditPositionCount - 1 | 0;
         if (descriptor.charType === 2) this._requiredCharCount = this._requiredCharCount - 1 | 0;
     }
