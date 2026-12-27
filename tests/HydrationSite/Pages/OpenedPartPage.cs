@@ -10,19 +10,19 @@ namespace HydrationSite.Pages;
 public sealed class OpenedPartPage : StatefulComponent
 {
     private Navigator? _navigator;
-    private string _mounted = "not yet";
+    private string _opening = "not yet";
 
     protected override void OnMount()
     {
         _navigator?.Go("#today");
-        SetState(() => _mounted = "mounted");
+        SetState(() => _opening = "mounted");
     }
 
     public override VisualNode Build(ComponentContext context)
     {
         _navigator = Navigator.Of(context);
         return Column(children: [
-            Text($"The opened page is {_mounted}"),
+            Text($"The opened page is {_opening}"),
             Gap(1400),
             new Text("Today", TypeRole.Heading) { Bookmark = "today" },
             Gap(1400),
