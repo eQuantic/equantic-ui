@@ -17,21 +17,27 @@ Four shapes of ordinary C# answered another value in the browser, or threw there
 
 - A pattern-matching operation takes one copy of each value its patterns reach, where one of them runs a member that writes a
   value of the type, and every pattern and binding of the operation reads that copy. A local or a parameter it tests by name is
-  given its own copy first and is then written, which is what the C# compiler does.
+  given its own copy first and is then written, which is what the C# compiler does. `this`, and a primary constructor's
+  parameter the instance keeps, are copied, and a value matched as an interface is one box.
 - A value handed by value to a body generic over its type and constrained to an interface is a copy.
 - A struct's member asks, when it runs, whether the static, the field or the element it names holds the very object it runs
   on, and writes it in place where it does.
 - A selector of `Sum` that declares a variable is a function of its own.
 - The defining half of a partial method or constructor is written by no emitter, and a call of a partial method nobody
-  implements is dropped, as C# drops it.
+  implements is dropped, as C# drops it. A partial constructor takes the defaults its defining half states, as C# does, and
+  whoever asks what a partial member does reads the half with the body.
 
 ## Impact
 
 - Affected specs: `transpiler-records`, `transpiler-classes`, `transpiler-sequences`.
 - Affected code: `ValueCopies`, `HeldValues`, `Place`, `OutArgument`, `PatternConverter`, `MatchParts`, `PartialMemberExtensions`,
-  `OmittedCallExtensions`, `ComponentParser`, `TwinConstructor`, `SumStrategy`.
+  `OmittedCallExtensions`, `ParameterSymbolExtensions`, `SymbolSources`, `ComponentParser`, `TwinConstructor`, `SumStrategy`.
 - The question is written only in a member of a struct that writes its value and names a variable of its own type.
 - Not covered: what code outside the struct writes to the variable while the struct's method runs; a value inside another that
   the method replaces whole; and a local a tuple literal lists, `(cell, 2) is ((3, 4), 2)`, which C# tests where it is and the
   browser copies. A `switch` statement over a local copies it here, as a Debug build of C# does and a Release one does not.
+- Not covered either, and older than this change: a value a member keeps after it reached it through something that holds it (a
+  `foreach`, a spread, `First()`, a tuple), a lambda that runs at once inside the member, what a body generic over the struct's
+  type does with a value it was handed (`ref`, a second variable, a field), and how many times and in which order a pattern
+  reads a member and takes its bindings, which is #3063's.
 - The served runtime does not change.

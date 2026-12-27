@@ -13,9 +13,13 @@ public class StructPatternConformanceTests
     private const string Source = """
         using System;
         using System.Collections.Generic;
-        public struct Cell
+        public struct Cell : ICounted
         {
             public int Value;
+            public readonly bool Look() => this is { Next: 2 };
+            public bool LookApart() => this is (3, 4);
+            public readonly int LookChoose() => this switch { (3, 4) => 1, _ => 2 };
+            public int LookSwitch() { switch (this) { case (3, 4): return Value; default: return 9; } }
             public int Next { get { Value++; return Value; } }
             public int Again { get { Value++; return Value; } }
             public void Deconstruct(out int value, out int next) { Value += 2; value = Value; next = Value + 1; }
@@ -27,6 +31,20 @@ public class StructPatternConformanceTests
         public class Node { public Node? Up; public Cell Own; }
         public record Row(Cell At, int N);
         public struct Watch { public Cell Cell; public readonly string Seen() { var f = this is { Cell: { Next: 2, Value: 2 } }; return $"{Cell.Value} {f}"; } }
+        public interface ICounted { int Next { get; } }
+        public static class Asks { extension(Cell cell) { public string Asked() { var found = cell is (3, 4); return $"{cell.Value} {found}"; } } }
+        public class Purse(Cell cell)
+        {
+            public string Test() { var found = cell is (3, 4); return $"{cell.Value} {found}"; }
+            public string Choose() { var found = cell switch { (3, 4) => 1, _ => 0 }; return $"{cell.Value} {found}"; }
+        }
+        public struct Pocket(Cell cell) { public string Test() { var found = cell is (3, 4); return $"{cell.Value} {found}"; } }
+        public class Filled(Cell cell) { public int Seen = cell is (3, 4) ? cell.Value : 0; public int Now() => cell.Value; }
+        public class Spent(Cell cell) { public int Seen = cell is (3, 4) ? cell.Value : 0; public int Chosen = cell switch { (5, 6) => cell.Value, _ => 0 }; }
+        public struct SpentValue(Cell cell) { public int Seen = cell is (3, 4) ? cell.Value : 0; }
+        public class Told(int seen) { public int Seen = seen; }
+        public class Handed(Cell cell) : Told(cell is (3, 4) ? cell.Value : 0);
+        public record Slip(Cell Cell) { public int Seen = Cell is (3, 4) ? Cell.Value : 0; }
         """;
     [SkippableTheory]
     [InlineData(true)]
@@ -92,5 +110,30 @@ public class StructPatternConformanceTests
             ("a value made in the test", "var m = new Made { One = new Cell { Value = 4 } } is { Get: { Next: 5, Value: 5 } }; return m;"),
             ("elements at both ends", "var a = new[] { new Cell { Value = 1 }, new Cell(), new Cell { Value = 4 } }; var f = a is [{ Next: 2 }, .., { Next: 5, Value: 5 }]; return $\"{a[0].Value} {a[2].Value} {f}\";"),
             ("a pattern in a readonly member", "return new Watch { Cell = new Cell { Value = 1 } }.Seen();"),
-            ("a guard that writes the local", "var c = new Cell { Value = 1 }; var n = c switch { (3, 4) when (c.Value = 5) == 5 => 1, _ => 2 }; return $\"{c.Value} {n}\";"));
+            ("a guard that writes the local", "var c = new Cell { Value = 1 }; var n = c switch { (3, 4) when (c.Value = 5) == 5 => 1, _ => 2 }; return $\"{c.Value} {n}\";"),
+            ("a parameter the instance holds", "var c = new Cell { Value = 1 }; return new Purse(c).Test() + \" \" + c.Value;"),
+            ("a parameter the instance holds, chosen by", "var c = new Cell { Value = 1 }; return new Purse(c).Choose() + \" \" + c.Value;"),
+            ("a parameter a struct holds", "var c = new Cell { Value = 1 }; return new Pocket(c).Test() + \" \" + c.Value;"),
+            ("a parameter the instance holds, in an initializer", "var c = new Cell { Value = 1 }; var f = new Filled(c); return f.Seen + \" \" + f.Now() + \" \" + c.Value;"),
+            ("a parameter only the initializers read", "var c = new Cell { Value = 1 }; var s = new Spent(c); return s.Seen + \" \" + s.Chosen + \" \" + c.Value;"),
+            ("a struct's parameter only an initializer reads", "var c = new Cell { Value = 1 }; return new SpentValue(c).Seen + \" \" + c.Value;"),
+            ("a parameter a base's argument tests", "var c = new Cell { Value = 1 }; return new Handed(c).Seen + \" \" + c.Value;"),
+            ("a record's parameter, and the property it starts", "var c = new Cell { Value = 1 }; var s = new Slip(c); return s.Seen + \" \" + s.Cell.Value + \" \" + c.Value;"),
+            ("the receiver of an extension block", "var c = new Cell { Value = 1 }; return c.Asked() + \" \" + c.Value;"),
+            ("a value tested by its own member", "var c = new Cell { Value = 1 }; var f = c.Look(); return $\"{c.Value} {f} {c.Look()}\";"),
+            ("a value tested by its own member, by its Deconstruct", "var c = new Cell { Value = 1 }; var f = c.LookApart(); return $\"{c.Value} {f}\";"),
+            ("a value its own member chooses by", "var c = new Cell { Value = 1 }; var n = c.LookChoose(); return $\"{c.Value} {n}\";"),
+            ("a value its own member switches on", "var c = new Cell { Value = 1 }; var n = c.LookSwitch(); return $\"{c.Value} {n}\";"),
+            ("the second arm's Deconstruct", "var c = new Cell { Value = 1 }; var n = c switch { { Value: 9 } => 1, (3, 4) => 2, _ => 3 }; return $\"{c.Value} {n}\";"),
+            ("the second section's Deconstruct", "var c = new Cell { Value = 1 }; var n = 0; switch (c) { case { Value: 9 }: n = 1; break; case (3, 4): n = 2; break; } return $\"{c.Value} {n}\";"),
+            ("a guard that is always true", "var c = new Cell { Value = 1 }; var n = c switch { (3, 4) when true => 1, _ => 2 }; return $\"{c.Value} {n}\";"),
+            ("a part of a tuple, bound after a getter", "var t = (new Cell { Value = 1 }, 1); return t is ({ Next: 2 } d, 1) ? $\"{t.Item1.Value} {d.Value}\" : \"no\";"),
+            ("a local matched as its interface", "var c = new Cell { Value = 1 }; var f = c is ICounted { Next: 2 }; return $\"{c.Value} {f}\";"),
+            ("a field matched as its interface", "var h = new Holder { Own = new Cell { Value = 1 } }; var f = h is { Own: ICounted { Next: 2 } }; return $\"{h.Own.Value} {f}\";"),
+            ("a local bound as its interface", "var c = new Cell { Value = 1 }; var n = c is ICounted i ? i.Next + i.Next : 0; return $\"{c.Value} {n}\";"),
+            ("a local bound as an object", "var c = new Cell { Value = 1 }; var n = c is object o ? ((ICounted)o).Next : 0; return $\"{c.Value} {n}\";"),
+            ("a nullable matched as its interface", "Cell? c = new Cell { Value = 1 }; var f = c is ICounted { Next: 2 }; return $\"{c.Value.Value} {f}\";"),
+            ("two arms over one box", "var c = new Cell { Value = 1 }; var n = c switch { ICounted { Next: 5 } => 1, ICounted { Next: 2 } => 2, _ => 3 }; return $\"{c.Value} {n}\";"),
+            ("a local's own getter, then its box's", "var c = new Cell { Value = 1 }; var f = c is { Next: 2 } and ICounted { Next: 3 }; return $\"{c.Value} {f}\";"),
+            ("a box's getter, then what it holds", "var c = new Cell { Value = 1 }; var f = c is ICounted { Next: 2 } and Cell { Value: 1 }; return $\"{c.Value} {f}\";"));
 }

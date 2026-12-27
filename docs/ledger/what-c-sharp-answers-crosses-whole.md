@@ -4,8 +4,9 @@
   that object. What code outside the struct writes there meanwhile is still lost, which only a variable that is a reference
   could answer. A pattern that runs a getter or a `Deconstruct` that writes its struct changed the value it reached
   ([#2963](https://github.com/eQuantic/equantic-ui/issues/2963), whose other half came with #3017). The rows written for it,
-  62 forms measured in .NET, found a rule nobody had written down: the C# compiler tests a local or a parameter where it is, so
-  such a member writes it, and copies anything else once for the whole operation. `Sum` threw with a selector that declares a
+  each measured in .NET, found a rule nobody had written down: the C# compiler tests a local or a parameter where it is, so
+  such a member writes it, and copies anything else once for the whole operation, `this` and a parameter the instance keeps
+  among them. `Sum` threw with a selector that declares a
   variable, the one operator written inline that had nowhere to declare it
   ([#2959](https://github.com/eQuantic/equantic-ui/issues/2959)), and a component's partial method was in no twin when its
   defining half came first, because the parser kept the first declaration of a name and that one has no body

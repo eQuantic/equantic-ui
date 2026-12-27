@@ -457,14 +457,17 @@ public class ComponentParser
                     TimeoutSeconds = timeout is null ? null : SecondsOf(timeout.Expression, model),
                 };
                 
-                var defaults = DefaultsOf(method, model).ParameterList.Parameters;
+                // Where no model says which half defines the other, the one with no body does.
+                var defined = SymbolOf(method, model) is null
+                    ? PartsOf(method).FirstOrDefault(part => part is { Body: null, ExpressionBody: null })?.ParameterList.Parameters
+                    : null;
                 foreach (var param in method.ParameterList.Parameters)
                 {
                     actionInfo.Parameters.Add(new ParameterDefinition
                     {
                         Name = param.Identifier.ValueText,
                         Type = param.Type?.ValueText() ?? "object",
-                        DefaultValueNode = defaults[actionInfo.Parameters.Count].Default?.Value,
+                        DefaultValueNode = (defined is { } parameters ? parameters[actionInfo.Parameters.Count].Default : param.DefaultGiven(model))?.Value,
                         Node = param,
                     });
                 }
@@ -713,14 +716,6 @@ public class ComponentParser
                 .FirstOrDefault(attribute => attribute.IsNamed("ServerAction"));
     }
 
-    /// <summary>The declaration whose defaults a call of <paramref name="method"/> takes: a partial one's definition, since C#
-    /// reads none the half with the body states.</summary>
-    private static MethodDeclarationSyntax DefaultsOf(MethodDeclarationSyntax method, SemanticModel? model) =>
-        (SymbolOf(method, model) is { } symbol
-            ? symbol.PartialDefinitionPart?.ReadDeclarations().Select(part => part.GetSyntax()).OfType<MethodDeclarationSyntax>().FirstOrDefault()
-            : PartsOf(method).FirstOrDefault(part => part is { Body: null, ExpressionBody: null }))
-        ?? method;
-
     /// <summary>
     /// The declarations of <paramref name="method"/> as they are written, where no model answers: a partial
     /// method's halves in its type's declaration, whose attributes C# merges, and the method alone otherwise.
@@ -877,7 +872,7 @@ public class ComponentParser
             {
                 Name = param.Identifier.ValueText,
                 Type = param.Type?.ValueText() ?? "object",
-                DefaultValueNode = param.Default?.Value,
+                DefaultValueNode = param.DefaultGiven(TryGetSemanticModel(param.SyntaxTree))?.Value,
                 Node = param,
             };
 

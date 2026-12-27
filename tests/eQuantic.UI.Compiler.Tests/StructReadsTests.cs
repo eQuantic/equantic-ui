@@ -12,7 +12,9 @@ public class StructReadsTests
     private const string Source = """
         namespace Reads;
 
-        public struct Board
+        public interface IRead { int Next { get; } }
+
+        public struct Board : IRead
         {
             public int Value;
             public int this[int at] { get => Value + at; }
@@ -22,24 +24,16 @@ public class StructReadsTests
             public readonly int Peek() => Taken;
         }
 
-        public struct Row
-        {
-            public int Written;
-            private int[] _cells;
-            public Row(int[] cells) { _cells = cells; }
-            public int this[int at] { get => _cells[at]; set { _cells[at] = value; } }
-        }
-
         public sealed class Reader
         {
             private Board _board;
-            private Row _row;
             public Reader(Board board) { _board = board; }
             public int Indexer(int at) => _board[at] + _board[at + 1];
             public int Getter() => _board.Next + _board.Next;
             public int Method(int at) => _board.By(at) + _board.By(at + 1);
-            public void Put(int at) { _row[at] = 5; _row[at] += 2; _row[at]++; }
             public int ReadOnly() => _board.Peek() + _board.Peek();
+            public int Generic() => Of(_board) + Of(new Board { Value = 1 });
+            private static int Of<T>(T board) where T : IRead => board.Next;
             public int Each(Board[] all) { var sum = 0; foreach (var one in all) sum += one[1] + one.Next + one.By(2); return sum; }
         }
 
@@ -48,6 +42,18 @@ public class StructReadsTests
             public static Cell Last;
             public int Value;
             public Cell(int value) { Value = value; Last.Value += value; Last = new Cell { Value = Last.Value }; }
+        }
+
+        public struct Late
+        {
+            public static Late Last;
+            public int Value;
+            public System.Threading.Tasks.Task Put()
+            {
+                Value++;
+                return Run();
+                async System.Threading.Tasks.Task Run() { await System.Threading.Tasks.Task.Yield(); Last.Value += 10; }
+            }
         }
         """;
 
@@ -75,6 +81,17 @@ public class StructReadsTests
         var module = Module("Cell", typeAnnotations: false);
 
         Assert.Contains("Cell.last.value", module, StringComparison.Ordinal);
+        Assert.DoesNotContain("=== this", module, StringComparison.Ordinal);
+    }
+
+    /// <summary>What a local function writes past an <c>await</c> is written once the method is done, on whatever the variable
+    /// holds by then (#2962).</summary>
+    [Fact]
+    public void ALocalFunctionThatAwaits_IsNoPartOfTheMember()
+    {
+        var module = Module("Late", typeAnnotations: false);
+
+        Assert.Contains("Late.last.value", module, StringComparison.Ordinal);
         Assert.DoesNotContain("=== this", module, StringComparison.Ordinal);
     }
 }

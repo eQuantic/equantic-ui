@@ -66,7 +66,9 @@ public class StructAccessorConformanceTests
             public static int ByValue(Cell cell) => cell.Next;
             public static int Ref(ref Cell cell) => cell.Next;
             public static int Of<T>(T cell) where T : ICounted => cell.Next;
+            public static int Asked<T>(this T cell) where T : ICounted => cell.Next;
         }
+        public struct Still : ICounted { public int Value; public readonly int Next => Value + 1; }
         """;
 
     [SkippableTheory]
@@ -125,5 +127,13 @@ public class StructAccessorConformanceTests
             ("two getters of a using variable", "using var one = new Held(); return $\"{one.Next} {one.Next} {one.Value}\";"),
             ("a method behind a guard", "Cell? a = new Cell(1); var n = a?.Up() + a?.Up(); return $\"{a!.Value.Value} {n}\";"),
             ("a method of a value a guard reaches", "var box = new Box { At = new Cell(1) }; var b = box.At; Box? maybe = box; var n = maybe?.At.Up(); return $\"{box.At.Value} {b.Value} {n}\";"),
-            ("an operator that writes its parameter", "var a = new Cell(1); var b = a + 5; return $\"{a.Value} {b.Value}\";"));
+            ("an operator that writes its parameter", "var a = new Cell(1); var b = a + 5; return $\"{a.Value} {b.Value}\";"),
+            ("a property handed to a generic body", "var box = new Box { Own = new Cell(1) }; var n = Reads.Of(box.Own); return $\"{box.Own.Value} {n}\";"),
+            ("a list's element handed to a generic body", "var all = new List<Cell> { new Cell(1) }; var n = Reads.Of(all[0]); return $\"{all[0].Value} {n}\";"),
+            ("a call's answer handed to a generic body", "var box = new Box { At = new Cell(1) }; Cell Give() => box.At; var n = Reads.Of(Give()); return $\"{box.At.Value} {n}\";"),
+            ("a choice handed to a generic body", "var a = new Cell(1); var b = new Cell(5); var n = Reads.Of(a.Value == 1 ? a : b); return $\"{a.Value} {n}\";"),
+            ("a nullable's value handed to a generic body", "Cell? a = new Cell(1); var n = Reads.Of(a.Value); return $\"{a.Value.Value} {n}\";"),
+            ("an unboxed value handed to a generic body", "object a = new Cell(1); var n = Reads.Of((Cell)a); return $\"{((Cell)a).Value} {n}\";"),
+            ("an assignment handed to a generic body", "var a = new Cell(1); Cell b; var n = Reads.Of(b = a); return $\"{a.Value} {b.Value} {n}\";"),
+            ("a property handed to a generic extension", "var box = new Box { Own = new Cell(1) }; var n = box.Own.Asked(); return $\"{box.Own.Value} {n}\";"));
 }

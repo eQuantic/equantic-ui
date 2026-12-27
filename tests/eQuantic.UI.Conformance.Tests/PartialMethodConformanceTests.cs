@@ -117,6 +117,14 @@ public class PartialMethodConformanceTests
             public int Value;
             public partial void Add(int n);
             public partial void Add(int n) { Value += n; }
+            public partial int Next { get; }
+            public partial int Next { get { Value++; return Value; } }
+            public partial int this[int by] { get; }
+            public partial int this[int by] { get { Value += by; return Value; } }
+            public partial void Deconstruct(out int value, out int next);
+            public partial void Deconstruct(out int value, out int next) { Value += 2; value = Value; next = Value + 1; }
+            public partial IEnumerable<int> Many();
+            public partial IEnumerable<int> Many() { Value++; yield return Value; Value++; yield return Value; }
             public static partial int Of(in Cell cell);
             public static partial int Of(in Cell cell) => cell.Value;
         }
@@ -127,6 +135,55 @@ public class PartialMethodConformanceTests
             public static partial string Joined(this IEnumerable<string> texts, string by) => string.Join(by, texts);
             public static partial int Count(int n) { return n < 1 ? 0 : 1 + Count(n - 1); }
             public static partial int Count(int n);
+        }
+        public partial class Asked
+        {
+            public int A;
+            public partial Asked(int a = 5);
+            public partial Asked(int a) { A = a; }
+        }
+
+        public partial class AskedBy : Asked
+        {
+            public partial AskedBy(string by, int more = 3);
+            public partial AskedBy(string by, int more) : base(more) { A += by.Length; }
+            public AskedBy() : this("four") { }
+        }
+
+        public partial struct AskedValue
+        {
+            public int A;
+            public partial AskedValue(int a, int b) { A = a + b; }
+            public partial AskedValue(int a, int b = 5);
+        }
+
+        public partial record AskedRecord
+        {
+            public int A;
+            public partial AskedRecord(int a, int b = 5);
+            public partial AskedRecord(int a, int b) { A = a + b; }
+        }
+
+        public sealed partial class AskedPart : StatelessComponent
+        {
+            public string Kept { get; }
+            public partial AskedPart(string name = "d", int n = 2);
+            public partial AskedPart(string name, int n) { Kept = name + "." + n; }
+            public override VisualNode Build(ComponentContext context) => new Text(Kept, TypeRole.BodyM);
+        }
+
+        public sealed partial class AskedMark : HtmlElement
+        {
+            public string Kept { get; }
+            public partial AskedMark(string name = "k");
+            public partial AskedMark(string name) { Kept = name + "."; }
+            public override HtmlNode Render() => new() { Tag = "span" };
+        }
+
+        public static partial class Notes
+        {
+            static partial void Noted(this Plain plain, int n);
+            public static string Told(Plain plain) { plain.Noted(Seen.Note("argument")); Noted(plain, Seen.Note("argument")); return Seen.Log; }
         }
         """;
 
@@ -161,5 +218,17 @@ public class PartialMethodConformanceTests
             ("a struct's own", "var cell = new Cell { Value = 1 }; cell.Add(4); return cell.Value;"),
             ("a struct's static one", "var cell = new Cell { Value = 7 }; return Cell.Of(in cell);"),
             ("a static class's extension", """return new[] { "a", "b" }.Joined("-");"""),
-            ("a static class's that calls itself", "return Texts.Count(3);"));
+            ("a static class's that calls itself", "return Texts.Count(3);"),
+            ("a struct's own, of a copy", "var a = new Cell { Value = 1 }; var b = a; b.Add(4); return $\"{a.Value} {b.Value}\";"),
+            ("a struct's own getter, of a copy", "var a = new Cell { Value = 1 }; var b = a; var n = b.Next; return $\"{a.Value} {b.Value} {n}\";"),
+            ("a struct's own indexer, of a copy", "var a = new Cell { Value = 1 }; var b = a; var n = b[4]; return $\"{a.Value} {b.Value} {n}\";"),
+            ("a struct's own Deconstruct, in a pattern", "var a = new Cell { Value = 1 }; var b = a; var f = b is (3, 4); return $\"{a.Value} {b.Value} {f}\";"),
+            ("a struct's own iterator, of a copy", "var a = new Cell { Value = 1 }; var b = a; var n = string.Join(\",\", b.Many()); return $\"{a.Value} {b.Value} {n}\";"),
+            ("a constructor's default", "return new Asked().A;"),
+            ("a constructor's default, by a chain and a base", "return new AskedBy().A * 100 + new AskedBy(\"a\").A;"),
+            ("a struct's constructor's default", "return new AskedValue(1).A;"),
+            ("a record's constructor's default", "return new AskedRecord(1).A;"),
+            ("a component's constructor's defaults", "return new AskedPart().Kept + new AskedPart(n: 5).Kept;"),
+            ("an element's constructor's default", "return new AskedMark().Kept;"),
+            ("an extension nobody implements", "return Notes.Told(new Plain()) + \".\";"));
 }

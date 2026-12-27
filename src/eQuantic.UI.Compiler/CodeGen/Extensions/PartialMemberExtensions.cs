@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 
@@ -38,6 +39,17 @@ internal static class PartialMemberExtensions
     /// of a partial property, and which was dropped with the defining one.</summary>
     internal static EqualsValueClauseSyntax? StartValue(this PropertyDeclarationSyntax property) =>
         property.Initializer ?? (Defines(property) ? null : (OtherHalf(property) as PropertyDeclarationSyntax)?.Initializer);
+
+    /// <summary>The default an argument left out of a call takes for <paramref name="parameter"/>, or null for one that has
+    /// none. A partial method's or constructor's are its definition's, since C# reads none the half with the body states.</summary>
+    internal static EqualsValueClauseSyntax? DefaultGiven(this ParameterSyntax parameter, SemanticModel? model) =>
+        parameter is { Parent: ParameterListSyntax { Parent: BaseMethodDeclarationSyntax { Modifiers: var modifiers } } list }
+        && modifiers.Any(SyntaxKind.PartialKeyword)
+        && (model?.SyntaxTree == parameter.SyntaxTree ? model : model?.Compilation.ModelOf(parameter.SyntaxTree))
+            ?.GetDeclaredSymbol(parameter) is { ContainingSymbol: IMethodSymbol { PartialDefinitionPart: { } defined } }
+            ? defined.Parameters[list.Parameters.IndexOf(parameter)].ReadDeclarations().Select(part => part.GetSyntax())
+                .OfType<ParameterSyntax>().FirstOrDefault()?.Default
+            : parameter.Default;
 
     /// <summary>The half its own declaration holds beside <paramref name="member"/>, or null for a member with no other.</summary>
     private static MemberDeclarationSyntax? OtherHalf(MemberDeclarationSyntax member) =>

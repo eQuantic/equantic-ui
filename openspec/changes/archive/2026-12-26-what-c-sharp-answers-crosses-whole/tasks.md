@@ -16,7 +16,9 @@
 - [x] 3.1 A value a pattern reaches is one copy of the operation's where a pattern of it runs a member that writes the type.
 - [x] 3.2 A local or a parameter a test names is given its copy and written.
 - [x] 3.3 A value handed to a body generic over its type and constrained to an interface is a copy.
-- [x] 3.4 Conformance rows, in TypeScript and in plain JavaScript.
+- [x] 3.4 `this`, a primary constructor's parameter, an extension block's receiver and a value matched as an interface follow
+      what the C# compiler does with each, measured in Debug and in Release.
+- [x] 3.5 Conformance rows, in TypeScript and in plain JavaScript.
 
 ## 4. A variable by its name (#2962)
 

@@ -17,7 +17,7 @@ internal static class OmittedCallExtensions
     {
         ConditionalAccessExpressionSyntax access => access.WhenNotNull.IsOmitted(context),
         InvocationExpressionSyntax call => context.SemanticHelper.GetSymbol(call) is IMethodSymbol { ReturnsVoid: true } method
-            && method.OriginalDefinition is { IsPartialDefinition: true, PartialImplementationPart: null },
+            && (method.ReducedFrom ?? method).OriginalDefinition is { IsPartialDefinition: true, PartialImplementationPart: null },
         _ => false,
     };
 }

@@ -146,12 +146,21 @@ public class StructWritesItsStorageConformanceTests
             public int Mixed() { Bump(); Value++; return Value; }
             public void Local() { Value++; void Add() { Zero.Value += 10; } Add(); Value++; }
             public void Handed() { Value++; void Add() { Zero.Value += 10; } Holder.Then = Add; Value++; }
+            public void LocalByAnother() { Value++; void Add() { Zero.Value += 10; } void Run() { Add(); } Run(); Value++; }
+            public void LocalByItself() { Value++; void Add(int n) { Zero.Value += 10; if (n > 0) Add(n - 1); } Add(1); Value++; }
+            public void LocalNamesake(List<int> all) { Value++; void Add() { Zero.Value += 10; } all.Add(1); if (nameof(Add) == "Add") Add(); Value++; }
+            public void LocalGeneric() { Value++; void Add<T>(T n) { Zero.Value += 10; } Add(1); Add<string>("a"); Value++; }
+            public void HandedGeneric() { Value++; void Add<T>() { Zero.Value += 10; } Holder.Then = Add<int>; Value++; }
+            public void HandedByALambda() { Value++; void Add() { Zero.Value += 10; } Holder.Then = () => Add(); Value++; }
+            public void HandedByAnother() { Value++; void Add() { Zero.Value += 10; } void Run() { Add(); } Holder.Then = Run; Value++; }
+            public void LocalByAnIterator() { Value++; void Add() { Zero.Value += 10; } IEnumerable<int> Run() { Add(); yield return 1; } foreach (var one in Run()) Value += one; }
             public void ByRef() { Value++; Add(ref Holder.Both.Left.Value); Value++; }
             public void ByRefWhole() { Value++; Give(ref Holder.Both.Left); Value++; }
             private static void Add(ref int value) { value += 10; }
             private static void Give(ref Cell cell) { cell = new Cell { Value = 50 }; }
             public int Text { get => Value; set { Value = value; Zero.Value += 100; Value++; } }
             public int this[int by] { get { Zero.Value += by; return Value; } }
+            public void LastParted(Cell[] cells) { Value++; int rest; (cells[^1], rest) = (new Cell { Value = 50 }, 1); Value += rest; }
             public void Sorted(Cell[] cells) { Value++; (cells[0], cells[1]) = (cells[1], cells[0]); Value++; }
             public void Chosen(bool own) { Value++; var kept = own ? Zero : new Cell { Value = 9 }; Value++; Zero.Value += kept.Value; }
             public string Written() { Value++; var text = $"{Zero.Value}"; Zero.Value += 10; return text + Value; }
@@ -175,6 +184,17 @@ public class StructWritesItsStorageConformanceTests
         public static class Reads
         {
             public static int Outer(in Cell cell) => cell.Outer() * 1000 + Cell.Zero.Value;
+        }
+        public struct Coin
+        {
+            public static Coin Last;
+            public int Value;
+            public static Coin operator +(Coin one, int by) => new Coin { Value = one.Value + by };
+            public static Coin operator ++(Coin one) => new Coin { Value = one.Value + 1 };
+            public int Plus() { Value++; var kept = Last += 10; Value++; return kept.Value; }
+            public int Before() { Value++; var kept = ++Last; Value++; return kept.Value; }
+            public int After() { Value++; var kept = Last++; Value++; return kept.Value; }
+            public void FromTheEnd(Coin[] coins) { Value++; coins[^1] += 10; Value++; }
         }
         """;
     [SkippableTheory]
@@ -202,10 +222,23 @@ public class StructWritesItsStorageConformanceTests
             ("a setter", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.Text = 5; return Cell.Zero.Value;"),
             ("a setter, and another name", "Cell.Zero = new Cell { Value = 1 }; var own = Cell.Zero; Cell.Zero.Text = 5; return own.Value * 1000 + Cell.Zero.Value;"),
             ("an indexer", "Cell.Zero = new Cell { Value = 1 }; var own = Cell.Zero; var n = Cell.Zero[5]; return n * 10000 + own.Value * 1000 + Cell.Zero.Value;"),
+            ("a last element of a deconstruction", "var cells = new[] { new Cell(), new Cell { Value = 1 } }; cells[1].LastParted(cells); return cells[1].Value;"),
             ("two elements swapped", "var cells = new[] { new Cell { Value = 1 }, new Cell { Value = 20 } }; cells[1].Sorted(cells); return cells[0].Value * 1000 + cells[1].Value;"),
             ("what a choice keeps", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.Chosen(true); return Cell.Zero.Value;"),
             ("a text of it", "Cell.Zero = new Cell { Value = 1 }; return Cell.Zero.Written();"),
             ("a member given where it is null", "var h = new Holder { Own = new Cell { Value = 1 } }; h.Own.Coalesced(h); return h.Own.Value * 10 + h.Own.Tags!.Count;"),
             ("a list it holds", "var h = new Holder(); h.Own.Tagged(h); return h.Own.Tags!.Count;"),
-            ("a readonly member through an in parameter", "Cell.Zero = new Cell { Value = 1 }; var own = Cell.Zero; var n = Reads.Outer(in Cell.Zero); return $\"{own.Value} {Cell.Zero.Value}\";"));
+            ("a readonly member through an in parameter", "Cell.Zero = new Cell { Value = 1 }; var own = Cell.Zero; var n = Reads.Outer(in Cell.Zero); return $\"{own.Value} {Cell.Zero.Value}\";"),
+            ("a local function another calls", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.LocalByAnother(); return Cell.Zero.Value;"),
+            ("a local function that calls itself", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.LocalByItself(); return Cell.Zero.Value;"),
+            ("a local function, and a list's method of its name", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.LocalNamesake(new List<int>()); return Cell.Zero.Value;"),
+            ("a generic local function", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.LocalGeneric(); return Cell.Zero.Value;"),
+            ("a generic local function handed on", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.HandedGeneric(); var kept = Cell.Zero; Holder.Then!(); return kept.Value * 100 + Cell.Zero.Value;"),
+            ("a local function a lambda calls later", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.HandedByALambda(); var kept = Cell.Zero; Holder.Then!(); return kept.Value * 100 + Cell.Zero.Value;"),
+            ("a local function another, handed on, calls", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.HandedByAnother(); var kept = Cell.Zero; Holder.Then!(); return kept.Value * 100 + Cell.Zero.Value;"),
+            ("a local function an iterator calls", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.LocalByAnIterator(); return Cell.Zero.Value;"),
+            ("what its own operator answers", "Coin.Last = new Coin { Value = 1 }; var kept = Coin.Last.Plus(); return kept + \" \" + Coin.Last.Value;"),
+            ("what its own step in front answers", "Coin.Last = new Coin { Value = 1 }; var kept = Coin.Last.Before(); return kept + \" \" + Coin.Last.Value;"),
+            ("what its own step after answers", "Coin.Last = new Coin { Value = 1 }; var kept = Coin.Last.After(); return kept + \" \" + Coin.Last.Value;"),
+            ("its own operator over an element from the end", "var coins = new[] { new Coin(), new Coin { Value = 1 } }; coins[1].FromTheEnd(coins); return coins[1].Value;"));
 }

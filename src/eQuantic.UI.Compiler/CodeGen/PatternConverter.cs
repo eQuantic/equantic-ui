@@ -212,6 +212,9 @@ public static class PatternConverter
         while (pattern is ParenthesizedPatternSyntax parenthesized) pattern = parenthesized.Pattern;
         if (context.SemanticHelper.GetOperation(pattern) is not IPatternOperation { InputType: var input, NarrowedType: var narrowed } matched) return access;
         var read = Strategies.Boxing.Read(input, narrowed, access, context);
+        // A value matched as an interface or an object is boxed, a copy of its own that every pattern of the operation asks.
+        if ((input.UnwrapNullable() ?? input) is var held && Strategies.ValueCopies.IsMutableValue(held) && narrowed.IsReferenceType)
+            return context.MatchParts.Copy(access, narrowed, JsExprWriter.Write(Strategies.ValueCopies.Copy(held, JsExpr.Opaque(access))));
         // The value a box or a nullable holds is out of it here, and a copy of it by then.
         return SymbolEqualityComparer.Default.Equals(input, narrowed) ? read : Own(read, narrowed, matched, context);
     }

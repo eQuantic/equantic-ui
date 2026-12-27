@@ -764,8 +764,11 @@ itself, it SHALL write that variable, as C# does, and leave what the variable wa
 A pattern-matching operation that runs such a member, a getter a property pattern reads or the `Deconstruct` a positional one
 calls, SHALL run it on a copy of each value of the type its patterns reach, one for the whole operation, which every pattern
 and every binding of it reads, and SHALL leave what the value was reached through as it was. A local or a parameter by value
-that an `is` tests by name, or a `switch` expression with no guard, SHALL be written by it, as the C# compiler does, and no
-other name of its value SHALL be. A value handed by value to a body that is generic over its type and constrained to an
+that an `is` tests by name, or a `switch` expression whose guards are constants, SHALL be written by it, as the C# compiler
+does, and no other name of its value SHALL be. The receiver of an extension block is one of those parameters, and so is a
+primary constructor's that no member keeps, in an initializer or a base's argument. One the instance keeps is tested as a
+copy, and so is `this`. A value matched as an interface or an `object` is a box, one for the whole operation, and what its
+members write SHALL stay in it. A value handed by value to a body that is generic over its type and constrained to an
 interface SHALL be a copy.
 
 #### Scenario: A tuple and a struct assigned to another variable
@@ -831,6 +834,17 @@ interface SHALL be a copy.
 - **WHEN** `var o = c; var found = c is (3, 4);` runs over a `c.Value` of 1 and a `Deconstruct` that adds 2 to `Value` and answers
   it and the next number
 - **THEN** `found` is true, `c.Value` is 3 and `o.Value` is still 1, as in .NET
+
+#### Scenario: A pattern over this, and over a parameter
+
+- **WHEN** `public bool Look() => this is { Next: 2 };` runs over a `Value` of 1, and `class Spent(Cell cell) { public int Seen =
+  cell is (3, 4) ? cell.Value : 0; }` is made from a cell whose `Value` is 1
+- **THEN** `Look` answers true each time and `Value` is still 1, `Seen` is 3, and the caller's cell still holds 1, as in .NET
+
+#### Scenario: A pattern that reads a value through its interface
+
+- **WHEN** `cell is ICounted { Next: 2 } and Cell { Value: 1 }` runs over a `Value` of 1 and a getter that adds 1
+- **THEN** it is false, since both patterns read one box, and `cell.Value` is still 1, as in .NET
 
 ### Requirement: A value tuple prints as .NET does
 
@@ -1163,8 +1177,9 @@ that type, each SHALL keep its own. What the member reads by the name and keeps 
 step answers. A member that writes only by the name writes its value, one marked `readonly` included, so every other name of
 the value keeps what it held.
 
-A local function the member only calls is part of it. What code outside the struct writes to that variable while the member
-runs is not covered.
+A local function every call of which runs before the member is done is part of it. One handed on, called by a lambda, or that
+awaits writes the variable as any other code does. What code outside the struct writes to that variable while the member runs
+is not covered.
 
 #### Scenario: A static written while its method runs
 
@@ -1186,3 +1201,9 @@ runs is not covered.
 - **WHEN** `cells[1].Element(cells, 1)` and `grid[1, 0].Cross(grid, 1, 0)` each run `Value++`, add 10 to the element by its
   indexes and run `Value++` again, over a `Value` of 1
 - **THEN** each element holds 13, and called with another index each element keeps its own writes
+
+#### Scenario: A local function that runs later
+
+- **WHEN** a method runs `Value++; void Add() { Holder.At.Value += 10; } Holder.Then = () => Add(); Value++;` on `Holder.At`,
+  `var kept = Holder.At;` follows, and `Holder.Then()` runs
+- **THEN** `kept.Value` is 3 and `Holder.At.Value` 13, as in .NET

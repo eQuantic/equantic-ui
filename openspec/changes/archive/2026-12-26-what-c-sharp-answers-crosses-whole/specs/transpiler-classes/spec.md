@@ -10,7 +10,8 @@ component's: the defining half SHALL hold no slot of its own, start no value in 
 neither compared, hashed, printed nor copied as a record's or a struct's state. The property SHALL start
 as its initializer says, whichever half carries it, in the order the initializer stands among the type's
 others. A partial method nobody implements SHALL be in no twin, and a call of it SHALL be dropped with its arguments, as C#
-drops it, behind `?.` and in a lambda's body included.
+drops it, behind `?.` and in a lambda's body included. The default an argument left out takes SHALL be the one the defining
+half states, for a constructor as for a method, since C# reads none the implementing half states.
 
 #### Scenario: A partial property's setter
 
@@ -47,3 +48,8 @@ drops it, behind `?.` and in a lambda's body included.
 
 - **WHEN** a class declares `partial void Changed(int by);` alone and runs `Changed(++count); Changed(++count);`
 - **THEN** `count` keeps its value and nothing throws, as in .NET
+
+#### Scenario: A partial constructor's default
+
+- **WHEN** a class declares `public partial Asked(int a = 5);` and `public partial Asked(int a) { A = a; }`, and `new Asked()` runs
+- **THEN** `A` is 5, as in .NET, in a class, a record, a struct, a component and an `HtmlElement`

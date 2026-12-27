@@ -84,7 +84,7 @@ internal static class HeldValues
     /// <summary>Whether <paramref name="variable"/> is one the member around it may run on, whatever that member
     /// writes. A constructor's <c>this</c> is a value of its own.</summary>
     public static bool NamesThis(IOperation variable) =>
-        variable is not IFieldReferenceOperation { Field.IsReadOnly: true }
+        variable is not IFieldReferenceOperation { Field.IsReadOnly: true } && ValueCopies.IsMutableValue(variable.Type)
         && MemberAround(variable) is { MethodKind: not (MethodKind.AnonymousFunction or MethodKind.LocalFunction or MethodKind.Constructor), ContainingType: var self }
         && IsOneOf(variable, self);
 
@@ -102,17 +102,42 @@ internal static class HeldValues
     private static IMethodSymbol? MemberAround(IOperation variable)
     {
         var around = variable.SemanticModel?.GetEnclosingSymbol(variable.Syntax.SpanStart) as IMethodSymbol;
-        while (around is { MethodKind: MethodKind.LocalFunction } function && IsOnlyCalled(function, variable.Syntax))
+        while (around is { MethodKind: MethodKind.LocalFunction } function && RunsWithinTheMember(function, variable))
             around = function.ContainingSymbol as IMethodSymbol;
         return around is { IsStatic: false } ? around : null;
     }
 
-    /// <summary>Whether a local function runs only while the member around it does: every mention of its name there calls it,
-    /// and its body runs at the call.</summary>
-    private static bool IsOnlyCalled(IMethodSymbol function, SyntaxNode at) => !function.IsAsync && !function.IsIterator
-        && at.FirstAncestorOrSelf<MemberDeclarationSyntax>() is { } member
-        && member.DescendantNodes().OfType<IdentifierNameSyntax>().Where(name => name.Identifier.ValueText == function.Name)
-            .All(name => name.Parent is InvocationExpressionSyntax);
+    /// <summary>Whether a local function runs only while the member <paramref name="within"/> it does: nothing makes a delegate
+    /// of it, no <c>await</c> puts off the rest of it, and each call of it stands in the member itself or in a local function
+    /// that runs so too. One a lambda calls may run once the member is done.</summary>
+    private static bool RunsWithinTheMember(IMethodSymbol function, IOperation within)
+    {
+        var member = within;
+        while (member.Parent is { } around) member = around;
+        var mentions = member.Descendants().ToList();
+        return RunsWithin(function, []);
+
+        bool RunsWithin(IMethodSymbol asked, HashSet<IMethodSymbol> seen) => !seen.Add(asked)
+            || !asked.IsAsync && mentions.All(mention => mention switch
+            {
+                IMethodReferenceOperation handed => !Same(handed.Method.OriginalDefinition, asked),
+                IInvocationOperation call when Same(call.TargetMethod.OriginalDefinition, asked) => FunctionAround(call) switch
+                {
+                    null => true,
+                    ILocalFunctionOperation { Symbol: var caller } => RunsWithin(caller, seen),
+                    _ => false,
+                },
+                _ => true,
+            });
+    }
+
+    /// <summary>The lambda or the local function <paramref name="operation"/> stands in, or null in the member itself.</summary>
+    private static IOperation? FunctionAround(IOperation operation)
+    {
+        var around = operation.Parent;
+        while (around is not (null or IAnonymousFunctionOperation or ILocalFunctionOperation)) around = around.Parent;
+        return around;
+    }
 
     private static IEnumerable<IOperation> ReachedBy(IOperation variable, IOperation call, ConversionContext context) =>
         Held(call, context).Where(held => Path(variable).Any(at =>

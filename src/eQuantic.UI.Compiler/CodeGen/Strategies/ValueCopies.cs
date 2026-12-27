@@ -50,35 +50,39 @@ internal static class ValueCopies
     /// </summary>
     public static JsExpr Kept(ExpressionSyntax node, JsExpr translated, ConversionContext context) =>
         node is ThisExpressionSyntax or IdentifierNameSyntax or MemberAccessExpressionSyntax or ElementAccessExpressionSyntax
-        && context.SemanticHelper.GetOperation(node) is { } value && IsMutableValue(value.Type)
-        && (value is IInstanceReferenceOperation or IParameterReferenceOperation { Parameter.RefKind: not RefKind.None }
-            || HeldValues.MayBeThis(value, context))
-        && FlowsAway(value)
+        && context.SemanticHelper.GetOperation(node) is { } value && IsKept(value, context)
             ? Copy(value.Type!, translated)
             : translated;
+
+    /// <summary>Whether <paramref name="value"/> leaves the member as a copy (<see cref="Kept"/>).</summary>
+    private static bool IsKept(IOperation value, ConversionContext context) => IsMutableValue(value.Type)
+        && (value is IInstanceReferenceOperation or IParameterReferenceOperation { Parameter.RefKind: not RefKind.None }
+            || HeldValues.MayBeThis(value, context))
+        && FlowsAway(value);
 
     /// <summary>The translation of <paramref name="node"/>, after what its <paramref name="write"/> evaluates first and the
     /// copies a write of a value needs.</summary>
     public static JsExpr Settle(ExpressionSyntax node, JsExpr translated, StorageWrite? write, ConversionContext context)
     {
         var operation = context.SemanticHelper.GetOperation(node);
-        if (operation is null or IInstanceReferenceOperation) return translated;
+        if (operation is null) return translated;
+
+        // A pattern may run a member that writes the value it asks: on the variable itself, which is given its copy first, or
+        // on a copy of anything else, `this` among it (#2963). A value just made is nobody else's.
+        if (operation.Parent is { } around && IsTestedBy(around, operation) && !IsNew(operation) && IsWrittenByAPattern(operation.Type, around, context))
+            return MatchedInPlace(around, context) is null ? Copy(operation.Type!, translated) : Owned(operation.Type!, translated);
+        if (operation is IInstanceReferenceOperation) return translated;
 
         // `var kept = this = next;` keeps a value of its own: an assignment to `this` answers `this`, which JavaScript
         // writes in place and nothing can replace.
         if (AssignsThis(operation, context) && IsMutableValue(operation.Type) && FlowsAway(operation)) return Copy(operation.Type!, translated);
 
-        // A pattern may run a member that writes the value it asks: on the variable itself, which is given its copy first, or
-        // on a copy of anything else (#2963).
-        if (operation.Parent is { } around && IsTestedBy(around, operation) && IsWrittenByAPattern(operation.Type, around, context))
-            return MatchedInPlace(around) is null ? Copy(operation.Type!, translated) : Owned(operation.Type!, translated);
-
         // A body generic over the type of what it is handed by value cannot tell a value from an object, so what it runs of the
-        // type's interface would write the caller's variable: it is handed a copy, as C# hands every one.
-        if (IsMutableValue(operation.Type)
-            && operation is ILocalReferenceOperation or IParameterReferenceOperation or IFieldReferenceOperation or IArrayElementReferenceOperation
+        // type's interface would write whatever holds the value: it is handed a copy, as C# hands every one, but of a value
+        // just made and of one copied already.
+        if (IsMutableValue(operation.Type) && !IsNew(operation)
             && operation.Parent is IArgumentOperation { Parameter: { RefKind: RefKind.None, OriginalDefinition: { Type: ITypeParameterSymbol { ConstraintTypes.IsEmpty: false } } taken } }
-            && taken.Locations.Any(location => location.IsInSource))
+            && taken.Locations.Any(location => location.IsInSource) && !IsKept(operation, context) && IsWrittenByAnInterface(operation.Type, context))
             return Copy(operation.Type!, translated);
 
         // A boxing makes a box of its own: `object a = p; object b = p;` are two boxes in C#, which
@@ -200,6 +204,12 @@ internal static class ValueCopies
             .Any(member => member is not null && SymbolEqualityComparer.Default.Equals(member.ContainingType, type) && Mutates(member, context));
     }
 
+    /// <summary>Whether a member <paramref name="type"/> answers an interface with writes its value, which is all a body generic
+    /// over the type can run of it.</summary>
+    private static bool IsWrittenByAnInterface(ITypeSymbol? type, ConversionContext context) => type is not null
+        && type.AllInterfaces.SelectMany(asked => asked.GetMembers())
+            .Any(member => type.FindImplementationForInterfaceMember(member) is IMethodSymbol answer && Mutates(answer, context));
+
     /// <summary>Whether <paramref name="value"/> is what the pattern-matching operation <paramref name="around"/> tests.</summary>
     private static bool IsTestedBy(IOperation around, IOperation value) => around switch
     {
@@ -213,9 +223,10 @@ internal static class ValueCopies
     /// The variable the pattern-matching operation <paramref name="around"/> runs its members on: a local, or a parameter by
     /// value, that it tests by name and that no guard could change. C#'s compiler tests it where it is, so
     /// <c>cell is (3, 4)</c>, over a <c>Deconstruct</c> that writes its value, writes <c>cell</c>. Null where it tests a copy: of anything
-    /// else, and in a switch statement, whose variable a Debug build copies and a Release one does not.
+    /// else, a parameter of the type's own list that the instance holds among it, which C# reads from a field, and in a switch
+    /// statement, whose variable a Debug build copies and a Release one does not.
     /// </summary>
-    private static IOperation? MatchedInPlace(IOperation around)
+    private static IOperation? MatchedInPlace(IOperation around, ConversionContext context)
     {
         var tested = around switch
         {
@@ -223,8 +234,8 @@ internal static class ValueCopies
             ISwitchExpressionOperation choice when choice.Arms.All(arm => arm.Guard is null or { ConstantValue.HasValue: true }) => choice.Value,
             _ => null,
         };
-        return tested is ILocalReferenceOperation { Local.RefKind: RefKind.None }
-            || tested is IParameterReferenceOperation { Parameter.RefKind: RefKind.None } && !IsAParameterOfTheType(tested) ? tested : null;
+        return tested is ILocalReferenceOperation
+            || tested is IParameterReferenceOperation { Parameter: { RefKind: RefKind.None } parameter } && !parameter.IsHeldByItsInstance(tested.SemanticModel) ? tested : null;
     }
 
     /// <summary>The equality C# writes for a record, where <paramref name="value"/> is its first operand, made a nullable one for
@@ -300,8 +311,6 @@ internal static class ValueCopies
     /// </summary>
     internal static bool RunsOnItself(IOperation receiver, SyntaxNode at, ConversionContext context) => receiver switch
     {
-        // What a pattern reads a member of is the value it is asked of, never the `this` of the member around it.
-        IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.PatternInput } => true,
         IInstanceReferenceOperation => !IsInAReadOnlyMember(at, context),
         ILocalReferenceOperation { Local.RefKind: var kind } => kind is RefKind.None or RefKind.Ref,
         IParameterReferenceOperation { Parameter.RefKind: var kind } => kind is not (RefKind.In or RefKind.RefReadOnlyParameter),
@@ -323,7 +332,7 @@ internal static class ValueCopies
         var values = variables.OfType<ILocalSymbol>().Where(variable => IsMutableValue(variable.Type)).ToHashSet<ISymbol>(SymbolEqualityComparer.Default);
         return values.Count > 0 && scope is not null && context.SemanticHelper.GetOperation(scope) is { } body
             && body.DescendantsAndSelf().Any(operation =>
-                (StorageItWrites(operation, operation.Syntax, context) ?? MatchedInPlace(operation)) is ILocalReferenceOperation { Local: var written } tested
+                (StorageItWrites(operation, operation.Syntax, context) ?? MatchedInPlace(operation, context)) is ILocalReferenceOperation { Local: var written } tested
                 && values.Contains(written) && (!IsTestedBy(operation, tested) || IsWrittenByAPattern(written.Type, operation, context)))
             ? "let"
             : "const";
@@ -686,7 +695,7 @@ internal static class ValueCopies
     /// <summary>The copy of <c>this</c> a body that runs later starts from.</summary>
     internal static JsExpr CopyOfThis(ITypeSymbol type) => Copy(type, JsExpr.This);
 
-    private static bool RunsLater(IMethodSymbol method) => method.IsIterator || method.IsAsync;
+    private static bool RunsLater(IMethodSymbol method) => method.WhatRuns() is { IsIterator: true } or { IsAsync: true };
 
     private static bool WritesThis(IMethodSymbol method, Compilation? compilation)
     {
