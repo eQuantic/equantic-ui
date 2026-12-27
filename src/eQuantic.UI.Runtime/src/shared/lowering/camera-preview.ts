@@ -4,6 +4,9 @@
 
 import type { HtmlNode } from '../../core/types';
 import type { CameraPreviewNode } from '../nodes';
+import { afterWrite } from '../after-write';
+import { attachCameraStreams } from '../devices/camera';
+import { registerSurface } from '../surfaces';
 import { type LoweringStrategy, registerLowering } from './registry';
 import { atomicAttrs, px, radiusValue } from './styles';
 
@@ -36,7 +39,7 @@ export function lowerCameraPreview(node: CameraPreviewNode): HtmlNode {
       autoplay: '',
       muted: '',
       playsinline: '',
-      'aria-label': node.label ?? '',
+      ...(node.label ? { 'aria-label': node.label } : {}),
     },
     events: {},
     children: [],
@@ -49,3 +52,6 @@ export function lowerCameraPreview(node: CameraPreviewNode): HtmlNode {
 const cameraPreviewStrategy: LoweringStrategy<'cameraPreview'> = { lower: (node) => lowerCameraPreview(node) };
 
 registerLowering('cameraPreview', cameraPreviewStrategy);
+
+// A preview lowered this pass has a fresh <video>, which exists once the pass is written: the stream attaches then (#1830).
+registerSurface('camera', { settle: () => afterWrite(attachCameraStreams) });

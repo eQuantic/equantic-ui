@@ -23,10 +23,10 @@
  */
 
 import { num, tokenValue } from './css-values';
-import { px, RING_SLOT, transformValue } from './lowering/styles';
+import { blendedFill, px, RING_SLOT, solidColor, transformValue } from './lowering/styles';
 import type { BoxStyleValue, ShadowSpecValue, StyleDiffValue, TransformValue } from './nodes';
 import { getPhotonTheme } from './photon-context';
-import { ColorToken } from './value-types';
+import { NO_COLOR } from './value-types';
 
 /** The header's published fraction; 0 where no collapsing header publishes one, which is the resting look. */
 const FRACTION = 'var(--eq-collapse, 0)';
@@ -89,8 +89,10 @@ export function collapsedDeclarations(
   };
 
   const entries: Record<string, string | undefined> = {};
-  if (named.background) {
-    entries['background-color'] = mix(tokenValue(named.background), style.background ? tokenValue(style.background) : 'transparent');
+  // A collapsed look's fill is one colour, blended where the resting fill's own colour is (C# twin).
+  if (named.background && solidColor(named.background)) {
+    const to = tokenValue(solidColor(named.background)!);
+    Object.assign(entries, blendedFill(style.background, (from) => mix(to, from)));
   }
   // No foreground of its own is the one the box inherits, which only `currentcolor` can name.
   if (named.foreground) {
@@ -99,7 +101,7 @@ export function collapsedDeclarations(
   if (named.borderColor) {
     // The border's colour is the one a box that draws a border says; one that draws none has only the text's.
     const resting = style.borderWidth && style.borderWidth > 0
-      ? tokenValue(style.borderColor ?? TRANSPARENT_BLACK)
+      ? tokenValue(style.borderColor ?? NO_COLOR)
       : 'currentcolor';
     entries['border-color'] = mix(tokenValue(named.borderColor), resting);
   }
@@ -124,8 +126,6 @@ export function collapsedDeclarations(
   return entries;
 }
 
-/** C# `default(ColorToken)`: transparent black in both modes. */
-const TRANSPARENT_BLACK = new ColorToken({ r: 0, g: 0, b: 0, a: 0 });
 
 /** `from + (to - from) * fraction`: one calc, or the value itself where the two agree and nothing moves. */
 function blend(from: number, to: number, unit: string, constant: (value: number) => string): string {

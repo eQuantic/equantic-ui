@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { StatefulComponent, StatelessComponent } from '../core/component';
 import { CustomMultiChildLayout } from './custom-layout-nodes';
 import { MultiChildLayoutDelegate } from './layout-delegates';
+import { BoxConstraints, type Size } from './value-types';
 import { Box, Column, LayoutId, Navigable, Positioned, Pressable, Row, Stack } from './vocabulary';
 
 const nextFrame = () =>
@@ -11,7 +12,7 @@ type Item = (id: string, key: string | null) => unknown;
 
 /** What a rotation is asked to keep: a pressable named after its item, under `key`. */
 const press = (id: string, key: string | null, role?: string) =>
-  new Pressable(new Box() as never, () => undefined, { label: `item ${id}`, ...(role ? { role } : {}), ...(key ? { key } : {}) } as never);
+  new Pressable(new Box() as never, () => undefined, `item ${id}`, null, false, null, role ?? 'button', true, false, null, (key ? { key } : {}) as never);
 
 /** A component that builds the item, keyed itself, as a page writes a list of its own components. */
 class KeyedItem extends StatelessComponent {
@@ -129,7 +130,12 @@ const grid = (rows: readonly unknown[]) => new Navigable(() => undefined, rows a
 const stack = (layers: readonly unknown[]) => filled(new Stack('center'), layers);
 const laidOut = (children: readonly unknown[]) => filled(new CustomMultiChildLayout(new Placed()), children);
 
-class Placed extends MultiChildLayoutDelegate {}
+/** Lays each item out where it stands: a delegate that leaves a child out is refused. */
+class Placed extends MultiChildLayoutDelegate {
+  override performLayout(size: Size): void {
+    for (const id of ['a', 'b', 'c']) this.layoutChild(id, BoxConstraints.loose(size));
+  }
+}
 
 const row: Item = (id, key) =>
   filled(new Row(0, undefined, undefined, undefined, undefined, undefined, (key ? { key } : {}) as never), [press(id, null, 'gridCell')]);

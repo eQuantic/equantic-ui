@@ -5,7 +5,7 @@ namespace eQuantic.UI.Server.Tests;
 /// <summary>
 /// The shell's stylesheet as a served page is drawn from it, and the data of a theme the runtime does not carry (#2283):
 /// read the way the browser reads them. By default the page carries the stylesheet in a style element of its head; under
-/// <c>UseLinkedShellStylesheet</c> a later page links the file instead (#2298), and the theme's data is always linked.
+/// <c>LinkedShellStylesheet</c> a later page links the file instead (#2298), and the theme's data is always linked.
 /// </summary>
 internal static partial class ShellSheet
 {

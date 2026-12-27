@@ -4,7 +4,7 @@ import { photonTheme } from './design-system.generated';
 import * as valueTypes from './value-types';
 import * as themeSlots from './theme-slots';
 import * as vocabulary from './vocabulary';
-import { ColorToken, FontFile, ThemeValues, TypeStyle, type AppTheme } from './value-types';
+import { ColorToken, FontFile, ThemeValues, TypeScaling, TypeStop, TypeStyle, type AppTheme } from './value-types';
 import type { HydratableConstructor } from '../utils/hydrate';
 import * as interfaceDefaults from './interface-defaults';
 import { ReferenceTones } from './reference-tones';
@@ -21,7 +21,7 @@ import valuesFixture from './theme-values.fixture.json';
 // What C# resolves for a theme whose Button slot names a role, a role at an opacity over another and a literal: the theme as
 // the server writes it, and the colours each look comes to (PartStyleFixtureTests).
 import partStyleFixture from './part-style.fixture.json';
-import type { BoxStyle } from './vocabulary';
+import type { BoxStyle, SolidBrush } from './vocabulary';
 
 describe('theme bridge: materializeTheme ∘ ThemeBridge.SerializeJson === photonTheme', () => {
   const data = photonData as unknown as ThemeData;
@@ -99,7 +99,7 @@ describe('theme bridge: a distinct theme materializes to distinct values', () =>
     const base = photonData as unknown as ThemeData;
     const fluid = materializeTheme({
       ...base,
-      type: { ...base.type, display: [54, 67.5, 'bold', 0, 1.3, false, false, null, [34, 4.2, 54]] },
+      type: { ...base.type, display: [54, 67.5, 'bold', 0, [1, 1.3], false, false, null, [34, 4.2, 54]] },
     } as ThemeData);
     expect(fluid.type('display').fluid?.at(1000)).toBe(42);
     expect(fluid.type('display').family).toBeUndefined();
@@ -408,6 +408,7 @@ describe("theme bridge: a theme's own values revive to their twins", () => {
       forest: Record<string, unknown>;
       paper: Record<string, unknown>;
       lead: { size: number; lineHeight: number; italic: boolean; family: string; files: string[]; fluid: number[] };
+      caption: [number, number, number][];
       motto: string;
     };
     slot: { lead: unknown };
@@ -419,9 +420,10 @@ describe("theme bridge: a theme's own values revive to their twins", () => {
 
   const files = (style: TypeStyle) =>
     style.family!.files.map((file) => [file.assembly, file.resource, file.minWeight, file.maxWeight, file.italic ? 'True' : 'False'].join('/'));
-  // A record's floats hydrate to the single C# holds ('single'); the bridge's tuples, a role's and a slot's, hold the
-  // shortest text that names it, as they always have.
-  const expectLead = (lead: TypeStyle, single: (value: number) => number) => {
+  // The wire holds the shortest text that names a single, and a style holds the single: a record's floats hydrate to it
+  // ('single'), and the constructor a role's and a slot's tuple go through rounds to it, as C#'s does.
+  const single = Math.fround;
+  const expectLead = (lead: TypeStyle) => {
     const expected = fixture.expected.lead;
     expect(lead).toBeInstanceOf(TypeStyle);
     expect(lead.size).toBe(single(expected.size));
@@ -481,12 +483,28 @@ describe("theme bridge: a theme's own values revive to their twins", () => {
   it('a type style revives with its face, its files, its slant and its fluid size', () => {
     const type = AppThemeExtensions.value(cura(), typeName, Type) as { lead: TypeStyle; motto: string };
 
-    expectLead(type.lead, Math.fround);
+    expectLead(type.lead);
     expect(type.motto).toBe(fixture.expected.motto);
   });
 
+  // The browser compares a stop's factor with the one it computes, and the style's own size with its table's stop at 1: a
+  // stop that crossed as the doubles of the wire's text equals neither, and the scaling no longer equals the one it is.
+  it('a type style that grows by a table revives with every number of it the single .NET holds', () => {
+    const { caption } = AppThemeExtensions.value(cura(), typeName, Type) as { caption: TypeStyle };
+    const built = TypeScaling.stops(...fixture.expected.caption.map(([scale, size, lineHeight]) => new TypeStop(scale, size, lineHeight)));
+
+    expect(caption.scaling.table).toHaveLength(3);
+    for (const [i, stop] of caption.scaling.table!.entries()) {
+      expect(stop).toBeInstanceOf(TypeStop);
+      expect([stop.scale, stop.size, stop.lineHeight]).toEqual(fixture.expected.caption[i].map(single));
+    }
+    expect(caption.scaling.equals(built)).toBe(true);
+    expect(built.equals(caption.scaling)).toBe(true);
+    expect(() => caption.withSize(17.2)).not.toThrow();
+  });
+
   it("a slot's type style is read as a role's, the tail included", () => {
-    expectLead(slotType(fixture.slot.lead)!, (value) => value);
+    expectLead(slotType(fixture.slot.lead)!);
   });
 
   it('a second read answers the same instance, and Get answers what Value does', () => {
@@ -553,15 +571,17 @@ describe('theme bridge: a part look crosses, and the browser resolves it as the 
       ? [token.light, token.dark, token.moreLight, token.moreDark, token.mediumLight, token.mediumDark].map(leg => [leg.r, leg.g, leg.b, leg.a])
       : null;
 
+  const solid = (fill: unknown): ColorToken | null => (fill == null ? null : (fill as SolidBrush).color);
+
   it('reads the recipe the server wrote: a role, a role at an opacity over another, and a literal', () => {
     const primary = theme.button!.container!.of('primary');
-    expect(primary.background?.role).toBe('base');
+    expect(primary.background?.colors[0].role).toBe('base');
     expect(primary.borderColor?.role).toBe('borderStrong');
     expect(primary.borderColor?.opacity).toBeCloseTo(0.5, 6);
     expect(primary.foreground?.token).toEqual(new ColorToken({ r: 0x12, g: 0xab, b: 0x34, a: 255 }, { r: 0x56, g: 0xcd, b: 0x78, a: 255 }));
-    expect(primary.hover?.background?.role).toBe('onBase');
-    expect(primary.hover?.background?.under?.role).toBe('base');
-    expect(primary.pressed?.background?.opacity).toBe(Math.fround(1 / 3));
+    expect(primary.hover?.background?.colors[0].role).toBe('onBase');
+    expect(primary.hover?.background?.colors[0].under?.role).toBe('base');
+    expect(primary.pressed?.background?.colors[0].opacity).toBe(Math.fround(1 / 3));
     expect(primary.disabled?.foreground?.role).toBe('onBase');
     expect(primary.disabled?.foreground?.roleVariant).toBe('info');
     expect(primary.disabled?.foreground?.opacity).toBeCloseTo(0.38, 6);
@@ -574,11 +594,11 @@ describe('theme bridge: a part look crosses, and the browser resolves it as the 
       const look = theme.button!.container!.of(variant);
       const box = look.applyTo({}, theme, variant, c.disabled) as BoxStyle;
       const where = `${c.variant}${c.disabled ? ' disabled' : ''}`;
-      expect(legs(box.background as ColorToken | null), `${where}: background`).toEqual(c.background);
+      expect(legs(solid(box.background)), `${where}: background`).toEqual(c.background);
       expect(legs(box.foreground as ColorToken | null), `${where}: foreground`).toEqual(c.foreground);
       expect(legs((box.borderColor as ColorToken | undefined) ?? null), `${where}: border colour`).toEqual(c.borderColor);
-      expect(legs(box.hover?.background as ColorToken | null | undefined), `${where}: hover`).toEqual(c.hoverBackground);
-      expect(legs(box.pressed?.background as ColorToken | null | undefined), `${where}: pressed`).toEqual(c.pressedBackground);
+      expect(legs(solid(box.hover?.background)), `${where}: hover`).toEqual(c.hoverBackground);
+      expect(legs(solid(box.pressed?.background)), `${where}: pressed`).toEqual(c.pressedBackground);
     }
   });
 
@@ -630,7 +650,8 @@ describe("theme bridge: a part look in a theme's own record revives with its col
 
     expect(ink).toBeInstanceOf(themeSlots.PartStyle);
     expect(ink.hover).toBeInstanceOf(themeSlots.PartDiff);
-    const hover = ink.hover!.background!;
+    expect(ink.hover!.background).toBeInstanceOf(themeSlots.ThemeBrush);
+    const hover = ink.hover!.background!.colors[0];
     expect(hover).toBeInstanceOf(themeSlots.ThemeColor);
     expect(hover.role).toBe(expected.hoverRole);
     expect(hover.opacity).toBe(expected.hoverOpacity);
@@ -648,9 +669,9 @@ describe("theme bridge: a part look in a theme's own record revives with its col
     const record = AppThemeExtensions.value(theme(), name, Looks) as { ink: themeSlots.PartStyle };
     const ink = record.ink;
 
-    expect(ink.pressed!.background!.opacity).toBe(looks.expected.pressedOpacity);
-    expect(ink.pressed!.background!.opacity).toBe(Math.fround(1 / 3));
-    expect(legs(ink.hover!.background!.resolve(photonTheme))).toEqual(looks.expected.hoverResolved);
+    expect(ink.pressed!.background!.colors[0].opacity).toBe(looks.expected.pressedOpacity);
+    expect(ink.pressed!.background!.colors[0].opacity).toBe(Math.fround(1 / 3));
+    expect(legs((ink.hover!.background!.resolve(photonTheme) as SolidBrush).color)).toEqual(looks.expected.hoverResolved);
     expect(legs(ink.foreground!.resolve(photonTheme))).toEqual(looks.expected.foregroundResolved);
   });
 });

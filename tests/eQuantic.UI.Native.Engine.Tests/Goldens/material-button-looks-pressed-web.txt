@@ -4,7 +4,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17a2pwz eq-18qb60o eq-1skipv9 eq-1v36sgz eq-bo3n4y eq-buzl2q eq-cl6mtg eq-o3zy0z eq-1qs3tmj eq-63n0ai">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ehjvh5 eq-1hwu9wq eq-1xqhk2i eq-5yd6w8 eq-epaxs4 eq-mbtjfn">Filled</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Filled</span>
 </div>
 </div>
 </button>
@@ -13,7 +13,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1225tw7 eq-147q6db eq-17a2pwz eq-18qb60o eq-1skipv9 eq-bo3n4y eq-cl6mtg eq-o3zy0z eq-17q317z eq-1qs3tmj">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ehjvh5 eq-1hwu9wq eq-1xqhk2i eq-5yd6w8 eq-epaxs4 eq-mbtjfn">Tonal</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Tonal</span>
 </div>
 </div>
 </button>
@@ -22,7 +22,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17a2pwz eq-18qb60o eq-1dem4lm eq-1o6atz3 eq-1skipv9 eq-bo3n4y eq-cgeu3m eq-cl6mtg eq-15sneyq">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ehjvh5 eq-1hwu9wq eq-1xqhk2i eq-5yd6w8 eq-epaxs4 eq-mbtjfn">Outlined</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Outlined</span>
 </div>
 </div>
 </button>
@@ -31,7 +31,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-11k5ifr eq-17a2pwz eq-1de53bh eq-1skipv9 eq-bo3n4y eq-cl6mtg eq-hw1jqi eq-fg2mov">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ehjvh5 eq-1hwu9wq eq-1xqhk2i eq-5yd6w8 eq-epaxs4 eq-mbtjfn">Text</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Text</span>
 </div>
 </div>
 </button>
@@ -40,7 +40,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17a2pwz eq-18qb60o eq-1cgn7ej eq-1de53bh eq-1eviv88 eq-1pwthtl eq-1skipv9 eq-bo3n4y eq-cl6mtg eq-u3g5tl eq-ae9x6r eq-lh8lht">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ehjvh5 eq-1hwu9wq eq-1xqhk2i eq-5yd6w8 eq-epaxs4 eq-mbtjfn">Elevated</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Elevated</span>
 </div>
 </div>
 </button>
@@ -64,11 +64,12 @@
 .eq-1de53bh{color:var(--eq-color-focus, light-dark(#6750a4, #d0bcff))}
 .eq-1dem4lm{background-color:light-dark(#49454f1a, #cac4d01a)}
 .eq-1dkbzcc{padding:8px 8px 8px 8px}
-.eq-1ehjvh5{font-size:14px}
 .eq-1eviv88{position:relative}
+.eq-1fk3e4g{letter-spacing:0.007143em}
 .eq-1gudvpj{min-height:0}
-.eq-1hwu9wq{letter-spacing:0.1px}
+.eq-1i8ai6f{font-size:calc(0.875 * var(--eq-rem))}
 .eq-1jjc6f6{height:100%}
+.eq-1kc94rn{line-height:1.25}
 .eq-1o6atz3{border:1px solid var(--eq-color-border, light-dark(#cac4d0, #49454f))}
 .eq-1pwthtl{z-index:1}
 .eq-pressable:focus-visible .eq-1qs3tmj:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-1qs3tmj)){box-shadow:var(--eq-ring, 0 0 #0000)}
@@ -77,7 +78,6 @@
 .eq-1v36sgz{color:var(--eq-color-primary-on, light-dark(#ffffff, #381e72))}
 .eq-1xqhk2i{font-weight:500}
 .eq-5ew4ww{min-width:0}
-.eq-5yd6w8{line-height:17.5px}
 .eq-pressable:focus-visible .eq-63n0ai:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-63n0ai)){background-color:light-dark(#7662ad, #c1acf1)}
 .eq-pressable:focus-visible .eq-ae9x6r:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-ae9x6r)){box-shadow:var(--eq-ring, 0 0 #0000), 0 1px 3px 0 light-dark(#00000026, #0000005c)}
 .eq-aexooi{flex-direction:column}

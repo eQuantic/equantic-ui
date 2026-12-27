@@ -127,17 +127,18 @@ function sources(directory: string): string[] {
   });
 }
 
-/** What `importsOf` has answered, by module. */
-const read = new Map<string, string[]>();
+/** What `importsOf` answered for each module: the owners' test asks for every module's imports once per lowering, and
+ * reading the tree again each time took it past vitest's 5 seconds on a busy machine. */
+const read = new Map<string, readonly string[]>();
 
-/**
- * The modules a module imports at run time: a type-only import is erased, and `import x from './x'` and `import './x'` both load it.
- * Each module is read once: the suite asks this of every module of the runtime, for every deferred lowering, and reading them all
- * again each time took longer than a test may on a busy machine (#2669).
- */
-function importsOf(path: string): string[] {
-  const known = read.get(path);
-  if (known) return known;
+/** The modules a module imports at run time: a type-only import is erased, and `import x from './x'` and `import './x'` both load it. */
+function importsOf(path: string): readonly string[] {
+  let found = read.get(path);
+  if (!found) read.set(path, (found = readImports(path)));
+  return found;
+}
+
+function readImports(path: string): string[] {
   const text = readFileSync(join(SRC, path), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const found: string[] = [];
   const statement = /^(?:import|export)\s+(type\s+)?(?:([^'";]*?)\s+from\s+)?'(\.[^']*)'/gm;
@@ -149,7 +150,6 @@ function importsOf(path: string): string[] {
     const resolved = [`${base}.ts`, `${base}/index.ts`].find((candidate) => existsSync(join(SRC, candidate)));
     if (resolved) found.push(resolved);
   }
-  read.set(path, found);
   return found;
 }
 

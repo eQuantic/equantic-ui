@@ -37,7 +37,6 @@ ReferenceEqualsStrategy
 RegexStrategy
 ResourceAccessorStrategy
 ReverseStrategy
-RuntimeUtilityStrategy
 SequenceEqualStrategy
 ServiceProviderStrategy
 SingleStrategy

@@ -23,7 +23,7 @@ internal sealed partial class EmitVisitor
         foreach (var link in RichTextRuns.LinksOf(s.Node, align))
         {
             foreach (var rect in link.Rects)
-                s.Input.Add(new LinkRegion(rect, link.Destination, link.Id));
+                s.Input.Add(new LinkRegion(rect, link.Destination, link.Id, PositionOf(s.Node)));
             s.Input.Add(new FocusStop(link.Id, PositionOf(s.Node), null, null, link.Bounds));
 
             // Focused by its id alone: a run is not a node, so nothing up the dispatch could have
@@ -129,7 +129,7 @@ internal sealed partial class EmitVisitor
         if (motion.TextRasterizer is { } rasterizer && node.Text is { } measured)
         {
             // At the window layout measured it against, so the raster is the box layout made.
-            var style = text.Resolve(theme, faces, around).AtWindow(motion.ViewportW);
+            var style = text.Resolve(theme, faces, around).AtWindow(motion.ViewportW, motion.TypeScale);
         if (text.Italic) style = style with { Italic = true };
             var raster = (motion.TextCache ?? TextRasterCache.Shared).Get(
                 rasterizer, text.PlainContent, style, motion.TypeScale, node.Bounds.Width, look.MaxLines,
@@ -143,14 +143,11 @@ internal sealed partial class EmitVisitor
                     raster.Texture.Width / drawn, raster.Texture.Height / drawn);
                 if (text.Gradient is { } g)
                 {
-                    // Gradient text: the glyph coverage is tinted by a PAINT. The axis spans the
-                    // text's own box on the declared direction, matching what `background-clip:text`
-                    // does on web (the gradient box is the element): a CSS gradient's line, whose
-                    // corners run through the other two (#1955), with its stops premultiplied (#1956).
-                    var (start, end) = GradientLine.Across(rect, g.Direction);
-                    builder.Glyphs(rect,
-                        Paint.Linear(start, end, g.From.Resolve(mode, contrast), g.To.Resolve(mode, contrast),
-                            GradientInterpolation.Premultiplied),
+                    // Gradient text: the glyph coverage is tinted by the gradient's paint, laid over the text's own
+                    // box, as `background-clip: text` lays it on the web: the gradient box is the element. A line that
+                    // draws its own tracking has a bitmap wider than its text, and the box is the text's.
+                    var box = rect with { Width = raster.TextWidth / drawn };
+                    builder.Glyphs(rect, g.Accept(GradientPaint.Shared, new GradientPlacing(box, mode, contrast)),
                         raster.Texture);
                     return;
                 }
@@ -218,7 +215,7 @@ internal sealed partial class EmitVisitor
         var effectiveCaret = Math.Min(caretInValue + marked.Length, value.Length);
         var shown = value.Length > 0 ? value : entry.Placeholder ?? "";
         var token = value.Length > 0 ? theme.TextPrimary : theme.Placeholder;
-        var style = entry.Resolve(theme, faces).AtWindow(motion.ViewportW);
+        var style = entry.Resolve(theme, faces).AtWindow(motion.ViewportW, motion.TypeScale);
 
         var advance = 0f;
         var shift = 0f;
@@ -236,13 +233,13 @@ internal sealed partial class EmitVisitor
             // browser's own input behaviour. Bounded-and-ellipsized is for reading, and an ellipsis
             // in a field someone is typing into hides exactly the characters they just typed.
             // Start: a field is not a paragraph, and the caret arithmetic below reads the raster's
-            // WIDTH as the text's width — an aligned one is padded and would lie about it.
+            // width, less the ink past the text, as the text's — an aligned one is padded and would lie about it.
             var raster = (motion.TextCache ?? TextRasterCache.Shared)
                 .Get(rasterizer, shown, style, motion.TypeScale,
                     editing ? float.MaxValue : node.Bounds.Width, 1, motion.RenderScale, TextAlignment.Start);
             if (raster is not null)
             {
-                var width = raster.Texture.Width / motion.RenderScale;
+                var width = raster.TextWidth / motion.RenderScale;
                 // Where the caret goes is a measurement of the text BEFORE it, not a fraction of the
                 // whole: proportional glyphs make "iii" and "WWW" different widths at equal length.
                 advance = effectiveCaret >= value.Length
@@ -255,17 +252,30 @@ internal sealed partial class EmitVisitor
                 if (editing && advance > node.Bounds.Width - CaretFollowMargin)
                     shift = advance - (node.Bounds.Width - CaretFollowMargin);
 
-                var rect = new Rect(node.Bounds.X - shift, node.Bounds.Y,
-                    width, raster.Texture.Height / motion.RenderScale);
+                // MEASURED at the device's scale and DRAWN at the scale around the field (#2430): the caret stands where it
+                // stands with no scale, whichever raster its measure comes from, and the glyphs are as sharp as a Text's.
+                // A line being edited has no width to wrap at, so past the longest raster the measured one is magnified.
+                var drawn = DrawnScale(builder, motion);
+                var glyphs = raster;
+                if (drawn != motion.RenderScale && (drawn < motion.RenderScale || width * drawn <= CurveRaster.LongestSide)
+                    && (motion.TextCache ?? TextRasterCache.Shared).Get(rasterizer, shown, style, motion.TypeScale,
+                        editing ? float.MaxValue : node.Bounds.Width, 1, drawn, TextAlignment.Start) is { } sharp)
+                    glyphs = sharp;
+                else
+                    drawn = motion.RenderScale;
+                // Risen by the ink above the line box, as a Text's raster is, so the words stand on the line the caret stands on.
+                var rect = new Rect(node.Bounds.X - shift, node.Bounds.Y - glyphs.PadTop / drawn,
+                    glyphs.Texture.Width / drawn, glyphs.Texture.Height / drawn);
                 if (shift > 0 || width > node.Bounds.Width)
                 {
-                    builder.PushClip(new RRect(node.Bounds, default));
-                    builder.Glyphs(rect, token.Resolve(mode, contrast), raster.Texture);
+                    // The field is a window along the line, not across it: the ink above and below the line box stays.
+                    builder.PushClip(new RRect(new Rect(node.Bounds.X, rect.Y, node.Bounds.Width, rect.Height), default));
+                    builder.Glyphs(rect, token.Resolve(mode, contrast), glyphs.Texture);
                     builder.PopClip();
                 }
                 else
                 {
-                    builder.Glyphs(rect, token.Resolve(mode, contrast), raster.Texture);
+                    builder.Glyphs(rect, token.Resolve(mode, contrast), glyphs.Texture);
                 }
             }
         }
@@ -398,6 +408,6 @@ internal sealed partial class EmitVisitor
         var raster = (motion.TextCache ?? TextRasterCache.Shared).Get(
             rasterizer, value[..Math.Min(count, value.Length)], style, motion.TypeScale, float.MaxValue, 1,
             motion.RenderScale, TextAlignment.Start);   // a PREFIX's width: padding it would move the caret
-        return raster is null ? 0 : raster.Texture.Width / motion.RenderScale;
+        return raster is null ? 0 : raster.TextWidth / motion.RenderScale;
     }
 }

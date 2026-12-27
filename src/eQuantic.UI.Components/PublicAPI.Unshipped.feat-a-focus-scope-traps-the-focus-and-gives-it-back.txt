@@ -1,3 +1,0 @@
-#nullable enable
-*REMOVED*eQuantic.UI.Components.Button.InitialFocus.get -> bool
-*REMOVED*eQuantic.UI.Components.Button.InitialFocus.init -> void

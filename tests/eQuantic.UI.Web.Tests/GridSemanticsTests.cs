@@ -36,12 +36,10 @@ public class GridSemanticsTests
     }
 
     private static VisualNode Cell(string day, bool selected) =>
-        new Pressable(new Text(day), () => { })
-        {
-            Role = PressableRole.GridCell,
-            Selected = selected,
-            Label = $"July {day}",
-        };
+        new Pressable(new Text(day), () => { },
+            role: PressableRole.GridCell,
+            selected: selected,
+            label: $"July {day}");
 
     private static Navigable Month(Action<NavigableMove>? onMove = null, string label = "July 2026") =>
         new(
@@ -73,7 +71,7 @@ public class GridSemanticsTests
     [Fact]
     public void AGridOpenInACell_KeepsItsOwnIds_AndTheCellsAroundItKeepTheirCount()
     {
-        var holding = new Pressable(Month(), () => { }) { Role = PressableRole.GridCell, Label = "Due" };
+        var holding = new Pressable(Month(), () => { }, "Due", role: PressableRole.GridCell);
         var page = Render(new Navigable(_ => { }, [Row(Cell("first", false), holding, Cell("last", false))], "Tasks", activeCell: (0, 2)));
 
         var grids = Walk(page).Where(node => node.Attributes.GetValueOrDefault("role") == "grid").ToList();

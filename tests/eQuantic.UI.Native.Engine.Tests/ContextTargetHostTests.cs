@@ -151,7 +151,7 @@ public class ContextTargetHostTests
         }
 
         private ContextTarget Cell(string name, VisualNode content) =>
-            new(new Pressable(content, () => { }) { Role = PressableRole.GridCell, Label = name }, _ => Heard.Add(name));
+            new(new Pressable(content, () => { }, name, role: PressableRole.GridCell), _ => Heard.Add(name));
     }
 
     /// <summary>The web's twin: `grid-semantics.spec.ts` and `GridSemanticsTests` read the ids the active cell is named by.</summary>

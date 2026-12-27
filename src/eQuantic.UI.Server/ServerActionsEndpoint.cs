@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
 using eQuantic.UI.Server.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -49,13 +51,30 @@ internal sealed class ServerActionsEndpoint
     public const string Path = "/api/_equantic/actions";
 
     /// <summary>
-    /// How an action's arguments are read: as the wire writes them, an <see cref="Primitives.UploadedFile"/>
-    /// refused anywhere but as an action's own parameter (<see cref="UploadedFileArgumentConverter"/>).
+    /// How an action's arguments are read: as the wire writes them, in whatever case a client of the app's own writes a
+    /// name, unless the case is what tells two members apart (<see cref="Json.CaseApartArgumentConverter"/>), and an
+    /// <see cref="Primitives.UploadedFile"/> refused anywhere but as an action's own parameter
+    /// (<see cref="UploadedFileArgumentConverter"/>).
     /// </summary>
-    private static readonly JsonSerializerOptions ArgumentOptions = new(Json.EqJson.Options)
+    internal static readonly JsonSerializerOptions ArgumentOptions = ReadingArguments();
+
+    /// <summary>The wire's options, with what only an argument needs: its files, and the readers of what a browser sends
+    /// that System.Text.Json cannot rebuild by itself (<see cref="Json.EqJson.ArgumentReaders"/>).</summary>
+    private static JsonSerializerOptions ReadingArguments()
     {
-        Converters = { new UploadedFileArgumentConverter() },
-    };
+        var options = new JsonSerializerOptions(Json.EqJson.Options)
+        {
+            PropertyNameCaseInsensitive = true,
+            Converters = { new UploadedFileArgumentConverter() },
+            TypeInfoResolver = Json.EqJson.Options.TypeInfoResolver!
+                .WithAddedModifier(Json.EqJson.RefuseATileWithNoSize)
+                .WithAddedModifier(Json.CaseApartArgumentConverter.TakeDiscriminators),
+        };
+        // The first converter that takes a type reads it, and a fill has readers of its own.
+        foreach (var reader in Json.EqJson.ArgumentReaders()) options.Converters.Add(reader);
+        options.Converters.Add(new Json.CaseApartArgumentConverter());
+        return options;
+    }
 
     public ServerActionsEndpoint(
         IServerActionRegistry registry,
@@ -69,7 +88,7 @@ internal sealed class ServerActionsEndpoint
         // Complex Server Action parameter types are only deserialized when declared in the
         // application's own (scanned) assemblies or an explicitly opted-in assembly.
         _allowedAssemblies = new HashSet<Assembly>(options.AssembliesToScan);
-        _allowedAssemblies.UnionWith(options.AllowedDeserializationAssemblies);
+        _allowedAssemblies.UnionWith(options.ServerActionTypeAssemblies);
         // A reloaded appsettings.json changes the allowed origins without a restart.
         _origins = new AllowedRequestOrigins(actions);
         _actions = actions;
@@ -77,8 +96,27 @@ internal sealed class ServerActionsEndpoint
         _validator = new ServerActionArgumentValidator(IsModel);
     }
 
-    /// <summary>Answers one posted action.</summary>
+    /// <summary>Answers one posted action, or ends with the request that asked for it: a page that cancelled the call,
+    /// stopped waiting or closed once its arguments arrived, while the call is authorized as while it runs (#3013).</summary>
     public async Task HandleAsync(HttpContext context)
+    {
+        try
+        {
+            await AnswerAsync(context);
+        }
+        catch (Exception ex) when (IsLeft(context, ex))
+        {
+            _logger.LogDebug(ex, "A Server Action ended with the request that asked for it");
+            // The cancellation leaves, as any endpoint's does, for whoever cancelled the request to answer. A server takes
+            // it for no failure when the caller closed the connection. Where the app gives its requests a time of their
+            // own, with ASP.NET Core's middleware or with one it wrote, the caller still waits and that middleware reads a
+            // cancellation: held here, a request that took too long was answered as one nobody waits for.
+            ExceptionDispatchInfo.Throw(Thrown(ex) as OperationCanceledException
+                ?? new OperationCanceledException(ex.Message, ex, context.RequestAborted));
+        }
+    }
+
+    private async Task AnswerAsync(HttpContext context)
     {
         // A request another site's page sends is refused before anything of it is read (#678).
         if (!_origins.Allows(context.Request))
@@ -203,7 +241,7 @@ internal sealed class ServerActionsEndpoint
             authResult = await context.RequestServices.GetRequiredService<IServerActionAuthorizationService>()
                 .AuthorizeAsync(context, descriptor);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!IsLeft(context, ex))
         {
             // A service that cannot be built or that throws is the app's to fix, and the client reads a JSON error as it
             // does for any failure of an action. The log says the action never ran.
@@ -250,11 +288,12 @@ internal sealed class ServerActionsEndpoint
             object?[] args;
             try
             {
-                args = await DeserializeArgumentsAsync(context, request.Arguments, descriptor.ParameterTypes);
+                args = await DeserializeArgumentsAsync(context, request.Arguments, descriptor);
             }
             catch (JsonException ex)
             {
-                _logger.LogWarning("Server Action {ActionId} refused its arguments: {Reason}", loggedId, ex.Message);
+                _logger.LogWarning("Server Action {ActionId} refused its arguments: {Reason}", loggedId,
+                    AllowedRequestOrigins.ForLog(ex.Message));
                 context.Response.StatusCode = StatusCodes.Status400BadRequest;
                 await WriteErrorResponse(context, "The action's arguments are not what it takes.");
                 return;
@@ -310,7 +349,7 @@ internal sealed class ServerActionsEndpoint
             context.Response.StatusCode = ex.StatusCode;
             await WriteErrorResponse(context, ex.Message);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!IsLeft(context, ex))
         {
             _logger.LogError(ex, "Server Action {ActionId} failed with exception", loggedId);
             await AnswerFailureAsync(context, ex);
@@ -322,6 +361,19 @@ internal sealed class ServerActionsEndpoint
             Primitives.CapabilityScope.Current = outerScope;
         }
     }
+
+    /// <summary>
+    /// Whether <paramref name="failure"/> is what ends an action whose request is gone: a cancellation, or a read or a
+    /// write of a connection that closed, the two ASP.NET Core's exception handler takes for one.
+    /// </summary>
+    private static bool IsLeft(HttpContext context, Exception failure) =>
+        context.RequestAborted.IsCancellationRequested
+        && Thrown(failure) is OperationCanceledException or IOException;
+
+    /// <summary>What the action threw: one that is no <c>async</c> method throws it through the call by reflection, which
+    /// wraps it.</summary>
+    private static Exception Thrown(Exception failure) =>
+        failure is TargetInvocationException { InnerException: { } thrown } ? thrown : failure;
 
     /// <summary>Answers a failure 500 as JSON, telling the client no more than a person may know. The caller logs it.</summary>
     private async Task AnswerFailureAsync(HttpContext context, Exception ex)
@@ -357,7 +409,8 @@ internal sealed class ServerActionsEndpoint
             : returned;
     }
 
-    /// <summary>The answer <c>{ success, result }</c>, the result serialized once, as <paramref name="declared"/>.</summary>
+    /// <summary>The answer <c>{ success, result }</c>, the result serialized once, as <paramref name="declared"/>, without
+    /// what the browser's twin of it computes (<see cref="Json.TwinWire"/>).</summary>
     private static async Task WriteResultAsync(HttpContext context, object? result, Type? declared)
     {
         var buffer = new System.Buffers.ArrayBufferWriter<byte>();
@@ -367,7 +420,7 @@ internal sealed class ServerActionsEndpoint
             writer.WriteBoolean("success", true);
             writer.WritePropertyName("result");
             if (result is null || declared is null) writer.WriteNullValue();
-            else JsonSerializer.Serialize(writer, result, declared, Json.EqJson.Options);
+            else JsonSerializer.Serialize(writer, result, declared, Json.TwinWire.Of(WebRoot(context)).For(declared));
             writer.WriteEndObject();
         }
         context.Response.ContentType = "application/json; charset=utf-8";
@@ -379,36 +432,58 @@ internal sealed class ServerActionsEndpoint
         await context.Response.WriteAsJsonAsync(new { success = false, error }, Json.EqJson.Options);
     }
 
+    private static Microsoft.Extensions.FileProviders.IFileProvider? WebRoot(HttpContext context) =>
+        context.RequestServices?.GetService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>()?.WebRootFileProvider;
+
     private static bool IsDevelopment(HttpContext context)
     {
         var env = context.RequestServices.GetService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
         return env?.EnvironmentName == "Development";
     }
 
-    private async Task<object?[]> DeserializeArgumentsAsync(HttpContext context, JsonElement[]? arguments, Type[] parameterTypes)
+    private async Task<object?[]> DeserializeArgumentsAsync(HttpContext context, JsonElement[]? arguments, ServerActionDescriptor descriptor)
     {
-        if (arguments == null || arguments.Length == 0)
-            return Array.Empty<object?>();
-
-        if (arguments.Length > parameterTypes.Length)
+        var sent = arguments ?? [];
+        var parameters = descriptor.Method.GetParameters();
+        var expected = parameters.Count(parameter => !IsRequestToken(ValueTypeOf(parameter)));
+        if (sent.Length > expected)
         {
             _logger.LogWarning(
                 "Server Action received more arguments ({Received}) than expected ({Expected})",
-                arguments.Length,
-                parameterTypes.Length);
+                sent.Length,
+                expected);
         }
 
-        var result = new object?[parameterTypes.Length];
+        var result = new object?[parameters.Length];
+        var next = 0;
 
-        for (int i = 0; i < Math.Min(arguments.Length, parameterTypes.Length); i++)
+        for (int i = 0; i < parameters.Length; i++)
         {
-            var paramType = parameterTypes[i];
+            var paramType = ValueTypeOf(parameters[i]);
+
+            // The request's own token, as ASP.NET Core hands one to a controller or a minimal API. A page never
+            // sends one, so it takes no place among the arguments that arrive (#3013).
+            if (IsRequestToken(paramType))
+            {
+                result[i] = context.RequestAborted;
+                continue;
+            }
+
+            // One the request leaves out is the parameter's own default, as a call in C# that leaves it out, and an
+            // action with none is never run on what nobody sent.
+            if (next == sent.Length)
+            {
+                result[i] = DefaultOf(parameters[i]);
+                continue;
+            }
+
+            var argument = sent[next++];
 
             // A file the person uploaded: the argument names it, and the server binds its own record of
             // it, for its owner alone.
             if (paramType == typeof(Primitives.UploadedFile))
             {
-                result[i] = await UploadBinding.BindAsync(context, arguments[i]);
+                result[i] = await UploadBinding.BindAsync(context, argument);
                 continue;
             }
 
@@ -423,10 +498,51 @@ internal sealed class ServerActionsEndpoint
 
             // EqJson.Options accepts Int64/UInt64 as either string (the eQuantic long wire
             // protocol) or number, so large values from the client BigInt runtime survive.
-            result[i] = arguments[i].Deserialize(paramType, ArgumentOptions);
+            result[i] = ReadArgument(argument, paramType);
         }
 
         return result;
+    }
+
+    /// <summary>The type of the value a parameter takes: an <c>in</c> one is a reference to it. A <c>ref</c> or an
+    /// <c>out</c> one gives a value back, which no answer carries, so its type is the reference, which no argument is.</summary>
+    private static Type ValueTypeOf(ParameterInfo parameter) =>
+        parameter is { IsIn: true, ParameterType: { IsByRef: true } type } ? type.GetElementType()! : parameter.ParameterType;
+
+    /// <summary>The value C# gives a parameter a call leaves out: its default, and no elements for a <c>params</c> array. A
+    /// nullable enum's comes as the number the metadata holds.</summary>
+    /// <exception cref="JsonException">The parameter has none, so the request lacks an argument.</exception>
+    private static object? DefaultOf(ParameterInfo parameter)
+    {
+        if (parameter.ParameterType.IsArray && parameter.IsDefined(typeof(ParamArrayAttribute)))
+            return Array.CreateInstance(parameter.ParameterType.GetElementType()!, 0);
+        if (!parameter.HasDefaultValue) throw new JsonException($"The argument '{parameter.Name}' is missing.");
+        var value = parameter.DefaultValue;
+        return value is not null && Nullable.GetUnderlyingType(ValueTypeOf(parameter)) is { IsEnum: true } type
+            ? Enum.ToObject(type, value)
+            : value;
+    }
+
+    /// <summary>Whether a parameter is the request's cancellation token, nullable or not: the rule eqc writes an action's
+    /// stub by, which leaves it out of the arguments.</summary>
+    private static bool IsRequestToken(Type type) => (Nullable.GetUnderlyingType(type) ?? type) == typeof(CancellationToken);
+
+    /// <summary>
+    /// One argument, read as the type its parameter declares. A value whose own type refuses to be built, such as a
+    /// gradient with no stop (#2528) or a type scaling whose growth is negative (#343), is what the caller sent and so a
+    /// malformed argument: its constructor throws an <see cref="ArgumentException"/>, and a number written as a word a
+    /// <see cref="FormatException"/>, which would otherwise be answered as the action's failure.
+    /// </summary>
+    internal static object? ReadArgument(JsonElement argument, Type type)
+    {
+        try
+        {
+            return argument.Deserialize(type, ArgumentOptions);
+        }
+        catch (Exception refused) when (refused is ArgumentException or FormatException)
+        {
+            throw new JsonException(AllowedRequestOrigins.ForLog(refused.Message), refused);
+        }
     }
 
     /// <summary>
@@ -489,7 +605,7 @@ internal sealed class ServerActionsEndpoint
 
         // Complex types (DTOs/models) are allowed only when declared in the application's own
         // scanned assemblies, or an assembly explicitly opted in via
-        // UIOptions.AllowedDeserializationAssemblies. This is an allow-list (secure by default):
+        // UIOptions.AllowServerActionTypesFrom. This is an allow-list (secure by default):
         // framework, system and third-party types are rejected unless opted in.
         if (type.IsClass || type.IsValueType)
         {

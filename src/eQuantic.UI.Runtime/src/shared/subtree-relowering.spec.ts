@@ -48,9 +48,7 @@ class Counter extends StatefulComponent {
   }
 
   build(): VisualNodeValue {
-    return new Pressable(new Text(`${this.label}: ${this.count}`, 'label'), () => this.setState(() => this.count++), {
-      label: `bump ${this.label}`,
-    }) as unknown as VisualNodeValue;
+    return new Pressable(new Text(`${this.label}: ${this.count}`, 'label'), () => this.setState(() => this.count++), `bump ${this.label}`) as unknown as VisualNodeValue;
   }
 }
 
@@ -123,10 +121,7 @@ class CellCounter extends StatefulComponent {
   count = 0;
 
   build(): VisualNodeValue {
-    return new Pressable(new Text(`inner: ${this.count}`, 'label'), () => this.setState(() => this.count++), {
-      label: 'bump inner',
-      role: 'gridCell',
-    }) as unknown as VisualNodeValue;
+    return new Pressable(new Text(`inner: ${this.count}`, 'label'), () => this.setState(() => this.count++), 'bump inner', null, false, null, 'gridCell') as unknown as VisualNodeValue;
   }
 }
 
@@ -136,10 +131,7 @@ class Day extends StatefulComponent {
 
   build(): VisualNodeValue {
     if (this.taken) return new Text('taken', 'label') as unknown as VisualNodeValue;
-    return new Pressable(new Text('free', 'label'), () => this.setState(() => (this.taken = true)), {
-      label: 'take',
-      role: 'gridCell',
-    }) as unknown as VisualNodeValue;
+    return new Pressable(new Text('free', 'label'), () => this.setState(() => (this.taken = true)), 'take', null, false, null, 'gridCell') as unknown as VisualNodeValue;
   }
 }
 
@@ -232,7 +224,7 @@ describe('a dirty element lowers its own subtree', () => {
   // A grid ids its cells below the roots of the rows it is given (#2691), and a component inside a cell, or that is one,
   // holds nothing the grid wrote below its root.
   it.each([
-    ['inside a cell', () => new Pressable(column(new Counter('inner')) as never, () => undefined, { label: 'cell', role: 'gridCell' })],
+    ['inside a cell', () => new Pressable(column(new Counter('inner')) as never, () => undefined, 'cell', null, false, null, 'gridCell')],
     ['that is a cell', () => new CellCounter()],
   ])('lowers a component %s of a grid alone', async (_, cell) => {
     const page = new Page(
@@ -250,7 +242,7 @@ describe('a dirty element lowers its own subtree', () => {
   });
 
   it('counts a grid’s cells again when a component that was one draws something else', async () => {
-    const cell = () => new Pressable(new Text('next', 'label'), () => undefined, { label: 'next', role: 'gridCell' });
+    const cell = () => new Pressable(new Text('next', 'label'), () => undefined, 'next', null, false, null, 'gridCell');
     const page = new Page(
       () => new Navigable(() => undefined, [row(new Day(), cell())] as never, 'Days') as unknown as VisualNodeValue,
     );
@@ -416,9 +408,7 @@ class Closer extends StatefulComponent {
   open = true;
 
   build(): VisualNodeValue {
-    const anchor = new Pressable(new Text('closer', 'label'), () => this.setState(() => (this.open = false)), {
-      label: 'close',
-    });
+    const anchor = new Pressable(new Text('closer', 'label'), () => this.setState(() => (this.open = false)), 'close');
     return new Anchored(anchor, new Counter('panel'), 'bottomStart', null, 4, this.open) as unknown as VisualNodeValue;
   }
 }
