@@ -126,7 +126,7 @@ internal sealed class BrowserCode
         var types = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
         var waiting = new Queue<ITypeSymbol>(members.Select(member => member.TypeHeld())
             .Concat(chain.Types.SelectMany(type => type.InstanceConstructors).SelectMany(made => made.Parameters).Select(parameter => parameter.Type))
-            .Concat(members.OfType<IMethodSymbol>().Where(PlainClassModule.IsServerAction).Select(action => action.ReturnType))
+            .Concat(members.OfType<IMethodSymbol>().Where(ServerActionMark.IsOn).Select(action => action.ReturnType))
             .OfType<ITypeSymbol>());
         while (waiting.TryDequeue(out var held))
             foreach (var type in OwnState.ReachedBy(held))
@@ -251,7 +251,7 @@ internal sealed class BrowserCode
 
     /// <summary>Whether the browser never runs the body: a <c>[ServerOnly]</c> member's, a Server Action's, a prefetch's.</summary>
     public static bool IsTheServers(ISymbol member) =>
-        PlainClassModule.IsServerOnly(member) || PlainClassModule.IsServerAction(member)
+        PlainClassModule.IsServerOnly(member) || ServerActionMark.IsOn(member)
         || member is IMethodSymbol method && ServerWrites.IsPrefetch(method);
 
     /// <summary>What of a declaration runs when it is reached: a type's own is what its primary constructor starts.</summary>

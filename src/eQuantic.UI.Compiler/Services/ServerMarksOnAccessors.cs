@@ -62,7 +62,7 @@ internal static class ServerMarksOnAccessors
                     foreach (var accessor in property.AccessorList?.Accessors ?? default)
                     {
                         if (accessor.AttributeLists.Count == 0 || memberModel.GetDeclaredSymbol(accessor) is not { } symbol) continue;
-                        if (PlainClassModule.IsServerAction(symbol))
+                        if (ServerActionMark.WrittenOn(symbol) is not null)
                             Refuse(accessor.Keyword, MemberName(property), accessor.Keyword.ValueText, action: true);
                         else if (PlainClassModule.IsServerOnly(symbol) && property is not EventDeclarationSyntax)
                             Refuse(accessor.Keyword, MemberName(property), accessor.Keyword.ValueText, action: false);
@@ -72,7 +72,7 @@ internal static class ServerMarksOnAccessors
                 case EventFieldDeclarationSyntax { AttributeLists.Count: > 0 } field:
                     foreach (var variable in field.Declaration.Variables)
                         if (memberModel.GetDeclaredSymbol(variable) is IEventSymbol { AddMethod: { } add }
-                            && PlainClassModule.IsServerAction(add))
+                            && ServerActionMark.WrittenOn(add) is not null)
                             Refuse(variable.Identifier, variable.Identifier.ValueText, "add", action: true);
                     break;
             }
