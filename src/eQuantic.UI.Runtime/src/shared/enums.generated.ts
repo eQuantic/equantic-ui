@@ -35,6 +35,11 @@ export type BoxAreaValue = 'border' | 'padding' | 'content';
 export type BrushKindValue =
   'solid' | 'linear' | 'radial' | 'grid' | 'drawing' | 'image' | 'layered';
 
+export type CodeActionKindValue =
+  'quickFix' | 'extract' | 'inline' | 'rewrite' | 'move' | 'surround' | 'source' | 'other';
+
+export type CodeActionTriggerValue = 'invoked' | 'automatic';
+
 export type CodeCommandValue =
   'none' | 'cursorLeft' | 'cursorLeftSelect' | 'cursorRight' | 'cursorRightSelect' | 'cursorUp'
   | 'cursorUpSelect' | 'cursorDown' | 'cursorDownSelect' | 'cursorWordLeft' | 'cursorWordLeftSelect'
@@ -57,7 +62,7 @@ export type CodeCommandValue =
   | 'unfold' | 'foldRecursively' | 'unfoldRecursively' | 'toggleFold' | 'foldAll' | 'unfoldAll'
   | 'find' | 'findReplace' | 'findNext' | 'findPrevious' | 'toggleFindMatchCase'
   | 'toggleFindWholeWord' | 'toggleFindRegex' | 'replaceOne' | 'replaceAll' | 'selectAllMatches'
-  | 'rename';
+  | 'rename' | 'showActions' | 'formatDocument' | 'formatSelection';
 
 export type CodeCompletionKindValue =
   'text' | 'method' | 'function' | 'constructor' | 'field' | 'variable' | 'class' | 'interface'
@@ -83,6 +88,8 @@ export type CodeGutterKindValue =
   'none' | 'breakpoint' | 'breakpointDisabled' | 'error' | 'warning' | 'added' | 'modified'
   | 'removed' | 'currentStatement';
 
+export type CodeInlayHintKindValue = 'type' | 'parameter';
+
 export type CodeMotionValue =
   'character' | 'word' | 'line' | 'lineBoundary' | 'documentBoundary' | 'page';
 
@@ -102,7 +109,7 @@ export type CodeSymbolKindValue =
 
 export type CodeTokenKindValue =
   'plain' | 'keyword' | 'type' | 'string' | 'number' | 'comment' | 'operator' | 'punctuation'
-  | 'function' | 'attribute' | 'property' | 'constant';
+  | 'function' | 'attribute' | 'property' | 'constant' | 'parameter';
 
 export type CollapseModeValue = 'parallax' | 'pin' | 'none';
 
@@ -316,6 +323,8 @@ export type {
     BiometricResultValue as $BiometricResultValue,
     BoxAreaValue as $BoxAreaValue,
     BrushKindValue as $BrushKindValue,
+    CodeActionKindValue as $CodeActionKindValue,
+    CodeActionTriggerValue as $CodeActionTriggerValue,
     CodeCommandValue as $CodeCommandValue,
     CodeCompletionKindValue as $CodeCompletionKindValue,
     CodeCompletionTriggerValue as $CodeCompletionTriggerValue,
@@ -325,6 +334,7 @@ export type {
     CodeDirectionValue as $CodeDirectionValue,
     CodeGoToModeValue as $CodeGoToModeValue,
     CodeGutterKindValue as $CodeGutterKindValue,
+    CodeInlayHintKindValue as $CodeInlayHintKindValue,
     CodeMotionValue as $CodeMotionValue,
     CodeOccurrenceKindValue as $CodeOccurrenceKindValue,
     CodePatchLineKindValue as $CodePatchLineKindValue,

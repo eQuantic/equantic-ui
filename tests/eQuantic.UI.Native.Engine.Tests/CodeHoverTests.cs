@@ -59,32 +59,6 @@ public class CodeHoverTests : IDisposable
         }
     }
 
-    /// <summary>A UI thread that is never the caller's, as a Photon host's is to a provider or a timer:
-    /// everything is posted, and runs when drained.</summary>
-    private sealed class QueueDispatcher : IUiDispatcher
-    {
-        private readonly Queue<Action> _queue = new();
-        public bool IsOnUiThread => false;
-
-        public void Post(Action work)
-        {
-            lock (_queue) _queue.Enqueue(work);
-        }
-
-        public void Drain()
-        {
-            while (true)
-            {
-                Action? work;
-                lock (_queue)
-                {
-                    if (!_queue.TryDequeue(out work)) return;
-                }
-                work();
-            }
-        }
-    }
-
     private static Point Over(int line, int column) => new(8 * column + 4, 18 * line + 9);
 
     /// <summary>An editor whose card shows the moment the pointer rests, so a test reads it on the next

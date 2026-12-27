@@ -108,8 +108,7 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerAnimated(AnimatedBuilder node, bool? horizontalAxis)
     {
-        var built = node.Builder(node.ArrivalValue);
-        var shown = _frame?.Show(node, built) ?? built;
+        var shown = _frame?.ShowBuilt(node) ?? node.Builder(node.ArrivalValue);
         var wrapper = new RealizedElement("div") { Style = new HtmlStyle { Display = Display.Contents } };
         if (Lower(shown, horizontalAxis, LoweringPath.Child) is { } child) wrapper.Children.Add(child);
         return wrapper;
@@ -393,6 +392,8 @@ internal sealed partial class WebLoweringVisitor
             if (Lower(navigable.Rows[index], null, LoweringPath.Item(index)) is { } lowered)
             {
                 row.Children.Add(lowered);
+                // The wrapper is the sibling the browser's reconciler matches, so it carries the row's key (#2566).
+                CarryKey(navigable.Rows[index], row);
                 if (navigable.HasHeaderRow && index == 0) MarkColumnHeaders(lowered);
             }
             // The cells are IDENTIFIED — an aria-activedescendant pointing at an id nothing
@@ -406,7 +407,8 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>Walks one lowered row and ids every cell of the composite's kind (a grid's gridcells, a
     /// tree's treeitems) in tree order — the id the host's aria-activedescendant points at, built the
-    /// same way by the TS twin.</summary>
+    /// same way by the TS twin. A grid or a tree inside it numbered its own cells, which its own active
+    /// descendant names: the walk stops there (a date field's calendar, open in a cell).</summary>
     private void NumberCells(HtmlElement element, string role, string scope, int row, ref int item)
     {
         if (element.Role == role)
@@ -414,10 +416,16 @@ internal sealed partial class WebLoweringVisitor
             element.Id = NavigableCellId(scope, row, item);
             item++;
         }
+        if (IsComposite(element)) return;
         foreach (var child in element.Children)
             if (child is HtmlElement childElement)
                 NumberCells(childElement, role, scope, row, ref item);
     }
+
+    /// <summary>Whether <paramref name="element"/> is the host of a grid or a tree, a <c>Navigable</c>'s or a
+    /// table view's (TS twin: <c>isComposite</c>).</summary>
+    private static bool IsComposite(HtmlElement element) =>
+        (element.Role ?? (element as RealizedElement)?.RawAttributes?.GetValueOrDefault("role")) is "grid" or "tree";
 
     /// <summary>Whether a key press is a character a composite searches with (TS twin:
     /// <c>isTextSearch</c>): one printable character, no modifier but Shift, and never Space, which is a
@@ -702,6 +710,10 @@ internal sealed partial class WebLoweringVisitor
         // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its
         // keyboard is the tree's, so nothing a button would add is missed.
         var treeItem = pressable.Role == PressableRole.TreeItem;
+        // A browser sends no mousedown from a disabled button, to it or to anything around it, and takes the keyboard
+        // from whatever has it all the same. So one that may not take the keyboard says it is disabled, as what is no
+        // button does, and its press is still cancelled (TS twin: lowerPressable, #1122).
+        var saysDisabled = wrapping || treeItem || !pressable.CanRequestFocus;
         var element = new RealizedElement(treeItem ? "div" : wrapping ? "span" : "button")
         {
             // The UA button's chrome neutralized, so the child carries ALL visuals (as native), by the
@@ -717,7 +729,8 @@ internal sealed partial class WebLoweringVisitor
                 MaxWidth = Size(cap),
                 Height = fills.Height ? "100%" : null,
             },
-            Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,
+            Disabled = pressable.Disabled && !saysDisabled ? true : null,
+            AriaDisabled = pressable.Disabled && saysDisabled ? true : null,
             // What a reader hears of the control, on the control the pressable lent itself to when it did (below).
             AriaLabel = lent is null ? Name(pressable.Label) : null,
             // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
@@ -760,8 +773,7 @@ internal sealed partial class WebLoweringVisitor
         if (wrapping && lent is null)
         {
             element.Role = "button";
-            if (pressable.Disabled) element.AriaDisabled = true;
-            else element.TabIndex = 0;
+            if (!pressable.Disabled) element.TabIndex = 0;
         }
 
         // One choice of an exclusive set (role: radio): the wrapping Adjustable is the one Tab
@@ -822,7 +834,6 @@ internal sealed partial class WebLoweringVisitor
             element.AriaSelected = pressable.Selected;
             element.AriaPressed = null;
             element.TabIndex = -1;
-            if (pressable.Disabled) element.AriaDisabled = true;
             // A press keeps the keyboard on the TREE (#1530): the host is the one stop, and the element
             // aria-activedescendant has to be read from, so a press must not move the focus to the item.
             // The runtime cancels the item's own focus and focuses the tree; the server never dispatches

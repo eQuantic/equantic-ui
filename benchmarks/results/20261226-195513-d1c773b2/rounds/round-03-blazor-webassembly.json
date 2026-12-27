@@ -1,0 +1,2691 @@
+{
+  "round": 3,
+  "framework": "blazor-webassembly",
+  "position": 1,
+  "warmUp": false,
+  "error": null,
+  "loads": [
+    {
+      "route": "/",
+      "cache": "cold",
+      "profile": "weak-4g",
+      "bytes": 2262801,
+      "webSocketBytes": 0,
+      "fcpMs": 392,
+      "lcpMs": 392,
+      "firstClickMs": 14928.40000000014,
+      "requests": [
+        {
+          "url": "https://blazor-webassembly.localhost:8443/",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 29067,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 964,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.rfv6wsktsb.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 13515,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47692,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.Abstractions.c334bt6td2.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2422,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.ComponentModel.h3t7c8ud0r.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1783,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.IO.Pipelines.mq0iulccrq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2749,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Primitives.2nurvtmq6a.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2891,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Runtime.fga9h10dav.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2264,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.Json.31nnq7pt8d.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4280,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.2ylx7mrai6.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3739,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Primitives.2hs35lhik9.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4673,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.JSInterop.WebAssembly.78trgg8fyr.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4974,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/BenchBoard.Data.wpn0afpdlp.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6058,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Options.ks3rurilmx.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7277,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Console.erchmrthg6.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6311,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Memory.mpf5hd5qzw.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6193,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Http.Json.o6hh8lmdmi.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6341,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.RegularExpressions.jg2qvtqi23.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7221,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Logging.9jtare97ii.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7723,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.Concurrent.quo7uoko90.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 8746,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.c7ffkbxqtv.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 9008,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Security.Cryptography.16ixogc8f8.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 8330,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.DependencyInjection.Abstractions.hofsgzchwn.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10095,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.Encodings.Web.02nhi7ovqu.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10044,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/BenchBoard.BlazorWebAssembly.Client.9oimtly89f.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10808,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Logging.Abstractions.y0ad0a5pgw.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 11019,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Linq.24a7lswvtu.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 13479,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Runtime.InteropServices.JavaScript.zrtaak0exq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 17035,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Diagnostics.DiagnosticSource.uceoz1lhxp.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 16629,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.JSInterop.322jmczwt9.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 18303,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.Immutable.anqnupubin.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 19139,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.DependencyInjection.3o6gnhoml0.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 19651,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.Web.njfwwh5bes.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 22269,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.native.bbiwzaak48.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 30564,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Private.Uri.k4oxhulgwv.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 27066,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.WebAssembly.ne6hm7ondq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 41150,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.runtime.l54crp4aof.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47786,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Http.r0sohrtyjh.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 51289,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.ernw7mvaom.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 91858,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.Json.6fuqi1j36x.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 130059,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Private.CoreLib.pokx698e3q.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 495049,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.native.brtyf2p7t5.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 977507,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/resource-collection.DVLln.js",
+          "status": 200,
+          "contentEncoding": "gzip",
+          "protocol": "h2",
+          "bytes": 7781,
+          "type": "Script"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/",
+      "cache": "warm",
+      "profile": "weak-4g",
+      "bytes": 2262410,
+      "webSocketBytes": 0,
+      "fcpMs": 396,
+      "lcpMs": 396,
+      "firstClickMs": 14936.600000000093,
+      "requests": [
+        {
+          "url": "https://blazor-webassembly.localhost:8443/",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 28801,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 964,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.rfv6wsktsb.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 13462,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47683,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.Abstractions.c334bt6td2.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2422,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.ComponentModel.h3t7c8ud0r.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1783,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.IO.Pipelines.mq0iulccrq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2749,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Primitives.2nurvtmq6a.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2891,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Runtime.fga9h10dav.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2264,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.Json.31nnq7pt8d.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4280,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.2ylx7mrai6.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3739,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Primitives.2hs35lhik9.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4673,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.JSInterop.WebAssembly.78trgg8fyr.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4974,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/BenchBoard.Data.wpn0afpdlp.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6058,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Options.ks3rurilmx.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7277,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Console.erchmrthg6.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6302,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Memory.mpf5hd5qzw.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6237,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Http.Json.o6hh8lmdmi.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6350,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.RegularExpressions.jg2qvtqi23.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7168,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Logging.9jtare97ii.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7714,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.c7ffkbxqtv.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 9008,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.Concurrent.quo7uoko90.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 8746,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Security.Cryptography.16ixogc8f8.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 8322,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.DependencyInjection.Abstractions.hofsgzchwn.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10095,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.Encodings.Web.02nhi7ovqu.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10035,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/BenchBoard.BlazorWebAssembly.Client.9oimtly89f.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10808,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Logging.Abstractions.y0ad0a5pgw.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 11019,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Linq.24a7lswvtu.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 13479,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Runtime.InteropServices.JavaScript.zrtaak0exq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 17035,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Diagnostics.DiagnosticSource.uceoz1lhxp.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 16637,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.JSInterop.322jmczwt9.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 18303,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.Immutable.anqnupubin.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 19139,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.DependencyInjection.3o6gnhoml0.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 19651,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.Web.njfwwh5bes.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 22260,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.native.bbiwzaak48.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 30564,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Private.Uri.k4oxhulgwv.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 27057,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.WebAssembly.ne6hm7ondq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 41150,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.runtime.l54crp4aof.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47786,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Http.r0sohrtyjh.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 51289,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.ernw7mvaom.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 91849,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.Json.6fuqi1j36x.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 130068,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Private.CoreLib.pokx698e3q.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 495040,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.native.brtyf2p7t5.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 977498,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/resource-collection.DVLln.js",
+          "status": 200,
+          "contentEncoding": "gzip",
+          "protocol": "h2",
+          "bytes": 7781,
+          "type": "Script"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/grid",
+      "cache": "cold",
+      "profile": "weak-4g",
+      "bytes": 2567161,
+      "webSocketBytes": 0,
+      "fcpMs": 452,
+      "lcpMs": 452,
+      "firstClickMs": 18542.40000000014,
+      "requests": [
+        {
+          "url": "https://blazor-webassembly.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 964,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.rfv6wsktsb.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 13515,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/grid",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 333481,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47713,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.Abstractions.c334bt6td2.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2422,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.ComponentModel.h3t7c8ud0r.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1783,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.IO.Pipelines.mq0iulccrq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2749,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Primitives.2nurvtmq6a.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2891,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Runtime.fga9h10dav.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2264,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.Json.31nnq7pt8d.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4280,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.2ylx7mrai6.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3739,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Primitives.2hs35lhik9.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4673,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.JSInterop.WebAssembly.78trgg8fyr.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4974,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/BenchBoard.Data.wpn0afpdlp.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6058,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Options.ks3rurilmx.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7277,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Console.erchmrthg6.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6302,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Http.Json.o6hh8lmdmi.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6341,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Memory.mpf5hd5qzw.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6184,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.RegularExpressions.jg2qvtqi23.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7221,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Logging.9jtare97ii.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7714,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.Concurrent.quo7uoko90.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 8746,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.c7ffkbxqtv.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 9008,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Security.Cryptography.16ixogc8f8.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 8330,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.DependencyInjection.Abstractions.hofsgzchwn.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10095,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.Encodings.Web.02nhi7ovqu.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10044,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/BenchBoard.BlazorWebAssembly.Client.9oimtly89f.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10808,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Logging.Abstractions.y0ad0a5pgw.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 11019,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Linq.24a7lswvtu.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 13479,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Runtime.InteropServices.JavaScript.zrtaak0exq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 17035,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Diagnostics.DiagnosticSource.uceoz1lhxp.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 16629,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.JSInterop.322jmczwt9.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 18303,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.Immutable.anqnupubin.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 19139,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.DependencyInjection.3o6gnhoml0.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 19642,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.Web.njfwwh5bes.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 22260,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.native.bbiwzaak48.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 30564,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Private.Uri.k4oxhulgwv.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 27057,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.WebAssembly.ne6hm7ondq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 41150,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.runtime.l54crp4aof.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47786,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Http.r0sohrtyjh.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 51289,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.ernw7mvaom.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 91858,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.Json.6fuqi1j36x.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 130068,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Private.CoreLib.pokx698e3q.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 495010,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.native.brtyf2p7t5.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 977516,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/resource-collection.DVLln.js",
+          "status": 200,
+          "contentEncoding": "gzip",
+          "protocol": "h2",
+          "bytes": 7781,
+          "type": "Script"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/grid",
+      "cache": "warm",
+      "profile": "weak-4g",
+      "bytes": 2566845,
+      "webSocketBytes": 0,
+      "fcpMs": 444,
+      "lcpMs": 444,
+      "firstClickMs": 18595,
+      "requests": [
+        {
+          "url": "https://blazor-webassembly.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 964,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.rfv6wsktsb.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 13462,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/grid",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 333215,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47713,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.Abstractions.c334bt6td2.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2422,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.ComponentModel.h3t7c8ud0r.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1791,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.IO.Pipelines.mq0iulccrq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2749,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Primitives.2nurvtmq6a.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2891,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Runtime.fga9h10dav.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2264,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.Json.31nnq7pt8d.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4280,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.2ylx7mrai6.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3739,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Primitives.2hs35lhik9.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4673,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.JSInterop.WebAssembly.78trgg8fyr.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4974,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/BenchBoard.Data.wpn0afpdlp.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6058,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Options.ks3rurilmx.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7277,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Console.erchmrthg6.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6302,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Memory.mpf5hd5qzw.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6184,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Http.Json.o6hh8lmdmi.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6341,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.RegularExpressions.jg2qvtqi23.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7168,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Logging.9jtare97ii.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7714,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.Concurrent.quo7uoko90.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 8746,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.c7ffkbxqtv.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 9008,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Security.Cryptography.16ixogc8f8.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 8322,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.DependencyInjection.Abstractions.hofsgzchwn.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10095,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/BenchBoard.BlazorWebAssembly.Client.9oimtly89f.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10808,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.Encodings.Web.02nhi7ovqu.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10035,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Logging.Abstractions.y0ad0a5pgw.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 11019,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Linq.24a7lswvtu.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 13532,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Runtime.InteropServices.JavaScript.zrtaak0exq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 17035,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Diagnostics.DiagnosticSource.uceoz1lhxp.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 16629,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.JSInterop.322jmczwt9.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 18303,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.Immutable.anqnupubin.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 19139,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.DependencyInjection.3o6gnhoml0.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 19651,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.Web.njfwwh5bes.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 22260,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.native.bbiwzaak48.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 30564,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Private.Uri.k4oxhulgwv.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 27057,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.WebAssembly.ne6hm7ondq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 41150,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.runtime.l54crp4aof.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47816,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Http.r0sohrtyjh.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 51289,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.ernw7mvaom.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 91849,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.Json.6fuqi1j36x.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 130059,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Private.CoreLib.pokx698e3q.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 495010,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.native.brtyf2p7t5.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 977507,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/resource-collection.DVLln.js",
+          "status": 200,
+          "contentEncoding": "gzip",
+          "protocol": "h2",
+          "bytes": 7781,
+          "type": "Script"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/form",
+      "cache": "cold",
+      "profile": "weak-4g",
+      "bytes": 2240299,
+      "webSocketBytes": 0,
+      "fcpMs": 376,
+      "lcpMs": 376,
+      "firstClickMs": 14754.5,
+      "requests": [
+        {
+          "url": "https://blazor-webassembly.localhost:8443/form",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 6574,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1017,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.rfv6wsktsb.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 13462,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47683,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.Abstractions.c334bt6td2.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2422,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.ComponentModel.h3t7c8ud0r.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1783,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.IO.Pipelines.mq0iulccrq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2749,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Primitives.2nurvtmq6a.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2891,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Runtime.fga9h10dav.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2264,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.Json.31nnq7pt8d.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4280,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.2ylx7mrai6.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3748,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Primitives.2hs35lhik9.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4673,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.JSInterop.WebAssembly.78trgg8fyr.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4974,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/BenchBoard.Data.wpn0afpdlp.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6058,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Options.ks3rurilmx.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7277,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Console.erchmrthg6.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6302,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Memory.mpf5hd5qzw.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6184,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Http.Json.o6hh8lmdmi.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6341,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.RegularExpressions.jg2qvtqi23.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7221,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Logging.9jtare97ii.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7714,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.Concurrent.quo7uoko90.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 8746,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.c7ffkbxqtv.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 9017,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Security.Cryptography.16ixogc8f8.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 8330,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.DependencyInjection.Abstractions.hofsgzchwn.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10095,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.Encodings.Web.02nhi7ovqu.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10035,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/BenchBoard.BlazorWebAssembly.Client.9oimtly89f.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10808,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Logging.Abstractions.y0ad0a5pgw.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 11028,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Linq.24a7lswvtu.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 13479,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Runtime.InteropServices.JavaScript.zrtaak0exq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 17035,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Diagnostics.DiagnosticSource.uceoz1lhxp.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 16629,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.JSInterop.322jmczwt9.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 18303,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.Immutable.anqnupubin.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 19139,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.DependencyInjection.3o6gnhoml0.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 19651,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.Web.njfwwh5bes.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 22260,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.native.bbiwzaak48.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 30564,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Private.Uri.k4oxhulgwv.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 27057,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.WebAssembly.ne6hm7ondq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 41150,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.runtime.l54crp4aof.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47816,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Http.r0sohrtyjh.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 51289,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.ernw7mvaom.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 91858,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.Json.6fuqi1j36x.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 130068,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Private.CoreLib.pokx698e3q.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 495019,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.native.brtyf2p7t5.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 977525,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/resource-collection.DVLln.js",
+          "status": 200,
+          "contentEncoding": "gzip",
+          "protocol": "h2",
+          "bytes": 7781,
+          "type": "Script"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/form",
+      "cache": "warm",
+      "profile": "weak-4g",
+      "bytes": 2239953,
+      "webSocketBytes": 0,
+      "fcpMs": 380,
+      "lcpMs": 380,
+      "firstClickMs": 14815.5,
+      "requests": [
+        {
+          "url": "https://blazor-webassembly.localhost:8443/form",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 6308,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 964,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.rfv6wsktsb.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 13462,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47683,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.Abstractions.c334bt6td2.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2422,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.ComponentModel.h3t7c8ud0r.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1783,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.IO.Pipelines.mq0iulccrq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2749,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Primitives.2nurvtmq6a.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2900,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Runtime.fga9h10dav.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 2264,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.Json.31nnq7pt8d.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4280,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Configuration.2ylx7mrai6.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 3739,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Primitives.2hs35lhik9.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4673,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.JSInterop.WebAssembly.78trgg8fyr.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 4974,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/BenchBoard.Data.wpn0afpdlp.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6058,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Options.ks3rurilmx.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7277,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Console.erchmrthg6.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6310,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Memory.mpf5hd5qzw.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6237,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Http.Json.o6hh8lmdmi.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 6341,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.RegularExpressions.jg2qvtqi23.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7168,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Logging.9jtare97ii.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 7714,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.Concurrent.quo7uoko90.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 8746,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.c7ffkbxqtv.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 9008,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Security.Cryptography.16ixogc8f8.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 8322,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.DependencyInjection.Abstractions.hofsgzchwn.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10095,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.Encodings.Web.02nhi7ovqu.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10035,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/BenchBoard.BlazorWebAssembly.Client.9oimtly89f.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 10808,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.Logging.Abstractions.y0ad0a5pgw.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 11019,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Linq.24a7lswvtu.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 13479,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Runtime.InteropServices.JavaScript.zrtaak0exq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 17035,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Diagnostics.DiagnosticSource.uceoz1lhxp.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 16629,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.JSInterop.322jmczwt9.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 18303,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Collections.Immutable.anqnupubin.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 19139,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.Extensions.DependencyInjection.3o6gnhoml0.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 19651,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.Web.njfwwh5bes.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 22260,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.native.bbiwzaak48.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 30564,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Private.Uri.k4oxhulgwv.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 27066,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.WebAssembly.ne6hm7ondq.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 41159,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.runtime.l54crp4aof.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47825,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Net.Http.r0sohrtyjh.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 51289,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/Microsoft.AspNetCore.Components.ernw7mvaom.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 91858,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Text.Json.6fuqi1j36x.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 130059,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/System.Private.CoreLib.pokx698e3q.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 495010,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/dotnet.native.brtyf2p7t5.wasm",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 977507,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-webassembly.localhost:8443/_framework/resource-collection.DVLln.js",
+          "status": 200,
+          "contentEncoding": "gzip",
+          "protocol": "h2",
+          "bytes": 7781,
+          "type": "Script"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "interactions": [
+    {
+      "gesture": "toggle",
+      "profile": "weak-4g",
+      "samplesMs": [
+        50.5,
+        37,
+        55.699999999953434,
+        29.4000000001397,
+        51.200000000186265,
+        32.0999999998603,
+        24.5,
+        38.0999999998603,
+        26.9000000001397,
+        36.10000000009313,
+        23.699999999953434,
+        39.300000000046566,
+        26,
+        20.5999999998603,
+        20.399999999906868,
+        22.600000000093132,
+        35.800000000046566,
+        19.9000000001397,
+        20.4000000001397,
+        19.4000000001397,
+        19.600000000093132,
+        20.5,
+        23,
+        19.300000000046566,
+        27.899999999906868,
+        18.299999999813735,
+        23.199999999953434,
+        18.5,
+        16.899999999906868,
+        28.4000000001397
+      ],
+      "error": null
+    },
+    {
+      "gesture": "filter typing",
+      "profile": "weak-4g",
+      "samplesMs": [
+        19.300000000046566,
+        29,
+        16.800000000046566,
+        20.4000000001397,
+        18.399999999906868,
+        17.5,
+        18.800000000046566,
+        19.699999999953434,
+        17.4000000001397,
+        16.800000000046566,
+        16.899999999906868,
+        21.199999999953434,
+        17.899999999906868,
+        26.300000000046566,
+        20.699999999953434,
+        18.799999999813735,
+        21.800000000046566,
+        23.300000000046566,
+        24.100000000093132,
+        20.899999999906868,
+        21.4000000001397,
+        36.200000000186265,
+        27,
+        22.9000000001397,
+        18.800000000046566,
+        22.399999999906868,
+        18.300000000046566,
+        16.199999999953434,
+        18.800000000046566,
+        18.100000000093132
+      ],
+      "error": null
+    },
+    {
+      "gesture": "route change",
+      "profile": "weak-4g",
+      "samplesMs": [
+        811.9000000001397,
+        1095.3000000000466,
+        829.4000000001397,
+        930.8999999999069,
+        762.1999999999534,
+        905,
+        756.5999999998603,
+        1032.5,
+        778.1000000000931,
+        881,
+        780.6000000000931,
+        895.5,
+        738.3999999999069,
+        863.4000000001397,
+        754.9000000001397,
+        844.9000000001397,
+        716.3000000000466,
+        808.8999999999069,
+        763.6999999999534,
+        822.3999999999069,
+        771.3000000000466,
+        816,
+        721.4000000001397,
+        863.7999999998137,
+        806.3999999999069,
+        809.5999999998603,
+        828.4000000001397,
+        841.1000000000931,
+        774.1000000000931,
+        771.1999999999534
+      ],
+      "error": null
+    },
+    {
+      "gesture": "sort 1,000 rows",
+      "profile": "weak-4g",
+      "samplesMs": [
+        833.2000000001863,
+        625.9000000001397,
+        576.5,
+        668.8000000000466,
+        540.8000000000466,
+        564.0999999998603,
+        569.6000000000931,
+        699.7999999998137,
+        574.5,
+        548,
+        566.1999999999534,
+        678.8999999999069,
+        598.1000000000931,
+        565.1999999999534,
+        552.5,
+        711.3000000000466,
+        573.8000000000466,
+        554.2000000001863,
+        581.6000000000931,
+        699.2000000001863,
+        555.9000000001397,
+        578.5,
+        562.0999999998603,
+        718.1999999999534,
+        588.3999999999069,
+        558,
+        557.3999999999069,
+        717.8000000000466,
+        685.9000000001397,
+        646.5999999998603
+      ],
+      "error": null
+    },
+    {
+      "gesture": "inline edit",
+      "profile": "weak-4g",
+      "samplesMs": [
+        408.29999999981374,
+        334.30000000004657,
+        330.30000000004657,
+        379.5,
+        309.19999999995343,
+        333.89999999990687,
+        322.5,
+        319.80000000004657,
+        373.5,
+        325.30000000004657,
+        313.5,
+        374.69999999995343,
+        337.80000000004657,
+        325.19999999995343,
+        411.20000000018626,
+        321.19999999995343,
+        319.39999999990687,
+        332.69999999995343,
+        320.69999999995343,
+        339.69999999995343,
+        330.89999999990687,
+        312,
+        331,
+        345.30000000004657,
+        315.5999999998603,
+        345,
+        338.69999999995343,
+        317.60000000009313,
+        321.4000000001397,
+        329.69999999995343
+      ],
+      "error": null
+    },
+    {
+      "gesture": "form submit",
+      "profile": "weak-4g",
+      "samplesMs": [
+        193.69999999995343,
+        184.39999999990687,
+        189.29999999981374,
+        180.19999999995343,
+        175.70000000018626,
+        182.39999999990687,
+        180.80000000004657,
+        189.19999999995343,
+        190.19999999995343,
+        184.69999999995343,
+        185.19999999995343,
+        185.5999999998603,
+        179.30000000004657,
+        180,
+        181.39999999990687,
+        190.69999999995343,
+        176.20000000018626,
+        206.10000000009313,
+        179.69999999995343,
+        184.30000000004657,
+        182,
+        195.39999999990687,
+        172.9000000001397,
+        184.9000000001397,
+        177.19999999995343,
+        186.10000000009313,
+        197.4000000001397,
+        209.79999999981374,
+        186.10000000009313,
+        182.80000000004657
+      ],
+      "error": null
+    },
+    {
+      "gesture": "toggle",
+      "profile": "unthrottled",
+      "samplesMs": [
+        15.600000000093132,
+        15.5,
+        16.600000000093132,
+        14.400000000139698,
+        15.5,
+        15.5,
+        15.599999999860302,
+        15.699999999953434,
+        15.599999999860302,
+        15.5,
+        15.699999999953434,
+        15.699999999953434,
+        16.199999999953434,
+        14.699999999953434,
+        15.800000000046566,
+        15.300000000046566,
+        15.600000000093132,
+        15.699999999953434,
+        15.5,
+        15.800000000046566,
+        15.600000000093132,
+        15.5,
+        15.699999999953434,
+        15.399999999906868,
+        15.600000000093132,
+        15.800000000046566,
+        15.599999999860302,
+        15.5,
+        15.900000000139698,
+        17.600000000093132
+      ],
+      "error": null
+    },
+    {
+      "gesture": "filter typing",
+      "profile": "unthrottled",
+      "samplesMs": [
+        15.400000000139698,
+        15.5,
+        15.599999999860302,
+        15.5,
+        15.399999999906868,
+        14.599999999860302,
+        15.600000000093132,
+        15.400000000139698,
+        15.800000000046566,
+        15.100000000093132,
+        15.599999999860302,
+        15.800000000046566,
+        10.299999999813735,
+        15.400000000139698,
+        15.800000000046566,
+        14.799999999813735,
+        15.600000000093132,
+        16,
+        14.600000000093132,
+        15.399999999906868,
+        15.400000000139698,
+        15.399999999906868,
+        16.699999999953434,
+        14.100000000093132,
+        15.399999999906868,
+        15.400000000139698,
+        15.599999999860302,
+        15.299999999813735,
+        15.600000000093132,
+        15.600000000093132
+      ],
+      "error": null
+    },
+    {
+      "gesture": "route change",
+      "profile": "unthrottled",
+      "samplesMs": [
+        216.70000000018626,
+        173,
+        191.4000000001397,
+        185.80000000004657,
+        216.39999999990687,
+        154.89999999990687,
+        158.80000000004657,
+        187.9000000001397,
+        209.10000000009313,
+        151.20000000018626,
+        170.5,
+        160.69999999995343,
+        154.5999999998603,
+        160.19999999995343,
+        172.69999999995343,
+        161,
+        164.60000000009313,
+        155.89999999990687,
+        180.69999999995343,
+        164.5,
+        151.80000000004657,
+        160.79999999981374,
+        198.80000000004657,
+        153.5999999998603,
+        157.29999999981374,
+        155.19999999995343,
+        216.4000000001397,
+        156.20000000018626,
+        170.19999999995343,
+        201.30000000004657
+      ],
+      "error": null
+    },
+    {
+      "gesture": "sort 1,000 rows",
+      "profile": "unthrottled",
+      "samplesMs": [
+        190.9000000001397,
+        182.10000000009313,
+        133,
+        124.69999999995343,
+        125.80000000004657,
+        124.69999999995343,
+        124.80000000004657,
+        127.10000000009313,
+        127.4000000001397,
+        142.10000000009313,
+        142.60000000009313,
+        142.30000000004657,
+        145.10000000009313,
+        191.60000000009313,
+        126,
+        122.30000000004657,
+        123.69999999995343,
+        122.69999999995343,
+        120.5,
+        122.5,
+        121.79999999981374,
+        125.19999999995343,
+        123.0999999998603,
+        125.5,
+        124.80000000004657,
+        158.80000000004657,
+        126.69999999995343,
+        122.5999999998603,
+        123.5999999998603,
+        122.0999999998603
+      ],
+      "error": null
+    },
+    {
+      "gesture": "inline edit",
+      "profile": "unthrottled",
+      "samplesMs": [
+        97.80000000004657,
+        84.80000000004657,
+        80.89999999990687,
+        72.20000000018626,
+        75.80000000004657,
+        73.9000000001397,
+        87.60000000009313,
+        83.9000000001397,
+        84.80000000004657,
+        82.10000000009313,
+        69.89999999990687,
+        76.30000000004657,
+        96.4000000001397,
+        70.4000000001397,
+        77.30000000004657,
+        83.19999999995343,
+        78.19999999995343,
+        70,
+        74.4000000001397,
+        74.10000000009313,
+        82.60000000009313,
+        71.5,
+        69.89999999990687,
+        69.39999999990687,
+        70.4000000001397,
+        70.70000000018626,
+        84.20000000018626,
+        80.70000000018626,
+        78.39999999990687,
+        78.69999999995343
+      ],
+      "error": null
+    },
+    {
+      "gesture": "form submit",
+      "profile": "unthrottled",
+      "samplesMs": [
+        15.599999999860302,
+        15.400000000139698,
+        15.800000000046566,
+        15.5,
+        15.199999999953434,
+        15.699999999953434,
+        15.5,
+        15.100000000093132,
+        15.699999999953434,
+        15.300000000046566,
+        15.199999999953434,
+        15.800000000046566,
+        15.599999999860302,
+        15.300000000046566,
+        15.900000000139698,
+        15.199999999953434,
+        15.399999999906868,
+        15.800000000046566,
+        11.799999999813735,
+        15.600000000093132,
+        16.199999999953434,
+        15.599999999860302,
+        15.399999999906868,
+        16.699999999953434,
+        15.799999999813735,
+        15.400000000139698,
+        16,
+        15.699999999953434,
+        15.5,
+        15.899999999906868
+      ],
+      "error": null
+    }
+  ],
+  "heaps": [
+    {
+      "label": "after loading /",
+      "usedBytes": 3954928,
+      "error": null
+    },
+    {
+      "label": "after loading /grid",
+      "usedBytes": 6784132,
+      "error": null
+    },
+    {
+      "label": "after loading /form",
+      "usedBytes": 3790368,
+      "error": null
+    },
+    {
+      "label": "after 10 rounds of navigating the three routes",
+      "usedBytes": 4516952,
+      "error": null
+    }
+  ],
+  "sessions": [
+    {
+      "sessions": 1,
+      "baselineBytes": 101613568,
+      "bytes": 108724224,
+      "error": null
+    },
+    {
+      "sessions": 10,
+      "baselineBytes": 101441536,
+      "bytes": 117080064,
+      "error": null
+    },
+    {
+      "sessions": 50,
+      "baselineBytes": 101670912,
+      "bytes": 137056256,
+      "error": null
+    }
+  ],
+  "offline": {
+    "gestureWorks": true,
+    "error": null
+  }
+}

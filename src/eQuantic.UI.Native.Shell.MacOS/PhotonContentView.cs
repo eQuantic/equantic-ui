@@ -70,17 +70,18 @@ internal static class PhotonContentView
 
     /// <summary>A key offered to the app BEFORE the input context while a text target holds the caret and
     /// nothing is being composed, as a browser's <c>keydown</c> precedes its text and as the Windows, iOS and
-    /// Android shells already offer it: the key's name and modifiers, never its text. Answering true keeps it
-    /// from the input context, which is how a sheet's Shift+Space selects a row rather than typing a space
-    /// (#984); answering false hands it on, and a dead key or an input method composes as before.</summary>
-    internal static Func<string, Primitives.KeyModifiers, bool>? OnKeyBeforeText { get; set; }
+    /// Android shells already offer it: the key's name and modifiers, never its text, and the key it stands on
+    /// where ⌥ makes it type another character. Answering true keeps it from the input context, which is how a
+    /// sheet's Shift+Space selects a row rather than typing a space (#984) and a code editor's ⇧⌥F formats rather
+    /// than typing "Ï" (#1122); answering false hands it on, and a dead key or an input method composes as before.</summary>
+    internal static Func<string, Primitives.KeyModifiers, string?, bool>? OnKeyBeforeText { get; set; }
 
     // ---- NSTextInputClient doors ---------------------------------------------------------------
-    // While a field holds the caret, key events go to the PLATFORM'S input context and come back
+    // While what is typed is text, key events go to the PLATFORM'S input context and come back
     // through these: composed text, the composition in flight, and editing keys as selectors.
 
-    /// <summary>Whether a field or code surface holds the caret — decides who interprets a key.</summary>
-    internal static Func<bool>? HasTextFocus { get; set; }
+    /// <summary>Whether what is typed now is text (<c>PhotonHost.TakesText</c>): decides who interprets a key.</summary>
+    internal static Func<bool>? TakesText { get; set; }
 
     /// <summary>The platform finished composing: committed text enters the field.</summary>
     internal static Action<string>? OnInsertText { get; set; }
@@ -112,19 +113,21 @@ internal static class PhotonContentView
     /// anything is set here. Set by <see cref="MacSettingsObserver"/> for as long as a window follows the system.</summary>
     internal static Action? OnAppearanceChanged { get; set; }
 
-    /// <summary>The class, created once.</summary>
-    internal static IntPtr Register()
-    {
-        if (_cls != IntPtr.Zero) return _cls;
+    /// <summary>The class, created once, by whichever thread asks first, and handed out only when it is registered.</summary>
+    internal static IntPtr Register() => Defined.Value;
 
+    private static readonly Lazy<IntPtr> Defined = new(Define);
+
+    private static IntPtr Define()
+    {
+        var view = AppKit.Subclass("NSView", "EQPhotonContentView");
         var selector = sel_registerName("setFrameSize:");
-        var super = objc_getClass("NSView");
+        var super = AppKit.Class("NSView");
         _superSetFrameSize = method_getImplementation(class_getInstanceMethod(super, selector));
 
-        _cls = objc_allocateClassPair(super, "EQPhotonContentView", 0);
         _override = OnSetFrameSize;
         // v@:{CGSize=dd} — returns void, takes self, the selector, and a struct of two doubles.
-        class_addMethod(_cls, selector, Marshal.GetFunctionPointerForDelegate(_override), "v@:{CGSize=dd}");
+        class_addMethod(view, selector, Marshal.GetFunctionPointerForDelegate(_override), "v@:{CGSize=dd}");
 
         // The appearance (#1382): Apple's documented hook for a view, called on a real change of the effective
         // appearance and once at the window's attach. Key-value observing NSApp.effectiveAppearance was measured to
@@ -132,18 +135,18 @@ internal static class PhotonContentView
         var appearanceSelector = sel_registerName("viewDidChangeEffectiveAppearance");
         _superAppearanceChanged = method_getImplementation(class_getInstanceMethod(super, appearanceSelector));
         _appearanceChanged = OnViewDidChangeEffectiveAppearance;
-        class_addMethod(_cls, appearanceSelector, Marshal.GetFunctionPointerForDelegate(_appearanceChanged), "v@:");
+        class_addMethod(view, appearanceSelector, Marshal.GetFunctionPointerForDelegate(_appearanceChanged), "v@:");
 
         // A view that does not say YES here is never asked for a key press at all — this one line is
         // the difference between a window with a keyboard and a window without one.
         _acceptsFirstResponder = (_, _) => true;
-        class_addMethod(_cls, sel_registerName("acceptsFirstResponder"),
+        class_addMethod(view, sel_registerName("acceptsFirstResponder"),
             Marshal.GetFunctionPointerForDelegate(_acceptsFirstResponder), "B@:");
 
         _superKeyDown = method_getImplementation(
             class_getInstanceMethod(super, sel_registerName("keyDown:")));
         _keyDown = OnKeyDown;
-        class_addMethod(_cls, sel_registerName("keyDown:"),
+        class_addMethod(view, sel_registerName("keyDown:"),
             Marshal.GetFunctionPointerForDelegate(_keyDown), "v@:@");
 
         // Escape's SECOND route. AppKit can deliver it either as an ordinary key press or, when
@@ -151,34 +154,34 @@ internal static class PhotonContentView
         // `keyDown:` above covers the former; this covers the latter, so a dialog closes whichever
         // way the frameworks route it that day.
         _performKeyEquivalent = OnPerformKeyEquivalent;
-        class_addMethod(_cls, sel_registerName("performKeyEquivalent:"),
+        class_addMethod(view, sel_registerName("performKeyEquivalent:"),
             Marshal.GetFunctionPointerForDelegate(_performKeyEquivalent), "B@:@");
 
         // NSTextInputClient: the view CONFORMS (that is what makes AppKit create an input
         // context for it), and each protocol method routes to the host through the doors above.
         // Encodings spell the structs out — a wrong one here is a silent no-op, not an error.
-        class_addProtocol(_cls, objc_getProtocol("NSTextInputClient"));
+        class_addProtocol(view, objc_getProtocol("NSTextInputClient"));
 
         _insertText = OnInsertTextMethod;
-        class_addMethod(_cls, sel_registerName("insertText:replacementRange:"),
+        class_addMethod(view, sel_registerName("insertText:replacementRange:"),
             Marshal.GetFunctionPointerForDelegate(_insertText), "v@:@{_NSRange=QQ}");
         _setMarkedText = OnSetMarkedTextMethod;
-        class_addMethod(_cls, sel_registerName("setMarkedText:selectedRange:replacementRange:"),
+        class_addMethod(view, sel_registerName("setMarkedText:selectedRange:replacementRange:"),
             Marshal.GetFunctionPointerForDelegate(_setMarkedText), "v@:@{_NSRange=QQ}{_NSRange=QQ}");
         _unmarkText = (_, _) => OnMarkedText?.Invoke("");
-        class_addMethod(_cls, sel_registerName("unmarkText"),
+        class_addMethod(view, sel_registerName("unmarkText"),
             Marshal.GetFunctionPointerForDelegate(_unmarkText), "v@:");
         _hasMarkedText = (_, _) => HasMarked?.Invoke() == true;
-        class_addMethod(_cls, sel_registerName("hasMarkedText"),
+        class_addMethod(view, sel_registerName("hasMarkedText"),
             Marshal.GetFunctionPointerForDelegate(_hasMarkedText), "B@:");
         _markedRange = (_, _) => RangeOf(MarkedRangeSource?.Invoke());
-        class_addMethod(_cls, sel_registerName("markedRange"),
+        class_addMethod(view, sel_registerName("markedRange"),
             Marshal.GetFunctionPointerForDelegate(_markedRange), "{_NSRange=QQ}@:");
         _selectedRange = (_, _) => RangeOf(SelectedRangeSource?.Invoke());
-        class_addMethod(_cls, sel_registerName("selectedRange"),
+        class_addMethod(view, sel_registerName("selectedRange"),
             Marshal.GetFunctionPointerForDelegate(_selectedRange), "{_NSRange=QQ}@:");
         _attributedSubstring = (_, _, _, _) => IntPtr.Zero;
-        class_addMethod(_cls, sel_registerName("attributedSubstringForProposedRange:actualRange:"),
+        class_addMethod(view, sel_registerName("attributedSubstringForProposedRange:actualRange:"),
             Marshal.GetFunctionPointerForDelegate(_attributedSubstring), "@@:{_NSRange=QQ}^{_NSRange=QQ}");
         _validAttributes = (_, _) =>
         {
@@ -186,43 +189,43 @@ internal static class PhotonContentView
                 _emptyAttributes = Send(Send(objc_getClass("NSArray"), Sel("alloc")), Sel("init"));
             return _emptyAttributes;
         };
-        class_addMethod(_cls, sel_registerName("validAttributesForMarkedText"),
+        class_addMethod(view, sel_registerName("validAttributesForMarkedText"),
             Marshal.GetFunctionPointerForDelegate(_validAttributes), "@@:");
         _firstRect = OnFirstRect;
-        class_addMethod(_cls, sel_registerName("firstRectForCharacterRange:actualRange:"),
+        class_addMethod(view, sel_registerName("firstRectForCharacterRange:actualRange:"),
             Marshal.GetFunctionPointerForDelegate(_firstRect), "{CGRect={CGPoint=dd}{CGSize=dd}}@:{_NSRange=QQ}^{_NSRange=QQ}");
         _characterIndex = (_, _, _) => NSRange.NotFound.Location;
-        class_addMethod(_cls, sel_registerName("characterIndexForPoint:"),
+        class_addMethod(view, sel_registerName("characterIndexForPoint:"),
             Marshal.GetFunctionPointerForDelegate(_characterIndex), "Q@:{CGPoint=dd}");
         // Editing keys come BACK from the input context as selectors — Backspace, the arrows,
         // Enter — and re-enter the app through the same OnKey door a direct key press uses.
         _doCommand = OnDoCommand;
-        class_addMethod(_cls, sel_registerName("doCommandBySelector:"),
+        class_addMethod(view, sel_registerName("doCommandBySelector:"),
             Marshal.GetFunctionPointerForDelegate(_doCommand), "v@::");
 
         // The accessibility face: AppKit sees one view drawing everything, so the view answers
         // for its contents — children built from the frame's semantics tree, and a group role so
         // VoiceOver descends instead of stopping at an opaque canvas.
         _axChildren = (self, _) => PhotonAccessibility.BuildChildren(self);
-        class_addMethod(_cls, sel_registerName("accessibilityChildren"),
+        class_addMethod(view, sel_registerName("accessibilityChildren"),
             Marshal.GetFunctionPointerForDelegate(_axChildren), "@@:");
         _axRole = (_, _) => NSString("AXGroup");
-        class_addMethod(_cls, sel_registerName("accessibilityRole"),
+        class_addMethod(view, sel_registerName("accessibilityRole"),
             Marshal.GetFunctionPointerForDelegate(_axRole), "@@:");
         // An ELEMENT, the group the window lists (#1111): each element names this view its parent, and a
         // view that is not an element is skipped, so the window listed the elements while each named a
         // parent nothing listed, and VoiceOver's walk had no way down from the window.
         _axIsElement = (_, _) => true;
-        class_addMethod(_cls, sel_registerName("isAccessibilityElement"),
+        class_addMethod(view, sel_registerName("isAccessibilityElement"),
             Marshal.GetFunctionPointerForDelegate(_axIsElement), "B@:");
         // Where the keyboard is: AppKit asks the first responder, which is this view, and the element of the
         // node holding the keyboard answers, or the view when none does.
         _axFocused = (self, _) => PhotonAccessibility.FocusedElement(self);
-        class_addMethod(_cls, sel_registerName("accessibilityFocusedUIElement"),
+        class_addMethod(view, sel_registerName("accessibilityFocusedUIElement"),
             Marshal.GetFunctionPointerForDelegate(_axFocused), "@@:");
 
-        objc_registerClassPair(_cls);
-        return _cls;
+        objc_registerClassPair(view);
+        return view;
     }
 
     /// <summary>
@@ -259,20 +262,20 @@ internal static class PhotonContentView
             FromNSString(Send(@event, Sel("charactersByApplyingModifiers:"), IntPtr.Zero)) ?? "",
             FromNSString(Send(@event, Sel("charactersByApplyingModifiers:"), CommandFlag)) ?? "");
 
-        // While a field holds the caret, the PLATFORM interprets the key: a dead key marks, "´"
+        // While what is typed is text, the PLATFORM interprets the key: a dead key marks, "´"
         // then "a" arrives as one committed "á", and a CJK method composes over many keystrokes.
         // Command/Control chords keep the direct route — ⌘A/⌘C/⌘Z belong to the app, and handing
         // them to the input context would type them.
         // A function key composes nothing either: F7 is a command, and the input context would take
         // it and answer for it, so the app's own chord never heard it.
-        var composing = HasTextFocus?.Invoke() == true
+        var composing = TakesText?.Invoke() == true
             && (modifiers & (Primitives.KeyModifiers.Command | Primitives.KeyModifiers.Control)) == 0
             && !MacKeys.IsFunctionKey(keyCode);
         if (composing)
         {
             // The app hears the key first while nothing is marked; a composition in flight keeps the input
             // context first, so its candidate window answers its own arrows, Space and Return.
-            if (HasMarked?.Invoke() != true && OnKeyBeforeText?.Invoke(name, modifiers) == true) return;
+            if (HasMarked?.Invoke() != true && OnKeyBeforeText?.Invoke(name, modifiers, unmodified) == true) return;
             var context = Send(self, Sel("inputContext"));
             if (context != IntPtr.Zero && SendBool(context, Sel("handleEvent:"), @event)) return;
         }
@@ -369,8 +372,6 @@ internal static class PhotonContentView
             if (char.IsControl(character) || character >= 0xF700) return "";  // arrows and F-keys live up there
         return characters;
     }
-
-    private static IntPtr _cls;
 
     private static void OnViewDidChangeEffectiveAppearance(IntPtr self, IntPtr selector)
     {

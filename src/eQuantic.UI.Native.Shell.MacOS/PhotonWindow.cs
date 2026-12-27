@@ -231,6 +231,9 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             IconRasterizer = new CoreGraphicsIconRasterizer(),
         };
 
+        // Another app in front has the keyboard, and no field here answers that it has the focus until it is back (#1900).
+        using var keyboard = Lifecycle is { } followed ? host.FollowKeyboard(followed) : null;
+
         // What lays each later read of the system over the host (#1382): the members the system changed, and the mode
         // only while the app chose none.
         var follower = new SystemSettingsFollower(host, system, chosen: mode);
@@ -307,18 +310,18 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             if (handled) Present();
             return handled;
         };
-        // While a field holds the caret and nothing is composed, a sheet hears the key first: only its name, so
-        // a key the sheet leaves goes on to the input context, which composes it (#984).
-        PhotonContentView.OnKeyBeforeText = (key, modifiers) =>
+        // While a field holds the caret and nothing is composed, a sheet hears the key first, and a code editor one
+        // pressed with ⌥: only its name, so a key they leave goes on to the input context, which composes it (#984).
+        PhotonContentView.OnKeyBeforeText = (key, modifiers, unmodified) =>
         {
-            var handled = host.KeyBeforeText(key, modifiers);
+            var handled = host.KeyBeforeText(key, modifiers, unmodified);
             if (handled) Present();
             return handled;
         };
         // The IME doors: while a field holds the caret the input context interprets keys, and
         // what it decides comes back through these — composed text, the composition in flight,
         // the ranges it asks about, and the caret rect its candidate window anchors to.
-        PhotonContentView.HasTextFocus = () => host.HasTextFocus;
+        PhotonContentView.TakesText = () => host.TakesText;
         PhotonContentView.OnInsertText = text => { if (host.CommitText(text)) Present(); };
         PhotonContentView.OnMarkedText = text => { if (host.SetMarkedText(text)) Present(); };
         PhotonContentView.HasMarked = () => host.HasMarkedText;
