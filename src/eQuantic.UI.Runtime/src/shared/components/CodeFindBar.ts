@@ -1,4 +1,4 @@
-import { $CodeCommandValue, $eq, $IconsValue, $KeyboardConventionValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, KeyChord, LiveRegion, Row, Shortcut, SizeValue, Text, TextEntry, VisualNode } from "../runtime-exports";
+import { $CodeCommandValue, $eq, $IconsValue, $KeyboardConventionValue, Border, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, KeyChord, LiveRegion, Row, Shortcut, SizeValue, Text, TextEntry, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeFind } from "./CodeFind";

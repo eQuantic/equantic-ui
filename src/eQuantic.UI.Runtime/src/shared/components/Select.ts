@@ -73,7 +73,7 @@ export class Select extends StatefulComponent {
             }
             for (const option of $eq.collections.sequenceWalk(group.options)) rows.add(this.optionRow(theme, option, (($old) => (index = $old + 1 | 0, $old))(index), gap, paddingX, rowHeight));
         }
-        let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: slot?.panelBorderColor ?? theme.border, elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), clip: true }), list);
+        let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), border: new Border(borderWidth, slot?.panelBorderColor ?? theme.border), elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), clip: true }), list);
         let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
         let trigger = new Pressable(($n0 = field, $n1 = this.disabled ? null : $eq.delegates.bound(this, this.toggle), $n2 = this.disabled, $n3 = this._open && !this.disabled, $n4 = named ? this.semanticLabel : null, $n0), $n1, $n4, null, $n2, $n3);
         let select: VisualNode = new Anchored(trigger, panel, 'bottomStart', null, 4, this._open && !this.disabled, () => this.setState(() => this._open = false), true, false, 'listbox', this._open && $eq.collections.count(this._choices) > 0 ? this._highlight : -1);
