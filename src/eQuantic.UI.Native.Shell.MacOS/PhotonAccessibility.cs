@@ -88,28 +88,26 @@ internal static class PhotonAccessibility
     /// <summary><c>NSAccessibilitySecureTextFieldSubrole</c>: the subrole of a password's field (#2256).</summary>
     internal const string SecureTextFieldSubrole = "AXSecureTextField";
 
-    private static IntPtr _elementClass;
     private static IntPtr _children;              // the NSMutableArray we own until the next build
 
     /// <summary>"EQAXElement": an NSAccessibilityElement that can be PRESSED — the one method the
     /// stock class lacks. Everything else (role, label, frame, parent) is stock setters.</summary>
-    private static IntPtr ElementClass()
+    internal static IntPtr ElementClass() => Defined.Value;
+
+    private static readonly Lazy<IntPtr> Defined = new(DefineElementClass);
+
+    private static IntPtr DefineElementClass()
     {
-        if (_elementClass != IntPtr.Zero) return _elementClass;
-        // Through AppKit.Class, which loads the framework first, like every class this shell reaches
-        // for. objc_getClass alone answers nil wherever no window has loaded AppKit yet, and a pair
-        // allocated over nil is a ROOT class that answers no message at all: the suite's first build
-        // of these elements outside a running app hung there rather than failing (#338).
-        _elementClass = objc_allocateClassPair(AppKit.Class("NSAccessibilityElement"), "EQAXElement", 0);
+        var element = AppKit.Subclass("NSAccessibilityElement", "EQAXElement");
         _performPress = OnPerformPress;
-        class_addMethod(_elementClass, sel_registerName("accessibilityPerformPress"),
+        class_addMethod(element, sel_registerName("accessibilityPerformPress"),
             Marshal.GetFunctionPointerForDelegate(_performPress), "B@:");
         // The adjust pair — VoiceOver's swipe up/down on anything with the slider role.
         _performIncrement = OnPerformIncrement;
-        class_addMethod(_elementClass, sel_registerName("accessibilityPerformIncrement"),
+        class_addMethod(element, sel_registerName("accessibilityPerformIncrement"),
             Marshal.GetFunctionPointerForDelegate(_performIncrement), "B@:");
         _performDecrement = OnPerformDecrement;
-        class_addMethod(_elementClass, sel_registerName("accessibilityPerformDecrement"),
+        class_addMethod(element, sel_registerName("accessibilityPerformDecrement"),
             Marshal.GetFunctionPointerForDelegate(_performDecrement), "B@:");
         // A field that fails its validation (#1967). The NSAccessibility protocol has no property for AXInvalid,
         // so the element serves it through the attribute API every element still answers, as Chromium's
@@ -126,14 +124,14 @@ internal static class PhotonAccessibility
             _stockNames = Marshal.GetDelegateForFunctionPointer<AttributeNames>(stockNames);
             _invalidName = Send(NSString(InvalidAttribute), Sel("retain"));
             _attributeValue = OnAttributeValue;
-            class_addMethod(_elementClass, sel_registerName("accessibilityAttributeValue:"),
+            class_addMethod(element, sel_registerName("accessibilityAttributeValue:"),
                 Marshal.GetFunctionPointerForDelegate(_attributeValue), "@@:@");
             _attributeNames = OnAttributeNames;
-            class_addMethod(_elementClass, sel_registerName("accessibilityAttributeNames"),
+            class_addMethod(element, sel_registerName("accessibilityAttributeNames"),
                 Marshal.GetFunctionPointerForDelegate(_attributeNames), "@@:");
         }
-        objc_registerClassPair(_elementClass);
-        return _elementClass;
+        objc_registerClassPair(element);
+        return element;
     }
 
     /// <summary>AXInvalid's answer for the element's node, "true" or "false" as WebKit's is, and the stock answer

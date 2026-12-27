@@ -105,7 +105,7 @@ public class DestinationSemanticsTests
     [InlineData(MainAlign.End, "safe flex-end")]
     public void TheRailsDestinationsSitWhereTheAppSays(MainAlign alignment, string css)
     {
-        var html = WebRealizer.Lower(new NavigationRail(Items(), 0) { Alignment = alignment },
+        var html = WebRealizer.Lower(new NavigationRail(Items(), 0, alignment: alignment),
             Theme).Render();
 
         // The alignment rides the column that owns the rail's full height — the only one with slack.

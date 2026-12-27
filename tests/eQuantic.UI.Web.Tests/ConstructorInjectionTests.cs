@@ -88,9 +88,9 @@ public class ConstructorInjectionTests
 
     /// <summary>
     /// A screen composes a component by the factory the SDK writes for it, and the factory hands the capability over by
-    /// <c>CapabilityScope.Require</c> or <c>Resolve</c>, which the twin's own constructor asks for itself. Nothing of the
-    /// call crosses, so nothing of it is asked for a translation: a screen that composed such a component was refused in a
-    /// file the app never wrote (the second review of #2890).
+    /// <c>CapabilityScope.Require</c> or <c>Resolve</c>, which the twin's own constructor asks for itself where it is handed
+    /// <c>undefined</c>. Nothing of the call crosses, so nothing of it is asked for a translation: a screen that composed such
+    /// a component was refused in a file the app never wrote (the second review of #2890).
     /// </summary>
     [Theory]
     [InlineData("IClock clock")]
@@ -132,7 +132,7 @@ public class ConstructorInjectionTests
         factories.ToString().Should().Contain("CapabilityScope.", "the factory asks the scope, on the server");
         modules.SelectMany(module => module.Errors).Select(error => error.Message).Should().BeEmpty();
         string.Join("\n", modules.Select(module => module.TypeScript)).Should().NotContain("CapabilityScope")
-            .And.Contain("$eq.services.resolve('IClock')").And.MatchRegex(@"new Ticker\(text\b");
+            .And.Contain("$eq.services.resolve('IClock')").And.MatchRegex(@"new Ticker\(undefined, text\b");
     }
 
     /// <summary>What arms the scope is the host's, and a page that names it is told so.</summary>
@@ -216,8 +216,8 @@ public class ConstructorInjectionTests
     /// A page gets its dependencies because something constructs it and passes them. A section does
     /// not: it is composed as `PairLoop()` by whoever draws it, so if the transpiler treats the
     /// parameter as an argument the caller forgot, the field is undefined and the component is
-    /// silently inert — a timer that never ticks, a diagram that never moves. A dependency is not
-    /// something the caller passes, whichever constructor form declares it.
+    /// silently inert — a timer that never ticks, a diagram that never moves. A dependency nobody
+    /// passes is the container's, whichever constructor form declares it.
     /// </para>
     /// </summary>
     [Fact]
@@ -250,14 +250,12 @@ public class ConstructorInjectionTests
             "treating it as a forgotten argument is what makes the section inert in silence");
     }
 
+    /// <summary>A service stands in the signature where C# declares it, and is the container's where nobody passes one, which
+    /// is what <c>undefined</c> says: a C# caller hands an object or <c>null</c> (#2868, #3041).</summary>
     [Fact]
-    public void ADependency_IsResolved_NotPassedIn()
-    {
-        var page = Transpile(PageSource);
-
-        page.Should().Contain("$eq.services.resolve('IPhotoLibrary')");
-        page.Should().NotContain("library?: any", "nobody passes a photo library to a page");
-    }
+    public void ADependency_IsResolved_WhereNobodyPassesIt() =>
+        Transpile(PageSource).Should().MatchRegex(
+            @"constructor\((?:[^)]*, )?library\?: any\b[^)]*\) \{\s*if \(library === undefined\) \{\s*library = \$eq\.services\.resolve\('IPhotoLibrary'\);");
 
     /// <summary>
     /// The clock crosses like any other capability, and the SUBSCRIPTION crosses with it: a
@@ -284,13 +282,13 @@ public class ConstructorInjectionTests
         }
         """);
 
-    /// <summary>The names the emitted constructor declares with <c>const</c>, in order.</summary>
-    private static List<string> ConstructorConsts(string module)
+    /// <summary>The names the emitted constructor binds, as a parameter or with <c>const</c>, in order.</summary>
+    private static List<string> ConstructorBindings(string module)
     {
         var start = module.IndexOf("constructor(", StringComparison.Ordinal);
         var end = module.IndexOf("build(", start, StringComparison.Ordinal);
         return System.Text.RegularExpressions.Regex
-            .Matches(module[start..end], @"\bconst ([A-Za-z_$][\w$]*)")
+            .Matches(module[start..end], @"(?:\bconst |constructor\(|, )([A-Za-z_$][\w$]*)(?=\?: any| = )")
             .Select(match => match.Groups[1].Value)
             .ToList();
     }
@@ -299,14 +297,14 @@ public class ConstructorInjectionTests
     // A dependency is bound under the name the constructor BODY reads it by. The binding was
     // camel-cased while the body read the parameter as written: `IClock Clock` bound `clock`
     // beside a body reading `Clock`, a ReferenceError at `new`...
-    [InlineData("IClock Clock", "Clock", "const Clock = $eq.services.resolve('IClock')", "this._clock = Clock")]
+    [InlineData("IClock Clock", "Clock", "Clock = $eq.services.resolve('IClock')", "this._clock = Clock")]
     // ...and `@default` bound `default`, a reserved word, so the module did not parse.
-    [InlineData("IClock @default", "@default", "const default$ = $eq.services.resolve('IClock')", "this._clock = default$")]
+    [InlineData("IClock @default", "@default", "default$ = $eq.services.resolve('IClock')", "this._clock = default$")]
     public void ADependency_IsBoundUnderTheNameTheBodyReads(string parameter, string read, string bound, string used)
     {
         var page = ClockPage($"public TickPage({parameter}) {{ _clock = {read}; }}");
 
-        page.Should().Contain(bound).And.Contain(used);
+        page.Should().Contain($"constructor({bound.Split(' ')[0]}?: any").And.Contain(bound).And.Contain(used);
     }
 
     [Fact]
@@ -411,7 +409,7 @@ public class ConstructorInjectionTests
 
     [Theory]
     // The shape Copilot's review of #399 named: a function the casing leaves alone, beside a
-    // dependency whose binding was camel-cased onto its name, two `const clock`, a module that did
+    // dependency whose binding was camel-cased onto its name, `clock` bound twice, a module that did
     // not parse. Bound as the body reads it, the dependency is `Clock` and the two never meet.
     [InlineData("IClock Clock", "int clock() => 3;", "_n = clock();", "const clock = () =>", "this._n = clock()")]
     // The usual shape: the function's cased name is the dependency's own, so the function yields.
@@ -422,9 +420,9 @@ public class ConstructorInjectionTests
         var page = ClockPage($"public TickPage({parameter}) {{ {function} _clock = {parameter.Split(' ')[1]}; {call} }}");
 
         page.Should().Contain(declared).And.Contain(called);
-        // Two declarations, the dependency and the function, and never one name for both. The count
-        // keeps the check from passing on a constructor it failed to read.
-        ConstructorConsts(page).Should().HaveCount(2)
+        // The dependency, the config and the function, and never one name for two. The count keeps the
+        // check from passing on a constructor it failed to read.
+        ConstructorBindings(page).Should().HaveCount(3)
             .And.OnlyHaveUniqueItems("a name declared twice in one scope does not parse");
     }
 
@@ -564,7 +562,7 @@ public class ConstructorInjectionTests
                     public override VisualNode Build(ComponentContext context) => new Text(label + pipette.Draw(), TypeRole.BodyM);
                 }
             }
-            """).Should().Contain("constructor(label?: any, props?: any)").And.Contain("$eq.services.resolve('IPipette')");
+            """).Should().Contain("constructor(pipette?: any, label?: any, props?: any)").And.Contain("$eq.services.resolve('IPipette')");
 
     /// <summary>A field that takes a rule of the vocabulary's, a renderer of the app's own and a clock.</summary>
     private const string Ruled = """
@@ -600,19 +598,19 @@ public class ConstructorInjectionTests
         """;
 
     /// <summary>
-    /// An interface that says it is a value is the caller's to pass (#2070): it stays in the twin's constructor, and the
-    /// site that builds the component hands it over. Read as a service, a field's formatter was dropped in the browser,
-    /// and nothing said so.
+    /// An interface that says it is a value is the caller's to pass (#2070): the twin's constructor asks no container for it,
+    /// and the site that builds the component hands it over. Read as a service, a field's formatter was dropped in the
+    /// browser, and nothing said so.
     /// </summary>
     [Fact]
     public void AnInterfaceTheAuthorPasses_IsData()
     {
         var modules = TranspileAll(Ruled);
 
-        modules.Should().Contain("constructor(label?: any, rule?: any, mark?: any, size: any = 1, props?: any)")
+        modules.Should().Contain("constructor(label?: any, clock?: any, rule?: any, mark?: any, size: any = 1, props?: any)")
             .And.Contain("$eq.services.resolve('IClock')", "a service beside it is still the container's")
             .And.NotContain("$eq.services.resolve('ITextInputFormatter')")
-            .And.Contain("null, new Bold(), 2)");
+            .And.Contain("null, null, new Bold(), 2)");
     }
 
     /// <summary>The mark is the interface's own: one that extends a marked interface is a service until it says otherwise.</summary>
@@ -629,27 +627,34 @@ public class ConstructorInjectionTests
                 + @"if \(mark === undefined \|\| mark === null\) throw new Error\([^\n]*\);\s*return new this\(mark\);\s*\}");
 
     /// <summary>
-    /// A component that DECLARES a capability loses it from the emitted constructor — so every
-    /// argument standing in its place has to go too, or the ones after it slide into the wrong
-    /// parameters. `new Probe(clock, "a", 1)` arriving as `("a" = clock, 1 = "a")` is not a type
-    /// error in either language; it surfaced as `dp.toFixed is not a function`, three layers away.
+    /// What a construction site hands stands where C# binds it, the service included: the twin's constructor
+    /// takes one in its C# place, so nothing slides. It was dropped once, whatever it was, and `new Probe(clock, "a", 1)`
+    /// had to lose the right argument or arrive as `("a" = clock, 1 = "a")`, which surfaced as `dp.toFixed is not a
+    /// function`, three layers away.
     /// <para>
-    /// Thousands of people will write this constructor thousands of ways, so the drop is by
-    /// PARAMETER and not by position: whichever form the call site chose, the same argument goes.
+    /// Thousands of people will write this constructor thousands of ways, so the place is the PARAMETER's and never the
+    /// argument's: whichever form the call site chose, the same value goes to the same place, and a service C# leaves to
+    /// its default is the <c>null</c> C# hands.
     /// </para>
     /// </summary>
     [Theory]
     // Capability first, the rest positional.
-    [InlineData("new Probe(null!, \"a\", 1)", "new Probe('a', 1)")]
-    // Capability in the MIDDLE — the case a positional drop by index gets wrong.
-    [InlineData("new Middle(\"a\", null!, 1)", "new Middle('a', 1)")]
+    [InlineData("new Probe(null!, \"a\", 1)", "new Probe(null, 'a', 1)")]
+    [InlineData("new Probe(new Wall(), \"a\", 1)", "new Probe(new Wall(), 'a', 1)")]
+    // Capability in the MIDDLE — the case a positional drop by index got wrong.
+    [InlineData("new Middle(\"a\", null!, 1)", "new Middle('a', null, 1)")]
     // Named, and reordered against the declaration.
-    [InlineData("new Middle(after: 1, before: \"a\", clock: null!)", "new Middle('a', 1)")]
+    [InlineData("new Middle(after: 1, before: \"a\", clock: null!)", "new Middle('a', null, 1)")]
     // A trailing default the caller omitted stays omitted.
-    [InlineData("new Middle(\"a\", null!)", "new Middle('a')")]
+    [InlineData("new Middle(\"a\", null!)", "new Middle('a', null)")]
     // TWO capabilities, one at each end.
-    [InlineData("new Pair(null!, \"a\", null!)", "new Pair('a')")]
-    public void AConstructionSiteDropsTheCapabilityWhicheverWayItIsWritten(string written, string expected)
+    [InlineData("new Pair(null!, \"a\", null!)", "new Pair(null, 'a', null)")]
+    // One the caller left out is C#'s null, after the last argument too.
+    [InlineData("new Late(\"a\")", "new Late('a', 1, null)")]
+    [InlineData("new Late()", "new Late('x', 1, null)")]
+    // One that may be nothing when it runs is C#'s null, never the undefined that asks the container.
+    [InlineData("new Probe(Found, \"a\")", "new Probe(this.found ?? null, 'a')")]
+    public void AConstructionSitePassesTheCapabilityInItsPlaceWhicheverWayItIsWritten(string written, string expected)
     {
         var section = TranspileAll($$"""
             using eQuantic.UI.Components;
@@ -672,8 +677,19 @@ public class ConstructorInjectionTests
                 public override VisualNode Build(ComponentContext context) => new Button(title: label);
             }
 
+            public sealed class Late(string label = "x", int n = 1, IClock? clock = null) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Button(title: label);
+            }
+
+            public sealed class Wall : IClock
+            {
+                public IDisposable Every(TimeSpan interval, Action onTick) => null!;
+            }
+
             public sealed class Host : StatelessComponent
             {
+                private IClock Found { get; set; } = null!;
                 public override VisualNode Build(ComponentContext context) => {{written}};
             }
             """);
@@ -682,16 +698,14 @@ public class ConstructorInjectionTests
     }
 
     /// <summary>
-    /// The same drop beside an object initializer, whose config rides the twin's trailing slot (#1827). The defaults
-    /// before it are counted over the parameters the twin keeps: counted over the C# ones, the dependency included,
-    /// one default too many went before the config, which landed past the twin's last parameter, and with no argument
-    /// after the dependency the first data parameter took the dependency's default.
+    /// The same places beside an object initializer, whose config rides the twin's trailing slot (#1827): the parameters
+    /// the call leaves out are filled before it, each by its own default, or the config lands in the place of one.
     /// </summary>
     [Theory]
-    [InlineData("new Quark(null!, mood: \"x\") { Size = 3 }", "new Quark('x', { size: 3 })")]
-    [InlineData("new Quark(null!, \"y\") { Size = 4 }", "new Quark('y', { size: 4 })")]
-    [InlineData("new Quark(null!) { Size = 5 }", "new Quark('calm', { size: 5 })")]
-    [InlineData("new Middle(\"a\", null!) { Tone = \"warm\" }", "new Middle('a', 3, { tone: 'warm' })")]
+    [InlineData("new Quark(null!, mood: \"x\") { Size = 3 }", "new Quark(null, 'x', { size: 3 })")]
+    [InlineData("new Quark(null!, \"y\") { Size = 4 }", "new Quark(null, 'y', { size: 4 })")]
+    [InlineData("new Quark(null!) { Size = 5 }", "new Quark(null, 'calm', { size: 5 })")]
+    [InlineData("new Middle(\"a\", null!) { Tone = \"warm\" }", "new Middle('a', null, 3, { tone: 'warm' })")]
     public void AConstructionWithADependency_PutsTheInitializerInTheTwinsTrailingSlot(string written, string expected)
     {
         var section = TranspileAll($$"""
@@ -727,8 +741,8 @@ public class ConstructorInjectionTests
     /// class the browser has never heard of, so without a mapping the module fails to load whole.
     /// <para>
     /// Pinned on its own because the case that motivated it no longer exercises it: a generated
-    /// factory writes `new Quark(CapabilityScope.Resolve&lt;IClock&gt;()!, …)` and the argument is
-    /// now DROPPED before it is emitted. Nothing else would fail if the mapping were deleted.
+    /// factory writes `new Quark(CapabilityScope.Resolve&lt;IClock&gt;()!, …)` and that argument is
+    /// the twin's own asking, passed as undefined. Nothing else would fail if the mapping were deleted.
     /// </para>
     /// </summary>
     [Fact]
@@ -805,13 +819,13 @@ public class ConstructorInjectionTests
     }
 
     /// <summary>
-    /// The guard the drop needs, and the one the rule was written for: a System interface is NOT a
-    /// dependency. `IReadOnlyList&lt;T&gt;` is how a component receives its items, and an Accordion
-    /// resolving its rows from a container is nonsense — so that argument must survive, or the drop
-    /// silently deletes the component's data.
+    /// The guard the rule was written for: a System interface is NOT a dependency.
+    /// `IReadOnlyList&lt;T&gt;` is how a component receives its items, and an Accordion resolving its
+    /// rows from a container is nonsense — so that argument is the caller's alone, beside a clock that
+    /// is the container's where the caller hands none.
     /// </summary>
     [Fact]
-    public void ASystemInterfaceIsData_AndSurvivesTheDrop()
+    public void ASystemInterfaceIsData_BesideAService()
     {
         var section = TranspileAll("""
             using eQuantic.UI.Components;
@@ -832,8 +846,38 @@ public class ConstructorInjectionTests
             }
             """);
 
-        // The rows stay; only the clock goes.
-        section.Should().Contain("new Listing([])");
+        section.Should().Contain("new Listing([], null)").And.NotContain("resolve('IReadOnlyList");
+    }
+
+    /// <summary>
+    /// The browser hands a layout the page alone, as <c>UseLayout</c>'s constructor takes it. Its twin has the widest one, so
+    /// where that one takes a service it says where the page goes, and that the layout has none.
+    /// </summary>
+    [Theory]
+    [InlineData("Frame(IClock? clock, VisualNode page)", "return new this(null, page);")]
+    [InlineData("Frame(VisualNode page, IClock? clock)", "return new this(page, null);")]
+    [InlineData("Frame(VisualNode page, string title)", null)]
+    public void ALayout_SaysWhereThePageGoes_WhereItsTwinTakesAService(string widest, string? built)
+    {
+        var frame = Transpile($$"""
+            using eQuantic.UI.Components;
+            using eQuantic.UI.Primitives;
+
+            namespace eQuantic.UI.Web.Tests.Fixtures;
+
+            public sealed class Frame : StatelessComponent
+            {
+                private readonly VisualNode _page;
+
+                public Frame(VisualNode page) => _page = page;
+                public {{widest}} => _page = page;
+
+                public override VisualNode Build(ComponentContext context) => _page;
+            }
+            """);
+
+        if (built is null) frame.Should().NotContain("$aroundPage");
+        else frame.Should().Contain("static $aroundPage(page: any)").And.Contain(built);
     }
 
 }
