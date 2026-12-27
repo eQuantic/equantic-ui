@@ -23,7 +23,7 @@ C# with its TypeScript twin in the same commit, the components after both, the d
       each corner of a button, a plain tooltip, a snackbar with an action, a badge of each size over an icon, in light
       and in dark), captured once and kept beside the goldens: what `MaterialTheme` is compared with.
 
-## 2. O1: a part states how it enters and how it leaves (#2451)
+## 2. O1: a part states how it enters and how it leaves (#2451) (#3122)
 
 - [ ] 2.1 `PresenceLook`, `PresenceEdge`, `Presence(enter:, exit:)`, `Overlay(enter:, exit:)`, `Anchored(enter:, exit:)`
       in the vocabulary, their factories and twins; `PresenceMotion`, `Presence.SlideDistance`, `Overlay.Open`,
@@ -47,7 +47,7 @@ C# with its TypeScript twin in the same commit, the components after both, the d
 - [ ] 2.7 The wiki's Layout, Links and Overlays page in five languages under the release's mark, the Upgrading entry
       for the three lines an app meets, the ledger entry, the company site's `Drawer(` and `Overlay(` calls read.
 
-## 3. O2: dialogs, sheets and the drawer
+## 3. O2: dialogs, sheets and the drawer (#3130)
 
 - [ ] 3.1 `ModalTheme`'s three records and their parts with their `Merge`, and its `Default`; its 17 members go.
       Twins and the bridge's pin, read line by line. `Drawer(width:)` optional.
@@ -63,7 +63,7 @@ C# with its TypeScript twin in the same commit, the components after both, the d
       each says and where the focus goes unchanged against 1.1; goldens with an assertion beside each, compared with 1.7.
 - [ ] 3.6 The census, a source test per file, the wiki in five languages, the ledger entry, the company site searched.
 
-## 4. O3: popovers, menus and tooltips
+## 4. O3: popovers, menus and tooltips (#3133)
 
 - [ ] 4.1 `MenuTheme`'s three records and their parts with their `Merge`, and its `Default`; its 12 members go. Twins
       and the bridge's pin.
@@ -76,7 +76,7 @@ C# with its TypeScript twin in the same commit, the components after both, the d
       browser and on Photon; the arrows, typeahead and Escape unchanged against 1.1; compared with 1.7.
 - [ ] 4.5 The census, source tests, the wiki, the ledger entry, the company site searched.
 
-## 5. O4: toasts, banners and the consent card
+## 5. O4: toasts, banners and the consent card (#3134)
 
 - [ ] 5.1 `NoticeTheme`'s three records and their parts with their `Merge`, and its `Default`; its 21 members go.
 - [ ] 5.2 `Toast.Build`, `Banner.Build`, `CookieConsent.Build`: every part from the slot; a banner's parts by status;
@@ -88,7 +88,7 @@ C# with its TypeScript twin in the same commit, the components after both, the d
       each status under a theme that states one status another way; a toast's live region unchanged against 1.1.
 - [ ] 5.5 The census, source tests, the wiki, the ledger entry, the company site's notices read.
 
-## 6. O5: badges, avatars and the empty state
+## 6. O5: badges, avatars and the empty state (#3135)
 
 - [ ] 6.1 `BadgeTheme`'s three records and their parts with their `Merge`, and its `Default`; its 32 members go.
 - [ ] 6.2 `Badge.Build` and `Badge.Over`, `Avatar.Build`, `EmptyState.Build`: every part from the slot; the census draws

@@ -25,7 +25,7 @@ C# with its TypeScript twin in the same commit, the components after both, the d
       small, a medium and a large top app bar, at rest, selected, hovered and half collapsed), captured once and kept
       beside the goldens: what `MaterialTheme` is compared with.
 
-## 2. N1: a Hero flies inside the scope it stands in (under #193, beside #1561; after #3107 is on `main`)
+## 2. N1: a Hero flies inside the scope it stands in (under #193, beside #1561; after #3107 is on `main`) (#3121)
 
 - [ ] 2.1 `HeroScope` in the vocabulary, its factory, `NodeKind` appended, `IVisualNodeVisitor`'s member; `HeroSide`'s
       scope and the filter in `HeroFlights.Commit`, with the notice's words ("in a scope"); the twins. Every realizer
@@ -49,7 +49,7 @@ C# with its TypeScript twin in the same commit, the components after both, the d
       citing the slice's issue; `docs/FLUTTER-PARITY.md`'s row for `HeroControllerScope`; the company site searched
       for what it says of Heroes.
 
-## 3. N2: tabs
+## 3. N2: tabs (#3124)
 
 - [ ] 3.1 `TabsTheme`, `TabsParts`, `TabIndicatorSize`, `TabsOverflow` with their `Merge`; `NavigationTheme.Tabs` and
       the tab strip's part of `Default`; the tab members of `NavigationTheme` go. Their twins and the bridge's pin, read
@@ -73,7 +73,7 @@ C# with its TypeScript twin in the same commit, the components after both, the d
 - [ ] 3.6 The census: the family's lines for `Tabs` gone or `kept:`; a source test for `Tabs.cs`. The wiki's Fields
       and Styles page in five languages under the release's mark, the ledger entry, the company site searched.
 
-## 4. N3: the navigation bar and the rail
+## 4. N3: the navigation bar and the rail (#3127)
 
 - [ ] 4.1 `DestinationsTheme`, `DestinationParts` with their `Merge`; `NavigationTheme.Bar` and `.Rail` and their part
       of `Default`; the bar's, the rail's and the shared pill members go. Twins and the bridge's pin.
@@ -88,7 +88,7 @@ C# with its TypeScript twin in the same commit, the components after both, the d
       over an icon where it stood; what a destination says unchanged against 1.1; compared with 1.7.
 - [ ] 4.5 The census, a source test per file, the wiki in five languages, the ledger entry, the company site searched.
 
-## 5. N4: app bars
+## 5. N4: app bars (#3128)
 
 - [ ] 5.1 `BoxStyle.CollapseCurve` in the vocabulary and its twin; the web's lowering as 1.5 found it; Photon's blend
       through the curve. `StyleCoverageTests` fails until both draw it. If 1.6 found a flex track that does not hold
@@ -109,7 +109,7 @@ C# with its TypeScript twin in the same commit, the components after both, the d
 - [ ] 5.6 The census, source tests, the wiki's Components page (the app bar's sections, each change a subsection under
       its own mark) in five languages, the ledger entry, the company site's ten `AppBar(` calls read for what moves.
 
-## 6. N5: breadcrumb, pagination and the page indicator
+## 6. N5: breadcrumb, pagination and the page indicator (#3129)
 
 - [ ] 6.1 `BreadcrumbTheme`, `PaginationTheme`, `PageIndicatorTheme` with their `Merge`; their part of `Default`; the
       remaining members of `NavigationTheme` go, and the record holds its seven records and nothing else.
