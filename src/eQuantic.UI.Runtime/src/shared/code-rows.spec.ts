@@ -24,6 +24,7 @@ const FILE = Array.from({ length: 200 }, (_, i) => `var line${i} = ${i};`).join(
 
 describe('a page of code', () => {
   let container: HTMLElement;
+  let opened: CodeEditor[];
 
   beforeEach(() => {
     setPhotonTheme(materializeTheme(photonData as never));
@@ -31,9 +32,12 @@ describe('a page of code', () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
     container = document.createElement('div');
     document.body.appendChild(container);
+    opened = [];
   });
 
+  // Unmounted too: an editor left mounted asks what it asks after a pause, and draws its lines again in the next case.
   afterEach(() => {
+    for (const editor of opened) editor.unmount();
     container.remove();
     vi.restoreAllMocks();
   });
@@ -41,6 +45,7 @@ describe('a page of code', () => {
   const open = async (code: string, props: object = {}) => {
     const editor = new CodeEditor(code, 'csharp', { height: SizeValue.fill, ...props });
     editor.mount(container);
+    opened.push(editor);
     await nextFrame();
     editor.editor.selection = new CodeRange(new CodePosition(5, 3));
     await nextFrame();
