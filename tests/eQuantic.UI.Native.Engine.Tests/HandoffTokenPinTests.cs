@@ -417,6 +417,51 @@ public class HandoffTokenPinTests
     }
 
     [Fact]
+    public void SegmentedControlAndStepper()
+    {
+        var segmented = Handoff.GetProperty("segmented");
+        var slot = Theme.Segmented!;
+        var stepper = slot.Stepper!;
+        static ColorRole Role(JsonElement name) => Enum.Parse<ColorRole>(name.GetString()!);
+        static void Fill(PartStyle part, JsonElement name) => part.Background.Should().Be((ThemeBrush)Role(name));
+        static void Ink(ThemeColor? ink, JsonElement name) => ink.Should().Be((ThemeColor)Role(name));
+
+        slot.Overflow.Should().Be(Enum.Parse<SegmentedOverflow>(segmented.GetProperty("overflow").GetString()!, ignoreCase: true));
+        Value("segmented.gap", slot.Gap!.Value, segmented.GetProperty("gap"));
+
+        var track = segmented.GetProperty("track");
+        Value("segmented.track.padding", slot.Track!.Padding!.Value.Start, track.GetProperty("padding"));
+        slot.Track.Padding.Should().Be(EdgeInsets.All(slot.Track.Padding!.Value.Start));
+        Fill(slot.Track, track.GetProperty("fill"));
+
+        var segment = segmented.GetProperty("segment");
+        Ink(slot.Segment!.Foreground, segment.GetProperty("ink"));
+        var channels = segment.GetProperty("transition").EnumerateArray()
+            .Aggregate(StyleChannels.None, (all, name) => all | Enum.Parse<StyleChannels>(name.GetString()!, ignoreCase: true));
+        segment.GetProperty("motion").GetString().Should().Be("press");
+        slot.Segment.Transition.Should().Be(TransitionSpec.Of(channels, Primitives.Motion.Press));
+
+        var selected = segmented.GetProperty("selected");
+        Fill(slot.Selected!, selected.GetProperty("fill"));
+        Ink(slot.Selected!.Foreground, selected.GetProperty("ink"));
+        Value("segmented.selected.elevation", slot.Selected.Elevation!.Value, selected.GetProperty("elevation"));
+
+        var step = segmented.GetProperty("stepper");
+        Fill(stepper.Container!, step.GetProperty("fill"));
+        var outline = step.GetProperty("outline");
+        stepper.Container!.Border.Should().Be(new ThemeBorder(Number(outline.GetProperty("width")), Role(outline.GetProperty("color"))));
+        _consumed.Add("segmented.stepper.outline.width");
+        stepper.Button!.IconSize.Should().Be(IconSize.Dense);
+        step.GetProperty("icon").GetString().Should().Be("dense");
+        Ink(stepper.Button.Foreground, step.GetProperty("ink"));
+        Ink(stepper.Value!.Foreground, step.GetProperty("ink"));
+        Ink(stepper.Button.Disabled!.Foreground, step.GetProperty("disabledInk"));
+        Ink(stepper.Value.Disabled!.Foreground, step.GetProperty("disabledInk"));
+
+        Settle(segmented, "segmented");
+    }
+
+    [Fact]
     public void Elevation()
     {
         var levels = Handoff.GetProperty("elevation").GetProperty("levels");
