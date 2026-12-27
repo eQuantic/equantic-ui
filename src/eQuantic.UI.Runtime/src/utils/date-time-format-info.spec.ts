@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { installCulture, INVARIANT_FORMAT, type CultureFormat } from './culture';
-import { dateTimeFormatInfo } from './format';
+import { dateTimeFormatInfo } from './format-culture';
 
 /**
  * `DateTimeFormatInfo` read by .NET's names (#1969): what a mask's `/` and `:` stand for. The conformance suite
