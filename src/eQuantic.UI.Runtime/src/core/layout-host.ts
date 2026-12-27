@@ -26,6 +26,7 @@ import type { HydrationResult } from '../dom/reconciler';
 import { ElementRoots, enterPass, exitPass, lowerRoot } from '../shared/element-roots';
 import { renderComponentFailure } from '../shared/component-boundary';
 import { StatelessComponent, UiComponent } from './component';
+import { componentName } from './component-identity';
 import { scheduleRenderFlush } from './render-scheduler';
 
 /**
@@ -115,7 +116,7 @@ export class LayoutHost {
     } catch (error) {
       // The document has no parent to contain it, as a page root has none.
       this.roots.remember(undefined);
-      return renderComponentFailure(this.layout.constructor.name, error);
+      return renderComponentFailure(componentName(this.layout), error);
     } finally {
       exitPass();
     }

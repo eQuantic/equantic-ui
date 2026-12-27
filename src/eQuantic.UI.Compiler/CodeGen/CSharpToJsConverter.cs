@@ -233,6 +233,10 @@ public class CSharpToJsConverter
     internal string? PairParts(ITypeSymbol dictionary) =>
         StringConversion.PairParts(dictionary, _context) is { } parts ? JsExprWriter.Write(parts) : null;
 
+    /// <summary>The tests of a type's contracts over several other types, as <c>ElementEquality.ContractTests</c> writes them,
+    /// for a writer outside the expression tree: a twin's <c>static $equatableBy</c>.</summary>
+    internal string? ContractTests(INamedTypeSymbol type) => ElementEquality.ContractTests(type, _context);
+
     /// <summary>The statement layout in force — what the emitter hands its builder.</summary>
     public JsLayout Layout => _context.Layout;
 

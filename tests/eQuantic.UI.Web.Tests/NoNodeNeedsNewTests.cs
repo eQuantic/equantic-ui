@@ -110,17 +110,7 @@ public class NoNodeNeedsNewTests
         moves.Should().ContainSingle().Which.Should().Be(NavigableMove.NextItem);
     }
 
-    /// <summary>
-    /// A frame FILLS unless told otherwise — the node's own initializer, which nothing else in the
-    /// tree states.
-    /// <para>
-    /// This used to be the fence #251 stretched by hand under one hole: the same two properties
-    /// compared between <c>WebFrame(…)</c> and <c>new WebFrame(…)</c>, because nothing compared a
-    /// tail parameter's default with the property's own. #259 closed that generally — over 65 tails
-    /// on both factory surfaces — so the comparison has one owner again, and what is left here is
-    /// the part that was never about the factory.
-    /// </para>
-    /// </summary>
+    /// <summary>A frame FILLS unless told otherwise: a document has no extent of its own.</summary>
     [Fact]
     public void WebFrame_FillsUnlessToldOtherwise()
     {
