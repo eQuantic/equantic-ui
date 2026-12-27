@@ -24,7 +24,8 @@
 #                 every one, which is where a change to a library the track only shares is met.
 #   benchmarks    the benchmark harness's tests (benchmarks/harness/BenchBoard.Harness.Tests): "false" for a
 #                 change that touches nothing they read or build, benchmarks/, the root README.md (whose
-#                 benchmark section they hold to the report writer's output), global.json and the job's file.
+#                 benchmark section they hold to the report writer's output), global.json, the benchmark's
+#                 workflow and the job's file.
 #                 benchmarks/ stays a document for `scope`: the repository's build compiles none of it.
 #
 #   scope=proved      nothing is asked of the paths: a push to main whose commit the merge queue's own run
@@ -71,11 +72,12 @@ is_aot() {
 }
 
 # What the benchmark harness's tests build or read: the benchmark itself, the root README.md whose
-# `eq:bench-summary` section they compare with the writer's output, the SDK pin and the job's file.
+# `eq:bench-summary` section they compare with the writer's output, the SDK pin, the workflow that runs
+# benchmarks/publish-run.sh, whose self-test is in the same job, and the job's file.
 is_benchmarks() {
   case "$1" in
     benchmarks/*|README.md|global.json) return 0 ;;
-    .github/workflows/ci.yml) return 0 ;;
+    .github/workflows/ci.yml|.github/workflows/benchmarks.yml) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -220,6 +222,8 @@ self_test() {
   check_benchmarks true benchmarks/apps/equantic-ui/BenchBoard.csproj docs/PRINCIPLES.md
   check_benchmarks true global.json
   check_benchmarks true .github/workflows/ci.yml
+  check_benchmarks true .github/workflows/benchmarks.yml
+  check_benchmarks true benchmarks/publish-run.sh
   check_benchmarks false docs/PRINCIPLES.md
   check_benchmarks false src/eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs
   check_benchmarks false src/eQuantic.UI.Compiler/README.md extensions/vscode/package.json

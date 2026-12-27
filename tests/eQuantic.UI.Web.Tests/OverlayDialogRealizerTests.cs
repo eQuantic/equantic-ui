@@ -48,9 +48,10 @@ public class OverlayDialogRealizerTests
     {
         // display:grid is the SIZE HANDOFF: the layer's single cell stretches the child to the
         // viewport, so a hugging layer root (Drawer's bare Stack) doesn't collapse to content
-        // height and orphan its Fill-sized descendants at zero.
+        // height and orphan its Fill-sized descendants at zero. And it is in the way of the page, whatever stands around
+        // it and with no scrim to say so: a stack's layer and a row that paints nothing give the pointer up (#2865).
         ThemeStylesheet.Generate(Theme).Should().Contain(
-            ".eq-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: grid; }");
+            ".eq-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: grid; pointer-events: auto; }");
     }
 
     [Fact]
@@ -74,11 +75,14 @@ public class OverlayDialogRealizerTests
         card.Attributes["style"].Should().Contain($"box-shadow: {TokenCss.RingSlot}, {TokenCss.Shadow(Theme.Elevation(5))}");
         card.Attributes["style"].Should().Contain("padding: 20px 20px 20px 20px");
 
-        // Actions: right-aligned Medium buttons — Ghost first, Destructive commits.
+        // Actions: right-aligned Medium buttons, Ghost first, Destructive commits. The Ghost stands in the Focus the
+        // dialog starts on, a box of no size of its own.
         var actionsRow = Find(node, n =>
             n.Tag == "div" && n.Attributes.TryGetValue("style", out var s) && s!.Contains("justify-content: safe flex-end"))!;
-        var buttons = actionsRow.Children.Where(c => c.Tag == "button").ToList();
-        buttons.Should().HaveCount(2);
+        actionsRow.Children.Should().HaveCount(2);
+        actionsRow.Children.Select(action => Find(action, n => n.Tag == "button")).Should().OnlyContain(button => button != null);
+        actionsRow.Children[0].Tag.Should().NotBe("button", "the safe action is the one the dialog starts on");
+        actionsRow.Children[1].Tag.Should().Be("button");
     }
 
     [Fact]

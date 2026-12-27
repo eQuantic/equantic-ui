@@ -9,9 +9,10 @@ import type {
   Size,
   TextEdit,
   TextEditingValue,
+  TypeScaling,
 } from './value-types';
 import type { PickedFile } from './picked-file';
-import type { OpacityGradient } from './vocabulary';
+import type { Brush, Gradient, OpacityGradient } from './vocabulary';
 /**
  * The SHARED abstract vocabulary on the client (docs/SHARED-COMPONENTS-PLAN.md) — the JS shapes of
  * `eQuantic.UI.Primitives` nodes as the transpiler emits them (camelCase properties, enums as
@@ -69,9 +70,7 @@ export interface MotionSpecValue {
 // re-export alone does not bring a name into this module's own scope.
 import type {
   AnimationRepeatValue,
-  BoxAreaValue,
   CrossAlignValue,
-  ImageFitValue,
   KeyboardConventionValue,
   LiveRegionUrgencyValue,
   LoopEffectValue,
@@ -86,8 +85,6 @@ import type {
   TableRoleValue,
   TextCommandValue,
   TextEntryKindValue,
-  TileAttachmentValue,
-  TileRepeatValue,
   TraversalEdgeBehaviorValue,
   VectorPaintKindValue,
 } from './enums.generated';
@@ -126,7 +123,8 @@ export interface TypeStyleValue {
   lineHeight: number;
   weight: string | number;
   tracking: number;
-  maxScale?: number;
+  /** How the style grows with the person's text size (C# `TypeStyle.Scaling`). */
+  scaling?: TypeScaling;
   /** The MONOSPACED face (C# `TypeStyle.Mono`) — code, keys, versions. */
   mono?: boolean;
   /** The SLANTED cut (C# `TypeStyle.Italic`) — an axis, so it composes with weight and mono. */
@@ -314,6 +312,8 @@ export interface ShortcutNode extends VisualNodeValue {
   focusScoped?: boolean;
   /** Whether the chord answers at all (C# `Shortcut.Enabled`); absent is enabled. */
   enabled?: boolean;
+  /** The keyboard tradition the chord belongs to (C# `Shortcut.Convention`); absent or null is both. */
+  convention?: KeyboardConventionValue | null;
 }
 
 /** Spec S4 — the 2D grid container (auto-flow, explicit column tracks). */
@@ -347,7 +347,8 @@ export interface BoxStyleValue {
   maxWidth?: SizeValueValue | number;
   maxHeight?: SizeValueValue | number;
   padding?: EdgeInsetsValue;
-  background?: ColorTokenValue | null;
+  /** C# `BoxStyle.Background` (#2528): a brush, a bare token being the solid C#'s conversion makes. */
+  background?: Brush | ColorTokenValue | null;
   /** C# `BoxStyle.Foreground` (#614). */
   foreground?: ColorTokenValue | null;
   /** C# `BoxStyle.Content` (#1577): what a text and an icon that name none take from this box. */
@@ -361,11 +362,6 @@ export interface BoxStyleValue {
   elevation?: number;
   /** Clip children to the rrect (native PushClip / CSS overflow:hidden) — loop-motion container. */
   clip?: boolean;
-  /** 2-stop linear gradient (engine fence) — draws OVER the solid background when both are set. */
-  gradient?: LinearGradientValue | null;
-  /** C# `BoxStyle.Patterns` (#1937): painted in order, the last on top, under the glow and the gradient. */
-  patterns?: PatternValue[] | null;
-  glow?: RadialGradientValue | null;
   /** Spec S1 group opacity 0–1 (one composited layer — CSS opacity / native PushLayer). */
   opacity?: number | null;
   /** Spec S3 frosted glass: backdrop blur radius in logical px (CSS backdrop-filter / native pass split). */
@@ -400,15 +396,14 @@ export interface BoxStyleValue {
 
 /** Wire shape of the C# `StyleDiff` — only set members override the base. */
 export interface StyleDiffValue {
-  background?: ColorTokenValue | null;
+  /** Replaces the base's whole fill while active. */
+  background?: Brush | ColorTokenValue | null;
   /** C# `StyleDiff.Foreground` (#614). */
   foreground?: ColorTokenValue | null;
   borderColor?: ColorTokenValue | null;
   borderWidth?: number | null;
   elevation?: number | null;
   opacity?: number | null;
-  /** Swaps the gradient fill while active (gradient-button hover). */
-  gradient?: LinearGradientValue | null;
   /** Backdrop blur radius while active (the scrolled header's frosted veil). */
   backdropBlur?: number | null;
   /** The transform while active, replacing the base's (C# `StyleDiff.Transform`). */
@@ -437,16 +432,6 @@ export interface TransformValue {
   translateFractionY?: number;
 }
 
-/** Wire shape of the C# `LinearGradient`: two token stops on a straight axis, plus the optional
- * `via` midpoint at `viaPosition` (0–1). */
-export interface LinearGradientValue {
-  from: ColorTokenValue;
-  to: ColorTokenValue;
-  direction: string;
-  via?: ColorTokenValue | null;
-  viaPosition?: number;
-}
-
 /** Wire shape of the C# `TransitionSpec` (spec S6). `channels` carries the [Flags] StyleChannels
  * bits (the transpiler emits flags enums numerically); `easing` is the curve's own data. */
 export interface TransitionSpecValue {
@@ -456,66 +441,12 @@ export interface TransitionSpecValue {
   easing?: CurveValue;
 }
 
-/** Wire shape of the C# `RadialGradient`: two-stop elliptical spotlight, center as box fractions. */
-export interface RadialGradientValue {
-  from: ColorTokenValue;
-  to: ColorTokenValue;
-  centerX: number;
-  centerY: number;
-  radiusX: number;
-  radiusY: number;
-}
-
-/** What every kind of the C# `Pattern` carries (#1937): where it is placed, clipped and attached. */
-interface PatternBaseValue {
-  area?: BoxAreaValue;
-  clipTo?: BoxAreaValue;
-  attachment?: TileAttachmentValue;
-}
-
-/** Wire shape of the C# `GridPattern`: repeating hairline grid (square cell, token line color). */
-export interface GridPatternValue extends PatternBaseValue {
-  patternKind: 'grid';
-  cell: number;
-  color: ColorTokenValue;
-  lineWidth: number;
-}
-
 /** The C# `TileLength`: auto, dp, or a fraction of the placing area. */
 export interface TileLengthValue {
   readonly value: number;
   readonly isFraction: boolean;
   readonly isAuto: boolean;
 }
-
-/** What the two tile kinds share (C# `ArtworkPattern`): the size, the repetition and the position. */
-interface ArtworkPatternValue extends PatternBaseValue {
-  width: TileLengthValue;
-  height: TileLengthValue;
-  fit?: ImageFitValue | null;
-  horizontalRepeat?: TileRepeatValue;
-  verticalRepeat?: TileRepeatValue;
-  anchor?: { x: number; y: number };
-  offset?: { x: number; y: number };
-}
-
-/** Wire shape of the C# `DrawingPattern`: a vector drawing repeated. */
-export interface DrawingPatternValue extends ArtworkPatternValue {
-  patternKind: 'drawing';
-  artwork: VectorDrawingValue;
-  tint?: ColorTokenValue | null;
-  opacity?: number;
-}
-
-/** Wire shape of the C# `ImagePattern`: a raster image repeated, with its dark pair. */
-export interface ImagePatternValue extends ArtworkPatternValue {
-  patternKind: 'image';
-  source: string;
-  darkSource?: string | null;
-}
-
-/** The closed set of the C# `Pattern`, discriminated by `patternKind`. */
-export type PatternValue = GridPatternValue | DrawingPatternValue | ImagePatternValue;
 
 /** Base shape every abstract node carries. */
 /** A shared component instance sitting in a child slot — the lowering expands it via build(). */
@@ -559,7 +490,7 @@ export interface FlexNodeValue extends VisualNodeValue {
   padding?: EdgeInsetsValue;
   width?: SizeValueValue;
   height?: SizeValueValue;
-  background?: ColorTokenValue | null;
+  background?: Brush | ColorTokenValue | null;
   cornerRadius?: CornerRadiiValue;
   children: VisualNodeValue[];
 }
@@ -578,7 +509,7 @@ export interface TextNode extends VisualNodeValue {
   maxLines?: number | null;
   styleOverride?: TypeStyleValue | null;
   /** Fills the glyphs with a gradient instead of `color` (background-clip: text). */
-  gradient?: LinearGradientValue | null;
+  gradient?: Gradient | null;
   /** Line alignment within the paragraph ('start' | 'center' | 'end') — CSS text-align twin. */
   align?: string | null;
   /** Monospace face (code, versions) — the platform mono stack on web. */
@@ -850,8 +781,6 @@ export interface PressableNode extends VisualNodeValue {
   /** This pressable OPENS something (accordion header, select field, menu trigger) — lowers to
    * aria-expanded. null = controls no disclosure at all. */
   expanded?: boolean | null;
-  /** §10 initial focus: when a trap opens around this pressable, focus lands HERE first. */
-  initialFocus?: boolean;
   /** False: a press leaves the keyboard where it is (Flutter's canRequestFocus), and the pressable
    * leaves the Tab order. */
   canRequestFocus?: boolean;
@@ -1008,7 +937,6 @@ export interface TextEntryNode extends VisualNodeValue {
   /** The value fails validation — surfaced as aria-invalid, never worded into the name. */
   invalid?: boolean;
   onSubmit?: (() => void) | null;
-  onFocusChanged?: ((focused: boolean) => void) | null;
   disabled?: boolean;
   obscure?: boolean;
   /** What the field takes (C# `TextEntryKind`): its keyboard, its autofill, and that a value is no prose. */
@@ -1016,9 +944,6 @@ export interface TextEntryNode extends VisualNodeValue {
   /** The rule every edit passes through before it lands (C# `Formatter`, #1966); null takes edits as made. */
   formatter?: ITextInputFormatter | null;
   role: string;
-  /** Takes focus on MOUNT (the command-palette contract) — the attribute alone only fires on the
-   * initial document parse, so the client lowering focuses it too. */
-  autofocus?: boolean;
   /** Selects all of the text whenever the entry takes the keyboard, by autofocus or Tab; a press
    * inside it still puts the caret where it pressed. */
   selectOnFocus?: boolean;
@@ -1071,7 +996,7 @@ export interface TableScrollModelLike {
   readonly offset: { across: number; down: number };
   readonly viewport: { width: number; height: number };
   arrange(
-    window: { width: number; height: number },
+    window: Size,
     gridAcross: number,
     gridDown: number,
     pinnedAcross: number,
@@ -1079,14 +1004,14 @@ export interface TableScrollModelLike {
     reduceMotion: boolean,
   ): { width: number; height: number };
   wheel(across: number, down: number, stepped: boolean, modifiers: number): { across: number; down: number };
-  pointer(phase: PointerPhaseValue, position: { x: number; y: number }, kind: string, time: number): boolean;
+  pointer(phase: PointerPhaseValue, position: Point, kind: string, time: number): boolean;
   advance(time: number): boolean;
   trackOf(axis: string): TableRectValue | null;
   thumbOf(axis: string): TableRectValue | null;
   apply(request: unknown, rows: TableSpansLike, columns: TableSpansLike, pinnedRows: number, pinnedColumns: number): boolean;
-  reveal(area: TableRectValue, across: boolean, down: boolean): boolean;
+  reveal(area: Rect, across: boolean, down: boolean): boolean;
   key(key: string, modifiers: number): boolean;
-  autoScroll(pointer: { x: number; y: number } | null): void;
+  autoScroll(pointer: Point | null): void;
 }
 
 export interface TableViewCellNode extends VisualNodeValue {
@@ -1166,35 +1091,23 @@ export interface SheetSurfaceNode extends VisualNodeValue, SurfaceOffers {
  * cells, the band and the cell's editor are drawn by the component above the surface, so a realizer
  * paints only the entry's carets, which blink.
  */
-export interface SheetSurfaceModelLike {
+export interface SheetSurfaceModelLike extends TextDoorModelLike {
   /** The entry's carets while the cell's editor holds them, the primary first; none otherwise. */
   readonly carets: readonly SurfaceRectLike[];
   /** Where the platform's text input stands: the primary caret while editing, the active cell before. */
   readonly inputBounds: SurfaceRectLike;
-  /** Changes whenever the surface should take the keyboard back; remembered per model, from 0. */
-  readonly focusVersion: number;
-  handleKey(key: string, modifiers: number, convention: KeyboardConventionValue, clipboard: unknown): boolean;
-  handleText(text: string): boolean;
-  setComposition(text: string): boolean;
-  copyText(): string;
-  cut(): string;
-  paste(text: string): boolean;
-  focusChanged(focused: boolean): void;
   /** A press is about to take the keyboard for the surface: said before the keyboard moves to it and before the press is
    * handed to `handlePointer`, so the engine tells the blur this press causes from any other. */
   pressBegins(): void;
   handlePointer(
     phase: PointerPhaseValue,
-    position: { x: number; y: number },
+    position: Point,
     modifiers: number,
     clicks: number,
     kind: string,
   ): boolean;
   /** What the pointer looks like resting at a point: a PointerCursor member name ('crosshair'). */
-  cursorAt(position: { x: number; y: number }): string;
-  /** Whether Escape pressed now would be the sheet's (an edit to cancel), asked before a binding of
-   * Escape around the sheet fires (#1181). */
-  claimsEscape(convention: KeyboardConventionValue): boolean;
+  cursorAt(position: Point): string;
 }
 
 /** Arrow-key adjustment semantics — one Tab stop wrapping a slider-like control. */
@@ -1345,7 +1258,6 @@ export interface CodeSurfaceNode extends VisualNodeValue, SurfaceOffers {
   description?: string | null;
   /** What the surface holds fails validation (C# `CodeSurface.Invalid`): the door's `aria-invalid`. */
   invalid?: boolean;
-  autofocus?: boolean;
   /** The caret's ink (C# `CodeSurface.CaretColor`) — an editor on an inverse slab writes with an
    * ink of its own, and the page theme's would vanish into the slab. The selection needs none here:
    * the component draws it, in the code's own layers. */
@@ -1369,42 +1281,51 @@ export interface TextReadingLike {
 }
 
 /**
- * The C# `ICodeSurfaceModel`, member for member: what a realizer may TELL the engine and ASK it.
- * The transpiled controller satisfies it structurally. Nothing here turns a column into pixels or
- * decides what a click means — that is the point of the interface.
+ * What a surface that keeps its text to itself is told of a key, some text, a composition, the clipboard's events
+ * and focus: the members `ICodeSurfaceModel` and `ISheetSurfaceModel` share, which the text door feeds.
  */
-export interface CodeSurfaceModelLike {
-  /** Every caret, the primary first — the one mark the realizer paints, on top, and blinks. */
-  readonly carets: readonly SurfaceRectLike[];
-  /** Changes whenever the primary caret should be brought into view. */
-  readonly revealVersion: number;
-  /** Changes whenever the surface should take the keyboard; remembered per model, from 0. */
-  readonly focusVersion: number;
-  /** What a screen reader hears the surface hold, and where its caret stands in it (#1333). */
-  readonly reading: TextReadingLike;
+export interface TextDoorModelLike {
+  /** `unmodified` is the key with no modifier held, given where one changed the character `key` names, as Option does on
+   * a Mac. A sheet's keymap has no chord it would change, and reads `key` alone. */
   handleKey(
     key: string,
     modifiers: number,
     convention: KeyboardConventionValue,
     clipboard: unknown,
+    unmodified?: string | null,
   ): boolean;
   handleText(text: string): boolean;
   setComposition(text: string): boolean;
   copyText(): string;
   cut(): string;
   paste(text: string): boolean;
+  /** The node the surface's focus is (#1900): the app asks it for the keyboard, and the model hears it. */
+  readonly focusNode: FocusNode;
+  /** Whether Escape pressed now would be the surface's own (an edit to cancel, a list, a card, a snippet or a second
+   * caret to close), asked before a binding of Escape around it fires (#1181). */
+  claimsEscape(convention: KeyboardConventionValue): boolean;
+}
+
+/**
+ * The C# `ICodeSurfaceModel`, member for member: what a realizer may TELL the engine and ASK it.
+ * The transpiled controller satisfies it structurally. Nothing here turns a column into pixels or
+ * decides what a click means — that is the point of the interface.
+ */
+export interface CodeSurfaceModelLike extends TextDoorModelLike {
+  /** Every caret, the primary first — the one mark the realizer paints, on top, and blinks. */
+  readonly carets: readonly SurfaceRectLike[];
+  /** Changes whenever the primary caret should be brought into view. */
+  readonly revealVersion: number;
+  /** What a screen reader hears the surface hold, and where its caret stands in it (#1333). */
+  readonly reading: TextReadingLike;
   handlePointer(
     phase: PointerPhaseValue,
-    position: { x: number; y: number },
+    position: Point,
     modifiers: number,
     clicks: number,
   ): boolean;
-  focusChanged(focused: boolean): void;
   /** What the pointer looks like resting at a point: a PointerCursor member name ('text', 'pointer'). */
-  cursorAt(position: { x: number; y: number }): string;
-  /** Whether Escape pressed now would be the editor's (a list, a card, a snippet, a second caret to
-   * close), asked before a binding of Escape around the editor fires (#1181). */
-  claimsEscape(convention: KeyboardConventionValue): boolean;
+  cursorAt(position: Point): string;
 }
 
 /** A live camera surface — the session id names the MediaStream the runtime attaches. */

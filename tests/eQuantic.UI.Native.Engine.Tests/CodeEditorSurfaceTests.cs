@@ -21,7 +21,7 @@ public class CodeEditorSurfaceTests
 {
     private sealed class FixedWidthMeasurer : Framework.ITextMeasurer
     {
-        public Framework.TextMeasurement Measure(string text, TypeStyle style, float typeScale,
+        public Framework.TextMeasurement Measure(string text, TypeStyle style, TypeScale typeScale,
             float maxWidth, int maxLines) =>
             new(text.Length * 8f, style.LineHeight, style.LineHeight,
                 [new Framework.MeasuredLine(text.Length * 8f, false)]);
@@ -379,6 +379,27 @@ public class CodeEditorSurfaceTests
             surface.Grid().Origin.X + 2 * surface.Grid().Cell.Width, 0.01f);
     }
 
+    /// <summary>Hangul that is no syllable stands in a box as wide as its cells, so what follows it is drawn where the caret
+    /// before it stands (#860).</summary>
+    [Theory]
+    [InlineData("\u1161", 2)]
+    [InlineData("\u1100\u1100", 4)]
+    [InlineData("\u1100\u1100\u1100", 6)]
+    [InlineData("\u1100\u1161\u11A8", 2)]
+    public void TheGlyphAfterHangulIsDrawnAfterItsBlocks(string hangul, int cells)
+    {
+        var (host, surface, bounds) = Open(hangul + "x");
+
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder, 0);
+        var last = builder.Build().Commands.ToArray()
+            .Where(c => c.Kind == DrawCommandKind.Texture).OrderBy(c => c.Shape.Rect.X).Last();
+
+        var after = surface.Grid().Origin.X + cells * surface.Grid().Cell.Width;
+        last.Shape.Rect.X.Should().BeApproximately(bounds.X + after, 0.01f, "the x stands after the blocks");
+        surface.Engine().CaretRect(new CodePosition(0, hangul.Length)).X.Should().BeApproximately(after, 0.01f);
+    }
+
     /// <summary>
     /// The caret is painted AFTER the code, over everything the block drew for its line. It was
     /// painted before, and the active line's wash, opaque and always under the caret, covered it: the
@@ -673,7 +694,7 @@ public class CodeEditorSurfaceTests
     [Fact]
     public void ColumnZeroCountsFromTheCode()
     {
-        var narrow = new CodeBlock.CodeMetrics(TypeStyle.OfSize(12, FontWeight.Regular), 17, 7, GutterWidth: 20);
+        var narrow = new CodeBlock.CodeMetrics(TypeStyle.OfSize(12, FontWeight.Regular, 0f, TypeScaling.Platform), 17, 7, GutterWidth: 20);
         var wide = narrow with { GutterWidth = 200 };
 
         // A file with a thousand lines has a wider gutter than one with ten, and column zero is in
@@ -712,13 +733,9 @@ public class CodeEditorSurfaceTests
     /// </summary>
     private static IEnumerable<VisualNode> Children(VisualNode node) => node switch
     {
-        CodeSurface surface => [surface.Child],
-        ScrollView view => [view.Child],
         Box box => box.Child is { } child ? [child] : [],
         Stack stack => stack.Children,
-        Positioned positioned => [positioned.Child],
-        Shortcut shortcut => [shortcut.Child],
-        Flexible flexible => [flexible.Child],
+        SingleChildNode wrapper => [wrapper.Child],
         FlexNode flex => flex,
         UiComponent component => [component.Build(new ComponentContext(PhotonTheme.Instance))],
         InheritedComponent inherited => [inherited.Child],

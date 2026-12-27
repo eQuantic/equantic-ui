@@ -21,10 +21,10 @@ import {
   type EnumShape,
   type EnumValue,
 } from './enums';
-import { Decimal } from './decimal';
 import { exception } from './exceptions';
 import { hash } from './hash';
 import { BOXED } from './marks';
+import { NUMBER, TEXT, type TypedNumber } from './protocols';
 import { single } from './real-text';
 import { heldType, holds } from './unboxing';
 
@@ -64,6 +64,16 @@ export class Boxed {
     return this.shape === undefined ? single(this.value as number) : enumText(this.value, this.shape);
   }
 
+  /** A boxed float is a number of its type to the formatter, which writes a member by {@link TEXT} (#768). */
+  get [NUMBER](): TypedNumber | undefined {
+    return this.shape === undefined ? { value: this.value as number, kind: 'single' } : undefined;
+  }
+
+  /** A member's name, or the format its enum takes. */
+  [TEXT](format: string | null): string {
+    return this.shape === undefined ? this.toString() : enumText(this.value, this.shape, format);
+  }
+
   /**
    * What an order reads (`<`, `>`, a sort by a key held as `IComparable`): the number, a member's by its value. It read
    * the text, so a sort put 10 before 9. Joined to a text it is still its text.
@@ -98,8 +108,8 @@ export function unbox(value: unknown, type: string, nullable = false): unknown {
     throw exception('System.NullReferenceException', 'Object reference not set to an instance of an object.');
   }
   if (!(value instanceof Boxed)) {
-    if (type === 'System.Decimal' ? value instanceof Decimal : holds(value, type)) return value;
-    throw refused(value instanceof Decimal ? 'System.Decimal' : heldType(value), type);
+    if (holds(value, type)) return value;
+    throw refused(heldType(value), type);
   }
   if (value.type === type) return value.value;
   if (value.shape !== undefined && underlying(value.shape) === type) return numberOf(value.value, value.shape);

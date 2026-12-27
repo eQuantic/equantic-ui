@@ -21,8 +21,8 @@ public sealed class ScrollView : SingleChildNode
     public SizeValue Width { get; init; }
     public SizeValue Height { get; init; }
 
-    /// <summary>Where the view starts, in dp (≥ 0, toward the content end): read when it is first drawn,
-    /// and never again. A component that moves its view later asks with <see cref="Request"/>. On a
+    /// <summary>Where the view starts, in dp (≥ 0, toward the content end): read when it is first drawn, or
+    /// when it turns to the other <see cref="Axis"/>, and never again. A component that moves its view later asks with <see cref="Request"/>. On a
     /// horizontal axis it counts from the reading START, so 0 is the right edge of a view that reads right
     /// to left on the web, as Flutter's <c>ScrollPosition.pixels</c> does.</summary>
     public float Offset { get; init; }
@@ -35,7 +35,7 @@ public sealed class ScrollView : SingleChildNode
     public ScrollRequest? Request { get; init; }
 
     /// <summary>
-    /// Where it IS, whenever that changes — the out channel to the in channel above. A component
+    /// Where it IS, as it comes on screen and whenever that changes — the out channel to the in channel above. A component
     /// that has to know: a list that only builds the rows you can see, a header that shrinks, a
     /// "back to top" that appears past a fold. Without it the offset lives in the host and no
     /// component can ask, which is the difference between a list that scrolls and a list that

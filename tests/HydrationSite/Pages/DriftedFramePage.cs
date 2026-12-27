@@ -19,5 +19,5 @@ public sealed class DriftedFramePage : StatelessComponent, IServerPrefetch
     }
 
     public override VisualNode Build(ComponentContext context) =>
-        new WebFrame(WebContent.Url(_address), "This site's page") { Height = SizeValue.Fixed(120) };
+        new WebFrame(WebContent.Url(_address), "This site's page", height: SizeValue.Fixed(120));
 }

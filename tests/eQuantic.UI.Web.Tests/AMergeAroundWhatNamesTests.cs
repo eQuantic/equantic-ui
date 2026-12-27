@@ -119,7 +119,7 @@ public class AMergeAroundWhatNamesTests
     [Fact]
     public void AControlThatIsNoStopOfTheMerge_KeepsTheNameItsPartGaveIt()
     {
-        var weekly = new Pressable(new Row(), () => { }) { Role = PressableRole.Checkbox, Selected = true };
+        var weekly = new Pressable(new Row(), () => { }, selected: true, role: PressableRole.Checkbox);
         var tree = Lower(new MergeSemantics(Stacked(
             new Pressable(Words("Send news"), () => { }), Stacked(weekly, new LabelPart(Words("Weekly"))))));
 
@@ -129,7 +129,7 @@ public class AMergeAroundWhatNamesTests
     [Fact]
     public void TheControlThatIsTheStopOfTheMerge_IsNamedByTheWordsOfItsPartOnce_InTheirPlace()
     {
-        var accept = new Pressable(new Row(), () => { }) { Role = PressableRole.Checkbox, Selected = true };
+        var accept = new Pressable(new Row(), () => { }, selected: true, role: PressableRole.Checkbox);
         var tree = Lower(new MergeSemantics(Stacked(
             Line(accept, new LabelPart(Words("I accept"))), Words("the terms"))));
 

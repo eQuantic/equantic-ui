@@ -12,8 +12,11 @@
 # On 2026-11-11, 11 such runs were queued from 15:42Z on, and #1378 fell out of the queue twice by
 # timeout without its macOS jobs ever starting.
 #
-# What tells a discarded group apart is its ref: the queue deletes it. A group the queue still holds
-# keeps its ref, so its run is never touched. A lookup that fails any other way than a 404 cancels
+# What tells a discarded group apart is its ref, which the queue deletes, and its pull request. A group the
+# queue still holds has both its ref and an open pull request, so its run is never touched. The ref alone is
+# not enough: on 2026-12-22 the queue made a group for #2644 ten seconds after it was merged by hand, and
+# never deleted its ref, so its run kept a Mac with the queue empty (#2715).
+# A lookup that fails any other way than a 404 cancels
 # nothing and fails the sweep, because a guess here would cancel a group that is going to merge. The
 # run that sweeps is among the runs it reads, so a run whose own group is gone cancels itself.
 #
@@ -26,7 +29,7 @@ sweep() {
   local dry_run=$1
   local repo=${GITHUB_REPOSITORY:?GITHUB_REPOSITORY names the repository}
   local workflow=${EQ_WORKFLOW:-ci.yml}
-  local status runs id branch sha out own=""
+  local status runs id branch sha out number why own=""
   local -a gone=()
   local kept=0 merged=0 cancelled=0 failures=0
 
@@ -36,11 +39,21 @@ sweep() {
       --paginate --jq '.workflow_runs[] | "\(.id) \(.head_branch) \(.head_sha)"')
     while read -r id branch sha; do
       [ -n "$id" ] || continue
+      why="its group $branch is gone"
       if out=$(gh api "repos/$repo/git/ref/heads/$branch" --jq .ref 2>&1); then
-        kept=$((kept + 1))
-        continue
-      fi
-      if [[ $out != *"HTTP 404"* ]]; then
+        number=${branch#gh-readonly-queue/*/pr-}; number=${number%%-*}
+        # Only what gh answers is compared: it may write a hint about a pull request beside it, on stderr.
+        if ! out=$(gh api "repos/$repo/pulls/$number" --jq .state); then
+          echo "::error::Run $id: whether #$number is still open could not be told, so it is left running." >&2
+          failures=$((failures + 1))
+          continue
+        fi
+        if [ "$out" != closed ]; then
+          kept=$((kept + 1))
+          continue
+        fi
+        why="#$number is closed, though the ref of its group $branch stayed"
+      elif [[ $out != *"HTTP 404"* ]]; then
         echo "::error::Run $id: its group $branch could not be looked up, so it is left running: $out" >&2
         failures=$((failures + 1))
         continue
@@ -61,7 +74,7 @@ sweep() {
         continue
       fi
 
-      echo "Run $id ($status): its group $branch is gone, and it did not merge."
+      echo "Run $id ($status): $why, and it did not merge."
       # The sweeping run's own is cancelled last: cancelling it ends this step.
       if [ "$id" = "${GITHUB_RUN_ID:-}" ]; then own=$id; else gone+=("$id"); fi
     done <<< "$runs"
@@ -88,8 +101,8 @@ sweep() {
 }
 
 # ---- the self-test ---------------------------------------------------------------------------------
-# A stub of gh answers from files: the runs listed per status, the refs that exist, the lookups that
-# fail with a 500, the group commits already on main, and the cancels that answer 409 or 403. It records every cancel. Each case states the
+# A stub of gh answers from files: the runs listed per status, the refs that exist, the pull requests that are
+# closed, the lookups that fail with a 500, the group commits already on main, and the cancels that answer 409 or 403. It records every cancel. Each case states the
 # exact set it must cancel, so a sweep that cancels everything, or nothing, fails one.
 
 self_test() {
@@ -118,6 +131,12 @@ case "$2" in
     grep -qx "$sha" "$stub/merged" 2>/dev/null && { echo "ahead"; exit 0; }
     grep -qx "$sha" "$stub/compare-errors" 2>/dev/null && { echo "gh: Server Error (HTTP 502)" >&2; exit 1; }
     echo "diverged"; exit 0 ;;
+  repos/*/pulls/*)
+    number=${2#repos/*/pulls/}
+    grep -qx "$number" "$stub/pull-errors" 2>/dev/null && { echo "gh: Server Error (HTTP 500)" >&2; exit 1; }
+    echo "hint: if you need to wait for this pull request, use this instead of polling" >&2
+    grep -qx "$number" "$stub/closed" 2>/dev/null && { echo closed; exit 0; }
+    echo open; exit 0 ;;
   repos/*/git/ref/heads/*)
     branch=${2#repos/*/git/ref/heads/}
     grep -qx "$branch" "$stub/refs" 2>/dev/null && { echo "refs/heads/$branch"; exit 0; }
@@ -172,6 +191,22 @@ STUB
   printf 'gh-readonly-queue/main/pr-5-unknown\n' > "$work/case/errors"
   : > "$work/case/refs"
   check "an uncertain lookup cancels nothing and fails" 1 "22"
+
+  # A pull request merged by hand while the queue was building its group, whose ref GitHub left behind (#2715). The
+  # group of an open pull request beside it is live, and one whose commit reached main merged.
+  fixture
+  printf '61 gh-readonly-queue/main/pr-2644-92580a5 f61\n62 gh-readonly-queue/main/pr-10-live f62\n' > "$work/case/runs-in_progress"
+  printf '63 gh-readonly-queue/main/pr-11-merging f63\n' > "$work/case/runs-queued"
+  printf 'gh-readonly-queue/main/pr-2644-92580a5\ngh-readonly-queue/main/pr-10-live\ngh-readonly-queue/main/pr-11-merging\n' > "$work/case/refs"
+  printf '2644\n11\n' > "$work/case/closed"
+  printf 'f63\n' > "$work/case/merged"
+  check "a group whose ref outlived its pull request stops" 0 "61"
+  grep -q "#2644 is closed, though the ref" "$work/out" || { echo "FAIL the log says why the group is discarded" >&2; failures=$((failures + 1)); }
+
+  # Whether the pull request is open is a lookup too: one that fails cancels nothing.
+  rm -f "$work/case/cancelled"
+  printf '2644\n' > "$work/case/pull-errors"
+  check "an uncertain pull request cancels nothing and fails" 1 ""
 
   # A run that ended between the listing and the cancel is not a failure.
   fixture

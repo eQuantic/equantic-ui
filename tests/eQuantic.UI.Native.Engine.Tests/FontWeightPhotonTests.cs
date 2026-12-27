@@ -70,7 +70,7 @@ public class FontWeightPhotonTests
         { FontWeight.Black, 1.5f },
     };
 
-    private static readonly TypeStyle Body = new(17, 22, FontWeight.Regular, 0, 1.4f);
+    private static readonly TypeStyle Body = new(17, 22, FontWeight.Regular, 0, TypeScaling.Linear(1, 1.4f));
 
     public FontWeightPhotonTests() => FaceResolution.Clear();
 
@@ -78,7 +78,7 @@ public class FontWeightPhotonTests
     [MemberData(nameof(FilePerWeight))]
     public void AFamilyThatShipsAFilePerWeight_IsSetInTheFileOfTheWeightAsked(FontWeight weight, float em)
     {
-        var measured = new CoreTextService().Measure("Handgloves", Body with { Family = WeightFace, Weight = weight }, 1f,
+        var measured = new CoreTextService().Measure("Handgloves", Body with { Family = WeightFace, Weight = weight }, TypeScale.None,
             float.PositiveInfinity, 1);
 
         measured.Width.Should().BeApproximately(10 * 17 * em, 0.5f);
@@ -89,7 +89,7 @@ public class FontWeightPhotonTests
     [MemberData(nameof(OneWeightClassTwoWeights))]
     public void TwoFilesThatSayOneWeight_AreEachSetAtTheWeightTheCatalogGivesIt(FontWeight weight, float em)
     {
-        var measured = new CoreTextService().Measure("Handgloves", Body with { Family = ThinFace, Weight = weight }, 1f,
+        var measured = new CoreTextService().Measure("Handgloves", Body with { Family = ThinFace, Weight = weight }, TypeScale.None,
             float.PositiveInfinity, 1);
 
         measured.Width.Should().BeApproximately(10 * 17 * em, 0.5f);
@@ -102,7 +102,7 @@ public class FontWeightPhotonTests
     [MemberData(nameof(AlongTheAxis))]
     public void AVariableFile_IsSetAtTheWeightOnItsAxis(FontWeight weight, float em)
     {
-        var measured = new CoreTextService().Measure("Handgloves", Body with { Family = VariableFace, Weight = weight }, 1f,
+        var measured = new CoreTextService().Measure("Handgloves", Body with { Family = VariableFace, Weight = weight }, TypeScale.None,
             float.PositiveInfinity, 1);
 
         measured.Width.Should().BeApproximately(10 * 17 * em, 0.5f);
@@ -115,7 +115,7 @@ public class FontWeightPhotonTests
         var service = new CoreTextService();
 
         var pictures = Enum.GetValues<FontWeight>()
-            .Select(weight => Convert.ToBase64String(service.Rasterize("Handgloves", Body with { Weight = weight }, 1f,
+            .Select(weight => Convert.ToBase64String(service.Rasterize("Handgloves", Body with { Weight = weight }, TypeScale.None,
                 float.PositiveInfinity, 1, 2f, TextAlignment.Start)!.Alpha))
             .ToList();
 
@@ -129,7 +129,7 @@ public class FontWeightPhotonTests
     {
         var service = new CoreTextService();
         byte[] Coverage(TypeStyle style) =>
-            service.Rasterize("Handgloves", style, 1f, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!.Alpha;
+            service.Rasterize("Handgloves", style, TypeScale.None, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!.Alpha;
 
         var lightItalic = Coverage(Body with { Weight = FontWeight.Light, Italic = true });
 

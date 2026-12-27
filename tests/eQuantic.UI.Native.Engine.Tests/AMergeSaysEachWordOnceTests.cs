@@ -90,7 +90,7 @@ public class AMergeSaysEachWordOnceTests
             () => Merged(Line(Check(Words("I accept")), new LabelPart(Words("  "))), Words("today")),
             ["Checkbox \"I accept today\""]),
         ["a part that holds a button"] = (
-            () => Merged(Line(new LabelPart(new Pressable(Words("Terms"), () => { }) { Label = null }), Check()), Words("today")),
+            () => Merged(Line(new LabelPart(new Pressable(Words("Terms"), () => { })), Check()), Words("today")),
             ["Button \"Terms today\"", "Checkbox \"Terms\""]),
         ["a consent whose text links"] = (
             () => Merged(Line(Check(), new LabelPart(Linking("I accept the ", "terms"))), Words("today")),

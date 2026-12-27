@@ -16,15 +16,15 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// fail to draw them;</item>
 /// <item>every style value is descended into by reflection, member by member, a list's elements by position.</item>
 /// </list>
-/// What is <see cref="Anatomy"/> is not read; a size that fills or hugs is not a look; a word is content and a glyph or a
-/// drawing is content. A member at its type's default, and a value the probe theme names, are told as they are. A node or
+/// What is <see cref="Anatomy"/> is not read; a size that fills or hugs is not a look; a word is content, and a glyph, a
+/// drawing or a page inside a frame is content. A member at its type's default, and a value the probe theme names, are told as they are. A node or
 /// a value with no reader fails naming the type, which is the question to answer when the vocabulary grows.
 /// </summary>
 internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope.Looks)
 {
     private static readonly Anatomy Anatomy = new();
     private static readonly Assembly Vocabulary = typeof(VisualNode).Assembly;
-    private static readonly HashSet<Type> Content = [typeof(string), typeof(IconGlyph), typeof(VectorDrawing)];
+    private static readonly HashSet<Type> Content = [typeof(string), typeof(IconGlyph), typeof(VectorDrawing), typeof(WebContent)];
 
     private bool Looks => scope == ReadScope.Looks;
 
@@ -90,6 +90,10 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
             if (core.Assembly != Vocabulary || core.IsEnum || typeof(VisualNode).IsAssignableFrom(core)
                 || typeof(Delegate).IsAssignableFrom(core) || !reached.Add(core)) return;
             foreach (var member in StyleSurface.MembersOf(core)) Visit(member.PropertyType);
+            // A closed set's kinds (a brush's) are values of the vocabulary too, with members of their own.
+            if (core.IsClass && core.IsAbstract)
+                foreach (var kind in Vocabulary.GetExportedTypes().Where(kind => !kind.IsAbstract && core.IsAssignableFrom(kind)))
+                    Visit(kind);
         }
         foreach (var root in StyleSurface.Roots) Visit(root);
         return reached;
@@ -107,6 +111,11 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
         if (value is ColorToken token) { into.Add(new Look(path, colors.Name(token))); return; }
         if (value is Color color) { into.Add(new Look(path, colors.Name(new ColorToken(color)))); return; }
         if (value is SizeValue size) { DescribeSize(path, size, into); return; }
+        // A colour laid where every colour is reads as that colour: what a fill of one colour looks like (#2528).
+        if (value is SolidBrush { Area: BoxArea.Border, ClipTo: BoxArea.Border } solid) { into.Add(new Look(path, colors.Name(solid.Color))); return; }
+        // Another brush is read as the kind it is, and a line or a radius as the form it takes, which no member of theirs says.
+        if (value is Brush) type = value.GetType();
+        if (value is GradientLine or RadialExtent) { into.Add(new Look(path, StyleSample.Label(value))); return; }
         if (Content.Contains(type)) { if (!Looks && value is string words) into.Add(new Look(path, words)); return; }
         if (type == typeof(bool)) { if (!Looks || says || (bool)value) into.Add(new Look(path, value.ToString()!)); return; }
         if (value is float f) { if (f != 0 || says || !Looks) into.Add(new Look(path, Number(f))); return; }
@@ -127,6 +136,11 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
         {
             if (insets != default || says || !Looks)
                 into.Add(new Look(path, $"{Number(insets.Start)},{Number(insets.Top)},{Number(insets.End)},{Number(insets.Bottom)}"));
+            return;
+        }
+        if (value is TypeScaling scaling)
+        {
+            if (scaling != default || says || !Looks) into.Add(new Look(path, Growth(scaling)));
             return;
         }
         if (value is IEnumerable and not string && StyleSurface.ElementOf(type) is { } element)
@@ -153,7 +167,20 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
     private void DescribeValue(string path, object value, Type type, List<Look> into)
     {
         var fresh = Fresh(type);
-        foreach (var member in StyleSurface.MembersOf(type))
+        var members = StyleSurface.MembersOf(type).ToList();
+        // A value built only by its factories has no member a style can set, and would read as no look at all. Read for the
+        // tree and not for its looks, it is data a node is handed (a table's axis, a layout's rule): the type it is, and each
+        // number and flag that type answers.
+        if (members.Count == 0 && !Looks)
+        {
+            into.Add(new Look(path, value.GetType().Name));
+            foreach (var answer in Members(value.GetType()).Where(property => property.PropertyType.IsPrimitive || property.PropertyType.IsEnum))
+                Describe($"{path}.{answer.Name}", answer.GetValue(value)!, answer.PropertyType, answer.Name, into, says: true);
+            return;
+        }
+        if (members.Count == 0)
+            throw new InvalidOperationException($"{path}: the look reader finds no member in a {type.FullName}. Give it a form of its own in Describe.");
+        foreach (var member in members)
         {
             if (member.GetValue(value) is not { } held) continue;
             var core = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
@@ -173,6 +200,16 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
         }
         into.Add(new Look(path, size.Kind == SizeKind.Fixed ? Number(size.Value) : $"{size.Kind}({Number(size.Value)})"));
     }
+
+    /// <summary>How a type grows with the person's text size, as one look: a scaling is built by its factories and states no
+    /// member a style can set, so it is read whole, a table's stops included.</summary>
+    private static string Growth(TypeScaling scaling) => scaling.Kind switch
+    {
+        TypeScalingKind.Linear when scaling.Ceiling is { } ceiling => $"Linear({Number(scaling.Growth)},{Number(ceiling)})",
+        TypeScalingKind.Linear => $"Linear({Number(scaling.Growth)})",
+        TypeScalingKind.Stops => $"Stops({string.Join(',', scaling.Table!.Select(stop => $"{Number(stop.Scale)}:{Number(stop.Size)}/{Number(stop.LineHeight)}"))})",
+        _ => scaling.Kind.ToString(),
+    };
 
     /// <summary>A new value of the type with its own defaults, or null when it cannot be made with none.</summary>
     private static object? Fresh(Type type)

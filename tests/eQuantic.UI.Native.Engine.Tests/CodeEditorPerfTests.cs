@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
@@ -112,7 +113,7 @@ public class CodeEditorPerfTests
     private static (long Each, int Built) Steps(int lines)
     {
         var text = string.Join("\n", Enumerable.Range(0, lines).Select(i => $"    var needle{i} = compute(a, {i}); // \u00e9"));
-        var editor = new CodeEditor(text, "csharp") { Height = SizeValue.Fill, Search = "needle" };
+        var editor = new CodeEditor(text, "csharp") { Height = SizeValue.Fill, Search = new CodeSearch("needle") };
         editor.Editor.SelectAll();
         // A wheel's notch arrives at once: one that glides moves with the clock, and with no time handed to the frames it
         // never moved, so a step built nothing again and the alarm over it timed an editor that stood still (#2797).
@@ -139,6 +140,238 @@ public class CodeEditorPerfTests
         });
         (editor.Editor.View.Y - from).Should().BeApproximately(steps * StepOf, 1, "each step has to scroll, or nothing is built again");
         return (allocated / steps, Built(host.LastFrame!.Root));
+    }
+
+    /// <summary>
+    /// The first frame is built before layout has said how tall the view is, and it built the whole file: 20,000 lines
+    /// allocated 738 MB, and the next frame threw them away (#2808). It builds what the tallest view could show now, as
+    /// many lines of a file ten times longer, and no more than the height its component states.
+    /// </summary>
+    [Theory]
+    [InlineData("fill", 280)]
+    [InlineData("fixed", 45)]
+    [InlineData("capped", 45)]
+    [InlineData("diff", 280)]
+    [InlineData("inline", 280)]
+    public void AFilesFirstFrame_BuildsNoLineThatNoViewCouldShow(string kind, int most)
+    {
+        int First(int lines) => Built(Rendered(Bounded(kind, lines), 600).LastFrame!.Root);
+
+        var (few, many) = (First(1_000), First(10_000));
+
+        _output.WriteLine($"{kind}: the first frame builds {few} of 1,000 lines and {many} of 10,000");
+        many.Should().Be(few, "what the first frame builds does not grow with the file");
+        many.Should().BeInRange(20, kind == "diff" ? most * 2 : most);
+    }
+
+    /// <summary>The first frame a person sees has every line its view shows, in a window as tall as a screen gets.</summary>
+    [Theory]
+    [InlineData("fill")]
+    [InlineData("diff")]
+    [InlineData("inline")]
+    public void AFilesFirstFrame_HasNoBlankLine_HoweverTallTheWindow(string kind)
+    {
+        const float tall = 4_000;
+        var host = Rendered(Bounded(kind, 10_000), tall);
+        var first = Built(host.LastFrame!.Root);
+        for (var i = 0; i < 3; i++) host.RenderFrame(new DisplayListBuilder());
+
+        first.Should().BeGreaterThanOrEqualTo(Built(host.LastFrame!.Root), "the first frame holds what the measured one does");
+    }
+
+    /// <summary>
+    /// An editor that grew with its code and scrolls it again has a new view, which goes where the editor was last asked to
+    /// before it says where it stands. Its first frame holds the lines there, and not the top of the file alone.
+    /// </summary>
+    [Fact]
+    public void AViewMountedAgain_OpensOnTheLinesTheEditorWasAskedFor()
+    {
+        var page = new Resized(File(10_000));
+        var host = Rendered(page, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        page.Editor!.Editor.RevealInCenter(new CodePosition(5_000, 0));
+        for (var i = 0; i < 3; i++) host.RenderFrame(new DisplayListBuilder());
+        Holds(host.LastFrame!.Root, 5_000).Should().BeTrue("the editor went there");
+
+        page.Show(SizeValue.Hug);
+        host.RenderFrame(new DisplayListBuilder());
+        Built(host.LastFrame!.Root).Should().Be(10_000, "it grew with its code");
+        page.Show(SizeValue.Fill);
+        host.RenderFrame(new DisplayListBuilder());
+
+        Holds(host.LastFrame!.Root, 5_000).Should().BeTrue("the view stands there in its first frame");
+        Built(host.LastFrame!.Root).Should().BeLessThan(300);
+    }
+
+    /// <summary>
+    /// A pane closed to no height, as a splitter closes one, has a view that measures 0, and that is where it stands. Taken for
+    /// a view not mounted yet, each build went back to the place last asked for, the frame said where the view was, and that
+    /// asked for a build: the host drew frame after frame for as long as the pane was closed.
+    /// </summary>
+    [Fact]
+    public void APaneClosedToNoHeight_ComesToRest_AndOpensWhereItStood()
+    {
+        var page = new Resized(File(10_000), pane: 600);
+        var host = Rendered(page, 600);
+        var editor = page.Editor!.Editor;
+        editor.Folding.Delay = TimeSpan.Zero;
+        editor.Occurrences.Delay = TimeSpan.Zero;
+        host.SmoothScroll = false;
+        void Draw()
+        {
+            for (var i = 0; i < 6; i++) host.RenderFrame(new DisplayListBuilder());
+        }
+        Draw();
+        editor.RevealInCenter(new CodePosition(5_000, 0));
+        Draw();
+        var viewport = host.RenderFrame(new DisplayListBuilder()).ScrollRegions.First(r => r.Axis == ScrollAxis.Vertical);
+        host.ScrollBy(viewport.Bounds.X + 4, viewport.Bounds.Y + 20, 0, -20_000);
+        Draw();
+        var stood = editor.View.Y;
+        host.NeedsRender.Should().BeFalse("nothing moves in the open pane");
+
+        page.Open(0);
+        Draw();
+        host.NeedsRender.Should().BeFalse("nothing moves in a closed pane");
+
+        page.Open(600);
+        Draw();
+        editor.View.Y.Should().Be(stood, "the pane opens where the person left it");
+        Holds(host.LastFrame!.Root, (int)(stood / editor.Grid.Cell.Height) + 5).Should().BeTrue("and with its lines");
+    }
+
+    /// <summary>
+    /// An app keeps an editor in a field and shows it again, in a tab. The view it is given then is a new one, so the first
+    /// frame holds the lines at its top, and not those where the view before it stood.
+    /// </summary>
+    [Theory]
+    [InlineData("fill")]
+    [InlineData("diff")]
+    [InlineData("inline")]
+    public void AFileShownAgain_OpensOnTheLinesItsNewViewShows(string kind)
+    {
+        var page = new Tabbed(Bounded(kind, 10_000));
+        var host = Rendered(page, 600);
+        host.SmoothScroll = false;
+        host.RenderFrame(new DisplayListBuilder());
+        var viewport = host.RenderFrame(new DisplayListBuilder()).ScrollRegions.First(r => r.Axis == ScrollAxis.Vertical);
+        host.ScrollBy(viewport.Bounds.X + 4, viewport.Bounds.Y + 20, 0, 90_000);
+        for (var i = 0; i < 3; i++) host.RenderFrame(new DisplayListBuilder());
+        Holds(host.LastFrame!.Root, 5).Should().BeFalse("the person scrolled away from the top");
+
+        page.Show(false);
+        host.RenderFrame(new DisplayListBuilder());
+        page.Show(true);
+        host.RenderFrame(new DisplayListBuilder());
+
+        Holds(host.LastFrame!.Root, 5).Should().BeTrue("the view stands at the top in its first frame");
+    }
+
+    /// <summary>
+    /// An app moves a file it keeps to the other side of a preview. The instance holds its new place before it leaves the old
+    /// one, so nothing unmounts, and its new view says that it stands at the top (C# twin of <c>code-view-shown-again.spec.ts</c>).
+    /// </summary>
+    [Theory]
+    [InlineData("fill")]
+    [InlineData("diff")]
+    [InlineData("inline")]
+    public void AFileMovedWithinItsPage_ShowsTheLinesItsNewViewShows(string kind)
+    {
+        var page = new Sided(Bounded(kind, 10_000));
+        var host = Rendered(page, 600);
+        host.SmoothScroll = false;
+        host.RenderFrame(new DisplayListBuilder());
+        var viewport = host.RenderFrame(new DisplayListBuilder()).ScrollRegions.First(r => r.Axis == ScrollAxis.Vertical);
+        host.ScrollBy(viewport.Bounds.X + 4, viewport.Bounds.Y + 20, 0, 90_000);
+        for (var i = 0; i < 3; i++) host.RenderFrame(new DisplayListBuilder());
+        Holds(host.LastFrame!.Root, 5).Should().BeFalse("the person scrolled away from the top");
+
+        page.Swap();
+        for (var i = 0; i < 2; i++) host.RenderFrame(new DisplayListBuilder());
+
+        Holds(host.LastFrame!.Root, 5).Should().BeTrue("the new view stands at the top, and nobody scrolled it");
+    }
+
+    /// <summary>A page with one file beside a preview, which stand the other way round once swapped.</summary>
+    private sealed class Sided(VisualNode file) : StatefulComponent
+    {
+        private bool _swapped;
+
+        public void Swap() => SetState(() => _swapped = !_swapped);
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var kept = new Flexible(file);
+            var preview = new Text("a preview", TypeRole.BodyM);
+            var sides = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill, Cross = CrossAlign.Stretch };
+            sides.Add(_swapped ? kept : preview);
+            sides.Add(_swapped ? preview : kept);
+            return sides;
+        }
+    }
+
+    /// <summary>A page with one file under a tab, kept as the app made it while another tab shows.</summary>
+    private sealed class Tabbed(VisualNode file) : StatefulComponent
+    {
+        private bool _shown = true;
+
+        public void Show(bool shown) => SetState(() => _shown = shown);
+
+        public override VisualNode Build(ComponentContext context) => _shown ? file : new Text("another tab", TypeRole.BodyM);
+    }
+
+    private static bool Holds(LayoutNode node, int line) =>
+        (node.Source is Text text && Regex.IsMatch(text.PlainContent, $@"\bx{line}\b")) || node.Children.Any(child => Holds(child, line));
+
+    /// <summary>A page that changes how tall its editor is, or the pane it fills. The first editor it builds stays, and takes
+    /// what the next ones say.</summary>
+    private sealed class Resized(string code, float? pane = null) : StatefulComponent
+    {
+        private SizeValue _height = SizeValue.Fill;
+        private float? _pane = pane;
+
+        public CodeEditor? Editor { get; private set; }
+
+        public void Show(SizeValue height) => SetState(() => _height = height);
+
+        public void Open(float pane) => SetState(() => _pane = pane);
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var built = new CodeEditor(code, "csharp") { Height = _height };
+            Editor ??= built;
+            return _pane is { } tall ? new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(tall) }, built) : built;
+        }
+    }
+
+    /// <summary>With no viewport all of the code is on screen, on the first frame and after it.</summary>
+    [Fact]
+    public void AnUncappedEditor_BuildsAllOfItsCode()
+    {
+        var host = Rendered(new CodeEditor(File(1_000), "csharp"), 600);
+        Built(host.LastFrame!.Root).Should().Be(1_000);
+        host.RenderFrame(new DisplayListBuilder());
+        Built(host.LastFrame!.Root).Should().Be(1_000);
+    }
+
+    private static string File(int lines) => string.Join("\n", Enumerable.Range(0, lines).Select(i => $"    var x{i} = compute(a, {i});"));
+
+    private static VisualNode Bounded(string kind, int lines) => kind switch
+    {
+        "fixed" => new CodeEditor(File(lines), "csharp") { Height = SizeValue.Fixed(400) },
+        "capped" => new CodeEditor(File(lines), "csharp") { MaxHeight = 400 },
+        // Every unchanged line in view, so a side is as long as its file.
+        "diff" => new CodeDiff(File(lines), "// changed\n" + File(lines), "csharp") { Height = SizeValue.Fill, Context = lines },
+        "inline" => new CodeDiff(File(lines), "// changed\n" + File(lines), "csharp") { Height = SizeValue.Fill, Context = lines, Inline = true },
+        _ => new CodeEditor(File(lines), "csharp") { Height = SizeValue.Fill },
+    };
+
+    /// <summary><paramref name="node"/> on a host whose first frame has been drawn, and no other.</summary>
+    private static PhotonHost Rendered(VisualNode node, float height)
+    {
+        var host = new PhotonHost(node, PhotonTheme.Instance, TestSettings.Light, 800, height);
+        host.RenderFrame(new DisplayListBuilder());
+        return host;
     }
 
     /// <summary>What a step scrolls by, in dp: about three lines, a notch of a wheel.</summary>

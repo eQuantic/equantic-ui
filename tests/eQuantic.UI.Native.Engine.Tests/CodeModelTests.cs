@@ -49,6 +49,31 @@ public class CodeDocumentTests
         caret.Should().Be(new CodePosition(2, 1));
     }
 
+    /// <summary>A replacement copies the lines whole and writes only the ones its range reaches (#3115): the document it
+    /// makes is the text with the range written again, its caret ends what was inserted, and the one it came from keeps
+    /// every line.</summary>
+    [Fact]
+    public void AReplacement_IsTheTextWithTheRangeWrittenAgain()
+    {
+        string[] inserted = ["", "x", "\n", "one\ntwo", "a\r\nb\rc\n", "\n\n"];
+        var random = new Random(3115);
+        for (var trial = 0; trial < 1_000; trial++)
+        {
+            var text = string.Join('\n', Enumerable.Range(0, random.Next(1, 6)).Select(_ => new string('l', random.Next(4))));
+            var document = CodeDocument.FromText(text);
+            var from = random.Next(text.Length + 1);
+            var to = random.Next(from, text.Length + 1);
+            var written = inserted[random.Next(inserted.Length)];
+            var lines = written.Replace("\r\n", "\n").Replace('\r', '\n');
+
+            var next = document.Replace(new CodeRange(document.PositionOf(from), document.PositionOf(to)), written, out var caret);
+
+            next.Text.Should().Be(text[..from] + lines + text[to..], "trial {0}", trial);
+            caret.Should().Be(next.PositionOf(from + lines.Length), "trial {0}", trial);
+            document.Text.Should().Be(text, "a document is never written on");
+        }
+    }
+
     [Fact]
     public void HomeGoesToTheFirstRealCharacter_ThenToColumnZero()
     {
@@ -258,6 +283,58 @@ public class CodeTokenizerTests
         var tokens = new List<CodeToken>();
         var state = CodeLanguages.Xml.Tokenize("<!-- opened", 0, tokens);
         KindAt(CodeLanguages.Xml, "still commented", 3, state).Should().Be(CodeTokenKind.Comment);
+    }
+
+    /// <summary>
+    /// A language skips the white space its OWN grammar has (#3035). Every lexer asked
+    /// <c>char.IsWhiteSpace</c>, which is C#'s set and wider than JSON's, XML's and Python's, so a
+    /// file those parsers refuse was coloured as if it were right. The sets are what a parser of each
+    /// language skips between two tokens, measured over every UTF-16 code unit, and
+    /// <c>code-editor.spec.ts</c> asks the twin the same.
+    /// </summary>
+    [Theory]
+    [InlineData("json", "0009 000A 000D 0020")]
+    [InlineData("xml", "0009 000A 000D 0020")]
+    [InlineData("python", "0009 000A 000C 000D 0020")]
+    [InlineData("csharp", CSharpWhiteSpace)]
+    [InlineData("typescript", CSharpWhiteSpace)]
+    public void ALanguageSkipsItsOwnWhiteSpace_AndNothingElse(string name, string expected)
+    {
+        var language = CodeLanguages.For(name);
+        var skipped = new List<string>();
+        var tokens = new List<CodeToken>();
+        for (var unit = 0; unit <= char.MaxValue; unit++)
+        {
+            tokens.Clear();
+            language.Tokenize("1" + (char)unit + "2", 0, tokens);
+            if (!tokens.Any(token => token.Start <= 1 && token.End > 1)) skipped.Add(unit.ToString("X4"));
+        }
+
+        string.Join(" ", skipped).Should().Be(expected);
+    }
+
+    /// <summary>C#'s white space and new lines, which are what <c>char.IsWhiteSpace</c> accepts.</summary>
+    private const string CSharpWhiteSpace =
+        "0009 000A 000B 000C 000D 0020 0085 00A0 1680 2000 2001 2002 2003 2004 2005 2006 2007 2008 2009 200A 2028 2029 202F 205F 3000";
+
+    /// <summary>
+    /// What a reader sees of it: a name is a key, an attribute or a call by what follows it, and only
+    /// the language's own white space may stand between the two. A no-break space comes with code
+    /// pasted from a web page.
+    /// </summary>
+    [Theory]
+    [InlineData("json", "\"name\"", ":", CodeTokenKind.Property, CodeTokenKind.String)]
+    [InlineData("xml", "name", "=", CodeTokenKind.Property, CodeTokenKind.Plain)]
+    [InlineData("python", "name", "(", CodeTokenKind.Function, CodeTokenKind.Plain)]
+    [InlineData("csharp", "name", "(", CodeTokenKind.Function, CodeTokenKind.Function)]
+    public void ANameIsReadPastTheLanguagesOwnWhiteSpaceAlone(string name, string word, string follower,
+        CodeTokenKind pastItsOwn, CodeTokenKind pastAnother)
+    {
+        var language = CodeLanguages.For(name);
+
+        KindAt(language, word + " \t" + follower, 0).Should().Be(pastItsOwn);
+        KindAt(language, word + "\u00A0" + follower, 0).Should().Be(pastAnother);
+        KindAt(language, word + "\u0085" + follower, 0).Should().Be(pastAnother);
     }
 
     [Fact]

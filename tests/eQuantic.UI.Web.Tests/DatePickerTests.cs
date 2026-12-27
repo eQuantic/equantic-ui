@@ -49,7 +49,7 @@ public class DatePickerTests
     private static HtmlNode RenderGated(VisualNode node, string culture = "en-US")
     {
         HtmlNode? html = null;
-        Under(culture, () => html = WebRealizer.Lower(node, Theme, 1f, new StyleSink()).Render());
+        Under(culture, () => html = WebRealizer.Lower(node, Theme, TypeScale.None, new StyleSink()).Render());
         return html!;
     }
 
@@ -94,6 +94,7 @@ public class DatePickerTests
                 Anchored anchored => new[] { anchored.Anchor, anchored.Panel },
                 AdaptiveNode adaptive => new[] { adaptive.Compact, adaptive.Medium, adaptive.Expanded }.OfType<VisualNode>().ToArray(),
                 Shortcut shortcut => new[] { shortcut.Child },
+                Focus focus => new[] { focus.Child },
                 UiComponent component => new[] { component.BuildContainedAlone(new ComponentContext(Theme)) },
                 _ => Array.Empty<VisualNode>(),
             };
@@ -508,6 +509,7 @@ public class DatePickerTests
                 Anchored anchored => new[] { anchored.Anchor, anchored.Panel },
                 AdaptiveNode adaptive => new[] { adaptive.Compact, adaptive.Medium, adaptive.Expanded }.OfType<VisualNode>().ToArray(),
                 Shortcut shortcut => new[] { shortcut.Child },
+                Focus focus => new[] { focus.Child },
                 ScrollView scroll => new[] { scroll.Child },
                 _ => Array.Empty<VisualNode>(),
             };
@@ -558,6 +560,7 @@ public class DatePickerTests
         {
             FlexNode flex => flex.Children,
             Flexible flexible => new[] { flexible.Child },
+            Focus focus => new[] { focus.Child },
             Box box => box.Child is { } only ? new[] { only } : Array.Empty<VisualNode>(),
             _ => Array.Empty<VisualNode>(),
         };

@@ -93,10 +93,6 @@
       "dimmedRangeFill",
       "dimmedOutline"
     ],
-    "button": [
-      "outlineColor",
-      "quietFill"
-    ],
     "modal": [
       "handleColor"
     ],
@@ -214,5 +210,37 @@
     "sheet": [
       "references"
     ]
-  }
+  },
+  "looks": {
+    "button": [
+      "container.all",
+      "container.primary",
+      "container.secondary",
+      "container.destructive",
+      "container.outline",
+      "container.ghost",
+      "container.link",
+      "container.success",
+      "container.warning",
+      "container.info",
+      "container.tertiary"
+    ]
+  },
+  "lookColours": [
+    "background",
+    "foreground",
+    "borderColor",
+    "hover.background",
+    "hover.foreground",
+    "hover.borderColor",
+    "focus.background",
+    "focus.foreground",
+    "focus.borderColor",
+    "pressed.background",
+    "pressed.foreground",
+    "pressed.borderColor",
+    "disabled.background",
+    "disabled.foreground",
+    "disabled.borderColor"
+  ]
 }

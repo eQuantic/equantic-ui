@@ -24,7 +24,8 @@ public sealed class FormInput : StatelessComponent
     public FormInput(FormController form, string name, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? leading = null,
         SizeVariant size = SizeVariant.Large, TextEntryKind kind = TextEntryKind.Text,
-        string? prefix = null, string? suffix = null, InputTheme? style = null, string? semanticLabel = null)
+        string? prefix = null, string? suffix = null, InputTheme? style = null, string? semanticLabel = null,
+        FocusNode? focusNode = null, bool autofocus = false, ITextInputFormatter? formatter = null)
     {
         Form = form;
         Name = name;
@@ -38,6 +39,9 @@ public sealed class FormInput : StatelessComponent
         Prefix = prefix;
         Suffix = suffix;
         Style = style;
+        FocusNode = focusNode;
+        Autofocus = autofocus;
+        Formatter = formatter;
     }
 
     public FormController Form { get; init; }
@@ -76,10 +80,16 @@ public sealed class FormInput : StatelessComponent
     public InputTheme? Style { get; init; }
 
     /// <summary>The rule every edit passes through, handed to the <see cref="TextInput"/> it draws: <see cref="TextInput.Formatter"/>.</summary>
-    public ITextInputFormatter? Formatter { get; init; }
+    public ITextInputFormatter? Formatter { get; }
 
     public bool Obscure { get; init; }
-    public bool Autofocus { get; init; }
+
+    /// <summary>The node that holds the field's focus, or null for one kept at the field's place:
+    /// <see cref="TextInput.FocusNode"/>.</summary>
+    public FocusNode? FocusNode { get; }
+
+    /// <summary>Whether the field takes the keyboard when it first appears: <see cref="TextInput.Autofocus"/>.</summary>
+    public bool Autofocus { get; }
     public bool Disabled { get; init; }
 
     public override VisualNode Build(ComponentContext context)
@@ -90,21 +100,22 @@ public sealed class FormInput : StatelessComponent
         // correct — a blank field is a visible, survivable answer.
         if (field is null) return new Box();
 
-        return new TextInput(field.Value, value => Form.Set(Name, value), Title,
+        var disabled = Disabled || Form.Submitting;
+        var input = new TextInput(field.Value, value => Form.Set(Name, value), Title,
             Placeholder, Helper, field.VisibleError, Leading, Size, kind: Kind, prefix: Prefix, suffix: Suffix,
             style: Style, semanticLabel: SemanticLabel,
-            disabled: Disabled || Form.Submitting,
+            disabled: disabled,
             autofocus: Autofocus,
             obscure: Obscure,
-            // Leaving the field is what reveals its error. Arriving is not: a form that turned red
-            // as your caret entered the box would be shouting before you had a chance to type.
-            onFocusChanged: focused =>
+            focusNode: FocusNode,
+            formatter: Formatter);
+        // Leaving the field is what reveals its error. Arriving is not: a form that turned red
+        // as your caret entered the box would be shouting before you had a chance to type.
+        return new Focus(input,
+            onFocusChange: focused =>
             {
                 if (!focused) Form.Touch(Name);
-            })
-        {
-            Formatter = Formatter,
-        };
+            });
     }
 }
 
@@ -150,10 +161,8 @@ public sealed class FormSubmit : StatelessComponent
     public ButtonTheme? Style { get; init; }
 
     public override VisualNode Build(ComponentContext context) =>
-        new Button(Child, Variant, Size, style: Style)
+        new Button(Child, Variant, Size, style: Style, loading: Form.Submitting, expand: Wide)
         {
-            Loading = Form.Submitting,
-            Expand = Wide,
             OnPressed = () => _ = Form.SubmitAsync(OnSubmit),
         };
 }

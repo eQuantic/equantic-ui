@@ -1,6 +1,8 @@
 import { exception } from './exceptions';
+import { printed, type Printed } from './format';
 import { identityHash } from './hash';
 import { sameBy, type KeyEquality } from './key-equality';
+import { ADD, RESTORE } from './protocols';
 import { collectionCount, getPrime, SlotTable } from './slots';
 import { liveView } from './view';
 // The pairs carry a long key as the BigInt it is, which JSON.stringify writes through the `toJSON`
@@ -19,6 +21,12 @@ export type { KeyEquality } from './key-equality';
  * the two ways C# takes a `KeyValuePair` apart (`foreach (var (k, v) in d)` and `kv.Key`).
  */
 export type Pair<K, V> = [K, V] & { readonly key: K; readonly value: V };
+
+/**
+ * How a dictionary writes its key, and a sorted one its value after it, in the words it refuses a key with:
+ * what the type of each half says that the value here cannot ({@link Printed}), as a pair's own text takes it.
+ */
+export type PairParts = readonly (Printed | null)[];
 
 /** A pair of both shapes. */
 export function pair<K, V>(key: K, value: V): Pair<K, V> {
@@ -56,7 +64,11 @@ export class Dictionary<K, V> implements Iterable<Pair<K, V>> {
   private keyView?: K[];
   private valueView?: V[];
 
-  constructor(entries?: Iterable<readonly [K, V]> | null, byValue: KeyEquality = false) {
+  constructor(
+    entries?: Iterable<readonly [K, V]> | null,
+    byValue: KeyEquality = false,
+    readonly parts?: PairParts,
+  ) {
     this.table = new SlotTable(byValue);
     // A copy is sized for what it copies first, as .NET's sizes a dictionary's copy and any
     // ICollection<T>'s by their count: it grew one insertion at a time, so eight entries copied made a
@@ -80,7 +92,10 @@ export class Dictionary<K, V> implements Iterable<Pair<K, V>> {
    */
   add(key: K, value: V): this {
     if (this.find(key) >= 0)
-      throw exception('System.ArgumentException', `An item with the same key has already been added. Key: ${keyText(key)}`);
+      throw exception(
+        'System.ArgumentException',
+        `An item with the same key has already been added. Key: ${keyText(key, this.parts?.[0])}`,
+      );
     return this.set(key, value);
   }
 
@@ -254,6 +269,36 @@ export class Dictionary<K, V> implements Iterable<Pair<K, V>> {
   toJSON(): [K | string, V][] {
     return pairsOf(this.table.entries);
   }
+
+  /**
+   * From what the server writes for one, for a field the compiler gave no spec. Nothing here says the key type, so a
+   * key stays as it arrived, the value a pair holds or a property name; every field the compiler types carries its spec
+   * and never reaches this.
+   */
+  [RESTORE](incoming: unknown): unknown {
+    const pairs = pairsWritten(incoming);
+    return pairs === null ? incoming : new Dictionary(pairs, false, this.parts);
+  }
+
+  [ADD](item: unknown): void {
+    addPair(this, item);
+  }
+}
+
+/** `ICollection<KeyValuePair<K, V>>.Add`, a dictionary's and a sorted one's: the pair's key and value. */
+export function addPair<K, V>(to: { add(key: K, value: V): unknown }, item: unknown): void {
+  const { key, value } = item as { key: K; value: V };
+  to.add(key, value);
+}
+
+/**
+ * The pairs in what the server wrote for a dictionary, or null where it is no such form, a dictionary already built
+ * among it: the `[key, value]` arrays of {@link pairsOf}, or a JSON object's names and values.
+ */
+export function pairsWritten<K, V>(incoming: unknown): readonly (readonly [K, V])[] | null {
+  if (Array.isArray(incoming)) return incoming as (readonly [K, V])[];
+  if (typeof incoming !== 'object' || incoming === null || Object.getPrototypeOf(incoming) !== Object.prototype) return null;
+  return Object.entries(incoming) as unknown as (readonly [K, V])[];
 }
 
 /**
@@ -318,9 +363,14 @@ export function containsValue<V>(
   return false;
 }
 
-/** A key as .NET's messages write it, by its `ToString`: a bool as True or False. */
-export function keyText(key: unknown): string {
-  return typeof key === 'boolean' ? (key ? 'True' : 'False') : String(key);
+/**
+ * A key as .NET's messages write it, by its `ToString`, which is what a concatenation writes: a number and a
+ * date in the culture in force, a bool as True or False, and by `how` where only its type says it, an enum's
+ * member name or a tuple's `(1, 2)`, where the message wrote the name's key and `1,2`. A number no type is said
+ * of is an integer, whose zero has no sign: the compiler says `'double'` of a double.
+ */
+export function keyText(key: unknown, how?: Printed | null): string {
+  return printed(key === 0 && how == null ? 0 : key, how);
 }
 
 /**
@@ -329,20 +379,21 @@ export function keyText(key: unknown): string {
  * copies, as .NET's does. Where the construction wrote a source, the compiler names the parameter it
  * binds to (`dictionary` or `collection`), and a null one is refused by that name, as .NET refuses it
  * (#726); with no name, a null is no source, which is how the compiler writes a construction that
- * copies none beside the equality.
+ * copies none beside the equality. `parts` says how a key is written where its type decides it.
  */
 export function dictionary<K, V>(
   entries?: Iterable<readonly [K, V]> | number | null,
   byValue: KeyEquality = false,
   source?: string,
+  parts?: PairParts,
 ): Dictionary<K, V> {
   if (source !== undefined && entries == null) {
     throw exception('System.ArgumentNullException', `Value cannot be null. (Parameter '${source}')`);
   }
-  if (typeof entries !== 'number') return new Dictionary<K, V>(entries, byValue);
+  if (typeof entries !== 'number') return new Dictionary<K, V>(entries, byValue, parts);
   // `new Dictionary<K, V>(capacity)`: the arrays .NET allocates for it, which `EnsureCapacity` answers.
   if (entries < 0) throw outOfRangeCapacity();
-  const sized = new Dictionary<K, V>(null, byValue);
+  const sized = new Dictionary<K, V>(null, byValue, parts);
   if (entries > 0) sized.ensureCapacity(entries);
   return sized;
 }

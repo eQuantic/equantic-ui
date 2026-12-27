@@ -12,13 +12,13 @@ import {
   LabelPart,
   LiveRegion,
   MergeSemantics,
-  Overlay,
   Pressable,
   Progress,
   Row,
   Text,
 } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
+import { Overlay } from './overlay-nodes';
 
 const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
 

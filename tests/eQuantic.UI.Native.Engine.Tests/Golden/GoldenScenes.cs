@@ -433,6 +433,32 @@ public static class GoldenScenes
             b.FillRRect(new RRect(new Rect(30, 80, 56, 16), new CornerRadii(8)),
                 Paint.Linear(new Point(30, 0), new Point(86, 0), Accent, Mint, GradientInterpolation.Straight));
         },
+
+        // #2914: a box's own blur, at a radius of each kind the kernel has (in place, one level and several), one of them
+        // cast from past the surface's edge, one faded and cut, and one with a layer inside it.
+        ["blurred-boxes"] = b =>
+        {
+            b.PushLayer(1, 0.8f);
+            b.FillRRect(new RRect(new Rect(12, 12, 28, 28), new CornerRadii(6)), Paint.Solid(Warm));
+            b.PopLayer();
+            b.PushLayer(1, 2);
+            b.FillRRect(new RRect(new Rect(56, 12, 28, 28), new CornerRadii(14)), Paint.Solid(Mint));
+            b.PopLayer();
+            b.PushLayer(1, 14);
+            b.FillRect(new Rect(160, 20, 60, 60), Paint.Solid(Accent));
+            b.PopLayer();
+            b.PushClip(new RRect(new Rect(12, 60, 60, 48), new CornerRadii(10)));
+            b.PushLayer(0.7f, 5);
+            b.FillRect(new Rect(0, 72, 60, 60), Paint.Solid(Mint));
+            b.PopLayer();
+            b.PopClip();
+            b.PushLayer(1, 3);
+            b.PushLayer(0.5f);
+            b.FillRect(new Rect(90, 70, 30, 30), Paint.Solid(Warm));
+            b.FillRect(new Rect(104, 80, 30, 30), Paint.Solid(Warm));
+            b.PopLayer();
+            b.PopLayer();
+        },
     };
 
     /// <summary>A 4 × 3 tile: four opaque colours, a translucent one, and a transparent texel.</summary>

@@ -33,7 +33,7 @@ public class ListsAndTablesStyleRealizerTests
             [new DataRow("a", [new Text("Ana", TypeRole.BodyM)])], style: style);
 
     private static ListDetail TwoPanes(ListTheme? style) =>
-        new(() => new Text("list", TypeRole.BodyM), style: style) { TwoPaneFrom = 100, ListWidth = 120 };
+        new(() => new Text("list", TypeRole.BodyM), style: style, listWidth: 120, twoPaneFrom: 100);
 
     public static TheoryData<Case> Cases => new()
     {
@@ -95,7 +95,7 @@ public class ListsAndTablesStyleRealizerTests
     private static string Declarations(VisualNode node, IAppTheme theme)
     {
         var sink = new StyleSink();
-        var root = WebRealizer.Lower(node, theme, 1f, sink, Density.Comfortable).Render();
+        var root = WebRealizer.Lower(node, theme, TypeScale.None, sink, Density.Comfortable).Render();
         var inline = new List<string>();
         Collect(root, inline);
         return (sink.Css + ";" + string.Join(";", inline)).Replace(": ", ":", StringComparison.Ordinal);

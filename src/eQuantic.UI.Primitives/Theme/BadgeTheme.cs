@@ -61,8 +61,8 @@ public sealed record BadgeTheme
     /// <summary>The initials' weight (semi-bold).</summary>
     public FontWeight? AvatarLabelWeight { get; init; }
 
-    /// <summary>The person glyph's size per size, when an avatar has no initials (16, 20, 24 and 32), on
-    /// the §07 whitelist (16, 20, 24 or 32): an icon of any other size throws when it is built.</summary>
+    /// <summary>The person glyph's size per size, when an avatar has no initials (16, 20, 24 and 32), in
+    /// dp.</summary>
     public SizeLadder? AvatarGlyphSize { get; init; }
 
     /// <summary>The fill of an avatar without initials (<see cref="IAppTheme.SurfaceSubtle"/>).</summary>
@@ -83,7 +83,7 @@ public sealed record BadgeTheme
     /// <summary>The well's fill (<see cref="IAppTheme.SurfaceSubtle"/>).</summary>
     public ColorToken? WellFill { get; init; }
 
-    /// <summary>The well's icon size (32), on the §07 whitelist.</summary>
+    /// <summary>The well's icon size (32).</summary>
     public float? WellIconSize { get; init; }
 
     /// <summary>The well's icon colour (<see cref="IAppTheme.TextMuted"/>).</summary>
