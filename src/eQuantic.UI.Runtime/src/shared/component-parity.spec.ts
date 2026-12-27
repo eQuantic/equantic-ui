@@ -275,6 +275,11 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     for (const child of children) node.add(child as never);
     return node;
   };
+  const overlapped = (flex: Row | Column) => {
+    flex.add(new Box(new BoxStyle({ width: 40, height: 20 })) as never);
+    flex.add(new Flexible(new Box(new BoxStyle({ width: 40, height: 20 })), 1) as never);
+    return flex;
+  };
   // C# `Brush.Linear(GradientDirection.ToRight, from, to)`, with the conversions eqc writes.
   const toRight = (from: ColorToken, to: ColorToken) =>
     Brush.linear(
@@ -1366,6 +1371,10 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new Flexible(new Text('one', 'bodyM', photonTheme.textPrimary), 0, 540, 1),
       ),
     ),
+    // A gap below zero (#814), the C# `Overlapped` cases.
+    'flex-gap-below-zero': still(overlapped(new Row(-1))),
+    'flex-gap-below-zero-column': still(overlapped(new Column(-2))),
+    'flex-gap-below-zero-wrapped': still(overlapped(Object.assign(new Row(-1), { wrap: true, padding: EdgeInsets.all(4) }))),
     // An adaptive node's arms (#669, #670, #671), the issues' own trees. A threshold arrives as the
     // C# float it was authored as, since eqc writes a float constant through Math.fround.
     'adaptive-fractional-thresholds': still(

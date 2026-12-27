@@ -74,6 +74,9 @@ public class HtmlStyle
     public string? MarginBottom { get; set; }
     public string? MarginLeft { get; set; }
 
+    /// <summary>`margin-inline-start`: the margin on the start side, which mirrors under <c>rtl</c>.</summary>
+    public string? MarginInlineStart { get; set; }
+
     public string? Padding { get; set; }
     public string? PaddingTop { get; set; }
     public string? PaddingRight { get; set; }
@@ -333,6 +336,7 @@ public class HtmlStyle
         AddProperty(properties, "margin-right", MarginRight);
         AddProperty(properties, "margin-bottom", MarginBottom);
         AddProperty(properties, "margin-left", MarginLeft);
+        AddProperty(properties, "margin-inline-start", MarginInlineStart);
 
         AddProperty(properties, "padding", Padding);
         AddProperty(properties, "padding-top", PaddingTop);

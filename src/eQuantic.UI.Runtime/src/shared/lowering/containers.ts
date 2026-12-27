@@ -12,7 +12,7 @@ import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
 import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration, NODE_FOCUS, NODE_HOVER, NODE_PRESSED } from '../style-atomizer';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue, ControlNode } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, EdgeInsetsValue, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue, ControlNode } from '../nodes';
 import { declareShortcut } from '../../dom/shortcuts';
 import { requireStatedSize } from '../stated-size';
 import { StateCorners } from '../state-corners';
@@ -692,6 +692,10 @@ function stretchesChildHeight(box: BoxNode): boolean {
 
 export function lowerFlex(flex: FlexNodeValue, context: LoweringContext, path: string): HtmlNode {
   const horizontal = flex.nodeKind === 'row';
+  // A gap below zero overlaps the children (#814), and CSS takes no negative gap (C# `LowerFlex`): a start margin
+  // on each child, and the container's start padding gives back the one before the first child of each line.
+  const overlap = Math.min(flex.gap, 0);
+  const lineOverlap = flex.wrap ? Math.min(flex.runGap ?? flex.gap, 0) : 0;
   const result = element('div', {
     display: 'flex',
     'flex-direction': horizontal ? 'row' : 'column',
@@ -707,7 +711,7 @@ export function lowerFlex(flex: FlexNodeValue, context: LoweringContext, path: s
     // OVERRIDES width, so long content grew a Fill row past its parent (C# twin).
     'min-width': flex.width?.kind === 'fill' ? '0' : undefined,
     'min-height': flex.height?.kind === 'fill' ? '0' : undefined,
-    ...paddingEntries(flex.padding),
+    ...paddingEntries(overlapPadding(flex.padding, horizontal, overlap, lineOverlap)),
     // A layout node that PAINTS NOTHING is not a hit target — the C# twin, and the framework's
     // inspiration deciding it: Flutter's RenderBox.hitTestSelf answers false, so a Row is
     // invisible to a tap and only its children register. Every DOM element is a target whether it
@@ -725,7 +729,7 @@ export function lowerFlex(flex: FlexNodeValue, context: LoweringContext, path: s
   prependClass(result, LAYOUT_BOX);
 
   const item = (child: VisualNodeValue, childPath: string) =>
-    lowerFlexItem(child, context, horizontal, childPath);
+    lowerFlexItem(child, context, horizontal, childPath, overlap, lineOverlap);
   for (let i = 0; i < flex.children.length; i++) {
     const lowered = placeChild(flex.children[i], path + '/' + i, context, item);
     if (lowered) result.children.push(lowered);
@@ -733,16 +737,42 @@ export function lowerFlex(flex: FlexNodeValue, context: LoweringContext, path: s
   return result;
 }
 
-/** One item of a flex line (the C# `LowerFlexItem` twin): lowered on the line's axis, and aligned
- * on its own when it says so (spec S1 align-self). */
+/** The container's padding with what gives back the margin before the first child of each line, for a gap below zero. */
+function overlapPadding(
+  padding: EdgeInsetsValue | null | undefined,
+  horizontal: boolean,
+  overlap: number,
+  lineOverlap: number,
+): EdgeInsetsValue | null | undefined {
+  if (overlap === 0 && lineOverlap === 0) return padding;
+  const around = padding ?? { start: 0, top: 0, end: 0, bottom: 0 };
+  return {
+    start: around.start - (horizontal ? overlap : lineOverlap),
+    top: around.top - (horizontal ? lineOverlap : overlap),
+    end: around.end,
+    bottom: around.bottom,
+  } as EdgeInsetsValue;
+}
+
+/** One item of a flex line (the C# `LowerFlexItem` twin): lowered on the line's axis, aligned
+ * on its own when it says so (spec S1 align-self), and started early by the overlap of a gap below zero. */
 function lowerFlexItem(
   child: VisualNodeValue,
   context: LoweringContext,
   horizontal: boolean,
   path: string,
+  overlap: number,
+  lineOverlap: number,
 ): HtmlNode | null {
   const lowered = lowerNode(child, context, horizontal, path);
   if (!lowered) return null;
+  // A floating Pinned is out of the flow (#2161), so it overlaps nothing.
+  const floating = (child as { nodeKind?: string; float?: boolean }).float === true;
+  if ((overlap < 0 || lineOverlap < 0) && !floating) {
+    const [start, top] = horizontal ? [overlap, lineOverlap] : [lineOverlap, overlap];
+    if (start < 0) mergeAtomicDeclaration(lowered, 'margin-inline-start', px(start));
+    if (top < 0) mergeAtomicDeclaration(lowered, 'margin-top', px(top));
+  }
   const self = child.alignSelf;
   if (self) mergeAtomicDeclaration(lowered, 'align-self', crossAlign(self));
   return lowered;
@@ -793,9 +823,11 @@ function mainAlign(value: FlexNodeValue['main']): string {
 }
 
 function gapValue(flex: FlexNodeValue, horizontal: boolean): string | undefined {
-  const run = flex.runGap ?? flex.gap;
-  if (flex.wrap && run !== flex.gap) {
-    return horizontal ? `${px(run)} ${px(flex.gap)}` : `${px(flex.gap)} ${px(run)}`;
+  // Below zero is written as margins (lowerFlex), and as nothing here.
+  const run = Math.max(flex.runGap ?? flex.gap, 0);
+  const gap = Math.max(flex.gap, 0);
+  if (flex.wrap && run !== gap) {
+    return horizontal ? `${px(run)} ${px(gap)}` : `${px(gap)} ${px(run)}`;
   }
   return flex.gap > 0 ? px(flex.gap) : undefined;
 }

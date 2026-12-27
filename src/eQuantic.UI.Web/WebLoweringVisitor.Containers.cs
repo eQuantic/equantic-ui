@@ -1476,6 +1476,15 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement LowerFlex(FlexNode flex)
     {
         var horizontal = flex is Row;
+        // A gap below zero overlaps the children (#814), and CSS takes no negative gap: each child starts that much
+        // early by a margin, and the container's start padding gives back the one before the first child of each line.
+        var overlap = MathF.Min(flex.Gap, 0);
+        var lineOverlap = flex.Wrap ? MathF.Min(flex.RunGap ?? flex.Gap, 0) : 0;
+        var padding = flex.Padding with
+        {
+            Start = flex.Padding.Start - (horizontal ? overlap : lineOverlap),
+            Top = flex.Padding.Top - (horizontal ? lineOverlap : overlap),
+        };
         var element = new RealizedElement("div")
         {
             // border-box, and a target when it paints, by the layout box's class (#2283), as a Box.
@@ -1514,9 +1523,9 @@ internal sealed partial class WebLoweringVisitor
                 MinWidth = flex.Width.Kind == SizeKind.Fill ? "0" : null,
                 MinHeight = flex.Height.Kind == SizeKind.Fill ? "0" : null,
                 // Physical when the start and the end are equal, logical when they differ, so it mirrors (#1568).
-                Padding = TokenCss.Padding(flex.Padding),
-                PaddingBlock = TokenCss.PaddingBlock(flex.Padding),
-                PaddingInline = TokenCss.PaddingInline(flex.Padding),
+                Padding = TokenCss.Padding(padding),
+                PaddingBlock = TokenCss.PaddingBlock(padding),
+                PaddingInline = TokenCss.PaddingInline(padding),
                 // A layout node that PAINTS NOTHING is not a hit target — the framework's
                 // inspiration decides it this way, and the two runtimes disagree by default:
                 // Flutter's RenderBox.hitTestSelf answers false, so a Row is invisible to a tap
@@ -1531,7 +1540,7 @@ internal sealed partial class WebLoweringVisitor
         };
         new BackgroundLayers(flex.Background, _context.Theme, bordered: false).WriteInto(element.Style!);
 
-        Func<VisualNode, HtmlElement?> item = child => LowerFlexItem(child, horizontal);
+        Func<VisualNode, HtmlElement?> item = child => LowerFlexItem(child, horizontal, overlap, lineOverlap);
         for (var index = 0; index < flex.Children.Count; index++)
         {
             var child = flex.Children[index];
@@ -1540,11 +1549,20 @@ internal sealed partial class WebLoweringVisitor
         return element;
     }
 
-    /// <summary>One item of a flex line: lowered on the line's axis, and aligned on its own when it
-    /// says so (spec S1 align-self — the child overrides the container's Cross for itself).</summary>
-    private HtmlElement? LowerFlexItem(VisualNode child, bool horizontal)
+    /// <summary>One item of a flex line: lowered on the line's axis, aligned on its own when it
+    /// says so (spec S1 align-self — the child overrides the container's Cross for itself), and started early by the
+    /// overlap of a gap below zero.</summary>
+    private HtmlElement? LowerFlexItem(VisualNode child, bool horizontal, float overlap, float lineOverlap)
     {
         if (Lower(child, horizontal) is not { } lowered) return null;
+        // A floating Pinned is out of the flow (#2161), so it overlaps nothing.
+        if ((overlap < 0 || lineOverlap < 0) && child is not Pinned { Float: true })
+        {
+            var (start, top) = horizontal ? (overlap, lineOverlap) : (lineOverlap, overlap);
+            lowered.Style ??= new HtmlStyle();
+            if (start < 0) lowered.Style.MarginInlineStart = TokenCss.Px(start);
+            if (top < 0) lowered.Style.MarginTop = TokenCss.Px(top);
+        }
         if (child.AlignSelf is { } self)
         {
             lowered.Style ??= new HtmlStyle();
@@ -1695,12 +1713,14 @@ internal sealed partial class WebLoweringVisitor
     /// distinct RunGap (row-gap column-gap in the stacking order of the container's axis).</summary>
     private string? GapValue(FlexNode flex, bool horizontal)
     {
-        var run = flex.RunGap ?? flex.Gap;
-        if (flex.Wrap && run != flex.Gap)
+        // Below zero is written as margins (LowerFlex), and as nothing here.
+        var run = MathF.Max(flex.RunGap ?? flex.Gap, 0);
+        var gap = MathF.Max(flex.Gap, 0);
+        if (flex.Wrap && run != gap)
         {
             return horizontal
-                ? $"{TokenCss.Px(run)} {TokenCss.Px(flex.Gap)}"
-                : $"{TokenCss.Px(flex.Gap)} {TokenCss.Px(run)}";
+                ? $"{TokenCss.Px(run)} {TokenCss.Px(gap)}"
+                : $"{TokenCss.Px(gap)} {TokenCss.Px(run)}";
         }
         return flex.Gap > 0 ? TokenCss.Px(flex.Gap) : null;
     }

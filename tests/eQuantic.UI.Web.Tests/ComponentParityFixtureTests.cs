@@ -706,6 +706,12 @@ public class ComponentParityFixtureTests
             new Flexible(new Text("three", TypeRole.BodyM, Theme.TextPrimary), flex: 0, basis: 540, shrink: 3),
             new Flexible(new Text("one", TypeRole.BodyM, Theme.TextPrimary), flex: 0, basis: 540, shrink: 1)), NoPresses),
 
+        // A GAP BELOW ZERO (#814): margins and a start padding where CSS takes no negative gap, on a row, a column
+        // and the lines of a wrapped row, which a padding of its own rides with.
+        ("flex-gap-below-zero", Overlapped(new Row(gap: -1)), NoPresses),
+        ("flex-gap-below-zero-column", Overlapped(new Column(gap: -2)), NoPresses),
+        ("flex-gap-below-zero-wrapped", Overlapped(new Row(gap: -1) { Wrap = true, Padding = EdgeInsets.All(4) }), NoPresses),
+
         // AN ADAPTIVE NODE'S ARMS (#669, #670, #671), the issues' own trees. Fractional thresholds
         // name their gates with an underscore, and past a thousand dp the two producers spelled one
         // differently; a Gap arm lowers on its column's axis; a Positioned arm is anchored in its
@@ -1064,6 +1070,13 @@ public class ComponentParityFixtureTests
         var column = new Column(gap);
         foreach (var child in children) column.Add(child);
         return column;
+    }
+
+    private static VisualNode Overlapped(FlexNode flex)
+    {
+        flex.Add(new Box(new BoxStyle { Width = 40, Height = 20 }));
+        flex.Add(new Flexible(new Box(new BoxStyle { Width = 40, Height = 20 }), flex: 1));
+        return flex;
     }
 
     private static VisualNode Line(bool wrap, params VisualNode[] children)
