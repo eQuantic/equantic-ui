@@ -9,6 +9,7 @@
  * variables (#2448) and the length type is a function of (#343).
  */
 
+import { GLIDE_CHANNELS } from './lowering/glide-timings';
 import type { AppTheme, ColorToken } from './value-types';
 import { getPhotonTheme } from './photon-context';
 import { COLLAPSE_MARKER, PINNED_MARKER, SCROLLED_MARKER } from './markers';
@@ -36,6 +37,8 @@ export const SUBTREE_VARIABLES: readonly string[] = [
   BORDER_INSET_VARIABLE,
   // A cut-out box's border (#3011), which its state rules write too.
   ...CUTOUT_VARIABLES,
+  // The motion of a channel a state states one for (#3012): declared at rest and written again by the state's rule.
+  ...GLIDE_CHANNELS.map(([, variable]) => variable),
 ];
 
 /** FNV-1a 32-bit over UTF-16 code units, base36 — the exact C# `StyleAtomizer.Hash`. */

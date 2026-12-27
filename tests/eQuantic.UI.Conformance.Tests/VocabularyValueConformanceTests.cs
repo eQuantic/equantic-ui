@@ -86,6 +86,23 @@ public class VocabularyValueConformanceTests
     }
 
     /// <summary>
+    /// A transition of several entries (#2728) is put together, merged and read in browser code as in .NET: a later
+    /// entry wins its channels, the corners are a part of the size, and two of the same entries are equal.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var spec = TransitionSpec.All(400).And(TransitionSpec.Colors(15)).And(new TransitionSpec(StyleChannels.Corners, 100)); return spec.MotionOf(StyleChannels.Colors)!.Value.DurationMs + \" \" + spec.MotionOf(StyleChannels.Corners)!.Value.DurationMs + \" \" + spec.MotionOf(StyleChannels.Size)!.Value.DurationMs + \" \" + spec.Others!.Count;")]
+    [InlineData("var spec = TransitionSpec.Colors(100).And(TransitionSpec.All(400)); return spec.MotionOf(StyleChannels.Colors)!.Value.DurationMs;")]
+    [InlineData("return TransitionSpec.Snap(StyleChannels.Colors).MotionOf(StyleChannels.Opacity) is null;")]
+    [InlineData("TransitionSpec? under = TransitionSpec.All(200); TransitionSpec? none = null; var merged = TransitionSpec.Merge(under, TransitionSpec.Colors(15)); return merged!.Value.MotionOf(StyleChannels.Colors)!.Value.DurationMs + \" \" + merged.Value.MotionOf(StyleChannels.Size)!.Value.DurationMs + \" \" + (TransitionSpec.Merge(none, none) is null);")]
+    [InlineData("return TransitionSpec.All(200).And(TransitionSpec.Colors(15)) == TransitionSpec.All(200).And(TransitionSpec.Colors(15));")]
+    [InlineData("return TransitionSpec.All(200).And(TransitionSpec.Colors(15)) == TransitionSpec.All(200).And(TransitionSpec.Colors(45));")]
+    public void ATransitionOfSeveralEntriesAnswersAsInDotNet(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
+    }
+
+    /// <summary>
     /// A <c>Curve</c> is the record C# reads in browser code too (#518). The generated design system
     /// exported a preset as an ARRAY and the runtime's <c>MotionSpec</c> declared its curve a preset
     /// NAME, so <c>Curve.Standard.X1</c> and <c>Motion.Press.Curve.X1</c> read undefined, and

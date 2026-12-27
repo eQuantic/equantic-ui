@@ -43,7 +43,8 @@ import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTh
 import type { Upload } from './upload';
 import type { Border, BorderSide, BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeScale, TypeScaling, TypeStop, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
 import type { VisualNodeExtensions } from './visual-node-extensions';
-import type { AdaptiveNode, Adjustable, Anchored, ArtworkPattern, BorderCutout, Box, BoxStyle, Brush, Column, ContextTarget, Control, CuratedIcons, DescriptionPart, Directionality, DragDismiss, Draggable, Drawing, DrawingPattern, DropTarget, ExcludeSemantics, Flexible, GlobalKey, Gradient, GradientLine, GradientStop, Grid, GridPattern, GridTrack, Group, Hoverable, Icon, IconGlyph, Image, ImagePattern, InFlow, InView, InheritedComponent, KeyChord, LabelPart, LayeredBrush, LayoutId, LinearGradient, LinearOpacityGradient, Link, LiveRegion, LoopMotion, MergeSemantics, Navigable, OpacityGradient, OpacityMask, OpacityStop, Pattern, Pinned, Positioned, Presence, Pressable, Progress, RadialExtent, RadialGradient, RadialOpacityGradient, RangeValue, Row, SafeArea, ScrollView, Semantics, Shortcut, Simulated, SolidBrush, Spacer, Spinner, Stack, StyleDiff, TableSpans, Text, TextEntry, TextRun, Theme, TileLength, TransitionSpec, Vector, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop, VisualNode } from './vocabulary';
+import type { AdaptiveNode, Adjustable, Anchored, ArtworkPattern, BorderCutout, Box, BoxStyle, Brush, Column, ContextTarget, Control, CuratedIcons, DescriptionPart, Directionality, DragDismiss, Draggable, Drawing, DrawingPattern, DropTarget, ExcludeSemantics, Flexible, GlobalKey, Gradient, GradientLine, GradientStop, Grid, GridPattern, GridTrack, Group, Hoverable, Icon, IconGlyph, Image, ImagePattern, InFlow, InView, InheritedComponent, KeyChord, LabelPart, LayeredBrush, LayoutId, LinearGradient, LinearOpacityGradient, Link, LiveRegion, LoopMotion, MergeSemantics, Navigable, OpacityGradient, OpacityMask, OpacityStop, Pattern, Pinned, Positioned, Presence, Pressable, Progress, RadialExtent, RadialGradient, RadialOpacityGradient, RangeValue, Row, SafeArea, ScrollView, Semantics, Shortcut, Simulated, SolidBrush, Spacer, Spinner, Stack, StyleDiff, TableSpans, Text, TextEntry, TextRun, Theme, TileLength, Vector, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop, VisualNode } from './vocabulary';
+import type { TransitionSpec } from './transition-spec';
 import type { WebFrame } from './web-frame-node';
 import type { DragItem, DropZone } from './zone-nodes';
 
@@ -699,7 +700,7 @@ export type OverlayMembers = [
 ];
 
 export type PartDiffMembers = [
-    MayRead<PartDiff, 'background' | 'border' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'role' | 'shadows' | 'shape' | 'type' | 'width'>,
+    MayRead<PartDiff, 'background' | 'border' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'role' | 'shadows' | 'shape' | 'transition' | 'type' | 'width'>,
     Calls<PartDiff, 'resolve'>,
     Calls<typeof PartDiff, 'merge'>,
 ];
@@ -1025,7 +1026,7 @@ export type StatusScaleMembers = [
 
 export type StyleDiffMembers = [
     Reads<StyleDiff, 'isEmpty'>,
-    MayRead<StyleDiff, 'backdropBlur' | 'background' | 'border' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'shadows' | 'transform' | 'type' | 'width'>,
+    MayRead<StyleDiff, 'backdropBlur' | 'background' | 'border' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'shadows' | 'transform' | 'transition' | 'type' | 'width'>,
     Calls<typeof StyleDiff, 'changesType' | 'requireStatedSize'>,
 ];
 
@@ -1160,7 +1161,9 @@ export type Transform2DMembers = [
 
 export type TransitionSpecMembers = [
     Reads<TransitionSpec, 'channels' | 'delayMs' | 'durationMs' | 'easing'>,
-    Calls<typeof TransitionSpec, 'all' | 'colors' | 'of'>,
+    MayRead<TransitionSpec, 'others'>,
+    Calls<TransitionSpec, 'and' | 'motionOf'>,
+    Calls<typeof TransitionSpec, 'all' | 'colors' | 'merge' | 'of' | 'snap'>,
 ];
 
 export type TreePlaceMembers = [

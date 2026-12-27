@@ -12,7 +12,7 @@ namespace eQuantic.UI.Native.Components;
 internal sealed partial class EmitVisitor
 {
     /// <summary>The interval <paramref name="box"/>'s border leaves out this frame, or null where it has no gap.</summary>
-    private static BorderCut? CutOf(Box box, in BoxStyle style, CornerRadii radii, in EmitState s)
+    private static BorderCut? CutOf(Box box, in BoxStyle style, in BoxMotion motion, in EmitState s)
     {
         if (!box.Style.StatesCutout) return null;
         LayoutNode? mark = null;
@@ -23,7 +23,7 @@ internal sealed partial class EmitVisitor
                 + "the border in BorderCutout, or leave Cutout false.");
 
         var progress = style.Border.Cutout ? 1f : 0f;
-        if (s.Motion.Transitions is { } clock && TransitionClock.Only(style.Transition, StyleChannels.Size) is { } spec)
+        if (s.Motion.Transitions is { } clock && motion.Of(GlideChannel.Cutout) is { } spec)
             progress = clock.Resolve(s.Node.Element, GlideChannel.Cutout, progress, s.Motion.TimeMs, spec, s.Motion.Reduced);
         if (progress <= 0) return null;
 
@@ -36,6 +36,7 @@ internal sealed partial class EmitVisitor
         if (sides == BorderSides.None) return null;
 
         // Never into a corner or a side: the gap keeps clear of the larger of the radius and the side's width at each end.
+        var radii = style.CornerRadius;
         var largest = MathF.Max(MathF.Max(radii.TopLeft, radii.TopRight), MathF.Max(radii.BottomRight, radii.BottomLeft));
         var corner = MathF.Min(largest > 0 ? largest + Outside(border) : 0, outer.Height / 2);
         var first = MathF.Max(corner, border.Start.Width);

@@ -24,8 +24,8 @@ import {
   Text,
   TextEntry,
   TextRun,
-  TransitionSpec,
 } from '../shared/vocabulary';
+import { TransitionSpec } from '../shared/transition-spec';
 import { StyleChannels } from '../shared/value-types';
 import { Dialog } from '../shared/components/Dialog';
 import { DialogAction } from '../shared/components/DialogAction';

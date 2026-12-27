@@ -19,15 +19,34 @@ namespace eQuantic.UI.Web.Build;
 /// </summary>
 public static class DesignSystemTsGenerator
 {
-    public static string Generate(IAppTheme theme)
+    /// <summary>The curves and the durations (<c>src/shared/motion.generated.ts</c>), which import nothing that imports a
+    /// theme: a transition is built from them, and the design system builds transitions while it loads, for the recipes it
+    /// ships.</summary>
+    public static string GenerateMotion()
     {
         var ts = new CodeWriter();
+        AppendHeader(ts);
+        ts.AppendLine("import type { CurveValue } from './nodes';");
+        ts.AppendLine("import { MotionSpec } from './primitive-values';");
+        AppendCurves(ts);
+        AppendConstScale(ts, typeof(Motion), "Motion");
+        return ts.ToString();
+    }
+
+    private static void AppendHeader(CodeWriter ts)
+    {
         ts.AppendLine("/**");
         ts.AppendLine(" * GENERATED — do not edit. Every value comes from the C# design-system single source");
         ts.AppendLine(" * (eQuantic.UI.Primitives). Regenerate: EQ_UPDATE_DESIGN_TS=1 dotnet test eQuantic.UI.Web.Tests");
         ts.AppendLine(" * (DesignSystemTsGeneratorTests pins this file byte-for-byte against the generator).");
         ts.AppendLine(" */");
         ts.AppendLine();
+    }
+
+    public static string Generate(IAppTheme theme)
+    {
+        var ts = new CodeWriter();
+        AppendHeader(ts);
         // A face is a family with the files it ships, as the theme bridge sends it (ThemeBridge.Family),
         // so the client's two producers of a theme agree. Imported only when the theme names one, which
         // Photon's does not.
@@ -39,9 +58,8 @@ public static class DesignSystemTsGenerator
         var stops = Enum.GetValues<TypeRole>().Any(role => theme.Type(role).Scaling.Kind == TypeScalingKind.Stops);
         ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}ShadowSpec, SpaceScale, ThemeValues, TypeScaling, {(stops ? "TypeStop, " : "")}TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
         ts.AppendLine("import type { AppTheme } from './value-types';");
-        ts.AppendLine("import type { ColorValue, CurveValue } from './nodes';");
+        ts.AppendLine("import type { ColorValue } from './nodes';");
         ts.AppendLine("import { DataPalette, DivergingScale, StatusScale } from './data-palette';");
-        ts.AppendLine("import { MotionSpec } from './primitive-values';");
         // Each slot the theme fills is built by its family's builder, named for its record
         // (`ControlsTheme` → `controlsTheme`), from the JSON the bridge writes; imported only when used.
         // A record that states a fallback of its own (`ButtonTheme.Default`) is written below, whichever slots this theme fills.
@@ -60,8 +78,8 @@ public static class DesignSystemTsGenerator
         AppendConstScale(ts, typeof(Radius), "Radius");
         AppendConstScale(ts, typeof(IconSize), "IconSize");
         AppendConstScale(ts, typeof(Touch), "Touch");
-        AppendCurves(ts);
-        AppendConstScale(ts, typeof(Motion), "Motion");
+        ts.AppendLine();
+        ts.AppendLine("export { Curve, Motion } from './motion.generated';");
 
         AppendSizing(ts);
         AppendVariantColors(ts, theme);

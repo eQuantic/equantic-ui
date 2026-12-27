@@ -14,7 +14,7 @@ import type { Settled } from '../utils/initializer';
 import { FourSides, sameSide } from './border-sides';
 import { invalidArgument, refused, refusedSingle, singleText, throwIfNull } from '../utils/guards';
 import type { SpaceStepValue } from './enums.generated';
-import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
+import type { ColorValue, SizeKindValue, TransitionSpecValue, TypeStyleValue } from './nodes';
 import type { BorderLineValue, TypeScalingKindValue } from './enums.generated';
 import type { DataPalette } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
@@ -119,7 +119,21 @@ export const StyleChannels = {
   filters: 16,
   size: 32,
   all: 63,
+  corners: 64,
 } as const;
+
+/**
+ * C# `TransitionSpec.MotionOf`: the entry a channel glides on, the last one that covers it, or null when none does. An
+ * entry over `size` or `all` covers the corners, a part of it, and one over the corners covers nothing else (#2728).
+ */
+export function motionOf(spec: TransitionSpecValue, channel: number): TransitionSpecValue | null {
+  const covering = channel === StyleChannels.corners ? StyleChannels.corners | StyleChannels.size : channel;
+  const others = spec.others;
+  if (others) {
+    for (let i = others.length - 1; i >= 0; i--) if ((others[i].channels & covering) !== 0) return others[i];
+  }
+  return ((spec.channels ?? 0) & covering) !== 0 ? spec : null;
+}
 
 /** Paired light/dark color — mirrors `eQuantic.UI.Primitives.ColorToken` (channels are 0–255 bytes). */
 export class ColorToken {

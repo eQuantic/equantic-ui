@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Reflection;
+using System.Text.Json.Serialization;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Tests;
@@ -77,9 +78,14 @@ internal sealed class StyleSurface
             ?? [];
         return type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(property => property.GetIndexParameters().Length == 0)
-            .Where(property => property.SetMethod is { IsPublic: true } || parameters.Contains(property.Name))
+            .Where(property => IsSet(property) || parameters.Contains(property.Name))
             .OrderBy(property => property.MetadataToken);
     }
+
+    /// <summary>A property a value is given: one with a public setter, or one an app reaches through a method of the value
+    /// (<see cref="TransitionSpec.And"/>) and the wire writes, which says so with <see cref="JsonIncludeAttribute"/>.</summary>
+    public static bool IsSet(PropertyInfo property) =>
+        property.SetMethod is { } setter && (setter.IsPublic || property.IsDefined(typeof(JsonIncludeAttribute)));
 
     /// <summary>The public constructor with the most parameters, which every member of a value can be handed to.</summary>
     public static ConstructorInfo? WidestConstructor(Type type) =>
@@ -176,6 +182,12 @@ internal sealed class StyleSurface
         if (!StyleSample.IsWhole(core) && ElementOf(core) is { } element)
         {
             var last = steps[^1];
+            // A list of a value's own kind (a transition's further entries, none holding a list) is asked as one value.
+            if (element == last.Owner)
+            {
+                _paths.Add(new StylePath(name, root, steps, null));
+                return;
+            }
             if (element.IsAbstract && element.Assembly == Vocabulary)
             {
                 if (element.IsAssignableFrom(last.Owner))

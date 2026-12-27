@@ -49,7 +49,7 @@
 ### css
 .eq-11yg588{align-items:stretch}
 .eq-1566de{white-space:pre}
-.eq-16wciwa{transition:background-color calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), background-image calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), border-color calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), color calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), fill calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), stroke calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), width calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), height calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), max-width calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), max-height calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), border-radius calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)}
+.eq-16n0sdm{transition:none}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
 .eq-18mx06j{justify-content:safe center}

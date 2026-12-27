@@ -71,7 +71,6 @@ export {
   Border,
   BorderSide,
   TextRun,
-  TransitionSpec,
   StyleChannels,
   Shortcut,
   KeyChord,
@@ -91,6 +90,7 @@ export {
   VectorShape,
   VectorStop,
 } from './vocabulary';
+export { TransitionSpec } from './transition-spec';
 // No node class whose lowering is `deferredTo` its owner module is exported from here: the module of the node's class owns the
 // lowering, and a page that builds no such node never loads either (#2196). Its twins import the class from its file, and a
 // page's module from the runtime's set, where the manifest names the entry the class is in.

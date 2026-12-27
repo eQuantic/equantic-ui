@@ -4,7 +4,8 @@ import { photonTheme } from './design-system.generated';
 import { SIMULATED_PRESSED } from './lowering/styles';
 import { CONTROL_HOVER, CONTROL_PRESSED, effectiveStyle, HEADER_COLLAPSED, stateStyle } from './style-atomizer';
 import { CornerRadii, StyleChannels } from './value-types';
-import { Box, BoxStyle, Brush, GradientLine, GradientStop, Pinned, Pressable, Simulated, StyleDiff, TransitionSpec } from './vocabulary';
+import { Box, BoxStyle, Brush, GradientLine, GradientStop, Pinned, Pressable, Simulated, StyleDiff } from './vocabulary';
+import { TransitionSpec } from './transition-spec';
 
 /**
  * A state changes a box's corners and its own size (#2569), on the client lowering. The C# `StateShapeRealizerTests` pin

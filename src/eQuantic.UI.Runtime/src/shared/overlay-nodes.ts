@@ -3,7 +3,8 @@
  * the kind, and the lowering loads the focus manager's driver, which runs a modal layer's focus (#1899). A page whose code
  * never builds an overlay loads neither, and one that does has both in the graph its document preloads.
  */
-import { type SingleChildNodeConfig, type TransitionSpec, type VisualChild, VisualNode } from './vocabulary';
+import { type SingleChildNodeConfig, type VisualChild, VisualNode } from './vocabulary';
+import { TransitionSpec } from './transition-spec';
 import './lowering/overlay';
 
 /** Mirror of the C# `Overlay` (Phase C): the viewport layer above the page. */

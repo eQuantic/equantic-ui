@@ -12,17 +12,20 @@ namespace eQuantic.UI.Web;
 /// </summary>
 internal readonly record struct CssCutout(Border Border)
 {
-    private static readonly string[] Gliding = ["border-color", "border-width", "border-radius"];
+    /// <summary>What a piece of the line glides, each with the family of the box's channels that times it.</summary>
+    private static readonly (StyleChannels Channel, string Property)[] Glided =
+    [
+        (StyleChannels.Colors, "border-color"),
+        (StyleChannels.Size, "border-width"),
+        (StyleChannels.Corners, "border-radius"),
+    ];
 
-    /// <summary>What a piece of the line glides under the box's own transition.</summary>
-    internal static readonly string Glided = string.Join(", ", Gliding);
-
-    /// <summary>The pieces' list where the box's collapsed look moves one of them (#1558), which follows the scroll: they
-    /// leave it out as the box leaves it out of its own transition. Nothing otherwise, and the sheet's list stands.</summary>
-    internal static IEnumerable<(string Property, string Value)> Glide(IReadOnlySet<string>? moved)
+    /// <summary>The pieces' own <c>transition</c>, which the box states for them since each channel of it has a motion of its
+    /// own (#2728), without what its collapsed look moves (#1558), which follows the scroll. Nothing where nothing of the
+    /// line glides, and the sheet's <c>none</c> stands.</summary>
+    internal static IEnumerable<(string Property, string Value)> Glide(GlideTimings glides, IReadOnlySet<string>? moved)
     {
-        if (moved is not null && Gliding.Any(moved.Contains))
-            yield return ("--eq-cut-glide", string.Join(", ", Gliding.Where(property => !moved.Contains(property))));
+        if (TokenCss.TransitionList(glides, Glided, moved) is { } list) yield return ("--eq-cut-glide", list);
     }
 
     /// <summary>The padding a box of <paramref name="own"/> padding writes: its own, and the room the border keeps.</summary>

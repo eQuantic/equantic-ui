@@ -1,0 +1,2 @@
+#nullable enable
+*REMOVED*[EQX0001]static eQuantic.UI.Native.Framework.TransitionClock.Only(eQuantic.UI.Primitives.TransitionSpec? spec, eQuantic.UI.Primitives.StyleChannels channel) -> eQuantic.UI.Primitives.TransitionSpec?

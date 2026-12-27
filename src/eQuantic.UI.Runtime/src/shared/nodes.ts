@@ -415,6 +415,8 @@ export interface StyleDiffValue {
   width?: number | null;
   /** The box's height while active (C# `StyleDiff.Height`, #2569). */
   height?: number | null;
+  /** How a change glides into the state, laid over the box's by channel (C# `StyleDiff.Transition`, #3012). */
+  transition?: TransitionSpecValue | null;
 }
 
 /** Wire shape of the C# `ShadowSpec`. */
@@ -447,6 +449,8 @@ export interface TransitionSpecValue {
   durationMs?: number;
   delayMs?: number;
   easing?: CurveValue;
+  /** C# `TransitionSpec.Others`: the entries after this one, none holding a list of its own (#2728). */
+  others?: readonly TransitionSpecValue[] | null;
 }
 
 /** The C# `TileLength`: auto, dp, or a fraction of the placing area. */

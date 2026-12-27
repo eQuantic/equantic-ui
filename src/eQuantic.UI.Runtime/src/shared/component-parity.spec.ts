@@ -67,7 +67,8 @@ import {
   Pressable,
   Row,
   ScrollView,
-  ShadowSpec, Border,
+  ShadowSpec,
+  Border,
   Simulated,
   Spacer,
   Stack,
@@ -76,11 +77,11 @@ import {
   TextEntry,
   TextRun,
   Theme,
-  TransitionSpec,
   VectorDrawing,
   VectorPaint,
   VectorShape,
 } from './vocabulary';
+import { TransitionSpec } from './transition-spec';
 import { AnimatedBuilder } from './animated-builder-node';
 import { CameraPreview } from './camera-preview-node';
 import { Focus, FocusScope } from './focus-nodes';

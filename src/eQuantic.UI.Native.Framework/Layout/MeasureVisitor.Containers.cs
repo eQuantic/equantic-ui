@@ -499,7 +499,8 @@ internal sealed partial class MeasureVisitor
     private ContentStyle WithStateType(ContentStyle? handed, in BoxStyle style, VisualNode source, Element? at, LayoutContext ctx)
     {
         var rest = handed?.Type ?? ctx.Theme.Type(handed?.Role ?? TypeRole.BodyL);
-        var target = ctx.States?.Of(style, source, at).Type is { } state
+        var active = ctx.States?.Of(style, source, at) ?? default;
+        var target = active.Type is { } state
             ? rest with
             {
                 Size = state.Size, LineHeight = state.LineHeight, Weight = state.Weight, Tracking = state.Tracking,
@@ -508,7 +509,7 @@ internal sealed partial class MeasureVisitor
                 Family = state.Family ?? rest.Family, Mono = state.Mono || rest.Mono, Italic = state.Italic || rest.Italic,
             }
             : rest;
-        if (ctx.Transitions is { } clock && TransitionClock.Only(style.Transition, StyleChannels.Size) is { } spec)
+        if (ctx.Transitions is { } clock && new BoxMotion(style, active).Of(GlideChannel.TypeSize) is { } spec)
         {
             float Glided(GlideChannel channel, float value) => clock.Resolve(at, channel, value, ctx.TimeMs, spec, ctx.ReducedMotion);
             var size = Glided(GlideChannel.TypeSize, target.Size);
@@ -536,13 +537,15 @@ internal sealed partial class MeasureVisitor
         // A state that changes the size (#2569) needs both of the box's sides stated, and is refused where it is not.
         var stated = style;
         var sized = StyleDiff.RequireStatedSize(stated);
+        // The sizes glide on the motion of the look the box is drawn in (#3012).
+        var active = ctx.States?.Of(stated, source, at) ?? default;
+        var motion = new BoxMotion(stated, active);
 
         // Spec S6, the Size channel: a FIXED width or height that changed glides to its new value
-        // under the box's own Transition — measured at the interpolated size, so everything that
+        // under the box's motion — measured at the interpolated size, so everything that
         // depends on it (the child's wrap, the siblings' share of the row) follows the glide too,
         // which is what `transition: width` does in a browser. Hug/Fill have no number to glide.
-        if (ctx.Transitions is { } glide
-            && TransitionClock.Only(style.Transition, StyleChannels.Size) is { } sizeSpec)
+        if (ctx.Transitions is { } glide && motion.Of(GlideChannel.Width) is { } sizeSpec)
         {
             if (style.Width.Kind == SizeKind.Fixed)
                 style = style with { Width = glide.Resolve(at, GlideChannel.Width, style.Width.Value, ctx.TimeMs, sizeSpec, ctx.ReducedMotion) };
@@ -553,13 +556,11 @@ internal sealed partial class MeasureVisitor
         // A state's size (#2569): the box takes its place in the flow at its resting size, and its content and its rectangle
         // take the state's. What the state adds glides on a track of its own, beside the resting size's.
         Size? resting = null;
-        if (sized && ctx.States is { } states)
+        if (sized && ctx.States is not null)
         {
-            var active = states.Of(stated, source, at);
             var grownWidth = (active.Width ?? stated.Width.Value) - stated.Width.Value;
             var grownHeight = (active.Height ?? stated.Height.Value) - stated.Height.Value;
-            if (ctx.Transitions is { } clock
-                && TransitionClock.Only(stated.Transition, StyleChannels.Size) is { } stateSpec)
+            if (ctx.Transitions is { } clock && motion.Of(GlideChannel.StateWidth) is { } stateSpec)
             {
                 grownWidth = clock.Resolve(at, GlideChannel.StateWidth, grownWidth, ctx.TimeMs, stateSpec, ctx.ReducedMotion);
                 grownHeight = clock.Resolve(at, GlideChannel.StateHeight, grownHeight, ctx.TimeMs, stateSpec, ctx.ReducedMotion);

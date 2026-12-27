@@ -653,11 +653,10 @@ public static class ThemeStylesheet
         css.AppendLine($".{WebLoweringVisitor.CutoutMark} {{ anchor-name: --eq-cut; }}");
         css.AppendLine($"{pieces} {{ position: absolute; pointer-events: none; z-index: var(--eq-cut-z); "
             + $"top: {outside}; bottom: {outside}; }}");
-        // The pieces glide what the box's transition times, less what its collapse moves: a list the box restates, at no
-        // specificity of its own, and each cut box states anew, so none is handed down to one inside it.
-        css.AppendLine($":where({box}) {{ --eq-cut-glide: {CssCutout.Glided}; }}");
-        css.AppendLine($"{pieces}, {pieces} > i {{ transition-property: var(--eq-cut-glide); "
-            + "transition-duration: inherit; transition-delay: inherit; transition-timing-function: inherit; }");
+        // The pieces glide by the list their box states for them: nothing where it states none, at no specificity of its own,
+        // and said by each cut box, so none is handed down to one inside it.
+        css.AppendLine($":where({box}) {{ --eq-cut-glide: none; }}");
+        css.AppendLine($"{pieces}, {pieces} > i {{ transition: var(--eq-cut-glide); }}");
         css.AppendLine($"{rest}, {start} > i, {end} > i {{ box-sizing: border-box; "
             + "border-block-width: var(--eq-cut-t) var(--eq-cut-b); border-inline-width: var(--eq-cut-s) var(--eq-cut-e); "
             + "border-block-style: var(--eq-cut-yb); border-inline-style: var(--eq-cut-yi); "

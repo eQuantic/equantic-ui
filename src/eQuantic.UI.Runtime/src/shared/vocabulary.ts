@@ -75,14 +75,12 @@ import {
   ScrollRequest,
   ShadowSpec,
   SizeValue,
-  StyleChannels,
   TreePlace,
 } from './value-types';
-import { Curve, Motion } from './design-system.generated';
+import type { TransitionSpec } from './transition-spec';
 import { bindStyleClasses } from './theme-slots';
 import type { ContentStyle } from './content-style';
 import { requireIconSize } from './icon-size';
-import type { MotionSpec } from './primitive-values';
 import { hashesByValue } from '../utils/hash';
 import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import { twinJson } from '../utils/twin-json';
@@ -190,6 +188,8 @@ export class StyleDiff implements Settled {
   height?: StyleDiffValue['height'];
   /** The type the box hands down while active (C# `StyleDiff.Type`, #3010). */
   type?: StyleDiffValue['type'];
+  /** How a change glides into the state (C# `StyleDiff.Transition`, #3012). */
+  transition?: StyleDiffValue['transition'];
 
   constructor(config?: StyleDiffValue) {
     if (config) initialize(this, config);
@@ -376,6 +376,12 @@ export class BoxStyle implements Settled {
     }
     // A collapsed border blends colours alone, so whichever of the two is written second is checked against the other.
     if (!this.border.isNone || (set != null && 'border' in set && !('collapsed' in set))) this.requireCollapsedBorder();
+    if (this.collapsed?.transition != null) {
+      throw invalidArgument(
+        'A collapsed look cannot set Transition: it follows the scroll exactly, and has no motion of its own.',
+        'Collapsed',
+      );
+    }
     if (this.collapsed?.type != null) {
       throw invalidArgument(
         'A collapsed look cannot set Type: a text set again moves layout, and a collapse moves only paint.',
@@ -1404,40 +1410,6 @@ export const CuratedIcons = {
     return new IconGlyph(glyph, iconPaths[glyph] ?? '', 'fill', '0 0 24 24', 2, false, iconsMatchingTextDirection.has(glyph));
   },
 };
-
-/** Mirror of the C# `TransitionSpec` record struct (spec S6): which channels glide, for how long,
- * along which bezier. `easing` is the curve's own data, as the generated `Curve` exports a preset. */
-export class TransitionSpec {
-  channels: number;
-  durationMs: number;
-  delayMs: number;
-  easing: CurveValue = Curve.standard;
-
-  constructor(
-    channels: number,
-    durationMs: number = Motion.baseMs,
-    delayMs = 0,
-  ) {
-    this.channels = channels;
-    this.durationMs = durationMs;
-    this.delayMs = delayMs;
-  }
-
-  /** C# twin: `TransitionSpec.Of(channels, Motion.Press)` — a NAMED role, duration AND curve. */
-  static of(channels: number, motion: MotionSpec): TransitionSpec {
-    return Object.assign(new TransitionSpec(channels, motion.durationMs, 0), { easing: motion.curve });
-  }
-
-  /** C# twin: `TransitionSpec.Colors()` — the ubiquitous hover-tint glide (fast feedback). */
-  static colors(durationMs: number = Motion.fastMs): TransitionSpec {
-    return new TransitionSpec(StyleChannels.colors, durationMs);
-  }
-
-  /** C# twin: `TransitionSpec.All(200)`. */
-  static all(durationMs: number = Motion.baseMs): TransitionSpec {
-    return new TransitionSpec(StyleChannels.all, durationMs);
-  }
-}
 
 /** Which kind a brush is (the C# `BrushKind`, written by EqJson): what the lowering switches on, with an exhaustive
  * check, so a kind added to the set fails the type check until it is drawn, as the C# visitor fails the build. */
@@ -3307,7 +3279,6 @@ hashesByValue(
   LinearGradient,
   RadialGradient,
   LayeredBrush,
-  TransitionSpec,
   GridPattern,
   DrawingPattern,
   ImagePattern,

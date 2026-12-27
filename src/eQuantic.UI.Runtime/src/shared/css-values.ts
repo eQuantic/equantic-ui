@@ -7,7 +7,8 @@
  * at load, with every spec in the suite failing at once and nothing pointing at the cause.
  */
 
-import type { ColorTokenValue, ColorValue } from './nodes';
+import type { ColorTokenValue, ColorValue, CurveValue } from './nodes';
+import { Curve } from './design-system.generated';
 
 /** The length 16dp of type becomes at the person's text size, which every size a style sets is a function of (C# `TokenCss.RemVariable`). */
 export const REM_VARIABLE = '--eq-rem';
@@ -123,4 +124,10 @@ export function modifiersOf(event: {
   return (
     (event.shiftKey ? 1 : 0) | (event.altKey ? 2 : 0) | (event.metaKey || event.ctrlKey ? 4 : 0)
   );
+}
+
+/** Mirror of C# TokenCss.Bezier: the curve's own data, its four points in the record's order. */
+export function bezier(easing: CurveValue | undefined): string {
+  const c = easing ?? Curve.standard;
+  return `cubic-bezier(${num(c.x1)}, ${num(c.y1)}, ${num(c.x2)}, ${num(c.y2)})`;
 }

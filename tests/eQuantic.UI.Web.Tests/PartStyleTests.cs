@@ -225,7 +225,11 @@ public class PartStyleTests
             var over = new PartStyle();
             member.SetValue(over, member.GetValue(Populated(2)));
             var merged = PartStyle.Merge(under, over)!;
-            member.GetValue(merged).Should().Be(member.GetValue(over), $"{member.Name}: the look laid over wins it");
+            // A transition is the one member laid over by channel rather than replaced (#2728).
+            var expected = member.Name == nameof(PartStyle.Transition)
+                ? TransitionSpec.Merge(under.Transition, over.Transition)
+                : member.GetValue(over);
+            member.GetValue(merged).Should().Be(expected, $"{member.Name}: the look laid over wins it");
             foreach (var other in typeof(PartStyle).GetProperties().Where(p => p.SetMethod is { IsPublic: true } && p != member))
             {
                 // A type is dropped with the role that came with another one, and by no other member.

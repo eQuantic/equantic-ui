@@ -135,4 +135,25 @@ public class AnchoredNativeTests
         changed.Should().Be(2);
         host.RenderFrame(new DisplayListBuilder()).HitRegions.Should().HaveCount(1);
     }
+
+    /// <summary>Photon runs no open or close motion of a panel: it is drawn settled on its first frame, whatever the
+    /// motion says, its delay included. The web plays it.</summary>
+    [Fact]
+    public void APanelWithADelayedMotion_IsDrawnSettledAtOnce()
+    {
+        var ink = new ColorToken(new Color(10, 200, 10, 255));
+        var root = new Column();
+        root.Add(new Anchored(new Box(new BoxStyle { Width = 40, Height = 40 }),
+            new Box(new BoxStyle { Width = 60, Height = 30, Background = ink }), open: true,
+            motion: new TransitionSpec(StyleChannels.Opacity, 100, 100)));
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 200, 200);
+        var builder = new DisplayListBuilder();
+
+        host.RenderFrame(builder, 0);
+
+        var commands = builder.Build().Commands.ToArray();
+        commands.Should().Contain(command => command.Paint.Color == ink.Light);
+        commands.Should().NotContain(command => command.Kind == DrawCommandKind.BeginLayer && command.StrokeWidth < 1);
+    }
+
 }

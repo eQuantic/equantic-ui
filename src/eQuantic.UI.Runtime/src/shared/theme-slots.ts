@@ -36,6 +36,7 @@ import { initialize, type Settled } from '../utils/initializer';
 import { FourSides, sameSide } from './border-sides';
 import type { BorderAlignValue, BorderLineValue } from './enums.generated';
 import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue } from './nodes';
+import { TransitionSpec } from './transition-spec';
 import { ContentStyle } from './content-style';
 import { SheetTheme } from './sheet-theme';
 import type { BoxStyle, Brush, SolidBrush } from './vocabulary';
@@ -774,6 +775,7 @@ export class PartDiff {
   height: number | null = null;
   role: TypeRoleValue | null = null;
   type: TypeStyleValue | null = null;
+  transition: TransitionSpec | null = null;
 
   constructor(config?: Partial<PartDiff>) {
     if (config) Object.assign(this, config);
@@ -789,6 +791,7 @@ export class PartDiff {
     const above = over as PartDiff;
     (merged as PartDiff).type = above.type ?? (above.role == null ? ((under as PartDiff).type ?? null) : null);
     (merged as PartDiff).cornerRadius = nearerCorners(under as PartDiff, over as PartDiff);
+    (merged as PartDiff).transition = mergedMotion((under as PartDiff).transition, above.transition);
   }
 
   /** C# `Resolve(theme, variant)`: the diff the realizers draw, each colour read from the theme. */
@@ -804,6 +807,7 @@ export class PartDiff {
       width: this.width ?? undefined,
       height: this.height ?? undefined,
       type: this.type ?? (this.role !== null ? theme.type(this.role) : undefined),
+      transition: this.transition ?? undefined,
     });
   }
 }
@@ -823,6 +827,7 @@ const sayingSomething = (diff: Record<string, unknown>): boolean =>
     'width',
     'height',
     'type',
+    'transition',
   ].some(key => diff[key] != null);
 
 /** Whether a box's border makes way for the child that sits on it, which is the box's to state (#3011). */
@@ -831,15 +836,25 @@ const gapOf = (border: Border | undefined): boolean => border?.cutout ?? false;
 /** `border`, one just resolved, with the gap its box states. */
 const withGap = (border: Border, cutout: boolean): Border => Object.assign(border, { cutout });
 
-/** C# `PartStyle.Applied`: the state's diff resolved, or the box's own where the look states none or states nothing. A border
- * it draws keeps the gap the box states in that state, or else the one it states at rest (#3011). */
+const mergedMotion = (under: unknown, over: unknown): TransitionSpec | null =>
+  TransitionSpec.merge(under as TransitionSpec | null, over as TransitionSpec | null);
+
+/**
+ * C# `PartStyle.Applied`: the state's diff resolved, or the box's own where the look states none or states nothing. A border
+ * it draws keeps the gap the box states in that state, or else the one it states at rest (#3011). The motion into the state
+ * is laid over the box's own by channel, and a look that states nothing but a motion keeps what the box's state changes.
+ */
 function stateOver(diff: PartDiff | null, own: unknown, atRest: Border | undefined, theme: AppTheme, variant: VariantValue): unknown {
   if (diff === null) return own;
   const resolved = diff.resolve(theme, variant) as Record<string, unknown>;
   if (!sayingSomething(resolved)) return own;
   const line = resolved.border as Border | undefined;
   if (line !== undefined && gapOf((own as { border?: Border | null } | null | undefined)?.border ?? atRest)) resolved.border = withGap(line, true);
-  return resolved;
+  if (own == null) return resolved;
+  const mine = own as Record<string, unknown>;
+  const transition = mergedMotion(mine.transition, resolved.transition) ?? undefined;
+  const changes = sayingSomething({ ...resolved, transition: null });
+  return new (styled().StyleDiff)({ ...(changes ? resolved : mine), transition });
 }
 
 /** C# `PartStyle`: the whole look of one part of a component, at rest and in each state. */
@@ -858,7 +873,7 @@ export class PartStyle implements Settled {
   role: TypeRoleValue | null = null;
   type: TypeStyleValue | null = null;
   iconSize: number | null = null;
-  transition: TransitionSpecValue | null = null;
+  transition: TransitionSpec | null = null;
   hover: PartDiff | null = null;
   focus: PartDiff | null = null;
   pressed: PartDiff | null = null;
@@ -899,6 +914,7 @@ export class PartStyle implements Settled {
     const above = over as PartStyle;
     (merged as PartStyle).type = above.type ?? (above.role == null ? ((under as PartStyle).type ?? null) : null);
     (merged as PartStyle).cornerRadius = nearerCorners(under as PartStyle, above);
+    (merged as PartStyle).transition = mergedMotion((under as PartStyle).transition, above.transition);
   }
 
   /** C# `Dimmed`: what a disabled control shows of its populated look. */
@@ -940,6 +956,7 @@ export class PartStyle implements Settled {
   /** C# `ApplyTo`: the box with the look laid over it; a member the look leaves null keeps the box's. */
   applyTo(box: Partial<BoxStyle>, theme: AppTheme, variant: VariantValue = 'primary', disabled = false): BoxStyle {
     let { background, foreground, border, elevation, opacity, shadows, cornerRadius, shape, width, height } = this;
+    let transition = this.transition as TransitionSpec | null;
     if (disabled) {
       const dimmed = this.disabled;
       if (dimmed !== null) {
@@ -953,6 +970,7 @@ export class PartStyle implements Settled {
         if (dimmed.cornerRadius !== null || dimmed.shape !== null) ({ cornerRadius, shape } = dimmed);
         if (dimmed.width !== null) width = SizeValue.fixed(dimmed.width);
         if (dimmed.height !== null) height = SizeValue.fixed(dimmed.height);
+        transition = mergedMotion(transition, dimmed.transition);
       } else {
         const dim = theme.disabledOpacity;
         background = background?.withOpacity(dim) ?? null;
@@ -986,7 +1004,7 @@ export class PartStyle implements Settled {
       opacity: opacity ?? box.opacity,
       shadows: resolvedShadows(shadows, theme, variant) ?? box.shadows,
       content,
-      transition: this.transition ?? box.transition,
+      transition: mergedMotion(box.transition, transition),
       hover: state(disabled ? null : this.hover, box.hover),
       focus: state(disabled ? null : this.focus, box.focus),
       pressed: state(disabled ? null : this.pressed, box.pressed),
@@ -2140,6 +2158,14 @@ export function slotThemeBorder(data: unknown): ThemeBorder | null {
   });
 }
 
+/** A transition as the bridge wrote it: its first entry, and the ones after it in `others`. */
+function slotTransition(data: unknown): TransitionSpec | null {
+  if (!data) return null;
+  const { others, easing, channels, durationMs, delayMs } = data as TransitionSpecValue;
+  const entry = Object.assign(new TransitionSpec(channels, durationMs, delayMs), { easing });
+  return (others ?? []).reduce<TransitionSpec>((all, next) => all.and(slotTransition(next)!), entry);
+}
+
 /** A state's diff as the bridge wrote it. */
 export function slotPartDiff(data: unknown): PartDiff | null {
   if (!data) return null;
@@ -2157,6 +2183,7 @@ export function slotPartDiff(data: unknown): PartDiff | null {
     height: slotValue<number>(d.height),
     role: slotValue<TypeRoleValue>(d.role),
     type: slotType(d.type),
+    transition: slotTransition(d.transition),
   });
 }
 
@@ -2179,7 +2206,7 @@ export function slotPartStyle(data: unknown): PartStyle | null {
     role: slotValue<TypeRoleValue>(d.role),
     type: slotType(d.type),
     iconSize: slotValue<number>(d.iconSize),
-    transition: slotValue<TransitionSpecValue>(d.transition),
+    transition: slotTransition(d.transition),
     hover: slotPartDiff(d.hover),
     focus: slotPartDiff(d.focus),
     pressed: slotPartDiff(d.pressed),
