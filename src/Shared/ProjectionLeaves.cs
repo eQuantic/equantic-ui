@@ -13,10 +13,10 @@ namespace eQuantic.UI;
 /// <para>
 /// A struct is never written whole. What the server's serializer writes of one is not what it holds:
 /// it drops public fields, writes a <c>byte[]</c> as base64, and writes a computed property the
-/// browser's spec does not type, so a long crossed as a string. Nor is a pair or a collection the
-/// boundary cannot rebuild: written whole it is an array or an object, never the pair the browser's
-/// code reads. Reads down to scalars have none of those gaps, and a use that needs the value itself
-/// fails the build where the analysis stops.
+/// browser's spec does not type, so a long crossed as a string. Nor is a pair, or a collection the
+/// boundary cannot rebuild, which written whole is never what the browser's code reads. Reads down to
+/// scalars have none of those gaps, and a use that needs the value itself fails the build where the
+/// analysis stops.
 /// </para>
 /// </summary>
 internal static class ProjectionLeaves

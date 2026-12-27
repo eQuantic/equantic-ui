@@ -581,6 +581,12 @@ internal sealed class ServerActionsEndpoint
             return IsAllowedType(type.GetElementType()!);
         }
 
+        // Allow a value tuple and a pair of allowed types, which are read item by item.
+        if (Json.EqJson.Positions(type) is { } places)
+        {
+            return places.All(place => IsAllowedType(place.Type));
+        }
+
         if (type.IsGenericType)
         {
             var genericDef = type.GetGenericTypeDefinition();
