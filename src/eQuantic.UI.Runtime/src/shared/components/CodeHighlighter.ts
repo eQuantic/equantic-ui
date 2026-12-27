@@ -74,7 +74,7 @@ export class CodeHighlighter {
 
     heldAt(document: CodeDocument, line: number, column: number): [any, number] {
         let state = this.stateBefore(document, line);
-        if (column > 0) state = this.language.tokenize(document.line(line).slice(0, column), state, []);
+        if (column === document.line(line).length && column > 0) state = this.stateBefore(document, line + 1 | 0); else if (column > 0) state = this.language.tokenize(document.line(line).slice(0, column), state, []);
         let language = this.language;
         let depth = 0;
         for (let inside: any; (inside = state.inside) != null && (column === 0 || !(state.inner == null));) {

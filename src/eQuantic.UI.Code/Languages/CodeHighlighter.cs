@@ -91,7 +91,9 @@ public sealed class CodeHighlighter
     private (ICodeLanguage Language, int Depth) HeldAt(CodeDocument document, int line, int column)
     {
         var state = StateBefore(document, line);
-        if (column > 0) state = Language.Tokenize(document.Line(line)[..column], state, new List<CodeToken>());
+        // What a whole line ends in is known: a key at the end of a long one reads none of it again.
+        if (column == document.Line(line).Length && column > 0) state = StateBefore(document, line + 1);
+        else if (column > 0) state = Language.Tokenize(document.Line(line)[..column], state, new List<CodeToken>());
         var language = Language;
         var depth = 0;
         // One that starts with the next line, as the code of a fence does, has no state yet and is not in force on this one.
