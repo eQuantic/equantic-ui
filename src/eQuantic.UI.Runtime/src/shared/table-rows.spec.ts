@@ -4,7 +4,7 @@
  */
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { StatefulComponent } from '../core/component';
+import { StatefulComponent, StatelessComponent } from '../core/component';
 import { Table } from './components/Table';
 import { componentLowerings } from './lowered-records';
 import type { VisualNodeValue } from './nodes';
@@ -18,6 +18,17 @@ const nextFrame = () =>
 interface Order {
   readonly id: number;
   readonly quantity: number;
+}
+
+/** A cell that is a component, as most of an app's are. */
+class Name extends StatelessComponent {
+  constructor(private readonly id: number) {
+    super();
+  }
+
+  build(): VisualNodeValue {
+    return new Text(`order ${this.id}`) as unknown as VisualNodeValue;
+  }
 }
 
 class Grid extends StatefulComponent {
@@ -34,7 +45,7 @@ class Grid extends StatefulComponent {
       const order = orders[row];
       this.drawn.add(order.id);
       return column === 0
-        ? new Text(`order ${order.id}`)
+        ? (new Name(order.id) as unknown as VisualNodeValue)
         : new Pressable(new Text(`${order.quantity}`), () => this.add(order), `add ${order.id}`);
     };
     return new Table(
@@ -95,8 +106,7 @@ describe('a table whose rows are known', () => {
     const page = mounted(true);
     const { rows, lowered } = await drawnFor(page, () => button(7).click());
     expect(rows).toEqual([7]);
-    // The table, and the row.
-    expect(lowered).toBe(2);
+    expect(lowered, 'the table, the row and the component in it').toBe(3);
     expect(button(7).textContent).toBe('15');
     button(7).click();
     await nextFrame();

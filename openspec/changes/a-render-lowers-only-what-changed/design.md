@@ -28,6 +28,11 @@ and its children are the very ones it had. The reconciler returns on a node, or 
 (a shortcut, a panel, a family of faces) or names ids by its path does not, and a component that holds one is lowered
 again. A new kind does not stand until someone looks, so what is forgotten is slow and never wrong.
 
+**What moved stands too.** A path says where a node is among its siblings, so a component moved by a sort has another one,
+and so has everything it holds. Each record keeps its path with the one of the record above it as they were, and it is the
+way between the two that lasts: a component lowered alone after that finds where it stands from the ones above it. A sort
+of a thousand rows lowered each of them again before this, although it built none.
+
 **An ancestor writes on nodes of its own.** What stands is shared by the last tree and the new one. A walk that goes into a
 child's subtree to write (a grid's ids, a named control) is given copies on its way down, and marks the component, which is
 lowered again next time.

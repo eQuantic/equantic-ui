@@ -8,7 +8,8 @@
 - [x] 1.3 An ancestor that writes below a child's root is given nodes of its own
 - [x] 1.4 The reconciler returns on a list of children it already wrote
 - [x] 1.5 A page's `setState` builds its own position
-- [x] 1.6 `standing.spec.ts`: counts, and pages changed at random compared with a render of every position
+- [x] 1.6 A component that moved among its siblings stands, with what it holds
+- [x] 1.7 `standing.spec.ts`: counts, and pages changed at random compared with a render of every position
 
 ## 2. The vocabulary and the catalog
 

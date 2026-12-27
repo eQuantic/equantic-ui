@@ -238,7 +238,7 @@ describe('a component nothing built in since it was lowered', () => {
     expect(container.textContent).toBe('holdsa: 1');
   });
 
-  it('stands where its siblings moved it, and with a component inside it is lowered at its new place', async () => {
+  it('stands where its siblings moved it, with the component inside it', async () => {
     const plain = new Line('plain', undefined, 'plain');
     const holder = new Line('holder', () => row(new Line('inner')), 'holder');
     let lines: unknown[] = [plain, holder];
@@ -246,22 +246,20 @@ describe('a component nothing built in since it was lowered', () => {
     const drawn = container.firstElementChild!.children[0];
     lines = [text('new'), plain, holder];
 
-    expect(
-      await page.change(),
-      'the holder, since the one inside keeps the path it was lowered at',
-    ).toBe(1);
+    expect(await page.change()).toBe(0);
     expect(container.firstElementChild!.children[1]).toBe(drawn);
   });
 
-  it('is lowered alone where it stands now, and not where it was lowered', async () => {
-    let open = false;
+  describe('is lowered alone where it stands now, and not where it was lowered', () => {
     class Panel extends StatefulComponent {
-      show(): void {
-        this.setState(() => (open = true));
+      open = false;
+
+      show(open: boolean): void {
+        this.setState(() => (this.open = open));
       }
 
       build(): VisualNodeValue {
-        if (!open) return text('closed') as unknown as VisualNodeValue;
+        if (!this.open) return text('closed') as unknown as VisualNodeValue;
         const trigger = new Pressable(text('open') as never, () => {}, 'open');
         return new Anchored(
           trigger as never,
@@ -277,18 +275,59 @@ describe('a component nothing built in since it was lowered', () => {
         ) as unknown as VisualNodeValue;
       }
     }
-    const keyed = new Panel();
-    (keyed as unknown as { key: string }).key = 'panel';
-    let lines: unknown[] = [keyed];
-    const { page, container } = mount(() => column(...lines));
-    lines = [text('new'), keyed];
-    expect(await page.change()).toBe(0);
-    keyed.show();
-    await nextFrame();
-    const alone = container.innerHTML;
-    await page.whole();
+    const inside = (depth: number, panel: Panel, first = text('beside')): Line =>
+      new Line(
+        `depth ${depth}`,
+        () => row(first, depth === 0 ? panel : inside(depth - 1, panel)),
+        `depth ${depth}`,
+      );
+    const panelId = (container: HTMLElement) =>
+      /eq-panel-\w+/.exec(container.innerHTML)?.[0] ?? 'no panel';
+    /** The id the panel has in a page that never moved it: it is told from the panel's path. */
+    const idUnder = (above: number, depth: number) => {
+      const panel = new Panel();
+      panel.open = true;
+      const lines = Array.from({ length: above }, () => text('above'));
+      return panelId(mount(() => column(...lines, inside(depth, panel))).container);
+    };
 
-    expect(alone).toBe(container.innerHTML);
+    it.each([0, 1, 3])('with %i components around the one that moved', async (depth) => {
+      const panel = new Panel();
+      let moved = inside(depth, panel);
+      let above = 0;
+      const { page, container } = mount(() =>
+        column(...Array.from({ length: above }, () => text('above')), moved),
+      );
+      const shown = async () => {
+        panel.show(true);
+        await nextFrame();
+        const id = panelId(container);
+        panel.show(false);
+        await nextFrame();
+        return id;
+      };
+      const moves = async (to: number) => {
+        above = to;
+        return page.change();
+      };
+
+      await moves(2);
+      expect(await shown()).toBe(idUnder(2, depth));
+      await moves(1);
+      expect(await shown(), 'lowered alone where it moved to, and moved again').toBe(
+        idUnder(1, depth),
+      );
+      await moves(3);
+      await moves(0);
+      expect(await shown(), 'moved twice with nothing lowered between').toBe(idUnder(0, depth));
+
+      moved = inside(depth, panel, text('built again'));
+      await moves(2);
+      await moves(1);
+      expect(await shown(), 'moved by one that was lowered, and then by one that stood').toBe(
+        idUnder(1, depth),
+      );
+    });
   });
 
   it('is patched alone afterwards, where the component whose build it is shares its root', async () => {
