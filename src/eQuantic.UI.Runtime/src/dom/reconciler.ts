@@ -12,16 +12,6 @@ import { plainBag } from '../utils/dictionary';
 const hasOwn = (bag: object, key: string): boolean => Object.prototype.hasOwnProperty.call(bag, key);
 import { keepSectionValues } from './section-values';
 import { claimedByShortcut } from './shortcuts';
-import { inTheNextFrame } from './next-frame';
-
-/**
- * The MOUNT hook: a reserved `events` key that is not a DOM event — the reconciler calls it once,
- * with the element, right after that element is in the document. It exists because some contracts
- * (TextEntry.Autofocus) need the real node the moment it appears, and a lowering has no other way
- * to reach it. Deferred by a microtask so the element is attached (creation and insertion are
- * separate steps of the same synchronous render).
- */
-export const MOUNTED_HOOK = 'eq:mounted';
 
 /** The mark a click handler of the runtime's own carries when it needs the event (#1081): see
  * {@link clickWithEvent}. */
@@ -45,12 +35,6 @@ export function clickWithEvent<T extends (event: MouseEvent) => void>(handler: T
  * rather than adopting it.
  */
 export const UNMEASURED_MARK = 'data-eq-unmeasured';
-
-/** Runs an element's mount hook in the next frame: created, the element is not in the document yet, and `focus()` on an
- * element that is not there silently does nothing. */
-function runMountHook(element: Element, handler: EventHandler): void {
-  inTheNextFrame(() => (handler as unknown as (el: Element) => void)(element));
-}
 
 /**
  * Hydration result for debugging
@@ -482,10 +466,6 @@ export class Reconciler {
     const elementListeners = new Map<string, EventHandler>();
     for (const [eventName, handler] of Object.entries(events)) {
       if (!handler) continue;
-      if (eventName === MOUNTED_HOOK) {
-        runMountHook(element, handler);
-        continue;
-      }
 
       const wrappedHandler = this.createEventHandler(eventName, handler);
       element.addEventListener(eventName, wrappedHandler as unknown as EventListener);
@@ -522,12 +502,6 @@ export class Reconciler {
     // Add new/updated event listeners
     for (const [eventName, handler] of Object.entries(newEvents)) {
       const oldHandler = hasOwn(oldEvents, eventName) ? oldEvents[eventName] : undefined;
-      // The mount hook is not a DOM event: it fires once, when the element first carries it (a
-      // re-render that keeps the hook must NOT re-run it — autofocus would steal focus back).
-      if (eventName === MOUNTED_HOOK) {
-        if (!oldHandler && handler) runMountHook(element, handler);
-        continue;
-      }
 
       // If handler changed, remove old and add new
       if (handler !== oldHandler) {
@@ -713,10 +687,17 @@ export class Reconciler {
       // s1 (old length) unused
       const s2 = newEndIdx - newStartIdx + 1;
 
+      // The new child each key names, and for one whose key repeats further on, where it repeats. Of the children the
+      // head and the tail left, those that share a key are matched first to first and second to second, as the element
+      // engine does (C# `NodeElement.NextUnclaimed`): matched all to one new child, the others stayed in the parent,
+      // drawn by nothing.
       const keyMap = new Map<string | number, number>();
-      for (let i = newStartIdx; i <= newEndIdx; i++) {
+      const repeatsAt = new Int32Array(s2);
+      for (let i = newEndIdx; i >= newStartIdx; i--) {
         const key = newCh[i].key;
-        if (key != null) keyMap.set(key, i);
+        if (key == null) continue;
+        repeatsAt[i - newStartIdx] = keyMap.get(key) ?? 0;
+        keyMap.set(key, i);
       }
 
       // 0 means new node must be mounted
@@ -738,6 +719,12 @@ export class Reconciler {
 
         if (oldNode.key != null) {
           newIndex = keyMap.get(oldNode.key);
+          if (newIndex !== undefined) {
+            // Taken: the next old child of this key takes the next new one, and is removed where there is none.
+            const next = repeatsAt[newIndex - newStartIdx];
+            if (next > 0) keyMap.set(oldNode.key, next);
+            else keyMap.delete(oldNode.key);
+          }
         } else {
           // Try to find keyless match
           for (let j = 0; j < s2; j++) {
@@ -757,9 +744,10 @@ export class Reconciler {
             moved = true;
           }
           // Patch using the current DOM index (i)
-          // Store DOM node for logic later (i corresponds to childNodes index before removals)
           this.reconcile(parentElement, oldNode, newCh[newIndex], i);
-          // Asked after the patch: a node of another tag took its place, and what stood there anchors nothing.
+          // The node now at that index, for the moves below (nothing is removed until this loop ends). Read AFTER the
+          // patch: a key that comes back with another tag REPLACES the element, and the one read before it is out of
+          // the parent, so a move put it back beside its replacement, and an insertion anchored on it threw (#2565).
           newIndexToNodeMap.set(newIndex, childNodes[i]);
         } else {
           // No match, mark for removal
