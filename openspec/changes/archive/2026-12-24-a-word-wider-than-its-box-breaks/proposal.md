@@ -46,6 +46,9 @@ In a horizontal scroller, Flutter's `SingleChildScrollView` lays its child out w
   fills gives the room no width: a browser counts 300 pixels for one, and a narrower view scrolled for nothing, so each carries
   a class that one rule finds inside a room. Where a picture stands in what is as wide as what it holds, a card in a row, it
   keeps the 300, since nothing else gives it a width to be seen by.
+- **A control or a heading around a `Canvas`, a `WebFrame` or a `Grid` that fills is as wide as the place it stands in**, on
+  the server and in the browser. The list a wrapper reads its child by knew a drawing and not those three, so a pressable
+  around a chart was 300 pixels wide on the web, in a sideways view and out of one. A test asks every node with a width.
 
 ### Why `break-word` and not `anywhere`
 
@@ -80,5 +83,5 @@ characters, and a text with runs does not on Photon: #2939.
 - `src/eQuantic.UI.Web/ThemeStylesheet.cs`, one rule for every type role
 - the lowering of a horizontal `ScrollView`, in the server's realizer and in the browser's
 - `src/eQuantic.UI.Native.Framework`: the layout of a text with runs, and the stand-in measurer
-- `openspec/specs/typography`, `openspec/specs/text-measurement`, `openspec/specs/scrolling`, and `openspec/specs/data-table`, whose cell cuts what has a
+- `openspec/specs/typography`, `openspec/specs/text-measurement`, `openspec/specs/scrolling`, `openspec/specs/layout`, and `openspec/specs/data-table`, whose cell cuts what has a
   width of its own and no longer a text of several lines
