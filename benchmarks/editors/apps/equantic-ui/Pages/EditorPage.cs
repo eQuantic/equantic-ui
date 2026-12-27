@@ -23,6 +23,9 @@ public sealed class EditorPage : StatefulComponent, IServerPrefetch
     {
         var request = services.GetRequiredService<IHttpContextAccessor>().HttpContext!.Request;
         _text = new EditorDocuments().Of(request.Query["doc"].FirstOrDefault() ?? "1000");
+        // The server builds a page to learn what it loads, and builds this same page again once it has: the editor the
+        // first build opened holds no file.
+        _editor = null;
         return Task.CompletedTask;
     }
 
