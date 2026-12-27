@@ -127,4 +127,4 @@ numbers.
 - [x] 9.4 One ledger entry under `docs/ledger/`, citing #2482.
 - [x] 9.5 `equantic.tech` (`../equantic-web`) searched for what this alters; its own pull request if a sentence
       there no longer holds.
-- [ ] 9.6 `openspec archive a-shadow-is-stated-as-its-author-states-it --yes`, then `./scripts/check-openspec.sh`.
+- [x] 9.6 `openspec archive a-shadow-is-stated-as-its-author-states-it --yes`, then `./scripts/check-openspec.sh`.
