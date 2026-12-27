@@ -41,8 +41,9 @@ public class AFlexibleInAHuggingLineTests
 
     private static Box Fixed(float width) => new(new BoxStyle { Width = width, Height = 20 });
 
-    /// <summary>A cell of a two-column grid whose column hugs its content, as the Studio's Labelled does: the field
-    /// fills the column, and its row holds <paramref name="items"/>.</summary>
+    /// <summary>A cell of a two-column grid holding a column that hugs its content, as the Studio's Labelled does: the field
+    /// fills the column, and its row holds <paramref name="items"/>. The cell stretches its item (#2829), so what hugs stands
+    /// in a column whose children start.</summary>
     private static VisualNode Cell(params VisualNode[] items)
     {
         var row = new Row(gap: 10) { Cross = CrossAlign.Center };
@@ -51,7 +52,9 @@ public class AFlexibleInAHuggingLineTests
         var labelled = new Column(gap: 6) { Cross = CrossAlign.Start };
         labelled.Add(field);
         var grid = new Grid([GridTrack.Flex(), GridTrack.Flex()], gap: 16) { Width = SizeValue.Fill };
-        grid.Add(labelled);
+        var cell = new Column(gap: 0) { Cross = CrossAlign.Start };
+        cell.Add(labelled);
+        grid.Add(cell);
         grid.Add(Fixed(100));
         return grid;
     }

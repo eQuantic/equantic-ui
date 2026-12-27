@@ -192,8 +192,8 @@ internal sealed partial class MeasureVisitor
         return result;
     }
 
-    /// <summary>Whether a flex line decided this axis for the node: a stack and a grid take that size, as the
-    /// web's grid does in its flex item, where a box's block stretch reaches no grid there.</summary>
+    /// <summary>Whether a flex line, or a grid's cell, decided this axis for the node: a stack and a grid take that size,
+    /// as the web's grid does in its flex item.</summary>
     private static bool FlexStretched(AxisConstraint axis) =>
         axis.Stretch == StretchKind.Flex && !axis.Indeterminate && !axis.IsUnbounded;
 

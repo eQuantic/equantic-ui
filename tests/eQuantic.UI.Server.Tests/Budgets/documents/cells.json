@@ -1,0 +1,10 @@
+{
+  "route": "/cells",
+  "bytes": 93401,
+  "holds": [
+    "feat-a-fill-is-a-brush",
+    "feat-the-code-editor-highlights-and-renames",
+    "fix-a-grids-item-fills-its-cell-on-photon",
+    "fix-a-ring-with-no-room-is-drawn-inside"
+  ]
+}

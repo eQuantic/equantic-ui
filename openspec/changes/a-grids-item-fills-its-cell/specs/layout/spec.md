@@ -6,9 +6,9 @@ A `Grid`'s item that states no width SHALL be as wide as the columns it spans, t
 states no height SHALL be as tall as its row, whose height is its tallest item's, on the web and on Photon. An item that states
 a size SHALL keep it, and one with a greatest size or an aspect SHALL be as large as those let it. The stretch SHALL reach
 through what takes its child's size, a component, a `Hoverable`, a `Pressable` and a `Link` among them, and a child that fills
-the height of an item that states none SHALL be as tall as the row lets it, though the item is its row's tallest. A `Pressable`
-or a `Link` in a row taller than what it holds SHALL stretch it on Photon too, and in a browser it stretches its width alone
-until #2714. The rows of a `Navigable` in a cell taller than they are SHALL keep their heights.
+the height of an item that states none SHALL be as tall as the row lets it, though the item is its row's tallest. In a row taller
+than what it holds, a `Hoverable`, a `Pressable` or a `Link` SHALL give it the row's height on Photon, and in a browser it gives
+it the width alone until #2714. The rows of a `Navigable` in a cell taller than they are SHALL keep their heights.
 
 #### Scenario: A box with no size beside a taller item
 

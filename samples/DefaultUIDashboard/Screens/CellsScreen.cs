@@ -24,10 +24,10 @@ public sealed class CellsScreen : StatelessComponent
         "cell: a box", "cell: a fixed box", "cell: a box of a width", "cell: a box of a height",
         "cell: a box with a greatest width", "cell: a box with a greatest height", "cell: a box with an aspect",
         "cell: a box that fills", "cell: a column of a box that fills its width", "cell: a column of shares",
-        "cell: a row", "cell: a stack at the centre", "cell: a grid", "cell: a scroller", "cell: a hoverable",
+        "cell: a row", "cell: a stack at the centre", "cell: a grid", "cell: a scroller",
         "cell: a component", "cell: a box over two columns", "cell: a bar as tall as the tallest item",
         "own row: a pressable", "own row: a link", "own row: a pressable around a fixed box",
-        "own row: a pressable around a card", "own row: a link around a card",
+        "own row: a pressable around a card", "own row: a link around a card", "own row: a hoverable",
         "rows: each as tall as its tallest", "rows: a height", "rows: a height to fill", "rows: a height and unequal rows",
         "rows: a height they do not fit", "rows: a height from the content", "rows: in a scroller",
         "columns: automatic", "columns: automatic in a grid that hugs", "columns: automatic beside a fixed one",
@@ -88,7 +88,7 @@ public sealed class CellsScreen : StatelessComponent
         "a box that fills" => Painted(context, new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }),
         "a column of a box that fills its width" => Column(children:
             [Painted(context, new BoxStyle { Width = SizeValue.Fill, Height = 24 })]),
-        "a column of shares" => Column(children: [Flexible(Painted(context, new BoxStyle()), 3), Flexible(Painted(context, new BoxStyle()), 1)]),
+        "a column of shares" => Column(children: [Flexible(Filling(context), 3), Flexible(Filling(context), 1)]),
         "a row" => Row(children: [Painted(context)]),
         "a stack at the centre" => Stack(Alignment.Center, children: [Painted(context)]),
         "a grid" => Grid([GridTrack.Flex()], children: [Painted(context)]),
@@ -159,6 +159,8 @@ public sealed class CellsScreen : StatelessComponent
     /// <summary>A painted box, with the size a case states or none, around a content of 60 by 24.</summary>
     internal static VisualNode Painted(ComponentContext context, BoxStyle? style = null) =>
         Box((style ?? new BoxStyle()) with { Background = context.Theme.TextPrimary }, Content());
+
+    private static VisualNode Filling(ComponentContext context) => Painted(context, new BoxStyle { Height = SizeValue.Fill });
 
     private static Box Content() => new(new BoxStyle { Width = 60, Height = 24 });
 

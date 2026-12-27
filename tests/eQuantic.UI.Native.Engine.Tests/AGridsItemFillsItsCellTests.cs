@@ -71,19 +71,24 @@ public class AGridsItemFillsItsCellTests
         Table.EnumerateObject().Select(entry => entry.Name).Should().Equal(CellsScreen.Cases);
 
     /// <summary>
-    /// A control in a row taller than it takes the row's height with what it holds, as Photon's own row gives it to it. The
-    /// web gives the box inside the control its width alone (#2714), so this half is asked of Photon only.
+    /// A control or a hoverable in a row taller than it takes the row's height with what it holds, as Photon's own row gives
+    /// it to it. The web gives the box inside it the width alone (#2714), so this half is asked of Photon only.
     /// </summary>
     [Theory]
     [InlineData("a pressable", 100f)]
     [InlineData("a link", 100f)]
+    [InlineData("a hoverable", 100f)]
     [InlineData("a pressable around a fixed box", 24f)]
     public void AControl_TakesItsRowWithWhatItHolds(string what, float height)
     {
-        var box = new Box(what.EndsWith("fixed box", StringComparison.Ordinal)
-            ? new BoxStyle { Width = 60, Height = 24 }
-            : new BoxStyle(), what.EndsWith("fixed box", StringComparison.Ordinal) ? null : new Box(new BoxStyle { Width = 60, Height = 24 }));
-        VisualNode control = what == "a link" ? new Link("/", box) : new Pressable(box, () => { });
+        var content = new Box(new BoxStyle { Width = 60, Height = 24 });
+        var box = what.EndsWith("fixed box", StringComparison.Ordinal) ? content : new Box(new BoxStyle(), content);
+        VisualNode control = what switch
+        {
+            "a link" => new Link("/", box),
+            "a hoverable" => new Hoverable(box, _ => { }),
+            _ => new Pressable(box, () => { }),
+        };
         var grid = Cells(new Box(new BoxStyle { Width = 40, Height = 100 }), control);
 
         var laid = Lay(grid, ApproximateTextMeasurer.Instance).Children[1];

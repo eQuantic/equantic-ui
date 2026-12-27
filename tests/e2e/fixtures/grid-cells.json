@@ -1,5 +1,5 @@
 {
-  "about": "Where the painted boxes of each case of the dashboard's /cells (samples/DefaultUIDashboard/Screens/CellsScreen.cs, #2829) are, written ONCE: left, top, width and height from the corner of a frame of 240 by 160. The browser reads it in tests/e2e/tests/grid-cells.spec.ts, in chromium and in firefox; Photon reads it in tests/eQuantic.UI.Native.Engine.Tests/AGridsItemFillsItsCellTests.cs. The numbers are the contract's arithmetic (openspec/specs/layout): an item without a size is as wide as its columns and as tall as its row, an item with one keeps it, and what a grid of a known size has left is shared by its automatic columns and by its rows. A control in a row taller than it is not here, because the web gives what it holds the width alone (#2714).",
+  "about": "Where the painted boxes of each case of the dashboard's /cells (samples/DefaultUIDashboard/Screens/CellsScreen.cs, #2829) are, written ONCE: left, top, width and height from the corner of a frame of 240 by 160. The browser reads it in tests/e2e/tests/grid-cells.spec.ts, in chromium and in firefox; Photon reads it in tests/eQuantic.UI.Native.Engine.Tests/AGridsItemFillsItsCellTests.cs. The numbers are the contract's arithmetic (openspec/specs/layout): an item without a size is as wide as its columns and as tall as its row, an item with one keeps it, and what a grid of a known size has left is shared by its automatic columns and by its rows. A control, or a hoverable, in a row taller than it is not here, because the web gives what it holds the width alone (#2714).",
   "cases": {
     "cell: a box": ["120 0 120 100"],
     "cell: a fixed box": ["120 0 60 24"],
@@ -15,7 +15,6 @@
     "cell: a stack at the centre": ["150 38 60 24"],
     "cell: a grid": ["120 0 120 100"],
     "cell: a scroller": ["120 0 60 24"],
-    "cell: a hoverable": ["120 0 120 100"],
     "cell: a component": ["120 0 120 100"],
     "cell: a box over two columns": ["80 0 160 100"],
     "cell: a bar as tall as the tallest item": ["120 0 8 100"],
@@ -24,6 +23,7 @@
     "own row: a pressable around a fixed box": ["120 0 60 24"],
     "own row: a pressable around a card": ["120 0 120 60"],
     "own row: a link around a card": ["120 0 120 60"],
+    "own row: a hoverable": ["120 0 120 24"],
     "rows: each as tall as its tallest": ["120 0 120 40", "0 40 120 60"],
     "rows: a height": ["0 0 240 70", "0 80 240 70"],
     "rows: a height to fill": ["0 0 240 75", "0 85 240 75"],
