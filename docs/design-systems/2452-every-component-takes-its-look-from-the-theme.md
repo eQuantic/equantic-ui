@@ -314,10 +314,10 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R18 | A button's shape does not change when it is pressed | `ButtonSmallTokens.PressedContainerShape` | the corner joins `StyleDiff`, and the mirror brings it to `PartDiff`, with the theme's step beside it (`PartDiff.Shape`) | 3 |
 | R20 | A box glides every channel on one motion | Compose glides a button's state layer in 15 ms, its shape on a spring of damping 1.0 and stiffness 1600, a switch's handle on one of 0.9 and 1400 (`Ripple.kt`, `Button.kt`, `Switch.kt`, read on 2026-12-22); `BoxStyle.Transition` is one `TransitionSpec` | a box's transition states a motion per channel | #2728 |
 | R19 | A look cannot take a member back: a style that is a whole kind restates the padding and the outline of every recipe it lies over | `MaterialButtons.Elevated` states `Padding`, `BorderWidth` and `BorderColor` for that, and its padding ignores the ladder's density | a member of `PartStyle` that says "the box's own", as `ThemeColor.None` does for a colour | 6 to 12 |
-| R21 | Nothing places or moves a box by where layout put another, so a mark cannot travel between places of unequal width | `Tabs.Build` draws an indicator per tab that does not slide; Compose's `tabIndicatorOffset(index, matchContentSize)`; Material Web's `tab.ts` and Fluent's `useTabAnimatedIndicator`, which move the selected tab's indicator from the last one's rectangle; #814's G4 | `Hero` and `HeroScope`: a box glides from where the box of its tag last stood | 10 (N1, proposed under #2451) |
+| R21 | A mark that travels between two places of unequal width has a Hero to fly on (#1561), and that Hero matches a tag over the whole screen and draws every flight above everything | `Tabs.Build` draws an indicator per tab that does not slide, where the handoff's B5 draws it "once, translated between tabs"; `HeroFlights.Commit` counts a tag over the commit, so two strips that change together fly neither; `HeroClock.DrawFlights` draws "over all the frame drew", so an indicator in a strip that scrolls leaves it; #814's G4 | `HeroScope`, Flutter's `HeroControllerScope`: tags are matched, and flights drawn, inside it. An extension of #1561's Hero, never a second one | 10 (N1, proposed under #193, beside #1561) |
 | R22 | A collapse blends every member in proportion to the scroll | `CollapsedLook.cs` writes `calc(from + (to - from) * var(--eq-collapse, 0))`; Compose's `TopTitleAlphaEasing = CubicBezierEasing(.8, 0, .8, .15)` and `FastOutLinearInEasing` for the container | `BoxStyle.CollapseCurve` | 10 (N4) |
 | R23 | A bar's title is at the start, its collapse scales one title, and a destination's indicator is the box around its icon | `AppBar`'s own summary; `SliverAppBar.ExpandedTitle`; `BottomNavigation.Build`; Compose's two titles and its indicator laid out at `totalIndicatorWidth * progress` behind an icon that does not move | closed sets in the slot (`TitleAlignment`, `TitleCollapse`) and the indicator as a part of its own | 10 (N3, N4) |
-| R24 | A part enters by one of two motions the vocabulary names and leaves at once; a layer that must fade out stays mounted instead | `PresenceMotion` (`Fade`, `SlideUp`) and `Presence.cs`'s "exit (removal-deferred motion) stays a fence on both targets"; `Overlay(open:, motion:)`; Compose's sheet, menu, tooltip and snackbar, each with a way in and a way out; Flutter's `AnimationStyle` | `Presence(enter:, exit:)` with `PresenceLook`, and a part that leaves is drawn until it has left; `PresenceMotion`, `Overlay.Open`, `Overlay.Motion` and `Anchored.Motion` go | 11 (O1, proposed under #2451) |
+| R24 | A part enters by one of two motions the vocabulary names and leaves by the same one backwards over a time nothing states; the web plays that exit for a layer alone, and a layer that must fade out another way stays mounted instead | `PresenceMotion` (`Fade`, `SlideUp`); `PresenceClock`'s exit "over Motion.Fast" and the reconciler's `removeChildWithExit`, where "anything else removes immediately" (`Presence.cs`'s "v1 is ENTER only" is stale); `Overlay(open:, motion:)`; Compose's sheet, menu, tooltip and snackbar, each with its own way in and out | `Presence(enter:, exit:)` with `PresenceLook`, on the exit both targets have, for any part; `PresenceMotion`, `Overlay.Open`, `Overlay.Motion` and `Anchored.Motion` go | 11 (O1, proposed under #2451) |
 | R25 | A scale is about the box's centre, so a panel cannot grow from the side of what opened it | `Transform2D` has no origin; `Menu.kt`'s `TransformOrigin` from its position provider | `PresenceLook.Origin`, which `Anchored` hands by its placement | 11 (O1) |
 | R26 | A part the floor draws cannot be left out by a theme laid over it | `Toast`'s status dot; Material's snackbar has none | a part that states no size is not built and takes no gap | 11 (O2 to O5) |
 
@@ -452,15 +452,17 @@ family's slot record and its baseline are its own files.
   choice, which the slot states (`Overflow = Wrap`), and Material's package states `Clip`. The
   slice also gives the control Material's own anatomy (joined segments, the selected one filled,
   from `OutlinedSegmentedButtonTokens`), which the thumb over a track cannot draw.
-- **Slice 10** is #2574, designed on 2026-12-26 in `navigation-takes-every-parts-look-from-the-theme` at 32 points
-  and not the 8 above: Material's navigation has a colour per part and state where `NavigationTheme` has 60 loose
-  members, and three of its looks need the SDK changed (R21 to R23). Five slices: a box glides from where the box of
-  its tag last stood (8, proposed under #2451), tabs (8), the navigation bar and the rail (5), app bars (8), and
-  breadcrumb, pagination and the page indicator (3). The bar's and the rail's markup pins move once, with their
-  goldens held: their indicator becomes a box beside the icon.
+- **Slice 10** is #2574, designed on 2026-12-26 in `navigation-takes-every-parts-look-from-the-theme` and revised
+  the day after over the Hero of #1561, at 29 points and not the 8 above: Material's navigation has a colour per part
+  and state where `NavigationTheme` has 60 loose members, and three of its looks need the SDK changed (R21 to R23).
+  Five slices: a Hero flies inside the scope it stands in (5, proposed under #193, beside #1561), tabs (8), the
+  navigation bar and the rail (5), app bars (8), and breadcrumb, pagination and the page indicator (3). The tab
+  strip's, the bar's and the rail's markup pins move once, with their goldens held: the tab's indicator becomes a
+  Hero that flies to the tab that is chosen, as Photon's own handoff asks, and a destination's a box beside the icon.
 - **Slice 11** is #2575, designed on 2026-12-26 in
   `dialogs-sheets-menus-notices-and-badges-take-every-parts-look-from-the-theme` at 31 points and not the 8 above:
-  thirteen components over four records of 82 loose members, and no way to leave (R24 to R26). Five slices: a part
+  thirteen components over four records of 82 loose members, and a way in and a way out no theme states (R24 to
+  R26). Five slices: a part
   states how it enters and how it leaves (8, proposed under #2451), dialogs, sheets and the drawer (8), popovers,
   menus and tooltips (5), toasts, banners and the consent card (5), and badges, avatars and the empty state (5). It
   found two values of `MaterialTheme` that are not Material's: the dialog on `Surface` under a Title large headline,

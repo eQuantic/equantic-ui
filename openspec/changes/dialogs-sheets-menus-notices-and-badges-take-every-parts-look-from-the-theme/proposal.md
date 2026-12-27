@@ -18,16 +18,19 @@ So a design language cannot say its own. Read in Google's sources on 2026-12-26,
 `SurfaceContainerHigh` under a headline in Headline small, its bottom sheet on `SurfaceContainerLow`, its scrim is the
 scrim role at 0.32 in both schemes, its menu and its tooltip grow from the side of what opened them, and its sheet
 slides in from the edge it belongs to and out again. `MaterialTheme` draws the dialog on `Surface` under a Title large
-headline and its scrim at 0.43 in the dark scheme. And one of those looks the SDK cannot draw at all: a `Presence`
-enters by one of two motions the vocabulary names (`Fade`, `SlideUp`, a rise of 16dp) and leaves at once, because "exit
-(removal-deferred motion) stays a fence on both targets" (`Presence.cs`).
+headline and its scrim at 0.43 in the dark scheme. And one of those looks the SDK cannot say at all: a `Presence`
+enters by one of two motions the vocabulary names (`Fade`, `SlideUp`, a rise of 16dp) and leaves by the same one
+backwards over `Motion.Fast`, which no theme states (`PresenceClock.cs`, `reconciler.ts`; `Presence.cs`'s "v1 is ENTER
+only" is no longer true of either target). Nothing travels from an edge by its own extent, and nothing grows from a
+corner.
 
 ## What Changes
 
-- **A part states the look it enters from and the look it leaves to, and is drawn until it has left.** `Presence` takes
-  an `enter` and an `exit` (`PresenceLook`: an opacity, a scale about an origin, a travel from an edge by the part's
-  own extent or by a distance, and a motion), and a `Presence` that leaves the tree is drawn, inert, until its exit
-  ends, on the web and on Photon. The enum `PresenceMotion` goes; `Overlay.Open`, `Overlay.Motion` and
+- **A part states the look it enters from and the look it leaves to.** `Presence` takes an `enter` and an `exit`
+  (`PresenceLook`: an opacity, a scale about an origin, a travel from an edge by the part's own extent or by a
+  distance, and a motion). The exit both targets already play, the entrance backwards, becomes the look and the motion
+  the part states; the web plays it for any part, where it plays it for a layer alone and Photon for any; and a part
+  that comes back while it leaves turns round. The enum `PresenceMotion` goes; `Overlay.Open`, `Overlay.Motion` and
   `Anchored.Motion`, a second shape of the same idea, go with it.
 - **Each of the four slots is a record per component, and a part is a `PartStyle`**: a surface, its title, its body,
   its actions, its scrim, a sheet's handle, a menu's item with its icon and label, a tooltip, a toast with its status
@@ -42,9 +45,8 @@ enters by one of two motions the vocabulary names (`Fade`, `SlideUp`, a rise of 
 
 ## For an app
 
-An app that states none of the four slots writes nothing, and under `PhotonTheme` is drawn as it was, with one
-difference it will see: a dialog, a sheet, a drawer, a menu and a toast now leave by a motion where they vanished.
-One that states a member writes the part: `new ModalTheme { DialogMaxWidth = 640 }` is
+An app that states none of the four slots writes nothing, and under `PhotonTheme` is drawn as it was, the way its
+layers enter and leave included. One that states a member writes the part: `new ModalTheme { DialogMaxWidth = 640 }` is
 `new ModalTheme { Dialog = new() { MaxWidth = 640 } }`. `Presence(node, PresenceMotion.SlideUp)` is
 `Presence(node, PresenceLook.SlideUp)`, and `Overlay(layer, open: isOpen, motion: m)` is the layer built while it is
 open, inside a `Presence`. None of the five apps measured states a member of these slots (searched on 2026-12-26;
@@ -57,7 +59,8 @@ Auth forwards a theme's own).
 - `theme-slots`: the four slots' records, parts and conditions; a part that is not drawn; the slots' defaults;
   Material's overlays and badge.
 - `catalog-look`: the thirteen components write no look.
-- `motion`: a part enters from a look and leaves to one; a part that leaves is drawn until it has left.
+- `motion`: a part enters from a look and leaves to one; a part that leaves is drawn until it has left, on both
+  targets alike.
 
 ## Impact
 
@@ -68,12 +71,14 @@ Auth forwards a theme's own).
   `Banner`, `CookieConsent`, `Badge`, `Avatar`, `EmptyState`; `Drawer(width:)` becomes optional. The focus trap, the
   roles, the keys and what a screen reader hears do not change.
 - **Material**: the four slots, `MaterialOverlays`, `MaterialTooltips.Rich`, `MaterialColors`' scrim.
-- **Realizers**: the web realizer and its TypeScript twin (a presence's two looks), the runtime's reconciler (a node
-  that leaves is kept until its exit ends), Photon's presence clock and its emit walk (a departed subtree is drawn from
-  its last display list), the email realizer (nothing: an email draws no motion).
+- **Realizers**: the web realizer and its TypeScript twin (a presence's two looks), the runtime's reconciler (the
+  exit it plays for a layer, for any part and by the look it states), Photon's presence clock (the same, on the
+  snapshot it already replays), the email realizer (nothing: an email draws no motion). #1561's Hero reads what marks
+  a part that leaves (`data-eq-exiting`), and that mark stays.
 - **Public surface**: moves in `eQuantic.UI.Primitives`, `eQuantic.UI.Components`, `eQuantic.UI.Material`,
   `eQuantic.UI.Web` and the native assemblies. **Developer surface outside C#**: does not move.
 - **Principles** (`docs/PRINCIPLES.md`): 4, 5 (a part "enters" and "leaves", an edge is `Start` or `End`), 6, 13
-  (three members that kept a layer mounted go with the enum), 14 (the exit is built, not fenced) and 15. It bends one
+  (three members that kept a layer mounted go with the enum), 14 (what the exit lacks is closed in the SDK: its look,
+  its motion, and the web's for a part outside a layer) and 15. It bends one
   on purpose and says so: `PresenceMotion` is an enum of the vocabulary that leaves whole, which the append-only rule
   for enum VALUES does not cover (`design.md`, "Open", 2).

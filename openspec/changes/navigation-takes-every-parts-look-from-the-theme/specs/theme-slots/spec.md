@@ -33,13 +33,15 @@ the control the part stands in.
   with `ColorRole.Base`
 - **THEN** the current page's dot takes that theme's success colour
 
-### Requirement: A tab's indicator takes the width its slot states, and travels where its slot states a motion
+### Requirement: A tab's indicator takes the width its slot states, and flies to the tab that is chosen
 
 A tab's `Indicator` part SHALL be drawn at the bottom edge of its tab, across the tab less `IndicatorInset` at each
 end under `TabIndicatorSize.Tab`, and across the tab's content, never narrower than `IndicatorMinWidth`, under
-`TabIndicatorSize.Label`. Where a layer states `IndicatorGlide`, the selected tab's indicator SHALL travel from the
-rectangle the indicator had to the one it has, on that motion. Where no layer states one, the strip SHALL build the
-tree it builds without it.
+`TabIndicatorSize.Label`. When the selection moves, the indicator SHALL fly from the tab it left to the tab that is
+chosen, as a `Hero` inside the strip's own `HeroScope`: on `IndicatorMotion`, else on the theme's flight role; drawn as
+the indicator's own box at every frame, its corners its own; and longer by `IndicatorStretch` of its length at the
+middle of the way. A motion of no duration SHALL not fly. Under Reduce Motion the indicator SHALL fade in at its new
+place and nothing SHALL travel.
 
 #### Scenario: An indicator as wide as its label
 
@@ -53,16 +55,38 @@ tree it builds without it.
 - **WHEN** the tab named "All" is selected under the same theme
 - **THEN** its indicator is 24 wide, centred under the label
 
-#### Scenario: The indicator travels
+#### Scenario: The indicator flies under Material
 
 - **WHEN** the selection moves from the first tab to the third under `MaterialTheme`
-- **THEN** half way through the motion the indicator's left edge and its width are each between the first tab's and
-  the third's, and at its end they are the third's, on both targets
+- **THEN** half way through 250 ms the indicator's left edge and its width are each between the first tab's and the
+  third's, its two top corners are 3 at that frame, and at the end it stands under the third, on both targets
 
-#### Scenario: A theme that states no motion
+#### Scenario: The indicator flies under Photon's own theme
 
-- **WHEN** a strip is built under `PhotonTheme`
-- **THEN** its markup and its display list are what they were before the part existed
+- **WHEN** the selection moves from the first tab to the third under `PhotonTheme`
+- **THEN** the indicator arrives in 200 ms, and at the middle of the way it is 15% longer than a tab's indicator at
+  rest
+
+#### Scenario: A second press on the way
+
+- **WHEN** the second tab is chosen while the indicator is half way to the third
+- **THEN** the indicator goes on from where it is to the second tab
+
+#### Scenario: Two strips on one page
+
+- **WHEN** choosing a tab of a first strip replaces a second strip under it, whose own selected tab differs
+- **THEN** the first strip's indicator flies inside the first strip, and no indicator flies from one strip to the
+  other
+
+#### Scenario: Reduce Motion
+
+- **WHEN** the person asked for reduced motion and the selection moves
+- **THEN** the indicator is drawn under the new tab, fading in, and nothing travels
+
+#### Scenario: A language whose indicator stands still
+
+- **WHEN** a theme states an `IndicatorMotion` of no duration
+- **THEN** the indicator is under the new tab in the frame the selection moves
 
 ### Requirement: A strip of tabs states what it does when its tabs do not fit
 
@@ -75,6 +99,11 @@ moves. The strip's role, its one tab stop and its arrow keys SHALL be the same u
 
 - **WHEN** twelve tabs are drawn under a theme that states `Overflow = TabsOverflow.Scroll` and `MinTabWidth = 90`
 - **THEN** each tab is at least 90 wide with its label whole, and the strip scrolls
+
+#### Scenario: An indicator that flies from a tab out of view
+
+- **WHEN** the selection moves, in that strip, from a tab scrolled out of view to one in view
+- **THEN** no pixel of the indicator is drawn outside the strip at any frame of its flight
 
 #### Scenario: The arrows reach a tab out of view
 
@@ -150,8 +179,9 @@ of the theme in hand, and `PhotonTheme` SHALL answer it. A theme that answers no
 #### Scenario: Photon draws what it drew
 
 - **WHEN** the variant matrix and the goldens of the nine components are produced under `PhotonTheme`
-- **THEN** every golden is pixel for pixel what it was, and every cell of the matrix is byte for byte what it was
-  except the bar's and the rail's, whose indicator is now a box beside the icon
+- **THEN** every golden of a component at rest is pixel for pixel what it was, and every cell of the matrix is byte
+  for byte what it was except the tab strip's, whose indicator is now a Hero in a scope, and the bar's and the rail's,
+  whose indicator is now a box beside the icon
 
 #### Scenario: A theme of its own that answers no slot
 

@@ -50,10 +50,22 @@ it. A part that is built again while it leaves SHALL turn round from where it is
 - **WHEN** the page builds the dialog again 100 ms after it stopped
 - **THEN** the dialog goes back to its own look from where it was, and takes the focus again
 
+#### Scenario: A part in flow
+
+- **WHEN** a column holds three boxes, the second in a `Presence` whose exit is 200 ms, and a build leaves it out
+- **THEN** 100 ms later the third box stands where the second stood and the second is still drawn, over the page,
+  part of the way to its exit's look, on the web as on Photon
+
+#### Scenario: A Hero that flies out of a part that leaves
+
+- **WHEN** a sheet whose `Presence` states an exit holds a Hero, and the build that closes the sheet shows a Hero of
+  the same tag on the page
+- **THEN** the picture is drawn once, in flight, and the sheet leaves without it
+
 #### Scenario: No exit
 
 - **WHEN** a `Presence` states no `exit` and leaves the tree
-- **THEN** it is gone in the same frame, as before
+- **THEN** it is gone in the same frame
 
 #### Scenario: An email
 

@@ -2,7 +2,8 @@
 
 Issue #2575, slice 11 of #2452's plan. Written on 2026-12-26 against the branch
 `feat/navigation-takes-every-parts-look-from-the-theme` at `13f1b4f5b`, after #2574's design
-(`navigation-takes-every-parts-look-from-the-theme`), with #815, #814, #3010, #3011 and #2728 with #3012 read as
+(`navigation-takes-every-parts-look-from-the-theme`), corrected on 2026-12-27 where it said a part leaves at once
+(both targets play an exit, read in `PresenceClock.cs` and `reconciler.ts`), with #815, #814, #3010, #3011 and #2728 with #3012 read as
 designed and assumed landed. Nothing was built and no suite was run: every claim about the tree names its file, every
 claim about another system names its page under "Sources", each read on 2026-12-26, and what nobody read or measured
 is marked so.
@@ -72,11 +73,19 @@ table says what was seen.
 
 - 82 loose members in four records, 129 looks no slot moves and 12 members that move nothing (the census's file of
   the family, every line tagged `#2575`).
-- **A part enters by one of two motions and leaves at once.** `PresenceMotion` is `Fade` or `SlideUp`, a rise of
-  `Presence.SlideDistance` (16dp) while fading in, and `Presence.cs` says "v1 is ENTER only: exit (removal-deferred
-  motion) stays a fence on both targets". `Dialog` wraps its layers in a `Presence`, `BottomSheet` its sheet in a
-  `SlideUp` and its scrim in a fade, `Drawer` its panel in a fade, `Toast` its pill in a `SlideUp`
-  (`Dialog.cs`, `BottomSheet.cs`, `Drawer.cs`, `Toast.cs`). Nothing slides in from an edge, and nothing leaves.
+- **A part enters by one of two motions and leaves by the same one backwards.** `PresenceMotion` is `Fade` or
+  `SlideUp`, a rise of `Presence.SlideDistance` (16dp) while fading in. `Dialog` wraps its layers in a `Presence`,
+  `BottomSheet` its sheet in a `SlideUp` and its scrim in a fade, `Drawer` its panel in a fade, `Toast` its pill in a
+  `SlideUp` (`Dialog.cs`, `BottomSheet.cs`, `Drawer.cs`, `Toast.cs`). Nothing slides in from an edge.
+- **The exit exists on both targets, and `Presence.cs` does not say so** ("v1 is ENTER only: exit (removal-deferred
+  motion) stays a fence on both targets" is stale). Photon's `PresenceClock` snapshots each live presence's draw
+  commands, and "when its position leaves the tree, the last snapshot … replays with falling opacity (and the SlideUp
+  reverse drop) over Motion.Fast", with no hit region; "a presence that re-enters mid-exit starts a fresh entrance
+  WHILE the old copy fades". The web's reconciler keeps "a departing `.eq-overlay` layer that carries presence
+  subtrees", moved under the body, inert and marked `data-eq-exiting`, until its reverse animation ends, and
+  "anything else removes immediately" (`reconciler.ts`, `removeChildWithExit`). So three things are missing and one
+  differs: the exit's look and its motion are fixed, no theme states either, a part that returns is two copies, and a
+  presence outside a layer leaves by a motion on Photon and at once on the web.
 - **A layer that must leave by a motion stays mounted instead**: `Overlay(open:, motion:)` "stays MOUNTED across both
   states" and fades, with "Photon fence: the overlay animator (native snaps until it lands)", and `Anchored(motion:)`
   is its twin (`Overlay.cs`, `Anchored.cs`). It is a fade and nothing else, and the app must keep building a closed
@@ -141,8 +150,8 @@ component, and each record's `Default` states today's looks in roles.
 
 ### D2. A part states the look it enters from and the look it leaves to
 
-The gap: a `Presence` cannot say "from the bottom edge, by my own height", "from eight tenths of my size, about the
-corner nearest what opened me", or anything at all about leaving.
+The gap: a `Presence` cannot say "from the bottom edge, by my own height" or "from eight tenths of my size, about the
+corner nearest what opened me", and it leaves the way it came, over a time nothing states.
 
 ```csharp
 public sealed record PresenceLook
@@ -163,18 +172,24 @@ public Presence(VisualNode child, PresenceLook? enter = null, PresenceLook? exit
 ```
 
 - **A part enters** from `enter` to its own look, when it is first drawn; with none it appears at once.
-- **A part leaves** from its own look to `exit`, and **is drawn until it has left**: a `Presence` that is no longer in
-  the tree a build makes stays drawn where it stood, on `exit`'s motion, and is gone when it ends. While it leaves it
-  takes no pointer, no key and no focus, a screen reader no longer finds it, a modal layer's focus has already gone
-  back to what opened it, and it holds no layout a sibling can see. With no `exit` it leaves at once, as today. A part
-  that comes back while it leaves turns round from where it is.
+- **A part leaves** from its own look to `exit`, and **is drawn until it has left**, which both targets do today for
+  the two looks they know: a `Presence` that is no longer in the tree a build makes stays drawn where it stood, on
+  `exit`'s motion, and is gone when it ends. While it leaves it takes no pointer, no key and no focus, a screen reader
+  no longer finds it, a modal layer's focus has already gone back to what opened it, and it holds no layout a sibling
+  can see. With no `exit` it leaves at once. Two things change in what exists: the web keeps ANY presence that states
+  an exit, lifted over the page at the rectangle it had, where it keeps one inside an overlay layer alone; and a part
+  that comes back while it leaves turns round from where it is, where two copies cross-fade today, since two sheets
+  that travel would cross.
+- **A Hero that flies out of a part that leaves** is drawn once, in flight, and the part leaves without it: #1561's
+  rule ("a layer that plays its exit SHALL be drawn without the Hero that flies out of it"), which its runtime keeps
+  by the mark a leaving part carries (`data-eq-exiting`, `heroes.ts`). The mark stays, on any part that leaves.
 - **`Edge`** is the component's to give: a theme states `Travel = 1` and the drawer hands the edge it stands at
   (`look.From(PresenceEdge.Start)`), which is the end edge of the window right to left.
 - **`Origin`** is an anchored panel's to give: `Anchored` hands the corner of the panel nearest its anchor for its
   placement, so a menu under the start of a button grows from its top start corner.
 - **Under Reduce Motion** a part enters and leaves on the theme's short cross-fade, with no travel and no scale.
-- **`Overlay.Open`, `Overlay.Motion` and `Anchored.Motion` go.** They kept a layer mounted so that it could fade out,
-  which a `Presence` now does for a layer the app stops building. `Overlay` and `Anchored` take `enter:` and `exit:`
+- **`Overlay.Open`, `Overlay.Motion` and `Anchored.Motion` go.** They keep a layer mounted so that it can fade out,
+  which a `Presence` does for a layer the app stops building. `Overlay` and `Anchored` take `enter:` and `exit:`
   and are their layer's and their panel's `Presence`. `PresenceMotion` goes, its two values becoming
   `PresenceLook.Fade` and `.SlideUp`.
 
@@ -183,12 +198,12 @@ instance lays one member over it, and a slot can say "none". Why a `Presence` th
 the app keeps (`present: false`): the vocabulary's own idiom is "presence in the build shows it (`if (_confirming) …
 new Overlay(…)`), state removes it" (`Overlay.cs`), and a flag would ask every app to keep building what it closed.
 
-**Each target.** The web writes the two looks as the element's entrance and exit; the entrance plays where the
-element is first drawn, the server's first paint included, as today. The reconciler, when a patch removes an element
-that carries an exit, keeps it, inert and out of the accessibility tree, plays the exit and removes it at its end
-(task 1.3 measures it against a patch that puts the same element back half way). Photon keeps the last display list
-of a subtree whose `Presence` left and draws it through the presence clock it already has, per layout path, until the
-exit ends, with no hit region and no semantics node. An email draws a part that is present and nothing of one that is
+**Each target.** The web writes the two looks as the element's entrance and exit, where it writes one of two class
+names today; the entrance plays where the element is first drawn, the server's first paint included, as today. The
+reconciler's `removeChildWithExit` keeps an element that carries an exit as it keeps a layer's, for any part (task 1.3
+measures a part in flow, and a patch that puts the same element back half way). Photon's `PresenceClock` replays the
+snapshot it already takes, by the look and on the motion the part states, about the origin it states, where it drops
+and fades it over `Motion.Fast`. An email draws a part that is present and nothing of one that is
 not. The guard: `PresenceLook` joins the style surface `StyleCoverageTests` enumerates, so a member one realizer does
 not draw fails, and a cross-pin compares a sheet's rectangle and opacity at the start, the middle and the end of both
 ways on both targets.
@@ -202,9 +217,10 @@ ways on both targets.
   `DragDismiss`, a pressed look where a layer states one (Material's handle widens under a press).
 - The scrim enters and leaves on its own `Presence`, apart from the surface's, as `BottomSheet` has it today, so a
   sheet travels while its scrim fades.
-- Each surface's `Enter` and `Exit` are the slot's. `Default` states today's entrance (a fade for a dialog and a
-  drawer, `SlideUp` for a sheet) and, for the way out, the same look back on `Motion.Exit`, the exit the handoff's
-  tokens already state (`Tokens.cs`): the one thing an app sees change under `PhotonTheme`.
+- Each surface's `Enter` and `Exit` are the slot's. `Default` states today's both ways: a fade for a dialog and a
+  drawer, `SlideUp` for a sheet, and the same look back over `Motion.Fast`, so nothing an app sees changes under
+  `PhotonTheme`. The handoff's tokens state an exit role of their own (`Motion.Exit`, `Tokens.cs`), which the exits
+  do not use: whether they should is "Open", 5.
 
 ### D4. Popovers, menus and tooltips
 
@@ -277,7 +293,7 @@ and selected items ("Open", 4), the snackbar's close icon and its two-line form 
 | | The web | Photon | Email | The guard |
 |---|---|---|---|---|
 | Parts and conditions | a part look becomes a `BoxStyle` | read directly | read directly | the census: the family's file holds only `kept:`; `ThemeSlotsTests`; a source test per component |
-| A part enters and leaves | the two looks on the element; the reconciler keeps a node that leaves until its exit ends | the presence clock; a departed subtree's last display list | present, or not | a cross-pin of a sheet's rectangle and opacity at the start, the middle and the end, in and out, on both targets; a browser test that closes a dialog and finds its node inert and out of the accessibility tree while it leaves and gone after; the same on Photon's semantics; a part put back half way |
+| A part enters and leaves | the two looks on the element; `removeChildWithExit`, for any part | `PresenceClock`, by the look and the motion stated | present, or not | a cross-pin of a sheet's rectangle and opacity at the start, the middle and the end, in and out, on both targets; a browser test that closes a dialog and finds its node inert and out of the accessibility tree while it leaves and gone after; the same on Photon's semantics; a part put back half way |
 | A scale about an origin | `transform-origin` | a scale about a point | none | a menu's rectangle at the first frame of its entrance, under each of four placements |
 | A part that is not drawn | no element | no node | no cell | a toast under `MaterialTheme` has no mark and no gap where it stood |
 | Material's overlays | | | | one golden both targets are compared with per component, an assertion beside each (the dialog's fill, the scrim's 0.32 in light and in dark, the sheet's handle), and the same screens in Compose beside them |
@@ -287,7 +303,9 @@ and selected items ("Open", 4), the snackbar's close icon and its two-line form 
 
 ## The slices
 
-The plan gave the family 8 points. It is 31.
+The plan gave the family 8 points. It is 31. O1 is 8 although both targets already keep a part that leaves: what it
+adds is the two looks as data, a travel by a part's own extent, a scale about an origin, a part that turns round, the
+web's exit for a part outside a layer, and three members folded into it.
 
 | # | What holds | Type | Points | Issue | Depends on |
 |---|---|---|---|---|---|
@@ -330,8 +348,9 @@ The company site's `Drawer(` and `Badge(` calls and its Auth screens are read in
    menu's groups, dividers, trailing text and selected items (Material's expressive menus), a rich tooltip's actions,
    a tooltip's caret (Fluent's, Carbon's), a sheet's detents (Apple's). Recommended: stories of #2454, each with the
    token file or the page named here.
-5. **An app sees its layers leave by a motion under `PhotonTheme`.** Recommended: yes; the handoff's tokens state the
-   exit (`Motion.Exit`) and the fence in `Presence.cs` says it was owed.
+5. **The exit's motion under `PhotonTheme`.** The exits run over `Motion.Fast` (100 ms), and the handoff's tokens
+   state an exit role, `Motion.Exit`. Recommended: `Default` states what is drawn today, so no app sees a change, and
+   the handoff's owner says which is meant.
 6. **Material's motions until springs land** (D7). Recommended: as written, with each value marked in the package.
 7. **The names**: `PresenceLook`, `PresenceEdge`, `Travel`, `Shift`, `Highlighted`, `Ringed`, `Mark`, `Tints`.
 

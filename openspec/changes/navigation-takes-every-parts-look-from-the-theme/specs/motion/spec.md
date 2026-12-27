@@ -1,42 +1,45 @@
 ## ADDED Requirements
 
-### Requirement: A box glides from where the box of its tag last stood
+### Requirement: A Hero flies inside the scope it stands in
 
-A `Hero` SHALL draw its child travelling from the rectangle the hero of the same tag was drawn at in the frame before,
-inside the nearest `HeroScope` (the screen where there is none), to the rectangle layout gives it now, on the motion it
-states: its position and its size, with its corners and its border its own at every frame. A hero seen for the first
-time, one whose tag was not drawn the frame before and one that states no motion SHALL be drawn in place. Rectangles
-SHALL be compared in the scope's own coordinates. A hero SHALL change no layout, no order of focus and nothing a
-screen reader hears, and every realizer SHALL draw it or fail to build.
+A `HeroScope` SHALL be a place Heroes are matched in: a Hero inside one SHALL fly only to a Hero of its tag inside the
+same scope, a tag SHALL name one Hero in a scope and not on the whole screen, and the screen SHALL be the scope of a
+Hero that stands in none. A flight between two Heroes of a scope SHALL be drawn in the scope's own layer: over what the
+scope holds, under what is drawn after the scope, cut where the scope is cut, and moving with the scope. The motion,
+the path, the shuttle, the placeholder, a flight turned on its way and Reduce Motion SHALL be as for any Hero. A scope
+SHALL change no layout, no order of focus and nothing a screen reader hears, and every realizer SHALL draw it or fail
+to build.
 
-#### Scenario: A mark that moves to another box
+#### Scenario: Two rows that change in one commit
 
-- **WHEN** three boxes 80, 160 and 60 wide stand in a row, a tagged mark is drawn under the first, and a rebuild draws
-  it under the third
-- **THEN** half way through its motion the mark's left edge and its width are each half way between the two, and at the
-  end they are the third box's, on the web and on Photon
+- **WHEN** two rows each stand in a `HeroScope`, each holds a Hero tagged "mark" in its first cell, and one build
+  moves both to their third cells
+- **THEN** each row's mark flies from its own first cell to its own third, on the web and on Photon, and no
+  development notice is said
 
-#### Scenario: Two scopes
+#### Scenario: Without a scope
 
-- **WHEN** two such rows stand in two `HeroScope`s and the mark of the first moves
-- **THEN** the mark of the second does not
+- **WHEN** the same two rows stand in no scope
+- **THEN** neither mark flies, and the developer is told the tag is on more than one Hero
 
-#### Scenario: A page that scrolls
+#### Scenario: A scope that leaves with its page
 
-- **WHEN** the page scrolls by 300 between two frames and no hero changed its place in its scope
-- **THEN** no hero travels
+- **WHEN** a page whose scope holds a Hero tagged "mark" gives way to a page whose scope holds another of that tag
+- **THEN** nothing flies between the two pages
 
-#### Scenario: Reduce Motion
+#### Scenario: A flight inside a box that scrolls
 
-- **WHEN** the person asked for reduced motion and a mark moves to another box
-- **THEN** it is drawn at its new place with no travel
+- **WHEN** a scope stands inside a box 360 wide that scrolls sideways, and its mark moves from a cell scrolled out of
+  view to one in view
+- **THEN** at every frame of the flight no pixel of the mark is drawn outside the box, on the web and on Photon
 
-#### Scenario: No script
+#### Scenario: A mark under a label
 
-- **WHEN** a page with a hero is served and its scripts do not run
-- **THEN** the hero's child is drawn where layout puts it
+- **WHEN** a stack holds a scope around a row of marks and, after it, a row of labels, and a mark flies from the first
+  cell to the third
+- **THEN** at every frame the labels are drawn over the mark
 
 #### Scenario: An email
 
-- **WHEN** a tree with a hero is realized as an email
-- **THEN** the child is drawn in place
+- **WHEN** a tree with a scope is realized as an email
+- **THEN** the scope's child is drawn in place, and nothing flies

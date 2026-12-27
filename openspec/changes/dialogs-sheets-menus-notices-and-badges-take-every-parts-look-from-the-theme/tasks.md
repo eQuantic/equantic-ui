@@ -11,11 +11,11 @@ C# with its TypeScript twin in the same commit, the components after both, the d
       Photon's semantics, pinned as they are; the variant matrix, the transpiled pins, `ThemeBridgeTests` and the
       family's census file as cut.
 - [ ] 1.2 The theme's JSON in bytes under `PhotonTheme` and `MaterialTheme`, and the served runtime's size, as cut.
-- [ ] 1.3 In Chromium, Firefox and WebKit: an element a patch removes, kept in the document until an animation of its
-      opacity and its transform ends, is out of the accessibility tree, takes no pointer and no focus while it plays, and
-      turns round from where it is when the patch that removed it is undone half way.
-- [ ] 1.4 On Photon: a subtree that left the tree, drawn from its last display list for 200 ms, costs no layout and
-      registers no hit region and no semantics node; the frame's time with one such subtree, in `PerfHarnessTests`.
+- [ ] 1.3 What exists, pinned on both targets before the first edit: a dialog and a sheet that close are drawn, inert and
+      out of the accessibility tree, until their exit ends (`removeChildWithExit`, `PresenceClock`); a `Presence` in
+      flow that leaves, on the web (gone at once) and on Photon (fades); a layer opened again half way (two copies).
+- [ ] 1.4 In Chromium, Firefox and WebKit: an element in flow that a patch removes, lifted over the page at the
+      rectangle it had, leaves its siblings where the patch puts them and turns round when the patch is undone half way.
 - [ ] 1.5 Every use of `Overlay(open:, motion:)`, `Anchored(motion:)` and `PresenceMotion` in `src`, `samples`, the
       templates and the five apps, listed with the line each becomes.
 - [ ] 1.6 Whether `EnumValueAbiTests` lets an enum leave whole, and what its failure says if it does not.
@@ -28,10 +28,12 @@ C# with its TypeScript twin in the same commit, the components after both, the d
 - [ ] 2.1 `PresenceLook`, `PresenceEdge`, `Presence(enter:, exit:)`, `Overlay(enter:, exit:)`, `Anchored(enter:, exit:)`
       in the vocabulary, their factories and twins; `PresenceMotion`, `Presence.SlideDistance`, `Overlay.Open`,
       `Overlay.Motion` and `Anchored.Motion` go, and every call site 1.5 listed is rewritten in the same commit.
-- [ ] 2.2 The web: the lowering of the two looks, C# and TypeScript; the reconciler keeps a node that leaves until its
-      exit ends, as 1.3 found; Reduce Motion; a part put back half way.
-- [ ] 2.3 Photon: the presence clock drives both ways; a departed subtree's display list is drawn until its exit ends;
-      a scale about an origin; Reduce Motion. The email realizer draws what is present.
+- [ ] 2.2 The web: the lowering of the two looks, C# and TypeScript, where two class names are written;
+      `removeChildWithExit` for any part that states an exit, as 1.4 found; the mark #1561's Hero reads
+      (`data-eq-exiting`) on each; Reduce Motion; a part put back half way.
+- [ ] 2.3 Photon: `PresenceClock` replays its snapshot by the look and on the motion stated; a scale about an origin; a
+      part that returns takes over from where its copy is; Reduce Motion. The email realizer draws what is present.
+      `Presence.cs`'s summary says what both targets do.
 - [ ] 2.4 `Anchored` hands its panel the corner nearest its anchor for each placement; the components that slide hand
       their edge.
 - [ ] 2.5 `PublicAPI.Unshipped.<branch>.txt` in each project, `EnumValueAbiTests`' baseline, the served runtime's delta;
@@ -39,7 +41,8 @@ C# with its TypeScript twin in the same commit, the components after both, the d
 - [ ] 2.6 Proof, on both targets and in a browser: a sheet's rectangle and opacity at the start, the middle and the end,
       in and out; a dialog that closes is inert and silent while it leaves and gone after; the focus is back on what
       opened it at the first frame of the exit; a menu's first frame under four placements; a part put back half way
-      turns round; scripts off. Each assertion seen failing first without the fix and with the most plausible wrong
+      turns round; a part in flow leaves by its exit on both targets; a Hero that flies out of a sheet that leaves is
+      drawn once; scripts off. Each assertion seen failing first without the fix and with the most plausible wrong
       one (the node removed at once, and the node kept and still focusable).
 - [ ] 2.7 The wiki's Layout, Links and Overlays page in five languages under the release's mark, the Upgrading entry
       for the three lines an app meets, the ledger entry, the company site's `Drawer(` and `Overlay(` calls read.

@@ -10,8 +10,11 @@ C# with its TypeScript twin in the same commit, the components after both, the d
       semantics, and what the arrow keys do in a tab strip, pinned as they are; the variant matrix, the transpiled pins,
       `ThemeBridgeTests` and the family's census file as cut.
 - [ ] 1.2 The theme's JSON in bytes under `PhotonTheme` and `MaterialTheme`, and the served runtime's size, as cut.
-- [ ] 1.3 In Chromium, Firefox and WebKit: an element moved from one rectangle to another by a Web Animations API
-      animation of a translate and of its own width and height keeps its corners; and what a reversed one does half way.
+- [ ] 1.3 On a tree that holds #1561 (pull request #3107), before anything is added to it, on both targets: a `Hero`
+      of one tag that is in the first of three cells and, after a rebuild, in the third, flies; with a `shuttle` that
+      draws a box of its own it keeps its corners where the default picture is cut; two rows that change in one commit
+      with one tag fly neither and say so; a Hero in a box that scrolls flies over what stands beside the box. Each
+      written as a test that fails, which N1 and N2 turn green.
 - [ ] 1.4 On both targets: a box's fixed width a rebuild changes from 0 to 56 glides about its centre in a centred
       stack, and the row that holds the stack does not move.
 - [ ] 1.5 In the same three browsers: a paused animation whose delay is `calc(var(--eq-collapse) * -1s)` draws its
@@ -22,22 +25,29 @@ C# with its TypeScript twin in the same commit, the components after both, the d
       small, a medium and a large top app bar, at rest, selected, hovered and half collapsed), captured once and kept
       beside the goldens: what `MaterialTheme` is compared with.
 
-## 2. N1: a box glides from where the box of its tag last stood (#2451)
+## 2. N1: a Hero flies inside the scope it stands in (under #193, beside #1561; after #3107 is on `main`)
 
-- [ ] 2.1 `Hero` and `HeroScope` in the vocabulary, their factories, `NodeKind` appended, `IVisualNodeVisitor`'s two
-      members; the twins in `shared/nodes.ts`. Every realizer fails to build until it has both.
-- [ ] 2.2 The web: the markers the lowering writes, C# and TypeScript; the runtime's module (a page imports it only where
-      it reaches a `Hero`), which records the rectangles before a patch and animates after it; Reduce Motion.
-- [ ] 2.3 Photon: tracks keyed by scope and tag, the child laid out in the frame's rectangle; Reduce Motion; a hero
-      seen for the first time. The email realizer draws the child in place.
-- [ ] 2.4 `PublicAPI.Unshipped.<branch>.txt` in each project; the served runtime's delta; read both diffs.
-- [ ] 2.5 Proof, on both targets and in a browser: a sample of three boxes of unequal width with one tagged mark, whose
-      rectangle at the start, the middle and the end of its travel is the interpolation of the two, its corners its
-      own at the middle; a second scope beside it that does not move; the page scrolled between two frames moves no
-      hero; the same page with scripts off is drawn right. Each assertion seen failing first without the fix and with
-      the most plausible wrong one (the rectangle compared in the window's coordinates).
-- [ ] 2.6 The wiki's Layout, Links and Overlays page in five languages under the release's mark; the ledger entry citing
-      the slice's issue; `docs/FLUTTER-PARITY.md`'s row for `Hero`; the company site searched for what it says of motion.
+- [ ] 2.1 `HeroScope` in the vocabulary, its factory, `NodeKind` appended, `IVisualNodeVisitor`'s member; `HeroSide`'s
+      scope and the filter in `HeroFlights.Commit`, with the notice's words ("in a scope"); the twins. Every realizer
+      fails to build until it visits the scope.
+- [ ] 2.2 Photon: the paint walk marks a scope's end in the display list and hands each Hero its scope; `HeroClock`
+      draws a scope's shuttles there, under the clips and the transform in force, and the screen's at the frame's end
+      as before.
+- [ ] 2.3 The web: the lowering marks the scope's element, C# and TypeScript; `shared/heroes.ts` draws a scope's flights
+      in a layer inside it, out of the document around each write and cut by the nearest box that clips, as the
+      placeholder is. The email realizer draws the scope's child.
+- [ ] 2.4 `PublicAPI.Unshipped.<branch>.txt` in each project; the served runtime's delta; the two sentences of the
+      `motion` spec #1561 wrote ("a tag names one Hero on a screen", "every shuttle SHALL be drawn above the page")
+      modified in this slice's own change; read each diff.
+- [ ] 2.5 Proof: `HeroFlightsTests` for two scopes that change in one commit, a Hero that would leave its scope, and a
+      scope that leaves with its page; on both targets and in a browser, a row inside a box that scrolls whose mark
+      flies from a cell out of view with no pixel outside the box at the start, the middle and the end; a mark in a
+      scope under a row of labels stays under them in flight; every test of #1561 unchanged and green. Each assertion
+      seen failing first without the fix and with the most plausible wrong one (the tag filtered and the flight still
+      drawn over everything).
+- [ ] 2.6 The wiki's section on Heroes in five languages, a subsection under the release's mark; the ledger entry
+      citing the slice's issue; `docs/FLUTTER-PARITY.md`'s row for `HeroControllerScope`; the company site searched
+      for what it says of Heroes.
 
 ## 3. N2: tabs
 
@@ -45,14 +55,19 @@ C# with its TypeScript twin in the same commit, the components after both, the d
       the tab strip's part of `Default`; the tab members of `NavigationTheme` go. Their twins and the bridge's pin, read
       line by line. `EnumValueAbiTests`' baseline.
 - [ ] 3.2 The one order the family lays a part's layers and its `Selected` set in, written once.
-- [ ] 3.3 `Tabs.Build`: the parts from the slot; the indicator by `IndicatorSize`; the `HeroScope` and the `Hero` only
-      where a layer states `IndicatorGlide`; the divider only where one is stated; `Overflow.Scroll` with the selected
+- [ ] 3.3 `Tabs.Build`: the parts from the slot; the indicator by `IndicatorSize`; the cells in a `HeroScope`, inside
+      what scrolls, and the selected tab's indicator a `Hero` whose shuttle draws the indicator's own box and whose
+      path lengthens it by `IndicatorStretch`; the divider only where one is stated; `Overflow.Scroll` with the selected
       tab brought into view. It reads no variant's colours and no colour of the theme.
-- [ ] 3.4 `PhotonTheme` answers the default; `MaterialTheme` states the primary tabs and `MaterialTabs.Secondary` from
+- [ ] 3.4 `PhotonTheme` answers the default, the handoff's travel among it (200 ms, a stretch of 0.15), and
+      `docs/design/tokens.json` states both; `MaterialTheme` states the primary tabs and `MaterialTabs.Secondary` from
       the files `design.md` D8 names.
-- [ ] 3.5 Proof: the matrix's `Tabs` file byte for byte under `PhotonTheme`; under `MaterialTheme` on both targets the
-      indicator as wide as its label and never under 24, its travel to the third tab, the label's three colours by
-      state in a browser test that hovers and presses; a strip of twelve tabs that scrolls and keeps the selected one
+- [ ] 3.5 Proof: the matrix's `Tabs` file regenerated and its diff read line by line (the Hero's mark and the scope's,
+      and nothing else), its goldens at rest unchanged by a pixel under `PhotonTheme`; under each theme on both targets
+      the indicator's rectangle and corners at the start, the middle and the end of its flight to the third tab (15%
+      longer at the middle under `PhotonTheme`, as wide as each label and never under 24 under `MaterialTheme`); a
+      second press half way; Reduce Motion; two strips on one page that change in one commit, each flying its own; the
+      label's three colours by state in a browser test that hovers and presses; a strip of twelve tabs that scrolls and keeps the selected one
       in view under the arrow keys; what a strip says unchanged against 1.1; goldens with an assertion beside each,
       compared with 1.7.
 - [ ] 3.6 The census: the family's lines for `Tabs` gone or `kept:`; a source test for `Tabs.cs`. The wiki's Fields
