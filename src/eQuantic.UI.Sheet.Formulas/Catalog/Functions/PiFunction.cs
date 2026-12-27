@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class PiFunction
 {
     public static FormulaFunction Create() =>
-        new("PI", [], Evaluate, FormulaCategory.Math);
+        new("PI", [], Evaluate, FormulaCategory.Math)
+        {
+            LocalName = () => FormulaNames.PI,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromNumber(Math.PI);
     }

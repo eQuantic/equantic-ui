@@ -2,19 +2,20 @@
  * The lowering of text and of the entry that edits it (C# twin: `WebLoweringVisitor.Text.cs`).
  */
 
-import { round as dotnetRound } from '../../utils/dotnet-math';
 import type { EventHandler, HtmlNode } from '../../core/types';
-import { num, tokenValue } from '../css-values';
+import { tokenValue } from '../css-values';
 import { controlLowered } from '../naming-parts';
-import { cssFontWeight, isWellFormedFace } from '../value-types';
+import { cssFontWeight, isWellFormedFace, TypeStyle } from '../value-types';
+import { getPhotonTheme } from '../photon-context';
+import { fontSize, letterSpacing, lineHeight } from '../type-css';
 import { hashDeclaration } from '../style-atomizer';
-import type { ContentStyleValue, TextEntryNode, TextNode, TypeStyleValue } from '../nodes';
+import type { ContentStyleValue, TextEntryNode, TextNode } from '../nodes';
 import type { TextEntryKindValue } from '../enums.generated';
 import { writtenDestination } from '../../utils/link-scheme';
 import { declareFamily } from '../face-declarations';
 import { MONO_STACK, SANS_STACK } from '../face-stacks';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { element, gradientValue, prependClass, px, textControlOf, transitionValue, type StyleEntries } from './styles';
+import { backgroundEntries, element, prependClass, textControlOf, transitionValue, type StyleEntries } from './styles';
 import { warmsOnHover } from './interaction';
 
 /**
@@ -44,7 +45,7 @@ const ENTRY_KINDS: Readonly<Record<TextEntryKindValue, readonly [string | null, 
 
 /** C# twin (`WriteKind`): what a single-line entry's kind says to the browser, in the server's order.
  * `inputmode` and not `type`, but for the telephone: `type="email"` and `type="number"` refuse the
- * selection API `caretAtEnd` and `selectAll` call, and a number input writes only the invariant point.
+ * selection API `selectAll` and the focus manager's driver call, and a number input writes only the invariant point.
  * A value is no prose: no spelling, no capitals and no autocorrection, which Safari applies until it reads
  * `autocorrect="off"`. */
 function writeKind(input: HtmlNode, kind: TextEntryKindValue, obscure: boolean): void {
@@ -58,7 +59,7 @@ function writeKind(input: HtmlNode, kind: TextEntryKindValue, obscure: boolean):
 }
 
 /** Spec B9/B10 mirror: the REAL chrome-less <input> — identical DOM to the C# SSR realizer, plus
- * the client-only handlers (input → onChanged, Enter → onSubmit, focus/blur → onFocusChanged). */
+ * the client-only handlers (input → onChanged, Enter → onSubmit). Its focus is the `Focus` around it (#1900). */
 export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): HtmlNode {
   // C# twin: >1 line IS a textarea — its value is CONTENT, not an attribute.
   const lines = node.lines ?? 1;
@@ -87,20 +88,6 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
   if (node.placeholder != null) input.attributes['placeholder'] = node.placeholder;
   // The accessible NAME — a placeholder vanishes under text, so it never substitutes for one.
   if (node.label) input.attributes['aria-label'] = node.label;
-  // C# twin: the attribute marks intent; the client also FOCUSES on mount — a dialog opened later
-  // never gets the browser's parse-time autofocus.
-  const selectOnFocus = node.selectOnFocus === true;
-  if (node.autofocus === true) {
-    input.attributes['autofocus'] = '';
-    // …with the caret at the end of what it holds, where Flutter's autofocused TextField and Photon's put
-    // it: the code editor's go-to field opens holding ":" and what is typed goes after it (#1083). An entry
-    // that selects on focus selects it all instead: a rename field opens with the name ready to replace.
-    input.events['eq:mounted'] = ((element: HTMLInputElement) => {
-      element.focus();
-      if (selectOnFocus) selectAll(element);
-      else caretAtEnd(element);
-    }) as unknown as EventHandler;
-  }
   if (node.disabled === true) {
     input.attributes['disabled'] = '';
   } else {
@@ -116,23 +103,18 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
         if (e.key === 'Enter') onSubmit();
       }) as unknown as EventHandler;
     }
-    const onFocusChanged = node.onFocusChanged;
-    if (onFocusChanged || selectOnFocus) {
+    if (node.selectOnFocus === true) {
       // A press inside the entry puts the caret where it pressed, as every platform's field does: only the
       // keyboard arriving (Tab, a script's focus) selects it all. A press made while the entry already holds
       // the focus is followed by no `focus`, so the focus LEAVING ends it, or Tab's return would keep the caret
-      // (#2219): the blur is heard whenever the entry selects on focus, and tells the page only if it asked.
+      // (#2219).
       let pressed = false;
-      if (selectOnFocus) input.events['pointerdown'] = (() => (pressed = true)) as EventHandler;
+      input.events['pointerdown'] = (() => (pressed = true)) as EventHandler;
       input.events['focus'] = ((event: FocusEvent) => {
-        if (selectOnFocus && !pressed) selectAll(event.target as HTMLInputElement);
+        if (!pressed) selectAll(event.target as HTMLInputElement);
         pressed = false;
-        onFocusChanged?.(true);
       }) as unknown as EventHandler;
-      input.events['blur'] = (() => {
-        pressed = false;
-        onFocusChanged?.(false);
-      }) as EventHandler;
+      input.events['blur'] = (() => (pressed = false)) as EventHandler;
     }
   }
   if (node.invalid === true) input.attributes['aria-invalid'] = 'true';
@@ -156,22 +138,6 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
   prependClass(host, 'eq-field');
   host.children.push(input, description);
   return host;
-}
-
-/** A style's font size: px, or `clamp(min, Nvw, max)` when it follows the window (C# TokenCss.FontSize twin). */
-function fontSize(style: TypeStyleValue): string {
-  const fluid = style.fluid;
-  return fluid ? `clamp(${px(fluid.min)}, ${num(fluid.percentOfWindow)}vw, ${px(fluid.max)})` : px(style.size);
-}
-
-/** A style's letter spacing: px, or `em` at its ratio when the size follows the window (C# TokenCss.LetterSpacing twin). */
-function letterSpacing(style: TypeStyleValue): string {
-  return style.fluid && style.size > 0 ? `${num(style.tracking / style.size)}em` : px(style.tracking);
-}
-
-/** A style's line height: px, or its ratio unitless when the size follows the window (C# TokenCss.LineHeight twin). */
-function lineHeight(style: TypeStyleValue): string {
-  return style.fluid && style.size > 0 ? num(style.lineHeight / style.size) : px(style.lineHeight);
 }
 
 /** What an element holds when it says `content`: the words, or nothing when there are none, as the server's markup, which
@@ -233,6 +199,11 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   // A family the node names that ships files is declared in the document the first time text is set
   // in it (#1056), as the server declares it in the head of a page it renders.
   if (isWellFormedFace(text.styleOverride?.family?.name)) declareFamily(text.styleOverride!.family);
+  // The style the paragraph is set in, whose scaling a run's size grows by (C#: its override, else the theme's role).
+  const paragraphStyle = (): TypeStyle => {
+    const own = text.styleOverride;
+    return own ? TypeStyle.from(own) : (getPhotonTheme().type(text.role) as TypeStyle);
+  };
   const style: StyleEntries = {
     // A BLOCK, wherever it sits (C# twin, #495): a Text is never inline in the vocabulary, and as an
     // inline span inside a block parent it sat on the parent's line box and its body-font strut. The
@@ -276,7 +247,7 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   // Gradient text — mirrors the C# realizer, including keeping `color` as the readable fallback
   // for a browser without background-clip:text. Property ORDER follows HtmlStyle.ToCssString.
   if (text.gradient) {
-    style['background-image'] = gradientValue(text.gradient);
+    Object.assign(style, backgroundEntries(text.gradient));
     style['-webkit-background-clip'] = 'text';
     style['background-clip'] = 'text';
     style['-webkit-text-fill-color'] = 'transparent';
@@ -330,15 +301,14 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
               'font-family': run.mono === true ? MONO_STACK : undefined,
               'font-weight': run.weight ? String(cssFontWeight(run.weight)) : undefined,
               'font-style': run.italic === true ? 'italic' : undefined,
-              // SIZE only — no line-height: a run keeps the paragraph's line box (C# twin).
-              // The browser has no Dynamic Type factor, so the C# `ScaledSize(typeScale)` reduces
-              // to the 0.5dp snap it ends with; snapping here keeps the two class strings equal.
+              // SIZE only — no line-height: a run keeps the paragraph's line box (C# twin). The size
+              // grows as the paragraph around it grows, so it is the paragraph's style at the run's size,
+              // written as that style is: the same string the server writes, which is what an atomic
+              // class is named from.
               // Missing on THIS side until the slant axis landed, and it showed: the server sized
               // inline code at 13.5 and hydration re-sized it to the paragraph's own size, so
               // every `code` span on a documentation page grew the moment the page booted.
-              'font-size': run.styleOverride
-                ? px(dotnetRound(run.styleOverride.size * 2) / 2)
-                : undefined,
+              'font-size': run.styleOverride ? fontSize(paragraphStyle().withSize(run.styleOverride.size)) : undefined,
             },
             textLeaves(run.content),
           );
@@ -374,16 +344,6 @@ function selectAll(element: HTMLInputElement | HTMLTextAreaElement): void {
     element.setSelectionRange(0, element.value.length);
   } catch {
     // An input whose type has no selection (a number, an email) throws, and has nothing to select.
-  }
-}
-
-/** Puts the caret of a text control at the end of its text; a control with no selection keeps none. */
-function caretAtEnd(element: HTMLInputElement | HTMLTextAreaElement): void {
-  const end = element.value.length;
-  try {
-    element.setSelectionRange(end, end);
-  } catch {
-    // An input whose type has no selection (a number, an email) throws, and has no caret to place.
   }
 }
 

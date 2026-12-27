@@ -1,4 +1,4 @@
-import type { Page, Response } from '@playwright/test';
+import { expect, type Page, type Response } from '@playwright/test';
 
 /**
  * What every case that opens a page of the sample needs: its routes, and the moment a page has drawn.
@@ -23,9 +23,7 @@ const LIMIT = 15_000;
 export const limitFor = (routes: number): number => routes * (2 * LIMIT + 5_000);
 
 /** The pages the client draws over today although they came up, with the reason the runtime gives: a fix removes its line. */
-export const drawnOver: Record<string, string> = {
-  '/passkeys': "the client's tree did not match the server's markup",
-};
+export const drawnOver: Record<string, string> = {};
 
 /** Why the page at `route` did not adopt the server's markup, or null when it did or is one `drawnOver` names for that reason. */
 export function notAdopted(route: string, record: Hydration): string | null {
@@ -54,6 +52,23 @@ export async function hydration(page: Page): Promise<Hydration> {
   await waited(`${pathname}${search}: the page did not hydrate, since window.__EQ_HYDRATION__ was never written`, () =>
     page.waitForFunction(() => '__EQ_HYDRATION__' in window, undefined, { timeout: LIMIT }));
   return page.evaluate(() => (window as unknown as { __EQ_HYDRATION__: Hydration }).__EQ_HYDRATION__);
+}
+
+/**
+ * Runs `draw` in the page with `asked`, a body that imports the runtime's modules and mounts what it builds, and waits until it ends.
+ *
+ * The page keeps how the body ended and this asks for it. An `evaluate` that waits for the body's own promise can fail with the body
+ * run to its end: when Chromium collects its young memory while a table is mounted, the protocol answers "Promise was collected",
+ * which Playwright words as "Execution context was destroyed, most likely because of a navigation". Which body that befalls moves
+ * with the bytes the page loads.
+ */
+export async function mounted<T = undefined>(page: Page, draw: (asked: T) => Promise<void>, asked?: T): Promise<void> {
+  const given = asked === undefined ? '' : JSON.stringify(asked);
+  await page.evaluate(`delete window.__EQ_MOUNTED__; void (${draw})(${given}).then(
+    () => (window.__EQ_MOUNTED__ = 'to its end'), (error) => (window.__EQ_MOUNTED__ = String(error?.stack ?? error)))`);
+  const ran = () => page.evaluate(() => (window as unknown as { __EQ_MOUNTED__?: string }).__EQ_MOUNTED__);
+  await expect.poll(ran, { message: 'the body that mounts the scene never ended', timeout: LIMIT }).toBeDefined();
+  expect(await ran(), 'the body that mounts the scene ran').toBe('to its end');
 }
 
 /** Two frames, so a render the runtime scheduled (it renders on the next animation frame) has landed. */

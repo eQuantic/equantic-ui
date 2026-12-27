@@ -14,9 +14,8 @@ internal static class StringCatalogs
     /// what <paramref name="compiler"/> read, and says so on <paramref name="output"/>.</summary>
     /// <param name="compiler">The compiler every module of the build went through.</param>
     /// <param name="outputDirectory">The folder the bundled modules are written to.</param>
-    /// <param name="appSourceDirectory">The app's own directory, which tells its resx from a library's.</param>
-    /// <param name="isOfAReferencedProject">Whether a file belongs to a project the app references,
-    /// whose reads this build sees as it sees the app's own.</param>
+    /// <param name="libraryStrings">The neutral resx of each resource class of the SDK's component library, by the
+    /// catalogue id the runtime reads it under (<see cref="ResxFiles.NeutralIn"/>).</param>
     /// <param name="output">Where the build narrates.</param>
     /// <param name="errors">Where the build warns.</param>
     /// <param name="readByWrittenModules">The <c>id/key</c> strings the written modules read: a string only a
@@ -24,27 +23,21 @@ internal static class StringCatalogs
     /// Null keeps every read.</param>
     /// <param name="pages">The strings each page and layout reads through the modules it reaches, written
     /// beside the catalogues for the server to ship a page only those (<see cref="PageStrings"/>).</param>
-    public static void Write(ComponentCompiler compiler, string outputDirectory, string appSourceDirectory,
-        Func<string, bool> isOfAReferencedProject, TextWriter output, TextWriter errors,
+    public static void Write(ComponentCompiler compiler, string outputDirectory,
+        IReadOnlyDictionary<string, string> libraryStrings, TextWriter output, TextWriter errors,
         IReadOnlySet<string>? readByWrittenModules = null,
         IReadOnlyDictionary<string, IReadOnlyCollection<string>>? pages = null)
     {
         // Two contributions, and the difference is not a preference — it is what each side can KNOW.
         // The app's own resx contributes the keys its pages actually read (D3: unused keys never
-        // ship), because this compilation sees those reads. A LIBRARY's resx (the SDK's own
-        // SdkResources above all) is read by components already transpiled into runtime.js at the
-        // SDK's build, so no read is visible here at all — it contributes WHOLE, which is exactly
-        // D14's promise that an app with zero resx still announces "Marcado" to a pt-BR reader.
+        // ship), because this compilation sees those reads. The component LIBRARY's resx, the SDK's own
+        // SdkResources, is read by components already transpiled into the runtime at the SDK's build, so
+        // no read is visible here at all: it contributes WHOLE, which is exactly D14's promise that an app
+        // with zero resx still announces "Marcado" to a pt-BR reader. It is handed as the files it is, and
+        // nothing of the library is compiled to find them (#2758).
         // A project the app REFERENCES is on the app's side of that line (#624): its types are
         // compiled here when a page reaches them, so its reads are seen, and it contributes the
         // keys read. Whole, a shared library's catalogue would ship to every page of every app.
-        var appRoot = Path.GetFullPath(appSourceDirectory);
-        var libraryResources = compiler.DiscoveredResources
-            .Where(pair => pair.Value.Length > 0
-                && !Path.GetFullPath(pair.Value).StartsWith(appRoot, StringComparison.Ordinal)
-                && !isOfAReferencedProject(pair.Value))
-            .ToList();
-
         var uses = compiler.ResourceUses
             .Select(use => (use.Id, use.DesignerPath, Keys: use.Keys
                 .Where(key => readByWrittenModules is null || readByWrittenModules.Contains($"{use.Id}/{key}"))
@@ -53,7 +46,7 @@ internal static class StringCatalogs
             .ToList();
         var stringsDir = Path.Combine(outputDirectory, "strings");
         var index = Path.Combine(outputDirectory, PageIndexFile);
-        if (uses.Count == 0 && libraryResources.Count == 0)
+        if (uses.Count == 0 && libraryStrings.Count == 0)
         {
             Prune(stringsDir, new HashSet<string>(StringComparer.Ordinal));
             if (File.Exists(index)) File.Delete(index);
@@ -70,9 +63,9 @@ internal static class StringCatalogs
                     ? existing
                     : cultures[culture] = new SortedDictionary<string, string>(StringComparer.Ordinal);
 
-        foreach (var (id, designerPath) in libraryResources)
+        foreach (var (id, neutralPath) in libraryStrings)
         {
-            foreach (var (culture, path) in ResxFiles.VariantsFor(designerPath))
+            foreach (var (culture, path) in ResxFiles.VariantsOf(neutralPath))
             {
                 var values = ResxFiles.Read(path);
                 if (values is null) continue;
@@ -134,7 +127,7 @@ internal static class StringCatalogs
         if (pages is not null)
             OutputFile.Write(index, JsonSerializer.Serialize(new
             {
-                whole = libraryResources.Select(pair => pair.Key).Distinct().Order(StringComparer.Ordinal),
+                whole = libraryStrings.Keys.Order(StringComparer.Ordinal),
                 pages,
             }, options));
         else if (File.Exists(index)) File.Delete(index);

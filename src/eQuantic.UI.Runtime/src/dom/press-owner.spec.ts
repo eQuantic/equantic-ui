@@ -4,6 +4,7 @@
  * itself and puts the caret in a field is `tests/e2e/tests/press-inside-a-press.spec.ts`'s to show.
  */
 import { afterEach, describe, expect, it } from 'vitest';
+import { withPatch } from '../eq';
 import { StatefulComponent } from '../core/component';
 import { DynamicElement } from '../core/dynamic-element';
 import { ListItem } from '../shared/components/ListItem';
@@ -34,8 +35,8 @@ function mount(tree: unknown): void {
 
 /** What stands beside other content, so nothing around it lends itself to it. */
 const beside = (control: unknown) => new Row(8).with(new Text('Report.pdf')).with(control as never);
-const button = (name: string, rest: object = {}) => new Pressable(new Text(name), () => heard.push(name), { label: name, ...rest } as never);
-const silent = (name: string) => new Pressable(new Text(name), null as never, { label: name } as never);
+const button = (name: string, rest: object = {}) => Object.assign(new Pressable(new Text(name), () => heard.push(name), name), rest);
+const silent = (name: string) => new Pressable(new Text(name), null, name);
 
 /** The innermost element that says these words, which a pointer lands on. */
 function words(text: string): HTMLElement {
@@ -65,7 +66,7 @@ describe('a press inside a press', () => {
 
   it('is the switch\'s at the end of a list\'s row, as the design draws them apart', () => {
     const alerts = new Switch(true, () => heard.push('switch'));
-    mount(new ListItem(new Text('Alerts'), null, () => heard.push('row'), null, { trailing: alerts }));
+    mount(new ListItem(new Text('Alerts'), null, () => heard.push('row'), null, null, alerts));
 
     click(host.querySelector('[role="switch"]')!);
     expect(heard).toEqual(['switch']);
@@ -89,7 +90,7 @@ describe('a press inside a press', () => {
   });
 
   it('is the innermost control\'s alone where the pressable lent itself to one that holds another', () => {
-    const holder = new Pressable(beside(button('Pin')), () => heard.push('holder'), { label: 'Holder' } as never);
+    const holder = new Pressable(beside(button('Pin')), () => heard.push('holder'), 'Holder');
     mount(new Pressable(new Box(new BoxStyle({}), holder), () => heard.push('outer')));
 
     click(words('Pin'));
@@ -188,7 +189,7 @@ describe('a press inside a press', () => {
   });
 
   it('is a sentence\'s link\'s alone, though the link is all the sentence says', () => {
-    const sentence = Object.assign(new Text(''), { spans: [new TextRun('Help', null, false, { destination: '/help' } as never)] });
+    const sentence = Object.assign(new Text(''), { spans: [withPatch(new TextRun('Help', null, false), { destination: '/help' })] });
     mount(new Pressable(sentence, () => heard.push('around')));
 
     expect(click(words('Help'))).toBe(true);
@@ -196,7 +197,7 @@ describe('a press inside a press', () => {
   });
 
   it('is the pressable\'s around a disabled one that holds one link, which is followed', () => {
-    const between = new Pressable(new Link('/help', new Text('Help')), () => heard.push('between'), { disabled: true } as never);
+    const between = new Pressable(new Link('/help', new Text('Help')), () => heard.push('between'), null, null, true);
     mount(new Pressable(between, () => heard.push('close')));
 
     expect(click(words('Help'))).toBe(true);
@@ -205,7 +206,7 @@ describe('a press inside a press', () => {
 
   it('is a drawing shape\'s that is a control', () => {
     const map = new Drawing(new VectorDrawing(0, 0, 100, 100, [
-      new VectorShape('M0 0 L100 0 L0 100 Z', VectorPaint.solid({ r: 0, g: 0, b: 0, a: 255 }), undefined, undefined, undefined, undefined,
+      withPatch(new VectorShape('M0 0 L100 0 L0 100 Z', VectorPaint.solid({ r: 0, g: 0, b: 0, a: 255 })),
         { label: 'Porto', onPressed: () => heard.push('Porto') }),
     ]), 200);
     mount(new Pressable(beside(map), () => heard.push('row')));
@@ -356,7 +357,7 @@ describe('a press inside a press', () => {
   });
 
   it('leaves the keyboard where it is in an item that may not take it, but for a field', () => {
-    const item = (content: unknown) => new Pressable(beside(content), () => heard.push('item'), { role: 'menuItem', canRequestFocus: false } as never);
+    const item = (content: unknown) => new Pressable(beside(content), () => heard.push('item'), null, null, false, null, 'menuItem', false);
     mount(new Row(8).with(item(button('Pin'))).with(item(new TextEntry('', () => {}, 'City'))));
     const down = (on: Element) => on.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SINGLE, box, isBoxOf } from './box';
 import { Decimal } from './decimal';
 import { is } from './exceptions';
 import * as guard from './guards';
@@ -29,6 +30,20 @@ describe('the range guards throw as .NET throws them', () => {
       paramName: 'v',
       actualValue: -1.5,
     });
+  });
+
+  it('holds what the compiler says a value is as an object, and asks only when it throws', () => {
+    let asked = 0;
+    const held = (value: number | null): unknown => (asked++, box(value, SINGLE));
+    const single = Math.fround(-0.1);
+
+    expect(thrown(() => guard.throwIfNegative(0, 'v', plain, held))).toBe('pass');
+    expect(asked).toBe(0);
+    const refused = thrown(() => guard.throwIfNegative(single, 'v', () => '-0.1', held));
+    expect(refused).toMatchObject({ message: "v ('-0.1') must be a non-negative value. (Parameter 'v')\nActual value was -0.1." });
+    expect(isBoxOf((refused as { actualValue: unknown }).actualValue, SINGLE)).toBe(true);
+    // A null is no value to box, and the message states none.
+    expect(thrown(() => guard.throwIfEqual<number | null>(null, null, 'v', same, plain, held))).toMatchObject({ actualValue: null });
   });
 
   it('takes a NaN and a negative zero for negative, and a negative zero for zero', () => {

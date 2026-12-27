@@ -12,7 +12,8 @@ namespace eQuantic.UI.Primitives;
 /// <para>
 /// The text need not be the whole document. A document of thousands of lines is handed as the lines around
 /// the caret, as a code editor in a browser does for its screen reader, so a keystroke never rewrites the
-/// whole of it; the offsets are then counted in that text, not in the document.
+/// whole of it; the offsets are then counted in that text, not in the document. The same reading over the whole
+/// document is <see cref="ICodeSurfaceModel.ReadWhole"/>'s, for a platform whose readers fetch the text themselves.
 /// </para>
 /// </summary>
 /// <param name="Text">The text a reader hears as the field's value.</param>

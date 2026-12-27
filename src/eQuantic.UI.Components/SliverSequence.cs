@@ -16,6 +16,7 @@ namespace eQuantic.UI.Components;
 /// or in a group in it.
 /// </para>
 /// </summary>
+[ToldByWhatItHolds]
 internal sealed class SliverSequence
 {
     public SliverSequence(IReadOnlyList<Sliver> slivers)

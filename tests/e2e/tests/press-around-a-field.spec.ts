@@ -7,6 +7,7 @@ import { hydration } from '../support/pages';
  * says it is a button, and the runtime presses it at the keys a browser presses a `button` at (#2844). Mounted here by the
  * runtime the page is served with, as a page reached by a link is, and hydrated over that same markup, as a served one is.
  */
+// Firefox too: what the keys of a pressable around a field do is each engine's own (#2844).
 async function row(page: Page, drawn: 'mounted' | 'hydrated'): Promise<void> {
   await page.goto('/');
   await hydration(page);

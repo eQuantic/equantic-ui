@@ -153,6 +153,10 @@ internal sealed class NamedSourceTypes
     /// shape is written in.</summary>
     private void Symbol(ISymbol? symbol)
     {
+        // An interface's module is taken for a static of it that the code reaches, never for a mention of it (#2655).
+        if (symbol is { IsStatic: true, ContainingType: { TypeKind: TypeKind.Interface } face }
+            && InterfaceStatics.AreWritten(face.OriginalDefinition))
+            _written.TryAdd(face.OriginalDefinition.TwinReference(), face.OriginalDefinition);
         switch (symbol)
         {
             case null:
@@ -258,12 +262,15 @@ internal sealed class NamedSourceTypes
     /// The class an app's service is built as in the browser, and what its constructor takes in turn,
     /// as <see cref="CodeGen.BrowserServices"/> writes the construction: an interface of the app that
     /// a registration names brings its implementation, and a class registered under itself
-    /// (<c>AddSingleton&lt;LedgerOptions&gt;()</c>) brings what its own constructor takes.
+    /// (<c>AddSingleton&lt;LedgerOptions&gt;()</c>) brings what its own constructor takes. A capability of the SDK's brings the
+    /// class the app registers for it (#2967).
     /// </summary>
     private void Built(INamedTypeSymbol type)
     {
         if (type.TypeKind is not (TypeKind.Interface or TypeKind.Class)
-            || _services.Find(type.Name) is not { Implementation: { } implementation }
+            || (type.TypeKind == TypeKind.Interface && type.ContainingAssembly?.IsSdk() == true && !CapabilityRule.IsAValue(type)
+                ? _services.Capabilities.Answer(type.Name).Registration
+                : _services.Find(type.Name)) is not { Implementation: { } implementation }
             || !_built.Add(implementation))
             return;
         Type(implementation);

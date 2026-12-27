@@ -53,6 +53,60 @@ describe('ScrollView web out-channels', () => {
     expect(seen).toEqual([240]);
   });
 
+  /** A scroller for what was lowered, with a box as tall as `clientHeight`. */
+  const scrollerOf = (lowered: unknown, clientHeight: number): HTMLElement => {
+    const el = document.createElement('div');
+    el.setAttribute('data-eq-scroll', (lowered as HtmlNode).attributes['data-eq-scroll']!);
+    Object.defineProperty(el, 'clientHeight', { value: clientHeight, configurable: true });
+    document.body.append(el);
+    return el;
+  };
+
+  it('says where the view stands as it comes on screen, once', () => {
+    const render = keptRenders();
+    const seen: number[] = [];
+    const node = () => scrollNode({ onScrolled: (o) => seen.push(o) });
+    scrollerOf(render(node()), 400);
+    commitScrollViewports();
+    expect(seen).toEqual([0]);
+
+    render(node());
+    commitScrollViewports();
+    expect(seen).toEqual([0]);
+  });
+
+  it('says where a reader had scrolled the view before the code of its page came', () => {
+    const seen: number[] = [];
+    const lowered = keptRenders()(scrollNode({ onScrolled: (o) => seen.push(o) }));
+    scrollerOf(lowered, 400).scrollTop = 3000;
+    commitScrollViewports();
+    expect(seen).toEqual([3000]);
+  });
+
+  it('says where a request took a view just mounted, and not where it was before', () => {
+    const seen: number[] = [];
+    const lowered = keptRenders()(
+      scrollNode({ onScrolled: (o) => seen.push(o), request: { version: 1, offset: 900 } as never }),
+    );
+    scrollerOf(lowered, 400);
+    commitScrollViewports();
+    expect(seen).toEqual([900]);
+  });
+
+  it('says nothing for a view with no box, and speaks once it has one', () => {
+    const render = keptRenders();
+    const seen: number[] = [];
+    const node = () => scrollNode({ onScrolled: (o) => seen.push(o) });
+    const el = scrollerOf(render(node()), 0);
+    commitScrollViewports();
+    expect(seen).toEqual([]);
+
+    Object.defineProperty(el, 'clientHeight', { value: 400, configurable: true });
+    render(node());
+    commitScrollViewports();
+    expect(seen).toEqual([0]);
+  });
+
   it('reports the measured viewport after the pass, only when it changes', () => {
     const render = keptRenders();
     const seen: number[] = [];
@@ -319,7 +373,7 @@ describe('ScrollView web out-channels', () => {
       const mine = document.createElement('div');
       mine.setAttribute(
         'data-eq-scroll',
-        declareScrollViewport(another, { horizontal: false, onViewportChanged: () => {} }),
+        declareScrollViewport(another, { horizontal: false, onViewportChanged: () => {} })!,
       );
       Object.defineProperty(mine, 'clientHeight', { value: 300, configurable: true });
       document.body.append(mine);
@@ -447,12 +501,13 @@ describe('ScrollView web out-channels', () => {
     const declare = (request?: { version: number; offset: number }) =>
       (render(scrollNode({ request })) as { attributes: Record<string, string> })
         .attributes['data-eq-scroll'];
-    // A view with nothing asked of it carries no marker.
-    expect(declare()).toBeUndefined();
-
     const el = document.createElement('div');
-    el.setAttribute('data-eq-scroll', declare({ version: 1, offset: 900 }));
+    el.setAttribute('data-eq-scroll', declare());
     document.body.append(el);
+    commitScrollViewports();
+    expect(el.scrollTop).toBe(0);
+
+    declare({ version: 1, offset: 900 });
     commitScrollViewports();
     expect(el.scrollTop).toBe(900);
 
@@ -468,10 +523,65 @@ describe('ScrollView web out-channels', () => {
     expect(el.scrollTop).toBe(60);
   });
 
-  it('a plain scroll view declares nothing and carries no marker', () => {
+  // The offset is where a view starts, and a view drawn at 0 has started there (#2641). It asked for nothing until it was
+  // built with an offset, which was taken for its first and moved it.
+  it.each([
+    ['nobody scrolled', 0],
+    ['the reader scrolled', 300],
+  ])('stays where it stands when a view drawn at 0 that %s is built again with an offset', (_, standing) => {
+    const render = keptRenders();
+    const el = document.createElement('div');
+    document.body.append(el);
+    const pass = (node: Partial<ScrollViewNode>) => {
+      el.setAttribute('data-eq-scroll', render(scrollNode(node)).attributes['data-eq-scroll']!);
+      commitScrollViewports();
+    };
+    pass({});
+    el.scrollTop = standing;
+
+    pass({ offset: 500 });
+    expect(el.scrollTop).toBe(standing);
+    pass({ offset: 500, request: { version: 1, offset: 200 } });
+    expect(el.scrollTop, 'a request moves it, as it moves any view').toBe(200);
+  });
+
+  it('starts again at its own offset when it turns to the other axis, and shows no scroll of the one it left', () => {
+    const render = keptRenders();
+    const el = document.createElement('div');
+    document.body.append(el);
+    const standing = (node: Partial<ScrollViewNode>) => {
+      el.setAttribute('data-eq-scroll', render(scrollNode(node)).attributes['data-eq-scroll']!);
+      commitScrollViewports();
+      return [el.scrollLeft, el.scrollTop];
+    };
+    const request = { version: 1, offset: 200 } as ScrollViewNode['request'];
+    expect(standing({ offset: 80 })).toEqual([0, 80]);
+    expect(standing({ offset: 80, request })).toEqual([0, 200]);
+
+    // The request it honoured is honoured, on this axis as on the other.
+    expect(standing({ axis: 'horizontal', offset: 40, request })).toEqual([40, 0]);
+    expect(standing({ axis: 'horizontal', offset: 500, request })).toEqual([40, 0]);
+    expect(standing({ axis: 'vertical', request })).toEqual([0, 0]);
+  });
+
+  it('marks every scroll view, one that asks for nothing too, for its position to adopt its element', () => {
     const lowered = lowerVisualNode(scrollNode({}), context());
     const attrs = (lowered as { attributes: Record<string, string> }).attributes;
-    expect(attrs['data-eq-scroll']).toBeUndefined();
+    expect(attrs['data-eq-scroll']).toBeDefined();
+  });
+
+  it('tells a view that asks for its viewport again what it is, though it is what it was', () => {
+    const render = keptRenders();
+    const el = document.createElement('div');
+    Object.defineProperty(el, 'clientHeight', { value: 400, configurable: true });
+    document.body.append(el);
+    const seen: number[] = [];
+    const onViewportChanged = (viewport: { height: number }) => void seen.push(viewport.height);
+    for (const node of [{ onViewportChanged }, {}, { onViewportChanged }]) {
+      el.setAttribute('data-eq-scroll', render(scrollNode(node)).attributes['data-eq-scroll']!);
+      commitScrollViewports();
+    }
+    expect(seen).toEqual([400, 400]);
   });
 });
 

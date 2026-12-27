@@ -28,7 +28,10 @@ public sealed record Announcement
     /// <summary>A check's answer, for a checkbox, a switch or a radio; null where nothing is asked.</summary>
     public SemanticCheck? Checked { get; init; }
 
-    /// <summary>Whether this one of a set is picked (a tab, an option); null where nothing is picked.</summary>
+    /// <summary>Whether this one of a set is picked (a tab, an option), or this button that toggles is on, a filter
+    /// chip or a selected <see cref="Pressable"/>: <see cref="Pressable.Selected"/>'s own word, which the web says as
+    /// <c>aria-selected</c> on the first and <c>aria-pressed</c> on the second (#2624). Null where nothing is picked,
+    /// a button that toggles nothing included.</summary>
     public bool? Selected { get; init; }
 
     /// <summary>Whether a disclosure is open; null where nothing opens.</summary>

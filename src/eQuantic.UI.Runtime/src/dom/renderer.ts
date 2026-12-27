@@ -7,7 +7,7 @@
 import { HtmlNode } from '../core/types';
 import { childrenOf, getReconciler, HydrationResult } from './reconciler';
 import { releaseDetachedScrollViewports } from '../shared/scroll-viewports';
-import { releaseDetachedTableViewports } from '../shared/table-viewports';
+import { releaseSurfaces } from '../shared/surfaces';
 
 /**
  * Render context for tracking component state
@@ -32,9 +32,10 @@ export class RenderManager {
   /**
    * SPA-navigation mount: take over an existing root by reconciling against the outgoing page's tree
    * (`previousNode`) instead of wiping it. When the two pages share a layout shell, the reconciler keeps
-   * the shell's DOM (and its listeners/scroll/focus) and only patches the changed content — the M2
-   * "persistent layout" without any explicit layout/outlet concept. With no previous tree it falls back
-   * to a clean {@link mount}.
+   * the shell's DOM (and its focus) and only patches the changed content. What the outgoing page's
+   * positions kept leaves with them, a scroll view's place included: the next page's own view starts at its
+   * own offset in the element it takes over (#2641), and a shell that keeps its place is a layout's
+   * (`UseLayout`). With no previous tree it falls back to a clean {@link mount}.
    */
   adopt(node: HtmlNode, container: HTMLElement, previousNode: HtmlNode | null): void {
     if (!previousNode) {
@@ -126,9 +127,9 @@ export class RenderManager {
 
       this.previousVirtualDom = null;
       this.container = null;
-      // No pass follows an unmount, so nothing else would notice the scroll views it took away.
+      // No pass follows an unmount, so nothing else would notice the scroll views and the surfaces it took away.
       releaseDetachedScrollViewports();
-      releaseDetachedTableViewports();
+      releaseSurfaces();
     }
   }
 

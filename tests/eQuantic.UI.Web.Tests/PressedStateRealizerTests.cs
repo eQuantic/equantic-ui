@@ -21,7 +21,7 @@ public class PressedStateRealizerTests
     private static (HtmlElement Element, string Css) Lower(VisualNode node)
     {
         var sink = new StyleSink();
-        var element = WebRealizer.Lower(node, Theme, 1f, sink);
+        var element = WebRealizer.Lower(node, Theme, TypeScale.None, sink);
         return (element, sink.Css);
     }
 
@@ -147,7 +147,7 @@ public class PressedStateRealizerTests
     [Fact]
     public void DisabledPressable_HasNoPressedMechanics()
     {
-        var node = WebRealizer.Lower(new SharedButton("Save", onPressed: () => { }) { Disabled = true }, Theme).Render();
+        var node = WebRealizer.Lower(new SharedButton("Save", onPressed: () => { }, disabled: true), Theme).Render();
         node.Attributes["class"].Should().Be("eq-press",
             "a disabled control keeps the button's reset (#2283), and nothing that makes it a pressable control");
     }

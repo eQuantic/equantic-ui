@@ -1,0 +1,60 @@
+namespace eQuantic.UI.Primitives;
+
+/// <summary>
+/// What an interaction state, or the disabled condition, lays over a part's look (#2568): its fill, its ink, its outline,
+/// its elevation and its opacity, every member optional, each colour a <see cref="ThemeColor"/> so a state names the roles
+/// a recipe names. <see cref="StyleDiff"/>'s mirror for a part, held to it by <c>PartStyleMirrorTests</c>; it is not a
+/// <see cref="StyleDiff"/> because a state's colours name roles, as the look at rest does (Photon's hover is the variant's
+/// <see cref="ColorRole.Hover"/>, a quiet button's is <see cref="ColorRole.SurfaceSubtle"/>, Material's is a layer of the
+/// label's colour), and a <c>StyleDiff</c> holds tokens.
+/// </summary>
+public sealed record PartDiff
+{
+    /// <summary>The fill while the state is active. Null keeps the look's.</summary>
+    public ThemeBrush? Background { get; init; }
+
+    /// <summary>The ink of the text and icons inside that name none while the state is active. Null keeps the look's.</summary>
+    public ThemeColor? Foreground { get; init; }
+
+    /// <summary>The outline's colour while the state is active. Null keeps the look's.</summary>
+    public ThemeColor? BorderColor { get; init; }
+
+    /// <summary>The outline's width while the state is active. Null keeps the look's.</summary>
+    public float? BorderWidth { get; init; }
+
+    /// <summary>The elevation while the state is active. Null keeps the look's.</summary>
+    public int? Elevation { get; init; }
+
+    /// <summary>The opacity while the state is active. Null keeps the look's.</summary>
+    public float? Opacity { get; init; }
+
+    /// <summary>
+    /// <paramref name="over"/>'s members laid over <paramref name="under"/>'s: what <paramref name="over"/> names wins,
+    /// what it leaves null is <paramref name="under"/>'s. Null when both are.
+    /// </summary>
+    public static PartDiff? Merge(PartDiff? under, PartDiff? over) =>
+        under is null ? over : over is null ? under : new PartDiff
+        {
+            Background = over.Background ?? under.Background,
+            Foreground = over.Foreground ?? under.Foreground,
+            BorderColor = over.BorderColor ?? under.BorderColor,
+            BorderWidth = over.BorderWidth ?? under.BorderWidth,
+            Elevation = over.Elevation ?? under.Elevation,
+            Opacity = over.Opacity ?? under.Opacity,
+        };
+
+    /// <summary>
+    /// The diff the realizers draw: each colour read from <paramref name="theme"/> for <paramref name="variant"/>
+    /// (<see cref="ThemeColor.Resolve"/>), every other member as it is. A colour that resolves to nothing keeps the look's,
+    /// as a member left null does.
+    /// </summary>
+    public StyleDiff Resolve(IAppTheme theme, Variant variant = Variant.Primary) => new()
+    {
+        Background = Background?.Resolve(theme, variant),
+        Foreground = Foreground?.Resolve(theme, variant),
+        BorderColor = BorderColor?.Resolve(theme, variant),
+        BorderWidth = BorderWidth,
+        Elevation = Elevation,
+        Opacity = Opacity,
+    };
+}

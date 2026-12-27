@@ -20,6 +20,13 @@ internal sealed partial class WebLoweringVisitor
     internal const string PressableReset = "eq-press";
 
     /// <summary>
+    /// The class of a press that holds one control and nothing else, one no wider than its content, whose rule makes the
+    /// press as wide as that control (#2763):
+    /// the TypeScript twin writes the same name (<c>PRESSABLE_AROUND</c>).
+    /// </summary>
+    internal const string PressableAround = "eq-press-around";
+
+    /// <summary>
     /// Draws the subtree in the given states. The web cannot force <c>:hover</c> or
     /// <c>:focus-visible</c> from CSS — nothing can, which is the point of the pseudo-class — so
     /// the diffs those rules carry are folded into the BASE style instead. What the reader sees is
@@ -627,6 +634,15 @@ internal sealed partial class WebLoweringVisitor
         return null;
     }
 
+    /// <summary>Whether an element is a control as wide as what it holds, through what draws no box: a button, or a press that
+    /// already hugs one. A button that asks for the whole width is not one: a press that hugged it would leave it no width to
+    /// ask for. Each arm of an <see cref="AdaptiveNode"/> has to be (TS twin: <c>isControl</c>).</summary>
+    private static bool IsControl(HtmlElement element) =>
+        (element is RealizedElement { Tag: "button" } && element.Style?.Width != "100%")
+        || (element.ClassName ?? "").Split(' ').Contains(PressableAround)
+        || (DrawsNoBox(element) && element.Children.Count > 0
+            && element.Children.All(inner => inner is HtmlElement held && IsControl(held)));
+
     /// <summary>The span a pressable lowers to when it yields to a control inside it, whatever role it states but a tree
     /// item's (TS twin: <c>yieldedPressable</c>, #2319).</summary>
     private static bool YieldedPressable(RealizedElement element) =>
@@ -688,6 +704,10 @@ internal sealed partial class WebLoweringVisitor
         // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its
         // keyboard is the tree's, so nothing a button would add is missed.
         var treeItem = pressable.Role == PressableRole.TreeItem;
+        // A browser sends no mousedown from a disabled button, to it or to anything around it, and takes the keyboard
+        // from whatever has it all the same. So one that may not take the keyboard says it is disabled, as what is no
+        // button does, and its press is still cancelled (TS twin: lowerPressable, #1122).
+        var saysDisabled = wrapping || treeItem || !pressable.CanRequestFocus;
         var element = new RealizedElement(treeItem ? "div" : wrapping ? "span" : "button")
         {
             // The UA button's chrome neutralized, so the child carries ALL visuals (as native), by the
@@ -703,7 +723,8 @@ internal sealed partial class WebLoweringVisitor
                 MaxWidth = Size(cap),
                 Height = fills.Height ? "100%" : null,
             },
-            Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,
+            Disabled = pressable.Disabled && !saysDisabled ? true : null,
+            AriaDisabled = pressable.Disabled && saysDisabled ? true : null,
             // What a reader hears of the control, on the control the pressable lent itself to when it did (below).
             AriaLabel = lent is null ? Name(pressable.Label) : null,
             // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
@@ -730,9 +751,9 @@ internal sealed partial class WebLoweringVisitor
             if (focused && lent is not null) lent.ClassName = $"eq-focused {lent.ClassName}";
             if (child is not null) LiftThroughBoxlessWrappers(child);
         }
+        // A press around a control and nothing else hugs it, as a button hugs what it holds (#2763).
+        if (wrapping && !treeItem && IsControl(child!)) element.ClassName += " " + PressableAround;
 
-        // §10 initial focus: the marker the trap controller prefers over the first focusable —
-        // static, identical on both producers, so hydration compares equal.
         if (lent is not null)
         {
             // With no words of the pressable's, the control keeps its own name.
@@ -741,19 +762,12 @@ internal sealed partial class WebLoweringVisitor
             if (pressable.Selected is { } pressed && lent.Role is null or "button") lent.AriaPressed = pressed ? "true" : "false";
             if (pressable.Expanded is { } expanded && lent.Role is not ("radio" or "option")) lent.AriaExpanded = expanded;
         }
-        if (pressable.InitialFocus)
-        {
-            var marked = lent ?? element;
-            marked.RawAttributes ??= new Dictionary<string, string>();
-            marked.RawAttributes["data-eq-initial-focus"] = "";
-        }
 
         // A span that acts as a button says so, and takes the keyboard the same way, unless it lent itself to its control.
         if (wrapping && lent is null)
         {
             element.Role = "button";
-            if (pressable.Disabled) element.AriaDisabled = true;
-            else element.TabIndex = 0;
+            if (!pressable.Disabled) element.TabIndex = 0;
         }
 
         // One choice of an exclusive set (role: radio): the wrapping Adjustable is the one Tab
@@ -814,7 +828,6 @@ internal sealed partial class WebLoweringVisitor
             element.AriaSelected = pressable.Selected;
             element.AriaPressed = null;
             element.TabIndex = -1;
-            if (pressable.Disabled) element.AriaDisabled = true;
             // A press keeps the keyboard on the TREE (#1530): the host is the one stop, and the element
             // aria-activedescendant has to be read from, so a press must not move the focus to the item.
             // The runtime cancels the item's own focus and focuses the tree; the server never dispatches

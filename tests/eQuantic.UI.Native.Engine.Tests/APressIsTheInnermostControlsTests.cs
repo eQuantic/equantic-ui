@@ -187,9 +187,9 @@ public class APressIsTheInnermostControlsTests
     public void WhatStandsInAPressableThatMayNotTakeTheKeyboard_LeavesItWhereItWas()
     {
         var column = new Column(gap: 0);
-        column.Add(new Pressable(Filled(200, 40), () => { }) { Label = "Trigger" });
+        column.Add(new Pressable(Filled(200, 40), () => { }, label: "Trigger"));
         VisualNode Item(VisualNode content) =>
-            new Pressable(Beside(content), () => _heard.Add("item")) { Role = PressableRole.MenuItem, CanRequestFocus = false };
+            new Pressable(Beside(content), () => _heard.Add("item"), role: PressableRole.MenuItem, canRequestFocus: false);
         column.Add(Item(Pin(() => _heard.Add("pin"))));
         column.Add(Item(new Link("/help", Filled(60, 40))));
         column.Add(Item(new TextInput("", _ => { }, title: "Name")));
@@ -217,7 +217,7 @@ public class APressIsTheInnermostControlsTests
     public void ACardAroundOneControl_StillRunsBoth_AndTheCardAroundTheTwoDoesNot()
     {
         var pair = new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(10) }, Pin(() => _heard.Add("pin"))),
-            () => _heard.Add("around")) { Label = "Open" };
+            () => _heard.Add("around"), label: "Open");
         var host = Open(Card(Beside(pair), () => _heard.Add("card")));
 
         Press(host, 130, 30);
@@ -265,7 +265,7 @@ public class APressIsTheInnermostControlsTests
     public void APressableAroundOneLink_RunsAndFollowsIt(string how)
     {
         var closing = new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(10) }, new Link("/orders", Filled(60, 40))),
-            () => _heard.Add("close")) { Label = "Orders" };
+            () => _heard.Add("close"), label: "Orders");
         var beside = Beside(new Pressable(closing, () => _heard.Add("outer")));
         // A card is one stop, and what stands in it none of its own on Photon.
         var host = Open(how is "a press" or "a tap" ? Card(beside, () => _heard.Add("card")) : beside);
@@ -328,7 +328,7 @@ public class APressIsTheInnermostControlsTests
     [Fact]
     public void ADisabledPressableAroundOneLink_IsNotRun_AndTheLinkIsFollowed()
     {
-        var host = Open(new Pressable(new Link("/orders", Filled(60, 40)), () => _heard.Add("close")) { Disabled = true });
+        var host = Open(new Pressable(new Link("/orders", Filled(60, 40)), () => _heard.Add("close"), disabled: true));
 
         Press(host, 30);
         _heard.Should().Equal("/orders");
@@ -337,7 +337,7 @@ public class APressIsTheInnermostControlsTests
     [Fact]
     public void ADisabledPressableBetweenTheTwo_IsNotRun_AndTheOneAroundItIs()
     {
-        var between = new Pressable(new Link("/orders", Filled(60, 40)), () => _heard.Add("between")) { Disabled = true };
+        var between = new Pressable(new Link("/orders", Filled(60, 40)), () => _heard.Add("between"), disabled: true);
         var host = Open(new Pressable(between, () => _heard.Add("close")));
 
         Press(host, 30);

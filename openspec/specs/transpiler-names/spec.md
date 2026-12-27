@@ -111,9 +111,12 @@ it references reads its twin's `count`.
 
 ### Requirement: A type reached through its namespace is imported by what it binds
 
-A type the C# reaches through its namespace, part of it, the whole of it or `global::`, or through a
-using alias, SHALL be written by its own name and imported by the symbol the model binds, as a type
-reached through a using is, whatever member the expression reads from it. An enum or an interface
+A type the C# reaches through its namespace, part of it, the whole of it or `global::`, through a
+using alias, or by its name with its type arguments, SHALL be written by its twin's name and imported by the
+symbol the model binds, as a type reached through a using is, whatever member the expression reads from it and
+whatever the module holds: a component, a class, a record, a struct or a static class's function. Where no model
+binds the name, a file compiled alone, a name with its type arguments SHALL be imported by the name it writes, as a
+plain name is. An enum or an interface
 reached that way SHALL import no module.
 
 #### Scenario: A type reached through part of its namespace
@@ -140,6 +143,26 @@ reached that way SHALL import no module.
 
 - **WHEN** `CurveEvaluator`, which is `[ServerOnly]`, is named bare, through its namespace or through a using alias
 - **THEN** the build fails with EQ2010 where it is written, and no module imports its name
+
+#### Scenario: A static member of a generic type
+
+- **WHEN** a class reads `Cache<string>.Hold(5)`, `Cache<string>.Hits` or `Cache<string>.Name` of `App.Store.Cache<T>`, the app's or a referenced project's, and names the type nowhere else
+- **THEN** its module imports `Cache`, and each answers what .NET answers, where the module imported nothing and the read threw
+
+#### Scenario: A generic type reached by each other spelling
+
+- **WHEN** `App.Store.Cache<string>.Hold(6)`, `Store.Cache<string>.Hold(7)`, `global::App.Store.Cache<string>.Hold(8)`, and `Kept.Hold(9)` under `using Kept = App.Store.Cache<string>;`
+- **THEN** each module imports `Cache`, and each answers what .NET answers
+
+#### Scenario: A generic type whose twin has another name
+
+- **WHEN** `Math<int>.Twice(4)` of the app's `Math<T>`, and `Kept<int>.Tag(3)` of a `Kept<T>` declared inside `Owner`, written in `Owner`'s own code or under `using static` of it
+- **THEN** each is written and imported by its twin's name, `Math$` and `Owner$Kept`
+
+#### Scenario: A static generic class
+
+- **WHEN** `Table<int>.Add(2)` of a static `Table<T>`, by its name, its namespace or an alias
+- **THEN** the module imports `Table` and calls the closed type's statics, as #1855 keeps them
 
 ### Requirement: A binding the emitted code declares starts with a dollar
 
@@ -243,14 +266,12 @@ eqc SHALL refuse with EQ1007, naming both members, a second member of one type t
 its twin another member already holds: the same lowered name and the same static-ness, whatever kind
 each member is, a field, a constant, a property, an event, a method, an operator, a conversion, an
 extension block's property, indexer or method, and a primary constructor's parameter the twin holds,
-which on a component is every one, read or not. A member's key SHALL be the name the emitter writes it
+which on every type but a record is one a member reads. A member's key SHALL be the name the emitter writes it
 under: a field's slot, a hiding method's own name, an operator's and a conversion's static. What the twin
 holds as one member SHALL NOT be refused: the two accessors of a property, the two halves of a partial
 property, indexer or event, a plain class's field that moved to a slot of its own, a static field of any
-type that moved to one, a positional parameter its record redeclares, a component's parameter that is
-read nowhere but as the whole initializer of the auto-property or the field of its name, in either case
-and with nothing to convert between the two, and a static beside an instance
-member of its name. A static class nested in a type SHALL be checked once, as the module it is, and a
+type that moved to one, a positional parameter its record redeclares, and a static beside an instance
+member of its name. A parameter only initializers read SHALL take no key, on a component as on a class. A static class nested in a type SHALL be checked once, as the module it is, and a
 `[ServerOnly]` one, which is no module, SHALL NOT be checked. Along a class chain, eqc SHALL refuse with
 EQ1007, naming both members and the base's file and line, a member on the key a member of a base the
 source declares holds, statics included, where one of the two is not a method, and an instance property
@@ -309,25 +330,25 @@ each reached through its own class, and a field that moved to a slot of its own.
 - **WHEN** a class declares `private int level;` and `public int Level { get => level; set => level = value * 2; }`
 - **THEN** the build succeeds, the field written in a slot of its own
 
+#### Scenario: A component's parameter a method of its name reads
+
+- **WHEN** a component declares `class Tile(string caption) : StatelessComponent` and `public string Caption() => caption;`
+- **THEN** the build fails with EQ1007 at the parameter, naming `Tile(caption)` and `Caption()`
+
 #### Scenario: A component's unread parameter beside a method of its name
 
-- **WHEN** a component declares `class Tile(string caption) : StatelessComponent` and `public string Caption()`, and no member reads `caption`
-- **THEN** the build fails with EQ1007 at `Caption`, naming `Tile.Caption()` and `Tile(caption)`
+- **WHEN** a component declares `class Tile(string caption) : StatelessComponent` and `public string Caption() => "x";`, and no member reads `caption`
+- **THEN** the build succeeds, and `new Tile("a").Caption()` is `x`, as in .NET
 
 #### Scenario: A component's parameter that initializes its property through a conversion
 
 - **WHEN** `class Meter(int count) : StatelessComponent` declares `public long Count { get; init; } = count;`
-- **THEN** the build fails with EQ1007 at `Count`, naming `Meter.Count` and `Meter(count)`
+- **THEN** the build succeeds, and `new Meter(3).Count` is a `long` 3, as in .NET
 
 #### Scenario: A component's parameter on an indexer's name
 
-- **WHEN** `class Grid(string item) : StatelessComponent` declares `public int this[int i] => i * 2;`, and no member reads `item`
+- **WHEN** `class Grid(string item) : StatelessComponent` declares `public int this[int i] => i * item.Length;`
 - **THEN** the build fails with EQ1007, naming the indexer and `Grid(item)`
-
-#### Scenario: A component's parameter that initializes its property
-
-- **WHEN** `class Consent(string? policyHref = null) : StatefulComponent` declares `public string? PolicyHref { get; init; } = policyHref;`
-- **THEN** the build succeeds, the parameter written into the property's one slot
 
 #### Scenario: A server-only class nested in a component
 
@@ -472,3 +493,43 @@ place only SHALL be imported from there.
 
 - **WHEN** one file declares `Shop.A.Card` and `Shop.B.Card`
 - **THEN** both are refused with EQ1005, naming `'Shop.A.Card' and 'Shop.B.Card'`
+
+### Requirement: A parameter keeps a value apart from the members its bases declare
+
+A primary constructor's parameter a member reads SHALL be held in a slot of its own, named after its type too
+(`title$Home`), where the type inherits a member of its name, on a component as on a plain class. A record's parameter
+is its property, whose name it keeps. The document SHALL name the slot so, and a page SHALL be hydrated through it. An
+indexer counts as the members its twin carries for it.
+
+#### Scenario: A parameter named like an inherited property
+
+- **WHEN** `class Heading(string title)` declares `public string Title { get; set; } = title.ToUpperInvariant();` and
+  `class Page(string title) : Heading(title)` declares `public string Raw() => title;`
+- **THEN** `new Page("d").Title` answers `D` and `Raw()` answers `d`, as in .NET
+
+#### Scenario: A page that crosses with one
+
+- **WHEN** that page is drawn on the server and hydrated
+- **THEN** the browser reads the property and the parameter as the server wrote each
+
+### Requirement: A type parameter is no type to import
+
+A module SHALL import nothing for a type parameter, a method's, a local function's or its class's own, wherever a
+declaration states it: a local, a parameter, a property, a lambda, a pattern, an array, a nullable, a tuple or a type
+argument. What a name is SHALL be asked of the model, in a file compiled alone too, and not read from the name: beside a
+type parameter that has the name of a type of the app, a member that means that type SHALL import it.
+
+#### Scenario: A component's generic method
+
+- **WHEN** a component's `Copy<T>(List<T> items)` holds `List<T> next = [.. items];`
+- **THEN** its module imports nothing named `T`, in TypeScript and in plain JavaScript, compiled in a build or alone
+
+#### Scenario: A parameter named as a type of the app
+
+- **WHEN** a component's `Many<Item>(Item one)` holds `List<Item> all = [one, one];`, and the app has a class `Item` the component names nowhere else
+- **THEN** its module does not import `Item`
+
+#### Scenario: The type itself, beside a parameter of its name
+
+- **WHEN** the same component's `Made()` holds `Item one = new();`
+- **THEN** its module imports `Item`, and `Made()` answers what .NET answers

@@ -10,8 +10,9 @@ import { exception } from '../../utils/exceptions';
 import { installDraggableController } from '../../dom/draggable';
 import { dropHandlers, installDropGuard } from '../../dom/file-drop';
 import { installContextController } from '../../dom/context-request';
+import { installDisabledPress } from '../../dom/disabled-press';
 import { installDragDismissController } from '../../dom/drag-dismiss';
-import type { LinearOpacityGradient, RadialExtent, RadialOpacityGradient } from '../vocabulary';
+import type { LinearOpacityGradient, RadialOpacityGradient } from '../vocabulary';
 import { declareInView } from '../in-view';
 import { controlLowered, otherLowered } from '../naming-parts';
 import type { ContextRequest } from '../value-types';
@@ -26,9 +27,9 @@ import { Motion } from '../design-system.generated';
 import { motionTime } from '../css-values';
 import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
-import { reachedInto } from '../lowered-records';
+import { reachedInto, writeByRule } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
+import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, gradientExtentName, gradientFraction, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
 import { asksForAll, capsAt, drawsNoBox, fills, fixedSize, takesTheWidthItIsGiven } from './containers';
@@ -218,42 +219,14 @@ function opacityGradientCss(gradient: LinearOpacityGradient | RadialOpacityGradi
   const stops =
     resolved.length === 1
       ? `${stop(resolved[0].opacity, '0%')}, ${stop(resolved[0].opacity, '100%')}`
-      : resolved.map((s) => stop(s.opacity, gradientPercent(s.offset))).join(', ');
+      : resolved.map((s) => stop(s.opacity, gradientFraction(s.offset))).join(', ');
   switch (gradient.gradientKind) {
     case 'linear':
       return `linear-gradient(${num(gradient.angle)}deg, ${stops})`;
     case 'radial':
-      return `radial-gradient(${gradientExtent(gradient.extent)} at ${gradientPercent(gradient.center.x)} ${gradientPercent(gradient.center.y)}, ${stops})`;
+      return `radial-gradient(${gradientExtentName(gradient.extent)} at ${gradientFraction(gradient.center.x)} ${gradientFraction(gradient.center.y)}, ${stops})`;
     default:
       return assertNever(gradient, 'gradient kind');
-  }
-}
-
-/**
- * A fraction as a CSS percentage to four decimals, the float product the C# writes (`OpacityGradientCss.Percent`): the
- * double product of two floats is exact, and `num` narrows it to the float, one rounding, as C#'s `fraction * 100` is.
- */
-function gradientPercent(fraction: number): string {
-  return `${num(Math.fround(fraction) * 100)}%`;
-}
-
-/** The ellipse's size, as CSS names it (the C# `OpacityGradientCss.Extent`). */
-function gradientExtent(extent: RadialExtent): string {
-  switch (extent.kind) {
-    case 'fraction':
-      return `${gradientPercent(extent.x)} ${gradientPercent(extent.y)}`;
-    case 'dp':
-      return `${px(extent.x)} ${px(extent.y)}`;
-    case 'closestSide':
-      return 'closest-side';
-    case 'farthestSide':
-      return 'farthest-side';
-    case 'closestCorner':
-      return 'closest-corner';
-    case 'farthestCorner':
-      return 'farthest-corner';
-    default:
-      return assertNever(extent.kind, 'radial extent kind');
   }
 }
 
@@ -324,6 +297,15 @@ function liftThroughBoxlessWrappers(child: HtmlNode): void {
   }
 }
 
+/** Whether an element is a control as wide as what it holds, through what draws no box: a button, or a press that already
+ * hugs one. A button that asks for the whole width is not one: a press that hugged it would leave it no width to ask for.
+ * Each arm of an adaptive node has to be (C# twin: `IsControl`). */
+function isControl(node: HtmlNode): boolean {
+  if (node.tag === 'button') return atomicDeclaration(node, 'width') !== '100%';
+  if ((node.attributes['class'] ?? '').split(' ').includes(PRESSABLE_AROUND)) return true;
+  return drawsNoBox(node) && node.children.length > 0 && node.children.every(isControl);
+}
+
 export function lowerPressable(
   pressable: PressableNode,
   context: LoweringContext,
@@ -383,7 +365,9 @@ export function lowerPressable(
   // The user agent's button neutralized by the class every pressable carries, whose rule the theme's
   // stylesheet states once (C# ThemeStylesheet, #2283): padding, background, border, font, colour (#614),
   // alignment and pointer-events, the same on every control.
-  prependClass(node, PRESSABLE_RESET);
+  // A press around a control and nothing else hugs it, as a button hugs what it holds (#2763).
+  const around = wrapping && !treeItem && child != null && isControl(child);
+  prependClass(node, around ? `${PRESSABLE_RESET} ${PRESSABLE_AROUND}` : PRESSABLE_RESET);
 
   if (wrapping && !lent) {
     node.attributes['role'] = 'button';
@@ -399,8 +383,6 @@ export function lowerPressable(
   const role = lent ? lent.attributes['role'] : pressable.role;
   if (pressable.expanded !== undefined && pressable.expanded !== null && role !== 'radio' && role !== 'option')
     said.attributes['aria-expanded'] = pressable.expanded ? 'true' : 'false';
-  // §10 initial focus — the marker the trap controller prefers (C# twin emits it identically).
-  if (pressable.initialFocus === true) said.attributes['data-eq-initial-focus'] = '';
   // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
   if (pressable.role === 'radio') {
     // One choice of an exclusive set: the wrapping Adjustable is the one Tab stop, so the item
@@ -471,8 +453,12 @@ export function lowerPressable(
     // A button's word and no other role's: a checkbox the pressable lent itself to says what it is in aria-checked (#2803).
     said.attributes['aria-pressed'] = pressable.selected ? 'true' : 'false';
   }
-  if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
-  if (disabled && (wrapping || treeItem)) node.attributes['aria-disabled'] = 'true';
+  // A browser sends no mousedown from a disabled button, to it or to anything around it, and takes the keyboard from
+  // whatever has it all the same. So one that may not take the keyboard says it is disabled, as what is no button
+  // does, and its press is still cancelled (C# twin, #1122). Its click, which a browser would send, is stopped.
+  const saysDisabled = wrapping || treeItem || pressable.canRequestFocus === false;
+  if (disabled) node.attributes[saysDisabled ? 'aria-disabled' : 'disabled'] = saysDisabled ? 'true' : '';
+  if (disabled && saysDisabled && node.tag === 'button') installDisabledPress();
   if (!disabled && pressable.onPressed) node.events['click'] = pressable.onPressed as EventHandler;
   // A pressable that may not take the keyboard (Flutter's canRequestFocus): out of the Tab order, as
   // the C# realizer writes it, and its press cancelled before the browser moves the focus to it, so
@@ -553,7 +539,7 @@ export function lowerShortcut(
       child.attributes[FOCUS_SCOPE] = scope;
       live = () => focusWithin(scope) && (arms === undefined || arms());
     }
-    declareShortcut({ chord, handler: node.onPressed, live }, mark);
+    declareShortcut({ chord, handler: node.onPressed, live, convention: node.convention }, mark);
   }
   return child;
 }
@@ -1005,7 +991,23 @@ export function lowerDropTarget(node: DropTargetNode, context: LoweringContext, 
 
 /** The elements that take the keyboard's focus of their own, which are the ones HTML lets no `<button>` hold: a pressable
  * around one yields its element to it, by `wrapsAnInteractive`. */
-export const FOCUSABLE_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
+const FOCUSABLE_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
+
+/** An item the keyboard picks up from its focus is a Tab stop, unless what it marks already takes the focus or says its own. */
+export function writeTabStopWhereUnsaid(child: HtmlNode): void {
+  writeByRule(child, (root) => {
+    if (!FOCUSABLE_TAGS.has(root.tag)) root.attributes['tabindex'] ??= '0';
+  });
+}
+
+/** A named list or zone is a labelled group to a reader, unless what it marks already says what it is (a tree's host). */
+export function writeGroupWhereUnsaid(child: HtmlNode, label: string): void {
+  writeByRule(child, (root) => {
+    if (root.attributes['role'] !== undefined) return;
+    root.attributes['role'] = 'group';
+    root.attributes['aria-label'] ??= label;
+  });
+}
 
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerPressable`.

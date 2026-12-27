@@ -10,17 +10,9 @@ import { plainBag } from '../utils/dictionary';
 
 /** Whether a bag holds `key` itself, never through its prototype. */
 const hasOwn = (bag: object, key: string): boolean => Object.prototype.hasOwnProperty.call(bag, key);
+import { keepSectionValues } from './section-values';
 import { claimedByShortcut } from './shortcuts';
 import { takesThePress } from './press-owner';
-
-/**
- * The MOUNT hook: a reserved `events` key that is not a DOM event — the reconciler calls it once,
- * with the element, right after that element is in the document. It exists because some contracts
- * (TextEntry.Autofocus) need the real node the moment it appears, and a lowering has no other way
- * to reach it. Deferred by a microtask so the element is attached (creation and insertion are
- * separate steps of the same synchronous render).
- */
-export const MOUNTED_HOOK = 'eq:mounted';
 
 /** The mark a click handler of the runtime's own carries when it needs the event (#1081): see
  * {@link clickWithEvent}. */
@@ -44,27 +36,6 @@ export function clickWithEvent<T extends (event: MouseEvent) => void>(handler: T
  * rather than adopting it.
  */
 export const UNMEASURED_MARK = 'data-eq-unmeasured';
-
-function runMountHook(element: Element, handler: EventHandler): void {
-  const run = () => (handler as unknown as (el: Element) => void)(element);
-  // After the next FRAME, not just the next microtask: an element that appears inside a layer which
-  // is itself transitioning from `visibility:hidden` is not focusable until the style lands, and
-  // `focus()` on a hidden element silently does nothing. A timer backstop covers hidden tabs, where
-  // no frame is ever coming.
-  if (typeof requestAnimationFrame === 'function') {
-    let done = false;
-    const once = () => {
-      if (done) return;
-      done = true;
-      run();
-    };
-    requestAnimationFrame(once);
-    setTimeout(once, 50);
-    return;
-  }
-  if (typeof queueMicrotask === 'function') queueMicrotask(run);
-  else Promise.resolve().then(run);
-}
 
 /**
  * Hydration result for debugging
@@ -159,12 +130,18 @@ function moveKept(parent: Node, node: Node, anchor: Node | null): void {
       // A node `moveBefore` refuses (another document, a parent it cannot hold) moves the old way.
     }
   }
-  const document = node.ownerDocument;
-  const active = document?.activeElement as HTMLElement | null | undefined;
-  const held = active && active !== document?.body && node.contains(active) ? active : null;
+  const held = focusedIn(node);
   parent.insertBefore(node, anchor);
-  if (held && document?.activeElement !== held) held.focus({ preventScroll: true });
+  if (held && node.ownerDocument?.activeElement !== held) held.focus({ preventScroll: true });
 }
+
+/** The element that holds the focus where it is `node` or inside it, else null. */
+function focusedIn(node: Node): HTMLElement | null {
+  const active = node.ownerDocument?.activeElement as HTMLElement | null | undefined;
+  return active && active !== node.ownerDocument?.body && node.contains(active) ? active : null;
+}
+
+const HEADING = /^h[1-6]$/;
 
 export class Reconciler {
   private eventListeners: WeakMap<Element, Map<string, EventHandler>> = new WeakMap();
@@ -276,6 +253,10 @@ export class Reconciler {
 
     // Case 3: Different node types - replace
     if (this.isDifferentNodeType(oldNode, newNode)) {
+      if (oldNode.key === newNode.key && HEADING.test(oldNode.tag) && HEADING.test(newNode.tag)) {
+        this.writeAtLevel(parentElement, currentElement as Element, oldNode, newNode);
+        return;
+      }
       const newElement = this.createDomElement(newNode, parentElement);
       if (currentElement) {
         this.cleanupEventListeners(currentElement);
@@ -317,6 +298,23 @@ export class Reconciler {
         this.showWhatThePageHolds(currentElement, newNode);
       }
     }
+  }
+
+  /**
+   * Writes a heading at its new level (#2675). A level is the element's tag, so a title that goes from level 1 to 2
+   * needs another element, and it alone is new: what the heading held moves into it and is updated there, as in a
+   * heading that kept its level. So a link in the title is still the element a dialog opened from it gives the focus
+   * back to, and it keeps the focus a person had on it, given back without scrolling because the browser drops the
+   * focus of what it moves.
+   */
+  private writeAtLevel(parentElement: Element, heading: Element, oldNode: HtmlNode, newNode: HtmlNode): void {
+    const held = focusedIn(heading);
+    const written = this.createDomElement({ ...newNode, children: [] }, parentElement) as HTMLElement;
+    written.append(...Array.from(heading.childNodes));
+    this.cleanupEventListeners(heading);
+    parentElement.replaceChild(written, heading);
+    (held === heading ? written : held)?.focus({ preventScroll: true });
+    this.reconcileChildren(written, oldNode.children || [], newNode.children || []);
   }
 
   /**
@@ -465,10 +463,6 @@ export class Reconciler {
     const elementListeners = new Map<string, EventHandler>();
     for (const [eventName, handler] of Object.entries(events)) {
       if (!handler) continue;
-      if (eventName === MOUNTED_HOOK) {
-        runMountHook(element, handler);
-        continue;
-      }
 
       const wrappedHandler = this.createEventHandler(eventName, handler);
       element.addEventListener(eventName, wrappedHandler as unknown as EventListener);
@@ -505,12 +499,6 @@ export class Reconciler {
     // Add new/updated event listeners
     for (const [eventName, handler] of Object.entries(newEvents)) {
       const oldHandler = hasOwn(oldEvents, eventName) ? oldEvents[eventName] : undefined;
-      // The mount hook is not a DOM event: it fires once, when the element first carries it (a
-      // re-render that keeps the hook must NOT re-run it — autofocus would steal focus back).
-      if (eventName === MOUNTED_HOOK) {
-        if (!oldHandler && handler) runMountHook(element, handler);
-        continue;
-      }
 
       // If handler changed, remove old and add new
       if (handler !== oldHandler) {
@@ -666,28 +654,17 @@ export class Reconciler {
       newEndNode = newCh[--newEndIdx];
     }
 
+    // What stands after the children this tree still has to place: the first of the tail synced above, or, with no
+    // tail, what someone else put after them, as a carry's live region is in a modal dialog (#2841).
+    const after: Node | null = childNodes[oldEndIdx + 1] ?? null;
+
     // 3. Mount new nodes if old list is exhausted
     if (oldStartIdx > oldEndIdx) {
       if (newStartIdx <= newEndIdx) {
-        // Anchor is the node *after* the new range we are inserting.
-        // Logic: newEndIdx has been decremented. So the node at `newEndIdx + 1` (in the new List)
-        // corresponds to a node that is already consistent in the DOM (the start of the suffix).
-        // BUT we need the DOM node anchor.
-        // We know `newEndIdx + 1` in `newCh` is `newCh[newEndIdx + 1]`.
-        // Where is it in the DOM?
-        // It's the node currently at `oldEndIdx + 1`?
-        // Since we processed the tail, `childNodes` at the end are sync'd.
-        // So `childNodes[newEndIdx + 1]` relative to current DOM state?
-        // Actually, `childNodes.length` is static so far.
-        // The anchor node is `childNodes[oldEndIdx + 1]`.
-        // Wait, `oldEndIdx` was decremented. So `oldEndIdx + 1` points to the first node of the suffix.
-        const anchorIndex = oldEndIdx + 1;
-        const anchor = anchorIndex < childNodes.length ? childNodes[anchorIndex] : null;
-
         while (newStartIdx <= newEndIdx) {
           const newNode = newCh[newStartIdx++];
           const dom = this.createDomElement(newNode, parentElement);
-          parentElement.insertBefore(dom, anchor);
+          parentElement.insertBefore(dom, after);
         }
       }
     }
@@ -771,56 +748,7 @@ export class Reconciler {
         const seq = this.getSequence(newIndexToOldIndexMap);
         let j = seq.length - 1;
 
-        // Find the initial anchor (start of Suffix)
-        // Since we removed unrelated nodes, Suffix is at childNodes[something].
-        // But simpler: just initialize nextAnchor from suffix.
-        // We know suffix moves backwards from oldEndIdx (original).
-        // If we look at childNodes, it is: [Prefix (stable), Middle (mixed), Suffix (stable)].
-        // oldStartIdx now points to start of middle (after prefix).
-        // Since we removed nodes, indices changed.
-
-        // Standard Vue 3 approach:
-        // iterate i from s2-1 to 0.
-        // next node index = newStartIdx + i + 1.
-        // If next node index < newCh.length, anchor = newIndexToNodeMap.get(next index)?
-        // OR we can just keep a `nextAnchor` var that we update every iteration.
-
-        let nextAnchor: Node | null = null;
-        if (newEndIdx + 1 < newCh.length) {
-          // Suffix exists.
-          // The first node of suffix is...
-          // We can't easily find it via map because it wasn't mapped (skipped in step 2).
-          // But we know it's at the end of the current DOM list?
-          // Actually, if we use `childNodes.item(childNodes.length - suffixLength)`, we can find it.
-          // OR simpler:
-          // Since we know Suffix is stable at the end.
-          // `childNodes[childNodes.length - (newCh.length - 1 - newEndIdx)]`
-          // Let's rely on `nextAnchor` updating in the loop.
-          // For the first iteration (last item in middle), anchor is first item of suffix.
-          // Which is `childNodes[end]`.
-          // Because we only removed items from middle.
-          // `childNodes` has: Prefix + RemainingMiddle + Suffix.
-          // We are inserting/moving Middle items before Suffix.
-          // So `nextAnchor` initially = `childNodes[childNodes.length - suffixCount]`?
-          // Or simpler: `nextAnchor = parentElement.childNodes[oldEndIdx + 1 - removedCount]`.
-          // Hard to calculate.
-
-          // Better: `nextAnchor` = parentElement.childNodes[parentElement.childNodes.length - (newCh.length - 1 - newEndIdx)] ? No.
-
-          // Let's rely on reference from `newIndexToNodeMap`? No, Suffix not in map.
-
-          // WAIT. If we assume Suffix optimization logic worked,
-          // `oldEndIdx` points to the last element of the Middle.
-          // `oldEndIdx + 1` is start of Suffix.
-          // But we removed nodes using `removeChild`.
-          // However, `childNodes` list shrinks. Suffix shifts left.
-          // But Suffix nodes are still effectively at the end.
-          // Can we just grab `childNodes[childNodes.length - countOfSuffix]`? YES.
-          const suffixCount = newCh.length - 1 - newEndIdx;
-          if (suffixCount > 0) {
-            nextAnchor = childNodes[childNodes.length - suffixCount];
-          }
-        }
+        let nextAnchor = after;
 
         // Iterate backwards
         for (let i = s2 - 1; i >= 0; i--) {
@@ -868,12 +796,7 @@ export class Reconciler {
         // We MUST verify insertions in `else` block.
         // Iterate backwards and insert missing ones.
 
-        let nextAnchor: Node | null = null;
-        // Same anchor logic as above
-        const suffixCount = newCh.length - 1 - newEndIdx;
-        if (suffixCount > 0) {
-          nextAnchor = childNodes[childNodes.length - suffixCount];
-        }
+        let nextAnchor = after;
 
         for (let i = s2 - 1; i >= 0; i--) {
           const currentNewIndex = newStartIdx + i;
@@ -954,7 +877,7 @@ export class Reconciler {
    * visually identical) while the reverse animation plays, then removed on animationend (with a
    * timeout backstop covering the reduced-motion crossfade clock). Reparenting — instead of leaving
    * it in place — is what keeps the parent's childNodes/index math exact for the rest of the diff.
-   * Listeners are cleaned FIRST and pointer-events disabled: the departed subtree is pixels only.
+   * Listeners are cleaned FIRST and the layer is inert: the departed subtree is pixels only.
    * Anything else removes immediately.
    */
   private removeChildWithExit(parentElement: HTMLElement | Element, node: Node): void {
@@ -962,9 +885,15 @@ export class Reconciler {
     if (node instanceof HTMLElement && node.classList.contains('eq-overlay')) {
       const exits = node.querySelectorAll('[data-eq-exit]');
       if (exits.length > 0) {
+        // Asked in its place, before it leaves it: the direction, the faces, the ink and the spacing of the section
+        // the layer was opened in stand on elements above it, and under the body it would read the page's.
+        keepSectionValues(node, node);
         parentElement.removeChild(node);
         node.setAttribute('data-eq-exiting', '');
-        node.style.pointerEvents = 'none';
+        // Inert is out of the pointer's way and out of the accessibility tree; what reads roles off the markup, an app's own
+        // tests among them, goes by the other attribute, and would find the closed dialog beside the one that opens next.
+        node.setAttribute('inert', '');
+        node.setAttribute('aria-hidden', 'true');
         // A layer leaving is a layer CLOSED: its trap markers go with its listeners, so the pass that
         // closed it gives the focus back to its invoker. It is removed on animationend, outside any pass,
         // and kept marked it was never reconciled as closed: the focus it held fell to the body (#2020).

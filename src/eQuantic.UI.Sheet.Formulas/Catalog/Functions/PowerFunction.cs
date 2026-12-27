@@ -7,7 +7,10 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class PowerFunction
 {
     public static FormulaFunction Create() =>
-        new("POWER", [new FormulaParameter("number"), new FormulaParameter("power")], Evaluate, FormulaCategory.Math);
+        new("POWER", [new FormulaParameter("number"), new FormulaParameter("power")], Evaluate, FormulaCategory.Math)
+        {
+            LocalName = () => FormulaNames.POWER,
+        };
 
     /// <summary>The power of <paramref name="number"/> raised to <paramref name="power"/>, which the operator <c>^</c> answers too.
     /// A result that is no finite number is left for the caller to turn into <c>#NUM!</c>.</summary>
@@ -30,7 +33,7 @@ internal static class PowerFunction
         return Math.Abs(power - 1 / root) <= Math.Abs(power) * 1e-14;
     }
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return Of(args.Number(0), args.Number(1));
     }

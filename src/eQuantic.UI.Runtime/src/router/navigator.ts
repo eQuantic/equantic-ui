@@ -9,8 +9,9 @@
  */
 
 import { getCurrentRoute } from './current-route';
+import { RouteValues } from '../shared/route-values';
 import { splitCulturePath } from '../utils/culture-routes';
-import { exception } from '../utils/exceptions';
+import { throwIfNullOrEmpty } from '../utils/guards';
 
 type NavigationHandler = (destination: string) => void;
 
@@ -48,7 +49,7 @@ export interface ContextNavigator {
  * opened (`javascript:`, `data:`).
  */
 function opened(address: string): URL | null {
-  if (!address) throw exception('System.ArgumentException', "The value cannot be an empty string. (Parameter 'address')");
+  throwIfNullOrEmpty(address, 'address');
   if (typeof window === 'undefined' || typeof document === 'undefined') return null;
   let url: URL;
   try {
@@ -110,7 +111,7 @@ const contextNavigator: ContextNavigator = {
   },
   downloadAsync(address: string, fileName: string): Promise<boolean> {
     try {
-      if (!fileName) throw exception('System.ArgumentException', "The value cannot be an empty string. (Parameter 'fileName')");
+      throwIfNullOrEmpty(fileName, 'fileName');
       const url = opened(address);
       if (url === null) return Promise.resolve(false);
       // A browser honours the name of a file of the page's own origin and ignores another's, where it
@@ -132,6 +133,9 @@ const contextNavigator: ContextNavigator = {
     }
   },
   get location(): string {
-    return typeof window !== 'undefined' ? splitCulturePath(window.location.pathname)[1] : getCurrentRoute().path;
+    // The page's own route, not the bar's address: that one has moved on while the next page loads, and a menu that
+    // builds meanwhile would mark a page nobody sees. The bar answers where no route did, as on a status page.
+    const route = getCurrentRoute();
+    return route !== RouteValues.empty || typeof window === 'undefined' ? route.path : splitCulturePath(window.location.pathname)[1];
   },
 };

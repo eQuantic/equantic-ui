@@ -17,12 +17,20 @@ public sealed class TableViewCell : SingleChildNode
 {
     public override string NodeKind => "tableViewCell";
 
-    public TableViewCell(int row, int column, VisualNode child, bool mark = false)
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2145).</summary>
+    public TableViewCell(int row, int column, VisualNode child, bool mark = false, int rows = 1, int columns = 1,
+        TableCellRole role = TableCellRole.Cell, bool selected = false, bool current = false, MotionSpec? glide = null)
         : base(child)
     {
         Row = row;
         Column = column;
         Mark = mark;
+        Rows = rows;
+        Columns = columns;
+        Role = role;
+        Selected = selected;
+        Current = current;
+        Glide = glide;
         if (!mark) Key = row + ":" + column;
     }
 
@@ -33,10 +41,10 @@ public sealed class TableViewCell : SingleChildNode
     public int Column { get; }
 
     /// <summary>How many rows it covers, from <see cref="Row"/>.</summary>
-    public int Rows { get; init; } = 1;
+    public int Rows { get; }
 
     /// <summary>How many columns it covers, from <see cref="Column"/>.</summary>
-    public int Columns { get; init; } = 1;
+    public int Columns { get; }
 
     /// <summary>Drawn above the cells, over its range, and never pressed.</summary>
     public bool Mark { get; }
@@ -50,20 +58,20 @@ public sealed class TableViewCell : SingleChildNode
     /// on or off leaves it where it stands. The glide follows the cells, never the scroll: a grid that scrolls
     /// carries the mark with it at once.
     /// </summary>
-    public MotionSpec? Glide { get; init; }
+    public MotionSpec? Glide { get; }
 
     /// <summary>
     /// What the cell is in a table or a grid (<see cref="TableViewport.Role"/>, #1081): a cell named by what
     /// it holds, the header of its column or of its row, or nothing a reader reaches. A group's cells and a
     /// mark say nothing whatever this says.
     /// </summary>
-    public TableCellRole Role { get; init; }
+    public TableCellRole Role { get; }
 
     /// <summary>In a grid, whether the cell is in the selection.</summary>
-    public bool Selected { get; init; }
+    public bool Selected { get; }
 
     /// <summary>In a grid, whether the cell is the current one, where the user's next key acts.</summary>
-    public bool Current { get; init; }
+    public bool Current { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

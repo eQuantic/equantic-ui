@@ -191,10 +191,8 @@ public class TextDirectionPhotonTests
             Press(host, "ArrowDown");
             return moves.ToArray();
         }, () => new Navigable(moves.Add,
-            [new Row { new Text("a", TypeRole.BodyM), new Text("b", TypeRole.BodyM) }, new Row { new Text("c", TypeRole.BodyM) }])
-        {
-            Label = "days",
-        });
+            [new Row { new Text("a", TypeRole.BodyM), new Text("b", TypeRole.BodyM) }, new Row { new Text("c", TypeRole.BodyM) }],
+            label: "days"));
 
         walked.Should().Equal([NavigableMove.NextItem, NavigableMove.PreviousItem, NavigableMove.NextRow]);
     }

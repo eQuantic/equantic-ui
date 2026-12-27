@@ -30,9 +30,25 @@ public class PressableFocusTests
     [Fact]
     public void APressableThatMayNotTakeTheKeyboard_LeavesTheTabOrder()
     {
-        var bold = ButtonOf(new Pressable(new Text("Bold", TypeRole.Label), () => { }) { CanRequestFocus = false });
+        var bold = ButtonOf(new Pressable(new Text("Bold", TypeRole.Label), () => { }, canRequestFocus: false));
 
         bold.Attributes["tabindex"].Should().Be("-1");
+    }
+
+    /// <summary>A browser sends no mousedown from a disabled button, so nothing could cancel its press, which took the
+    /// keyboard from the code a list of actions is offered for (#1122). It says it is disabled, and is pressed for
+    /// nothing.</summary>
+    [Fact]
+    public void ADisabledOne_SaysSo_SoItsPressCanStillBeCancelled()
+    {
+        var row = ButtonOf(new Pressable(new Text("Extract", TypeRole.Label), () => { }, canRequestFocus: false, disabled: true));
+
+        row.Attributes["aria-disabled"].Should().Be("true");
+        row.Attributes.Should().NotContainKey("disabled");
+        row.Events.Should().NotContainKey("click");
+
+        var plain = ButtonOf(new Pressable(new Text("Save", TypeRole.Label), () => { }, disabled: true));
+        plain.Attributes.Should().ContainKey("disabled").And.NotContainKey("aria-disabled");
     }
 
     [Fact]

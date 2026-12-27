@@ -216,7 +216,7 @@ public sealed class Slider : StatelessComponent
 
         var target = new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, centered);
         return enabled
-            ? new Pressable(target, onPressed) { Label = filled ? "Decrease" : "Increase" }
+            ? new Pressable(target, onPressed, label: filled ? "Decrease" : "Increase")
             : target;
     }
 }

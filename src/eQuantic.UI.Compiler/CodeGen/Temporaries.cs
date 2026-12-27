@@ -59,6 +59,15 @@ internal sealed class Temporaries
         return declared.Count == 0 ? "" : string.Join(" ", declared) + " ";
     }
 
+    /// <summary>
+    /// <paramref name="value"/> where no statement or body is open to declare what it reads through: an arrow run in
+    /// place, which declares it (<paramref name="declared"/>, as <see cref="Declarations"/> writes it) and answers the
+    /// value, or the value alone where there is nothing to declare. For a place C# never lets await, since the arrow is
+    /// not <c>async</c>: an initializer, a pattern's test, a constructor's base call.
+    /// </summary>
+    public static string Around(string declared, string value) =>
+        declared.Length == 0 ? value : $"(() => {{ {declared}return {value}; }})()";
+
     /// <summary><paramref name="convert"/> run in a scope of its own: its value, and the temporaries
     /// it bound, which the caller declares.</summary>
     public (T Value, IReadOnlyList<string> Bound) In<T>(Func<T> convert)

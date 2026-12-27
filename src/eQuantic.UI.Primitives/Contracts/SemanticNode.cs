@@ -250,7 +250,8 @@ public enum SemanticCheck : byte
 /// </param>
 /// <param name="Selected">
 /// This one of a set is PICKED — a tab, a listbox option, a calendar day (the web's
-/// <c>aria-selected</c>). Distinct from <see cref="Checked"/>, which is a two-or-three-state
+/// <c>aria-selected</c>) — or this button that toggles is ON, a filter chip (its <c>aria-pressed</c>,
+/// #2624). Distinct from <see cref="Checked"/>, which is a two-or-three-state
 /// answer to a question, and from <see cref="Current"/>, which says where you ARE; every
 /// bridge reports it with its platform's selected state. Null where the role has no notion of
 /// being picked, so a plain button never announces "not selected".
@@ -344,6 +345,15 @@ public enum SemanticCheck : byte
 /// <para>Windows says it as UI Automation's <c>IsPassword</c> and Android as the node's password state. Appended, as
 /// every parameter before it.</para>
 /// </param>
+/// <param name="Whole">
+/// The whole text a field's <paramref name="Value"/> is a part of, and where its selection stands in that whole (#2262):
+/// a code surface's <see cref="ICodeSurfaceModel.ReadWhole"/>, whose value is the lines around its caret. Null when the
+/// value is all there is and every line of it is drawn.
+/// <para>Android and Windows hand their readers this one, because a reader there reads what the caret moved over from two
+/// positions in one text, and holds spans of it: the lines around the caret are other lines after every move. AppKit and
+/// UIKit read the value aloud whole, so they keep the lines around the caret. Appended, as every parameter before
+/// it.</para>
+/// </param>
 [ServerOnly]
 public readonly record struct SemanticNode(
     SemanticRole Role,
@@ -365,4 +375,5 @@ public readonly record struct SemanticNode(
     bool Invalid = false,
     string? Description = null,
     TextSelection? Selection = null,
-    bool Obscured = false);
+    bool Obscured = false,
+    WholeReading? Whole = null);

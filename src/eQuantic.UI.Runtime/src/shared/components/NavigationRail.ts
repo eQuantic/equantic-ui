@@ -1,4 +1,4 @@
-import { $eq, $MainAlignValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, NavigationTheme, Pressable, SizeValue, StatelessComponent, StyleDiff, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $MainAlignValue, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, NavigationTheme, Pressable, SizeValue, StatelessComponent, StyleDiff, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 import { Badge } from "./Badge";
 import { NavItem } from "./NavItem";
 
@@ -21,14 +21,8 @@ export class NavigationRail extends StatelessComponent {
     declare leading: any;
     declare alignment: $MainAlignValue;
 
-    constructor(items?: any, selected?: any, onSelect: any = null, style: any = null, destinationBuilder: any = null, leading: any = null, props?: any) {
+    constructor(items?: any, selected?: any, onSelect: any = null, style: any = null, destinationBuilder: any = null, leading: any = null, alignment: any = 'start', props?: any) {
         super();
-        if (items !== undefined) this.items = items;
-        if (selected !== undefined) this.selected = selected;
-        if (onSelect !== undefined) this.onSelect = onSelect;
-        if (style !== undefined) this.style = style;
-        if (destinationBuilder !== undefined) this.destinationBuilder = destinationBuilder;
-        if (leading !== undefined) this.leading = leading;
         if (this.selected === undefined) this.selected = 0;
         if (this.alignment === undefined) this.alignment = 'start';
         this.$items = null!;
@@ -38,6 +32,7 @@ export class NavigationRail extends StatelessComponent {
         this.style = style;
         this.destinationBuilder = destinationBuilder;
         this.leading = leading;
+        this.alignment = alignment;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -54,13 +49,13 @@ export class NavigationRail extends StatelessComponent {
             let icon = isActive ? item.selectedIcon ?? item.icon : item.icon;
             let tint = isActive ? primary.onSubtle : slot?.inactiveColor ?? theme.textMuted;
             let iconNode = item.badgeCount > 0 ? Badge.over(icon, item.badgeCount) : icon;
-            let pill = new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ iconSize: slot?.railIconSize ?? 20 }), width: slot?.railPillWidth ?? 52, height: slot?.railPillHeight ?? 30, background: isActive ? primary.subtle : null, cornerRadius: new CornerRadii(slot?.pillRadius ?? theme.shape('full')), pressed: isActive ? null : new StyleDiff({ background: primary.subtle.withOpacity(slot?.pillPressOpacity ?? Math.fround(0.4)) }) }), VisualNodeExtensions.centered(iconNode));
+            let pill = new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ iconSize: slot?.railIconSize ?? 20 }), width: slot?.railPillWidth ?? 52, height: slot?.railPillHeight ?? 30, background: isActive ? Brush.fromColorToken(primary.subtle) : null, cornerRadius: new CornerRadii(slot?.pillRadius ?? theme.shape('full')), pressed: isActive ? null : new StyleDiff({ background: primary.subtle.withOpacity(slot?.pillPressOpacity ?? Math.fround(0.4)) }) }), VisualNodeExtensions.centered(iconNode));
             let column = new Column(slot?.pillLabelGap ?? 2, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: slot?.railItemHeight ?? 56, main: 'center', cross: 'center' });
             column.add(pill);
-            let type = isActive ? new TypeStyle(slot?.railSelectedLabelSize ?? 12, slot?.railSelectedLabelLineHeight ?? 16, slot?.railSelectedLabelWeight ?? 'bold', 0, Math.fround(1.3)) : null;
+            let type = isActive ? new TypeStyle(slot?.railSelectedLabelSize ?? 12, slot?.railSelectedLabelLineHeight ?? 16, slot?.railSelectedLabelWeight ?? 'bold', 0, TypeScaling.linear(1, Math.fround(1.3))) : null;
             let builder: any; 
             if ((builder = this.destinationBuilder) != null) column.add(new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ role: 'caption', type: type, maxLines: 1 }) }), builder(index))); else column.add(new Text(item.label, 'caption', tint, 1, null, false, false, null, 0, false, false, null, null, null, { styleOverride: type }));
-            destinations.add(new Pressable(column, this.onSelect == null ? null : () => this.onSelect!(index), { label: item.label, role: 'destination', selected: isActive }));
+            destinations.add(new Pressable(column, this.onSelect == null ? null : () => this.onSelect!(index), item.label, isActive, false, null, 'destination'));
         }
         let rail = new Column(gap, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, cross: 'center', main: this.alignment });
         let leading: any; 

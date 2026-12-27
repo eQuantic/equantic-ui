@@ -11,6 +11,9 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <AssemblyName>eqc</AssemblyName>
+        <!-- The SDKs run `dotnet eqc.dll`. An apphost is the packing machine's own native program, which the
+             package would carry to every other system. -->
+        <UseAppHost>false</UseAppHost>
         <PackAsTool>true</PackAsTool>
         <ToolCommandName>eqc</ToolCommandName>
     </PropertyGroup>
