@@ -28,6 +28,10 @@ Material.
 - `MaterialTheme` states Material's icon buttons and chips from its token files, with `MaterialIconButtons`
   (narrow, wide) and `MaterialChips` (assist, suggestion); `MaterialColorRoles` gains `SurfaceContainer`.
 
+What changes for an app that states none of it: a disabled outline icon button dims its outline as well as its icon.
+Under `MaterialTheme` both components are drawn as Google draws them today: an icon button that names a size takes
+Material's, and a selected filter chip is filled with the secondary container. Upgrading lists each.
+
 ## Prior art
 
 **Flutter.** `IconButtonThemeData` is one `ButtonStyle`, and `IconButton` has `isSelected` and `selectedIcon`: a
