@@ -461,16 +461,18 @@ internal sealed class TwinConstructor
             : target.IsImplicitlyDeclared);
     }
 
+    /// <summary>The default an argument left out for <paramref name="parameter"/> takes, a partial constructor's its
+    /// definition's (<see cref="PartialMemberExtensions.DefaultGiven"/>), or null for one the call must hand.</summary>
+    private EqualsValueClauseSyntax? DefaultGiven(ParameterSyntax parameter) => parameter.DefaultGiven(_modelFor(parameter));
+
+    private bool IsOptional(ParameterSyntax parameter) => DefaultGiven(parameter) is not null;
+
     /// <summary>
     /// Whether a constructor's <c>params</c> parameter is a rest parameter on the twin: one of the SDK's own,
     /// which a hand-written twin may spell, or one no model can say whose it is. Any other is the array it is,
     /// which a call packs the elements it lists into and hands an array whole as it is, so it meets no
     /// argument cap and the constructor holds the caller's array, as a method's does (#1159, #1192).
     /// </summary>
-    private EqualsValueClauseSyntax? DefaultGiven(ParameterSyntax parameter) => parameter.DefaultGiven(_modelFor(parameter));
-
-    private bool IsOptional(ParameterSyntax parameter) => DefaultGiven(parameter) is not null;
-
     private bool IsRest(ParameterSyntax parameter) => BoundArguments.IsRest(parameter, _modelFor(parameter)?.Compilation);
 
     /// <summary>The argument counts a constructor accepts: from its required parameters to all of

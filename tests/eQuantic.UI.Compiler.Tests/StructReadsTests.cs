@@ -91,7 +91,7 @@ public class StructReadsTests
     {
         var module = Module("Late", typeAnnotations: false);
 
-        Assert.Contains("Late.last.value", module, StringComparison.Ordinal);
+        Assert.Contains("Late.last = Late.last.$clone()", module, StringComparison.Ordinal);
         Assert.DoesNotContain("=== this", module, StringComparison.Ordinal);
     }
 }
