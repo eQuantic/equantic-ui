@@ -498,6 +498,12 @@ test.describe('The manager\'s Tab order is the browser\'s', () => {
     expect(routes.length, 'the home page links the dashboard\'s screens').toBeGreaterThan(5);
     expect(routes).toContain('/focus');
 
+    // Chromium refuses the frame of /frames when the server was started by hand without the settings playwright.config.ts gives
+    // its own, and the walk back ends in the error page drawn in its place, which reads as a control that keeps Tab.
+    await open(page, '/frames');
+    await expect(page.frameLocator('iframe').getByRole('button').first(),
+      'the server on this port lets the page be framed, as playwright.config.ts starts it').toBeVisible();
+
     // The Focus screen lowers focus nodes, which installs the driver; client navigations keep it for every screen.
     await open(page, '/focus');
     const differences: string[] = [];
