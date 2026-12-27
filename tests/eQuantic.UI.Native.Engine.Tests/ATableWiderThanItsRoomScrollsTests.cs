@@ -228,6 +228,23 @@ public class ATableWiderThanItsRoomScrollsTests
             measurer.Measured.Count(text => text == $"Customer {row}").Should().Be(1, $"the customer of row {row}");
     }
 
+    /// <summary>A cell its row's least height grows is measured again at that height, and no more than that: a row of words, which
+    /// the row used to measure again whole, and the words beside a cell taller than the least height (#2824).</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData(80)]
+    public void ARowsLeastHeight_MeasuresEachCellsTextTwiceAtMost(int? tallest)
+    {
+        var measurer = new Recorder();
+        var table = PaymentsTable(rows: 5,
+            last: tallest is { } height ? _ => new Box(new BoxStyle { Width = 40, Height = height }) : null);
+
+        LayoutEngine.Layout(table, 980, 900, new LayoutContext(PhotonTheme.Instance, measurer));
+
+        for (var row = 0; row < 5; row++)
+            measurer.Measured.Count(text => text == $"Customer {row}").Should().BeInRange(1, 2, $"the customer of row {row}");
+    }
+
     /// <summary>A column as wide as its content can ask for more than the least width the table counts for it. The table is then as
     /// wide as that, and its last column is reached.</summary>
     [Fact]
