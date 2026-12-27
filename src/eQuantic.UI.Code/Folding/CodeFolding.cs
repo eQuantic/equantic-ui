@@ -31,12 +31,12 @@ public sealed class CodeFolding
     // The rows a grid draws with what is folded hidden, or null when nothing is.
     private CodeRows? _rows;
     private List<CodeCollapse> _collapses = [];
-    private int _generation;
-    private CancellationTokenSource? _request;
+    private readonly ProviderQuestion _question;
 
     internal CodeFolding(CodeEditorController editor)
     {
         _editor = editor;
+        _question = new ProviderQuestion(error => Failed?.Invoke(error));
         editor.Changed += Edited;
         editor.SelectionChanged += Selected;
     }
@@ -64,9 +64,7 @@ public sealed class CodeFolding
                 Check();
                 return;
             }
-            _generation++;
-            ProviderRequest.Cancel(_request, Failed);
-            _request = null;
+            _question.Drop();
             _regions = [];
             _folded = [];
             Apply();
@@ -114,7 +112,7 @@ public sealed class CodeFolding
 
     /// <summary>Asks the providers now, without waiting for the text to rest: when a document opens, or the
     /// providers change.</summary>
-    public void Check() => _ = Ask(wait: false);
+    public void Check() => Ask(TimeSpan.Zero);
 
     // ---- the commands -----------------------------------------------------------------------------------
 
@@ -364,13 +362,8 @@ public sealed class CodeFolding
         Apply();
         // A grid with rows of its own (a diff's side, a formula bar) hides no fold, so nothing is asked for it; and
         // what was asked before this edit is answered about a document that is gone, so it goes, asked again or not.
-        if (_editor.HidesFolds) _ = Ask(wait: true);
-        else
-        {
-            _generation++;
-            ProviderRequest.Cancel(_request, Failed);
-            _request = null;
-        }
+        if (_editor.HidesFolds) Ask(Delay);
+        else _question.Drop();
     }
 
     /// <summary>The selection moved: a line a selection ends on that is hidden is shown, every caret's of several,
@@ -401,85 +394,32 @@ public sealed class CodeFolding
 
     // ---- asking -----------------------------------------------------------------------------------------
 
-    /// <summary>
-    /// Asks every provider, or the indentation's when there is none, after the pause when <paramref name="wait"/>
-    /// says so. Whatever was waiting or out is cancelled first; an answer is applied only while its generation is
-    /// the latest.
-    /// </summary>
-    private async Task Ask(bool wait)
+    /// <summary>Asks every provider about the document as it stands after <paramref name="pause"/>, or the indentation's when
+    /// there is none, in the place of whatever was waiting or out, and applies their answers when the last one
+    /// comes.</summary>
+    private void Ask(TimeSpan pause)
     {
-        var generation = ++_generation;
-        ProviderRequest.Cancel(_request, Failed);
-        _request = null;
+        _question.Drop();
         if (!_enabled) return;
-        var request = new CancellationTokenSource();
-        _request = request;
-        if (wait && Delay > TimeSpan.Zero)
+        _question.Start(pause, number =>
         {
-            var waited = true;
-            try
-            {
-                await Task.Delay(Delay, request.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                waited = false;
-            }
-            // Back where the editor lives before anything of it is read: a timer ends the wait on a thread of its
-            // own, and the document, the providers and the generation are the UI thread's (a Photon host has no
-            // synchronization context to bring an await back to it), as the problems' session does.
-            UiThread.Run(() =>
-            {
-                if (waited && generation == _generation) _ = AskEvery(generation, request.Token);
-            });
-            return;
-        }
-        await AskEvery(generation, request.Token);
-    }
-
-    /// <summary>Asks every provider about the document as it stands, on the UI thread, each before any is waited for,
-    /// and applies their answers there when the last one comes.</summary>
-    private async Task AskEvery(int generation, CancellationToken cancellation)
-    {
-        var document = _editor.Document;
-        var providers = new List<ICodeFoldProvider>(Providers);
-        if (providers.Count == 0) providers.Add(new IndentationFoldProvider(_editor.Rules.IndentWidth));
-        var asked = new List<Task<IReadOnlyList<CodeFold>?>>();
-        foreach (var provider in providers) asked.Add(AskOne(provider, document, cancellation));
-        var answers = new List<IReadOnlyList<CodeFold>>();
-        foreach (var one in asked)
-        {
-            // A provider that failed changes nothing: the regions and what is folded stay until the next answer, as
-            // a language server that timed out once must not open everything the person folded.
-            if (await one is not { } answer) return;
-            answers.Add(answer);
-        }
-        // Back where the editor lives: a provider and a timer end on a thread of their own, and the regions are the
-        // UI thread's (a Photon host has no synchronization context to bring an await back to it).
-        UiThread.Run(() =>
-        {
-            if (generation != _generation) return;
-            Answered(answers, document);
+            var document = _editor.Document;
+            var providers = new List<ICodeFoldProvider>(Providers);
+            if (providers.Count == 0) providers.Add(new IndentationFoldProvider(_editor.Rules.IndentWidth));
+            _question.Every<ICodeFoldProvider, IReadOnlyList<CodeFold>>(number, providers,
+                (provider, cancellation) => provider.FoldsAsync(document, cancellation)!, answers =>
+                {
+                    // A provider that failed changes nothing: the regions and what is folded stay until the next answer, as
+                    // a language server that timed out once must not open everything the person folded.
+                    var answered = new List<IReadOnlyList<CodeFold>>();
+                    foreach (var answer in answers)
+                    {
+                        if (answer is null) return;
+                        answered.Add(answer);
+                    }
+                    Answered(answered, document);
+                });
         });
-    }
-
-    /// <summary>What <paramref name="provider"/> answers, or null when it threw or was cancelled.</summary>
-    private async Task<IReadOnlyList<CodeFold>?> AskOne(ICodeFoldProvider provider, CodeDocument document,
-        CancellationToken cancellation)
-    {
-        try
-        {
-            return await provider.FoldsAsync(document, cancellation);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            return null;
-        }
-        catch (Exception error)
-        {
-            UiThread.Run(() => Failed?.Invoke(error));
-            return null;
-        }
     }
 
     /// <summary>
