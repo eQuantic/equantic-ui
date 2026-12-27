@@ -220,7 +220,7 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
   await hydration(page);
   // Narrower than the 300 pixels a browser gives a picture or a frame that states no width.
   const seen = await page.evaluate(async () => {
-    const { StatelessComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible, Drawing, WebContent, EdgeInsets, Pressable, Grid, GridTrack } =
+    const { StatelessComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible, Drawing, WebContent } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
     const [{ Canvas }, { WebFrame }] = await Promise.all(['canvas-node', 'web-frame-node'].map(part));
@@ -234,16 +234,10 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
     const line = (words: string) => Object.assign(new Text(words, 'bodyM'), { maxLines: 1 });
     const scenes: Record<string, () => any> = {
       canvas,
-      'a canvas in a box': () => new Box(new BoxStyle({ width: SizeValue.fill }), canvas()),
-      'a canvas in a column': () => into(new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill }), canvas()),
       drawing: () => new Drawing({ minX: 0, minY: 0, width: 24, height: 12, shapes: [] }, SizeValue.fill),
       frame: () => new WebFrame(WebContent.document('<p>a</p>'), 'A frame', { height: SizeValue.fixed(40) }),
       'shares that fit': () => shares('one', 'two'),
       'shares that do not': () => shares(long, 'two'),
-      'a canvas in a hugging column': () => into(new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill }), into(new Column(), canvas())),
-      'a canvas in a card of a row': () => into(new Row(8), ...[1, 2].map(() => new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), canvas()))),
-      'a canvas in a control': () => new Pressable(canvas(), () => {}),
-      'a canvas in a card of a grid': () => into(new Grid([GridTrack.auto]), new Box(new BoxStyle({}), canvas())),
       long: () => line(long),
       two: () => line('two'),
     };
@@ -269,16 +263,96 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
     return seen;
   });
 
-  for (const scene of ['canvas', 'a canvas in a box', 'a canvas in a column', 'drawing', 'frame', 'shares that fit'])
+  for (const scene of ['canvas', 'drawing', 'frame', 'shares that fit'])
     for (const name of [scene, `${scene}, filled`]) expect(seen[name]!.slice(0, 2), name).toEqual([0, 200]);
-  // What is as wide as what it holds has no width to give a picture, which keeps the browser's own there and is seen.
-  for (const scene of ['a canvas in a hugging column', 'a canvas in a card of a row', 'a canvas in a control', 'a canvas in a card of a grid'])
-    for (const name of [scene, `${scene}, filled`]) expect(seen[name]![1], name).toBeGreaterThanOrEqual(200);
   // The row is as wide as the two take on one line, as on Photon, and each has its share of that.
   const both = seen['long']![2]! + seen['two']![2]!;
   expect(both).toBeGreaterThan(250);
   for (const name of ['shares that do not', 'shares that do not, filled']) {
     expect(Math.abs(seen[name]![1]! - both), name).toBeLessThan(2);
     expect(Math.abs(seen[name]![0]! + 200 - both), name).toBeLessThan(2);
+  }
+});
+
+test('and a picture is seen in every container there: as wide as the view in what fills it, and in what hugs no less (#2938)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, '/');
+  await hydration(page);
+  const seen = await page.evaluate(async () => {
+    const { StatelessComponent, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible, AdaptiveNode, EdgeInsets, MergeSemantics, Pressable, LoopMotion,
+      Grid, GridTrack, Hoverable, InView, Stack, Positioned } = (await import('@equantic/runtime')) as Record<string, any>;
+    const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
+    const [{ Canvas }, { AnimatedBuilder }] = await Promise.all(['canvas-node', 'animated-builder-node'].map(part));
+    const canvas = () => new Canvas(() => {}, undefined, SizeValue.fixed(40));
+    const box = (style: object = {}) => new Box(new BoxStyle(style), canvas());
+    const into = (made: any, ...children: any[]) => {
+      for (const child of children) made.add(child);
+      return made;
+    };
+    const column = (cross: string, child: any) => into(new Column(0, 'start', cross, false, null, null, { width: SizeValue.fill }), child);
+    const stack = (...layers: any[]) => into(new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fixed(60) }), ...layers);
+    const nothing = () => {};
+    const containers: Record<string, Record<string, () => any>> = {
+      fills: {
+        'a box': () => box(),
+        'a box that fills': () => box({ width: SizeValue.fill }),
+        'a box with padding': () => new Box(new BoxStyle({ padding: EdgeInsets.all(0) }), box()),
+        'a column': () => column('stretch', canvas()),
+        'a box in a column': () => column('stretch', box()),
+        'a column that starts': () => column('start', canvas()),
+        'a row': () => into(new Row(), canvas()),
+        'the share of a row': () => into(new Row(), new Flexible(canvas())),
+        'a stack': () => stack(canvas()),
+        'a layer with both edges': () => stack(new Positioned(canvas(), 0, 0, null, 0)),
+        'a pressable': () => new Pressable(canvas(), nothing),
+        'a pressable in a column': () => column('stretch', new Pressable(canvas(), nothing)),
+        'a hoverable': () => new Hoverable(canvas(), nothing),
+        'a heading': () => new MergeSemantics(canvas(), 2),
+        'a loop': () => new LoopMotion(canvas(), 'fade', 0, 1, 1000),
+        'a place watched for': () => new InView(canvas(), nothing),
+        'an arm': () => new AdaptiveNode(canvas(), null, canvas()),
+        'a run': () => new AnimatedBuilder(1, canvas, null, 0),
+      },
+      hugs: {
+        'cards of a row': () => into(new Row(8), box({ padding: EdgeInsets.all(8) }), box({ padding: EdgeInsets.all(8) })),
+        'a box in a column that starts': () => column('start', box()),
+        'a box in a column that centres': () => column('center', box()),
+        'a box in a column that ends': () => column('end', box()),
+        'a column in one that starts': () => column('start', into(new Column(), canvas())),
+        'a control in a row': () => into(new Row(), new Pressable(box(), nothing)),
+        'a control': () => new Pressable(box(), nothing),
+        'a layer that hugs': () => stack(box()),
+        'a layer at one edge': () => stack(new Positioned(box(), 0, null, null, 0)),
+        'a grid column as wide as what it holds': () => into(new Grid([GridTrack.auto]), canvas()),
+        'a card in a grid': () => into(new Grid([GridTrack.auto, GridTrack.flex(1)]), box(), box()),
+      },
+    };
+    const seen: Record<string, Record<string, number[]>> = {};
+    for (const [kind, scenes] of Object.entries(containers))
+      for (const [name, content] of Object.entries(scenes))
+        for (const fillViewport of [false, true]) {
+          class Probe extends StatelessComponent {
+            build() {
+              return Object.assign(new ScrollView(content(), 'horizontal'), { fillViewport });
+            }
+          }
+          const host = document.createElement('div');
+          host.style.cssText = 'position: absolute; left: 20px; top: 20px; width: 200px;';
+          document.body.appendChild(host);
+          new Probe().mount(host);
+          const view = [...host.querySelectorAll<HTMLElement>('*')].find((element) => getComputedStyle(element).overflowX === 'auto')!;
+          const widths = [...view.querySelectorAll('svg')].map((picture) => picture.getBoundingClientRect().width).filter((width) => width > 0 || kind === 'hugs');
+          (seen[kind] ??= {})[`${name}${fillViewport ? ', filled' : ''}`] = [view.scrollWidth - view.clientWidth, ...widths];
+          host.remove();
+        }
+    return seen;
+  });
+
+  // An arm the page does not show has no width, so what is left is the one it shows.
+  for (const [name, of] of Object.entries(seen['fills']!)) expect(of, name).toEqual([0, 200]);
+  // What takes its width from a picture has none to give it, so the picture keeps the browser's own and is seen.
+  for (const [name, [, ...widths]] of Object.entries(seen['hugs']!)) {
+    expect(widths.length, name).toBeGreaterThan(0);
+    for (const width of widths) expect(width, name).toBeGreaterThanOrEqual(150);
   }
 });

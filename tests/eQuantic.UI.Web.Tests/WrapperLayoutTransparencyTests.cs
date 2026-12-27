@@ -1,3 +1,4 @@
+using eQuantic.UI.Components;
 using eQuantic.UI.Web;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Sheet;
@@ -280,6 +281,45 @@ public class WrapperLayoutTransparencyTests
         transparent.Where(kind => !walked.Contains(kind)).Should().BeEmpty(
             "every wrapper the vocabulary calls layout-transparent passes its child's fill through, on "
             + "the server and in the browser alike");
+    }
+
+    /// <summary>One of every node that states a width of its own, at <c>Fill</c>.</summary>
+    private static readonly VisualNode[] FillingAcross =
+    [
+        new Box(new BoxStyle { Width = SizeValue.Fill }, new Text("x")),
+        new Row(gap: 0) { Width = SizeValue.Fill },
+        new Column(gap: 0) { Width = SizeValue.Fill },
+        new Grid([GridTrack.Auto]) { Width = SizeValue.Fill },
+        new Stack { Width = SizeValue.Fill },
+        new ScrollView(new Text("x")) { Width = SizeValue.Fill },
+        new TableViewport(new UniformTableSpans(1, 20), new UniformTableSpans(1, 60), new TableScroll()) { Width = SizeValue.Fill },
+        new Drawing(new VectorDrawing(0, 0, 10, 10, [new VectorShape("M0 0 L10 0 L0 10 Z", VectorPaint.Solid(new Color(17, 24, 39, 255)))]), SizeValue.Fill),
+        new Canvas(_ => { }, height: 40),
+        new WebFrame(WebContent.Document("<p>x</p>"), "x"),
+    ];
+
+    /// <summary>
+    /// What a wrapper stands in for is every node that can fill, not the ones a list remembered (#2938): a canvas, a web
+    /// frame and a grid were in neither walk, so a control around a chart was as wide as the browser's own size for a
+    /// picture, 300, where Photon gives the picture the width it is offered.
+    /// </summary>
+    [Fact]
+    public void EveryNodeThatStatesAWidth_FillsAcrossThroughAControl()
+    {
+        var stating = typeof(VisualNode).Assembly.GetTypes()
+            .Where(type => type.IsSubclassOf(typeof(VisualNode)) && !type.IsAbstract
+                && type.GetProperty("Width")?.PropertyType == typeof(SizeValue));
+        FillingAcross.Select(node => node.GetType()).Should().Contain(stating);
+
+        var lowering = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "lowering", "containers.ts"));
+        var start = lowering.IndexOf("function fills(node: VisualNodeValue)", StringComparison.Ordinal);
+        var browsers = lowering[start..lowering.IndexOf("default:", start, StringComparison.Ordinal)];
+        foreach (var node in FillingAcross)
+        {
+            Render(new Pressable(node, () => { }, label: "x")).Attributes.GetValueOrDefault("style", "")
+                .Should().Contain("width: 100%", $"a control around a {node.NodeKind} takes the width it fills");
+            browsers.Should().Contain($"case '{node.NodeKind}'", "the browser's twin walks the same nodes");
+        }
     }
 
     private static string RepositoryRoot()

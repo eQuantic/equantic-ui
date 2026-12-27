@@ -616,13 +616,14 @@ public static class ThemeStylesheet
     /// <summary>
     /// What takes its width from what it holds: an item of a row, of a grid, of a column that does not stretch it or of a stack's
     /// cell, unless it fills or shares out the line, what says so itself, what is out of the flow and a browser's button. A stack's
-    /// cell is as wide as the stack. At no weight, so what a class says of itself stands. A declaration of one text has always one
-    /// class, by which the rule finds it.
+    /// cell is as wide as the stack, and one column of all the width is no wider for what it holds. At no weight, so what a class
+    /// says of itself stands. A declaration of one text has always one class, by which the rule finds it.
     /// </summary>
     private static string AsWideAsWhatItHolds { get; } =
         $":where({Of("flex-direction:row", "align-items:flex-start", "align-items:center", "align-items:flex-end", "grid-area:1 / 1")}) > "
         + $":where(:not({Of("width:100%", "min-width:0", "align-self:stretch")})), "
-        + $":where({Of("display:grid")}):not(:where(.{WebLoweringVisitor.SidewaysRoom})) > :where(:not({Of("grid-area:1 / 1")})), "
+        + $":where({Of("display:grid")}):where(:not(.{WebLoweringVisitor.SidewaysRoom}, {Of("grid-template-columns:100%")})) > "
+        + $":where(:not({Of("grid-area:1 / 1")})), "
         + $":where({Of("width:fit-content", "position:absolute", "position:fixed")}, .eq-overlay, .eq-anchor-panel), "
         + $":where(button, {Of("align-self:flex-start", "align-self:center", "align-self:flex-end")}):where(:not({Of("width:100%")}))";
 

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ColorToken } from './value-types';
 import { lowerVisualNode } from './lowering';
+import './canvas-node';
 import './sheet-surface-node';
+import './web-frame-node';
 import { effectiveStyle } from './style-atomizer';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
 
@@ -53,6 +55,22 @@ describe('a wrapper carries the whole width contract', () => {
 
       expect(styleOf(lowered)).toContain('width: 100%');
       expect(styleOf(lowered)).toContain('max-width: 980px');
+    });
+  }
+
+  // A canvas and a frame fill unless they state a width, and a grid when it says so (C# cross-pin:
+  // EveryNodeThatStatesAWidth_FillsAcrossThroughAControl, #2938).
+  for (const [name, child, across] of [
+    ['a canvas', { nodeKind: 'canvas', draw: () => {}, width: { kind: 'fill' }, height: { kind: 'fixed', value: 40 } }, true],
+    ['a canvas of a width of its own', { nodeKind: 'canvas', draw: () => {}, width: { kind: 'fixed', value: 60 }, height: { kind: 'fixed', value: 40 } }, false],
+    ['a web frame', { nodeKind: 'webFrame', content: { value: 'https://example.com/', isInline: false }, title: 'x', sandbox: 0, width: { kind: 'fill' }, height: { kind: 'fixed', value: 40 } }, true],
+    ['a grid that fills', { nodeKind: 'grid', columns: [{ kind: 'auto' }], children: [], width: { kind: 'fill' } }, true],
+    ['a grid that does not', { nodeKind: 'grid', columns: [{ kind: 'auto' }], children: [] }, false],
+  ] as const) {
+    it(`a control around ${name} ${across ? 'takes the width it fills' : 'is as wide as it'}`, () => {
+      const lowered = lowerVisualNode({ nodeKind: 'pressable', child, onPressed: () => {} } as unknown as VisualNodeValue, ctx);
+
+      expect(styleOf(lowered).includes('width: 100%')).toBe(across);
     });
   }
 
