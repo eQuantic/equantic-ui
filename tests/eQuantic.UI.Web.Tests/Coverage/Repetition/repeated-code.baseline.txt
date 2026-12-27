@@ -45,7 +45,7 @@ src/eQuantic.UI.Components/BottomNavigation.cs  src/eQuantic.UI.Components/Navig
 src/eQuantic.UI.Components/BottomNavigation.cs  src/eQuantic.UI.Components/Tabs.cs  1  not looked at yet
 src/eQuantic.UI.Components/BottomSheet.cs  src/eQuantic.UI.Components/Dialog.cs  4  not looked at yet
 src/eQuantic.UI.Components/Checkbox.cs  src/eQuantic.UI.Components/RadioGroup.cs  1  not looked at yet
-src/eQuantic.UI.Components/CodeCompletionView.cs  src/eQuantic.UI.Components/CodeGoToView.cs  7  not looked at yet
+src/eQuantic.UI.Components/CodeCompletionView.cs  src/eQuantic.UI.Components/CodeGoToView.cs  2  not looked at yet
 src/eQuantic.UI.Components/CodeDiff.cs  src/eQuantic.UI.Components/CodeDiff.cs  2  not looked at yet
 src/eQuantic.UI.Components/CodeDiff.cs  src/eQuantic.UI.Components/CodeEditor.cs  7  not looked at yet
 src/eQuantic.UI.Components/CodeEditor.cs  src/eQuantic.UI.Components/CodeEditor.cs  1  not looked at yet
@@ -91,7 +91,7 @@ src/eQuantic.UI.Runtime/src/shared/listener-node.ts  src/eQuantic.UI.Runtime/src
 src/eQuantic.UI.Runtime/src/shared/lowering/code-surface.ts  src/eQuantic.UI.Runtime/src/shared/lowering/sheet-surface.ts  5  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/code-surface.ts  src/eQuantic.UI.Runtime/src/shared/lowering/text-door.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/code-surface.ts  src/eQuantic.UI.Runtime/src/shared/lowering/text.ts  1  not looked at yet
-src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  7  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  3  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  9  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  src/eQuantic.UI.Runtime/src/shared/lowering/listener.ts  9  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  src/eQuantic.UI.Runtime/src/shared/lowering/raw-gesture-detector.ts  9  not looked at yet

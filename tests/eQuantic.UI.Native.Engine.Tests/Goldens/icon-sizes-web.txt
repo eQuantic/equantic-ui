@@ -1,18 +1,18 @@
 ### web
 <div class="eq-box eq-1iu691c eq-1rgrlio eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<svg class="eq-15y68qx eq-16x7aca eq-r2od8e" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-15y68qx eq-16x7aca eq-r2od8e" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m-2 15-5-5 1.41-1.41L10 14.17l7.59-7.58L19 8z">
 </path>
 </svg>
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m-2 15-5-5 1.41-1.41L10 14.17l7.59-7.58L19 8z">
 </path>
 </svg>
-<svg class="eq-16x7aca eq-1xrfuoj eq-cl6mtg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-1xrfuoj eq-cl6mtg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m-2 15-5-5 1.41-1.41L10 14.17l7.59-7.58L19 8z">
 </path>
 </svg>
-<svg class="eq-spinner eq-15y68qx eq-r2od8e" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-spinner eq-15y68qx eq-r2od8e" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
 <rect class="eq-153eepm" x="7" y="0" width="2" height="5" rx="1" transform="rotate(0 8 8)">
 </rect>
 <rect class="eq-1x7lrpl" x="7" y="0" width="2" height="5" rx="1" transform="rotate(45 8 8)">

@@ -525,7 +525,8 @@ public class HostHandTests
         ("a public property answers it, and its setter fills it with what it was given once it has checked it",
         [
             "eQuantic.UI.Primitives.BoxStyle._background", "eQuantic.UI.Primitives.BoxStyle._collapsed",
-            "eQuantic.UI.Primitives.ContentStyle._iconSize", "eQuantic.UI.Primitives.StyleDiff._background",
+            "eQuantic.UI.Primitives.BoxStyle._shadows", "eQuantic.UI.Primitives.ContentStyle._iconSize",
+            "eQuantic.UI.Primitives.StyleDiff._background", "eQuantic.UI.Primitives.StyleDiff._shadows",
             "eQuantic.UI.Primitives.VectorShape._hover",
         ]),
         ("the wire writes a token by its legs, and each side reads them back (EqJson)",

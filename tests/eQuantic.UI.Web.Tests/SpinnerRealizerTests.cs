@@ -45,7 +45,7 @@ public class SpinnerRealizerTests
         var node = Render(new Spinner(IconSize.Md, Theme.Colors(Variant.Primary).Base));
 
         node.Tag.Should().Be("svg");
-        node.Attributes["class"].Should().Be("eq-spinner");
+        node.Attributes["class"].Should().Be("eq-ink eq-spinner");
         node.Attributes["viewBox"].Should().Be("0 0 16 16");
         node.Attributes["fill"].Should().Be("currentColor");
         node.Attributes["aria-hidden"].Should().Be("true");
