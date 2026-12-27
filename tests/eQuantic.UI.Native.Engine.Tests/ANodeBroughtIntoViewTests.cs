@@ -308,7 +308,7 @@ public class ANodeBroughtIntoViewTests
         var (tab, line) = (new GlobalKey(), new GlobalKey());
         var bar = new Pinned(Lines(Sized(20), Strip(tab))) { Float = true };
         var host = Mount(Filling(Lines(bar, Sized(100), Sized(40, line), Sized(900))));
-        host.ScrollBy(150, 150, 60);
+        host.ScrollBy(150, 150, 0, 60);
         host.RenderFrame(new DisplayListBuilder(), 8);
 
         tab.EnsureVisible(vertical, ScrollAlignment.Center);
@@ -325,13 +325,21 @@ public class ANodeBroughtIntoViewTests
         var (tab, line) = (new GlobalKey(), new GlobalKey());
         var header = new Pinned(Lines(Sized(20), Sized(20, tab)));
         var host = Mount(Filling(Lines(Sized(50), header, Sized(300), Sized(40, line), Sized(900))));
-        host.ScrollBy(150, 150, 260);
+        host.ScrollBy(150, 150, 0, 260);
         host.RenderFrame(new DisplayListBuilder(), 8);
 
         tab.EnsureVisible(vertical);
 
         Landed(host, tab).Y.Should().Be(20);
         Drawn(host.LastFrame!, line).Y.Should().Be(390 - 260);
+    }
+
+    private static Stack Under(Pinned bar, VisualNode page)
+    {
+        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        stack.Add(page);
+        stack.Add(bar);
+        return stack;
     }
 
     [Fact]
@@ -341,7 +349,7 @@ public class ANodeBroughtIntoViewTests
         // 200 tall and drawn at half about its middle: from 50 to 150, below a bar of 40.
         var half = new Box(new BoxStyle { Width = SizeValue.Fill, Height = Height, Transform = Transform2D.Scale(0.5f) },
             Filling(Lines(Sized(900), Sized(40, row), Sized(900))));
-        var host = Mount(new Stack { half, new Pinned(Sized(40)) { Float = true } });
+        var host = Mount(Under(new Pinned(Sized(40)) { Float = true }, half));
 
         row.EnsureVisible(ScrollAlignment.Start);
 
@@ -354,7 +362,7 @@ public class ANodeBroughtIntoViewTests
         var row = new GlobalKey();
         var half = new Box(new BoxStyle { Width = SizeValue.Fill, Height = Height, Transform = Transform2D.Scale(0.5f) },
             Filling(Lines(Sized(900), Sized(40, row), Sized(900))));
-        var host = Mount(new Stack { half, new Pinned(Sized(70)) { Float = true } });
+        var host = Mount(Under(new Pinned(Sized(70)) { Float = true }, half));
 
         row.EnsureVisible(ScrollAlignment.Start);
 
@@ -370,7 +378,7 @@ public class ANodeBroughtIntoViewTests
         Pass(host, 16, 80);
         var stood = Drawn(host.LastFrame!, key).Y;
 
-        host.ScrollBy(150, 100, -40);
+        host.ScrollBy(150, 100, 0, -40);
         Pass(host, 80, 2000);
 
         stood.Should().BeInRange(1000, 2990, "the glide had begun and was far from over");

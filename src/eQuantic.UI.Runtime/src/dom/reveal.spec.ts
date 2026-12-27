@@ -7,6 +7,7 @@ import { GlobalKey } from '../shared/components/GlobalKey';
 import { RevealRequest } from '../shared/components/RevealRequest';
 import type { ScrollAlignmentValue } from '../shared/enums.generated';
 import { KEY_MARKER, wordOf } from '../shared/key-marks';
+import { forgetReducedMotion, settleReducedMotion } from '../utils/reduced-motion';
 import { bringIntoView } from './reveal';
 
 interface Laid {
@@ -16,24 +17,32 @@ interface Laid {
   content?: [width: number, height: number];
   /** What a point of its own measures on screen, for one a box around it draws at another scale. */
   scale?: number;
+  /** How wide its border is, in its own points. */
+  border?: number;
   pinned?: boolean;
   key?: GlobalKey;
 }
 
 function lay(
   parent: Element,
-  { style = '', box, content, scale, pinned, key }: Laid = {},
+  { style = '', box, content, scale, border, pinned, key }: Laid = {},
 ): HTMLElement {
   const element = document.createElement('div');
   element.setAttribute('style', style);
   if (pinned) element.setAttribute('data-eq-pinned', '1');
   if (key) element.setAttribute(KEY_MARKER, wordOf(key));
   parent.append(element);
-  measure(element, box, content, scale);
+  measure(element, box, content, scale, border);
   return element;
 }
 
-function measure(element: Element, box?: Laid['box'], content?: Laid['content'], scale = 1): void {
+function measure(
+  element: Element,
+  box?: Laid['box'],
+  content?: Laid['content'],
+  scale = 1,
+  border = 0,
+): void {
   const rect = box ? new DOMRect(...box) : new DOMRect();
   element.getBoundingClientRect = () => rect;
   element.getClientRects = () => (box ? [rect] : []) as unknown as DOMRectList;
@@ -41,8 +50,10 @@ function measure(element: Element, box?: Laid['box'], content?: Laid['content'],
   for (const [name, value] of Object.entries({
     offsetWidth: width,
     offsetHeight: height,
-    clientWidth: width,
-    clientHeight: height,
+    clientLeft: border,
+    clientTop: border,
+    clientWidth: width - 2 * border,
+    clientHeight: height - 2 * border,
     scrollWidth: content?.[0] ?? box?.[2] ?? 0,
     scrollHeight: content?.[1] ?? box?.[3] ?? 0,
   }))
@@ -71,6 +82,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  forgetReducedMotion();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.innerHTML = '';
@@ -255,27 +267,57 @@ describe('a node brought into view', () => {
 
   it('moves a view a box around it draws smaller by its own points, below what is pinned in it', () => {
     const key = new GlobalKey();
-    // A list of 300 drawn 150 tall, with a header of 40 drawn 20 and a row 2000 down, which is 1000 on screen.
+    // A list of 300 drawn 150 tall inside a border of 8 drawn 4, with a header of 40 drawn 20 and a row 2000 down, which is
+    // 1000 on screen.
     const list = lay(document.body, {
       style: SCROLLS_DOWN,
       box: [0, 100, 500, 150],
       content: [1000, 8000],
       scale: 0.5,
+      border: 8,
     });
     lay(list, {
       style: 'position: sticky; top: 10px',
-      box: [0, 100, 500, 20],
+      box: [0, 104, 500, 20],
       pinned: true,
       scale: 0.5,
     });
-    lay(list, { box: [0, 1100, 500, 25], key, scale: 0.5 });
+    lay(list, { box: [0, 1104, 500, 25], key, scale: 0.5 });
     ask(key, 'start');
     // The header ends 25 below the list's top on screen: 10 of its own points and 40 more, at half.
-    // The page follows by what is on screen: the list's top at 100, and those 25.
+    // The page follows by what is on screen: the list's top at 104, and those 25.
     expect(went).toEqual([
       { view: list, to: { left: 0, top: 1950, behavior: 'smooth' } },
-      { view: document.documentElement, to: { left: 0, top: 125, behavior: 'smooth' } },
+      { view: document.documentElement, to: { left: 0, top: 129, behavior: 'smooth' } },
     ]);
+  });
+
+  it('goes to the start of a panel half under the bar, and the page brings both out from there', () => {
+    const key = new GlobalKey();
+    lay(document.body, { style: 'position: fixed', box: [0, 0, 1000, 64], pinned: true });
+    const panel = lay(document.body, {
+      style: SCROLLS_DOWN,
+      box: [0, 20, 1000, 300],
+      content: [1000, 4000],
+    });
+    lay(panel, { box: [0, 1020, 1000, 50], key });
+    document.documentElement.scrollTop = 500;
+    ask(key, 'start');
+    // The panel puts the row at its own start, 20 down the window, and the page moves 44 back to clear the bar.
+    expect(went.map(({ to }) => to.top)).toEqual([1000, 456]);
+  });
+
+  it('goes there at once for a person who asked for less motion', () => {
+    const key = new GlobalKey();
+    lay(document.body, { box: [0, 900, 1000, 100], key });
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    settleReducedMotion(() => {});
+    ask(key, 'start');
+    expect(went.map(({ to }) => to)).toEqual([{ left: 0, top: 900, behavior: 'instant' }]);
   });
 
   it('is above the keyboard on screen, which leaves the page as tall as it was', () => {
