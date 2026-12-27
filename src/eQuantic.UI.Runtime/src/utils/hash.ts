@@ -157,12 +157,12 @@ export interface ValueTwin {
   readonly name: string;
 }
 
-/** The prototypes of the classes registered with {@link hashesByValue}. */
-const byValue = new WeakSet<object>();
+/** The classes registered with {@link hashesByValue}, each by its prototype: what a value of one is told by. */
+const byValue = new WeakMap<object, ValueTwin>();
 
 /**
- * The same classes by name: what a value of one crosses a document reload by
- * ({@link valueTwinNamed}).
+ * The same classes by name, for a hot reload alone: what a value of one crosses a document reload by
+ * ({@link valueTwinNamed}). The served set names two classes of two modules alike, so a name decides nothing else.
  */
 const twinsByName = new Map<string, ValueTwin>();
 
@@ -176,7 +176,7 @@ const twinsByName = new Map<string, ValueTwin>();
  */
 export function hashesByValue(...types: ValueTwin[]): void {
   for (const type of types) {
-    byValue.add(type.prototype);
+    byValue.set(type.prototype, type);
     twinsByName.set(type.name, type);
   }
 }
@@ -186,15 +186,15 @@ export function hashesByValue(...types: ValueTwin[]): void {
  * undefined: an instance of the registered class itself, never of a class derived from it.
  */
 export function valueTwinOf(value: object): ValueTwin | undefined {
-  const prototype = Object.getPrototypeOf(value) as { constructor?: ValueTwin } | null;
-  const twin = prototype === null || !byValue.has(prototype) ? undefined : prototype.constructor;
-  return twin !== undefined && twinsByName.get(twin.name) === twin ? twin : undefined;
+  const prototype = Object.getPrototypeOf(value) as object | null;
+  return prototype === null ? undefined : byValue.get(prototype);
 }
 
 /**
  * The vocabulary value type registered under `name`. A hot reload names the class of a value it
  * carries, since no class crosses a document reload, and the runtime that registered it is the same
- * runtime on both sides of the reload, so the name finds the same class (`dev/hot-reload-state.ts`).
+ * runtime on both sides of the reload, so the name finds the same class (`dev/hot-reload-state.ts`), which
+ * carries only a value whose class its name finds here.
  */
 export function valueTwinNamed(name: string): ValueTwin | undefined {
   return twinsByName.get(name);

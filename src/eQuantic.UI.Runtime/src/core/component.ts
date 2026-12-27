@@ -30,7 +30,7 @@ import {
   photonMonoAdvance,
 } from '../shared/photon-context';
 import { renderComponentFailure } from '../shared/component-boundary';
-import { componentIdentity } from './component-identity';
+import { componentIdentity, componentName } from './component-identity';
 import { scheduleRenderFlush } from './render-scheduler';
 
 /**
@@ -424,7 +424,7 @@ function renderPage(
       // A PAGE has no parent to contain it. Its own throw used to leave the root unwritten, which
       // is the white screen the boundary exists to end. Nothing is kept: the next render builds.
       roots.remember(undefined);
-      return renderComponentFailure(root.constructor.name, error);
+      return renderComponentFailure(componentName(root), error);
     } finally {
       exitPass();
     }

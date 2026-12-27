@@ -322,7 +322,8 @@ public class CodeActionViewTests : IDisposable
         screen.Rows.Should().BeEmpty("the press is not on the list, wherever the caret was");
 
         screen.Ask();
-        screen.Editor.Editor.FocusChanged(false);
+        screen.Editor.Editor.FocusNode.Unfocus();
+        screen.Draw();
         screen.Draw();
         screen.Rows.Should().BeEmpty();
         screen.Bulb.Should().BeNull();
@@ -431,6 +432,24 @@ public class CodeActionViewTests : IDisposable
         screen.Host.KeyBeforeText("å", KeyModifiers.Alt, "a").Should().BeFalse("nothing is bound to it, and the input context types it");
         screen.Host.KeyBeforeText("Enter", KeyModifiers.None).Should().BeFalse("with no ⌥ the input context hears it first");
         screen.Text.Should().Be("next;\ntotal = 1;");
+    }
+
+    /// <summary>An editor Tab arrived at hears them too, and is entered by the one it takes: what is typed next is the
+    /// code's (#1900).</summary>
+    [Fact]
+    public void AKeyPressedWithOption_WhereTabLanded_EntersTheCode()
+    {
+        var screen = new Screen("total=1;\nnext;", new Offers(), convention: KeyboardConvention.Apple);
+        screen.Editor.FormattingProviders = [new Tidy("total = 1;\nnext;")];
+        screen.Editor.Build(new ComponentContext(PhotonTheme.Instance));
+        screen.Key("Tab").Should().BeTrue();
+        screen.Host.HasTextFocus.Should().BeFalse("Tab arrived at the code and nothing has entered it");
+
+        screen.Host.KeyBeforeText("å", KeyModifiers.Alt, "a").Should().BeFalse("nothing is bound to it, and the input context types it");
+        screen.Host.HasTextFocus.Should().BeFalse();
+        screen.Host.KeyBeforeText("Ï", KeyModifiers.Shift | KeyModifiers.Alt, "f").Should().BeTrue();
+        screen.Text.Should().Be("total = 1;\nnext;");
+        screen.Host.HasTextFocus.Should().BeTrue();
     }
 
     /// <summary>An app's own chord wins over the code's, on every shell and in a browser: with the key offered to the code
