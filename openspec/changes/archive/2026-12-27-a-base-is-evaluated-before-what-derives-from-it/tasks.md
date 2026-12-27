@@ -15,8 +15,8 @@
 
 ## 3. Proof
 
-- [ ] 3.1 Every way into each graph answers as .NET, bundled and as written. Verify: the cases fail on the build before
-- [ ] 3.2 A visit from either page meets one class, the page's graph names the files that hold it, and its map leads to its C# file. Verify: `AGroupInTheBundleTests`, and the bundle run in Node
+- [x] 3.1 Every way into each graph answers as .NET, bundled and as written. Verify: the cases fail on the build before
+- [x] 3.2 A visit from either page meets one class, the page's graph names the files that hold it, and its map leads to its C# file. Verify: `AGroupInTheBundleTests`, and the bundle run in Node
 - [x] 3.3 What the change adds to real apps, measured over their written modules: the dashboard sample (473 modules), the shared library sample (22), the documentation site (187) and the company site (526) hold no such group, so each of their files is the one it was
 - [x] 3.4 The library's own set does not have the defect: `EveryModuleOfTheServedSetLoadsAloneTests` loads each module as the first one a page names
 - [x] 3.5 The ledger entry and `CLAUDE.md`'s list of the compiler's parts
