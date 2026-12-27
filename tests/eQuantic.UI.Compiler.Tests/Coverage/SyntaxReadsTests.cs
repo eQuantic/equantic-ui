@@ -34,6 +34,10 @@ public class SyntaxReadsTests
             "holds one call graph a compilation: the function names it gathers only narrow which names it binds, every function the compilation declares among them, and each of its answers is the next entry's",
         ["src/eQuantic.UI.Compiler/CodeGen/Recursion.cs:_calls"] =
             "keeps the files it read beside each answer, and notes them where the answer is taken",
+        ["src/eQuantic.UI.Compiler/CodeGen/TypeParameterZeros.cs:Read"] =
+            "holds one description a compilation of who asks which zero: which methods implement an interface's is read off declarations alone, and what a body asks is the next entry's",
+        ["src/eQuantic.UI.Compiler/CodeGen/TypeParameterZeros.cs:_code"] =
+            "keeps the files it read beside each answer, and notes them where the answer is taken",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs:Read"] =
             "reads declarations alone (attributes and interface maps), which a save that changed bodies alone leaves as they were",
         ["src/Shared/ServerContract.cs:Implementations"] =

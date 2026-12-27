@@ -24,6 +24,9 @@ public class StaticGenericClassTests
         }
         """;
 
+    /// <summary>The statics of <c>Cache&lt;int&gt;</c>, whose <c>Last</c> starts at an int's zero (#2961).</summary>
+    private const string OfInt = "$eq.statics(Cache, 'int', { $zeroOfCacheT: () => 0 })";
+
     private static IReadOnlyList<CompilationResult> Compile(string source) =>
         [.. new ComponentCompiler().CompileSource(source, "Probe.cs")];
 
@@ -50,7 +53,7 @@ public class StaticGenericClassTests
 
         user.Errors.Should().BeEmpty();
         user.TypeScript.Should().Contain("import { Cache } from \"./Cache\";")
-            .And.Contain("$eq.statics(Cache, 'int').keep(1);")
+            .And.Contain($"{OfInt}.keep(1);")
             .And.Contain("$eq.delegates.bound($0, $0.keep))($eq.statics(Cache, 'string'))")
             .And.Contain("$eq.statics(Cache, 'global::System.Collections.Generic.List<int>').last");
     }
@@ -111,7 +114,7 @@ public class StaticGenericClassTests
             """).Single(result => result.ComponentName == "User");
 
         user.Errors.Should().BeEmpty();
-        user.TypeScript.Should().Contain("$eq.statics(Cache, 'int').keep(1);").And.Contain("$eq.statics(Cache, 'string').last");
+        user.TypeScript.Should().Contain($"{OfInt}.keep(1);").And.Contain("$eq.statics(Cache, 'string').last");
     }
 
     [Theory]
@@ -124,7 +127,7 @@ public class StaticGenericClassTests
             """).Single(result => result.ComponentName == "User");
 
         user.Errors.Should().BeEmpty();
-        user.TypeScript.Should().Contain("$eq.statics(Cache, 'int').keep(1);").And.Contain("return $eq.statics(Cache, 'int').last;");
+        user.TypeScript.Should().Contain($"{OfInt}.keep(1);").And.Contain($"return {OfInt}.last;");
     }
 
     [Fact]
