@@ -11,8 +11,8 @@ internal sealed class CodeBracketLayer
 {
     private readonly List<List<CodeToken>> _brackets = [];
 
-    // The brackets open at the end of each line, outermost first.
-    private readonly List<string> _open = [];
+    // The innermost bracket open at the end of each line, or null where none is.
+    private readonly List<CodeOpenBracket?> _open = [];
 
     /// <summary>Drops what is known of <paramref name="line"/> and of every one after it.</summary>
     internal void TrimTo(int line)
@@ -33,16 +33,16 @@ internal sealed class CodeBracketLayer
             var index = _brackets.Count;
             var found = new List<CodeToken>();
             _open.Add(Read(document.Line(index), highlighter.GrammarFor(document, index), pairs,
-                index == 0 ? "" : _open[index - 1], found));
+                index == 0 ? null : _open[index - 1], found));
             _brackets.Add(found);
         }
         return _brackets[line];
     }
 
     /// <summary>Reads the brackets of <paramref name="text"/> into <paramref name="found"/>, <paramref name="open"/> being
-    /// the ones open before it, and answers the ones open after it. What the grammar calls a string or a comment has none.</summary>
-    private static string Read(string text, IReadOnlyList<CodeToken> grammar, IReadOnlyList<(char Open, char Close)> pairs,
-        string open, List<CodeToken> found)
+    /// the innermost open before it, and answers the innermost open after it. What the grammar calls a string or a comment has none.</summary>
+    private static CodeOpenBracket? Read(string text, IReadOnlyList<CodeToken> grammar, IReadOnlyList<(char Open, char Close)> pairs,
+        CodeOpenBracket? open, List<CodeToken> found)
     {
         var next = 0;
         for (var column = 0; column < text.Length; column++)
@@ -68,15 +68,15 @@ internal sealed class CodeBracketLayer
             {
                 if (text[column] == opens)
                 {
-                    found.Add(new CodeToken(column, 1, KindAt(open.Length)));
-                    open += opens;
+                    open = new CodeOpenBracket(opens, open);
+                    found.Add(new CodeToken(column, 1, KindAt(open.Depth)));
                     break;
                 }
                 if (text[column] != closes) continue;
                 // It closes the last of its own that is open, and what was opened inside that one was never closed.
-                var pair = open.LastIndexOf(opens);
-                found.Add(new CodeToken(column, 1, pair < 0 ? CodeTokenKind.BracketUnpaired : KindAt(pair)));
-                if (pair >= 0) open = open[..pair];
+                var pair = open?.Last(opens);
+                found.Add(new CodeToken(column, 1, pair is null ? CodeTokenKind.BracketUnpaired : KindAt(pair.Depth)));
+                if (pair is not null) open = pair.Around;
                 break;
             }
         }
