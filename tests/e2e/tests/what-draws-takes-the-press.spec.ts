@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { hydration } from '../support/pages';
+import { hydration, mounted } from '../support/pages';
 
 // Firefox too: which element a press reaches under `pointer-events: none`, and what a selection does past the end of its words, is each engine's own.
 
@@ -21,7 +21,7 @@ type Under = 'a button' | 'a text' | 'a list';
 async function mount(page: Page, layer: Layer, under: Under = 'a button'): Promise<void> {
   await page.goto('/');
   await hydration(page);
-  await page.evaluate(async ([on, under]) => {
+  await mounted(page, async ([on, under]) => {
     const parts = ['@equantic/runtime', ...['canvas-node', 'listener-node', 'overlay-nodes'].map((name) => `@equantic/runtime/${name}.js`)];
     const v = Object.assign({}, ...(await Promise.all(parts.map((part) => import(part))))) as Record<string, any>;
     const pressed: string[] = ((window as any).pressed = []);
@@ -257,7 +257,7 @@ test("a press between the words of a field's open panel is the panel's, and leav
 test('the wheel turns a list under the item that is carried over it', async ({ page }) => {
   await page.goto('/');
   await hydration(page);
-  await page.evaluate(async () => {
+  await mounted(page, async () => {
     const v = Object.assign({}, await import('@equantic/runtime' as string), await import('@equantic/runtime/sortable-nodes.js' as string)) as Record<string, any>;
     class List extends v.StatefulComponent {
       build() {
@@ -286,7 +286,7 @@ test('the wheel turns a list under the item that is carried over it', async ({ p
 test('a layer that is leaving lets the press through, its words included', async ({ page }) => {
   await page.goto('/');
   await hydration(page);
-  await page.evaluate(async () => {
+  await mounted(page, async () => {
     const v = Object.assign({}, ...await Promise.all(['', '/Dialog.js', '/DialogAction.js'].map((part) => import('@equantic/runtime' + part)))) as Record<string, any>;
     class Host extends v.StatefulComponent {
       open = true;

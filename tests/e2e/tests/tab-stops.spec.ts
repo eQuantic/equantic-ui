@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from '@playwright/test';
 
+// Firefox too: what Tab stops at is each engine's own answer (#2124).
+
 /**
  * What Tab does with an element (#2124), asked of the browser: the driver of the focus manager and both lowerings read
  * one table of cases (`tab-stops.fixture.json`), and this is what holds the table to being the browser's answer rather
