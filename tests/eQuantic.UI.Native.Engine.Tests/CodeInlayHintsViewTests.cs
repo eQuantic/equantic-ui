@@ -241,8 +241,8 @@ public class CodeInlayHintsViewTests : IDisposable
     {
         var theme = AChangedWordReadsInEveryThemeTests.ThemeNamed(name);
         var drawn = Drawn(Host(Editor(Source, Total), theme));
-        var ground = All(drawn).Select(node => node.Source).OfType<Box>().Last(box => box.Style.Background is not null
-            && All(drawn).First(node => node.Source == box).Children.SelectMany(All).Any(node => node.Source is Text { Content: ": int" })).Style.Background!.Value;
+        var ground = ((SolidBrush)All(drawn).Select(node => node.Source).OfType<Box>().Last(box => box.Style.Background is not null
+            && All(drawn).First(node => node.Source == box).Children.SelectMany(All).Any(node => node.Source is Text { Content: ": int" })).Style.Background!).Color;
         var written = ((Text)RunOf(drawn, ": int").Source).Color!.Value;
         var failing = new List<string>();
         foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark })

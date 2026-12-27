@@ -76,7 +76,7 @@ export class CodeActions {
 
     show() {
         if (!this.canShow) return false;
-        this.close();
+        this.hide();
         this.unsay();
         this._editor.goTo.dismiss();
         this._editor.completion.dismiss();
@@ -122,6 +122,12 @@ export class CodeActions {
     }
 
     close() {
+        if (!this.hide()) return false;
+        this.askSoon();
+        return true;
+    }
+
+    hide() {
         if (!this.isOpen) return false;
         this.isOpen = false;
         this.selected = -1;
@@ -186,7 +192,7 @@ export class CodeActions {
 
     moved() {
         this.unsay();
-        this.close();
+        this.hide();
         this.forget();
         if (this._editor.caret.line !== this._line) this.offer([]);
         this.askSoon();
@@ -248,11 +254,17 @@ export class CodeActions {
     complete(chosen: CodeActionOffer) {
         return this._completing.start($eq.time.timeSpan.zero, (number: number) => this._completing.first(number, [chosen.provider], (provider, cancellation) => provider.resolveActionAsync(chosen.action, cancellation)!, (action, _: number) => {
             this._completing.over();
-            if (!(action == null)) this.apply(action);
+            if (!(action == null)) this.apply(action); else this.askSoon();
         }));
     }
 
     apply(action: CodeAction) {
+        let document = this._editor.document;
+        this.perform(action);
+        if ((this._editor.document === document)) this.askSoon();
+    }
+
+    perform(action: CodeAction) {
         let edits: any; 
         if (!((edits = CodeEditSet.of(action.edits, this._editor.document)) != null)) {
             this.failed?.($eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A code action answered edits that overlap, or that stand outside the document.'));

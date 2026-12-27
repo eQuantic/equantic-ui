@@ -16,6 +16,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// nothing logged — the underlines simply never appeared.
 /// </para>
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeEditorAdoptConfigTests
 {
     private static CodeEditor Editor(IReadOnlyList<CodeDecoration>? marks = null, string? search = null) =>

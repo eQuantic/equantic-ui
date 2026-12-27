@@ -276,4 +276,36 @@ public class SheetGoToTests
         sheet.NameBox.Removed();
         model.HandleKey(key, modifiers, convention, null).Should().BeFalse();
     }
+
+    /// <summary>
+    /// A cell and the name box are typed into through the code engine, and neither draws its go-to field, so its chords
+    /// open none there and what is typed next is written where the person types it (#2640).
+    /// </summary>
+    [Theory]
+    [InlineData(KeyboardConvention.Apple)]
+    [InlineData(KeyboardConvention.Standard)]
+    public void WhileTyping_TheCodeEnginesGoToChords_OpenNothingUnseen(KeyboardConvention convention)
+    {
+        var line = convention == KeyboardConvention.Apple ? KeyModifiers.Control : KeyModifiers.Command;
+        var (sheet, box) = Boxed();
+        ISheetSurfaceModel model = sheet;
+
+        model.HandleText("1");
+        foreach (var (key, modifiers) in new[] { ("g", line), ("o", KeyModifiers.Shift | KeyModifiers.Command) })
+        {
+            model.HandleKey(key, modifiers, convention, null).Should().BeFalse($"{key} in a cell is the host's");
+            model.HandleText("2");
+        }
+        sheet.Entry.Document.Text.Should().Be("122");
+        sheet.Entry.GoTo.IsOpen.Should().BeFalse();
+
+        box.FocusChanged(true);
+        foreach (var (key, modifiers) in new[] { ("g", line), ("o", KeyModifiers.Shift | KeyModifiers.Command) })
+        {
+            box.HandleKey(key, modifiers, convention, null).Should().BeFalse($"{key} in the name box is the host's");
+            box.HandleText("C");
+        }
+        sheet.NameBox.Entry.Document.Text.Should().Be("CC", "the address was selected, and typing replaced it");
+        sheet.NameBox.Entry.GoTo.IsOpen.Should().BeFalse();
+    }
 }
