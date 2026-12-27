@@ -119,7 +119,7 @@ public sealed class CssLanguage : ICodeLanguage
                 i = color;
                 continue;
             }
-            if (word == i) { i = Mark(i, c, into); continue; }
+            if (word == i || (c == '-' && word == i + 1)) { i = Mark(i, c, into); continue; }
             var text = line[i..word];
             if (Is(line, word, '('))
             {
@@ -161,8 +161,10 @@ public sealed class CssLanguage : ICodeLanguage
             if (c is '"' or '\'') i = StringEnd(line, i) - 1;
             if (!char.IsWhiteSpace(c)) last = c;
         }
-        // A line that ends with a comma goes on with another selector: a:hover,
-        return last != ',';
+        if (last != ',') return true;
+        // A line that ends with a comma goes on with another selector, a:hover, or with another value, which a space says: font: a,
+        var colon = WordEnd(line, index);
+        return colon + 1 < line.Length && line[colon] == ':' && char.IsWhiteSpace(line[colon + 1]);
     }
 
     private static int Mark(int index, char c, List<CodeToken> into)

@@ -190,34 +190,29 @@ public class CodeLanguagesTests
         }
     }
 
-    /// <summary>A string whose expression does not close is read once more, and the ones after it are read as text, so a
-    /// line of them costs its length and not its square.</summary>
+    /// <summary>What follows an expression that does not close is read as the code of it, so a line of them costs its length and
+    /// not its square, and the next line starts clean.</summary>
     [Fact]
-    public void StringsWhoseExpressionNeverCloses_AreAskedForItOnce()
+    public void StringsWhoseExpressionNeverCloses_AreReadOnce()
     {
         var language = new AskedForExpressions();
         var line = Repeated("\"a${\" ", 5_000);
-        var tokens = new List<CodeToken>();
-        language.Tokenize(line, 0, tokens);
-        tokens.Should().HaveCount(5_000).And.OnlyContain(token => token.Kind == CodeTokenKind.String && token.Length == 5);
+        language.Tokenize(line, 0, []).Should().Be(CodeState.Start);
         language.Asked.Should().BeLessThan(line.Length * 2);
     }
 
     [Fact]
     public void AStringInAnExpression_IsReadSixteenDeep()
     {
-        var language = new AskedForExpressions();
-        language.Tokenize(Repeated("\"${", 100) + Repeated("}\"", 100), 0, []);
-        language.Deepest.Should().Be(16);
+        var tokens = new List<CodeToken>();
+        new AskedForExpressions().Tokenize(Repeated("\"${", 100) + Repeated("}\"", 100), 0, tokens);
+        tokens.Where(token => token.Kind == CodeTokenKind.Punctuation && token.Length == 2).Select(token => token.Start)
+            .Should().Equal(Enumerable.Range(0, 16).Select(open => open * 3 + 1), "the seventeenth string holds text alone");
     }
 
     private sealed class AskedForExpressions : CurlyBraceLanguage
     {
-        private int _open;
-
         public int Asked { get; private set; }
-
-        public int Deepest { get; private set; }
 
         public override string Name => "Asked";
 
@@ -225,14 +220,10 @@ public class CodeLanguagesTests
 
         protected override IReadOnlySet<string> TypeWords { get; } = new HashSet<string>();
 
-        protected override int ExpressionEnd(string line, int index, char quote, int depth)
+        protected override int ExpressionStart(string line, int index, int state)
         {
             Asked++;
-            if (line[index] != '$' || index + 1 >= line.Length || line[index + 1] != '{') return index;
-            Deepest = Math.Max(Deepest, ++_open);
-            var end = BalancedEnd(line, index + 2, '{', '}', depth);
-            _open--;
-            return end;
+            return line[index] == '$' && index + 1 < line.Length && line[index + 1] == '{' ? index + 2 : index;
         }
     }
 
