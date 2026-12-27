@@ -1,0 +1,2074 @@
+{
+  "schema": 1,
+  "state": "pending",
+  "run": {
+    "id": null,
+    "startedAt": null,
+    "commit": null,
+    "release": null,
+    "quick": null,
+    "rounds": null,
+    "detailRounds": null,
+    "seed": null,
+    "machine": null,
+    "folder": null
+  },
+  "setup": null,
+  "profile": {
+    "name": "weak-4g",
+    "description": "1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU",
+    "latencyMs": 150,
+    "downKbps": 1600,
+    "upKbps": 750,
+    "cpuSlowdown": 4
+  },
+  "editors": [
+    {
+      "id": "equantic-ui",
+      "name": "eQuantic.UI",
+      "version": {
+        "state": "pending",
+        "text": null
+      },
+      "least": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      }
+    },
+    {
+      "id": "monaco",
+      "name": "Monaco",
+      "version": {
+        "state": "pending",
+        "text": null
+      },
+      "least": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      }
+    },
+    {
+      "id": "codemirror",
+      "name": "CodeMirror 6",
+      "version": {
+        "state": "pending",
+        "text": null
+      },
+      "least": {
+        "state": "pending",
+        "value": null,
+        "unit": "count",
+        "failed": null,
+        "of": null
+      }
+    }
+  ],
+  "statesCompared": {
+    "state": "pending",
+    "value": null,
+    "unit": "count",
+    "failed": null,
+    "of": null
+  },
+  "rows": 50,
+  "tables": [
+    {
+      "title": "Bytes on the wire until a key writes",
+      "explains": "Every response the browser downloaded until the first key that wrote, headers included and compressed as the server sent it: the page, its scripts and the file. Cold is with nothing cached, warm is the same page again. On a weak 4G (1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU).",
+      "rows": [
+        {
+          "label": "1,000 lines, cold",
+          "unit": "bytes",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "1,000 lines, warm",
+          "unit": "bytes",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "20,000 lines, cold",
+          "unit": "bytes",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "20,000 lines, warm",
+          "unit": "bytes",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "100,000 lines, cold",
+          "unit": "bytes",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "100,000 lines, warm",
+          "unit": "bytes",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Opening a file on a weak 4G",
+      "explains": "From the navigation to the frame that drew the file\u0027s first line, and to the frame that drew the first key that wrote. A person presses keys from the first moment: the harness does too, every 25 ms.",
+      "rows": [
+        {
+          "label": "First line: 1,000 lines, cold",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First line: 1,000 lines, warm",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First line: 20,000 lines, cold",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First line: 20,000 lines, warm",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First line: 100,000 lines, cold",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First line: 100,000 lines, warm",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First key: 1,000 lines, cold",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First key: 1,000 lines, warm",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First key: 20,000 lines, cold",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First key: 20,000 lines, warm",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First key: 100,000 lines, cold",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First key: 100,000 lines, warm",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Opening a file with no network in the way",
+      "explains": "The same, cold, on this machine\u0027s own network and with its whole CPU: what is left is the editor\u0027s own work.",
+      "rows": [
+        {
+          "label": "First line: 1,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First line: 20,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First line: 100,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First key: 1,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First key: 20,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "First key: 100,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Typing in the middle of a file",
+      "explains": "From the key to the frame that shows it. A frame is 16.7 ms wide and hides what happens inside it, so the main thread\u0027s own time per key is beside it, less what the same frames cost with no key.",
+      "rows": [
+        {
+          "label": "A key shown, median: 1,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "A key shown, median: 20,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "A key shown, median: 100,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "A key shown, median: a line of 9,900 characters",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "A key shown, median: a file in Chinese",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "A key shown, p95: 1,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "A key shown, p95: 20,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "A key shown, p95: 100,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "A key shown, p95: a line of 9,900 characters",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "A key shown, p95: a file in Chinese",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "The main thread\u0027s time per key: 1,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "The main thread\u0027s time per key: 20,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "The main thread\u0027s time per key: 100,000 lines",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "The main thread\u0027s time per key: a line of 9,900 characters",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "The main thread\u0027s time per key: a file in Chinese",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Scrolling 100,000 lines",
+      "explains": "The wheel takes the text 12,000 pixels at 6,000 a second. One turn of it goes further in one editor than in another, so each is turned as much as takes the three as far, as fast. A late frame took more than 25 ms, so it missed a refresh. A hole is a frame with no line of code over some point of the middle of the view.",
+      "rows": [
+        {
+          "label": "A frame, median",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "A frame, p95",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "Late frames",
+          "unit": "percent",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "percent",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "percent",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "percent",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "Frames with a hole",
+          "unit": "percent",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "percent",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "percent",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "percent",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Edits that reach many lines, in 20,000 lines",
+      "explains": "From the gesture to the frame that shows what it leaves in the view. Each starts from what the one above it left.",
+      "rows": [
+        {
+          "label": "A key at 100 carets",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "The undo of what 100 carets typed",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "Every match replaced",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "The undo of that",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "The jump to the last line",
+          "unit": "milliseconds",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "milliseconds",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Memory",
+      "explains": "The page\u0027s JS heap after a garbage collection, with 20,000 lines. A worker has a heap of its own, which this does not count, and Monaco\u0027s page has one.",
+      "rows": [
+        {
+          "label": "With the file open",
+          "unit": "bytes",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        },
+        {
+          "label": "After the editor closed",
+          "unit": "bytes",
+          "figures": [
+            {
+              "editor": "equantic-ui",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "monaco",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            },
+            {
+              "editor": "codemirror",
+              "value": {
+                "state": "pending",
+                "value": null,
+                "unit": "bytes",
+                "failed": null,
+                "of": null
+              },
+              "least": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

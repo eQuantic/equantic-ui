@@ -46,7 +46,8 @@
 
   const text = () => {
     if (!layer?.isConnected) throw new Error('The element the lines were drawn in is gone.');
-    return plain(layer.textContent);
+    // A line apart from the next, or a space typed at the end of one would be seen in the indent of the other.
+    return [...layer.children].map((row) => plain(row.textContent)).join('\n');
   };
 
   /** The lines drawn: the layer's children no taller than two lines, which leaves out what stands for the lines not built. */
@@ -101,6 +102,16 @@
     });
   };
 
+  /** How many letters the opening wrote before the first line, once what it left to do is done. */
+  const leading = async (first) => {
+    await settle();
+    const all = plain(host().textContent);
+    let at = all.indexOf(first);
+    let written = 0;
+    while (at > 0 && all[at - 1] === 'z') { at--; written++; }
+    return written;
+  };
+
   // ---- typing ----
   const presses = []; // the keys to come, in order
   addEventListener('keydown', (event) => {
@@ -119,15 +130,16 @@
   };
 
   /**
-   * Before the keys: each is timed from its own timestamp to the frame that draws its text at least so many times. Answers
-   * a promise of the times, which `typed` hands out once the keys were sent.
+   * Before the keys: each is timed from its own timestamp to the frame that draws its text at least so many times more than
+   * it is drawn now. `typed` hands the times out once the keys were sent.
    */
   let typing = null;
   const expect = (keys, times, timeoutMs) => {
     typing = Promise.allSettled(keys.map(async ([key, wanted]) => {
       const press = { key, at: null, trusted: false };
       presses.push(press);
-      const at = await shown(() => press.at !== null && count(text(), wanted) >= times, `'${wanted}'`, timeoutMs);
+      const least = count(text(), wanted) + times;
+      const at = await shown(() => press.at !== null && count(text(), wanted) >= least, `'${wanted}'`, timeoutMs);
       if (!press.trusted) throw new Error('A key was not the browser\u2019s own.');
       return at - press.at;
     }));
@@ -141,24 +153,54 @@
   };
 
   // ---- gestures ----
-  /** Presses one of the page's own buttons and answers how long until the drawn text holds one thing and not another. */
-  const press = async (id, holding, without, timeoutMs) => {
+  // Pressed from here and not by the pointer, so the keyboard stays where it was.
+  const click = (id) => {
     const button = document.getElementById(id);
     if (!button) throw new Error(`The page has no '${id}'.`);
-    const lacks = without ? new RegExp(`\\b${without}\\b`) : null;
-    const started = performance.now();
-    const at = shown(() => { const now = text(); return now.includes(holding) && !lacks?.test(now); }, `'${holding}' after ${id}`, timeoutMs);
     button.click();
+  };
+
+  /**
+   * Presses one of the page's own buttons and answers how long until the drawn text holds one thing and not another, each a
+   * pattern or null.
+   */
+  const press = async (id, holding, without, timeoutMs) => {
+    const holds = holding && new RegExp(holding);
+    const lacks = without && new RegExp(without);
+    const started = performance.now();
+    const at = shown(() => { const now = text(); return (!holds || holds.test(now)) && !lacks?.test(now); },
+      `${id}: ${holding ?? ''} and not ${without ?? ''}`, timeoutMs);
+    click(id);
     return (await at) - started;
+  };
+
+  /** Two frames with nothing asked, so what a gesture left to do is done. */
+  const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0))));
+
+  /** What the page says of its editor, by its own `read`. */
+  const read = async () => {
+    await settle();
+    click('read');
+    await settle();
+    return document.getElementById('state').textContent;
+  };
+
+  /** Follows the frames for a while with no key, as typing does, so what that costs can be taken away. */
+  const rest = (ms) => {
+    const until = performance.now() + ms;
+    return new Promise((resolve) => {
+      const stop = watch((now) => { if (now > until) { stop(); resolve(); } });
+    });
   };
 
   // ---- scrolling ----
   /**
-   * Records the frames until it is stopped: when each was painted, and whether every one of eight points down the middle of
-   * the view had a line drawn over it.
+   * Records the frames until it is stopped: when each was painted, how many of eight points down the middle of the view had
+   * a line drawn over them, and whether the lines moved since the one before.
    */
   const scroll = (lineHeight) => {
     const frames = [];
+    let last = null;
     const stop = watch((now) => {
       const box = host().getBoundingClientRect();
       const lines = layer.isConnected ? rows(lineHeight) : [];
@@ -167,25 +209,40 @@
         const y = box.top + box.height / 2 + (i - 3.5) * lineHeight;
         if (lines.some((at) => at.top <= y && y < at.bottom)) covered++;
       }
-      frames.push([now, covered]);
+      const place = lines.length > 0 ? lines[0].top + lines[lines.length - 1].bottom : null;
+      frames.push([now, covered, last !== null && place !== last ? 1 : 0]);
+      last = place;
     });
     return () => { stop(); return frames; };
   };
   let stopScroll = null;
 
+  /** Resolves once no line has moved for eight frames, so an editor that draws after the scroll is waited for. */
+  const still = (timeoutMs) => {
+    let last = null;
+    let same = 0;
+    return shown(() => {
+      const now = [...layer.children].map((row) => row.getBoundingClientRect().top + row.textContent).join();
+      same = now === last ? same + 1 : 0;
+      last = now;
+      return same >= 8;
+    }, 'the end of the scroll', timeoutMs);
+  };
+
   Object.assign(bb, {
-    opening, findLayer, expect, typed, press,
+    opening, leading, findLayer, expect, typed, press, read, rest, settle, still,
+    click: async (id) => { click(id); await settle(); },
     startScroll: (lineHeight) => { stopScroll = scroll(lineHeight); },
     endScroll: () => stopScroll(),
-    /** Two frames with nothing asked, so what a gesture left to do is done. */
-    settle: () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0)))),
-    /** The lines whole inside the view: how many, how tall, and the text of the first. */
-    view: () => {
+    /** The lines whole inside the view: how tall one is, how far the first is from the top, and the text of each. */
+    view: async () => {
+      await settle();
       const box = host().getBoundingClientRect();
       const all = [...layer.children].map((row) => [row.getBoundingClientRect(), plain(row.textContent)])
         .filter(([at]) => at.height > 0 && at.height < 60 && at.top >= box.top - 0.5 && at.bottom <= box.bottom + 0.5)
         .sort((a, b) => a[0].top - b[0].top);
-      return { lines: all.length, height: all.length ? all[0][0].height : 0, first: all.length ? all[0][1] : '' };
+      if (all.length === 0) throw new Error('No line is drawn whole in the view.');
+      return { height: all[0][0].height, top: all[0][0].top - box.top, texts: all.map(([, line]) => line) };
     },
   });
 })();

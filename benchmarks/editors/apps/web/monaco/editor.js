@@ -6,7 +6,7 @@ import { text, type, wire } from '../page.js';
 /** @param {import('monaco-editor').editor.IStandaloneEditorConstructionOptions} options */
 export function open(options) {
   const host = document.getElementById('editor');
-  const editor = monaco.editor.create(host, {
+  let editor = monaco.editor.create(host, {
     value: text,
     language: 'python',
     fontFamily: type.family,
@@ -29,6 +29,8 @@ export function open(options) {
       const first = middleLine();
       // The first of the list is the main one, and the main one is the last line's in the three.
       const lines = Array.from({ length: 100 }, (_, i) => first + 99 - i);
+      // Setting the carets is no undo stop here, and an undo would take the end of what was typed before them too.
+      editor.pushUndoStop();
       editor.setSelections(lines.map((line) => new monaco.Selection(line, 1, line, 1)));
       editor.revealLine(lines[0]);
       editor.focus();
@@ -46,6 +48,7 @@ export function open(options) {
       editor.dispose();
       model.dispose();
       host.replaceChildren();
+      editor = null;
     },
     lines: () => editor.getModel().getLinesContent(),
     caret: () => {

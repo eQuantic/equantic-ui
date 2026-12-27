@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<!--
+  A small editor that implements benchmarks/editors/CONTRACT.md, with one thing wrong in it when the host says so. It draws
+  only the lines in view, as the real ones do, and it is what the harness's own tests drive.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0 }
+  #editor { width: 960px; height: 600px; overflow: auto; position: relative; outline: none; font: 14px/21px monospace }
+  .line { position: absolute; left: 0; height: 21px; white-space: pre }
+  .blink { animation: blink 1s steps(2) infinite } @keyframes blink { 50% { opacity: 0 } }
+</style>
+</head>
+<body>
+<div><button id="middle">middle</button><button id="end">end</button><button id="carets">carets</button><button id="replace">replace</button><button id="undo">undo</button><button id="close">close</button><button id="read">read</button></div>
+<div id="state">&nbsp;</div>
+<div id="editor" tabindex="0"><div id="lines"></div></div>
+<script type="application/json" id="document">DOCUMENT</script>
+<script>
+const wrong = location.host.split('.')[0].replace(/^editor-/, '');
+const host = document.getElementById('editor');
+const layer = document.getElementById('lines');
+let lines = JSON.parse(document.getElementById('document').textContent).split('\n');
+let carets = [[0, 0]];
+let undone = [];
+let hidden = false;
+const LINE = 21;
+
+const rows = [];
+const draw = (top = host.scrollTop) => {
+  layer.style.height = `${lines.length * LINE}px`;
+  const first = Math.max(0, Math.floor(top / LINE) - 2);
+  const count = Math.min(lines.length - first, Math.ceil(600 / LINE) + 4);
+  while (rows.length < count) { const row = document.createElement('div'); row.className = 'line'; layer.append(row); rows.push(row); }
+  while (rows.length > count) rows.pop().remove();
+  rows.forEach((row, i) => { row.style.top = `${(first + i) * LINE}px`; row.textContent = lines[first + i] || ' '; });
+};
+const after = (frames, then) => (frames === 0 ? then() : requestAnimationFrame(() => after(frames - 1, then)));
+host.addEventListener('scroll', () => {
+  // The lines of where the view was ten frames ago, most of a view behind it at the speed the harness turns the wheel.
+  if (wrong === 'late-lines') { const top = host.scrollTop; after(10, () => draw(top)); }
+  else draw();
+});
+
+// The lines are copied and never changed in place, so a step back, and a late frame, still have them as they were.
+const edit = (change) => { undone.push([lines, carets.map((caret) => caret.slice())]); lines = lines.slice(); change(); };
+const show = (number) => { host.scrollTop = Math.max(0, number * LINE - 300); draw(); host.focus(); };
+
+const write = (key) => {
+  edit(() => carets.forEach((caret) => {
+    const [line, column] = caret;
+    lines[line] = lines[line].slice(0, column) + key + lines[line].slice(column);
+    caret[1]++;
+  }));
+  // Every key but the z that the harness opens a file with.
+  if (wrong === 'hidden-key' && key !== 'z') hidden = true;
+  if (wrong === 'late-key' && key !== 'z') { const then = lines; setTimeout(() => { const now = lines; lines = then; draw(); lines = now; }, 100); }
+  else if (!hidden) draw();
+};
+host.addEventListener('keydown', (event) => {
+  if (event.key.length === 1) { event.preventDefault(); write(event.key); }
+  else if (event.key === 'Backspace') { event.preventDefault(); edit(() => carets.forEach((caret) => { lines[caret[0]] = lines[caret[0]].slice(0, caret[1] - 1) + lines[caret[0]].slice(caret[1]); caret[1]--; })); draw(); }
+});
+if (wrong === 'fast-wheel') {
+  host.addEventListener('wheel', (event) => { event.preventDefault(); host.scrollTop += event.deltaY * 1.25; }, { passive: false });
+}
+
+const middle = () => Math.floor(lines.length / 2);
+const act = {
+  middle: () => { carets = [[middle(), lines[middle()].length]]; undone = []; show(middle()); },
+  end: () => { carets = [[lines.length - 1, lines[lines.length - 1].length]]; show(lines.length); },
+  carets: () => { carets = Array.from({ length: 100 }, (_, i) => [middle() + i, 0]); undone = []; show(middle() + 90); },
+  replace: () => {
+    let left = wrong === 'missed-match' ? 1 : 0;
+    edit(() => { lines = lines.map((line, i) => (left > 0 && i > 900 && /\bvalue\b/.test(line) ? (left--, line) : line.replace(/\bvalue\b/g, 'amount'))); });
+    draw();
+  },
+  // The keys of one word are one step back.
+  undo: () => {
+    const steps = carets.length > 1 ? Math.max(1, carets[0][1]) : 1;
+    for (let i = 0; i < steps; i++) [lines, carets] = undone.pop();
+    draw();
+  },
+  close: () => host.remove(),
+  read: () => {
+    let hash = 0x811c9dc5;
+    const all = lines.join('\n');
+    for (let i = 0; i < all.length; i++) hash = Math.imul(hash ^ all.charCodeAt(i), 0x01000193) >>> 0;
+    const main = carets[carets.length - 1];
+    document.getElementById('state').textContent =
+      `lines=${lines.length} length=${all.length} hash=${hash.toString(16).padStart(8, '0')} caret=${main[0]}:${main[1]} carets=${carets.length}`;
+  },
+};
+for (const [id, does] of Object.entries(act)) document.getElementById(id).addEventListener('click', does);
+draw();
+host.focus();
+</script>
+</body>
+</html>

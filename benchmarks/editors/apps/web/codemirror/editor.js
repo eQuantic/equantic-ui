@@ -9,7 +9,7 @@ import { text, type, wire } from '../page.js';
 /** @param {import('@codemirror/state').Extension[]} extensions */
 export function open(extensions) {
   const host = document.getElementById('editor');
-  const view = new EditorView({
+  let view = new EditorView({
     doc: text,
     extensions: [
       basicSetup,
@@ -48,7 +48,11 @@ export function open(extensions) {
       replaceAll(view);
     },
     undo: () => undo(view),
-    close: () => view.destroy(),
+    close: () => {
+      view.destroy();
+      // The view holds the text, and the buttons hold the view.
+      view = null;
+    },
     lines: () => view.state.doc.toJSON(),
     caret: () => {
       const at = view.state.selection.main.head;

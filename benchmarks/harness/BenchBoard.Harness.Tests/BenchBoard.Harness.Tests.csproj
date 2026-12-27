@@ -12,6 +12,10 @@
         <PackageReference Include="xunit.runner.visualstudio" Version="3.0.2" />
     </ItemGroup>
     <ItemGroup>
+        <!-- The editor the watching of an editor is tested over (TestEditors). -->
+        <None Update="Editors/editor-page.html" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+    <ItemGroup>
         <Using Include="Xunit" />
         <!-- Its Route is not the harness's. -->
         <Using Remove="Microsoft.AspNetCore.Routing" />
