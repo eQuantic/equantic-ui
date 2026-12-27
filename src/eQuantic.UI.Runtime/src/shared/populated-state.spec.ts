@@ -77,11 +77,11 @@ describe('a populated control', () => {
 
   it('keeps a placeholder the field draws, and a read-only entry answers no edit', () => {
     const [quiet] = inputs(
-      new TextEntry('', null, null, 'name@example.com', false, false, null, false, null, null, 'text', null, null, false, false, 1, false).render(),
+      new TextEntry('', null, null, 'name@example.com', false, false, null, false, null, 'text', null, null, false, 1, false).render(),
     );
     expect(quiet.attributes['placeholder']).toBe('name@example.com');
     expect(classes(quiet)).toContain('eq-quiet-placeholder');
-    const readOnly = new TextEntry('Ada', () => {}, null, null, false, false, null, false, null, null, 'text', null, null, false, false, 1, true, true);
+    const readOnly = new TextEntry('Ada', () => {}, null, null, false, false, null, false, null, 'text', null, null, false, 1, true, true);
     const [held] = inputs(readOnly.render());
     expect(held.attributes['readonly']).toBe('');
     expect(held.events['input']).toBeUndefined();
