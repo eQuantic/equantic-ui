@@ -53,7 +53,7 @@ public class PartStyleTests
             Elevation = 2,
             Opacity = 0.7f,
             Role = TypeRole.Caption,
-            Type = TypeStyle.OfSize(12, FontWeight.Bold),
+            Type = TypeStyle.OfSize(12, FontWeight.Bold, 0f, TypeScaling.Platform),
             IconSize = 16,
             Transition = TransitionSpec.Colors(),
             Hover = new PartDiff { Background = ColorRole.SurfaceSubtle },
@@ -64,7 +64,7 @@ public class PartStyleTests
         var box = look.ApplyTo(Anatomy, Theme);
 
         box.Padding.Should().Be(EdgeInsets.Symmetric(6, 2));
-        box.Background.Should().Be(Theme.Surface);
+        box.Background.Should().Be(Brush.Solid(Theme.Surface));
         box.Foreground.Should().Be(Theme.TextSecondary);
         box.BorderColor.Should().Be(Theme.BorderStrong);
         box.BorderWidth.Should().Be(3);
@@ -73,7 +73,7 @@ public class PartStyleTests
         box.Opacity.Should().Be(0.7f);
         box.Content.Should().Be(new ContentStyle
         {
-            Role = TypeRole.Caption, Type = TypeStyle.OfSize(12, FontWeight.Bold), MaxLines = 1, IconSize = 16,
+            Role = TypeRole.Caption, Type = TypeStyle.OfSize(12, FontWeight.Bold, 0f, TypeScaling.Platform), MaxLines = 1, IconSize = 16,
         }, "the look's role, type and icon size merge into the component's, which keeps its line limit");
         box.Transition.Should().Be(TransitionSpec.Colors());
         box.Hover.Should().Be(new StyleDiff { Background = Theme.SurfaceSubtle });
@@ -100,7 +100,7 @@ public class PartStyleTests
     {
         var filled = Anatomy with { Background = Theme.Surface, Foreground = Theme.TextPrimary };
 
-        new PartStyle().ApplyTo(filled, Theme).Background.Should().Be(Theme.Surface);
+        new PartStyle().ApplyTo(filled, Theme).Background.Should().Be(Brush.Solid(Theme.Surface));
         new PartStyle { Background = ThemeColor.None }.ApplyTo(filled, Theme).Background.Should().BeNull();
         new PartStyle { Foreground = ThemeColor.None }.ApplyTo(filled, Theme).Foreground.Should().BeNull();
     }
@@ -112,8 +112,8 @@ public class PartStyleTests
 
         var box = look.ApplyTo(Anatomy, Theme, Variant.Destructive);
 
-        box.Background.Should().Be(Theme.Colors(Variant.Destructive).Base);
-        box.Hover!.Background.Should().Be(Theme.Colors(Variant.Destructive).Hover);
+        box.Background.Should().Be(Brush.Solid(Theme.Colors(Variant.Destructive).Base));
+        box.Hover!.Background.Should().Be(Brush.Solid(Theme.Colors(Variant.Destructive).Hover));
     }
 
     [Fact]
@@ -129,9 +129,9 @@ public class PartStyleTests
 
         var merged = PartStyle.Merge(recipe, restated)!;
 
-        merged.Background.Should().Be((ThemeColor)ColorRole.Base);
+        merged.Background.Should().Be((ThemeBrush)ColorRole.Base);
         merged.Hover!.Elevation.Should().Be(3);
-        merged.Hover.Background.Should().Be((ThemeColor)ColorRole.Hover, "the recipe's hover fill is kept: a diff is merged, not replaced");
+        merged.Hover.Background.Should().Be((ThemeBrush)ColorRole.Hover, "the recipe's hover fill is kept: a diff is merged, not replaced");
         PartStyle.Merge(null, null).Should().BeNull();
         PartStyle.Merge(recipe, null).Should().BeSameAs(recipe);
         PartStyle.Merge(null, recipe).Should().BeSameAs(recipe);
@@ -140,7 +140,7 @@ public class PartStyleTests
     [Fact]
     public void ATypeRidesTheRoleItWasWrittenFor_WhenLooksAreMerged()
     {
-        var under = new PartStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(13, FontWeight.SemiBold) };
+        var under = new PartStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(13, FontWeight.SemiBold, 0f, TypeScaling.Platform) };
 
         PartStyle.Merge(under, new PartStyle { IconSize = 16 })!.Type.Should().Be(under.Type, "a look that names no role keeps the type");
         PartStyle.Merge(under, new PartStyle { Role = TypeRole.Caption })!.Type
@@ -195,7 +195,7 @@ public class PartStyleTests
             Elevation = seed,
             Opacity = seed / 10f,
             Role = seed == 1 ? TypeRole.Label : TypeRole.Caption,
-            Type = TypeStyle.OfSize(10 + seed, FontWeight.Bold),
+            Type = TypeStyle.OfSize(10 + seed, FontWeight.Bold, 0f, TypeScaling.Platform),
             IconSize = seed == 1 ? 16 : 20,
             Transition = TransitionSpec.Colors(100 * seed),
             Hover = new PartDiff { Elevation = seed },
@@ -241,14 +241,14 @@ public class PartStyleTests
         var colours = Theme.Colors(Variant.Primary);
         var box = Filled().ApplyTo(Anatomy, Theme, disabled: true);
 
-        box.Background.Should().Be(colours.Base.WithOpacity(Theme.DisabledOpacity));
+        box.Background.Should().Be(Brush.Solid(colours.Base.WithOpacity(Theme.DisabledOpacity)));
         box.Foreground.Should().Be(colours.OnBase.WithOpacity(Theme.DisabledOpacity));
         box.BorderColor.Should().Be(Theme.BorderStrong.WithOpacity(Theme.DisabledOpacity));
 
         // A theme with its own opacity (falei.pt's 0.45, where the SDK's is 0.38) is dimmed by it.
         var brand = new OpacityTheme(0.45f);
         Filled().ApplyTo(Anatomy, brand, disabled: true).Background
-            .Should().Be(brand.Colors(Variant.Primary).Base.WithOpacity(0.45f));
+            .Should().Be(Brush.Solid(brand.Colors(Variant.Primary).Base.WithOpacity(0.45f)));
         brand.DisabledOpacity.Should().NotBe(Theme.DisabledOpacity);
     }
 
@@ -263,7 +263,7 @@ public class PartStyleTests
 
         var box = look.ApplyTo(Anatomy, Theme, disabled: true);
 
-        box.Background.Should().Be(Theme.TextPrimary.WithOpacity(0.1f));
+        box.Background.Should().Be(Brush.Solid(Theme.TextPrimary.WithOpacity(0.1f)));
         box.Elevation.Should().Be(0);
         box.Foreground.Should().Be(Theme.Colors(Variant.Primary).OnBase, "what the diff leaves is the look at rest, not dimmed");
         box.BorderColor.Should().Be(Theme.BorderStrong);

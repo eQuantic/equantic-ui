@@ -1,7 +1,7 @@
 #nullable enable
 [EQX0001]eQuantic.UI.Native.Framework.ApproximateTextMeasurer
 [EQX0001]eQuantic.UI.Native.Framework.ApproximateTextMeasurer.ApproximateTextMeasurer() -> void
-[EQX0001]eQuantic.UI.Native.Framework.ApproximateTextMeasurer.Measure(string! content, eQuantic.UI.Primitives.TypeStyle style, float typeScale, float maxWidth, int maxLines) -> eQuantic.UI.Native.Framework.TextMeasurement!
+[EQX0001]eQuantic.UI.Native.Framework.ApproximateTextMeasurer.Measure(string! content, eQuantic.UI.Primitives.TypeStyle style, eQuantic.UI.Primitives.TypeScale! typeScale, float maxWidth, int maxLines) -> eQuantic.UI.Native.Framework.TextMeasurement!
 [EQX0001]eQuantic.UI.Native.Framework.AxisConstraint
 [EQX0001]eQuantic.UI.Native.Framework.AxisConstraint.AxisConstraint() -> void
 [EQX0001]eQuantic.UI.Native.Framework.AxisConstraint.AxisConstraint(float Max, bool Indeterminate, eQuantic.UI.Native.Framework.StretchKind Stretch) -> void
@@ -28,12 +28,13 @@
 [EQX0001]eQuantic.UI.Native.Framework.DragClock.Drag(eQuantic.UI.Primitives.Element! at, float offset) -> void
 [EQX0001]eQuantic.UI.Native.Framework.DragClock.DragClock() -> void
 [EQX0001]eQuantic.UI.Native.Framework.DragClock.Drop(eQuantic.UI.Primitives.Element! at) -> void
-[EQX0001]eQuantic.UI.Native.Framework.DragClock.Release(eQuantic.UI.Primitives.Element! at, float timeMs, float restOffset = 0) -> void
-[EQX0001]eQuantic.UI.Native.Framework.DragClock.Resolve(eQuantic.UI.Primitives.Element? at, float timeMs, float restOffset = 0) -> float
+[EQX0001]eQuantic.UI.Native.Framework.DragClock.Release(eQuantic.UI.Primitives.Element! at, double timeMs, float restOffset = 0) -> void
+[EQX0001]eQuantic.UI.Native.Framework.DragClock.Resolve(eQuantic.UI.Primitives.Element? at, double timeMs, float restOffset = 0) -> float
 [EQX0001]eQuantic.UI.Native.Framework.ElementThemes
 [EQX0001]eQuantic.UI.Native.Framework.FieldText
 [EQX0001]eQuantic.UI.Native.Framework.GlideChannel
 [EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Background = 17 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Blur = 21 -> eQuantic.UI.Native.Framework.GlideChannel
 [EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Border = 18 -> eQuantic.UI.Native.Framework.GlideChannel
 [EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ElevationBlur = 10 -> eQuantic.UI.Native.Framework.GlideChannel
 [EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ElevationColor = 12 -> eQuantic.UI.Native.Framework.GlideChannel
@@ -59,9 +60,9 @@
 [EQX0001]eQuantic.UI.Native.Framework.IImageLoader
 [EQX0001]eQuantic.UI.Native.Framework.IImageLoader.Load(string! source) -> eQuantic.UI.Native.Framework.RgbaImage?
 [EQX0001]eQuantic.UI.Native.Framework.ITextMeasurer
-[EQX0001]eQuantic.UI.Native.Framework.ITextMeasurer.Measure(string! content, eQuantic.UI.Primitives.TypeStyle style, float typeScale, float maxWidth, int maxLines) -> eQuantic.UI.Native.Framework.TextMeasurement!
+[EQX0001]eQuantic.UI.Native.Framework.ITextMeasurer.Measure(string! content, eQuantic.UI.Primitives.TypeStyle style, eQuantic.UI.Primitives.TypeScale! typeScale, float maxWidth, int maxLines) -> eQuantic.UI.Native.Framework.TextMeasurement!
 [EQX0001]eQuantic.UI.Native.Framework.ITextRasterizer
-[EQX0001]eQuantic.UI.Native.Framework.ITextRasterizer.Rasterize(string! content, eQuantic.UI.Primitives.TypeStyle style, float typeScale, float maxWidth, int maxLines, float scale, eQuantic.UI.Primitives.TextAlignment align) -> eQuantic.UI.Native.Framework.TextRaster?
+[EQX0001]eQuantic.UI.Native.Framework.ITextRasterizer.Rasterize(string! content, eQuantic.UI.Primitives.TypeStyle style, eQuantic.UI.Primitives.TypeScale! typeScale, float maxWidth, int maxLines, float scale, eQuantic.UI.Primitives.TextAlignment align) -> eQuantic.UI.Native.Framework.TextRaster?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutConstraints
 [EQX0001]eQuantic.UI.Native.Framework.LayoutConstraints.DecidedByContent(bool width, bool height) -> eQuantic.UI.Native.Framework.LayoutConstraints
 [EQX0001]eQuantic.UI.Native.Framework.LayoutConstraints.Deconstruct(out eQuantic.UI.Native.Framework.AxisConstraint Width, out eQuantic.UI.Native.Framework.AxisConstraint Height) -> void
@@ -89,7 +90,7 @@
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.Density.get -> eQuantic.UI.Primitives.Density
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.Drags.get -> eQuantic.UI.Native.Framework.DragClock?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.Drags.init -> void
-[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.LayoutContext(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Native.Framework.ITextMeasurer! measurer, float typeScale = 1, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, bool reducedMotion = false) -> void
+[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.LayoutContext(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Native.Framework.ITextMeasurer! measurer, eQuantic.UI.Primitives.TypeScale? typeScale = null, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, bool reducedMotion = false, eQuantic.UI.Primitives.ThemeMode appMode = eQuantic.UI.Primitives.ThemeMode.Light) -> void
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.Log.get -> System.Action<string!>?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.Log.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.Measurer.get -> eQuantic.UI.Native.Framework.ITextMeasurer!
@@ -101,11 +102,11 @@
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.SafeAreaInsets.get -> eQuantic.UI.Primitives.EdgeInsets
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.SafeAreaInsets.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.Theme.get -> eQuantic.UI.Primitives.IAppTheme!
-[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.TimeMs.get -> float
+[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.TimeMs.get -> double
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.TimeMs.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.Transitions.get -> eQuantic.UI.Native.Framework.TransitionClock?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.Transitions.init -> void
-[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.TypeScale.get -> float
+[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.TypeScale.get -> eQuantic.UI.Primitives.TypeScale!
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.WindowControlsInsets.get -> eQuantic.UI.Primitives.EdgeInsets
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.WindowControlsInsets.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.LayoutEngine
@@ -120,7 +121,9 @@
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Offset(float dx, float dy) -> void
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Parent.get -> eQuantic.UI.Native.Framework.LayoutNode?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Presence.get -> float
+[EQX0001]eQuantic.UI.Native.Framework.LayoutNode.ScrollOffset.get -> float
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.ScrollRange.get -> float
+[EQX0001]eQuantic.UI.Native.Framework.LayoutNode.ShowThrough(eQuantic.UI.Primitives.Rect viewport, float range, float offset) -> void
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Source.get -> eQuantic.UI.Primitives.VisualNode!
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.Text.get -> eQuantic.UI.Native.Framework.TextMeasurement?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutNode.TextRuns.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Framework.TextFragment>?
@@ -142,9 +145,9 @@
 [EQX0001]eQuantic.UI.Native.Framework.PortableIconRasterizer.PortableIconRasterizer() -> void
 [EQX0001]eQuantic.UI.Native.Framework.PortableIconRasterizer.Rasterize(eQuantic.UI.Primitives.IconGlyph glyph, float widthDp, float heightDp, float scale) -> eQuantic.UI.Native.Framework.TextRaster?
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock
-[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ActiveExits(float timeMs, bool reducedMotion) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Framework.PresenceClock.ExitFrame>!
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ActiveExits(double timeMs, bool reducedMotion) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Framework.PresenceClock.ExitFrame>!
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.AnyActive.get -> bool
-[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.BeginFrame(float timeMs) -> void
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.BeginFrame(double timeMs) -> void
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Alpha.get -> float
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.Alpha.init -> void
@@ -157,7 +160,7 @@
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.ExitFrame() -> void
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ExitFrame.ExitFrame(eQuantic.UI.Native.Engine.DrawCommand[]! Commands, float Alpha, float Drop) -> void
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.PresenceClock() -> void
-[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.Progress(eQuantic.UI.Primitives.Element? at, float timeMs, bool reducedMotion) -> float
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.Progress(eQuantic.UI.Primitives.Element? at, double timeMs, bool reducedMotion) -> float
 [EQX0001]eQuantic.UI.Native.Framework.PresenceClock.Snapshot(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.PresenceMotion kind, eQuantic.UI.Native.Engine.DrawCommand[]! commands) -> void
 [EQX0001]eQuantic.UI.Native.Framework.RgbaImage
 [EQX0001]eQuantic.UI.Native.Framework.RgbaImage.<Clone>$() -> eQuantic.UI.Native.Framework.RgbaImage!
@@ -171,9 +174,9 @@
 [EQX0001]eQuantic.UI.Native.Framework.RgbaImage.Width.get -> int
 [EQX0001]eQuantic.UI.Native.Framework.RgbaImage.Width.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.ScrollClock
-[EQX0001]eQuantic.UI.Native.Framework.ScrollClock.Advance(float timeMs) -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ScrollClock.Advance(double timeMs) -> bool
 [EQX0001]eQuantic.UI.Native.Framework.ScrollClock.Fling(eQuantic.UI.Primitives.Element! at, float velocity, float maxOffset) -> bool
-[EQX0001]eQuantic.UI.Native.Framework.ScrollClock.ScrollBy(eQuantic.UI.Primitives.Element! at, float delta, float maxOffset, float fallback = 0) -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ScrollClock.ScrollBy(eQuantic.UI.Primitives.Element! at, float delta, float maxOffset) -> bool
 [EQX0001]eQuantic.UI.Native.Framework.ScrollClock.ScrollClock() -> void
 [EQX0001]eQuantic.UI.Native.Framework.ScrollClock.ScrollTo(eQuantic.UI.Primitives.Element! at, float offset, float maxOffset) -> bool
 [EQX0001]eQuantic.UI.Native.Framework.ScrollClock.Smooth.get -> bool
@@ -218,15 +221,18 @@
 [EQX0001]eQuantic.UI.Native.Framework.TextRaster.<Clone>$() -> eQuantic.UI.Native.Framework.TextRaster!
 [EQX0001]eQuantic.UI.Native.Framework.TextRaster.Alpha.get -> byte[]!
 [EQX0001]eQuantic.UI.Native.Framework.TextRaster.Alpha.init -> void
-[EQX0001]eQuantic.UI.Native.Framework.TextRaster.Deconstruct(out int Width, out int Height, out byte[]! Alpha, out int PadTop) -> void
+[EQX0001]eQuantic.UI.Native.Framework.TextRaster.Deconstruct(out int Width, out int Height, out byte[]! Alpha, out int PadTop, out int PadRight) -> void
 [EQX0001]eQuantic.UI.Native.Framework.TextRaster.Equals(eQuantic.UI.Native.Framework.TextRaster? other) -> bool
 [EQX0001]eQuantic.UI.Native.Framework.TextRaster.Height.get -> int
 [EQX0001]eQuantic.UI.Native.Framework.TextRaster.Height.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.TextRaster.PadRight.get -> int
+[EQX0001]eQuantic.UI.Native.Framework.TextRaster.PadRight.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.TextRaster.PadTop.get -> int
 [EQX0001]eQuantic.UI.Native.Framework.TextRaster.PadTop.init -> void
-[EQX0001]eQuantic.UI.Native.Framework.TextRaster.TextRaster(int Width, int Height, byte[]! Alpha, int PadTop = 0) -> void
+[EQX0001]eQuantic.UI.Native.Framework.TextRaster.TextRaster(int Width, int Height, byte[]! Alpha, int PadTop = 0, int PadRight = 0) -> void
 [EQX0001]eQuantic.UI.Native.Framework.TextRaster.Width.get -> int
 [EQX0001]eQuantic.UI.Native.Framework.TextRaster.Width.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.TextTracking
 [EQX0001]eQuantic.UI.Native.Framework.TrackKey
 [EQX0001]eQuantic.UI.Native.Framework.TrackKey.Channel.get -> eQuantic.UI.Native.Framework.GlideChannel
 [EQX0001]eQuantic.UI.Native.Framework.TrackKey.Channel.init -> void
@@ -240,9 +246,9 @@
 [EQX0001]eQuantic.UI.Native.Framework.TransitionClock.AnyActive.get -> bool
 [EQX0001]eQuantic.UI.Native.Framework.TransitionClock.BeginFrame() -> void
 [EQX0001]eQuantic.UI.Native.Framework.TransitionClock.RememberShadowsDrawn(eQuantic.UI.Primitives.Element? at, int count) -> void
-[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.Resolve(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Native.Framework.TrackKey track, float target, float timeMs, bool animate, bool reducedMotion) -> float
-[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.Resolve(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Native.Framework.TrackKey track, float target, float timeMs, eQuantic.UI.Primitives.TransitionSpec? spec, bool reducedMotion) -> float
-[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.ResolveColor(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Native.Framework.TrackKey track, eQuantic.UI.Primitives.Color target, float timeMs, eQuantic.UI.Primitives.TransitionSpec? spec, bool reducedMotion) -> eQuantic.UI.Primitives.Color
+[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.Resolve(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Native.Framework.TrackKey track, float target, double timeMs, bool animate, bool reducedMotion) -> float
+[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.Resolve(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Native.Framework.TrackKey track, float target, double timeMs, eQuantic.UI.Primitives.TransitionSpec? spec, bool reducedMotion) -> float
+[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.ResolveColor(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Native.Framework.TrackKey track, eQuantic.UI.Primitives.Color target, double timeMs, eQuantic.UI.Primitives.TransitionSpec? spec, bool reducedMotion) -> eQuantic.UI.Primitives.Color
 [EQX0001]eQuantic.UI.Native.Framework.TransitionClock.ShadowsDrawn(eQuantic.UI.Primitives.Element? at) -> int?
 [EQX0001]eQuantic.UI.Native.Framework.TransitionClock.Target(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Native.Framework.TrackKey track) -> float?
 [EQX0001]eQuantic.UI.Native.Framework.TransitionClock.TargetColor(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Native.Framework.TrackKey track) -> eQuantic.UI.Primitives.Color?
@@ -279,6 +285,7 @@
 [EQX0001]static eQuantic.UI.Native.Framework.RgbaImage.operator !=(eQuantic.UI.Native.Framework.RgbaImage? left, eQuantic.UI.Native.Framework.RgbaImage? right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.RgbaImage.operator ==(eQuantic.UI.Native.Framework.RgbaImage? left, eQuantic.UI.Native.Framework.RgbaImage? right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.ScrollClock.OffsetOf(eQuantic.UI.Primitives.Element? at) -> float?
+[EQX0001]static eQuantic.UI.Native.Framework.ScrollClock.Settle(eQuantic.UI.Native.Framework.LayoutNode! view) -> void
 [EQX0001]static eQuantic.UI.Native.Framework.ScrollClock.Settle(eQuantic.UI.Primitives.Element? at, float standing, float range) -> void
 [EQX0001]static eQuantic.UI.Native.Framework.ShippedFaces.CacheFile(string! folder, eQuantic.UI.Primitives.FontFile! file, byte[]! bytes) -> string?
 [EQX0001]static eQuantic.UI.Native.Framework.ShippedFaces.FileFor(eQuantic.UI.Primitives.FontFamily! family, eQuantic.UI.Primitives.FontWeight weight, bool italic) -> eQuantic.UI.Primitives.FontFile?
@@ -289,6 +296,7 @@
 [EQX0001]static eQuantic.UI.Native.Framework.TextFragment.operator ==(eQuantic.UI.Native.Framework.TextFragment left, eQuantic.UI.Native.Framework.TextFragment right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.TextRaster.operator !=(eQuantic.UI.Native.Framework.TextRaster? left, eQuantic.UI.Native.Framework.TextRaster? right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.TextRaster.operator ==(eQuantic.UI.Native.Framework.TextRaster? left, eQuantic.UI.Native.Framework.TextRaster? right) -> bool
+[EQX0001]static eQuantic.UI.Native.Framework.TextTracking.Ems(eQuantic.UI.Primitives.TypeStyle style, eQuantic.UI.Primitives.TypeScale! scale) -> float
 [EQX0001]static eQuantic.UI.Native.Framework.TrackKey.implicit operator eQuantic.UI.Native.Framework.TrackKey(eQuantic.UI.Native.Framework.GlideChannel channel) -> eQuantic.UI.Native.Framework.TrackKey
 [EQX0001]static eQuantic.UI.Native.Framework.TrackKey.operator !=(eQuantic.UI.Native.Framework.TrackKey left, eQuantic.UI.Native.Framework.TrackKey right) -> bool
 [EQX0001]static eQuantic.UI.Native.Framework.TrackKey.operator ==(eQuantic.UI.Native.Framework.TrackKey left, eQuantic.UI.Native.Framework.TrackKey right) -> bool

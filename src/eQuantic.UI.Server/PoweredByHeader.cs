@@ -17,7 +17,7 @@ namespace eQuantic.UI.Server;
 /// Just the NAME, no version: the stamp is provenance, and a version string in a response header
 /// is a gift to vulnerability scanners with nothing in it for anyone else. Apps that must pass a
 /// hardening checklist that flags ANY x-powered-by turn it off with
-/// <see cref="UIOptions.DisablePoweredByHeader"/> — the option exists precisely so the default can
+/// <see cref="UIOptions.PoweredByHeader"/> — the option exists precisely so the default can
 /// stay proud.
 /// </para>
 /// </summary>
@@ -29,7 +29,7 @@ internal sealed class PoweredByHeader(UIOptions options) : IStartupFilter
     {
         // Read here, when the app starts, and not when AddUI was called: a library's call and the app's are one
         // configuration, and whichever of them turned the header off turned it off (#2366).
-        if (options.DisablePoweredByHeader)
+        if (!options.PoweredByHeader)
         {
             next(app);
             return;

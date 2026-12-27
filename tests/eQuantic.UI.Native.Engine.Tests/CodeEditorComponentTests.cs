@@ -186,16 +186,16 @@ public class CodeEditorComponentTests
     [Fact]
     public void TheBarCountsWhatItsFieldLooksFor_NotTheAppsSearch()
     {
-        var editor = new CodeEditor("one two one", "csharp") { ShowLineNumbers = false, Search = "one" };
+        var editor = new CodeEditor("one two one", "csharp") { ShowLineNumbers = false, Search = new CodeSearch("one") };
         var host = Host(editor);
         ClickInto(host, Settle(host));
 
         var opened = OpenFind(host);
-        Count(opened.Root, node => node.Source is Text { Content: var text } && text.Contains('/')).Should().Be(0,
+        Count(opened.Root, node => node.Source is Text { Content: var text } && text.Contains(" of ")).Should().Be(0,
             "nothing is typed in the field yet");
 
         var typed = Type(host, "two");
-        Count(typed.Root, node => node.Source is Text { Content: "0/1" }).Should().Be(1);
+        Count(typed.Root, node => node.Source is Text { Content: "? of 1" }).Should().Be(1);
     }
 
     [Fact]
@@ -249,6 +249,16 @@ public class CodeEditorComponentTests
         host.CodeTarget.Should().NotBeNull("the web focuses it on mount, and so does a window");
     }
 
+    [Fact]
+    public void AnEditorWhoseLineNumbersTakeAPress_GetsTheKeyboardInItsCode()
+    {
+        var host = Host(new CodeEditor("x", "csharp") { Autofocus = true, OnGutterPressed = _ => { } });
+
+        Frame(host);
+
+        host.CodeTarget.Should().NotBeNull("a line number is a stop before the code, and a breakpoint is not where one types");
+    }
+
     /// <summary>
     /// An IDE puts the keyboard back in the code after a panel over it closes, or when a file opens.
     /// The request is the model's, so it is honoured by whichever host draws the surface, even when
@@ -258,7 +268,7 @@ public class CodeEditorComponentTests
     public void TheAppCanAskForTheKeyboard_BeforeTheFirstFrameOrAfter()
     {
         var early = new CodeEditor("x", "csharp");
-        early.Editor.RequestFocus();
+        early.Editor.FocusNode.RequestFocus();
         var first = Host(early);
         Frame(first);
         first.CodeTarget.Should().NotBeNull("asked before it was drawn");
@@ -267,7 +277,7 @@ public class CodeEditorComponentTests
         var second = Host(late);
         Settle(second);
         second.CodeTarget.Should().BeNull("nothing asked yet");
-        late.Editor.RequestFocus();
+        late.Editor.FocusNode.RequestFocus();
         Frame(second);
         second.CodeTarget.Should().NotBeNull("asked after");
     }
@@ -276,7 +286,7 @@ public class CodeEditorComponentTests
     public void ASurfaceDrawnAgainDoesNotTakeTheKeyboardAgain()
     {
         var editor = new CodeEditor("x", "csharp");
-        editor.Editor.RequestFocus();
+        editor.Editor.FocusNode.RequestFocus();
         var host = Host(editor);
         Frame(host);
         host.KeyDown("Escape");
@@ -501,7 +511,7 @@ public class CodeEditorComponentTests
                 .Select(_ => string.Concat(Enumerable.Range(0, random.Next(0, 12)).Select(_ => "ab "[random.Next(3)]))));
             var controller = new CodeEditorController(text, CodeLanguages.For("csharp"));
             var needle = new[] { "a", "b", "ab", "ba" }[random.Next(4)];
-            var matches = controller.FindAll(needle);
+            var matches = controller.FindAll(new CodeSearch(needle));
             var end = controller.Document.End;
             var line = random.Next(0, end.Line + 1);
             var start = new CodePosition(line, random.Next(0, controller.Document.Line(line).Length + 1));
@@ -634,7 +644,7 @@ public class CodeEditorComponentTests
         {
             MaxHeight = 300,
             ShowLineNumbers = false,
-            Search = "needle",
+            Search = new CodeSearch("needle"),
             MatchBrackets = false,
         };
         editor.Editor.SelectAll();

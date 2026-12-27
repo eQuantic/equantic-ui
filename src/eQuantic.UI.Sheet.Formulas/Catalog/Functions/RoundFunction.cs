@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class RoundFunction
 {
     public static FormulaFunction Create() =>
-        new("ROUND", [new FormulaParameter("number"), new FormulaParameter("num_digits")], Evaluate, FormulaCategory.Math);
+        new("ROUND", [new FormulaParameter("number"), new FormulaParameter("num_digits")], Evaluate, FormulaCategory.Math)
+        {
+            LocalName = () => FormulaNames.ROUND,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromNumber(new FormulaDecimal(args.Number(0)).Round(args.Number(1)));
     }

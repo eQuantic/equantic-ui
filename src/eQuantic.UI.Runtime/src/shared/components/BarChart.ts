@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, CanvasPointer, Column, CornerRadii, EdgeInsets, Flexible, GridTrack, Point, Positioned, Pressable, Rect, Row, SizeValue, Stack, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Flexible, GridTrack, Point, Positioned, Pressable, Rect, Row, SizeValue, Stack, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
 import { BarChartLayout$hitTest } from "./BarChartLayout$hitTest";
 import { BarChartLayout$solve } from "./BarChartLayout$solve";
 import { BarChartLayout$tickOffset } from "./BarChartLayout$tickOffset";
@@ -13,6 +13,7 @@ import { SdkStrings } from "./SdkStrings";
 import { ValueAxis } from "./ValueAxis";
 import { ValueTicks } from "./ValueTicks";
 import { Canvas } from "../canvas-node";
+import { CanvasPointer } from "../canvas-node";
 
 export class BarChart extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Charts.BarChart';
@@ -119,7 +120,7 @@ export class BarChart extends StatefulComponent {
             let entry = new Row(4, 'start', 'center');
             entry.add(swatch);
             entry.add(new Text($eq.collections.item(this._series, i).name, 'labelSmall', hidden ? theme.textMuted : theme.textSecondary, 1));
-            row.add(new Pressable(entry, () => this.setState(() => this.isolate(index)), { label: $eq.collections.item(this._series, i).name }));
+            row.add(new Pressable(entry, () => this.setState(() => this.isolate(index)), $eq.collections.item(this._series, i).name));
         }
         return row;
     }
@@ -176,7 +177,7 @@ export class BarChart extends StatefulComponent {
 
     valueLabelsBeside(context: BuildContext, ticks: ValueTicks, band: number) {
         let theme = context.theme;
-        let lineHeight = Math.fround(theme.type('caption').lineHeight * context.typeScale);
+        let lineHeight = theme.type('caption').scaledLineHeight(context.typeScale);
         let stack = new Stack('topStart', { width: SizeValue.fixed(band), height: SizeValue.fixed(this._plotHeight) });
         for (let i = 0; i < ticks.count; i = i + 1 | 0) {
             let y = Math.fround(this._plotHeight - BarChartLayout$tickOffset(ticks, i, this._plotHeight));
@@ -198,7 +199,7 @@ export class BarChart extends StatefulComponent {
         let theme = context.theme;
         let count = $eq.collections.count(this._categories.categories);
         let slot = count === 0 ? this._plotHeight : Math.fround(this._plotHeight / Math.fround(count));
-        let lineHeight = Math.fround(theme.type('caption').lineHeight * context.typeScale);
+        let lineHeight = theme.type('caption').scaledLineHeight(context.typeScale);
         let stack = new Stack('topStart', { width: SizeValue.fixed(BarChart.categoryAxisWidth), height: SizeValue.fixed(this._plotHeight) });
         for (let c = 0; c < count; c = c + 1 | 0) {
             let label = new Box(new BoxStyle({ width: SizeValue.fixed(Math.fround(BarChart.categoryAxisWidth - 8)) }), new Text($eq.collections.item(this._categories.categories, c), 'caption', theme.textMuted, 1, 'end'));
@@ -242,17 +243,17 @@ export class BarChart extends StatefulComponent {
             let color = this.seriesColor(theme, b.series);
             if (i === this._hover) color = color.withOpacity(Math.fround(0.8));
             if (!b.dataEnd) {
-                p.fillRect(b.box, color);
+                p.fillRect(b.box, color, 0);
                 continue;
             }
             let radius = Math.min(4, Math.fround(Math.min(b.box.width, b.box.height) / 2));
             p.fillRect(b.box, color, radius);
             if (vertical) {
                 let half = Math.fround(b.box.height / 2);
-                if (b.negative) p.fillRect(new Rect(b.box.x, b.box.y, b.box.width, half), color); else p.fillRect(new Rect(b.box.x, Math.fround(b.box.y + half), b.box.width, half), color);
+                if (b.negative) p.fillRect(new Rect(b.box.x, b.box.y, b.box.width, half), color, 0); else p.fillRect(new Rect(b.box.x, Math.fround(b.box.y + half), b.box.width, half), color, 0);
             } else {
                 let half = Math.fround(b.box.width / 2);
-                if (b.negative) p.fillRect(new Rect(Math.fround(b.box.x + half), b.box.y, half, b.box.height), color); else p.fillRect(new Rect(b.box.x, b.box.y, half, b.box.height), color);
+                if (b.negative) p.fillRect(new Rect(Math.fround(b.box.x + half), b.box.y, half, b.box.height), color, 0); else p.fillRect(new Rect(b.box.x, b.box.y, half, b.box.height), color, 0);
             }
         }
     }

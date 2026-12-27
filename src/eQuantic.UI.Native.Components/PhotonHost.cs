@@ -48,6 +48,7 @@ public sealed partial class PhotonHost
         // added a handler each time).
         _owner.BuildRequested += RequestFrame;
         _focus.RequestAsked += AskedForFocus;
+        _surfaceChanged = SurfaceChanged;
 
         // Hot reload reaches a running app through a static seam — every live host signs up, so an
         // applied edit wakes this one too. Weakly: a host is not kept alive by having existed.
@@ -175,10 +176,14 @@ public sealed partial class PhotonHost
         RebuildUnlessTold(marks);
     }
 
+    /// <summary><see cref="SurfaceChanged"/> as each frame is handed it: the focus manager calls it when the keyboard
+    /// comes to a surface or leaves it (#1900).</summary>
+    private readonly Action<Action?> _surfaceChanged;
+
     /// <summary>When the next frame is due even though nothing is dirty — the caret's next blink
     /// transition, or the end of a live region's quiet window, in the same clock <see cref="RenderFrame"/>
     /// is fed. Null = nothing scheduled.</summary>
-    private float? _nextFrameDueMs;
+    private double? _nextFrameDueMs;
 
     /// <summary>
     /// Whether a SCHEDULED frame has come due — the blink's half-period elapsed. The shells' idle
@@ -186,7 +191,7 @@ public sealed partial class PhotonHost
     /// <see cref="NeedsRender"/>: a caret still blinks, at two presents a second instead of the
     /// display's whole refresh rate.
     /// </summary>
-    public bool IsFrameDue(float nowMs) => _nextFrameDueMs is { } due && nowMs >= due;
+    public bool IsFrameDue(double nowMs) => _nextFrameDueMs is { } due && nowMs >= due;
 
     /// <summary>
     /// Something OUTSIDE the tree changed and the next frame will differ — a font finished loading,
@@ -206,7 +211,7 @@ public sealed partial class PhotonHost
     /// for a frame to run at the top of (<see cref="PhotonDispatcher.HasWork"/>). The last is the process's,
     /// and changes neither of the first two (#1239): what it marks asks for its own frame.
     /// </summary>
-    public bool WantsFrame(float nowMs) => NeedsRender || IsFrameDue(nowMs) || PhotonDispatcher.Shared.HasWork;
+    public bool WantsFrame(double nowMs) => NeedsRender || IsFrameDue(nowMs) || PhotonDispatcher.Shared.HasWork;
 
     /// <summary>
     /// W5 resize: adopts a new viewport WITHOUT recreating the host — component instances,
@@ -347,7 +352,7 @@ public sealed partial class PhotonHost
     /// (injected by the platform shell — frames stay a pure function of it). Returns the realized
     /// frame (layout tree + hit regions).
     /// </summary>
-    public RealizeResult RenderFrame(DisplayListBuilder builder, float timeMs = 0)
+    public RealizeResult RenderFrame(DisplayListBuilder builder, double timeMs = 0)
     {
         // FIRST, before anything is read: this thread is the one that draws, and whatever a worker
         // thread posted runs here, where mutating a component's fields races nothing. Both halves
@@ -417,6 +422,7 @@ public sealed partial class PhotonHost
         // Taken and cleared as late as possible: whatever the drain, the frame ticker or an edit
         // asked for before this point is in this frame, and anything after it is in the next.
         var rebuildAll = Interlocked.Exchange(ref _rebuildAll, 0) == 1;
+        _iconCache.BeginFrame();
         _lastFrame = PhotonRealizer.Realize(_root, Width, height, _theme, settings, builder, _measurer, _pressed, _focusVisible ? _focused : null, _hovered, _owner, timeMs, _transitions, _presences, _drags, TextRasterizer, _textCache, RenderScale, IconRasterizer, _iconCache, ImageLoader, _imageCache, _patternCache, _opacityStopCache, safeArea, _pressedAt,
             _focusVisible ? _focusedId : 0, _textAt, caretIndex, CaretVisible,
             selection.Start, selection.End, density: Density,
@@ -424,7 +430,7 @@ public sealed partial class PhotonHost
             hoveredAt: _hoverAt, hoveredPart: _hoveredPart,
             nodePool: RecycleFrames ? _nodePool : null,
             windowControlsInsets: WindowControlsInsets, sizedLike: previousFrame, discarded: TakeDiscarded(),
-            rebuildAll: rebuildAll, log: Log);
+            rebuildAll: rebuildAll, log: Log, surfaceChanged: _surfaceChanged);
         // Every detector this build drew keeps its recognizers, handed what the build wrote (#1563).
         KeepDetectors();
         // The carried item's copy goes over everything the frame drew, as the web's lies over the page.
@@ -454,7 +460,7 @@ public sealed partial class PhotonHost
             _focused = null;
             ForgetFocus();
         }
-        if (_textAt is { IsActive: false }) EndEditing();
+        if (_textAt is { IsActive: false }) LeaveText();
         // The frame's stops go to the focus manager, which tells the nodes whose stop left (#1897).
         AttachFocus();
         // WHAT CHANGED, once per frame. Here rather than in the semantics walk because that walk is
@@ -462,9 +468,6 @@ public sealed partial class PhotonHost
         // frame — and an announcement posted from it would fire a number of times nobody chose.
         // Costs one length check in a frame with no live region, which is almost every frame.
         _announcer.Observe(_lastFrame, timeMs);
-        AdoptAutofocus();
-        KeepModalFocus();
-        AdoptFocusRequests();
         var focusMoved = AdoptFocusNodes();
         // A subscribed frame ticker IS motion: frames keep flowing while anyone wants them, and the
         // loop goes idle the moment the last subscription is disposed. Motion builds nothing, as no
@@ -481,6 +484,8 @@ public sealed partial class PhotonHost
         // a command, a find stepping to a match. After the frame, because that is when the caret's
         // new place exists in window coordinates; the scroll it causes paints on the next one.
         if (RevealCodeCarets()) NeedsRender = true;
+        // And so is the row of an open list the keyboard moved to (#2696).
+        if (RevealPanelRows()) NeedsRender = true;
 
         // The space shrank under the edit, and this frame laid out in what is left: the field being
         // edited is brought into it, or the person types into a field they cannot see. A keyboard
@@ -496,27 +501,27 @@ public sealed partial class PhotonHost
         // due at the next blink transition, and the shells' idle ticks ask IsFrameDue alongside
         // NeedsRender. While a drag draws a selection the caret does not blink at all (it is forced
         // solid), and the pointer is what drives frames — nothing to schedule.
-        float? caretDue = _textAt is not null && !NeedsRender && !_dragSelecting && !_codeDragging
-            ? _caretPhaseMs + (MathF.Floor((_lastTimeMs - _caretPhaseMs) / CaretBlinkMs) + 1) * CaretBlinkMs
+        double? caretDue = _textAt is not null && _hasKeyboard && !NeedsRender && !_dragSelecting && !_codeDragging
+            ? _caretPhaseMs + (Math.Floor((_lastTimeMs - _caretPhaseMs) / CaretBlinkMs) + 1) * CaretBlinkMs
             : null;
         // A live region that owes its words is due when its quiet window ends (#1081): one frame then, as
         // the caret's blink is, rather than every tick of the display until it.
         var announcementDue = NeedsRender ? null : _announcer.DueAtMs;
         _nextFrameDueMs = caretDue is { } caret && announcementDue is { } owed
-            ? MathF.Min(caret, owed)
+            ? Math.Min(caret, owed)
             : caretDue ?? announcementDue;
         // A finger holding a sortable item is due a frame when its hold is long enough (#1537).
         if (SortDueMs() is { } holdDue)
-            _nextFrameDueMs = _nextFrameDueMs is { } due ? MathF.Min(due, holdDue) : holdDue;
+            _nextFrameDueMs = _nextFrameDueMs is { } due ? Math.Min(due, holdDue) : holdDue;
         // And one holding an item of a zone (#2117).
         if (ZoneDueMs() is { } zoneDue)
-            _nextFrameDueMs = _nextFrameDueMs is { } due2 ? MathF.Min(due2, zoneDue) : zoneDue;
+            _nextFrameDueMs = _nextFrameDueMs is { } due2 ? Math.Min(due2, zoneDue) : zoneDue;
         // A finger holding a target is due a frame when its hold is long enough (#1531).
         if (ContextDueMs() is { } contextDue)
-            _nextFrameDueMs = _nextFrameDueMs is { } soonest ? MathF.Min(soonest, contextDue) : contextDue;
+            _nextFrameDueMs = _nextFrameDueMs is { } soonest ? Math.Min(soonest, contextDue) : contextDue;
         // A recognizer waiting for a time is due a frame when it passes (#1563), as a context hold is.
         if (GestureDueMs() is { } gestureDue)
-            _nextFrameDueMs = _nextFrameDueMs is { } first ? MathF.Min(first, gestureDue) : gestureDue;
+            _nextFrameDueMs = _nextFrameDueMs is { } first ? Math.Min(first, gestureDue) : gestureDue;
         // Said once per edit, on the frame that draws it, as the web's server says each rebuild: the
         // person sees how long an edit took to reach the window, and the edit-to-view measurement
         // (#900) reads the same line. The shell presents this frame next, within a vsync.
@@ -553,6 +558,10 @@ public sealed partial class PhotonHost
     /// <summary>The id of the region the held press began on: its position's, or the shape's for an input
     /// shape of a drawing, since every shape of one drawing shares its position (#674).</summary>
     private int _pressedId;
+
+    /// <summary>The link the held press began on, where no control took it: its position, and the id that tells apart the
+    /// links of one paragraph, which share theirs. Only that link follows on the release (#2756).</summary>
+    private (Element At, int Id)? _pressedLink;
     private VisualNode? _hovered;
     /// <summary>The hover CHAIN — every region under the pointer, topmost first, tracked by position
     /// (the press's rebuild-surviving rule) with the node kept for the Hoverable callbacks. CSS
@@ -576,14 +585,21 @@ public sealed partial class PhotonHost
     /// view that leaves under the finger takes the gesture with it, rather than handing it to the
     /// next view drawn at its place.
     /// </summary>
-    private (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-        float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space)? _pan;
+    private ScrollPan? _pan;
 
-    /// <summary>Under a finger's candidate pan of a table, the nearest scroller around it on the other axis
-    /// than <see cref="_pan"/>'s: what the table cannot follow passes on along each axis to the scroller
-    /// around it on that axis, as the web passes it (#1007).</summary>
-    private (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-        float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space)? _panBeside;
+    /// <summary>
+    /// The nearest scroller around <see cref="_pan"/>'s on the other axis, a candidate beside it. The finger takes the one
+    /// it has travelled further along, once for the gesture, and the other lets go: a strip in a page scrolls sideways and
+    /// the page scrolls down, from the same place (#2809). Under a finger's candidate pan of a table both go on, and what
+    /// the table cannot follow passes on along each axis to the scroller around it on that axis, as the web passes it
+    /// (#1007).
+    /// </summary>
+    private ScrollPan? _panBeside;
+
+    /// <summary>A finger's pan of one scroll view: the axis it moves along, where the finger and the view stood when it was
+    /// armed, how fast the finger last went, and what takes the screen to the space the view was laid out in.</summary>
+    private record struct ScrollPan(Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
+        float LastAt, double LastTimeMs, float Velocity, bool Active, Matrix2D? Space);
 
     /// <summary>
     /// A press a table viewport's scroll took. On a scrollbar it is the scroll's from the start
@@ -630,7 +646,7 @@ public sealed partial class PhotonHost
     private (Element Element, VisualNode Node, float StartX, float StartY, float Extent, bool Active, Matrix2D? Space)? _drag;
 
     /// <summary>The clock of the last rendered frame — glide-backs anchor to it on release.</summary>
-    private float _lastTimeMs;
+    private double _lastTimeMs;
     private Pressable? _focused;
 
     /// <summary>The id the keyboard focus is held by, zero for none: a control's position's, or a
@@ -689,7 +705,7 @@ public sealed partial class PhotonHost
         }
         // No stop the walk may take, and no modal layer that holds the keyboard by holding it nowhere: the key is not this
         // frame's, as the browser's driver leaves it to the page.
-        if (move.To is null && _lastFrame!.ModalFocusScope() is null) return false;
+        if (move.To is null && _lastFrame!.ModalLayerRoot() is null) return false;
         return LandOn(move);
     }
 
@@ -705,8 +721,12 @@ public sealed partial class PhotonHost
     /// Puts the focus ON a stop, whatever kind it is. Shared by the Tab walk and by a screen
     /// reader's activate, because landing somewhere is one behaviour and not two: a field that
     /// starts editing when Tab reaches it has to start editing when TalkBack's double tap does.
+    /// <para>
+    /// A code surface and a sheet are arrived at, with a ring and no caret, unless <paramref name="enters"/>: an editor takes
+    /// Tab, so a walk that entered it would never go on. Whatever is typed there enters it (<see cref="ReachedSurface"/>).
+    /// </para>
     /// </summary>
-    private bool Land(FocusStop stop, bool reveal = true)
+    private bool Land(FocusStop stop, bool reveal = true, bool enters = false)
     {
         // Bring it into view BEFORE it takes focus: a caret blinking somewhere off screen is the
         // same as no caret at all. A stop that shows a caret (a field, a code surface, a sheet) does
@@ -719,27 +739,57 @@ public sealed partial class PhotonHost
         if (stop.Entry is not null)
         {
             // Landing on a field starts editing it — Tab into a field and type is the whole point.
-            _focused = null;
-            ForgetFocus();
             BeginEditing(stop.Entry, stop.Element);
             return true;
         }
+        if (enters && Enter(stop)) return true;
 
-        EndEditing();
-        if (stop.Adjustable is not null)
-        {
-            // A slider under focus: the ring shows, Enter does nothing, and the ARROWS are the
-            // whole point — dispatched from KeyDown against the current frame's stop.
-            _focused = null;
-            FocusOn(stop);
-            _focusVisible = true;
-            NeedsRender = true;
-            return true;
-        }
-        _focused = stop.Pressable;
+        LeaveText();
+        // A slider under focus: the ring shows, Enter does nothing, and the ARROWS are the whole
+        // point — dispatched from KeyDown against the current frame's stop.
+        _focused = stop.Adjustable is null ? stop.Pressable : null;
         FocusOn(stop);
         _focusVisible = true;   // arrived without a pointer: this is exactly who the ring is for
         NeedsRender = true;
+        ReportFocus();
+        return true;
+    }
+
+    /// <summary>Puts the keyboard in the code surface or the sheet <paramref name="stop"/> stands for, as a press does.
+    /// Answers false for any other stop.</summary>
+    private bool Enter(FocusStop stop)
+    {
+        if (stop.Code is not null) BeginCodeEditing(stop.Element);
+        else if (stop.Sheet is not null) BeginSheetEditing(stop.Element);
+        else return false;
+        return true;
+    }
+
+    /// <summary>
+    /// The code surface or the sheet a walk arrived at and nothing has entered (#1900), or null. It has the focus, and its
+    /// model hears it has, so a name box shows its address selected: a key its model claims and any text go to it, and
+    /// enter it. Tab goes on, Escape lets the focus go, and Enter enters it and writes nothing (<see cref="Activate"/>).
+    /// </summary>
+    private FocusStop? ReachedSurface() =>
+        _textAt is null && _focusedId != 0 && _lastFrame?.HolderOf(_focusedId) is { } stop
+            && (stop.Code is not null || stop.Sheet is not null)
+            ? stop
+            : null;
+
+    /// <summary>A surface Tab arrived at takes the keys its model claims, and is entered by them. Not Tab, which goes on, nor
+    /// Escape and Enter, which let it go and enter it writing nothing.</summary>
+    private bool ReachedTakes(string key, KeyModifiers modifiers, string? unmodified = null) =>
+        key is not ("Tab" or "Escape" or "Enter") && ReachedSurface() is { } reached
+            && (reached.Code?.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard, unmodified)
+                ?? reached.Sheet!.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard))
+            && EnterTyped(reached);
+
+    /// <summary>The reached surface took what was typed: it is entered, and its component hears it.</summary>
+    private bool EnterTyped(FocusStop surface)
+    {
+        Enter(surface);
+        RestartBlink();
+        SurfaceChanged(surface.Code is { } code ? code.OnChanged : surface.Sheet!.OnChanged);
         return true;
     }
 
@@ -862,6 +912,26 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
+    /// Brings the row the keyboard is on into view in each open list, when it is another row than the one last shown: the
+    /// Photon half of what the browser does with <c>scrollIntoView</c> for the option an active descendant names, so a list
+    /// longer than its room follows the arrows, and opens on the row that is picked. Answers whether anything scrolled.
+    /// </summary>
+    private bool RevealPanelRows()
+    {
+        if (_lastFrame is null) return false;
+        var scrolled = false;
+        var layers = _lastFrame.PanelLayers;
+        for (var i = 0; i < layers.Count; i++)
+        {
+            if (layers[i].Row is not { } row || NodeStates.For<PanelRowState>(row.Keeps) is not { } shown) continue;
+            if (shown.Index == row.Index) continue;
+            shown.Index = row.Index;
+            scrolled |= RevealRect(row.Element, row.Bounds, null);
+        }
+        return scrolled;
+    }
+
+    /// <summary>
     /// Brings what is being edited into view, by its focus stop, which a frame keeps where its
     /// viewport no longer reaches (a field the keyboard just covered has no region left to find it
     /// by). Answers whether anything scrolled.
@@ -869,10 +939,7 @@ public sealed partial class PhotonHost
     private bool RevealEditing()
     {
         if (_lastFrame is null || _textAt is not { } editing) return false;
-        var stops = _lastFrame.FocusStops;
-        for (var i = 0; i < stops.Count; i++)
-            if (stops[i].Id == editing.Id) return ScrollIntoView(stops[i]);
-        return false;
+        return _lastFrame.HolderOf(editing.Id) is { } stop && ScrollIntoView(stop);
     }
 
     /// <summary>
@@ -889,15 +956,12 @@ public sealed partial class PhotonHost
         var squeezed = _viewInsets.Bottom > 0 || laidHeight < _roomBeforeEdit;
         if (squeezed && _textAt is { } editing && _lastFrame is { } frame && !InVerticalScroll(frame, editing))
         {
-            var stops = frame.FocusStops;
-            for (var i = 0; i < stops.Count; i++)
+            if (frame.HolderOf(editing.Id) is { } edited)
             {
-                if (stops[i].Id != editing.Id) continue;
-                var field = stops[i].Bounds;
+                var field = edited.Bounds;
                 if (field.Bottom > laidHeight)
                     lift = Math.Clamp(field.Bottom + ScrollIntoViewMargin - laidHeight, 0,
                         MathF.Max(0, field.Top - ScrollIntoViewMargin));
-                break;
             }
         }
         if (lift == _lift) return false;
@@ -1010,14 +1074,13 @@ public sealed partial class PhotonHost
     private (Rect Rect, Matrix2D? ToScreen) Laid(FocusStop stop)
     {
         var stops = _lastFrame!.FocusStops;
-        for (var i = 0; i < stops.Count; i++)
-        {
-            if (stops[i].Id != stop.Id) continue;
-            if (TransformedAt(stops, i) is { } turned && turned.Inverse.Invert() is { } forward)
-                return (turned.Local, forward);
-            break;
-        }
-        return (stop.Bounds, null);
+        var apart = _lastFrame.ApartStops;
+        TransformedRegion? drawn = null;
+        for (var i = 0; i < stops.Count && drawn is null; i++)
+            if (stops[i].Id == stop.Id) drawn = TransformedAt(stops, i);
+        for (var i = 0; i < apart.Count && drawn is null; i++)
+            if (apart[i].Stop.Id == stop.Id) drawn = TransformedAt(apart, i);
+        return drawn is { } turned && turned.Inverse.Invert() is { } forward ? (turned.Local, forward) : (stop.Bounds, null);
     }
 
     /// <summary>Whether the keyboard focus (a field or code being edited, or the control wearing the
@@ -1029,15 +1092,17 @@ public sealed partial class PhotonHost
     /// <summary>
     /// Whether <paramref name="at"/> lies below <paramref name="above"/> in the tree, inside its box:
     /// walked up the parents, and never across a LAYER, an overlay's child or an anchored panel, which
-    /// the realizer lays out on its own over the page and so inside none of the boxes above it. A
-    /// path's prefix answered the same question before #976, a layer's path starting a tree of its own.
+    /// the realizer lays out on its own over the page and so inside none of the boxes above it. What a
+    /// <see cref="LayoutBuilder"/> or an <see cref="AnimatedBuilder"/> answers is built as late as a layer
+    /// is, and stands in its place in the page. A path's prefix answered the same question before #976, a
+    /// layer's path starting a tree of its own.
     /// </summary>
     private static bool IsUnder(Element at, Element above)
     {
         var child = at;
         for (var parent = at.Parent; parent is not null; child = parent, parent = parent.Parent)
         {
-            if (parent is NodeElement node && node.HoldsDeferred(child)) return false;
+            if (parent is NodeElement { Configuration: Overlay or Anchored } node && node.HoldsDeferred(child)) return false;
             if (ReferenceEquals(parent, above)) return true;
         }
         return false;
@@ -1075,6 +1140,7 @@ public sealed partial class PhotonHost
         _focusedAt = at;
         _focusVisible = visible;
         NeedsRender = true;
+        ReportFocus();
     }
 
     /// <summary>True when the focus arrived by keyboard, and the ring is therefore drawn.</summary>
@@ -1114,7 +1180,7 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>When the current blink cycle started — the last time the caret moved.</summary>
-    private float _caretPhaseMs;
+    private double _caretPhaseMs;
 
     /// <summary>
     /// Where a selection STARTED, or null when there is none. The caret is the moving end, this is
@@ -1154,7 +1220,7 @@ public sealed partial class PhotonHost
         if (value.Length == 0 || localX <= 0) return 0;
         var measurer = _measurer ?? ApproximateTextMeasurer.Instance;
         // In the faces the field was measured and painted in, its nearest Theme's (#2300).
-        var style = entry.Resolve(_theme, field.Element.ThemeAbove() ?? _theme).AtWindow(this.Width);
+        var style = entry.Resolve(_theme, field.Element.ThemeAbove() ?? _theme).AtWindow(this.Width, _settings.TypeScale);
 
         float Width(int count) => count <= 0 ? 0
             : measurer.Measure(Shown(entry, value[..count]), style, _settings.TypeScale, float.PositiveInfinity, 1)
@@ -1228,10 +1294,7 @@ public sealed partial class PhotonHost
             var fields = _lastFrame.TextRegions;
             for (var i = 0; i < fields.Count; i++)
                 if (ReferenceEquals(fields[i].Element, _textAt)) return fields[i].Entry;
-            var stops = _lastFrame.FocusStops;
-            for (var i = 0; i < stops.Count; i++)
-                if (ReferenceEquals(stops[i].Element, _textAt) && stops[i].Entry is { } entry) return entry;
-            return null;
+            return _lastFrame.HolderOf(_textAt.Id)?.Entry;
         }
     }
 
@@ -1310,39 +1373,35 @@ public sealed partial class PhotonHost
     /// a fill, as a code surface's does.</summary>
     private bool _sheetPressed;
 
-    private void BeginCodeEditing(CodeRegion region) => BeginCodeEditing(region.Element, region.Surface.Model);
-
-    /// <summary>Gives a code surface the keyboard, by whatever door it came: a press, its own request, or
-    /// activating its stop. The model hears that it has it, which is what lets the name box take what is
-    /// typed.</summary>
-    private void BeginCodeEditing(Element element, ICodeSurfaceModel model)
+    /// <summary>Gives a code surface the keyboard, by whatever door it came: a press, a request, an activation or what was
+    /// typed as Tab reached it. Its model hears it by the node it holds (#1900), which is what lets the name box take what
+    /// is typed.</summary>
+    private void BeginCodeEditing(Element element)
     {
-        var changed = !ReferenceEquals(_textAt, element);
-        if (changed) EndEditing();
-        _textAt = element;
-        _focused = null;
-        ForgetFocus();
-        if (changed) model.FocusChanged(true);
+        LeaveTextFor(element);
         NeedsRender = true;
+        ReportFocus();
     }
 
-    /// <summary>Gives a sheet the keyboard, by the same doors as <see cref="BeginCodeEditing(Element,
-    /// ICodeSurfaceModel)"/>, and restarts its caret's blink. The sheet builds again when it gains the keys,
-    /// as when it loses them: its selection is drawn dimmed without them.</summary>
-    private void BeginSheetEditing(Element element, SheetSurface surface)
+    /// <summary>Gives a sheet the keyboard, by the same doors as <see cref="BeginCodeEditing"/>, and restarts its caret's
+    /// blink.</summary>
+    private void BeginSheetEditing(Element element)
     {
-        var changed = !ReferenceEquals(_textAt, element);
-        if (changed) EndEditing();
+        LeaveTextFor(element);
+        RestartBlink();
+        NeedsRender = true;
+        ReportFocus();
+    }
+
+    /// <summary>What is edited is what <paramref name="element"/> holds now, and what was edited is not. Said to nobody: the
+    /// one report that follows (<see cref="ReportFocus"/>) says where the focus went, so a <see cref="Primitives.Focus"/>
+    /// around both hears nothing.</summary>
+    private void LeaveTextFor(Element element)
+    {
+        if (!ReferenceEquals(_textAt, element)) LeaveText();
         _textAt = element;
         _focused = null;
         ForgetFocus();
-        if (changed)
-        {
-            surface.Model.FocusChanged(true);
-            SurfaceChanged(surface.OnChanged);
-        }
-        RestartBlink();
-        NeedsRender = true;
     }
 
     /// <summary>Restarts the blink — anything that moved the caret, including a code command.</summary>
@@ -1379,158 +1438,46 @@ public sealed partial class PhotonHost
     /// arrived somewhere is solid the instant it gets there. While a drag is drawing a selection it
     /// does not blink at all: the end following your pointer is the one thing you are watching.
     /// </para>
+    /// <para>None is drawn while another window has the keyboard (<see cref="HasKeyboard"/>): nothing is typed here.</para>
     /// </summary>
-    public bool CaretVisible => _textAt is null || _dragSelecting || _codeDragging
-        || (int)((_lastTimeMs - _caretPhaseMs) / CaretBlinkMs) % 2 == 0;
+    public bool CaretVisible => _hasKeyboard && (_textAt is null || _dragSelecting || _codeDragging
+        || (int)((_lastTimeMs - _caretPhaseMs) / CaretBlinkMs) % 2 == 0);
 
     /// <summary>The normative phase — shared with the web mirror (CSS animates twice this).</summary>
     private const float CaretBlinkMs = CodeSurface.CaretBlinkMs;
-
-    /// <summary>
-    /// A field or a code surface that asked for the keyboard gets it when it APPEARS: the search box
-    /// of a palette that just opened, the first field of a form, an editor opened ready to type. The
-    /// web realization focuses the same tree on mount; native ignored it, so the ⌘K panel opened
-    /// ready to type in a browser and dead in a window.
-    /// <para>
-    /// Once per MOUNT, the browser's rule. A field honoured while it stays on screen is not honoured
-    /// again, or leaving it with Escape would hand it straight back on the next frame and the field
-    /// could never be left. One that leaves the tree and comes back asks again, as the code editor's
-    /// find field does every time the bar opens. It was once per PATH for the life of the host, so a
-    /// bar opened a second time came up with no caret.
-    /// </para>
-    /// <para>
-    /// It takes the keyboard from whatever held it, as a mounted field does in a browser: it appeared
-    /// because someone opened it. It used to be refused while anything else was being typed in, and
-    /// ⌘F in the code editor opened a find bar that typing never reached. When several appear in one
-    /// frame the first field wins, then the first code surface.
-    /// </para>
-    /// </summary>
-    private void AdoptAutofocus()
-    {
-        if (_lastFrame is null) return;
-        _fieldsNow.Clear();
-        TextRegion? newField = null;
-        var fields = _lastFrame.TextRegions;
-        for (var i = 0; i < fields.Count; i++)
-        {
-            var field = fields[i];
-            if (!field.Entry.Autofocus || field.Entry.Disabled) continue;
-            _fieldsNow.Add(field.Element);
-            if (newField is null && !_fieldsShown.Contains(field.Element)) newField = field;
-        }
-        _surfacesNow.Clear();
-        CodeRegion? newSurface = null;
-        var surfaces = _lastFrame.CodeRegions;
-        for (var i = 0; i < surfaces.Count; i++)
-        {
-            var surface = surfaces[i];
-            if (!surface.Surface.Autofocus) continue;
-            _surfacesNow.Add(surface.Element);
-            if (newSurface is null && !_surfacesShown.Contains(surface.Element)) newSurface = surface;
-        }
-        (_fieldsShown, _fieldsNow) = (_fieldsNow, _fieldsShown);
-        (_surfacesShown, _surfacesNow) = (_surfacesNow, _surfacesShown);
-
-        if (newField is { } asked) BeginEditing(asked);
-        else if (newSurface is { } code) BeginCodeEditing(code);
-    }
-
-    /// <summary>The positions of the fields asking for the keyboard in the last frame, and the set the
-    /// next frame fills: two sets swapped, so a steady frame allocates nothing. A field that takes
-    /// another's place has a position of its own, so it is a new mount and asks again. The surfaces
-    /// keep their own pair, as they did when a path stood for both before #976.</summary>
-    private HashSet<Element> _fieldsShown = [];
-    private HashSet<Element> _fieldsNow = [];
-    private HashSet<Element> _surfacesShown = [];
-    private HashSet<Element> _surfacesNow = [];
-
-    /// <summary>
-    /// Gives a code surface the keyboard when its model ASKS (<see cref="ICodeSurfaceModel.FocusVersion"/>):
-    /// an IDE after a file opens, the editor's own find bar as it closes. Remembered per MODEL and
-    /// counted from 0, so a request made before the surface was first drawn is honoured when it is,
-    /// and one already honoured is not honoured again when the surface is drawn somewhere else.
-    /// </summary>
-    private void AdoptFocusRequests()
-    {
-        if (_lastFrame is null) return;
-        var surfaces = _lastFrame.CodeRegions;
-        for (var i = 0; i < surfaces.Count; i++)
-        {
-            var region = surfaces[i];
-            var model = region.Surface.Model;
-            var version = model.FocusVersion;
-            var seen = _focusRequests.TryGetValue(model, out var box) ? box.Value : 0;
-            if (version == seen) continue;
-            if (box is null) _focusRequests.Add(model, new System.Runtime.CompilerServices.StrongBox<int>(version));
-            else box.Value = version;
-            BeginCodeEditing(region);
-        }
-        // A sheet asks the same way, when the formula bar or the name box is done with the keyboard.
-        var sheets = _lastFrame.SheetRegions;
-        for (var i = 0; i < sheets.Count; i++)
-        {
-            var region = sheets[i];
-            var model = region.Surface.Model;
-            var version = model.FocusVersion;
-            var seen = _sheetFocusRequests.TryGetValue(model, out var box) ? box.Value : 0;
-            if (version == seen) continue;
-            if (box is null) _sheetFocusRequests.Add(model, new System.Runtime.CompilerServices.StrongBox<int>(version));
-            else box.Value = version;
-            BeginSheetEditing(region.Element, region.Surface);
-        }
-    }
-
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ICodeSurfaceModel,
-        System.Runtime.CompilerServices.StrongBox<int>> _focusRequests = new();
-
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ISheetSurfaceModel,
-        System.Runtime.CompilerServices.StrongBox<int>> _sheetFocusRequests = new();
 
     private void BeginEditing(TextRegion field, float? localX = null) =>
         BeginEditing(field.Entry, field.Element, localX is { } x ? IndexAt(field, x) : null);
 
     private void BeginEditing(TextEntry entry, Element at, int? caret = null)
     {
-        var field = new TextRegion(default, entry, at);
-        if (field.Entry.Disabled) return;
-        var changed = !ReferenceEquals(_textAt, field.Element);
-        // Tell the field being LEFT that it lost focus before telling the next one it gained it.
-        // Skipping this left every field the user had passed through still wearing its focus ring —
-        // a form where four boxes all look like the active one.
-        if (changed) EndEditing();
-        _textAt = field.Element;
+        if (entry.Disabled) return;
+        LeaveTextFor(at);
         // Where the pointer fell, or the end of the text when it arrived by Tab — all of it selected when the
         // field asks to be (TextEntry.SelectOnFocus), so what is typed first replaces it.
         Caret = caret ?? FieldText.Of(at, entry).Length;
         _anchor = caret is null ? (entry.SelectOnFocus && _caret > 0 ? 0 : null) : _caret;
-        _focused = null;
-        ForgetFocus();
-        if (changed) field.Entry.OnFocusChanged?.Invoke(true);
         NeedsRender = true;
+        ReportFocus();
     }
 
     /// <summary>
     /// Ends the edit: the field or surface that held the caret loses it, and with it any
     /// composition. Escape and back do this from inside; a shell does it when the platform took the
-    /// keyboard away itself (an iPad's hide-keyboard key, another app's window).
+    /// keyboard away itself (an iPad's hide-keyboard key).
     /// </summary>
     public void EndEditing()
     {
         if (_textAt is null) return;
-        TextTarget?.OnFocusChanged?.Invoke(false);
-        // A code surface hears it too: the typing run ends, and a composition the platform just
-        // dropped must not stay underlined in the document.
-        if (CodeTarget is { } code)
-        {
-            code.Model.FocusChanged(false);
-            SurfaceChanged(code.OnChanged);
-        }
-        // …and a sheet: its entry stays open, as Excel keeps it, and its composition goes.
-        if (SheetTarget is { } sheet)
-        {
-            sheet.Model.FocusChanged(false);
-            SurfaceChanged(sheet.OnChanged);
-        }
+        LeaveText();
+        ReportFocus();
+    }
+
+    /// <summary>Nothing is edited, and nobody is told yet: the report of where the focus went is what the nodes hear, once,
+    /// so that moving between two fields under one node is no leaving.</summary>
+    private void LeaveText()
+    {
+        if (_textAt is null) return;
         _textAt = null;
         _marked = "";
         Caret = 0;
@@ -1547,9 +1494,16 @@ public sealed partial class PhotonHost
     /// came from.</summary>
     private KeyModifiers _keyModifiers;
 
+    /// <summary>Whether that key was a chord's, whose text is typed nowhere.</summary>
+    private bool Chorded => (_keyModifiers & (KeyModifiers.Command | KeyModifiers.Control | KeyModifiers.Alt)) != 0;
+
     public bool TextInput(string text)
     {
         if (string.IsNullOrEmpty(text)) return false;
+        // A surface Tab arrived at takes what is typed there, and is entered by it. A chord's text is none (see the
+        // search below), but Option and AltGr are how a layout writes "@": Alt alone, or with the Ctrl AltGr holds.
+        if (ReachedSurface() is { } reached && (!Chorded || _keyModifiers.HasFlag(KeyModifiers.Alt)))
+            return (reached.Code?.Model.HandleText(text) ?? reached.Sheet!.Model.HandleText(text)) && EnterTyped(reached);
         // A focused SHEET types Excel's way: the first character REPLACES the cell (a fresh entry
         // takes it); the rest go in at the entry's caret. The document only changes on commit.
         if (SheetTarget is { } sheetTarget)
@@ -1574,8 +1528,7 @@ public sealed partial class PhotonHost
         // web's keydown reads a one-character key at. Space is a key of its own, and never searches.
         // A chord's text is not a search, as the web's keydown reads only a key with no modifier but Shift:
         // the shells hand over the text of a key KeyDown did not claim, ⌘D's "d" included.
-        if (TextTarget is null && text != " " && _focusedId != 0
-            && (_keyModifiers & (KeyModifiers.Command | KeyModifiers.Control | KeyModifiers.Alt)) == 0
+        if (TextTarget is null && text != " " && _focusedId != 0 && !Chorded
             && _lastFrame?.FocusStops is { } searchStops)
         {
             for (var i = 0; i < searchStops.Count; i++)
@@ -1607,6 +1560,13 @@ public sealed partial class PhotonHost
     /// events to the platform's input context instead of interpreting them itself.</summary>
     public bool HasTextFocus => _textAt is not null;
 
+    /// <summary>
+    /// Whether what is typed now is text: a field or a surface holds the caret (<see cref="HasTextFocus"/>), or Tab arrived
+    /// at a code surface or a sheet, which the first character enters (#1900). A desktop shell hands the platform's input
+    /// method the keyboard while it is, or a dead key and a candidate typed first there would be lost.
+    /// </summary>
+    public bool TakesText => HasTextFocus || ReachedSurface() is not null;
+
     /// <summary>The last realized frame — the shells' read-only window onto regions and semantics
     /// (probes, bridges). Null before the first render.</summary>
     public RealizeResult? LastFrame => _lastFrame;
@@ -1623,7 +1583,14 @@ public sealed partial class PhotonHost
     /// </summary>
     public bool SetMarkedText(string text)
     {
-        if (_textAt is null) return false;
+        if (_textAt is null)
+        {
+            // A composition that begins where Tab arrived enters the surface, as text does. One the model refuses does not.
+            if (text.Length == 0 || ReachedSurface() is not { } reached
+                || !(reached.Code?.Model.SetComposition(text) ?? reached.Sheet!.Model.SetComposition(text))) return false;
+            _marked = text;
+            return EnterTyped(reached);
+        }
         // A code surface composes IN its document: the model shows the marked text where it will
         // land, underlined, and a cancellation takes it back out. The host still tracks it, because
         // the platform's input client asks the host whether anything is marked.
@@ -1774,7 +1741,7 @@ public sealed partial class PhotonHost
             if (!ReferenceEquals(fields[i].Element, _textAt)) continue;
             var bounds = fields[i].Bounds;
             var entry = fields[i].Entry;
-            var style = entry.Resolve(_theme, fields[i].Element.ThemeAbove() ?? _theme).AtWindow(this.Width);
+            var style = entry.Resolve(_theme, fields[i].Element.ThemeAbove() ?? _theme).AtWindow(this.Width, _settings.TypeScale);
             var text = TextOf(fields[i]);
             var caretInValue = Math.Min(CaretIndex, text.Length);
             var composed = _marked.Length > 0 ? text.Insert(caretInValue, _marked) : text;
@@ -1785,7 +1752,7 @@ public sealed partial class PhotonHost
                 var raster = (_textCache ?? TextRasterCache.Shared).Get(
                     rasterizer, composed[..upTo], style, _settings.TypeScale, float.MaxValue, 1, RenderScale,
                     TextAlignment.Start);   // a PREFIX's width: padding it would move the caret
-                if (raster is not null) advance = raster.Texture.Width / RenderScale;
+                if (raster is not null) advance = raster.TextWidth / RenderScale;
             }
             // The same window-follows-caret clamp the realizer applies while editing.
             // The field's own width: under a transform, its box on screen is another size.
@@ -1954,6 +1921,7 @@ public sealed partial class PhotonHost
         _focused = null;
         ForgetFocus();
         NeedsRender = true;
+        ReportFocus();
     }
 
     /// <summary>
@@ -1964,15 +1932,40 @@ public sealed partial class PhotonHost
     /// from the sheet's own stop, which a dropped keyboard had forgotten (#732).
     /// </summary>
     /// <summary>
-    /// A key a shell offers BEFORE the platform's text input, while a text target holds the caret and nothing is
-    /// being composed (the macOS shell, #984): only a spreadsheet under the selection may claim it, since its
-    /// keymap reads Shift+Space and its chords at rest. The app's own shortcuts and the focus keys wait for the
-    /// key the input context leaves, so a character typed into a field or a code editor is never a binding's.
+    /// A key a shell offers BEFORE the platform's text input, while what is typed is text (<see cref="TakesText"/>) and
+    /// nothing is being composed (the Apple shells, #984): a spreadsheet under the selection may claim any, since its
+    /// keymap reads Shift+Space and its chords at rest, and a code editor may claim one pressed with ⌥, which types a
+    /// character of its own there: ⇧⌥F is "Ï", and it formats (#1122). One Tab arrived at claims the same keys, and is
+    /// entered by them (#1900). An app's own chord with ⌥ is heard before the code's there, as it is in
+    /// <see cref="KeyDown"/>. In a field, the app's shortcuts and the focus keys wait for the key the input context
+    /// leaves, so a character typed into one is never a binding's.
     /// </summary>
-    public bool KeyBeforeText(string key, KeyModifiers modifiers)
+    /// <param name="key">What the key types, or its name.</param>
+    /// <param name="modifiers">The modifiers held.</param>
+    /// <param name="unmodified">The key it stands on, where ⌥ made it type another character, as
+    /// <see cref="KeyDown"/> takes it.</param>
+    public bool KeyBeforeText(string key, KeyModifiers modifiers, string? unmodified = null)
     {
-        if (SheetTarget is not { } sheetSurface || !SheetKey(sheetSurface, key, modifiers)) return false;
-        NeedsRender = true;
+        _keyModifiers = modifiers;
+        var reached = ReachedSurface();
+        if (SheetTarget is not null || reached?.Sheet is not null)
+        {
+            if (SheetTarget is { } sheetSurface ? !SheetKey(sheetSurface, key, modifiers) : !ReachedTakes(key, modifiers)) return false;
+            NeedsRender = true;
+            return true;
+        }
+        if ((modifiers & KeyModifiers.Alt) == 0 || (CodeTarget is null && reached?.Code is null)) return false;
+        if (BindingFor(key, modifiers, unmodified) is { } binding) return Fire(binding);
+        return CodeTarget is { } surface
+            ? CodeKey(surface, key, modifiers, unmodified)
+            : ReachedTakes(key, modifiers, unmodified);
+    }
+
+    private bool CodeKey(CodeSurface surface, string key, KeyModifiers modifiers, string? unmodified)
+    {
+        if (!surface.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard, unmodified)) return false;
+        RestartBlink();
+        SurfaceChanged(surface.OnChanged);
         return true;
     }
 
@@ -2156,7 +2149,7 @@ public sealed partial class PhotonHost
         }
 
         // A LINK is FOLLOWED, never landed on — a reader's double tap, Enter and Space through
-        // ActivateFocused, and a tap through ResolveLink are three routes to one seam. Resolved by
+        // ActivateFocused, and a tap through FollowLink are three routes to one seam. Resolved by
         // its REGION rather than by its focus stop, which is where the first version put it and got
         // two things wrong at once (#255, found by the review):
         //
@@ -2193,7 +2186,6 @@ public sealed partial class PhotonHost
             // the catch-all this file's NativeRole was written to end.
             if (stops[i].Id != id) continue;
             if (stops[i].Pressable is not null || stops[i].Adjustable is not null) continue;
-            Land(stops[i]);
             // ARRIVING and ENTERING are the same thing for a text field and two different things
             // for a surface that owns the keyboard, which is the one place `Land` is not the whole
             // answer. Tab ARRIVES: the ring shows and the next Tab travels on. Activating ENTERS,
@@ -2211,8 +2203,7 @@ public sealed partial class PhotonHost
             // carried neither, so activating a calendar put itself in the field being edited, left every
             // target null and killed the arrows the composite exists for. A stop that is none of
             // these ARRIVES and nothing more, which is the right default for whatever comes next.
-            if (stops[i].Code is { } code) BeginCodeEditing(stops[i].Element, code.Model);
-            else if (stops[i].Sheet is { } sheet) BeginSheetEditing(stops[i].Element, sheet);
+            Land(stops[i], enters: true);
             return true;
         }
 
@@ -2420,11 +2411,11 @@ public sealed partial class PhotonHost
         {
             // The travel that COUNTS is the one along the gesture's own axis: a sideways swipe must
             // not arm on a vertical scroll, and a sheet must not arm on a sideways one.
-            var horizontal = drag.Node is Draggable { Axis: DragAxis.Horizontal };
+            var horizontal = AxisOf(drag.Node) == ScrollAxis.Horizontal;
             var at = InGestureSpace(drag.Space, x, y);
             var travel = horizontal ? at.X - drag.StartX : at.Y - drag.StartY;
-            var slop = SlopIn(drag.Space, horizontal);
-            var armed = drag.Node is Draggable ? Math.Abs(travel) > slop : travel > slop;
+            var slops = (drag.Node is Draggable ? Math.Abs(travel) : travel) / SlopIn(drag.Space, horizontal);
+            var armed = slops > 1 && !PansFurther(slops, x, y);
 
             if (!drag.Active && armed)
             {
@@ -2461,24 +2452,23 @@ public sealed partial class PhotonHost
         // is what makes a surface feel attached to the hand rather than chased by it.
         // A pan armed under a finger's candidate pan of a table is the scroller around it, which moves only
         // by what the table passes on (PassOn).
-        if (_pan is { } pan && _tablePress is null)
+        if (_tablePress is null && ChoosePan(x, y) is { } pan)
         {
-            var panAt = InGestureSpace(pan.Space, x, y);
-            var along = pan.Axis == ScrollAxis.Horizontal ? panAt.X : panAt.Y;
-            var travelled = along - pan.Start;
-
-            if (!pan.Active && MathF.Abs(travelled) > SlopIn(pan.Space, pan.Axis == ScrollAxis.Horizontal))
+            if (!pan.Active && SlopsAlong(pan, x, y) > 1)
             {
                 pan.Active = true;
                 _pan = pan;
+                _panBeside = null;
                 TakePress(BuiltInGestureKind.Pan, kind);
             }
 
             if (pan.Active)
             {
+                var along = AlongPan(pan, x, y);
+                var travelled = along - pan.Start;
                 // Velocity from the LAST step only: a flick is what the hand was doing when it let
                 // go, not the average of a long, wandering drag.
-                var elapsed = _lastTimeMs - pan.LastTimeMs;
+                var elapsed = (float)(_lastTimeMs - pan.LastTimeMs);
                 if (elapsed > 0) pan.Velocity = (along - pan.LastAt) / elapsed;
                 pan.LastAt = along;
                 pan.LastTimeMs = _lastTimeMs;
@@ -2489,8 +2479,6 @@ public sealed partial class PhotonHost
                 _pan = pan;
                 return;
             }
-
-            _pan = pan;
         }
 
         // S5: hover belongs to pointers that can rest over things. A finger cannot — it is
@@ -2559,9 +2547,9 @@ public sealed partial class PhotonHost
     /// the content's end, over the point (<paramref name="x"/>, <paramref name="y"/>); a
     /// <paramref name="stepped"/> movement is a wheel's notch, which glides. The topmost table viewport
     /// under the point takes what its scroll can, and what it leaves goes to the scroll views around,
-    /// each axis to the topmost one that moves along it: a horizontal view takes the horizontal
-    /// movement, or the vertical one when there is none, as a mouse with one wheel expects. Returns true
-    /// (and marks the frame dirty) when something moved or began to glide.
+    /// each axis to the topmost one that moves along it. A horizontal view takes a movement that is only
+    /// vertical, as a mouse with one wheel expects, where <see cref="AlsoGoesDown"/> does not answer for it.
+    /// Returns true (and marks the frame dirty) when something moved or began to glide.
     /// <paramref name="timeMs"/> is when the shell saw the scroll, in milliseconds on its monotonic clock (#1563);
     /// without it, the host's own clock.
     /// </summary>
@@ -2588,14 +2576,16 @@ public sealed partial class PhotonHost
             break;
         }
 
+        // Shift asks for sideways, and a table hands what it leaves of that on where it came from (Wheel).
+        var turned = (modifiers & KeyModifiers.Shift) != 0;
         var regions = _lastFrame.ScrollRegions;
         for (var i = regions.Count - 1; i >= 0 && (leftAcross != 0 || leftDown != 0); i--)
         {
             var region = regions[i];
             if (!Covers(regions, i, region.Bounds, point)) continue;
-            var horizontal = region.Axis == ScrollAxis.Horizontal;
-            var takesAcross = horizontal && leftAcross != 0;
-            var delta = horizontal ? (takesAcross ? leftAcross : leftDown) : leftDown;
+            var takesAcross = region.Axis == ScrollAxis.Horizontal
+                && (across != 0 || (!turned && AlsoGoesDown(region, point)));
+            var delta = takesAcross ? leftAcross : leftDown;
             if (delta == 0) continue;
             // A view that cannot move passes the movement on to the one around it.
             if (!_scrolls.ScrollBy(region.Element, delta, region.MaxOffset)) continue;
@@ -2606,6 +2596,30 @@ public sealed partial class PhotonHost
 
         if (moved) NeedsRender = true;
         return moved;
+    }
+
+    /// <summary>
+    /// Whether something under <paramref name="point"/> that scrolls vertically, a view or a table, stands around
+    /// <paramref name="strip"/>, a horizontal view, or inside it: a vertical wheel is that one's, at its end included,
+    /// as a browser and Flutter give it. Code wider than its view scrolled sideways to its end before it moved down
+    /// (#2761). One whose content fits has nowhere to go, and leaves the wheel to the strip.
+    /// </summary>
+    private bool AlsoGoesDown(ScrollRegion strip, Point point)
+    {
+        bool Beside(Element other) => IsUnder(strip.Element, other) || IsUnder(other, strip.Element);
+
+        var views = _lastFrame!.ScrollRegions;
+        for (var i = 0; i < views.Count; i++)
+            if (views[i] is { Axis: not ScrollAxis.Horizontal, MaxOffset: > 0 } && Beside(views[i].Element)
+                && Covers(views, i, views[i].Bounds, point))
+                return true;
+
+        var tables = _lastFrame.TableRegions;
+        for (var i = 0; i < tables.Count; i++)
+            if (tables[i].Viewport.Scroll.TrackOf(ScrollAxis.Vertical) is not null && Beside(tables[i].Element)
+                && Covers(tables, i, tables[i].Visible ?? tables[i].Bounds, point))
+                return true;
+        return false;
     }
 
     /// <summary>The distance an arrow key scrolls a focused scroll view, a browser's line (#2433).</summary>
@@ -2639,7 +2653,7 @@ public sealed partial class PhotonHost
 
     /// <summary>Moves on every table viewport's glide or fling the last frame drew. Answers whether one
     /// is still moving, which keeps the frames coming.</summary>
-    private bool AdvanceTables(float timeMs)
+    private bool AdvanceTables(double timeMs)
     {
         if (_lastFrame is null) return false;
         var moving = false;
@@ -2674,17 +2688,42 @@ public sealed partial class PhotonHost
         PassAlong(ref _panBeside, table, x, y);
     }
 
+    /// <summary>Where a finger is along a pan's axis, in the space its view was laid out in.</summary>
+    private static float AlongPan(ScrollPan pan, float x, float y)
+    {
+        var at = InGestureSpace(pan.Space, x, y);
+        return pan.Axis == ScrollAxis.Horizontal ? at.X : at.Y;
+    }
+
+    /// <summary>How far a finger has travelled along a pan's axis since the press, in slops: past one, it is a pan.</summary>
+    private float SlopsAlong(ScrollPan pan, float x, float y) =>
+        MathF.Abs(AlongPan(pan, x, y) - pan.Start) / SlopIn(pan.Space, pan.Axis == ScrollAxis.Horizontal);
+
+    /// <summary>The pan a finger at a point is making: of the two candidates the one it has travelled further along, the
+    /// inner one where it has gone as far along both, and once one has begun, which lets the other go, that one.</summary>
+    private ScrollPan? ChoosePan(float x, float y) =>
+        _pan is { } inner && _panBeside is { } around && SlopsAlong(around, x, y) > SlopsAlong(inner, x, y)
+            ? around
+            : _pan;
+
+    /// <summary>Whether a finger that has gone <paramref name="slops"/> along a drag surface's axis has gone further along
+    /// the other one, which a scroll view it may pan moves along.</summary>
+    private bool PansFurther(float slops, float x, float y) =>
+        _tablePress is null && ChoosePan(x, y) is { } pan && SlopsAlong(pan, x, y) > slops;
+
+    /// <summary>The axis a drag surface moves along: a <see cref="DragDismiss"/> goes down.</summary>
+    private static ScrollAxis AxisOf(VisualNode surface) =>
+        surface is Draggable { Axis: DragAxis.Horizontal } ? ScrollAxis.Horizontal : ScrollAxis.Vertical;
+
     /// <summary>What the table did not follow on one scroller's axis, given to that scroller.</summary>
     private void PassAlong(
-        ref (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-            float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space)? pan,
+        ref ScrollPan? pan,
         (TableViewport Viewport, Rect Bounds, Element Element, float StartX, float StartY, Point Local,
             Point PerX, Point PerY, TableOffset From, bool Active) table, float x, float y)
     {
         if (pan is not { } around) return;
-        var at = InGestureSpace(around.Space, x, y);
         var horizontal = around.Axis == ScrollAxis.Horizontal;
-        var travelled = (horizontal ? at.X : at.Y) - around.Start;
+        var travelled = AlongPan(around, x, y) - around.Start;
         var now = table.Viewport.Scroll.Offset;
         var took = (float)(horizontal ? table.From.Across - now.Across : table.From.Down - now.Down);
         var left = travelled - took;
@@ -2697,7 +2736,7 @@ public sealed partial class PhotonHost
             around.LastTimeMs = _lastTimeMs;
         }
         // Velocity from the last step, as a pan's: a flick of what passed on is what the hand was doing.
-        var elapsed = _lastTimeMs - around.LastTimeMs;
+        var elapsed = (float)(_lastTimeMs - around.LastTimeMs);
         if (elapsed > 0) around.Velocity = (left - around.LastAt) / elapsed;
         around.LastAt = left;
         around.LastTimeMs = _lastTimeMs;
@@ -2899,6 +2938,9 @@ public sealed partial class PhotonHost
         // A canvas under the press takes it alone, before any gesture of the host's is armed (Arm).
         var canvas = CanvasUnder(point) is not null;
         var armed = Arm(x, y, clickCount, modifiers, kind);
+        // No control inside the link took the press, so it is the link's. A field inside one takes the caret, and the link is
+        // followed all the same, as a browser does.
+        if (_pressed is null && !_pressSwallowed && LinkUnder(point) is { } link) _pressedLink = (link.Element, link.Id);
         var joined = OpenArena(point, kind, PointerButtons.Primary, modifiers, time, recognizersOnly: canvas);
         return armed || joined;
     }
@@ -2963,9 +3005,11 @@ public sealed partial class PhotonHost
         // A drag surface inside a table's cell keeps its gesture, as one anywhere else does: the table's
         // candidate pan lets go of the press (#1007). One the table stands inside is the outer gesture,
         // and the table, the more specific one, keeps it.
+        Element? letGo = null;
         if (_drag is { } armed && _tablePress is { Active: false } underDrag && Encloses(underDrag.Element, armed.Element))
         {
             _tablePress = null;
+            letGo = underDrag.Element;
             underDrag.Viewport.Scroll.Pointer(PointerPhase.Cancel, Point.Zero, kind, _lastTimeMs);
         }
         // A press over a sortable item is a candidate to carry it (#1537), which a drag surface under the
@@ -2978,10 +3022,14 @@ public sealed partial class PhotonHost
         PressContext(point, kind);
 
         // …and the topmost SCROLLABLE surface, the same way. A drag surface is the more specific
-        // gesture and keeps priority; where there is none, a finger scrolls. Under a finger's candidate
+        // gesture and keeps its own axis; along the other, and where there is none, a finger scrolls (#2809).
+        // A mouse over one scrolls nothing: it drags a slider's thumb however crookedly it starts, and it has
+        // a wheel. Nor does what is around a table that let go of the press, which stands nearer.
+        // Under a finger's candidate
         // pan of a table it is the scroller AROUND the table, which takes what the table cannot follow
-        // (#1007).
-        if (_drag is null && _tablePress is not { Active: true })
+        // (#1007). Around either, one scroller on each axis: the nearest, and the nearest around it on the
+        // other axis (#2809), which the page behind the dialog a strip is in is not.
+        if (_tablePress is not { Active: true } && (_drag is null || kind != PointerKind.Mouse))
         {
             var scrollRegions = _lastFrame.ScrollRegions;
             for (var i = scrollRegions.Count - 1; i >= 0; i--)
@@ -2989,16 +3037,23 @@ public sealed partial class PhotonHost
                 var region = scrollRegions[i];
                 if (!Covers(scrollRegions, i, region.Bounds, point) || region.MaxOffset <= 0) continue;
                 if (_tablePress is { } candidate && !Encloses(region.Element, candidate.Element)) continue;
-                // Around a table, one scroller on each axis: the nearest, and the nearest on the other axis.
-                if (_pan is { } nearest && region.Axis == nearest.Axis) continue;
+                if (letGo is not null && Encloses(region.Element, letGo)) continue;
+                if (_drag is { } dragged && (region.Axis == AxisOf(dragged.Node)
+                    || !IsUnder(dragged.Element, region.Element) && !IsUnder(region.Element, dragged.Element))) continue;
+                if (_pan is { } nearest
+                    && (region.Axis == nearest.Axis || !IsUnder(nearest.Element, region.Element))) continue;
                 var space = TransformedAt(scrollRegions, i)?.Inverse;
-                var from = InGestureSpace(space, x, y);
-                var along = region.Axis == ScrollAxis.Horizontal ? from.X : from.Y;
-                var pan = (region.Element, region.Axis, region.MaxOffset, along,
-                    ScrollOffsetOf(region.Element), along, _lastTimeMs, 0f, false, space);
-                if (_pan is null) _pan = pan;
-                else _panBeside = pan;
-                if (_tablePress is null || _panBeside is not null) break;
+                var pan = new ScrollPan(region.Element, region.Axis, region.MaxOffset, 0,
+                    ScrollOffsetOf(region.Element), 0, _lastTimeMs, 0, false, space);
+                var along = AlongPan(pan, x, y);
+                pan = pan with { Start = along, LastAt = along };
+                if (_pan is null)
+                {
+                    _pan = pan;
+                    continue;
+                }
+                _panBeside = pan;
+                break;
             }
         }
 
@@ -3054,7 +3109,7 @@ public sealed partial class PhotonHost
             var under = inert is { } control && StopOf(control, regions).Id == stop.Id ? control : region;
             if (BringsTheKeyboard(under, regions))
             {
-                EndEditing();
+                LeaveText();
                 // Focused, but not RINGED: pressing Enter after clicking a button goes on working,
                 // and the click leaves no ring behind it. On the control a pressable around it lent
                 // itself to, that pressable's stop: it is the one Tab goes on from, the one a closed
@@ -3104,7 +3159,7 @@ public sealed partial class PhotonHost
                 return true;
             }
             if (!Covers(surfaces, i, surfaces[i].Visible ?? surfaces[i].Bounds, point)) continue;
-            BeginCodeEditing(surfaces[i]);
+            BeginCodeEditing(surfaces[i].Element);
             // What the press MEANS — a caret, a word, a line, a shift-extended selection — is the
             // model's to decide. The platform counts the clicks: its double-click interval is a
             // system setting, never ours to guess.
@@ -3132,7 +3187,7 @@ public sealed partial class PhotonHost
             if (!Covers(sheetRegions, i, sheetRegions[i].Visible ?? sheetRegions[i].Bounds, point)) continue;
             // The sheet is told before the keyboard moves to it, which blurs the field that held it (the formula bar's).
             sheetRegions[i].Surface.Model.PressBegins();
-            BeginSheetEditing(sheetRegions[i].Element, sheetRegions[i].Surface);
+            BeginSheetEditing(sheetRegions[i].Element);
             var claimed = sheetRegions[i].Surface.Model.HandlePointer(PointerPhase.Down,
                 ToLocal(sheetRegions, i, sheetRegions[i].Bounds, point), modifiers, clickCount, kind);
             // A press the sheet declines over a drag surface drawn inside it is the drag's: a header's resize
@@ -3163,7 +3218,7 @@ public sealed partial class PhotonHost
 
         // Where a panel stands over the page and none of its own took the press, the press is the panel's, which is no
         // empty space: it ends no editing, and its release follows no link of the page under it. A link of the panel's
-        // own follows on the release (ResolveLink), as a link of the page does.
+        // own follows on the release (FollowLink), as a link of the page does.
         if (covered && LinkAt(point, above) < 0)
         {
             _pressSwallowed = true;
@@ -3277,6 +3332,7 @@ public sealed partial class PhotonHost
         // The press's position goes with it, or the paint walk, which asks by position, kept the
         // control drawn pressed after the system took the finger.
         _pressedAt = null;
+        _pressedLink = null;
     }
 
     /// <summary>
@@ -3518,7 +3574,7 @@ public sealed partial class PhotonHost
 
         var pressed = _pressed;
         var pressedAt = _pressedAt;
-        if (pressed is null) return ResolveLink(x, y);
+        if (pressed is null) return FollowLink(new Point(x, y));
         _pressed = null;
         _pressedAt = null;
         NeedsRender = true;
@@ -3552,23 +3608,24 @@ public sealed partial class PhotonHost
             ? ReferenceEquals(region.Element, pressedAt) && region.Id == pressedId
             : ReferenceEquals(region.Node, pressed);
 
-    /// <summary>A tap that no pressable claimed: the TOPMOST link region under the point navigates
-    /// through the host's seam (a Pressable INSIDE a link wins — checked before this).</summary>
-    private bool ResolveLink(float x, float y)
+    /// <summary>A tap that no pressable claimed: the link the press began on navigates through the host's seam, if the
+    /// release is on it still (a Pressable INSIDE a link wins — checked before this).</summary>
+    private bool FollowLink(Point point)
     {
-        var regions = _lastFrame?.LinkRegions;
-        if (regions is null) return false;
-        var point = new Point(x, y);
-        // Under an anchored panel the page's links are not the ones the release follows (#989).
-        CoveredByPanel(HitAt(_lastFrame!.HitRegions, point), point, out var above);
-        if (LinkAt(point, above) is var i and >= 0)
-        {
-            if (OpenedBeside(regions[i])) return true;
-            if (_navigationRequested is null) return false;
-            _navigationRequested(regions[i].Destination);
-            return true;
-        }
-        return false;
+        if (_pressedLink is not { } pressed || LinkUnder(point) is not { } link || link.Id != pressed.Id) return false;
+        if (OpenedBeside(link)) return true;
+        if (_navigationRequested is null) return false;
+        _navigationRequested(link.Destination);
+        return true;
+    }
+
+    /// <summary>The TOPMOST link at <paramref name="point"/>, or null. Under an anchored panel the page's links are not
+    /// the ones a press there is on (#989).</summary>
+    private LinkRegion? LinkUnder(Point point)
+    {
+        if (_lastFrame is not { } frame) return null;
+        CoveredByPanel(HitAt(frame.HitRegions, point), point, out var above);
+        return LinkAt(point, above) is var i and >= 0 ? frame.LinkRegions[i] : null;
     }
 
     /// <summary>The topmost link region at <paramref name="point"/> registered from <paramref name="above"/> on (the
@@ -4059,8 +4116,13 @@ public sealed partial class PhotonHost
     /// command key (⌘ on macOS, Ctrl elsewhere) — the shell resolves that, exactly like the browser
     /// twin, so one authored chord is right everywhere.
     /// </para>
+    /// <para>
+    /// <paramref name="unmodified"/> is the key with no modifier held, given where one changed the character
+    /// <paramref name="key"/> names, as Option does on a Mac: a chord answers to the character typed and then
+    /// to the key, so ⌥⌘C is C's though it types "ç", and a German Mac's ⌥⌘5 is the bracket's it types (#2629).
+    /// </para>
     /// </summary>
-    public bool KeyDown(string key, KeyModifiers modifiers = KeyModifiers.None)
+    public bool KeyDown(string key, KeyModifiers modifiers = KeyModifiers.None, string? unmodified = null)
     {
         _keyModifiers = modifiers;
         // Escape ends a held drag as a cancel, before anything else hears the key (#1664).
@@ -4074,10 +4136,12 @@ public sealed partial class PhotonHost
 
         // An app's own chord wins: ⌘K is the app's, and a control holding focus has no claim on it. Escape
         // waits for the surface the keyboard is in, while the surface has something of its own to close.
-        if (BindingFor(key, modifiers) is { } binding && !SurfaceTakesFirst(key, modifiers)) return Fire(binding);
+        if (BindingFor(key, modifiers, unmodified) is { } binding && !SurfaceTakesFirst(key, modifiers)) return Fire(binding);
 
         // The menu key or Shift+F10 asks the target around the focus for its menu (#1531).
         if (RequestByKeyboard(key, modifiers)) return true;
+
+        if (ReachedTakes(key, modifiers, unmodified)) return true;
 
         // A SPREADSHEET under the selection speaks Excel: arrows move (⌘ jumps to the data edge,
         // ⇧ extends), Tab/Enter walk, Delete clears, ⌘C/⌘V are TSV through the platform clipboard.
@@ -4094,12 +4158,7 @@ public sealed partial class PhotonHost
         // function the web half calls, so the two never drift on what ⌥← or ⇧Tab mean.
         if (CodeTarget is { } surface)
         {
-            if (surface.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard))
-            {
-                RestartBlink();
-                SurfaceChanged(surface.OnChanged);
-                return true;
-            }
+            if (CodeKey(surface, key, modifiers, unmodified)) return true;
             // Escape LEAVES the editor rather than being swallowed: an editor that traps Escape is
             // an editor you cannot get out of without a mouse.
             if (key == "Escape") { EndEditing(); return true; }
@@ -4194,6 +4253,10 @@ public sealed partial class PhotonHost
             case "Tab":
                 return modifiers.HasFlag(KeyModifiers.Shift) ? FocusPrevious() : FocusNext();
 
+            // Space is text where Tab arrived at a surface, as any character is, so it is left to TextInput.
+            case " " or "Space" when ReachedSurface() is not null:
+                return false;
+
             case "Enter" or " " or "Space" when modifiers == KeyModifiers.None:
                 return ActivateFocused();
 
@@ -4231,8 +4294,14 @@ public sealed partial class PhotonHost
         return true;
     }
 
+    /// <summary>The binding of THIS frame that answers a press: to the character it types, and then to the key it stands
+    /// on, where ⌥ made that another (#2629).</summary>
+    private ShortcutBinding? BindingFor(string key, KeyModifiers modifiers, string? unmodified) =>
+        BindingFor(key, modifiers) ?? (unmodified is null ? null : BindingFor(unmodified, modifiers));
+
     /// <summary>The binding of THIS frame that answers a chord: the last one declared (the dialog on
-    /// top wins), skipping a focus-scoped one whose subtree does not hold the focus.</summary>
+    /// top wins), skipping a focus-scoped one whose subtree does not hold the focus and one that belongs to the
+    /// other keyboard tradition.</summary>
     private ShortcutBinding? BindingFor(string key, KeyModifiers modifiers)
     {
         var bindings = _lastFrame?.Shortcuts;
@@ -4242,6 +4311,7 @@ public sealed partial class PhotonHost
             var chord = bindings[i].Chord;
             if (chord.Modifiers != modifiers) continue;
             if (!string.Equals(chord.Key, key, StringComparison.OrdinalIgnoreCase)) continue;
+            if (bindings[i].Convention is { } convention && convention != KeyboardConvention) continue;
             if (bindings[i].Scope is { } scope && !FocusIsWithin(scope)) continue;
             return bindings[i];
         }

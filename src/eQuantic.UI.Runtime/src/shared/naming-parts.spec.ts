@@ -6,13 +6,13 @@ import type { HtmlNode } from '../core/types';
 import { beginParts, containerLowered, controlLowered, inPartsWalk, otherLowered, partLowered } from './naming-parts';
 import { lowerRecorded, patchableAt, recordOf } from './lowered-records';
 import type { Element as Position } from './components/Element';
+import { Overlay } from './overlay-nodes';
 import {
   Anchored,
   Column,
   DescriptionPart,
   Group,
   LabelPart,
-  Overlay,
   Pressable,
   Row,
   Text,
@@ -187,7 +187,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
 
   it('names a checkbox by the part beside it', () => {
     const tree = lower(
-      line(new Pressable(text(''), () => {}, { role: 'checkbox', selected: true }), new LabelPart(text('I accept'))),
+      line(new Pressable(text(''), () => {}, null, true, false, null, 'checkbox'), new LabelPart(text('I accept'))),
     );
     expect(referenced(withRole(tree, 'checkbox'), tree, 'aria-labelledby')).toBe('I accept');
   });
@@ -196,7 +196,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
     const tree = lower(
       column(
         column(new LabelPart(text('Contact')), new TextEntry('', null, 'Name')),
-        new Pressable(text('Remember me'), () => {}, { role: 'checkbox', selected: false }),
+        new Pressable(text('Remember me'), () => {}, null, false, false, null, 'checkbox'),
       ),
     );
     expect(withRole(tree, 'checkbox').attributes['aria-labelledby']).toBeUndefined();
@@ -207,7 +207,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
       new Overlay(
         column(
           column(new LabelPart(text('Contact')), new TextEntry('', null, 'Name')),
-          new Pressable(text('Remember me'), () => {}, { role: 'checkbox', selected: false }),
+          new Pressable(text('Remember me'), () => {}, null, false, false, null, 'checkbox'),
         ),
       ),
     );
@@ -217,7 +217,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
 
   // A combobox is a nameable control (#2061; C# twin: NamingPartsNameAComboboxTests).
   const combobox = (label?: string) =>
-    new Anchored(new Pressable(text('Lisbon'), () => {}, label ? { label } : undefined), column(), 'bottomStart', null, 4, false, null, false, false, 'listbox');
+    new Anchored(new Pressable(text('Lisbon'), () => {}, label ?? null), column(), 'bottomStart', null, 4, false, null, false, false, 'listbox');
 
   it('names a combobox by the part beside it', () => {
     const tree = lower(column(new LabelPart(line(text('City'))), combobox()));
@@ -333,7 +333,8 @@ describe('the part that names only its container, on the web', () => {
 
 describe('a component a part writes into from above', () => {
   const host = (): HtmlNode => ({ tag: 'div', attributes: {}, events: {}, children: [] });
-  const position = (parent: Position | null = null) => ({ parent }) as unknown as Position;
+  const position = (parent: Position | null = null) =>
+    ({ parent, configuration: { nodeKind: 'component' } }) as unknown as Position;
 
   /** A page whose dialog is named by a title its own component lowers, as a layer's title of the app's own is. */
   function titledPage(page: Position, title: Position, titleInside: boolean) {

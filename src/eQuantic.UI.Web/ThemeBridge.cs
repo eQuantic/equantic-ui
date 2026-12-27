@@ -186,7 +186,7 @@ public static class ThemeBridge
         {
             sb.Append(',');
             Key(sb, name);
-            sb.Append(IsItsRecordsDefault(slot) ? $"\"{DefaultMarker}\"" : SlotJson(slot));
+            sb.Append(IsItsRecordsDefault(slot) ? $"\"{DefaultMarker}\"" : SlotJson(slot, writeRecord));
         }
 
         // The theme's own values (IAppTheme.Values), each under its type's full name, which is how the browser's
@@ -228,19 +228,20 @@ public static class ThemeBridge
 
     /// <summary>
     /// A type style as the browser rebuilds it, a role of the scale and a slot's member alike:
-    /// <c>[size, lineHeight, weight, tracking, maxScale]</c>, then its mono flag, its slant, its face and its fluid size
-    /// when it has any of them.
+    /// <c>[size, lineHeight, weight, tracking, scaling]</c>, then its mono flag, its slant, its face and its fluid size
+    /// when it has any of them. The scaling is <c>0</c> for the platform's own curve, <c>[growth, ceiling]</c> for a
+    /// linear one (<c>null</c> for no ceiling), and the list of its stops, each <c>[scale, size, lineHeight]</c>.
     /// </summary>
     private static void TypeStyleJson(StringBuilder sb, TypeStyle s)
     {
-        // A fluid role's size, line box and tracking cross whole: the browser divides them into
-        // the unitless line height and the em tracking, and four decimals of each are enough to
-        // move the quotient's last digit and the class it lands in. A fixed role keeps four, so
-        // the common payload stays byte-identical.
-        Func<float, string> exact = s.Fluid is null ? Num : Exact;
-        sb.Append('[').Append(exact(s.Size)).Append(',').Append(exact(s.LineHeight))
+        // Every number of a style crosses whole: the browser divides them into the share of the text size, the
+        // unitless line height and the em tracking, and compares a table's stop at 1 with the style's own size.
+        // Four decimals of each moved the quotient's last digit and the class it lands in, and refused the table.
+        // A size of four decimals or fewer reads the same either way.
+        sb.Append('[').Append(Exact(s.Size)).Append(',').Append(Exact(s.LineHeight))
           .Append(",\"").Append(Camel(s.Weight.ToString())).Append("\",")
-          .Append(exact(s.Tracking)).Append(',').Append(Num(s.MaxScale));
+          .Append(Exact(s.Tracking)).Append(',');
+        Scaling(sb, s.Scaling);
         // The TAIL rides only when it says something. Five values were lossless for a theme
         // whose roles are all proportional, upright and unnamed — which every shipped one is —
         // and lossy for the first branded theme, which is the whole point of a face. Appended
@@ -261,11 +262,38 @@ public static class ThemeBridge
             if (s.Fluid is { } fluid)
             {
                 if (face is null) sb.Append(",null");
-                sb.Append(",[").Append(Num(fluid.Min)).Append(',').Append(Num(fluid.PercentOfWindow))
-                  .Append(',').Append(Num(fluid.Max)).Append(']');
+                sb.Append(",[").Append(Exact(fluid.Min)).Append(',').Append(Exact(fluid.PercentOfWindow))
+                  .Append(',').Append(Exact(fluid.Max)).Append(']');
             }
         }
         sb.Append(']');
+    }
+
+    /// <summary>A scaling as the browser rebuilds it. A growth, a ceiling and a stop cross whole, as a fluid size does:
+    /// a stop's factor is a quotient (<c>14 / 17</c>) the browser compares against the one it computes.</summary>
+    private static void Scaling(StringBuilder sb, TypeScaling scaling)
+    {
+        switch (scaling.Kind)
+        {
+            case TypeScalingKind.Linear:
+                sb.Append('[').Append(Exact(scaling.Growth)).Append(',')
+                  .Append(scaling.Ceiling is { } ceiling ? Exact(ceiling) : "null").Append(']');
+                break;
+            case TypeScalingKind.Stops:
+                sb.Append('[');
+                for (var i = 0; i < scaling.Table!.Count; i++)
+                {
+                    var stop = scaling.Table[i];
+                    if (i > 0) sb.Append(',');
+                    sb.Append('[').Append(Exact(stop.Scale)).Append(',').Append(Exact(stop.Size)).Append(',')
+                      .Append(Exact(stop.LineHeight)).Append(']');
+                }
+                sb.Append(']');
+                break;
+            default:
+                sb.Append('0');
+                break;
+        }
     }
 
     /// <summary>Every slot the theme answers, by the name the browser reads it under: each member of
@@ -321,7 +349,7 @@ public static class ThemeBridge
     /// (a ladder, a family's own ladder) the same way. <c>ThemeSlotsTests</c> holds every member of every
     /// slot to having a form here.
     /// </summary>
-    internal static string SlotJson(object record)
+    internal static string SlotJson(object record, Func<object, string>? writeRecord = null)
     {
         var sb = new StringBuilder();
         sb.Append('{');
@@ -333,13 +361,13 @@ public static class ThemeBridge
             if (property.GetValue(record) is not { } value) continue;
             Comma(ref first, sb);
             Key(sb, Camel(property.Name));
-            SlotValue(sb, value);
+            SlotValue(sb, value, writeRecord);
         }
         sb.Append('}');
         return sb.ToString();
     }
 
-    private static void SlotValue(StringBuilder sb, object value)
+    private static void SlotValue(StringBuilder sb, object value, Func<object, string>? writeRecord)
     {
         switch (value)
         {
@@ -364,6 +392,9 @@ public static class ThemeBridge
             case ThemeColor themeColor:
                 ThemeColorJson(sb, themeColor);
                 break;
+            case ThemeBrush themeBrush:
+                ThemeBrushJson(sb, themeBrush, writeRecord);
+                break;
             case CornerRadii corners:
                 sb.Append('[').Append(Num(corners.TopLeft)).Append(',').Append(Num(corners.TopRight)).Append(',')
                   .Append(Num(corners.BottomRight)).Append(',').Append(Num(corners.BottomLeft)).Append(']');
@@ -387,7 +418,7 @@ public static class ThemeBridge
                 break;
             case var nested when nested.GetType() is { IsClass: true } type
                                  && type.Assembly == typeof(IAppTheme).Assembly:
-                sb.Append(SlotJson(nested));
+                sb.Append(SlotJson(nested, writeRecord));
                 break;
             default:
                 throw new NotSupportedException(
@@ -452,6 +483,35 @@ public static class ThemeBridge
             Key(sb, "over");
             ThemeColorJson(sb, under);
         }
+        sb.Append('}');
+    }
+
+    /// <summary>
+    /// A part look's fill: a solid, or none, as the <see cref="ThemeColor"/> it is, so what a fill of one colour writes is
+    /// what it wrote when a fill was a colour; and any other brush as its <c>shape</c>, written by the writer a Server
+    /// Action's result is written by (the browser revives it as its kind), with its <c>colors</c> and its
+    /// <c>opacity</c>.
+    /// </summary>
+    private static void ThemeBrushJson(StringBuilder sb, ThemeBrush brush, Func<object, string>? writeRecord)
+    {
+        if (brush.Shape is not { } shape)
+        {
+            ThemeColorJson(sb, brush.IsNone ? ThemeColor.None : brush.Colors[0]);
+            return;
+        }
+
+        if (writeRecord is null)
+            throw new InvalidOperationException(
+                $"A theme's slot fills a part with a {shape.BrushKind} brush, and its JSON was asked for without the "
+                + "function that writes a record: hand SerializeJson the writer a Server Action's result is written by.");
+        sb.Append("{\"shape\":").Append(writeRecord(shape)).Append(",\"colors\":[");
+        for (var i = 0; i < brush.Colors.Count; i++)
+        {
+            if (i > 0) sb.Append(',');
+            ThemeColorJson(sb, brush.Colors[i]);
+        }
+        sb.Append(']');
+        if (brush.Opacity != 1f) sb.Append(",\"opacity\":").Append(Exact(brush.Opacity));
         sb.Append('}');
     }
 

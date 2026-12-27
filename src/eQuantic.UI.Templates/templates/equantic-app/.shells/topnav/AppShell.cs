@@ -54,10 +54,8 @@ public sealed class AppShell : StatelessComponent
             Text("EQuanticApp", TypeRole.Title, theme.TextPrimary, maxLines: 1),
             .. Sections.Select(section => (VisualNode)new Link(section.Href,
                 Text(section.Label, TypeRole.Label,
-                    section.Href == Route ? theme.TextPrimary : theme.TextSecondary, maxLines: 1))
-            {
-                Current = section.Href == Route,
-            }),
+                    section.Href == Route ? theme.TextPrimary : theme.TextSecondary, maxLines: 1),
+                current: section.Href == Route)),
             Spacer(),
             CultureSwitcher(Languages),
         ]));

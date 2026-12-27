@@ -58,11 +58,10 @@ public class NoNodeNeedsNewTests
     {
         var editor = new CodeEditorController();
         var changed = 0;
-        var made = CodeSurface(Child, editor, onChanged: () => changed++, label: "Source", autofocus: true);
+        var made = CodeSurface(Child, editor, onChanged: () => changed++, label: "Source");
 
         made.Model.Should().BeSameAs(editor, "the model is a live object the caller owns");
         made.Label.Should().Be("Source");
-        made.Autofocus.Should().BeTrue();
 
         made.OnChanged!.Invoke();
         changed.Should().Be(1);
@@ -110,17 +109,7 @@ public class NoNodeNeedsNewTests
         moves.Should().ContainSingle().Which.Should().Be(NavigableMove.NextItem);
     }
 
-    /// <summary>
-    /// A frame FILLS unless told otherwise — the node's own initializer, which nothing else in the
-    /// tree states.
-    /// <para>
-    /// This used to be the fence #251 stretched by hand under one hole: the same two properties
-    /// compared between <c>WebFrame(…)</c> and <c>new WebFrame(…)</c>, because nothing compared a
-    /// tail parameter's default with the property's own. #259 closed that generally — over 65 tails
-    /// on both factory surfaces — so the comparison has one owner again, and what is left here is
-    /// the part that was never about the factory.
-    /// </para>
-    /// </summary>
+    /// <summary>A frame FILLS unless told otherwise: a document has no extent of its own.</summary>
     [Fact]
     public void WebFrame_FillsUnlessToldOtherwise()
     {

@@ -31,7 +31,8 @@ internal sealed class FocusRequest
 
     public FocusNode Node { get; }
 
-    /// <summary>The order of the ask among every ask of every node: a bigger one is later.</summary>
+    /// <summary>The order of the ask among every ask of every node: a bigger one is later. Zero is no node's: it is the
+    /// ask of an <c>autofocus</c>, which <see cref="FocusManager.Attach"/> makes.</summary>
     public int Ticket { get; }
 
     /// <summary>Whether this walk goes on from <see cref="From"/>, where the ask before it lands.</summary>

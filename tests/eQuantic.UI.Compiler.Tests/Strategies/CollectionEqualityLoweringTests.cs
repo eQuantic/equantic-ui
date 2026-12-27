@@ -33,8 +33,9 @@ public class CollectionEqualityLoweringTests
         // keys alike.
         TestHelper.ConvertExpression("new HashSet<(int[], int)>()")
             .Should().Be("$eq.collections.hashSet($eq.collections.tupleEquality(false, false))");
+        // And then how a refusal writes the key (#3037), which DictionaryStrategyTests pins.
         TestHelper.ConvertExpression("new Dictionary<(int[], int), int>()")
-            .Should().Be("$eq.collections.dictionary(null, $eq.collections.tupleEquality(false, false))");
+            .Should().StartWith("$eq.collections.dictionary(null, $eq.collections.tupleEquality(false, false), undefined, [($v) => $eq.text.tuple(");
     }
 
     [Fact]

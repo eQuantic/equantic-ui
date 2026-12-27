@@ -64,9 +64,7 @@ class TickChild extends StatefulComponent {
     const column = new Column();
     column.add(new Text(`ticks:${this.ticks}`, 'caption'));
     column.add(
-      new Pressable(new Text('tick', 'caption'), () => this.setState(() => this.ticks++), {
-        label: 'tick',
-      }),
+      new Pressable(new Text('tick', 'caption'), () => this.setState(() => this.ticks++), 'tick'),
     );
     return column as never;
   }

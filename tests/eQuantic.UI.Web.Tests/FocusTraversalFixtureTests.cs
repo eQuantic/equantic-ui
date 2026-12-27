@@ -129,9 +129,12 @@ public class FocusTraversalFixtureTests
             else if (step.TryGetProperty("next", out var next)) _returns = _nodes[next.GetString()!].NextFocus();
             else if (step.TryGetProperty("previous", out var previous)) _returns = _nodes[previous.GetString()!].PreviousFocus();
             else if (step.TryGetProperty("apply", out _)) Applied(Manager.TakeRequest());
+            else if (step.TryGetProperty("enter", out _)) Applied(Manager.EnterLayer());
             else if (step.TryGetProperty("add", out var add)) Add(_probes[add.GetString()!], step);
             else if (step.TryGetProperty("remove", out var remove)) _probes[remove.GetString()!].Remove(step.GetProperty("handler").GetString()!);
             else if (step.TryGetProperty("knob", out var knob)) Knob(_nodes[knob.GetString()!], step);
+            else if (step.TryGetProperty("suspend", out _)) Manager.Suspend();
+            else if (step.TryGetProperty("resume", out _)) Manager.Resume();
             else throw new InvalidOperationException($"A step the runner does not know: {step}");
         }
 
@@ -160,9 +163,9 @@ public class FocusTraversalFixtureTests
         /// <summary>A frame: the stops with the nodes each stands under, as the realizer's build would write them.</summary>
         private void Attach(JsonElement frame)
         {
-            var autofocus = frame.TryGetProperty("autofocus", out var asking)
-                ? asking.EnumerateArray().Select(n => n.GetString()!).ToHashSet()
-                : [];
+            var autofocus = Names(frame, "autofocus");
+            var takesText = Names(frame, "takesText");
+            var skipped = Names(frame, "skipped");
             var stops = new List<TraversalStop>();
             foreach (var stop in frame.GetProperty("stops").EnumerateArray())
             {
@@ -170,7 +173,7 @@ public class FocusTraversalFixtureTests
                 var chain = parts.Skip(1)
                     .Select(node => new FocusAttachment(_nodes[node], _probes[node].OnFocusChange, autofocus.Contains(node)))
                     .ToList();
-                stops.Add(new TraversalStop(SpotNamed(parts[0]), chain));
+                stops.Add(new TraversalStop(SpotNamed(parts[0]), chain, takesText.Contains(parts[0]), skipped.Contains(parts[0])));
             }
             if (frame.TryGetProperty("boxes", out var boxes))
             {
@@ -181,15 +184,26 @@ public class FocusTraversalFixtureTests
                     _boxes[box.Name] = new Rect(sides[0], sides[1], sides[2], sides[3]);
                 }
             }
-            var modal = frame.TryGetProperty("modal", out var modalName) ? (FocusScopeNode)_nodes[modalName.GetString()!] : null;
-            var modalAt = frame.TryGetProperty("modalAt", out var at) ? SpotNamed(at.GetString()!) : null;
-            Manager.Attach(stops, modal, modalAt);
+            Manager.Attach(stops, frame.TryGetProperty("layers", out var layers) ? layers.EnumerateArray().Select(LayerOf).ToList() : null);
+        }
+
+        /// <summary>The names a frame lists under <paramref name="key"/>, none when it says nothing of them.</summary>
+        private static HashSet<string> Names(JsonElement frame, string key) =>
+            frame.TryGetProperty(key, out var names) ? names.EnumerateArray().Select(n => n.GetString()!).ToHashSet() : [];
+
+        /// <summary>A modal, open layer: its scope, where it is itself when it says so, and whether the window hides it.</summary>
+        private ModalLayer LayerOf(JsonElement layer)
+        {
+            var parts = layer.EnumerateArray().Select(part => part.GetString()).ToList();
+            return new ModalLayer((FocusScopeNode)_nodes[parts[0]!], parts.Count > 1 && parts[1] is { } at ? SpotNamed(at) : null,
+                OnScreen: parts.Count < 3);
         }
 
         /// <summary>The realizer lands where the walk answered, and reports it: leaving the page leaves nothing focused.</summary>
         private void Land(FocusMove move)
         {
-            _move = move.LeavesView ? "leaves" : move.To is null ? "clear" : $"to {Name(move.To)}";
+            var way = move.Enters ? "into" : move.Opener is not null ? "back to" : "to";
+            _move = move.LeavesView ? "leaves" : move.To is null ? move.Enters ? "into none" : "clear" : $"{way} {Name(move.To)}";
             Manager.Focused(move.LeavesView ? null : move.To);
         }
 

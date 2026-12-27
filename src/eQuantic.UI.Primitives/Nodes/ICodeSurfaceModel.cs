@@ -21,6 +21,7 @@ namespace eQuantic.UI.Primitives;
 /// engine.
 /// </para>
 /// </summary>
+[NotAService]
 public interface ICodeSurfaceModel
 {
     /// <summary>Every caret, the primary first, in the surface's own coordinates — what a realizer
@@ -36,14 +37,12 @@ public interface ICodeSurfaceModel
     int RevealVersion { get; }
 
     /// <summary>
-    /// Changes whenever the surface should TAKE the keyboard: the app asked (a file opened, a panel
-    /// over the code closed), or the editor's own find bar gave it back. A realizer that sees a new
-    /// value gives the surface the keyboard, as a click on it would. It remembers the value per
-    /// MODEL, counting one it has never seen from 0: a request made before the surface was first
-    /// drawn is honoured when it is, and a surface drawn again somewhere else is not focused again
-    /// for a request already honoured.
+    /// The surface's focus (#1900). The realizer hangs it where it draws the surface, so an ask of the node gives the
+    /// surface the keyboard, as a click on it would, on the next frame or on the first one that draws it (a file
+    /// opened, a panel over the code closed). The model hears it change: losing the keyboard ends a typing run and
+    /// cancels a composition, gaining it traps Tab again.
     /// </summary>
-    int FocusVersion { get; }
+    FocusNode FocusNode { get; }
 
     /// <summary>
     /// What a screen reader hears the surface hold, and where its caret stands in it (#1333): the field's
@@ -54,6 +53,16 @@ public interface ICodeSurfaceModel
     TextReading Reading { get; }
 
     /// <summary>
+    /// The whole of what the surface holds, and where its caret stands in it (#2262): <see cref="Reading"/> with nothing
+    /// left out, and which spans of it no row draws. A platform whose readers fetch a field's text themselves, as Android's
+    /// and Windows' do, is handed this one: a reader there compares where the caret is with where it was, and the lines
+    /// around the caret are other lines after every move. Asked only while a reader listens, since it joins a document of
+    /// any length. A page hands its field <see cref="Reading"/> alone, so this never crosses to the browser.
+    /// </summary>
+    [ServerOnly]
+    WholeReading ReadWhole();
+
+    /// <summary>
     /// A key the platform reported, by NAME ("ArrowLeft", "Enter", "Tab", "z"). Answers whether the
     /// editor CLAIMED it: false leaves the key to whatever is around the editor — Escape to the
     /// dialog it sits in, Tab to the form once Escape has released it. The
@@ -61,8 +70,12 @@ public interface ICodeSurfaceModel
     /// the same chord means different things in the two (<see cref="KeyboardConvention"/>).
     /// <paramref name="clipboard"/> is null on a host whose clipboard arrives as events of its own
     /// (a browser's copy, cut and paste): the copy keys are then left unclaimed, for those events.
+    /// <paramref name="unmodified"/> is the key with no modifier held, given where a modifier changed the character
+    /// <paramref name="key"/> names, as Option does on a Mac (⌥⌘C types "ç"): a chord answers to either, the
+    /// character first.
     /// </summary>
-    bool HandleKey(string key, KeyModifiers modifiers, KeyboardConvention convention, ITextClipboard? clipboard);
+    bool HandleKey(string key, KeyModifiers modifiers, KeyboardConvention convention, ITextClipboard? clipboard,
+        string? unmodified = null);
 
     /// <summary>
     /// Text the platform decided the user typed — one character, a dead key's result, an input
@@ -102,10 +115,6 @@ public interface ICodeSurfaceModel
     /// </para>
     /// </summary>
     bool HandlePointer(PointerPhase phase, Point position, KeyModifiers modifiers, int clicks);
-
-    /// <summary>The surface gained or lost the keyboard. Losing it ends a typing run and cancels a
-    /// composition; gaining it traps Tab again.</summary>
-    void FocusChanged(bool focused);
 
     /// <summary>
     /// What the pointer looks like resting at <paramref name="position"/>, in the surface's own

@@ -32,7 +32,7 @@ import {
   type ScrollViewportDeclaration,
 } from './scroll-viewports';
 import { frameOf, positionsOf, specOwner } from './test-positions';
-import { Point, Size } from './value-types';
+import { Point, Size, TypeScale } from './value-types';
 import { Column, ScrollView, Text, type VisualNode } from './vocabulary';
 import { CodeSurface } from './code-surface-node';
 import type { Element as Position } from './components/Element';
@@ -387,7 +387,7 @@ describe('a code surface keeps its identity and its reveal on its position', () 
     try {
       return lowerVisualNode(node as never, {
         textPrimary: photonTheme.textPrimary,
-        componentContext: { theme: photonTheme, typeScale: 1 },
+        componentContext: { theme: photonTheme, typeScale: TypeScale.none },
       } as LoweringContext);
     } finally {
       exitPass();
@@ -450,12 +450,12 @@ describe('a code surface keeps its identity and its reveal on its position', () 
 });
 
 describe('a position keeps one kind of state', () => {
-  it('refuses to be asked for another kind than the one it keeps, naming both', () => {
+  it('refuses to be asked for another kind than the one it keeps, naming what stands there as C# does', () => {
     const [position] = positionsOf(new ScrollView(new Text('one kind', 'bodyM')));
     nodeStateFor(position, ScrollViewportState);
 
     expect(findNodeState(position, ScrollViewportState)).toBeInstanceOf(ScrollViewportState);
-    expect(() => findNodeState(position, InViewState)).toThrow(/ScrollViewportState.*InViewState/);
+    expect(() => findNodeState(position, InViewState)).toThrow(/^The position of a ScrollView was asked for another kind of state/);
   });
 });
 

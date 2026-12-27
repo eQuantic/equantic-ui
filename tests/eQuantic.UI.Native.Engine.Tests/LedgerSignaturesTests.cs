@@ -10,6 +10,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// or a colon inside a string, a character or a comment separates nothing, which the SDK's own C# tokens
 /// say: the provider counted every comma, and took a parenthesis in a string for the call (#298's review).
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class LedgerSignaturesTests
 {
     private static CodeSignatureHelp? Ask(string text)

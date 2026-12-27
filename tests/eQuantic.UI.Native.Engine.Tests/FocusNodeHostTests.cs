@@ -38,10 +38,8 @@ public class FocusNodeHostTests
     }
 
     private static Pressable Button(string label) =>
-        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(32) }), () => { })
-        {
-            Label = label,
-        };
+        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(32) }), () => { },
+            label: label);
 
     private static Column Controls(params VisualNode[] children)
     {
@@ -52,9 +50,10 @@ public class FocusNodeHostTests
 
     /// <summary>
     /// The name of what holds the keyboard: the pressable's own label, or else the words drawn inside it, which is how a
-    /// <c>Button</c> is named since it takes the developer's own content (#2076).
+    /// <c>Button</c> is named since it takes the developer's own content (#2076). A field is named by its label.
     /// </summary>
-    private static string? Held(PhotonHost host) => host.Focused is { } held ? held.Label ?? Words(held.Child) : null;
+    private static string? Held(PhotonHost host) =>
+        host.Focused is { } held ? held.Label ?? Words(held.Child) : host.TextTarget?.Label;
 
     /// <summary>The first words drawn in <paramref name="node"/>, in tree order.</summary>
     private static string? Words(VisualNode? node) => node switch
@@ -447,7 +446,7 @@ public class FocusNodeHostTests
         Frame(host);
         Frame(host);
 
-        far.HasPrimaryFocus.Should().BeTrue($"the {kind} has the keyboard");
+        far.HasFocus.Should().BeTrue($"the {kind} has the keyboard");
         Offset().Should().BeGreaterThan(0, $"the {kind} shows a caret, which a request brings into view as the web's does");
     }
 
@@ -485,7 +484,7 @@ public class FocusNodeHostTests
         Frame(host);
         Frame(host);
 
-        far.HasPrimaryFocus.Should().BeTrue($"the {kind} has the keyboard");
+        far.HasFocus.Should().BeTrue($"the {kind} has the keyboard");
         var view = host.LastFrame!.ScrollRegions.Single(r => r.MaxOffset > 0).Bounds;
         var stop = host.LastFrame.FocusStops.Single(one => one.Code is not null || one.Sheet is not null).Bounds;
         var input = kind == "code" ? code.Carets[0] : sheet.InputBounds;
@@ -527,7 +526,7 @@ public class FocusNodeHostTests
             editor.Editor.Caret.Line.Should().Be(0);
         }
 
-        far.HasPrimaryFocus.Should().BeTrue("the editor has the keyboard");
+        far.HasFocus.Should().BeTrue("the editor has the keyboard");
         var code = host.LastFrame!.CodeRegions.Single();
         var caret = code.Bounds.Y + code.Surface.Model.Carets[0].Y;
         var views = host.LastFrame.ScrollRegions.Where(r => r.Axis == ScrollAxis.Vertical && r.MaxOffset > 0
@@ -712,6 +711,18 @@ public class FocusNodeHostTests
         Tab(host, 4).Should().Equal(["A", "B", "C", "A"]);
     }
 
+    [Fact]
+    public void AFocusAroundADisabledControl_IsNoStop_AndTabGoesPastIt()
+    {
+        var pressable = new Pressable(new Box(new BoxStyle { Width = SizeValue.Fixed(40), Height = SizeValue.Fixed(40) }), () => { },
+            label: "Off", disabled: true);
+        var host = Settle(Host(Controls(Button("A"), new Focus(new TextEntry("", _ => { }, "Name", disabled: true)),
+            new Focus(pressable), new DateTimePicker(disabled: true), Button("B"))));
+
+        host.LastFrame!.FocusStops.Should().HaveCount(2, "a disabled field, a button and a picker are controls, and no stops");
+        Tab(host, 3).Should().Equal(["A", "B", "A"]);
+    }
+
     // ---- what a node tells ----------------------------------------------------------------------------
 
     [Fact]
@@ -775,6 +786,20 @@ public class FocusNodeHostTests
         told.Should().Equal("outer True", "inner True");
     }
 
+    /// <summary>Fixed chrome is drawn at the end of its layer and stands in the document where it is written, its focus
+    /// nodes included: a floating bar inside a scope left the scope's walk, and the nodes around it heard nothing.</summary>
+    [Fact]
+    public void FloatingChrome_StandsUnderTheNodesItIsWrittenUnder()
+    {
+        var told = new List<bool>();
+        var host = Settle(Host(Controls(Button("A"),
+            new Focus(new FocusScope(Controls(Button("B"), new Pinned(Button("C")) { Float = true })), onFocusChange: told.Add),
+            Button("D"))));
+
+        Tab(host, 4).Should().Equal("A", "B", "C", "B");
+        told.Should().Equal([true], "C is inside it as B is");
+    }
+
     // ---- autofocus -------------------------------------------------------------------------------------
 
     [Fact]
@@ -792,23 +817,27 @@ public class FocusNodeHostTests
         Held(host).Should().Be("A", "the second build does not ask again");
     }
 
-    [Fact]
-    public void Autofocus_DoesNotTakeTheKeyboard_WhenAStopInsideItsScopeAlreadyHasIt()
+    /// <summary>Only somebody typing keeps the keyboard from an autofocus (#1900): a button that has it is what the person
+    /// pressed to show the control that asks.</summary>
+    [Theory]
+    [InlineData(false, "B")]
+    [InlineData(true, "Name")]
+    public void Autofocus_TakesTheKeyboardFromAControl_AndNotFromSomebodyTyping(bool typing, string holds)
     {
         var showB = false;
         var screen = new Screen(_ =>
         {
-            var column = Controls(Button("A"));
+            var column = Controls(typing ? new TextEntry("", _ => { }, label: "Name") : Button("A"));
             if (showB) column.Add(new Focus(Button("B"), autofocus: true));
             return column;
         });
         var host = Settle(Host(screen));
-        Tab(host, 1).Should().Equal("A");
+        Tab(host, 1).Should().Equal(typing ? "Name" : "A");
 
         screen.Change(() => showB = true);
         Frame(host);
 
-        Held(host).Should().Be("A", "the keyboard was already inside the root scope");
+        Held(host).Should().Be(holds);
     }
 
     // ---- a modal layer --------------------------------------------------------------------------------
@@ -892,7 +921,7 @@ public class FocusNodeHostTests
     /// <summary>The dashboard's own <see cref="eQuantic.Console.FocusScreen"/>, compiled in from the sample (the file
     /// the browser runs transpiled), in a window tall enough to lay every control out.</summary>
     private static PhotonHost FocusScreenHost() =>
-        Settle(new PhotonHost(new eQuantic.Console.FocusScreen(), PhotonTheme.Instance, TestSettings.Light, 900, 900)
+        Settle(new PhotonHost(new eQuantic.Console.FocusScreen(), PhotonTheme.Instance, TestSettings.Light, 900, 1200)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,
@@ -944,8 +973,67 @@ public class FocusNodeHostTests
         Held(host).Should().Be("Paris");
 
         Press(host, "Escape");
-        Held(host).Should().BeNull("the field edits, and no button holds the keyboard");
+        Held(host).Should().Be("Search a city", "the field has it back, and no button holds the keyboard");
         KeyboardLine(host).Should().Be("The keyboard is on the search field.");
+    }
+
+    /// <summary>The screen with the keyboard on the button named <paramref name="label"/>, reached with Tab.</summary>
+    private static PhotonHost FocusScreenOn(string label)
+    {
+        var host = FocusScreenHost();
+        for (var press = 0; press < 40 && Held(host) != label; press++) Press(host, "Tab");
+        Held(host).Should().Be(label, "Tab reaches the button");
+        return host;
+    }
+
+    [Theory]
+    [InlineData("Enter")]
+    [InlineData("Backspace")]
+    public void TheDashboardsFocusScreen_ADialogStartsOnItsSafeAction_AndGivesTheFocusBackToWhatOpenedIt(string key)
+    {
+        var host = FocusScreenOn("Delete Invoice");
+
+        Press(host, key);
+        Held(host).Should().Be("Keep", "the dialog starts on its safe action, the second of the two");
+        Press(host, "Tab");
+        Held(host).Should().Be("Delete", "Tab stays in the dialog");
+        Press(host, "Tab");
+        Press(host, "Enter");
+
+        Held(host).Should().Be("Delete Invoice");
+        KeyboardLine(host).Should().StartWith("Nothing here", "the button in the files is in no Focus of the screen's");
+    }
+
+    [Fact]
+    public void TheDashboardsFocusScreen_AFileThatIsGone_GivesTheFocusToTheButtonInItsPlace()
+    {
+        var host = FocusScreenOn("Delete Invoice");
+
+        Press(host, "Enter");
+        Press(host, "Tab");
+        Held(host).Should().Be("Delete");
+        Press(host, "Enter");
+        Held(host).Should().Be("Delete Receipt", "the file after the deleted one stands in its place");
+
+        Press(host, "Enter");
+        Press(host, "Tab");
+        Press(host, "Enter");
+        Held(host).Should().Be("Delete them all", "the control after the list stands in the place of its last file");
+    }
+
+    [Fact]
+    public void TheDashboardsFocusScreen_TwoDialogsClosingTogether_GiveTheFocusBackToWhatOpenedTheFirst()
+    {
+        var host = FocusScreenOn("Delete them all");
+
+        Press(host, "Enter");
+        Held(host).Should().Be("Keep them");
+        Press(host, "Tab");
+        Press(host, "Enter");
+        Held(host).Should().Be("Leave", "the second dialog starts on its own safe action");
+        Press(host, "Enter");
+
+        Held(host).Should().Be("Delete them all");
     }
 
     [Fact]
@@ -997,8 +1085,9 @@ public class FocusNodeHostTests
     public void TheDashboardsFocusScreen_TheKeypadsArrows_MoveTheKeyboardByDirection_AndUpRetracesDown()
     {
         var host = FocusScreenHost();
-        Press(host, "Tab", KeyModifiers.Shift);
-        Held(host).Should().Be("0", "Shift+Tab enters at the last stop, the keypad's wide 0");
+        // Shift+Tab enters at the screen's last stop, and walks back past the four buttons of the files to the keypad.
+        for (var press = 0; press < 5; press++) Press(host, "Tab", KeyModifiers.Shift);
+        Held(host).Should().Be("0", "the keypad's last stop is its wide 0");
 
         Press(host, "ArrowUp");
         Held(host).Should().Be("8", "with nothing to retrace, the key nearest above the 0's centre takes the keyboard");

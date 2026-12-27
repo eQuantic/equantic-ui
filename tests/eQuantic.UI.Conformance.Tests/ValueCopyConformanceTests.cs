@@ -61,4 +61,71 @@ public class ValueCopyConformanceTests
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, Types);
     }
+
+    /// <summary>A struct's own value is copied wherever it is named, through whatever chooses it: a choice, a pattern's
+    /// variable, a switch. Each member then writes the struct, and the copy keeps what it was.</summary>
+    /// <summary>A method that writes the value it is called on, called on one inside storage C# never writes: it runs on a copy,
+    /// as it does called on that storage itself.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void AValueInsideWhatIsOnlyRead_IsWrittenOnACopy(bool annotate) => ModuleGraph.AssertSameAsDotNet("""
+        using System;
+        public struct Own { public int V; public int Up() => ++V; }
+        public struct Line : IDisposable
+        {
+            public Own A;
+            public Line(int v) { A.V = v; }
+            public int Raised() => A.Up();
+            public readonly int Peeked() => A.Up() + A.V;
+            public readonly int PeekedWhole { get { Raised(); return A.V; } }
+            public void Dispose() { }
+        }
+        public class Keeps
+        {
+            private static readonly Line One = new Line(1);
+            private readonly Line _line;
+            public Line Open;
+            public Keeps(int v) { _line = new Line(v); _line.A.Up(); Open = _line; }
+            public int OfAField() => _line.A.Up() * 10 + _line.A.V;
+            public int OfAnOpenOne() => Open.A.Up() * 10 + Open.A.V;
+            public static int OfAStatic() => One.A.Up() * 10 + One.A.V;
+        }
+        """, annotate,
+        ("a readonly field, and one that is not", "var k = new Keeps(1); return (k.OfAField() * 10 + k.OfAnOpenOne()) * 10 + k.OfAField();"),
+        ("a static readonly field", "return Keeps.OfAStatic() * 10 + Keeps.OfAStatic();"),
+        ("a loop's variable", "var all = new[] { new Line(1) }; var n = 0; foreach (var line in all) n = line.A.Up() * 10 + line.A.Up(); return n * 10 + all[0].A.V;"),
+        ("a using's variable", "using var line = new Line(1); return line.A.Up() * 10 + line.A.V;"),
+        ("this, in a readonly member", "var line = new Line(1); return line.Peeked() * 100 + line.PeekedWhole * 10 + line.A.V;"),
+        ("this, in one that is not", "var line = new Line(1); return line.Raised() * 10 + line.A.V;"));
+
+    [SkippableTheory]
+    [InlineData("Picked(true)")]
+    [InlineData("Either(false)")]
+    [InlineData("Or(null)")]
+    [InlineData("Armed(1)")]
+    [InlineData("Named()")]
+    [InlineData("Matched()")]
+    [InlineData("Cased()")]
+    [InlineData("Answered()")]
+    [InlineData("Given(true)")]
+    public void AStructsOwnValue_ChosenOrNamed_IsACopy(string call)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet($"var own = new Own {{ V = 1 }}; return own.{call} * 10 + own.V;", """
+            public struct Own
+            {
+                public int V;
+                public int Picked(bool own) { var held = own ? this : new Own { V = 7 }; V = 5; return held.V; }
+                public int Either(bool other) { var held = other ? new Own { V = 7 } : this; V = 5; return held.V; }
+                public int Or(Own? other) { var held = other ?? this; V = 5; return held.V; }
+                public int Armed(int arm) { var held = arm switch { 1 => this, _ => new Own { V = 7 } }; V = 5; return held.V; }
+                public int Named() { if (this is var held) { V = 5; return held.V; } return 0; }
+                public int Matched() { if (this is { V: 1 } held) { V = 5; return held.V; } return 0; }
+                public int Cased() { switch (this) { case { V: 1 } held: V = 5; return held.V; default: return 0; } }
+                public int Answered() => this switch { { V: 1 } held => Written() + held.V, _ => 0 };
+                public int Given(bool own) { var held = Kept(own ? this : new Own { V = 7 }); V = 5; return held.V; }
+                private int Written() { V = 5; return 0; }
+                private static Own Kept(Own given) => given;
+            }
+            """);
+    }
 }

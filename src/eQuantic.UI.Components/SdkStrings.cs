@@ -81,6 +81,17 @@ public static class SdkStrings
     public static string PreviousMatch => SdkResources.PreviousMatch;
     public static string NextMatch => SdkResources.NextMatch;
     public static string CloseFind => SdkResources.CloseFind;
+    public static string MatchCase => SdkResources.MatchCase;
+    public static string WholeWord => SdkResources.WholeWord;
+    public static string UseRegex => SdkResources.UseRegex;
+    public static string ToggleReplace => SdkResources.ToggleReplace;
+    public static string Replace => SdkResources.Replace;
+    public static string ReplaceAll => SdkResources.ReplaceAll;
+    public static string NoMatches => SdkResources.NoMatches;
+
+    /// <summary>Which match the selection is on, a question mark when it is on none, and how many there are.</summary>
+    public static string MatchPosition(string index, string count) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.MatchPosition, index, count);
 
     // The code editor's go-to field (#1083): its name, how to start, what a line it reads says, and what its
     // symbols say when there are none to list.
@@ -140,6 +151,14 @@ public static class SdkStrings
     public static string NoReferencesFound(string word) =>
         string.Format(CultureInfo.CurrentCulture, SdkResources.NoReferencesFound, word);
     public static string NoReferences => SdkResources.NoReferences;
+
+    // The rename's field, and what is said when nothing was renamed and no provider said why (#1121).
+    public static string NewName => SdkResources.NewName;
+    public static string CannotRename => SdkResources.CannotRename;
+
+    // The light bulb, and what ⌘. says where nothing can be done (#1122).
+    public static string ShowCodeActions => SdkResources.ShowCodeActions;
+    public static string NoCodeActions => SdkResources.NoCodeActions;
 
     // A region's chevron and a folded header's marker, named by the lines they fold (#1119).
     public static string FoldLines(int from, int to) =>

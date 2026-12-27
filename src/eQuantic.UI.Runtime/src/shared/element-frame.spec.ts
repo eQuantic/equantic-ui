@@ -12,7 +12,8 @@ import type { RenderContext } from '../core/types';
 import { BuildOwner } from './components/BuildOwner';
 import { ElementFrame } from './element-frame';
 import { photonComponentContext } from './photon-context';
-import { AdaptiveNode, Column, Overlay, Text, type VisualNode } from './vocabulary';
+import { Overlay } from './overlay-nodes';
+import { AdaptiveNode, Column, Text, type VisualNode } from './vocabulary';
 
 class Counter extends StatefulComponent {
   label: string;

@@ -210,7 +210,10 @@ public class ComponentParser
             // the static-helper emission path instead.
             if (c.Modifiers.Any(SyntaxKind.StaticKeyword)) continue;
 
-            bool direct = ComponentRule.Is(c, model?.GetDeclaredSymbol(c) as INamedTypeSymbol);
+            var symbol = model?.GetDeclaredSymbol(c) as INamedTypeSymbol;
+            // One marked [ServerOnly] over a class the browser has nothing of: no module of it could load.
+            if (symbol is not null && CodeGen.TwinBase.KeepsOnTheServer(symbol)) continue;
+            bool direct = ComponentRule.Is(c, symbol);
             // A component is known by its twin's name, a nested one by its owner's too, so a top-level
             // component and a nested plain class of the same simple name are never taken for each
             // other (#584); and a nested one crosses where its owner does, as a nested class does.
@@ -413,7 +416,7 @@ public class ComponentParser
         foreach (var method in methods)
         {
             // A partial method is one action, stubbed from the half with the body.
-            if (SymbolOf(method, model) is { } symbol ? symbol.PartialImplementationPart is not null : DefinesAPartBesideIt(method))
+            if (SymbolOf(method, model) is { } symbol ? symbol.PartialImplementationPart is not null : method.IsLeftToItsImplementation())
                 continue;
 
             var serverActionAttr = ServerActionMark(method, model);
@@ -454,12 +457,18 @@ public class ComponentParser
                     TimeoutSeconds = timeout is null ? null : SecondsOf(timeout.Expression, model),
                 };
                 
+                // Where no model says which half defines the other, the one with no body does.
+                var defined = SymbolOf(method, model) is null
+                    ? PartsOf(method).FirstOrDefault(part => part is { Body: null, ExpressionBody: null })?.ParameterList.Parameters
+                    : null;
                 foreach (var param in method.ParameterList.Parameters)
                 {
                     actionInfo.Parameters.Add(new ParameterDefinition
                     {
                         Name = param.Identifier.ValueText,
-                        Type = param.Type?.ValueText() ?? "object"
+                        Type = param.Type?.ValueText() ?? "object",
+                        DefaultValueNode = (defined is { } parameters ? parameters[actionInfo.Parameters.Count].Default : param.DefaultGiven(model))?.Value,
+                        Node = param,
                     });
                 }
                 
@@ -660,17 +669,24 @@ public class ComponentParser
     /// <para>
     /// The minimal model of a standalone compile answers too: with no reference the attribute binds to an
     /// error type, which still carries its name, the alias target's for an alias. A member that writes no
-    /// attribute and is no partial method can carry none, so it is answered without binding anything,
-    /// which keeps the scans that ask the rule of every node of a declaration as cheap as they were.
+    /// attribute, is no partial method and can implement no interface's can carry none, so it is answered without
+    /// binding anything, which keeps the scans that ask the rule of every node of a declaration cheap.
     /// </para>
     /// </summary>
     private static bool IsServerOnlyMethod(BaseMethodDeclarationSyntax method, SemanticModel? model)
     {
-        if (method.AttributeLists.Count == 0 && !method.Modifiers.Any(SyntaxKind.PartialKeyword)) return false;
+        if (method.AttributeLists.Count == 0 && !method.Modifiers.Any(SyntaxKind.PartialKeyword) && !MayImplementAContract(method)) return false;
         return SymbolOf(method, model) is { } symbol
             ? PlainClassModule.IsServerOnly(symbol)
             : PlainClassModule.IsServerOnlyDeclaration(method);
     }
+
+    /// <summary>Whether a method can implement an interface's as it is written: an instance method that is public or
+    /// names the interface. Its type need name none, since one that derives from it may.</summary>
+    private static bool MayImplementAContract(BaseMethodDeclarationSyntax method) =>
+        method is MethodDeclarationSyntax { Parent: TypeDeclarationSyntax } declared
+        && (declared.ExplicitInterfaceSpecifier is not null || declared.Modifiers.Any(SyntaxKind.PublicKeyword))
+        && !declared.Modifiers.Any(SyntaxKind.StaticKeyword);
 
     /// <summary>The method's symbol, an accessor's included, from a model of its own tree, or null where none holds it.</summary>
     private static IMethodSymbol? SymbolOf(SyntaxNode method, SemanticModel? model)
@@ -713,11 +729,6 @@ public class ComponentParser
                 && part.ParameterList.Parameters.Count == method.ParameterList.Parameters.Count)
             : [method];
 
-    /// <summary>Whether <paramref name="method"/> is a partial method's definition whose other half, the one
-    /// with the body, is written beside it: the action is that half's, as the model says it is.</summary>
-    private static bool DefinesAPartBesideIt(MethodDeclarationSyntax method) =>
-        method is { Body: null, ExpressionBody: null } && PartsOf(method).Any(part => part.Body is not null || part.ExpressionBody is not null);
-
     private void ParseMethods(ClassDeclarationSyntax classDecl, ComponentDefinition definition)
     {
         // Extract properties: a partial one from its implementing half (#1172).
@@ -746,8 +757,9 @@ public class ComponentParser
             });
         }
         
-        // Extract methods (excluding Render/Build which are handled separately)
-        var methods = classDecl.Members
+        // Extract methods (excluding Render/Build which are handled separately): a partial one from its implementing
+        // half. The defining half came first, and the other was taken for a second overload of it (#2969).
+        var methods = classDecl.TwinMembers()
             .OfType<MethodDeclarationSyntax>();
         var model = TryGetSemanticModel(classDecl.SyntaxTree);
         
@@ -820,7 +832,7 @@ public class ComponentParser
     /// <summary>The constructors that build an instance: every one the class declares but a static
     /// one, which is the type initializer's.</summary>
     private static IEnumerable<ConstructorDeclarationSyntax> InstanceConstructors(ClassDeclarationSyntax classDecl) =>
-        classDecl.Members.OfType<ConstructorDeclarationSyntax>()
+        classDecl.TwinMembers().OfType<ConstructorDeclarationSyntax>()
             .Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword));
 
     private void ParseConstructors(ClassDeclarationSyntax classDecl, ComponentDefinition definition)
@@ -829,7 +841,11 @@ public class ComponentParser
         // instance state when referenced in members (Build, helpers), so model them as a constructor whose
         // params the emitter assigns to fields (`this.id = id`); IdentifierStrategy prefixes references with
         // `this.`. (Records route through RecordTypeEmitter, not here.)
-        if (classDecl.ParameterList is { Parameters.Count: > 0 } primary)
+        // One of no parameters is a constructor too where it hands its base something: `class Wide() : Sized(3)`
+        // called `super()` with nothing (#2772).
+        if (classDecl.ParameterList is { } primary
+            && (primary.Parameters.Count > 0
+                || classDecl.BaseList?.Types.FirstOrDefault() is PrimaryConstructorBaseTypeSyntax { ArgumentList.Arguments.Count: > 0 }))
         {
             var primaryDef = new MethodDefinition
             {
@@ -856,22 +872,19 @@ public class ComponentParser
             {
                 Name = param.Identifier.ValueText,
                 Type = param.Type?.ValueText() ?? "object",
-                DefaultValueNode = param.Default?.Value,
+                DefaultValueNode = param.DefaultGiven(TryGetSemanticModel(param.SyntaxTree))?.Value,
                 Node = param,
             };
 
-            if (param.Type is not null
-                && TryGetSemanticModel(param.SyntaxTree) is { } model
-                && model.GetTypeInfo(param.Type).Type is { } service
-                && CapabilityRule.IsDependency(service))
+            if (TryGetSemanticModel(param.SyntaxTree)?.GetDeclaredSymbol(param) is IParameterSymbol parameter
+                && CapabilityRule.IsCapability(parameter.Type))
             {
-                described.IsService = true;
-                described.ServiceKey = service.Name;
-                described.ServiceType = service;
+                described.IsService = CapabilityRule.IsDependency(parameter);
+                described.ServiceKey = parameter.Type.Name;
+                described.ServiceType = parameter.Type;
                 // Whether the component can work without it, which decides what an ABSENT capability
                 // does: hand over null as the author allowed, or say which one is missing.
-                if (model.GetDeclaredSymbol(param) is { } parameter)
-                    described.IsRequiredService = CapabilityRule.IsRequired(parameter);
+                described.IsRequiredService = CapabilityRule.IsRequired(parameter);
             }
 
             return described;

@@ -78,7 +78,7 @@ public sealed class Banner : StatelessComponent
             Content = new ContentStyle
             {
                 Role = TypeRole.Caption,
-                Type = new TypeStyle(textSize, lineHeight, slot?.BannerTitleWeight ?? FontWeight.SemiBold, 0, 1.3f),
+                Type = new TypeStyle(textSize, lineHeight, slot?.BannerTitleWeight ?? FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f)),
                 MaxLines = 2,
             },
         }, Title));
@@ -90,7 +90,7 @@ public sealed class Banner : StatelessComponent
                 Content = new ContentStyle
                 {
                     Role = TypeRole.Caption,
-                    Type = new TypeStyle(textSize, lineHeight, slot?.BannerBodyWeight ?? FontWeight.Regular, 0, 1.3f),
+                    Type = new TypeStyle(textSize, lineHeight, slot?.BannerBodyWeight ?? FontWeight.Regular, 0, TypeScaling.Linear(1, 1.3f)),
                     MaxLines = 4,
                 },
             }, lead));
@@ -109,10 +109,8 @@ public sealed class Banner : StatelessComponent
         content.Add(new Flexible(column));
         if (OnDismiss != null)
         {
-            content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, tint.OnSubtle), OnDismiss)
-            {
-                Label = SdkStrings.Dismiss,
-            });
+            content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, tint.OnSubtle), OnDismiss,
+                label: SdkStrings.Dismiss));
         }
 
         var surface = new Box(new BoxStyle
