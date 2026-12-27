@@ -173,7 +173,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             // One that does not close on the line was read to its end, and no other is looked for: a line of them would cost
             // the square of its length.
             var attribute = attributes ? AttributeEnd(line, i) : i;
-            attributes = attributes && attribute >= 0;
+            if (attribute < 0) attributes = false;
             if (attribute > i)
             {
                 Add(into, i, attribute - i, CodeTokenKind.Attribute);

@@ -197,7 +197,7 @@ export abstract class CurlyBraceLanguage {
                 continue;
             }
             let attribute = attributes ? this.attributeEnd(line, i) : i;
-            attributes = attributes && attribute >= 0;
+            if (attribute < 0) attributes = false;
             if (attribute > i) {
                 CurlyBraceLanguage.add(into, i, attribute - i | 0, 'attribute');
                 i = attribute;
