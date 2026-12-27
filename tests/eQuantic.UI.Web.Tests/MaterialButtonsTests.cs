@@ -101,7 +101,7 @@ public class MaterialButtonsTests
     {
         (Box Container, Box Lead) Built(bool disabled)
         {
-            var button = new Components.Button("Save", leading: new Icon(Icons.Check)) { Disabled = disabled };
+            var button = new Components.Button("Save", leading: new Icon(Icons.Check), disabled: disabled);
             var container = (Box)((Pressable)button.BuildContainedAlone(new ComponentContext(M))).Child;
             return (container, (Box)((Row)container.Child!).Children[0]);
         }

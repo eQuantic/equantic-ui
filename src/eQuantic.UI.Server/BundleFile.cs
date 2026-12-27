@@ -33,12 +33,16 @@ internal sealed class BundleFile<T>(string path, T none, Func<JsonElement, T> pa
             kept.Current = new Snapshot(file.LastModified, file.Length, said);
             return said;
         }
-        catch (Exception ex) when (ex is JsonException or IOException or KeyNotFoundException or InvalidOperationException)
+        catch (Exception ex) when (ex is JsonException or IOException or KeyNotFoundException or InvalidOperationException or ArgumentException)
         {
             // A file eqc is writing as a save lands, read halfway: this request does without it, and the next reads it whole.
             return none;
         }
     }
+
+    /// <summary>What it held the last time it was read whole, or none where it never was: for a reader to whom a file read
+    /// halfway would say something else than what it said a moment ago.</summary>
+    public T LastIn(IFileProvider? files) => files is not null && _read.TryGetValue(files, out var kept) ? kept.Current?.Said ?? none : none;
 
     /// <summary>The last reading of one web root.</summary>
     private sealed class Kept

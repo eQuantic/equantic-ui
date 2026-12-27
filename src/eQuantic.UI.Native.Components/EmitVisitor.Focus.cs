@@ -34,15 +34,6 @@ internal sealed partial class EmitVisitor
         // composite suppresses every stop under it.
         var child0 = s.Node.Children.Count == 1 ? PositionOf(s.Node.Children[0]) : at;
         inside.Add(new FocusStop(child0.Id, child0, null, null, s.Node.Bounds));
-        if (s.Input.StopCount == stops) return;
-
-        // The first box under the focused position draws its ring; one with no box in it leaves the ring pending,
-        // which would go to whatever box the tree emits next.
-        if (s.Press.FocusedId == child0.Id && s.Press.PendingFocusRing)
-        {
-            s.Press.PendingFocusRing = false;
-            FocusRing(s, s.Node.Bounds, default);
-        }
     }
 
     /// <summary>A <see cref="FocusScope"/> draws nothing and is no stop: the stops under it stand under its scope,

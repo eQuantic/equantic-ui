@@ -20,6 +20,7 @@ public sealed class RuntimeModules
     private readonly HashSet<string> _core;
     private readonly Dictionary<string, string> _entries;
     private readonly IReadOnlyDictionary<string, IReadOnlyList<string>> _imports;
+    private readonly Dictionary<string, string> _capabilities;
 
     /// <summary>A manifest from what it holds.</summary>
     /// <param name="set">The hash of the set's files, which names the folder the server serves it under.</param>
@@ -27,17 +28,24 @@ public sealed class RuntimeModules
     /// <param name="entries">Each name an entry exports, mapped to that entry.</param>
     /// <param name="imports">Each module of the set, by its path in the set's folder, and the modules of the set it imports
     /// statically, by theirs: the bundler's graph of the set, which a page's graph follows into it.</param>
+    /// <param name="capabilities">What a browser can do: each interface of the SDK a browser answers, by its simple name, and
+    /// the class of the set that answers it.</param>
     public RuntimeModules(string set, IEnumerable<string> core, IReadOnlyDictionary<string, string> entries,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> imports)
+        IReadOnlyDictionary<string, IReadOnlyList<string>> imports, IReadOnlyDictionary<string, string> capabilities)
     {
         Set = set;
         _core = new HashSet<string>(core, StringComparer.Ordinal);
         _entries = new Dictionary<string, string>(entries, StringComparer.Ordinal);
         _imports = imports;
+        _capabilities = new Dictionary<string, string>(capabilities, StringComparer.Ordinal);
     }
 
     /// <summary>The set's hash.</summary>
     public string Set { get; }
+
+    /// <summary>What a browser can do (#2340): each interface of the SDK it answers, by its simple name, and the class of the
+    /// set that answers it, which a page that asks for the interface builds and imports.</summary>
+    public IReadOnlyDictionary<string, string> Capabilities => _capabilities;
 
     /// <summary>The manifest the file at <paramref name="path"/> holds.</summary>
     /// <exception cref="IOException">The file cannot be read.</exception>
@@ -56,7 +64,9 @@ public sealed class RuntimeModules
             root.GetProperty("set").GetString()!,
             root.GetProperty("core").EnumerateArray().Select(name => name.GetString()!),
             entries,
-            imports);
+            imports,
+            root.GetProperty("capabilities").EnumerateObject()
+                .ToDictionary(capability => capability.Name, capability => capability.Value.GetString()!, StringComparer.Ordinal));
     }
 
     /// <summary>

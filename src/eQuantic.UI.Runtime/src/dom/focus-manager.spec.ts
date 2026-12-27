@@ -19,6 +19,7 @@ import { Box, BoxStyle, Column, Pressable, Stack, Text, TextEntry } from '../sha
 import { Focus, FocusScope } from '../shared/focus-nodes';
 import { installFocusManager, resetFocusManager } from './focus-manager';
 import { declarationFor, gateExpandedFrom, hashDeclaration } from '../shared/style-atomizer';
+import { resetFocusRing } from './focus-ring';
 import { resetShortcuts } from './shortcuts';
 
 setPhotonTheme(photonTheme);
@@ -35,9 +36,7 @@ async function until(seen: () => boolean, frames = 30): Promise<void> {
 function control(name: string, onPressed: () => void = () => {}): Pressable {
   return new Pressable(
     new Box(new BoxStyle({ width: 80, height: 24 }), new Text(name, 'bodyM', photonTheme.textPrimary)),
-    onPressed,
-    { label: name },
-  );
+    onPressed, name);
 }
 
 /** The atomic class a ScrollView's lowering writes for a box that scrolls down. */
@@ -157,6 +156,8 @@ describe('the focus manager on the web', () => {
     const page = new Scoped(null);
     mount(page);
     await nextFrame();
+    // The room of the ring is read of the control that has the focus and of what is around it (focus-ring.ts).
+    resetFocusRing();
     const read: string[] = [];
     const measure = drawColumn(read);
     try {
@@ -809,6 +810,7 @@ describe('content the manager does not own', () => {
       });
     }
     Object.defineProperty(named('Rows'), 'clientHeight', { configurable: true, get: () => 100 });
+    resetFocusRing();
     const styles = vi.spyOn(window, 'getComputedStyle');
     named('A').focus();
 

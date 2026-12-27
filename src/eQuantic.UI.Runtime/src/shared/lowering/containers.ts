@@ -21,7 +21,7 @@ import { installScrolledController } from '../scrolled-pinned';
 import { declareScrollViewport, scrollOffsetOf } from '../scroll-viewports';
 import { ContentStyle } from '../content-style';
 import { NO_COLOR } from '../value-types';
-import { LAYOUT_BOX } from '../layout-box';
+import { LAYOUT_BOX, STATE_SLOT } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
@@ -646,9 +646,6 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   return sized ? sizedSlot(result, style) : result;
 }
 
-/** The class of the room a box a state resizes stands in (C# `WebLoweringVisitor.StateSlot`). */
-export const STATE_SLOT = 'eq-slot';
-
 /** C# `Slot`: a slot of the box's resting size, which takes its place in layout and what a parent sets on its child,
  * holding the box centred on it, so a state's size moves nothing around it (#2569). */
 function sizedSlot(box: HtmlNode, style: BoxStyleValue): HtmlNode {
@@ -1052,8 +1049,8 @@ function wordsOf(node: HtmlNode): string {
 /**
  * Wave 3 mirror of the C# LowerAnchored: position:relative host (generated .eq-anchorhost),
  * invisible fixed scrim as a REAL pressable while dismissible, and the absolute panel positioned
- * by the generated placement classes — the gap rides the margin as an atomic declaration — and moved
- * by `dom/anchor-inset.ts` only where CSS cannot know the page.
+ * by the generated placement classes, with the gap riding the margin as an atomic declaration, until
+ * `dom/anchor-panels.ts` draws it over the page and places it in the window.
  */
 export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path: string): HtmlNode {
   const host: HtmlNode = {

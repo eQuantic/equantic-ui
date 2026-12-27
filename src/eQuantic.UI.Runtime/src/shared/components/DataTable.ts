@@ -128,7 +128,8 @@ export class DataTable extends StatefulComponent {
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
         if (this.selectable) {
             let anySelected = $eq.collections.count(this._config.selection!) > 0;
-            grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(anySelected, this._config.onToggleAll, null, null, { indeterminate: anySelected && $eq.collections.count(this._config.selection) < $eq.collections.count(this._config.rows), label: SdkStrings.selectAllRows })), 'center', slot, false));
+            let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
+            grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(($n0 = anySelected, $n1 = this._config.onToggleAll, $n2 = anySelected && $eq.collections.count(this._config.selection) < $eq.collections.count(this._config.rows), $n3 = SdkStrings.selectAllRows, $n0), $n1, null, null, false, $n3, false, $n2)), 'center', slot, false));
         }
         let others = this._carried >= 0 ? DataTable.without(order, this._carried) : order;
         for (let i = 0; i < order.length; i = i + 1 | 0) {
@@ -164,7 +165,7 @@ export class DataTable extends StatefulComponent {
             label.add(new Icon(IconGlyph.fromIcons(this._config.sortDirection === 'ascending' ? 'chevronUp' : 'chevronDown'), slot?.sortIconSize ?? 16, sortedColor));
         }
         let onSort = this._config.onSort;
-        let heading = column.sortable && !(onSort == null) ? new Pressable(DataTable.cell(label, column.align, slot), () => onSort(index), { label: SdkStrings.sortByColumn(column.header) }) : DataTable.cell(label, column.align, slot);
+        let heading = column.sortable && !(onSort == null) ? new Pressable(DataTable.cell(label, column.align, slot), () => onSort(index), SdkStrings.sortByColumn(column.header)) : DataTable.cell(label, column.align, slot);
         return this.reorders ? new SortableItem(heading, DataTable.columnId(index), { name: column.header }) : heading;
     }
 
@@ -247,13 +248,13 @@ export class DataTable extends StatefulComponent {
     }
 
     body(theme: any, tracks: GridTrack[], order: number[], row: DataRow, rowIndex: number) {
-        let $n1: any; 
-        let selected = (($n1 = this._config.selection) == null ? null : $eq.collections.contains($n1, row.key)) === true;
+        let $n5: any; 
+        let selected = (($n5 = this._config.selection) == null ? null : $eq.collections.contains($n5, row.key)) === true;
         let slot = this.slot(theme);
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
         if (this.selectable) {
             let toggle = this._config.onToggleRow;
-            grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(selected, () => toggle?.(row), null, null, { disabled: toggle == null, label: SdkStrings.selectRow(rowIndex + 1 | 0) })), 'center', slot, false));
+            grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(selected, () => toggle?.(row), null, null, toggle == null, SdkStrings.selectRow(rowIndex + 1 | 0))), 'center', slot, false));
         }
         for (const index of $eq.collections.listWalk(order)) {
             grid.add(DataTable.cell(index < $eq.collections.count(row.cells) ? $eq.collections.item(row.cells, index) : new Box(new BoxStyle()), $eq.collections.item(this._config.columns, index).align, slot));

@@ -112,7 +112,7 @@ public class CodeEditorPerfTests
     private static (long Each, int Built) Steps(int lines)
     {
         var text = string.Join("\n", Enumerable.Range(0, lines).Select(i => $"    var needle{i} = compute(a, {i}); // \u00e9"));
-        var editor = new CodeEditor(text, "csharp") { Height = SizeValue.Fill, Search = "needle" };
+        var editor = new CodeEditor(text, "csharp") { Height = SizeValue.Fill, Search = new CodeSearch("needle") };
         editor.Editor.SelectAll();
         // A wheel's notch arrives at once: one that glides moves with the clock, and with no time handed to the frames it
         // never moved, so a step built nothing again and the alarm over it timed an editor that stood still (#2797).

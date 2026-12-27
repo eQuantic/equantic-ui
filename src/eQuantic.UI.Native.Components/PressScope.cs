@@ -72,8 +72,6 @@ internal sealed class PressScope : ControlStates
     /// is drawn again, a frame realized with a live owner (see <see cref="InViewState"/>).</summary>
     public bool ReportsInView { get; init; }
 
-    public bool PendingFocusRing { get; set; }
-
     /// <summary>
     /// How far the nearest COLLAPSING header around the subtree being drawn has collapsed, 0 to 1, or null where none is
     /// around it: the boxes in it blend into their <see cref="BoxStyle.Collapsed"/> look by it (#1558). Set by a header's visit

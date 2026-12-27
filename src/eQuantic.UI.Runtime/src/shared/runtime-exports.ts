@@ -81,7 +81,6 @@ export {
   AdaptiveNode,
   LayoutId,
   Vector,
-  CanvasPointer,
   Drawing,
   VectorDrawing,
   VectorGradient,
@@ -234,8 +233,6 @@ export {
 } from './primitive-values';
 // A file a person chose, which a page names in the handler a picker or a drop area calls.
 export { PickedFile } from './picked-file';
-// A file on its way to the server, which a page names when it holds one to show its progress.
-export { Upload } from './upload';
 export {
   Radius,
   IconSize,
@@ -303,16 +300,3 @@ import { registerValidationRefusal } from '../core/server-actions';
 registerValidationRefusal(
   (title, errors) => new ServerValidationException(title, errors.map(([path, message]) => new FieldError(path, message))),
 );
-
-// ---- Device capabilities ---------------------------------------------------------------------
-// A capability is a service on both sides: C# takes it through a constructor, and here it is
-// registered under the interface's own name so a transpiled page resolves the same thing.
-export { WebPhotoLibrary } from './devices/photo-library';
-export { registerDeviceCapabilities } from './devices/register';
-// The process's dispatcher, null where there is one thread: a twin that asks for it runs at once.
-export { UiDispatcher } from './devices/ui-dispatcher';
-// The twin of the C# relay every target reports its lifecycle through (#1566).
-export { AppLifecycleRelay } from './devices/app-lifecycle';
-
-// The bases an app's custom layout delegate extends (#1556).
-export { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';

@@ -206,7 +206,3 @@ declare global {
     __EQ_DEV__?: boolean;
   }
 }
-
-// What a browser can do, registered under the C# interface names — see shared/devices.
-export { WebFilePicker } from './shared/devices/file-picker';
-export { WebBiometrics } from './shared/devices/biometrics';
