@@ -243,6 +243,8 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
                 || bound is { IsLifted: true, OperatorMethod.ContainingType: var declaring } && declaring.IsStructuralValueType()))
         {
             context.UsedHelpers.Add(Eq.Import);
+            // A record's operator is its Equals, which compares each member by the member's own.
+            if (bound?.OperatorMethod?.ContainingType is { IsRecord: true } record) ElementEquality.Refuses(record, equatable: true, binary, context);
             return JsExpr.Opaque(op == "==" ? $"{Eq.Equals}({left}, {right})" : $"!{Eq.Equals}({left}, {right})");
         }
 

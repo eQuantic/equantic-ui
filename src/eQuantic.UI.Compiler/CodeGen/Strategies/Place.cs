@@ -462,6 +462,9 @@ internal sealed class Place
             context.Unhandled(access, "index-from-end");
             return null;
         }
+        // Neither is in a twin where the type takes it from an interface that stays on the server (#3190).
+        if (!count.ReportIfFulfilledOnTheServer(access, context, index.Instance.Type))
+            index.IndexerSymbol.ReportIfFulfilledOnTheServer(access, context, index.Instance.Type);
         // A list face counts whichever list it holds through the runtime, an array's length and a twin's
         // count alike (#586); a twin's own indexer counts by the member the bound tree names.
         var kind = KindOf((IPropertySymbol)index.IndexerSymbol, context);

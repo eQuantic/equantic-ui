@@ -330,7 +330,7 @@ public class StringStaticStrategy : IConversionStrategy
                 : null;
         string Passed((int Slot, ExpressionSyntax Value, bool Spread) value, string text)
         {
-            StringConversion.RefuseATextTheServerWrites(value.Value, context);
+            StringConversion.RefuseATextTheServerWrites(value.Value, context, eachElement: value.Spread);
             return value.Spread
                 ? BoxOf(ElementTypeOf(context.SemanticHelper.GetType(value.Value))) is { } spreadBox
                     ? $"...Array.from({text}, ($value) => {spreadBox("$value")})"

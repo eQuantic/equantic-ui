@@ -70,7 +70,10 @@ internal static class ServerOnlyContracts
         // implementation of another's member is asked too: a `using` binds to the one that disposes its resource.
         if (contract is { IsVirtual: false, IsAbstract: false, IsOverride: false } && contract.ContainingType.TypeKind != TypeKind.Interface) return [];
         if (Key(contract) is not { } key || !Read.GetValue(build, Of).TryGetValue(key, out var fulfilments)) return [];
-        var named = receiver().UnwrapNullable() as INamedTypeSymbol;
+        var made = receiver().UnwrapNullable();
+        // An array is no type of the build's: C# binds its `foreach` to IEnumerable's method all the same.
+        if (made is IArrayTypeSymbol) return [];
+        var named = made as INamedTypeSymbol;
         var open = named is { TypeKind: not TypeKind.Error } ? Key(named) : null;
         return fulfilments.Where(fulfilment => open is null || CanHold(fulfilment.Receivers, open, named!))
             .Select(fulfilment => fulfilment.Member).Distinct().OrderBy(member => member.Name, StringComparer.Ordinal).ToList();

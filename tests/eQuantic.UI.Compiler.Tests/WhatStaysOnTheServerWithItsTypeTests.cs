@@ -225,6 +225,13 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
 
     private const string Crossing = "public interface IB : Vault.IA { } public class T : IB { }";
     private const string Implementing = "public class T : Vault.IA { }";
+    private const string Counted = "public interface IB : Vault.IA { int Count => 1; } public class T : IB { }";
+    private const string Sliced = "public interface IB : Vault.IA { string Slice(int a, int b) => \"x\"; } public class T : IB { }";
+    private const string Holding = Crossing + " public class Holder { public int N { get; set; } public IB B { get; } = new T(); }";
+    private const string HoldingASequence = "public interface IB : Vault.IA, IEnumerable<int> { } public class T : IB { public IEnumerator<int> GetEnumerator() { yield return 1; } "
+        + "System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); } public class Holder { public IB B { get; } = new T(); }";
+    private const string Sequence = "IEnumerator<int> IEnumerable<int>.GetEnumerator() { yield return 1; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null!;";
+    private const string Text = "string IFormattable.ToString(string? f, IFormatProvider? p) => \"s\";";
 
     /// <summary>What the kept interface declares, what takes it, the client code that uses it, and the member the refusal names.</summary>
     public static TheoryData<string, string, string, string> EachUse() => new()
@@ -245,6 +252,19 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         { "string this[int i] { get => \"s\"; set { } }", Crossing, "void U(IB t) => t[1] = \"x\";", "Shared.Model.Vault.IA.this[]" },
         { "event Action Go { add { } remove { } }", Crossing, "void U(IB t) => t.Go += () => { };", "Shared.Model.Vault.IA.add_Go" },
         { "void Deconstruct(out int a, out int b) { a = 1; b = 2; }", Crossing, "int U(IB t) { var (a, b) = t; return a + b; }", "Shared.Model.Vault.IA.Deconstruct" },
+        // What C# calls for the code where nothing names it: the count and the indexer of `^`, the slice of a range.
+        { "int Count => 1; string this[int i] => \"s\";", Crossing, "string U(IB t) => t[^1];", "Shared.Model.Vault.IA.Count" },
+        { "int Count => 1; string this[int i] { get => \"s\"; set { } }", Crossing, "void U(IB t) => t[^1] = \"x\";", "Shared.Model.Vault.IA.Count" },
+        { "string this[int i] => \"s\";", Counted, "string U(IB t) => t[^1];", "Shared.Model.Vault.IA.this[]" },
+        { "string Slice(int a, int b) => \"s\";", Counted, "string U(IB t) => t[0..1];", "Shared.Model.Vault.IA.Slice" },
+        { "int Count => 1;", Sliced, "string U(IB t) => t[1..];", "Shared.Model.Vault.IA.Count" },
+        { "int Count => 1;", Sliced, "string U(IB t) => t[0..^1];", "Shared.Model.Vault.IA.Count" },
+        { "int Count => 1;", Sliced, "string U(IB t) => t[^1..1];", "Shared.Model.Vault.IA.Count" },
+        // An initializer over what a member holds.
+        { "string Go { get => \"s\"; set { } }", Holding, "object U() => new Holder { B = { Go = \"x\" } };", "Shared.Model.Vault.IA.Go" },
+        { "Holder Go => new();", Holding, "object U() => new Holder { B = { Go = { N = 1 } } };", "Shared.Model.Vault.IA.Go" },
+        { "string this[int i] { get => \"s\"; set { } }", Holding, "object U() => new Holder { B = { [1] = \"x\" } };", "Shared.Model.Vault.IA.this[]" },
+        { "void Add(int n) { }", HoldingASequence, "object U() => new Holder { B = { 1 } };", "Shared.Model.Vault.IA.Add" },
     };
 
     [Theory]
@@ -271,8 +291,11 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
     [InlineData("IFormattable", "string IFormattable.ToString(string? f, IFormatProvider? p) => \"s\";", "string U(T t) => $\"{t}\";", "System.IFormattable.ToString", "ToString")]
     [InlineData("IFormattable", "string IFormattable.ToString(string? f, IFormatProvider? p) => \"s\";", "string U(T t) => $\"{t,9:x}\";", "System.IFormattable.ToString", "ToString")]
     [InlineData("IFormattable", "string IFormattable.ToString(string? f, IFormatProvider? p) => \"s\";", "string U(T t) => string.Format(\"{0} {1}\", 1, t);", "System.IFormattable.ToString", "ToString")]
-    [InlineData("IEnumerable<int>", "IEnumerator<int> IEnumerable<int>.GetEnumerator() { yield return 1; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null!;",
-        "int U(T t) { foreach (var n in t) return n; return 0; }", "System.Collections.Generic.IEnumerable<int>.GetEnumerator", "GetEnumerator")]
+    [InlineData("IFormattable", Text, "string U<X>(X t) where X : T => $\"{t}\";", "System.IFormattable.ToString", "ToString")]
+    [InlineData("IFormattable", Text, "string U<X>(X t) where X : IFormattable => $\"{t}\";", "System.IFormattable.ToString", "ToString")]
+    [InlineData("IFormattable", Text, "string U(T[] t) => string.Format(\"{0}\", t);", "System.IFormattable.ToString", "ToString")]
+    [InlineData("IFormattable", Text, "string? U(T t) => Convert.ToString(t);", "System.IFormattable.ToString", "ToString")]
+    [InlineData("IEnumerable<int>", Sequence, "int U(T t) { foreach (var n in t) return n; return 0; }", "System.Collections.Generic.IEnumerable<int>.GetEnumerator", "GetEnumerator")]
     public void AContractThatCrosses_IsRefusedWhereAKeptInterfaceImplementsIt(string contract, string member, string use, string asked,
         string answered, string at = "Home.cs(8,")
     {
@@ -290,6 +313,28 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         var refused = built.Errors.Split('\n').Where(line => line.Contains("error ") && line.Contains(at)).ToList();
         refused.Should().ContainSingle(built.Errors).Which.Should().Contain("error EQ2010")
             .And.Contain($"'{(asked.StartsWith("IRe", StringComparison.Ordinal) || asked.StartsWith("IRo", StringComparison.Ordinal) ? "Shared.Model." : "")}{asked}' may reach 'Shared.Model.Vault.IA.{answered}'");
+    }
+
+    /// <summary>What no name of the code says is called, where C# or .NET finds the kept interface's own implementation: an
+    /// equality of a record's member, and a sequence handed to a method that goes over it. Each is refused once.</summary>
+    [Theory]
+    [InlineData("IEquatable<T>", "bool IEquatable<T>.Equals(T? o) => true;", "bool U(R a, R b) => a == b;", "Equals")]
+    [InlineData("IEquatable<T>", "bool IEquatable<T>.Equals(T? o) => true;", "bool U(R a, R b) => a != b;", "Equals")]
+    [InlineData("IEquatable<T>", "bool IEquatable<T>.Equals(T? o) => true;", "bool U(R a, R b) => a.Equals(b);", "Equals")]
+    [InlineData("IEnumerable<int>", Sequence, "string U(T t) => string.Join(\",\", t);", "GetEnumerator")]
+    [InlineData("IEnumerable<int>", Sequence, "List<int> U(T t) => new List<int>(t);", "GetEnumerator")]
+    [InlineData("IEnumerable<int>", Sequence, "HashSet<int> U(T t) => new(t);", "GetEnumerator")]
+    [InlineData("IEnumerable<int>", Sequence, "void U(List<int> l, T t) => l.AddRange(t);", "GetEnumerator")]
+    [InlineData("IEnumerable<int>", Sequence, "void U(HashSet<int> l, T t) => l.UnionWith(t);", "GetEnumerator")]
+    [InlineData("IEnumerable<int>", Sequence, "int U(T t) => t.Sum();", "GetEnumerator")]
+    [InlineData("IEnumerable<int>", Sequence, "List<int> U(T t) => t.Where(n => n > 1).Select(n => n + 1).ToList();", "GetEnumerator")]
+    public void WhatTheCodeCallsWithNoName_IsRefusedWhereAKeptInterfaceAnswersIt(string contract, string member, string use, string answered)
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, $"public interface IA : {contract} {{ {member} }}", $"{Implementing} public record R(T V);", use, inAProject: false);
+
+        OneRefusal(built, "Home.cs(8,").Should().Contain($"'Shared.Model.Vault.IA.{answered}' is declared in a type that stays on the server");
     }
 
     /// <summary>A disposal no name of the code says: C# calls the interface's own implementation.</summary>
@@ -331,6 +376,11 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
     [InlineData("string Go() => \"s\";", Crossing, "[ServerAction] public string U() => ((IB)new T()).Go();")]
     [InlineData("string Go() => \"s\";", Crossing, "string U(IB t) => nameof(t.Go);")]
     [InlineData("static virtual string Go() => \"s\";", Implementing, "string U(T t) => t.ToString()!;")]
+    // A range that needs no count reads none, and a count the type answers is its own.
+    [InlineData("int Count => 1;", Sliced, "string U(IB t) => t[0..1];")]
+    [InlineData("string this[int i] => \"s\"; int Count => 1;", "public interface IB : Vault.IA { } public class T : IB { public int Count => 2; public string this[int i] => \"x\"; }", "string U(IB t) => t[^1];")]
+    [InlineData("string Go { get => \"s\"; set { } }", "public class T : Vault.IA { public string Go { get; set; } = \"\"; } public class Holder { public T B { get; } = new T(); }", "object U() => new Holder { B = { Go = \"x\" } };")]
+    [InlineData("string Go() => \"s\";", "public class T : Vault.IA { } public class Other : IFormattable { public string ToString(string? f, IFormatProvider? p) => \"x\"; }", "string U<X>(X t) where X : Other => $\"{t}\";")]
     public void WhatATypeAnswersByItself_AndServerCode_AreFree(string member, string takers, string use)
     {
         foreach (var inAProject in new[] { false, true })
@@ -341,6 +391,96 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
 
             built.Failed.Should().BeFalse(built.Errors);
         }
+    }
+
+    /// <summary>An array is no type of the app's, though C# binds the walk over one to <c>IEnumerable</c>'s method: the
+    /// interface that writes the usual line for its sequence refused every array of the app's.</summary>
+    [Theory]
+    [InlineData("int U(int[] t) { var n = 0; foreach (var x in t) n += x; return n; }")]
+    [InlineData("string U(string[] t) { var n = \"\"; foreach (var x in t) n += x; return n; }")]
+    [InlineData("int U((int, int)[] t) { var n = 0; foreach (var (a, b) in t) n += a + b; return n; }")]
+    [InlineData("int[] U(int[] t) => [.. t, t.Sum()];")]
+    [InlineData("string U(List<int> t) { var n = \"\"; foreach (var x in t) n += x; return n + string.Join(\",\", t) + string.Join(\",\", new[] { 1 }); }")]
+    // Nor is what LINQ makes, though its type is one the app's may be.
+    [InlineData("int U(int[] t) { var n = 0; foreach (var x in t.Where(i => i > 1)) n += x; return n + t.Select(i => i + 1).OrderBy(i => i).ToList().Count; }")]
+    [InlineData("string U(List<int> t) => string.Join(\",\", t.Select(i => i + 1)) + new List<int>(t.Skip(1)).Count;")]
+    public void AnArrayAndWhatLinqMakes_AreWalked_WhateverAKeptInterfaceSaysOfItsOwn(string use)
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, "public interface IRows : IEnumerable<int> { System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); } "
+            + $"public interface IAll : IEnumerable<int> {{ {Sequence} }}",
+            "public class Rows : Vault.IRows { public IEnumerator<int> GetEnumerator() { yield return 1; } } public class All : Vault.IAll { }", use, inAProject: false);
+
+        built.Failed.Should().BeFalse(built.Errors);
+    }
+
+    /// <summary>A member of a generic type is one member, however it is closed where it is used.</summary>
+    [Fact]
+    public void AMemberOfAGenericTypeThatStays_IsNamedOnce()
+    {
+        using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
+        [
+            ("Model/Kept.cs", $$"""{{Head}}[ServerOnly] public class Vault<X> { public interface IA { string Go() => "s"; } } public interface IB : Vault<int>.IA { } public class T : IB { }"""),
+            ("Screens/Home.cs", Page("Text(\"x\")", "string U(IB t) => t.Go();")),
+        ]);
+
+        OneRefusal(solution.Build(), "Home.cs(8,").Should().Contain("'Shared.Model.Vault<int>.IA.Go' is declared in a type that stays on the server");
+    }
+
+    /// <summary>The text of a resource class that stays is in no catalog, whichever way the page reads it.</summary>
+    [Theory]
+    [InlineData("internal", "Strings", "string U() => Strings.Key;", true)]
+    [InlineData("internal", "Strings", "string U(int n) => string.Format(Strings.Key, n);", true)]
+    [InlineData("[ServerOnly] public", "Strings", "string U() => Strings.Key;", false)]
+    [InlineData("[ServerOnly] public", "Strings", "string U(int n) => string.Format(Strings.Key, n);", false)]
+    public void TheTextOfAResourceClassThatStays_IsInNoCatalog(string declared, string named, string use, bool crosses)
+    {
+        using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories + "global using eQuantic.UI.Primitives;\n", files:
+        [
+            ("Model/Strings.Designer.cs", SharedLibrary.Designer("Shared.Model", "Key").Replace("internal class", $"{declared} class")),
+            ("Model/Strings.resx", SharedLibrary.Resx(("Key", "way-a-stays {0}"))),
+            ("Screens/Home.cs", Page("Text(\"x\")", use)),
+        ]);
+
+        var built = solution.Build();
+
+        var catalog = Directory.EnumerateFiles(built.OutputDirectory, "neutral.json", SearchOption.AllDirectories).Select(File.ReadAllText);
+        string.Concat(catalog).Contains("way-a-stays", StringComparison.Ordinal).Should().Be(crosses, built.Errors);
+        if (crosses) built.Failed.Should().BeFalse(built.Errors);
+        else OneRefusal(built, "Home.cs(8,").Should().Contain($"'Shared.Model.{named}' never reaches the browser");
+    }
+
+    /// <summary>What C# copies to the caller, or what is a name and a number and no code, crosses as a constant does: the
+    /// default of a parameter, and an enum's members.</summary>
+    [Theory]
+    [InlineData("public interface IA { string Go(string s = \"way-a-crosses\"); }", "public interface IB : Vault.IA { } public class T : IB { public string Go(string s) => s; }",
+        "string U(IB t) => t.Go();", "way-a-crosses")]
+    [InlineData("public enum Mode { Low, Kept = 5 }", "public class T { public Vault.Mode M; }", "string U(T t) => $\"{t.M}\";", "Kept")]
+    public void AParametersDefaultAndAnEnum_CrossAsAConstantDoes(string kept, string takers, string use, string held)
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, kept, takers, use, inAProject: false);
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("Home").Should().Contain(held);
+    }
+
+    /// <summary>A record over one a type keeps: handed arguments, C# names the base where they stand, and handed none nothing
+    /// names it, and the twin crossed with none of its base's members.</summary>
+    [Theory]
+    [InlineData("public record Base { public string Go() => \"way-a-stays\"; }", "public record T(int C) : Vault.Base;")]
+    [InlineData("public record Base { public string Go() => \"way-a-stays\"; }", "public record T : Vault.Base { public int C { get; init; } }")]
+    [InlineData("public record Base(int C) { public string Go() => \"way-a-stays\"; }", "public record T(int C) : Vault.Base(C);")]
+    public void ARecordOverOneATypeKeeps_IsRefusedWhereItIsDeclared(string kept, string record)
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, kept, record, "int U(T t) => t.C;", inAProject: false);
+
+        built.Modules.Should().NotContain(module => built.Module(module)!.Contains("way-a-stays"));
+        OneRefusal(built, "Takers.cs(6,").Should().Contain("Vault.Base'").And.Contain("never reaches the browser");
     }
 
     /// <summary>A class over one declared inside a type that stays extends a class no module holds: it is refused where client

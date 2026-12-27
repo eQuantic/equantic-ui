@@ -224,7 +224,7 @@ internal static class HostOnlySymbolExtensions
         var members = ServerOnlyContracts.FulfilledOnTheServer(symbol, () => through ?? TypeOfThis(node, context), build);
         if (members.Count == 0) return false;
         return Refuse(WhereWritten(node, context), "EQ2010",
-            FulfilledOnTheServerMessage(ServerOnlyContracts.NameOf(symbol), members), context);
+            FulfilledOnTheServerMessage(ServerOnlyContracts.NameOf(symbol), ServerOnlyContracts.NameOf(symbol.OriginalDefinition), members), context);
     }
 
     /// <summary>
@@ -332,11 +332,11 @@ internal static class HostOnlySymbolExtensions
 
     /// <summary>What EQ2010 says of a call through a contract a member that stays on the server fulfils: the
     /// member, and why a call through the contract cannot reach it.</summary>
-    private static string FulfilledOnTheServerMessage(string contract, IReadOnlyList<ServerOnlyContracts.Reached> members)
+    private static string FulfilledOnTheServerMessage(string contract, string open, IReadOnlyList<ServerOnlyContracts.Reached> members)
     {
         var named = string.Join(" and ", members.Select(member => $"'{member.Name}'"));
         if (members.Any(member => member.WithItsType))
-            return (members.All(member => member.Name == contract) ? $"'{contract}' is" : $"'{contract}' may reach {named},")
+            return (members.All(member => member.Name == open) ? $"'{contract}' is" : $"'{contract}' may reach {named},")
                 + " declared in a type that stays on the server, and no module holds it, the one of a type that takes it included: "
                 + "client code would reach a member the browser does not have. Use it from server code, a [ServerAction] or a "
                 + "[ServerOnly] member, or declare it in the type that crosses.";

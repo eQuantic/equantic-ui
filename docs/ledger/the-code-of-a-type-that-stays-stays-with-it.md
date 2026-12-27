@@ -9,4 +9,9 @@
   property, an indexer, an event, a pattern, a deconstruction, a `using`, a `foreach`. The table's neighbours had two more
   answers: a glyph of a kept class was written where it was named, and a class over a base declared inside one imported a
   module nobody writes. And a text .NET asks `IFormattable` for calls `ToString` by no name, so an interpolation and
-  `string.Format` over a method marked `[ServerOnly]` wrote the type's name in the browser, and are refused too.
+  `string.Format` over a method marked `[ServerOnly]` wrote the type's name in the browser, and are refused too. The
+  review walked past the table and found the rest of that kind: a record over a base a type keeps, which crossed with
+  none of its base's members and said nothing, the text of a resource class that stays, which was in the browser's
+  catalog, and what C# calls by no name, the count of `^`, the slice of a range, an initializer's entry, a sequence
+  handed to `string.Join` and the equality of a record. It found too that one such interface for a sequence refused
+  every array of the app's, since C# binds the walk over an array to `IEnumerable`'s own method.

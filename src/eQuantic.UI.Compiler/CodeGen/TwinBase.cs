@@ -17,15 +17,19 @@ internal static class TwinBase
     /// Refuses the class <paramref name="type"/> derives from where the browser has nothing of it, for a component and a
     /// record, where it is declared: a component is there to be drawn, and a record's value is rebuilt by its class in the
     /// browser wherever one crosses. A plain class is asked where it is named (<see cref="RefusalOf"/>), and a class of
-    /// source the build keeps out is refused by its own rule.
+    /// source the build keeps out is refused by its own rule where an expression names it: a component's, and a record's that
+    /// is handed arguments. A record's that is handed none is refused here.
     /// </summary>
     internal static void RefuseOneWithNoTwin(TypeDeclarationSyntax type, SemanticModel? model, CSharpToJsConverter converter)
     {
         if (type is InterfaceDeclarationSyntax || type.BaseList is not { Types: [{ Type: var written }, ..] }) return;
         if (model?.SyntaxTree != type.SyntaxTree || model.GetSymbolInfo(written).Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } of
-            || !HasNone(of) || model.GetDeclaredSymbol(type) is not INamedTypeSymbol declared || IsAskedWhereItIsNamed(declared))
+            || model.GetDeclaredSymbol(type) is not INamedTypeSymbol declared || IsAskedWhereItIsNamed(declared))
             return;
-        var (code, message) = Refusal(declared, of);
+        // A record that hands its base no arguments names it in no expression, and crossed with nothing of it (#3190).
+        var keptOut = declared.IsRecord && of.IsKeptOut() && type.BaseList.Types[0] is SimpleBaseTypeSyntax;
+        if (!keptOut && !HasNone(of)) return;
+        var (code, message) = keptOut ? StandsOnAKeptOut(declared, of) : Refusal(declared, of);
         converter.Report(written, ConversionSeverity.Error, code, message);
     }
 
@@ -43,13 +47,15 @@ internal static class TwinBase
         for (var at = type; at.BaseType is { } of && at.Locations.Any(location => location.IsInSource); at = of)
         {
             if (HasNone(of)) return Refusal(at, of);
-            if (of.IsKeptOut())
-                return ("EQ2010", $"'{type.ToDisplayString()}' stands on '{of.ToDisplayString()}', which never reaches the browser: it, or "
-                    + "a type it is declared in, is [ServerOnly] or an attribute, which the build writes no module for. Move the base out of "
-                    + $"the type that keeps it, or use `{type.Name}` from server code, a [ServerAction] or a [ServerOnly] member.");
+            if (of.IsKeptOut()) return StandsOnAKeptOut(type, of);
         }
         return null;
     }
+
+    private static (string Code, string Message) StandsOnAKeptOut(INamedTypeSymbol type, INamedTypeSymbol of) =>
+        ("EQ2010", $"'{type.ToDisplayString()}' stands on '{of.ToDisplayString()}', which never reaches the browser: it, or "
+            + "a type it is declared in, is [ServerOnly] or an attribute, which the build writes no module for. Move the base out of "
+            + $"the type that keeps it, or use `{type.Name}` from server code, a [ServerAction] or a [ServerOnly] member.");
 
     /// <summary>
     /// Whether a component, which crosses whatever it is marked, stays on the server all the same: it says

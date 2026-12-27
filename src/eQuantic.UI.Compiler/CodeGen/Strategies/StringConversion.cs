@@ -353,14 +353,28 @@ public static class StringConversion
 
     /// <summary>
     /// Refuses a value .NET asks for its text through <c>IFormattable</c>, whatever <c>ToString</c> it has, where the method
-    /// that answers stays on the server: an interpolation's hole and an argument of <c>string.Format</c>. No name there says it
-    /// is called, and the browser wrote the type's name in its place (#3190).
+    /// that answers stays on the server: an interpolation's hole, an argument of <c>string.Format</c>, each element of an
+    /// array handed as its arguments, and what <c>Convert.ToString</c> reads. No name there says it is called, and the browser
+    /// wrote the type's name in its place (#3190).
     /// </summary>
-    internal static void RefuseATextTheServerWrites(ExpressionSyntax value, ConversionContext context)
+    internal static void RefuseATextTheServerWrites(ExpressionSyntax value, ConversionContext context, bool eachElement = false)
     {
-        if (context.SemanticHelper.GetType(value).UnwrapNullable() is not { } type) return;
-        type.AllInterfaces.Prepend<ITypeSymbol>(type).FirstOrDefault(face => face is { Name: "IFormattable", ContainingNamespace.Name: "System" })
-            ?.GetMembers("ToString").FirstOrDefault()?.ReportIfFulfilledOnTheServer(value, context, type);
+        var type = context.SemanticHelper.GetType(value);
+        if (eachElement && type is IArrayTypeSymbol array) type = array.ElementType;
+        foreach (var held in Known(type.UnwrapNullable()))
+        {
+            var asked = held.AllInterfaces.Prepend(held).FirstOrDefault(face => face is { Name: "IFormattable", ContainingNamespace.Name: "System" })
+                ?.GetMembers("ToString").FirstOrDefault();
+            if (asked?.ReportIfFulfilledOnTheServer(value, context, held) == true) return;
+        }
+
+        // A type parameter is what its constraints say of it.
+        static IEnumerable<INamedTypeSymbol> Known(ITypeSymbol? type) => type switch
+        {
+            INamedTypeSymbol named => [named],
+            ITypeParameterSymbol parameter => parameter.ConstraintTypes.SelectMany(Known),
+            _ => [],
+        };
     }
 
     /// <summary>

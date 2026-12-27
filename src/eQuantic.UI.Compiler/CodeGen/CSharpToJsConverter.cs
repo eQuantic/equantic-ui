@@ -689,6 +689,10 @@ public class CSharpToJsConverter
                 result = ValueFlow.Settle(expression, result, _context);
                 // A write of a mutable struct or tuple copies the value first, as C# copies it (#560).
                 result = ValueCopies.Settle(expression, result, write, _context);
+                // A sequence handed to a method that goes over it is asked here, whichever strategy writes the call, and after
+                // its parts, which say for themselves what they refuse.
+                if (expression is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax)
+                    IterableTwin.FenceHanded(expression, _context);
             }
             finally
             {
