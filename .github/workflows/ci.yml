@@ -1510,6 +1510,74 @@ jobs:
           path: aot-publish.log
           if-no-files-found: ignore
 
+  # The pages, read by a browser (#286): the dashboard sample and the hydration site, served as they ship and
+  # driven by Playwright in Chromium, and in Firefox where a spec says each engine answers for itself. Where a
+  # page stops, what is under a pointer, what holds the focus and what a cascade computes are the browser's to
+  # say, and the Chrome the `test` job opens only draws pictures to compare with Photon's.
+  #
+  # One Linux job, in the merge queue alone, as the Mac's are: a pull request's own run skips it, and one that
+  # changes what a page draws can ask for it on its branch (`gh workflow run ci.yml --ref <branch>`). It takes 14
+  # to 17 minutes of a runner, where the queue's longest job takes 24, so no group waits for it.
+  # The hot reload's cases run after the rest: they edit the sample's sources, whose modules the others are served.
+  browser:
+    needs: [changes]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && needs.changes.outputs.code != 'false' }}
+    # Named, where the other jobs take the latest: a Playwright knows the systems it was released with, and on a newer
+    # one it installs no browser. `ubuntu-latest` moved to 26.04, which the version in package-lock.json refuses.
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Cache the NuGet packages
+        uses: ./.github/actions/nuget-cache
+        with:
+          scope: ${{ github.job }}
+
+      - name: Build the two sites
+        shell: bash
+        run: |
+          dotnet build samples/DefaultUIDashboard
+          dotnet build tests/HydrationSite
+
+      - name: Install Playwright and its browsers
+        working-directory: tests/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium firefox
+
+      - name: The dashboard
+        working-directory: tests/e2e
+        run: npx playwright test
+
+      - name: The hydration site
+        if: ${{ !cancelled() }}
+        working-directory: tests/e2e
+        run: npx playwright test -c playwright.space.config.ts
+
+      - name: A hot reload
+        if: ${{ !cancelled() }}
+        working-directory: tests/e2e
+        run: npx playwright test -c playwright.hot.config.ts
+
+      # A failure's trace, picture and video, which say what the page looked like when it failed.
+      - name: Keep what the failures left
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failures
+          path: |
+            tests/e2e/test-results
+            tests/e2e/playwright-report
+          if-no-files-found: ignore
+
   # The benchmark harness's own tests (#2241). benchmarks/ has a solution of its own that the repository's build
   # compiles none of, and its workflow (benchmarks.yml) measures without testing, so this is the one place they
   # run. Among them is the guard that holds benchmarks/REPORT.md and the root README's `eq:bench-summary`
@@ -1548,7 +1616,7 @@ jobs:
   # skipped with it, and so was everything on a tag from the gate to nuget.org (#2678). The self-test of
   # scripts/mac-asks.sh holds every job behind an ask to this.
   main-ran-whole:
-    needs: [changes, build-packages, test, test-macos, samples, aot-windows]
+    needs: [changes, build-packages, test, test-macos, samples, aot-windows, browser]
     if: |
       !cancelled()
       && github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -1558,6 +1626,7 @@ jobs:
       && needs.test-macos.result == 'success'
       && needs.samples.result == 'success'
       && needs.aot-windows.result == 'success'
+      && needs.browser.result == 'success'
     runs-on: ubuntu-latest
     permissions: {}
     steps:
