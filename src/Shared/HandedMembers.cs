@@ -23,8 +23,9 @@ namespace eQuantic.UI;
 /// <para>
 /// A delegate is left out, since a parent makes a new one on every build, and so is a value of an interface
 /// a constructor takes, which no payload carries (<see cref="CapabilityRule.IsCapability"/>): a service, which
-/// the browser resolves itself, and one the author passes (<c>[NotAService]</c>), which a parent makes anew as
-/// it does a delegate. Where the source cannot be read, a member counts as handed, which keeps the parent's value.
+/// the browser asks its container for where no caller passes one, and one the author passes
+/// (<c>[NotAService]</c>), which a parent makes anew as it does a delegate. Where the source cannot be read, a
+/// member counts as handed, which keeps the parent's value.
 /// </para>
 /// </summary>
 internal static class HandedMembers

@@ -32,7 +32,7 @@ public static class FontFaceRules
                     ? $"{file.MinWeight}"
                     : $"{file.MinWeight} {file.MaxWeight}")
                 .Append("; font-style: ").Append(file.Italic ? "italic" : "normal")
-                .AppendLine("; font-display: swap; }");
+                .Line("; font-display: swap; }");
         }
         return css.ToString();
     }

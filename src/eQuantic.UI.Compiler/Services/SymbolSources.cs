@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 
 namespace eQuantic.UI.Compiler.Services;
 
@@ -17,10 +18,12 @@ namespace eQuantic.UI.Compiler.Services;
 /// </summary>
 internal static class SymbolSources
 {
-    /// <summary>The syntax of <paramref name="symbol"/>'s declarations, each file noted as read.</summary>
+    /// <summary>The syntax of <paramref name="symbol"/>'s declarations, each file noted as read. A partial method's or
+    /// constructor's is the half with the body, since that is what a declaration is read for: asked of the half that a call
+    /// names, it said the member does nothing (#2969).</summary>
     internal static ImmutableArray<SyntaxReference> ReadDeclarations(this ISymbol symbol)
     {
-        var references = symbol.DeclaringSyntaxReferences;
+        var references = (symbol is IMethodSymbol method ? method.WhatRuns() : symbol).DeclaringSyntaxReferences;
         foreach (var reference in references) SourceReads.Note(reference.SyntaxTree);
         return references;
     }

@@ -9,6 +9,14 @@ public static class CodeLanguages
 {
     public static readonly ICodeLanguage CSharp = new CSharpLanguage();
     public static readonly ICodeLanguage TypeScript = new TypeScriptLanguage();
+    public static readonly ICodeLanguage Java = new JavaLanguage();
+    public static readonly ICodeLanguage Kotlin = new KotlinLanguage();
+    public static readonly ICodeLanguage Go = new GoLanguage();
+    public static readonly ICodeLanguage Rust = new RustLanguage();
+    public static readonly ICodeLanguage C = new CLanguage();
+    public static readonly ICodeLanguage Cpp = new CppLanguage();
+    public static readonly ICodeLanguage Swift = new SwiftLanguage();
+    public static readonly ICodeLanguage Php = new PhpLanguage();
     public static readonly ICodeLanguage Python = new PythonLanguage();
     public static readonly ICodeLanguage Json = new JsonLanguage();
     public static readonly ICodeLanguage Xml = new XmlLanguage();
@@ -25,6 +33,14 @@ public static class CodeLanguages
         ["c#"] = CSharp, ["csharp"] = CSharp, ["cs"] = CSharp,
         ["typescript"] = TypeScript, ["ts"] = TypeScript,
         ["javascript"] = TypeScript, ["js"] = TypeScript, ["tsx"] = TypeScript, ["jsx"] = TypeScript,
+        ["java"] = Java,
+        ["kotlin"] = Kotlin, ["kt"] = Kotlin, ["kts"] = Kotlin,
+        ["go"] = Go, ["golang"] = Go,
+        ["rust"] = Rust, ["rs"] = Rust,
+        ["c"] = C, ["h"] = C,
+        ["c++"] = Cpp, ["cpp"] = Cpp, ["cc"] = Cpp, ["cxx"] = Cpp, ["hpp"] = Cpp, ["hh"] = Cpp, ["hxx"] = Cpp,
+        ["swift"] = Swift,
+        ["php"] = Php, ["phtml"] = Php,
         ["python"] = Python, ["py"] = Python,
         ["json"] = Json,
         ["xml"] = Xml, ["csproj"] = Xml, ["html"] = Xml, ["plist"] = Xml,

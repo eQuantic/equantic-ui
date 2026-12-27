@@ -24,10 +24,8 @@ public class WebFrameRealizerTests
     [Fact]
     public void InlineDocument_BecomesASandboxedSrcdocIframe()
     {
-        var node = Render(new WebFrame(WebContent.Document("<!doctype html><p>hello</p>"), "Live preview")
-        {
-            Sandbox = WebSandbox.Scripts | WebSandbox.SameOrigin,
-        });
+        var node = Render(new WebFrame(WebContent.Document("<!doctype html><p>hello</p>"), "Live preview",
+            sandbox: WebSandbox.Scripts | WebSandbox.SameOrigin));
 
         node.Tag.Should().Be("iframe");
         node.Attributes["srcdoc"].Should().Be("<!doctype html><p>hello</p>");
@@ -70,19 +68,15 @@ public class WebFrameRealizerTests
     {
         // Empty sandbox = maximum isolation. The attribute MUST still be there: omitting it is
         // the opposite — no isolation at all.
-        Render(new WebFrame(WebContent.Url("/x"), "Locked") { Sandbox = WebSandbox.None })
+        Render(new WebFrame(WebContent.Url("/x"), "Locked", sandbox: WebSandbox.None))
             .Attributes["sandbox"].Should().Be("");
     }
 
     [Fact]
     public void ExplicitSize_AndRadius_LowerLikeImage()
     {
-        var style = Render(new WebFrame(WebContent.Url("/x"), "Sized")
-        {
-            Width = 640,
-            Height = 360,
-            CornerRadius = new CornerRadii(Radius.Md),
-        }).Attributes["style"]!;
+        var style = Render(new WebFrame(WebContent.Url("/x"), "Sized",
+            width: 640, height: 360, cornerRadius: new CornerRadii(Radius.Md))).Attributes["style"]!;
 
         style.Should().Contain("width: 640px");
         style.Should().Contain("height: 360px");
@@ -97,11 +91,8 @@ public class WebFrameRealizerTests
     [Fact]
     public void AFixedFrame_DoesNotShrink_AndAFrameTheWindowsHeightLessABar_IsThatTall()
     {
-        var phone = Render(new WebFrame(WebContent.Url("/x"), "Phone")
-        {
-            Width = SizeValue.Fixed(390),
-            Height = SizeValue.WindowMinus(120),
-        }).Attributes["style"]!;
+        var phone = Render(new WebFrame(WebContent.Url("/x"), "Phone",
+            width: SizeValue.Fixed(390), height: SizeValue.WindowMinus(120))).Attributes["style"]!;
         var filling = Render(new WebFrame(WebContent.Url("/x"), "Filling")).Attributes["style"]!;
 
         phone.Should().Contain("width: 390px").And.Contain("height: calc(100vh - 120px)").And.Contain("flex-shrink: 0");
@@ -141,10 +132,8 @@ public class WebFrameRealizerTests
     [Fact]
     public void ACheckoutHandedThePayment_LoosensItsSandbox_AndDelegatesThePayment()
     {
-        var node = Render(new WebFrame(WebContent.Url("https://checkout.example.com/pay"), "Payment")
-        {
-            Sandbox = WebSandbox.Scripts | WebSandbox.SameOrigin | WebSandbox.Forms | WebSandbox.Popups | WebSandbox.Payment,
-        });
+        var node = Render(new WebFrame(WebContent.Url("https://checkout.example.com/pay"), "Payment",
+            sandbox: WebSandbox.Scripts | WebSandbox.SameOrigin | WebSandbox.Forms | WebSandbox.Popups | WebSandbox.Payment));
 
         node.Attributes["sandbox"].Should().Be("allow-scripts allow-same-origin allow-forms allow-popups");
         node.Attributes["allow"].Should().Be("payment");
@@ -154,14 +143,14 @@ public class WebFrameRealizerTests
     public void AFrameHandedNothingOfThePages_WritesNoAllow()
     {
         Render(new WebFrame(WebContent.Url("/x"), "Plain")).Attributes.Should().NotContainKey("allow");
-        Render(new WebFrame(WebContent.Url("/x"), "Locked") { Sandbox = WebSandbox.None })
+        Render(new WebFrame(WebContent.Url("/x"), "Locked", sandbox: WebSandbox.None))
             .Attributes.Should().NotContainKey("allow");
     }
 
     [Fact]
     public void APasskey_IsSigningInAndCreatingOne()
     {
-        Render(new WebFrame(WebContent.Url("/sign-in"), "Sign in") { Sandbox = WebSandbox.Scripts | WebSandbox.Passkeys })
+        Render(new WebFrame(WebContent.Url("/sign-in"), "Sign in", sandbox: WebSandbox.Scripts | WebSandbox.Passkeys))
             .Attributes["allow"].Should().Be("publickey-credentials-get; publickey-credentials-create");
     }
 
@@ -176,7 +165,7 @@ public class WebFrameRealizerTests
         var offences = new List<string>();
         foreach (var flag in Enum.GetValues<WebSandbox>().Where(flag => flag != WebSandbox.None))
         {
-            var attributes = Render(new WebFrame(WebContent.Url("/x"), "Frame") { Sandbox = flag }).Attributes;
+            var attributes = Render(new WebFrame(WebContent.Url("/x"), "Frame", sandbox: flag)).Attributes;
             var loosens = attributes["sandbox"] is { Length: > 0 };
             var delegates = attributes.ContainsKey("allow");
             if (loosens == delegates)
@@ -201,7 +190,7 @@ public class WebFrameRealizerTests
         var table = new SortedDictionary<int, FrameAttributes>();
         foreach (var sandbox in cases)
         {
-            var attributes = Render(new WebFrame(WebContent.Url("/x"), "Frame") { Sandbox = sandbox }).Attributes;
+            var attributes = Render(new WebFrame(WebContent.Url("/x"), "Frame", sandbox: sandbox)).Attributes;
             table[(int)sandbox] = new FrameAttributes(attributes["sandbox"]!, attributes.GetValueOrDefault("allow"));
         }
 
@@ -229,7 +218,7 @@ public class WebFrameRealizerTests
     [Fact]
     public void AFrameThatTalks_WithoutItsOrigin_IsRefused_NamingTheFix()
     {
-        var talking = new WebFrame(WebContent.Url("https://site.example/edit"), "Site") { OnMessage = _ => { } };
+        var talking = new WebFrame(WebContent.Url("https://site.example/edit"), "Site", onMessage: _ => { });
 
         var render = () => Render(talking);
 
@@ -245,11 +234,8 @@ public class WebFrameRealizerTests
     [Fact]
     public void AnInlineDocumentThatTalks_IsRefused_NamingTheFix()
     {
-        var talking = new WebFrame(WebContent.Document("<p>hi</p>"), "Preview")
-        {
-            Sandbox = WebSandbox.Scripts | WebSandbox.SameOrigin,
-            Post = new FramePost(1, "refresh", ""),
-        };
+        var talking = new WebFrame(WebContent.Document("<p>hi</p>"), "Preview",
+            sandbox: WebSandbox.Scripts | WebSandbox.SameOrigin, post: new FramePost(1, "refresh", ""));
 
         var render = () => Render(talking);
 
@@ -259,12 +245,10 @@ public class WebFrameRealizerTests
     [Fact]
     public void AFrameThatTalks_WithItsOrigin_IsWritten()
     {
-        var node = Render(new WebFrame(WebContent.Url("https://site.example/edit"), "Site")
-        {
-            Sandbox = WebSandbox.Scripts | WebSandbox.SameOrigin,
-            OnMessage = _ => { },
-            Post = new FramePost(1, "refresh", ""),
-        });
+        var node = Render(new WebFrame(WebContent.Url("https://site.example/edit"), "Site",
+            sandbox: WebSandbox.Scripts | WebSandbox.SameOrigin,
+            onMessage: _ => { },
+            post: new FramePost(1, "refresh", "")));
 
         node.Attributes["src"].Should().Be("https://site.example/edit");
     }
@@ -284,12 +268,10 @@ public class WebFrameRealizerTests
         foreach (var inline in new[] { false, true })
         foreach (var talks in new[] { "none", "onMessage", "post" })
         {
-            var frame = new WebFrame(inline ? WebContent.Document("<p>hi</p>") : WebContent.Url("https://site.example/edit"), "Frame")
-            {
-                Sandbox = sandbox,
-                OnMessage = talks == "onMessage" ? _ => { } : null,
-                Post = talks == "post" ? new FramePost(1, "refresh", "") : null,
-            };
+            var frame = new WebFrame(inline ? WebContent.Document("<p>hi</p>") : WebContent.Url("https://site.example/edit"), "Frame",
+                sandbox: sandbox,
+                onMessage: talks == "onMessage" ? _ => { } : null,
+                post: talks == "post" ? new FramePost(1, "refresh", "") : null);
             string? refusal = null;
             try
             {

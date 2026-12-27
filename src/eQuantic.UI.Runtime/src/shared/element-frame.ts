@@ -24,6 +24,7 @@
 import type { Element } from './components/Element';
 import { elementEngine } from './element-engine';
 import type { UiComponent } from '../core/component';
+import { configurationName } from '../core/component-identity';
 import type { VisualNode } from './vocabulary';
 
 /** What a component's position holds in a frame: the instance it keeps and what that instance built. */
@@ -109,7 +110,7 @@ export class ElementFrame {
       return { kept: element.component, built: element.childAt(0)?.configuration ?? null, position: element };
     }
     throw new Error(
-      `A ${nameOf(component)} was lowered that this frame did not build: the element tree and the ` +
+      `A ${configurationName(component)} was lowered that this frame did not build: the element tree and the ` +
         'tree being lowered disagree.',
     );
   }
@@ -125,7 +126,7 @@ export class ElementFrame {
   show(holder: object, layer: VisualNode): VisualNode {
     const element = this.positions.get(holder);
     if (!(element instanceof elementEngine().NodeElement)) {
-      throw new Error(`A ${nameOf(holder)}'s layer was lowered that this frame has no position for.`);
+      throw new Error(`A ${configurationName(holder)}'s layer was lowered that this frame has no position for.`);
     }
     this.index((element as unknown as DeferredHolder).showDeferred(layer), componentAbove(element));
     return layer;
@@ -180,8 +181,4 @@ function componentAbove(element: Element): Element | null {
  */
 interface DeferredHolder {
   showDeferred(configuration: VisualNode): Element;
-}
-
-function nameOf(node: object): string {
-  return (node as { constructor?: { name?: string } }).constructor?.name ?? 'node';
 }

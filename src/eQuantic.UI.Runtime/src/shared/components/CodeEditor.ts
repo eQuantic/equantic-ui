@@ -53,6 +53,7 @@ export class CodeEditor extends StatefulComponent {
     _renamers!: any[];
     _advisers!: any[];
     _formatters!: any[];
+    _namers!: any[];
     _bindings!: CodeKeyBinding[];
     _toldDocument: any = null;
     _toldSelection: CodeRange = CodeRange.$zero();
@@ -91,6 +92,7 @@ export class CodeEditor extends StatefulComponent {
     declare renameProviders: any[];
     declare actionProviders: any[];
     declare formattingProviders: any[];
+    declare semanticTokenProviders: any[];
     declare onEditRequested: ((value: CodeDocumentEdit[]) => void) | null;
     declare onOpenRequested: ((codeLocation: CodeLocation) => void) | null;
     declare keyBindings: CodeKeyBinding[];
@@ -119,6 +121,7 @@ export class CodeEditor extends StatefulComponent {
         this.renameProviders = [];
         this.actionProviders = [];
         this.formattingProviders = [];
+        this.semanticTokenProviders = [];
         this.keyBindings = [];
         this._put = [];
         this._diagnosers = [];
@@ -132,6 +135,7 @@ export class CodeEditor extends StatefulComponent {
         this._renamers = [];
         this._advisers = [];
         this._formatters = [];
+        this._namers = [];
         this._bindings = [];
         this._matches = [];
         if (this.showLineNumbers === undefined) this.showLineNumbers = true;
@@ -280,6 +284,7 @@ export class CodeEditor extends StatefulComponent {
         editor.actions.enabled = true;
         editor.actions.changed = $eq.delegates.combine(editor.actions.changed, () => this.setState(() => this.notify(editor)));
         editor.formatting.changed = $eq.delegates.combine(editor.formatting.changed, () => this.setState(() => this.notify(editor)));
+        editor.semanticTokens.changed = $eq.delegates.combine(editor.semanticTokens.changed, () => this.setState(() => {}));
         editor.pasted = $eq.delegates.combine(editor.pasted, () => this.setState(() => this.notify(editor)));
         editor.completion.acceptedLate = $eq.delegates.combine(editor.completion.acceptedLate, () => this.setState(() => this.notify(editor)));
         editor.openRequested = $eq.delegates.combine(editor.openRequested, $eq.delegates.bound(this, this.opened));
@@ -362,6 +367,12 @@ export class CodeEditor extends StatefulComponent {
             CodeEditor.takeOut(editor.formatting.providers, this._formatters, (at: number) => $eq.collections.listRemoveAt(editor.formatting.providers, at));
             this._formatters = [...this.formattingProviders];
             for (const provider of $eq.collections.listWalk(this._formatters)) $eq.collections.add(editor.formatting.providers, provider);
+        }
+        if (!CodeEditor.sameProviders(this.semanticTokenProviders, this._namers)) {
+            CodeEditor.takeOut(editor.semanticTokens.providers, this._namers, (at: number) => $eq.collections.listRemoveAt(editor.semanticTokens.providers, at));
+            this._namers = [...this.semanticTokenProviders];
+            for (const provider of $eq.collections.listWalk(this._namers)) $eq.collections.add(editor.semanticTokens.providers, provider);
+            editor.semanticTokens.check();
         }
     }
 
@@ -578,6 +589,7 @@ export class CodeEditor extends StatefulComponent {
         this.renameProviders = fresh.renameProviders;
         this.actionProviders = fresh.actionProviders;
         this.formattingProviders = fresh.formattingProviders;
+        this.semanticTokenProviders = fresh.semanticTokenProviders;
         this.onEditRequested = fresh.onEditRequested;
         this.onOpenRequested = fresh.onOpenRequested;
         this.keyBindings = fresh.keyBindings;

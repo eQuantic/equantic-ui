@@ -59,11 +59,16 @@ public enum CultureSwitcherShape
 /// </summary>
 public sealed class CultureSwitcher : StatelessComponent
 {
-    public CultureSwitcher(IReadOnlyList<CultureOption> options, SegmentedTheme? style = null, VisualNode? icon = null)
+    public CultureSwitcher(IReadOnlyList<CultureOption> options, SegmentedTheme? style = null, VisualNode? icon = null,
+        SizeVariant size = SizeVariant.Small, CultureSwitcherShape shape = CultureSwitcherShape.Auto,
+        Action<string>? onChanged = null)
     {
         Options = options;
         Style = style;
         Icon = icon;
+        Size = size;
+        Shape = shape;
+        OnChanged = onChanged;
     }
 
     public IReadOnlyList<CultureOption> Options { get; init; }
@@ -76,11 +81,11 @@ public sealed class CultureSwitcher : StatelessComponent
     public SegmentedTheme? Style { get; init; }
 
     /// <summary>Control size — the switch usually lives in a toolbar beside the theme toggle.</summary>
-    public SizeVariant Size { get; init; } = SizeVariant.Small;
+    public SizeVariant Size { get; }
 
     /// <summary>Segments, a menu, or the component's own judgement. See
     /// <see cref="CultureSwitcherShape"/> for why an app overrides it.</summary>
-    public CultureSwitcherShape Shape { get; init; } = CultureSwitcherShape.Auto;
+    public CultureSwitcherShape Shape { get; }
 
     /// <summary>
     /// What leads the menu trigger, handed to its <see cref="Button.Leading"/> — a globe, by convention:
@@ -95,7 +100,7 @@ public sealed class CultureSwitcher : StatelessComponent
 
     /// <summary>Told after a switch, for an app that wants to react (a banner, an analytics
     /// event). The switch itself is already done by then.</summary>
-    public Action<string>? OnChanged { get; init; }
+    public Action<string>? OnChanged { get; }
 
     public override VisualNode Build(ComponentContext context)
     {

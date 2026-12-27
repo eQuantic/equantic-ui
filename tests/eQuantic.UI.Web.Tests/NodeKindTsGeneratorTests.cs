@@ -206,7 +206,7 @@ public class NodeKindTsGeneratorTests
 
     private sealed class ProbeInherited(VisualNode child) : InheritedComponent(child)
     {
-        protected override bool UpdateShouldNotify(InheritedComponent old) => false;
+        protected internal override bool UpdateShouldNotify(InheritedComponent old) => false;
     }
 
     /// <summary>And the real vocabulary is one of those: the case that must keep passing.</summary>
