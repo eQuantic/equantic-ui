@@ -16,7 +16,7 @@ public class KeyValuePairStrategy : IExpressionIrStrategy
 {
     public bool CanConvert(SyntaxNode node, ConversionContext context) => node switch
     {
-        BaseObjectCreationExpressionSyntax creation => IsPair(context.SemanticHelper.GetType(creation)),
+        BaseObjectCreationExpressionSyntax creation => BoundaryShape.IsPair(context.SemanticHelper.GetType(creation)),
         InvocationExpressionSyntax invocation => context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol
         {
             Name: "Create", IsStatic: true, ContainingType: { Name: "KeyValuePair", IsGenericType: false } type,
@@ -48,10 +48,6 @@ public class KeyValuePairStrategy : IExpressionIrStrategy
         if (key < 0 || value < 0) return JsExpr.Opaque(context.Unhandled(node, "KeyValuePair"));
         return JsExpr.Template($"{Eq.Pair}({{{key}}}, {{{value}}})", parts);
     }
-
-    private static bool IsPair(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { OriginalDefinition: { MetadataName: "KeyValuePair`2" } definition }
-        && definition.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic";
 
     public int Priority => 12;
 }
