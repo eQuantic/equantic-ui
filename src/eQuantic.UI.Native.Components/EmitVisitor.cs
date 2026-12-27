@@ -146,6 +146,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     {
         if (targets is null) return;
         var (bounds, visible) = s.Input.Locate(s.Node.Bounds);
+        s.Input.NoteTarget(targets, s.Node.Bounds);
         targets.Enter(bounds, visible, s.Node.Source, s.Node.Element, s.Builder.CommandCount);
     }
 

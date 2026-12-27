@@ -498,11 +498,14 @@ public static class ThemeStylesheet
         // empty under exactly the selectors that show `.eq-themed-dark` or `.eq-themed-light`. Both
         // families are written from ONE list of those selectors (ModeDecisions), so the image pair and
         // the tiles cannot follow two decisions.
-        css.Line(".eq-themed-dark { display: none; }");
+        //
+        // Each of the pair's rules starts at :root, one class more than an atomic class: a picture is a
+        // block by one (#682), written after this sheet, and at the same weight it showed both artworks.
+        css.Line(":root .eq-themed-dark { display: none; }");
         css.Line(":root { --eq-on-light: ; --eq-on-dark: initial; }");
         foreach (var (media, attribute, dark) in ModeDecisions(mode))
         {
-            var scope = attribute.Length == 0 ? "" : $":root{attribute} ";
+            var scope = $":root{attribute} ";
             var rules = $"{scope}.eq-themed-light {{ display: {(dark ? "none" : "block")}; }} "
                 + $"{scope}.eq-themed-dark {{ display: {(dark ? "block" : "none")}; }} "
                 + $":root{attribute} {{ --eq-on-light: {(dark ? "initial" : "")}; --eq-on-dark: {(dark ? "" : "initial")}; }}";

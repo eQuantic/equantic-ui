@@ -51,7 +51,7 @@ public class VectorCatalogOnBothSdksTests
     /// <summary>The definitions of the catalog's two properties, in the order the file writes them.</summary>
     private static List<XElement> Properties(XDocument shipped) =>
         shipped.Root!.Elements("PropertyGroup").Elements()
-            .Where(property => property.Name.LocalName is "EqVectorsFile" or "EqVectorsNamespace")
+            .Where(property => property.Name.LocalName is "EqVectorsFile" or "_EqCatalogNamespace" or "EqVectorsNamespace")
             .Select(Comparable)
             .ToList();
 

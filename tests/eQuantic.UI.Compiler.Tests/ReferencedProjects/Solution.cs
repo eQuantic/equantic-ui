@@ -262,10 +262,11 @@ internal sealed class Solution : IDisposable
     /// symbols, as the SDK does since #828; false lets it walk each directory, as every build before.</param>
     /// <param name="libraryStrings">The folder of the component library's resx files, as the SDK hands it
     /// (<c>--library-strings</c>, #2758); null hands none.</param>
+    /// <param name="sourceMaps">The maps the build writes, as a Debug build asks for them; none, as a Release build's.</param>
     public Built Build(bool handProjects = true, string? bun = null, Func<IDisposable>? whileEqcRuns = null,
         bool handAssemblyName = true, bool handGraph = true, IReadOnlyDictionary<string, string[]>? graph = null,
         bool handSources = true, string? runtimeModules = null, IReadOnlyList<string>? iconPacks = null,
-        string? libraryStrings = null)
+        string? libraryStrings = null, SourceMapMode sourceMaps = SourceMapMode.None)
     {
         foreach (var project in _projects) Compile(project);
 
@@ -312,7 +313,7 @@ internal sealed class Solution : IDisposable
             BunPath = bun,
             // One reference per assembly for the whole test process (#481).
             ReferenceReader = TestReferences.Of,
-            SourceMaps = SourceMapMode.None,
+            SourceMaps = sourceMaps,
         };
         var build = new AppBuild(_options, output, errors);
         using var held = whileEqcRuns?.Invoke();
