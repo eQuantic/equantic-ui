@@ -277,6 +277,29 @@ public class LayoutTransparencyTests
             + "box from the one Photon lays out");
     }
 
+    /// <summary>
+    /// A control around a picture or a grid that fills is as wide as the place it stands in, which is what the web's one takes
+    /// from it too (#2938). The web's answers for a <see cref="WebFrame"/> as well, which Photon draws nothing of.
+    /// </summary>
+    [Fact]
+    public void AControlAroundWhatFills_IsAsWideAsItsPlace()
+    {
+        VisualNode[] filling =
+        [
+            new Canvas(_ => { }, height: 40),
+            new Grid([GridTrack.Auto]) { Width = SizeValue.Fill },
+        ];
+        foreach (var node in filling)
+        {
+            var start = new Column(cross: CrossAlign.Start) { Width = SizeValue.Fixed(200) };
+            start.Add(new Pressable(node));
+
+            foreach (var place in (VisualNode[])[new Box(new BoxStyle { Width = 200 }, new Pressable(node)), start])
+                LayoutEngine.Layout(place, 800f, 400f, Ctx).Children[0].Bounds.Width.Should()
+                    .Be(200, $"a control around a {node.NodeKind} takes the width of the {place.NodeKind} it stands in");
+        }
+    }
+
     // ---- reader 1 + reader 4: the floor, and the contract that cuts the text -------------------
 
     /// <summary>

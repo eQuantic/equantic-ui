@@ -12,7 +12,8 @@ not fill its viewport SHALL keep its own height. What stands around the view SHA
 
 What fills has no width of its own to give the content: in a view that fills its viewport a `Canvas`, a `Drawing` or a `WebFrame`
 that fills SHALL be as wide as the view, or as what stands with it where that is wider, and the view SHALL not scroll for it. On
-the web it SHALL be so in a view that does not fill its viewport too. Inside what is as wide as what it holds, a card in a row, a
+the web it SHALL be so in a view that does not fill its viewport too. Photon draws no `WebFrame`, so a frame's width is the web's
+alone to answer. Inside what is as wide as what it holds, a card in a row, a
 column in one that starts its children or what a grid holds, such a picture SHALL keep on the web the width the browser gives one,
 so it is seen, and the view SHALL scroll to its end.
 
