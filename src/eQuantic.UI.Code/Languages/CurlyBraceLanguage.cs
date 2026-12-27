@@ -102,6 +102,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     protected (int At, int State) Scan(string line, int from, int state, List<CodeToken> into)
     {
         var i = from;
+        var depth = 0;
 
         // A construct carried over from the line above owns the head of this line.
         if (CommentDepth(state) > 0)
@@ -111,7 +112,8 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
         }
         else if (state != StateNormal)
         {
-            (i, var inside) = Literal(line, i, i, state, into);
+            (var end, depth) = EndOf(line, i, state, depth);
+            (i, var inside) = Literal(line, i, end, state, into);
             if (inside != StateNormal) return (i, inside);
         }
 
@@ -140,7 +142,8 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
 
             if (StringAt(line, i) is { } opened)
             {
-                (i, var inside) = Literal(line, i, opened.TextStart, opened.State, into);
+                (var end, depth) = EndOf(line, opened.TextStart, opened.State, depth);
+                (i, var inside) = Literal(line, i, end, opened.State, into);
                 if (inside != StateNormal) return (i, inside);
                 continue;
             }
@@ -208,11 +211,22 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// <summary>How many block comments a line in <paramref name="state"/> starts inside.</summary>
     private static int CommentDepth(int state) => state == StateBlockComment ? 1 : state < 0 ? -state : 0;
 
-    /// <summary>Colours the string that opened at <paramref name="start"/> and whose text is read from
-    /// <paramref name="from"/>, to its end or the line's.</summary>
-    private (int At, int State) Literal(string line, int start, int from, int state, List<CodeToken> into)
+    /// <summary>
+    /// Where the string read from <paramref name="from"/> ends (<see cref="StringEnd"/>), and the depth the next one on the
+    /// line is read at. An expression may close nowhere on the line, because it goes on over the next ones or because a
+    /// regular expression in it holds a quote. The string is then read again as text alone, and so is every one after it,
+    /// so a line is read a fixed number of times.
+    /// </summary>
+    private (int End, int Depth) EndOf(string line, int from, int state, int depth)
     {
-        var end = StringEnd(line, from, state, 0);
+        var end = StringEnd(line, from, state, depth);
+        return end >= 0 || depth == MostNested ? (end, depth) : (StringEnd(line, from, state, MostNested), MostNested);
+    }
+
+    /// <summary>Colours the string that opened at <paramref name="start"/>, to its <paramref name="end"/>, or to the line's
+    /// when it is -1.</summary>
+    private (int At, int State) Literal(string line, int start, int end, int state, List<CodeToken> into)
+    {
         if (end < 0)
         {
             Add(into, start, line.Length - start, CodeTokenKind.String);
@@ -263,8 +277,8 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// <summary>
     /// Where the expression that opens at <paramref name="index"/>, inside a string between <paramref name="quote"/>s, ends:
     /// Kotlin's <c>${…}</c>. It is <paramref name="index"/> when none opens there, and -1 when the line does not close it,
-    /// and then the string is not closed on the line either. A quote in an expression opens a string of its own, and does
-    /// not end the one around it.
+    /// and then the string is read as text alone. A quote in an expression opens a string of its own, and does not end the
+    /// one around it.
     /// </summary>
     protected virtual int ExpressionEnd(string line, int index, char quote, int depth) => index;
 

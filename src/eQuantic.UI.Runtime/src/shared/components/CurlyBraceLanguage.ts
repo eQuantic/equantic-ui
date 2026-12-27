@@ -142,13 +142,16 @@ export abstract class CurlyBraceLanguage {
 
     scan(line: string, from: number, state: number, into: CodeToken[]): [number, number] {
         let i = from;
+        let depth = 0;
         if (CurlyBraceLanguage.commentDepth(state) > 0) {
             let inside: any; 
             [i, inside] = this.comment(line, i, i, CurlyBraceLanguage.commentDepth(state), into);
             if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside];
         } else if (state !== CurlyBraceLanguage.stateNormal) {
+            let end: any; 
+            [end, depth] = this.endOf(line, i, state, depth);
             let inside: any; 
-            [i, inside] = this.literal(line, i, i, state, into);
+            [i, inside] = this.literal(line, i, end, state, into);
             if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside];
         }
         while (i < line.length) {
@@ -172,8 +175,10 @@ export abstract class CurlyBraceLanguage {
             }
             let opened: any; 
             if ((opened = this.stringAt(line, i)) != null) {
+                let end: any; 
+                [end, depth] = this.endOf(line, opened.textStart, opened.state, depth);
                 let inside: any; 
-                [i, inside] = this.literal(line, i, opened.textStart, opened.state, into);
+                [i, inside] = this.literal(line, i, end, opened.state, into);
                 if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside];
                 continue;
             }
@@ -226,8 +231,12 @@ export abstract class CurlyBraceLanguage {
         return state === CurlyBraceLanguage.stateBlockComment ? 1 : state < 0 ? -state | 0 : 0;
     }
 
-    literal(line: string, start: number, from: number, state: number, into: CodeToken[]): [number, number] {
-        let end = this.stringEnd(line, from, state, 0);
+    endOf(line: string, from: number, state: number, depth: number): [number, number] {
+        let end = this.stringEnd(line, from, state, depth);
+        return end >= 0 || depth === CurlyBraceLanguage.mostNested ? [end, depth] : [this.stringEnd(line, from, state, CurlyBraceLanguage.mostNested), CurlyBraceLanguage.mostNested];
+    }
+
+    literal(line: string, start: number, end: number, state: number, into: CodeToken[]): [number, number] {
         if (end < 0) {
             CurlyBraceLanguage.add(into, start, line.length - start | 0, 'string');
             return [line.length, this.spansLines(line, state) ? state : CurlyBraceLanguage.stateNormal];

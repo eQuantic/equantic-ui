@@ -25,8 +25,10 @@ goes on over, so a language says each shape once. A flag for each shape would ha
 **An expression in a string is skipped whole.** `ExpressionEnd` says where Kotlin's `${…}`, PHP's `{$…}` and a template's end, and the
 strings inside are read by the same scan, so `"${names.joinToString(", ")}"` is one string. The scan goes sixteen strings deep and
 reads what is deeper as text. A line that nests thousands of them would otherwise take the stack of the server that draws it. An
-expression the line does not close leaves its string open to the end of the line. Reading it again as text would take twice the time
-for each one nested.
+expression may close nowhere on its line: it goes on over the next ones, or a regular expression in it holds a quote,
+`${text.replace(/"/g, "")}`. The string around it is then read again as text alone, which finds its closing mark, and so is every
+string after it on the line. Leaving it open coloured the rest of the file as a string, and reading each one again would take the
+square of the line's length. Only the outermost string is read again, so the ones nested in it do not double the time.
 
 **What the family shares is the base's.** The comments, the pairs and the three constants were written in each language, and an app's
 own language that left them out had no comment command. They are the default now, and `SharedRules with { … }` changes one of them.

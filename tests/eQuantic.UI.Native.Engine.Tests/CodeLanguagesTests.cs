@@ -147,6 +147,36 @@ public class CodeLanguagesTests
         (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(50_000_000, "copying the line at each of them takes 700 million characters");
     }
 
+    /// <summary>A string whose expression does not close is read once more, and the ones after it are read as text, so a
+    /// line of them costs its length and not its square.</summary>
+    [Fact]
+    public void StringsWhoseExpressionNeverCloses_AreAskedForItOnce()
+    {
+        var language = new AskedForExpressions();
+        var line = Repeated("\"a${\" ", 5_000);
+        var tokens = new List<CodeToken>();
+        language.Tokenize(line, 0, tokens);
+        tokens.Should().HaveCount(5_000).And.OnlyContain(token => token.Kind == CodeTokenKind.String && token.Length == 5);
+        language.Asked.Should().BeLessThan(line.Length * 2);
+    }
+
+    private sealed class AskedForExpressions : CurlyBraceLanguage
+    {
+        public int Asked { get; private set; }
+
+        public override string Name => "Asked";
+
+        protected override IReadOnlySet<string> ReservedWords { get; } = new HashSet<string>();
+
+        protected override IReadOnlySet<string> TypeWords { get; } = new HashSet<string>();
+
+        protected override int ExpressionEnd(string line, int index, char quote, int depth)
+        {
+            Asked++;
+            return line[index] == '$' && index + 1 < line.Length && line[index + 1] == '{' ? BalancedEnd(line, index + 2, '{', '}', depth) : index;
+        }
+    }
+
     private static string Repeated(string text, int times) => string.Concat(Enumerable.Repeat(text, times));
 
     [Fact]

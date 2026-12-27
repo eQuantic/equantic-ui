@@ -24,6 +24,12 @@ its indentation, which the editor's commands follow.
 - **THEN** the string around it goes on to its own closing quote
 - **AND** a line that nests them past what is read is coloured as text, with no failure
 
+#### Scenario: An expression that closes nowhere on its line
+
+- **WHEN** a template of TypeScript holds an expression that goes on over lines, or one with a regular expression a quote is written in
+- **THEN** the template ends at its own closing mark, as if it held no expression, and the lines after it are code
+- **AND** a line of any number of them is read a fixed number of times
+
 #### Scenario: A lifetime
 
 - **WHEN** a line of Rust holds `&'a str` and `'a'`
