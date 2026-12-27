@@ -2811,7 +2811,7 @@ public class TypeScriptEmitter
         var state = InstanceState(cls);
         var hasBase = HasEmittedBase(cls);
         c.Member(twin.Build(cls, state.Select(member => twin.StartOf(member.Slot, member.Declaration, member.TsType, hasBase)).ToList(),
-            hasBase, clause, first: null), cls);
+            hasBase, hasBase ? clause : null, first: null), cls);
         // The same members, each a class field JavaScript defines on the instance before the constructor
         // writes it, so the write never reaches an accessor of its name (ClassBuilder.State). An override's
         // store is declared for TypeScript only: defined, it would be undefined once `super()` returned,
@@ -3206,7 +3206,8 @@ public class TypeScriptEmitter
     /// <summary>The base CLASS of a declaration, or null. An interface in the base list is not one,
     /// and a generic base loses its arguments — TypeScript needs none of them to extend. An exception
     /// class of the app's over one of .NET's, which has no twin, extends the runtime's exception base
-    /// (<see cref="Eq.ExceptionBase"/>, #611).</summary>
+    /// (<see cref="Eq.ExceptionBase"/>, #611), and a class over one of .NET's that gives it nothing, an event's
+    /// <c>EventArgs</c>, extends none (<see cref="TwinBase.GivesNothing"/>, #3099).</summary>
     private string? BaseClassOf(TypeDeclarationSyntax cls)
     {
         if (cls.BaseList is null || cls is InterfaceDeclarationSyntax) return null;
@@ -3217,6 +3218,7 @@ public class TypeScriptEmitter
             var resolved = _semanticModel?.GetSymbolInfo(entry.Type).Symbol as INamedTypeSymbol;
             if (resolved is not null && ExceptionTypes.Is(resolved) && !ExceptionTypes.HasTwin(resolved))
                 return Eq.ExceptionBase;
+            if (resolved is { TypeKind: TypeKind.Class } && TwinBase.GivesNothing(resolved)) return null;
             if (resolved is not null ? resolved.TypeKind == TypeKind.Class : Resolvable(candidate))
                 return candidate;
         }
