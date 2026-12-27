@@ -177,9 +177,9 @@ export abstract class CurlyBraceLanguage {
                 if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside, depth];
                 continue;
             }
-            if (this.hasRegexLiterals && c === '/' && CurlyBraceLanguage.aValueStartsAfter(line, into)) {
+            if (this.hasRegexLiterals && c === '/' && depth < CurlyBraceLanguage.mostNested && CurlyBraceLanguage.aValueStartsAfter(line, into)) {
                 let end = CurlyBraceLanguage.scanRegex(line, i + 1 | 0);
-                if (end >= 0) {
+                if (end < 0) depth = CurlyBraceLanguage.mostNested; else {
                     CurlyBraceLanguage.add(into, i, end - i | 0, 'string');
                     i = end;
                     continue;

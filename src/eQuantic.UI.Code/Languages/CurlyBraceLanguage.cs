@@ -150,10 +150,11 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             }
 
             // A regular expression is one literal, so the brackets and the quotes it is written with are its own.
-            if (HasRegexLiterals && c == '/' && AValueStartsAfter(line, into))
+            if (HasRegexLiterals && c == '/' && depth < MostNested && AValueStartsAfter(line, into))
             {
                 var end = ScanRegex(line, i + 1);
-                if (end >= 0)
+                if (end < 0) depth = MostNested;
+                else
                 {
                     Add(into, i, end - i, CodeTokenKind.String);
                     i = end;
