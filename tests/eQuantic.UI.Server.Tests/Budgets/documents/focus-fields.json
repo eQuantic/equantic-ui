@@ -1,7 +1,10 @@
 {
   "route": "/focus/fields",
-  "bytes": 86735,
+  "bytes": 87868,
   "holds": [
-    "feat-a-field-takes-its-focus-from-a-node"
+    "feat-a-field-takes-its-focus-from-a-node",
+    "feat-a-fill-is-a-brush",
+    "feat-the-code-editor-highlights-and-renames",
+    "fix-a-ring-with-no-room-is-drawn-inside"
   ]
 }
