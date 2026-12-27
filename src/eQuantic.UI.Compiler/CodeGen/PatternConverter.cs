@@ -582,8 +582,8 @@ public static class PatternConverter
             case INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named:
                 if (ScalarCheck(named, access, context) is { } scalar) return scalar;
                 if (ExceptionTypes.Is(named)) return ExceptionTypes.Test(access, named, context);
-                return IsAJsClass(named) && !named.IsPackages() && !named.IsKeptOut() && !named.IsHostOnly()
-                    && !named.IsAShape() && !named.TwinIsData() && TwinBase.RefusalOf(named) is null
+                return IsAJsClass(named) && Strategies.Expressions.CastExpressionStrategy.NamesATwin(named) && !named.IsPackages() && !named.IsHostOnly()
+                    && !named.IsAShape() && !named.TwinIsData()
                     ? byName ? InterfaceTests.Declares(access, TypesAskedByName.NameOf(named), context) : $"{access} instanceof {named.IntroduceTwin(context)}"
                     : null;
             default:

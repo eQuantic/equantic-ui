@@ -278,7 +278,11 @@ public static class ValueFlow
             return JsExpr.Call(JsExpr.Identifier(Eq.FixedSize), translated);
         }
 
-        // Identity, reference, boxing, null/default literals, method groups, lambdas,
+        // A DOWNCAST, the explicit conversion between two reference types, is checked as .NET checks it (#3050).
+        if (kind is { IsReference: true, IsImplicit: false } && ReferenceCast.Checked(to, translated, context) is { } cast)
+            return cast;
+
+        // Identity, an upcast, boxing, null/default literals, method groups, lambdas,
         // interpolated strings, tuples: the value is already what JavaScript needs.
         return translated;
     }

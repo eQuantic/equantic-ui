@@ -608,6 +608,9 @@ public static class Eq
     /// twin (#2488).</summary>
     public const string UnboxTo = "$eq.unboxTo";
 
+    /// <summary>A cast to a reference type, which refuses a value of another one (#3050).</summary>
+    public const string CastTo = "$eq.castTo";
+
     /// <summary><c>o is Tone</c> and <c>o is float</c> over a value held as <c>object</c>.</summary>
     public const string IsBox = "$eq.isBox";
 

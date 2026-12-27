@@ -123,25 +123,22 @@ public class CastExpressionStrategy : IExpressionIrStrategy
     }
 
     /// <summary>
-    /// A DOWNCAST (an explicit reference conversion into a class) changes nothing at run time, so the
-    /// value passes as it is. The checker still reads the operand as its declared type, and a member
+    /// A DOWNCAST (an explicit reference conversion into a class) answers the value it was given, which
+    /// <see cref="ReferenceCast"/> checks. The checker still reads the operand as its declared type, and a member
     /// only the target has was "Property does not exist on type" (#1303): in TypeScript the cast
     /// keeps its type as an assertion, the target named by its twin and imported as any reference to
     /// it is. A generic target is left as it was, as a list's generic item is left to inference, and
     /// so is a type with no twin to name, one the build keeps on the server included, whichever class
     /// declares the member the cast reaches. JavaScript has
-    /// no assertion and gets the value alone, and the bundler drops an import used only as a type, so
-    /// a base that casts to its own subclass meets no import cycle. The assertion does not CHECK: a
-    /// wrong downcast reads what the object holds instead of throwing .NET's InvalidCastException,
-    /// as it did before.
+    /// no assertion and gets the value alone.
     /// </summary>
     private static JsExpr TypedForTheChecker(JsExpr value, IConversionOperation operation, ConversionContext context)
     {
         if (!context.TypeAnnotations) return value;
         var conversion = operation.GetConversion();
         // A cast to a TYPE PARAMETER, `(T)recognizer`, is asserted to it: written as the value alone, the call it feeds
-        // read the operand's own type where it takes a T, which tsc refused (#1860). Nothing is checked, as a downcast
-        // checks nothing.
+        // read the operand's own type where it takes a T, which tsc refused (#1860). Nothing is checked: the browser
+        // carries no type arguments to ask by.
         if (operation.Type is ITypeParameterSymbol parameter && !conversion.IsImplicit)
             return InScope(parameter, operation)
                 ? JsExpr.Template("({0} as " + parameter.Name.ToJsIdentifier() + ")", value)

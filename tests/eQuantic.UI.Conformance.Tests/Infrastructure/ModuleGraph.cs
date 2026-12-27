@@ -133,7 +133,10 @@ public static class ModuleGraph
                 using (var bundler = new ModuleBundler(bun, dir))
                 {
                     foreach (var file in ModuleFiles.Of(modules, bundler)) File.WriteAllText(Path.Combine(written, $"{file.Name}.ts"), file.Text);
-                    var entries = modules.Select(module => Path.Combine(written, $"{module.ComponentName}.ts")).ToList();
+                    // The cases are the entry points, as an app's pages are, and a class stands in the chunk they share. One that is an
+                    // entry point too is renamed there (`Cat2`), and the words of a refused cast name it.
+                    var entries = modules.Where(module => module.ComponentName.StartsWith($"{Cases}$", StringComparison.Ordinal))
+                        .Select(module => Path.Combine(written, $"{module.ComponentName}.ts")).ToList();
                     bundled = bundler.Bundle(entries, Path.Combine(dir, "out"), written, SourceMapMode.None);
                 }
                 bundled.Should().BeNull($"the emitted modules bundle:\n{bundled}");

@@ -194,6 +194,13 @@ public class SemanticHelper
         return Knows(node) ? ModelOf(node).GetDeclaredSymbol(node) : null;
     }
 
+    /// <summary>The type whose declaration holds a node, Original-aware: a node a lowering rewrote stands in no
+    /// declaration of its own.</summary>
+    internal INamedTypeSymbol? EnclosingType(SyntaxNode node) =>
+        Original(node).Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } declaration
+            ? GetDeclaredSymbol(declaration) as INamedTypeSymbol
+            : null;
+
     /// <summary>The LINQ operator the model bound to a query clause — <c>where</c> answers Where,
     /// each <c>orderby</c> ordering answers OrderBy/OrderByDescending/ThenBy/ThenByDescending,
     /// <c>select</c>/<c>group…by</c> answer Select/GroupBy. Null where the model has no answer —

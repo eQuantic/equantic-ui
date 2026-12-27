@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { box, Boxed, compareTo, hasFlag, isBoxOf, isDefined, name, SINGLE, unbox, unboxed, unboxEnum, unboxTo, values } from './box';
+import { castTo } from './reference-cast';
 import { Decimal, decConvert } from './decimal';
 import { equals, equalsInstance } from './equals';
 import { format } from './format';
@@ -98,6 +99,32 @@ describe('a value boxed into object (#552, #768, #954)', () => {
     expect(() => unboxTo('p', Point, 'Point')).toThrow("Unable to cast object of type 'System.String' to type 'Point'.");
     expect(() => unboxTo(new Duo(), Point, 'Point')).toThrow("Unable to cast object of type 'Duo' to type 'Point'.");
     expect(() => unboxTo(box('cool', 'Tone', tone), Point, 'Point')).toThrow("Unable to cast object of type 'Tone' to type 'Point'.");
+  });
+
+  it('casts to a reference type a value of it, null and an object of no class, and refuses any other (#3050)', () => {
+    class Animal {}
+    class Dog extends Animal {}
+    const isDog = (value: unknown) => value instanceof Dog;
+    const dog = new Dog();
+    expect(castTo(dog, isDog, 'Dog')).toBe(dog);
+    expect(castTo(null, isDog, 'Dog')).toBeNull();
+    expect(castTo(undefined, isDog, 'Dog')).toBeUndefined();
+    // What the server wrote of a value held as `object` is its members alone, which say no class.
+    const sent = { name: 'Rex' };
+    expect(castTo(sent, isDog, 'Dog')).toBe(sent);
+    expect(() => castTo(new Animal(), isDog, 'Dog')).toThrow("Unable to cast object of type 'Animal' to type 'Dog'.");
+    expect(() => castTo('Rex', isDog, 'Dog')).toThrow("Unable to cast object of type 'System.String' to type 'Dog'.");
+    expect(() => castTo(2, isDog, 'Dog')).toThrow("Unable to cast object of type 'System.Int32' to type 'Dog'.");
+    expect(() => castTo([dog], isDog, 'Dog')).toThrow('Unable to cast object of type');
+    expect(() => castTo(box('cool', 'Tone', tone), isDog, 'Dog')).toThrow("Unable to cast object of type 'Tone' to type 'Dog'.");
+  });
+
+  it('casts to a string only a string, and null (#3050)', () => {
+    expect(unbox('text', 'System.String', true)).toBe('text');
+    expect(unbox(null, 'System.String', true)).toBeNull();
+    expect(() => unbox(2, 'System.String', true)).toThrow("Unable to cast object of type 'System.Int32' to type 'System.String'.");
+    expect(() => unbox(Decimal.from(1), 'System.String', true)).toThrow("Unable to cast object of type 'System.Decimal' to type 'System.String'.");
+    expect(() => unbox(box('cool', 'Tone', tone), 'System.String', true)).toThrow("Unable to cast object of type 'Tone' to type 'System.String'.");
   });
 
   it('unboxes to an enum its own box, a box of another enum over the same type by number, and no string', () => {

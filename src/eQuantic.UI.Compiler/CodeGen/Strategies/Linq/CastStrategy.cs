@@ -10,7 +10,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 /// <c>source.Cast&lt;T&gt;()</c>: each element as <c>(T)(object)x</c> reads it, which is what .NET's walk does. A member
 /// or a float held in a box leaves it, one on its way into <c>object</c> enters one, and an enum's member asked for as
 /// its number is that number. The source was handed back as it was, so <c>Cast&lt;Tone&gt;()</c> over an
-/// <c>object[]</c> answered boxes and <c>Enum.GetValues&lt;Tone&gt;().Cast&lt;int&gt;()</c> the members' keys (#2626).
+/// <c>object[]</c> answered boxes and <c>Enum.GetValues&lt;Tone&gt;().Cast&lt;int&gt;()</c> the members' keys (#2626). One of
+/// another reference type is refused as the walk reaches it (<see cref="ReferenceCast"/>).
 /// Where the cast changes nothing the browser holds, the source is still what it answers.
 /// </summary>
 public class CastStrategy : IExpressionIrStrategy
@@ -59,7 +60,7 @@ public class CastStrategy : IExpressionIrStrategy
         }
         var conversion = compilation.ClassifyConversion(element, type);
         // Only what a box allows: C#'s own conversion of an int to a long is none, and .NET refuses the element.
-        var allowed = conversion.IsBoxing || conversion.IsUnboxing || conversion is { IsReference: true, IsImplicit: true }
+        var allowed = conversion.IsBoxing || conversion.IsUnboxing || conversion.IsReference
             || conversion.IsEnumeration && SymbolEqualityComparer.Default.Equals(Underlying(element), Underlying(type));
         return allowed ? ValueFlow.Apply(conversion, element, type, null, null, item, context) : item;
     }

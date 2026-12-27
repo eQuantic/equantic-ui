@@ -77,7 +77,7 @@ internal sealed class RuntimeTypeEqualityStrategy : IExpressionIrStrategy
                 ? access.Expression
                 : null;
             var type = receiver is null
-                ? context.SemanticHelper.GetSymbol(call) is not null ? EnclosingType(call, context) : null
+                ? context.SemanticHelper.GetSymbol(call) is not null ? context.SemanticHelper.EnclosingType(call) : null
                 : context.SemanticHelper.GetType(receiver);
             if (Unknowable(type) is { } reason) return Refused(call, type, reason, context);
             context.UsedHelpers.Add(Eq.Import);
@@ -103,11 +103,6 @@ internal sealed class RuntimeTypeEqualityStrategy : IExpressionIrStrategy
             ? JsExpr.Call(JsExpr.Identifier(Eq.TypesNamed), twin, JsExpr.Literal(JsStringLiteral.Quote(closure)))
             : JsExpr.Call(JsExpr.Identifier(Eq.TypesNamed), twin);
     }
-
-    private static ITypeSymbol? EnclosingType(SyntaxNode node, ConversionContext context) =>
-        node.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } declaration
-            ? context.SemanticHelper.GetDeclaredSymbol(declaration) as ITypeSymbol
-            : null;
 
     /// <summary>
     /// Why the browser cannot tell the runtime type of a value of <paramref name="type"/> apart, or null where

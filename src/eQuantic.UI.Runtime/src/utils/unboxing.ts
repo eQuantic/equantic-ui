@@ -50,6 +50,9 @@ export function holds(value: unknown, type: string): boolean {
       return typeof value === 'boolean';
     case 'System.Decimal':
       return typeOf(value) === type;
+    // A string is a class, and its cast asks the same: the browser holds one as its own kind of value (#3050).
+    case 'System.String':
+      return typeof value === 'string';
     default:
       return true;
   }

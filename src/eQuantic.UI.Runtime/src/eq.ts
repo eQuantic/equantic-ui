@@ -303,6 +303,7 @@ import {
   values as enumValues,
 } from './utils/box';
 import { anonymousObject, asReference } from './utils/marks';
+import { castTo } from './utils/reference-cast';
 import { lockGate, newObject } from './utils/net-object';
 import { provideService, resolveService } from './utils/services';
 import { StyleBuilder } from './utils/style-builder';
@@ -385,6 +386,8 @@ export const $eq = {
   unbox,
   /** An unboxing to a struct or a record struct of the app's, which refuses anything but an instance of its twin (#2488). */
   unboxTo,
+  /** A cast to a reference type, which refuses a value of another one (#3050). */
+  castTo,
   /** `o is Tone` and `o is float` over a value held as `object`. */
   isBox: isBoxOf,
   /** A list or an array converted to `object` or an interface, compared and hashed by its identity from then on (#954). */
