@@ -51,17 +51,6 @@
 [EQX0001]eQuantic.UI.Native.Framework.ControlStates.Picture(eQuantic.UI.Primitives.SimulatedState state) -> eQuantic.UI.Native.Framework.ControlScope
 [EQX0001]eQuantic.UI.Native.Framework.ControlStates.Leave(in eQuantic.UI.Native.Framework.ControlScope before) -> void
 [EQX0001]eQuantic.UI.Native.Framework.ControlStates.Of(in eQuantic.UI.Primitives.BoxStyle style, eQuantic.UI.Primitives.VisualNode! box, eQuantic.UI.Primitives.Element? at) -> eQuantic.UI.Native.Framework.ActiveStates
-[EQX0001]eQuantic.UI.Native.Framework.ControlStates.ControlStates(eQuantic.UI.Primitives.Pressable? pressed = null, eQuantic.UI.Primitives.Pressable? focused = null, eQuantic.UI.Primitives.VisualNode? hovered = null, eQuantic.UI.Primitives.Element? pressedAt = null, int focusedId = 0, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Element!>? hoveredAt = null) -> void
-[EQX0001]eQuantic.UI.Native.Framework.ControlStates.Pressed.get -> eQuantic.UI.Primitives.Pressable?
-[EQX0001]eQuantic.UI.Native.Framework.ControlStates.Focused.get -> eQuantic.UI.Primitives.Pressable?
-[EQX0001]eQuantic.UI.Native.Framework.ControlStates.PressedAt.get -> eQuantic.UI.Primitives.Element?
-[EQX0001]eQuantic.UI.Native.Framework.ControlStates.FocusedId.get -> int
-[EQX0001]eQuantic.UI.Native.Framework.ControlStates.Hovered.get -> eQuantic.UI.Primitives.VisualNode?
-[EQX0001]eQuantic.UI.Native.Framework.ControlStates.HoveredAt.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Element!>?
-[EQX0001]eQuantic.UI.Native.Framework.ControlStates.EditingAt.get -> eQuantic.UI.Primitives.Element?
-[EQX0001]eQuantic.UI.Native.Framework.ControlStates.EditingAt.init -> void
-[EQX0001]eQuantic.UI.Native.Framework.ControlStates.HeldControlAt.get -> eQuantic.UI.Primitives.Element?
-[EQX0001]eQuantic.UI.Native.Framework.ControlStates.HeldControlAt.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.ControlStates.Simulated.get -> eQuantic.UI.Primitives.SimulatedState
 [EQX0001]eQuantic.UI.Native.Framework.ControlStates.InPressedControl.get -> bool
 [EQX0001]eQuantic.UI.Native.Framework.ControlStates.InFocusedControl.get -> bool
