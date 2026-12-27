@@ -185,6 +185,93 @@ describe('a component in a share, inside a wrapper that takes its size (#2590)',
   });
 });
 
+/** A page that draws three shares of a line, each under its item's key, and rotates them. */
+class Shares extends StatefulComponent {
+  order = ['a', 'b', 'c'];
+
+  constructor(private readonly held: (counting: Sized) => unknown = (counting) => new Group(counting as never, { label: 'group' })) {
+    super();
+  }
+
+  rotate(): void {
+    this.setState(() => (this.order = [...this.order.slice(1), this.order[0]]));
+  }
+
+  rebuild(): void {
+    this.setState(() => {});
+  }
+
+  build(): VisualNodeValue {
+    const fixed = { width: { kind: 'fixed', value: 60 }, height: { kind: 'fixed', value: 24 } };
+    const share = (id: string) => new Flexible(this.held(new Sized(id, id === 'b' ? fixed : {})) as never, 1, 0, 1, { key: id });
+    return row(...this.order.map(share));
+  }
+}
+
+// The two rules meet on the share's element: it carries the key the line reorders by (#2566), and it is the cell the child
+// is placed in, through the wrapper around it (#2590).
+describe('keyed shares of a line that reorders', () => {
+  const parts = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll('button')).map((button) => {
+      let held: HTMLElement = button;
+      while (!effectiveStyle({ attributes: { class: held.parentElement!.className } } as never).includes('flex: 1 1 0%')) held = held.parentElement!;
+      const style = effectiveStyle({ attributes: { class: held.className } } as never);
+      return {
+        name: button.getAttribute('aria-label')!,
+        count: button.textContent,
+        button,
+        share: held.parentElement!,
+        keepsItsSize: style.includes('justify-self: start') && style.includes('align-self: start'),
+      };
+    });
+
+  it('moves each share whole, with its count, its focus and the size its child keeps in it', async () => {
+    const page = new Shares();
+    const container = mount(page as never);
+    await press(container, 'a');
+    await press(container, 'b');
+    await press(container, 'b');
+    const before = parts(container);
+    before[1].button.focus();
+
+    page.rotate();
+    await nextFrame();
+
+    const after = parts(container);
+    expect(after.map(({ name, count }) => `${name}: ${count}`)).toEqual(['b: 2', 'c: 0', 'a: 1']);
+    for (const { name, share, button } of after) {
+      const old = before.find((part) => part.name === name)!;
+      expect(share, `${name} keeps its element in the line`).toBe(old.share);
+      expect(button, `${name} keeps its button`).toBe(old.button);
+    }
+    expect(document.activeElement).toBe(after[0].button);
+    expect(after.map(({ keepsItsSize }) => keepsItsSize), 'only b states a size').toEqual([true, false, false]);
+  });
+
+  // A wrapper is sized by what the component in it states, so it is lowered with it; with none, the component is alone.
+  it.each<[string, string, (counting: Sized) => unknown, boolean]>([
+    ['a', 'on its own', (counting) => counting, true],
+    ['b', 'on its own', (counting) => counting, true],
+    ['a', 'inside a group', (counting) => new Group(counting as never, { label: 'group' }), false],
+    ['b', 'inside a group', (counting) => new Group(counting as never, { label: 'group' }), false],
+  ])('and draws %s again where it stands now, %s', async (id, _, held, alone) => {
+    const page = new Shares(held);
+    const container = mount(page as never);
+    page.rotate();
+    await nextFrame();
+    const before = parts(container);
+
+    const { lowered, patched, whole } = await pressAndCompare(page as never, container, id);
+
+    if (alone) expect(lowered).toBe(1);
+    expect(patched).toBe(whole);
+    const after = parts(container);
+    expect(after.map(({ name, count }) => `${name}: ${count}`)).toEqual(['b', 'c', 'a'].map((name) => `${name}: ${name === id ? 1 : 0}`));
+    expect(after.map(({ button }) => button)).toEqual(before.map(({ button }) => button));
+    expect(after.map(({ keepsItsSize }) => keepsItsSize)).toEqual([true, false, false]);
+  });
+});
+
 /** A cell of a grid that counts its presses. */
 class CellCounter extends StatefulComponent {
   count = 0;
