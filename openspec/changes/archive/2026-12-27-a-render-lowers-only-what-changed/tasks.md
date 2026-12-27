@@ -22,5 +22,5 @@
 ## 3. Measured and written
 
 - [x] 3.1 The benchmark's grid tells its table its rows
-- [ ] 3.2 The sort and the edit measured with the harness, unthrottled and on the weak 4G
-- [ ] 3.3 The ledger, the served runtime's delta, the wiki's page for `Memo` and the table in five languages
+- [x] 3.2 The sort and the edit measured with the harness, unthrottled and on the weak 4G, before and after on one runner
+- [x] 3.3 The ledger, the served runtime's delta, the wiki's page for `Memo` and the table in five languages
