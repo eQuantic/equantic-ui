@@ -119,10 +119,22 @@ public class CodeWideLettersTests
             return measurer.Measure(text, style, TypeScale.None, float.PositiveInfinity, 1).Width;
         });
 
-        new CodeBlock(new string('\u6F22', 300)) { ShowLineNumbers = false }.Build(context);
+        Drawn(new CodeBlock(new string('\u6F22', 300)) { ShowLineNumbers = false }.Build(context)).Should().Be(1, "the block has one line");
 
         // Two for each of the ten texts, where they are spaced: the first letter and the text.
         letters.Should().Be(spaces ? 20 : 0);
+
+        // Builds the rows, which a target asks for one by one, and says how many there were.
+        int Drawn(VisualNode node) => node switch
+        {
+            Memo row => Drawn(row.Build(context)) + 1,
+            FlexNode flex => flex.Children.Sum(Drawn),
+            Stack stack => stack.Children.Sum(Drawn),
+            Box { Child: { } child } => Drawn(child),
+            SingleChildNode single => Drawn(single.Child),
+            InheritedComponent inherited => Drawn(inherited.Child),
+            _ => 0,
+        };
     }
 
     [Fact]
