@@ -1687,7 +1687,7 @@ the pill's 40 down.
 
   ```
   Avatar.cs  public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
-  Avatar.cs  public string? ImageSource { get; }
+  Avatar.cs  public ImageSource? ImageSource { get; }
   Avatar.cs  public PresenceStatus Status { get; }
   UI.cs  public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
   ```

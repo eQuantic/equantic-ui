@@ -317,6 +317,23 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
     }
 
     /// <summary>
+    /// A page that keeps the editor it builds from the file it loads is served with the file (#3117). The server built the page
+    /// before its data, kept the editor of the empty text, and wrote that one: the file came with the browser's scripts.
+    /// </summary>
+    [Fact]
+    public async Task AnEditorAPageKeeps_IsServedWithTheFileThePageLoaded()
+    {
+        using var client = site.CreateClient();
+        var served = await client.GetStringAsync("/open-file");
+
+        var report = await HydrationAssert.PageAsync(site, "/open-file");
+
+        served.Should().Contain(">harbour<").And.Contain(">lighthouse<");
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Html.Should().Contain(">harbour<").And.Contain(">lighthouse<");
+    }
+
+    /// <summary>
     /// A page that holds a focus node, a sheet, an editor, a form with a rule or an object of the app's beside what its
     /// prefetch loads starts, and what it holds works: each page uses its own once mounted, and throws when it is not whole
     /// (#2922). An object of the app's crosses, and the browser draws the owner the server loaded.
