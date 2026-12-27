@@ -27,7 +27,8 @@ public class ATableWiderThanItsRoomScrollsTests
     private static DataRow Payment(int row, VisualNode? last = null) => new($"{row}",
         [new Text($"Customer {row}"), new Text("Card"), new Text("12 Jul 2026"), new Text("Paid"), last ?? new Text("$80.00")]);
 
-    private static DataTable PaymentsTable(int rows = 3, Func<int, VisualNode>? last = null, Action<int, float>? onResized = null) =>
+    private static DataTable PaymentsTable(int rows = 3, Func<int, VisualNode>? last = null, Action<int, float>? onResized = null,
+        TableTheme? style = null) =>
         new(Payments, Enumerable.Range(0, rows).Select(row => Payment(row, last?.Invoke(row))).ToArray())
         {
             OnSort = _ => { },
@@ -35,6 +36,7 @@ public class ATableWiderThanItsRoomScrollsTests
             OnToggleRow = _ => { },
             OnToggleAll = () => { },
             OnColumnResized = onResized,
+            Style = style,
         };
 
     private static PhotonHost Open(VisualNode root, float width, float height = 600)
@@ -210,15 +212,15 @@ public class ATableWiderThanItsRoomScrollsTests
     }
 
     /// <summary>Photon lays the page out in every frame, so a table measured twice is a frame twice as long: 16 ms where 200 rows
-    /// took 8, with the Mac's own text. Its width is known before anything is measured, scrolled or not. The rows here are taller
-    /// than the least height a row states, since a box that its least height grows measures its content again by itself.</summary>
+    /// took 8, with the Mac's own text. Its width is known before anything is measured, scrolled or not. The rows here state a
+    /// least height under what their cells draw, since a box that its least height grows measures its content again by itself.</summary>
     [Theory]
     [InlineData(314)]
     [InlineData(980)]
     public void TheView_MeasuresEachCellsTextOnce(float room)
     {
         var measurer = new Recorder();
-        var table = PaymentsTable(rows: 5, last: _ => new Box(new BoxStyle { Width = 40, Height = 80 }));
+        var table = PaymentsTable(rows: 5, style: new TableTheme { DataRowHeight = 1 });
 
         LayoutEngine.Layout(table, room, 900, new LayoutContext(PhotonTheme.Instance, measurer));
 
