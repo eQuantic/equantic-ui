@@ -21,7 +21,7 @@
 <script>
 const wrong = location.host.split('.')[0].replace(/^editor-/, '');
 const host = document.getElementById('editor');
-const layer = document.getElementById('lines');
+let layer = document.getElementById('lines');
 let lines = JSON.parse(document.getElementById('document').textContent).split('\n');
 let carets = [[0, 0]];
 let undone = [];
@@ -46,7 +46,11 @@ host.addEventListener('scroll', () => {
 
 // The lines are copied and never changed in place, so a step back, and a late frame, still have them as they were.
 const edit = (change) => { undone.push([lines, carets.map((caret) => caret.slice())]); lines = lines.slice(); change(); };
-const show = (number) => { host.scrollTop = Math.max(0, number * LINE - 300); draw(); host.focus(); };
+const show = (number) => {
+  // An editor that draws its lines in a new element after a jump, with the rows it had.
+  if (wrong === 'new-lines') { const next = layer.cloneNode(false); next.append(...rows); layer.replaceWith(next); layer = next; }
+  host.scrollTop = Math.max(0, number * LINE - 300); draw(); host.focus();
+};
 
 const write = (key) => {
   edit(() => carets.forEach((caret) => {

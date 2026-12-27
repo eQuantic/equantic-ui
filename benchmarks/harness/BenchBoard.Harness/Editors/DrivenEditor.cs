@@ -192,9 +192,12 @@ public sealed class DrivenEditor : IAsyncDisposable
         var perPixel = (await PositionAsync() - from) / Trial;
         if (perPixel <= 0) throw new InvalidOperationException("The wheel turned and no line moved.");
         await Wheel(-Trial, pixelsPerSecond);
-        if (Math.Abs(await PositionAsync() - from) > 1) throw new InvalidOperationException("The wheel turned back and the text did not come back to where it was.");
-
+        // An editor that moves its own text rounds each event of the wheel, so it comes back to within a line and not to the pixel.
         var height = (await ViewAsync()).LineHeight;
+        var back = await PositionAsync();
+        if (Math.Abs(back - from) > height)
+            throw new InvalidOperationException($"The wheel turned back and the text did not: it was at {from:0} and is at {back:0}.");
+
         await UntilItRestsAsync();
         await page.EvaluateAsync("height => { window.__bbEditor.startScroll(height); }", height);
         await Wheel(distance / perPixel, pixelsPerSecond / perPixel);

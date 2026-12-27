@@ -44,14 +44,25 @@
     layer = common;
   };
 
+  /**
+   * That element as the page has it now. An editor may make it again for a gesture, which is in what the gesture took, and
+   * the new one looks as the old did: the same tag and classes, and of those the one that holds the most.
+   */
+  const lines = () => {
+    if (layer.isConnected) return layer;
+    const alike = [...host().getElementsByTagName(layer.tagName)].filter((element) => element.className === layer.className);
+    if (alike.length === 0) throw new Error('The element the lines were drawn in is gone.');
+    layer = alike.reduce((most, element) => (element.children.length > most.children.length ? element : most));
+    return layer;
+  };
+
   const text = () => {
-    if (!layer?.isConnected) throw new Error('The element the lines were drawn in is gone.');
     // A line apart from the next, or a space typed at the end of one would be seen in the indent of the other.
-    return [...layer.children].map((row) => plain(row.textContent)).join('\n');
+    return [...lines().children].map((row) => plain(row.textContent)).join('\n');
   };
 
   /** The lines drawn: the layer's children no taller than two lines, which leaves out what stands for the lines not built. */
-  const rows = (lineHeight) => [...layer.children].map((row) => row.getBoundingClientRect()).filter((at) => at.height > 0 && at.height < 2 * lineHeight);
+  const rows = (lineHeight) => [...lines().children].map((row) => row.getBoundingClientRect()).filter((at) => at.height > 0 && at.height < 2 * lineHeight);
 
   // ---- frames ----
   let frame = 0;
@@ -203,13 +214,13 @@
     let last = null;
     const stop = watch((now) => {
       const box = host().getBoundingClientRect();
-      const lines = layer.isConnected ? rows(lineHeight) : [];
+      const seen = rows(lineHeight);
       let covered = 0;
       for (let i = 0; i < 8; i++) {
         const y = box.top + box.height / 2 + (i - 3.5) * lineHeight;
-        if (lines.some((at) => at.top <= y && y < at.bottom)) covered++;
+        if (seen.some((at) => at.top <= y && y < at.bottom)) covered++;
       }
-      const place = lines.length > 0 ? lines[0].top + lines[lines.length - 1].bottom : null;
+      const place = seen.length > 0 ? seen[0].top + seen[seen.length - 1].bottom : null;
       frames.push([now, covered, last !== null && place !== last ? 1 : 0]);
       last = place;
     });
@@ -222,7 +233,7 @@
     let last = null;
     let same = 0;
     return shown(() => {
-      const now = [...layer.children].map((row) => row.getBoundingClientRect().top + row.textContent).join();
+      const now = [...lines().children].map((row) => row.getBoundingClientRect().top + row.textContent).join();
       same = now === last ? same + 1 : 0;
       last = now;
       return same >= 8;
@@ -238,7 +249,7 @@
     view: async () => {
       await settle();
       const box = host().getBoundingClientRect();
-      const all = [...layer.children].map((row) => [row.getBoundingClientRect(), plain(row.textContent)])
+      const all = [...lines().children].map((row) => [row.getBoundingClientRect(), plain(row.textContent)])
         .filter(([at]) => at.height > 0 && at.height < 60 && at.top >= box.top - 0.5 && at.bottom <= box.bottom + 0.5)
         .sort((a, b) => a[0].top - b[0].top);
       if (all.length === 0) throw new Error('No line is drawn whole in the view.');

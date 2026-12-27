@@ -37,6 +37,14 @@ public sealed class AnEditorIsWatchedTests(TestEditors editors) : IClassFixture<
     }
 
     [Fact]
+    public async Task AnEditorThatDrawsItsLinesInANewElementIsStillWatched()
+    {
+        var typed = await TypeAsync("new-lines");
+
+        Assert.Equal(EditorFile.Typed.Length, typed.ShownMs.Count);
+    }
+
+    [Fact]
     public async Task AScrollCountsTheFramesWhoseMiddleHasNoLine()
     {
         var scroll = new ScrollScenario(editors.Browser);
@@ -51,12 +59,12 @@ public sealed class AnEditorIsWatchedTests(TestEditors editors) : IClassFixture<
     }
 
     [Fact]
-    public async Task TheWheelTakesAnEditorThatGoesFurtherToTheSameLine()
+    public async Task TheWheelTakesAnEditorThatGoesFurtherToTheSamePlace()
     {
         var right = await ScrolledToAsync("right");
         var fast = await ScrolledToAsync("fast-wheel");
 
-        Assert.InRange(fast, right - 1, right + 1);
+        Assert.InRange(fast, right - ScrollScenario.Tolerance, right + ScrollScenario.Tolerance);
     }
 
     [Fact]
@@ -84,6 +92,6 @@ public sealed class AnEditorIsWatchedTests(TestEditors editors) : IClassFixture<
         await editors.Browser.WithAsync(TestEditors.Named(name), Long, async page =>
         {
             await page.ScrollAsync(ScrollScenario.Distance, ScrollScenario.PixelsPerSecond);
-            return await page.PositionAsync() / (await page.ViewAsync()).LineHeight;
+            return await page.PositionAsync();
         });
 }

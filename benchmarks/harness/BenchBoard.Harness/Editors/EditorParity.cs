@@ -97,7 +97,7 @@ public sealed class EditorParity(EditorBrowser browser, IReadOnlyList<EditorFile
         }
     }
 
-    /// <summary>The scroll has to take the three to the same place, give or take two lines, or one of them had more to draw.</summary>
+    /// <summary>The scroll has to take the three to the same place, give or take a hundredth of the way, or one of them had more to draw.</summary>
     private async Task CompareScrollsAsync(IReadOnlyList<ServedApp> editors, EditorFile file)
     {
         (string Editor, double At)? reference = null;
@@ -106,10 +106,11 @@ public sealed class EditorParity(EditorBrowser browser, IReadOnlyList<EditorFile
             await StepsAsync(editor, file, "the wheel", async page =>
             {
                 await page.ScrollAsync(ScrollScenario.Distance, ScrollScenario.PixelsPerSecond);
-                var at = await page.PositionAsync() / (await page.ViewAsync()).LineHeight;
+                var lineHeight = (await page.ViewAsync()).LineHeight;
+                var at = await page.PositionAsync() / lineHeight;
                 _states[editor.Id][$"{file.Name}: wheel"] = $"line {at:0.0} at the top";
                 reference ??= (editor.Id, at);
-                if (Math.Abs(at - reference.Value.At) > 2)
+                if (Math.Abs(at - reference.Value.At) * lineHeight > ScrollScenario.Tolerance)
                     _differences.Add($"{editor.Id} differs from {reference.Value.Editor} at '{file.Name}: wheel': line {at:0.0} is at the top and not {reference.Value.At:0.0}");
             });
         }

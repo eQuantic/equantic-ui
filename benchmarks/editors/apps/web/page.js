@@ -4,8 +4,8 @@
 /** The file to open. */
 export const text = JSON.parse(document.getElementById('document').textContent);
 
-/** The type the three draw in: the size and the line of eQuantic.UI's editor, which has no knob for them here. */
-export const type = { family: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace', size: 13, line: 21 };
+/** The type the three draw in: the size and the line eQuantic.UI's editor has in a page with a mouse, and no page sets. */
+export const type = { family: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace', size: 11.5, line: 17 };
 
 const hashOf = (lines) => {
   let hash = 2166136261;

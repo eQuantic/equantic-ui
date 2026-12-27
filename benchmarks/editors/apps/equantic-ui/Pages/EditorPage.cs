@@ -51,6 +51,7 @@ public sealed class EditorPage : StatefulComponent, IServerPrefetch
         var editor = Open().Editor;
         editor.Selection = new CodeRange(new CodePosition(editor.Document.LineCount / 2, 0));
         for (var added = 1; added < 100; added++) editor.AddCursor(CodeDirection.Forward);
+        editor.RevealInCenterIfOutsideView(editor.Caret);
         editor.RequestFocus();
     }
 
@@ -64,12 +65,12 @@ public sealed class EditorPage : StatefulComponent, IServerPrefetch
 
     private void Undo() => Open().Editor.Undo();
 
-    private void Close() => SetState(() =>
+    private void Close()
     {
         _closed = true;
         _editor = null;
         _text = "";
-    });
+    }
 
     private void Read()
     {
@@ -89,8 +90,7 @@ public sealed class EditorPage : StatefulComponent, IServerPrefetch
             length += line.Length;
         }
         var caret = editor.Caret;
-        SetState(() => _state =
-            $"lines={lines.Count} length={length} hash={hash:x8} caret={caret.Line}:{caret.Column} carets={editor.Selections.Count}");
+        _state = $"lines={lines.Count} length={length} hash={hash:x8} caret={caret.Line}:{caret.Column} carets={editor.Selections.Count}";
     }
 
     public override VisualNode Build(ComponentContext context) =>
@@ -108,6 +108,7 @@ public sealed class EditorPage : StatefulComponent, IServerPrefetch
             new Box(new BoxStyle { Width = 960, Height = 600 }, _closed ? Gap(0) : Open()) { Bookmark = "editor" },
         ]);
 
-    private static VisualNode Gesture(string name, Action run) =>
-        new Button(name, Variant.Outline, SizeVariant.Small, onPressed: run) { Bookmark = name };
+    // The page draws again after each, since what a button does to the editor is the page's doing and not the person's.
+    private VisualNode Gesture(string name, Action run) =>
+        new Button(name, Variant.Outline, SizeVariant.Small, onPressed: () => SetState(run)) { Bookmark = name };
 }
