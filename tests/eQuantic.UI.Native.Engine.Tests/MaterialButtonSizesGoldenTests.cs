@@ -41,7 +41,7 @@ public class MaterialButtonSizesGoldenTests
     private static (string, Func<bool, VisualNode>) Kind(string kind, SizeVariant size, Variant variant, ButtonTheme? style = null)
     {
         var name = $"{kind} {size}";
-        return (name, disabled => new Button(name, variant, size, style: style) { Disabled = disabled });
+        return (name, disabled => new Button(name, variant, size, style: style, disabled: disabled));
     }
 
     /// <summary>A canvas the buttons of five sizes fit, one under the other: their heights, the gaps and the edge.</summary>
