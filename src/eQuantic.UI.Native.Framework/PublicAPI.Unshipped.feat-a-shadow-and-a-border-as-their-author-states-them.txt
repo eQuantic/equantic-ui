@@ -2,6 +2,7 @@
 *REMOVED*[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.RememberShadowsDrawn(eQuantic.UI.Primitives.Element? at, int count) -> void
 *REMOVED*[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.ShadowsDrawn(eQuantic.UI.Primitives.Element? at) -> int?
 *REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Background = 17 -> eQuantic.UI.Native.Framework.GlideChannel
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Blur = 21 -> eQuantic.UI.Native.Framework.GlideChannel
 *REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Border = 18 -> eQuantic.UI.Native.Framework.GlideChannel
 *REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ElevationBlur = 10 -> eQuantic.UI.Native.Framework.GlideChannel
 *REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ElevationColor = 12 -> eQuantic.UI.Native.Framework.GlideChannel
