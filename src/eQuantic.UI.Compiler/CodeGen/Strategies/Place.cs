@@ -401,7 +401,7 @@ internal sealed class Place
         foreach (var argument in omitted)
         {
             keys[argument.Parameter!.Ordinal] = Hole(parts.Count);
-            parts.Add(Default(argument, context));
+            parts.Add(BoundArguments.LeftOut(argument, context));
         }
         return keys.Any(key => key is null)
             ? null
@@ -467,17 +467,6 @@ internal sealed class Place
             : receiver;
         return Made(kind, [once, offset], evaluated: 2, [$"-{{1}} + {counted}"], computed: true, names, at, context);
     }
-
-    /// <summary>
-    /// The value a key the call leaves out takes: the constant the bound tree passes for it (its
-    /// declared default, or what a caller-info attribute supplies), in the parameter's type, or the
-    /// type's zero for a <c>default</c> that is no constant, a struct's.
-    /// </summary>
-    private static JsExpr Default(IArgumentOperation omitted, ConversionContext context) =>
-        omitted.Value.ConstantValue is { HasValue: true } constant
-        && ConstantLiteral.Write(constant.Value, omitted.Parameter!.Type, context) is { } literal
-            ? JsExpr.Literal(literal)
-            : JsExpr.Opaque(DefaultValue.Of(omitted.Parameter!.Type, context));
 
     /// <summary>
     /// The most parts a place takes: a template's holes are single digits, and a writer adds one part

@@ -2,6 +2,7 @@ import type { MidpointRounding } from './dotnet-math';
 import { numberOf, type EnumShape } from './enums';
 import { exception } from './exceptions';
 import { heldIn } from './marks';
+import { decimalText } from './number-text';
 import {
   NULL_TEXT,
   NumberStyles,
@@ -12,6 +13,7 @@ import {
   type NumberText,
 } from './number-grammar';
 import { hash } from './hash';
+import { RESTORE, SIGN, TEXT, TYPE } from './protocols';
 
 /** The largest mantissa a decimal holds: 96 bits. */
 const MAX_MANTISSA = (1n << 96n) - 1n;
@@ -352,6 +354,23 @@ export class Decimal {
    */
   toJSON(): string {
     return this.toString();
+  }
+
+  /** The decimal `EqJson` wrote, a string or a number; what is neither passes through, a decimal among it. */
+  [RESTORE](incoming: unknown): unknown {
+    return typeof incoming === 'string' || typeof incoming === 'number' ? Decimal.from(incoming) : incoming;
+  }
+
+  // What it answers a helper that takes any value (`protocols.ts`).
+  get [TYPE](): string {
+    return 'System.Decimal';
+  }
+  /** The mantissa's, which keeps no sign for zero, at any scale. */
+  get [SIGN](): number {
+    return this.mantissa < 0n ? -1 : this.mantissa === 0n ? 0 : 1;
+  }
+  [TEXT](format: string | null): string {
+    return decimalText(this, format);
   }
 }
 

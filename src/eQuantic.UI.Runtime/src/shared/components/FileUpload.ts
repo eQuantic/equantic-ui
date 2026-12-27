@@ -96,10 +96,10 @@ export class FileUpload extends StatefulComponent {
         if (picker == null) return;
         let filters = this._config.policy.filters;
         if (this._config.multiple) {
-            this.send(uploads, await picker.pickFilesAsync(filters));
+            this.send(uploads, await picker.pickFilesAsync(filters, $eq.cancellation.none));
             return;
         }
-        let file = await picker.pickFileAsync(filters);
+        let file = await picker.pickFileAsync(filters, $eq.cancellation.none);
         if (!(file == null)) this.send(uploads, [file]);
     }
 
