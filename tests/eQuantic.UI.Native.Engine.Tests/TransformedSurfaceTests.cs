@@ -21,6 +21,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <c>(x, y)</c> from its corner is drawn <c>(2x, 2y)</c> from the corner of its box on screen.
 /// </para>
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class TransformedSurfaceTests
 {
     /// <summary>8dp per character, so a column is a number a test can name.</summary>

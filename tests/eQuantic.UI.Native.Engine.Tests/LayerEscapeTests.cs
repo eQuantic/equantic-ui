@@ -18,6 +18,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// layer's binding first, so Escape on an open completion list closed the dialog, and what was typed in it
 /// went with it. The web twins are in <c>code-editor.spec.ts</c> and <c>sheet-surface.spec.ts</c>.
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class LayerEscapeTests
 {
     private static readonly CellRef B2 = new(1, 1);

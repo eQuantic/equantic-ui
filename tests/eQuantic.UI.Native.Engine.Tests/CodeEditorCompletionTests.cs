@@ -20,6 +20,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// a target under a finger or a pointer, and a press on it is that row's under both (#630).
 /// </para>
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeEditorCompletionTests
 {
     /// <summary>Answers when the test says so, as a language server answers after the keystroke.</summary>

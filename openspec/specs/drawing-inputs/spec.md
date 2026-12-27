@@ -7,7 +7,8 @@ What a drawing's shapes do when they are inputs: where a press lands, how the ke
 
 ### Requirement: An input shape takes a press where its path is painted
 
-A `VectorShape` with `OnPressed` SHALL call it when a press lands inside its path by its own fill rule and is released on the same shape, on the web and on Photon. A point inside the shape's bounding box and outside its path SHALL NOT press it, whatever is drawn after it in the same drawing.
+A `VectorShape` with `OnPressed` SHALL call it when a press lands inside its path by its own fill rule and is released on the same shape, on the web and on Photon. A point inside the shape's bounding box and outside its path SHALL NOT press it, whatever is drawn after it in the same drawing. A shape of
+the drawing that is no input SHALL take no press from one that is: it only decorates the drawing.
 
 #### Scenario: Two triangles that split a square
 
@@ -23,6 +24,12 @@ A `VectorShape` with `OnPressed` SHALL call it when a press lands inside its pat
 
 - **WHEN** a press begins on one input shape and is released on another shape of the same drawing
 - **THEN** neither shape's `OnPressed` runs
+
+#### Scenario: A river over a map
+
+- **WHEN** a drawing holds two regions that are inputs and, drawn after them, a stroke that crosses both and is none, and a press lands on
+  the stroke
+- **THEN** the region under it is pressed
 
 ### Requirement: An input shape is a keyboard stop that Enter and Space press
 
