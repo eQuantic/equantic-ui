@@ -54,8 +54,8 @@ export class IconButton extends StatelessComponent {
         let pressedFill = (() => { const $s = this.kind; if ($s === 'filled') return primary.pressed; if ($s === 'tonal') return tonalPress; return quietFill; })();
         let hoverFill = (() => { const $s = this.kind; if ($s === 'filled') return primary.hover; if ($s === 'tonal') return primary.subtle.midpointWith(tonalPress); return quietFill; })();
         let box = new Box(new BoxStyle({ width: side, height: side, background: fill, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('full')), border: new Border(this.kind === 'outline' ? slot?.outlineWidth ?? 1 : 0, slot?.outlineColor ?? theme.borderStrong), hover: this.disabled ? null : new StyleDiff({ background: hoverFill }), pressed: this.disabled ? null : new StyleDiff({ background: pressedFill }) }), content);
-        let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
-        return new Pressable(($n0 = box, $n1 = this.disabled ? null : this.onPressed, $n2 = this.disabled, $n3 = this.label, $n4 = this.selectedIcon == null && !this.selected ? null : this.selected, $n0), $n1, $n3, $n4, $n2);
+        let $n1: any; let $n2: any; let $n3: any; let $n4: any; let $n5: any; 
+        return new Pressable(($n1 = box, $n2 = this.disabled ? null : this.onPressed, $n3 = this.disabled, $n4 = this.label, $n5 = this.selectedIcon == null && !this.selected ? null : this.selected, $n1), $n2, $n4, $n5, $n3);
     }
 }
 
