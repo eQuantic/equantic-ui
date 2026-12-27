@@ -71,6 +71,11 @@ wide a tab is SHALL stay the document's.
 - **WHEN** ⌘/ is pressed on a line of a `<script>`, on one of a `<style>` and on one of the markup
 - **THEN** the first gets `//`, the second is wrapped in `/* … */` and the third in `<!-- … -->`
 
+#### Scenario: A place inside a word
+
+- **WHEN** the caret stands in the middle of `color` in a `<style>`, or in the middle of the `</style>` that closes it
+- **THEN** the language there is the word's, CSS in the first and HTML in the second
+
 #### Scenario: Enter in a fence
 
 - **WHEN** Enter is pressed after `{` in a fence of C#

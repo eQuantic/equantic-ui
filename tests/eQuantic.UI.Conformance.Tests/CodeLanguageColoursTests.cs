@@ -365,6 +365,14 @@ public class CodeLanguageColoursTests
              "String <<<'B'",
              "String {$plain}",
              "String B"]),
+
+        new("html", "what closes a script, in any case, and what does not",
+            ["<SCRIPT>let a = '</scripted>'; /* b </Script>", "<script>/* c</script> <script>let d</script> <script src=\"d.js\"/> let e"],
+            ["Keyword SCRIPT | Keyword let | String '</scripted>' | Comment /* b  | Keyword Script",
+             "Keyword script | Comment /* c | Keyword script | Keyword script | Keyword let | Keyword script | Keyword script | Property src | String \"d.js\""]),
+        new("markdown", "a fence closes with its own mark, and a rule later in the text opens no front matter",
+            ["```js", "~~~", "let a", "```", "a", "---", "b **c**"],
+            ["Attribute js", "", "Keyword let", "", "", "", "Strong **c**"]),
     ];
 
     public static TheoryData<Sample> Cases()
