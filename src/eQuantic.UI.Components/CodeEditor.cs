@@ -39,6 +39,9 @@ public sealed class CodeEditor : StatefulComponent
     private float _scrollX;
     // What the editor offers and explains at its caret, with the list's state across builds.
     private readonly CodeOffers _offers = new CodeOffers();
+
+    // Whether the list of actions was opened from the light bulb, under which it then stands, and not from the caret (#1122).
+    private bool _fromBulb;
     // The go-to field's first row in view (#1083).
     private int _goToTop;
 
@@ -195,7 +198,21 @@ public sealed class CodeEditor : StatefulComponent
     public IReadOnlyList<ICodeRenameProvider> RenameProviders { get; set; } = [];
 
     /// <summary>
-    /// The edits a rename makes in OTHER documents (#1121), all in one call, after this one's are written. The editor
+    /// What can be done at the caret (<see cref="ICodeActionProvider"/>, #1122): a light bulb by the line that has
+    /// something to offer, and the list a press on it or ⌘. (Ctrl+.) opens. None, the default, offers nothing. Put in and
+    /// taken out as <see cref="DiagnosticProviders"/> are.
+    /// </summary>
+    public IReadOnlyList<ICodeActionProvider> ActionProviders { get; set; } = [];
+
+    /// <summary>
+    /// What formats the code (<see cref="ICodeFormattingProvider"/>, #1122): the document on ⇧⌥F and the selection on
+    /// ⌘K ⌘F, and whenever the app asks (<c>Editor.Formatting.Format()</c>). None, the default, formats nothing. Put in
+    /// and taken out as <see cref="DiagnosticProviders"/> are.
+    /// </summary>
+    public IReadOnlyList<ICodeFormattingProvider> FormattingProviders { get; set; } = [];
+
+    /// <summary>
+    /// The edits a rename (#1121) or an action (#1122) makes in OTHER documents, all in one call, after this one's are written. The editor
     /// holds one document, so the app writes them where it keeps the others
     /// (<see cref="CodeEditorController.EditRequested"/>).
     /// </summary>
@@ -229,6 +246,10 @@ public sealed class CodeEditor : StatefulComponent
         };
         _toldDocument = editor.Document;
         _toldSelection = editor.Selection;
+        // An app edits and moves the caret with no input the surface handles (an undo in its toolbar, a formatter),
+        // and what it wrote is drawn like a key's, whatever the sessions below have to say of it (#3115).
+        editor.Changed += _ => SetState(() => { });
+        editor.SelectionChanged += _ => SetState(() => { });
         // The list changes outside any input the surface handles (an answer arriving, an entry
         // resolved), and has to be drawn again when it does.
         editor.Completion.Changed += () => SetState(() => { });
@@ -261,6 +282,11 @@ public sealed class CodeEditor : StatefulComponent
         editor.Rename.HasField = true;
         editor.Rename.Changed += () => SetState(() => Notify(editor));
         editor.Rename.Opened += () => _renameField.RequestFocus();
+        // And what can be done at the caret, and a formatting, whose answers and edits arrive after the key that asked
+        // too (#1122).
+        editor.Actions.Enabled = true;
+        editor.Actions.Changed += () => SetState(() => Notify(editor));
+        editor.Formatting.Changed += () => SetState(() => Notify(editor));
         // And a paste, whose text the web's clipboard hands over after the key that asked: drawn, and heard by the
         // app as any edit is (#1028).
         editor.Pasted += () => SetState(() => Notify(editor));
@@ -274,7 +300,7 @@ public sealed class CodeEditor : StatefulComponent
     /// <summary>A place in another document the person went to, handed on to the app (#1084).</summary>
     private void Opened(CodeLocation place) => OnOpenRequested?.Invoke(place);
 
-    /// <summary>The edits of a rename in other documents, handed on to the app (#1121).</summary>
+    /// <summary>The edits of a rename (#1121) or an action (#1122) in other documents, handed on to the app.</summary>
     private void Edited(IReadOnlyList<CodeDocumentEdit> edits) => OnEditRequested?.Invoke(edits);
 
     /// <summary>The providers last handed to the completion (a copy, since a parent may change the list
@@ -295,6 +321,8 @@ public sealed class CodeEditor : StatefulComponent
     private List<ICodeFoldProvider> _folders = [];
     private List<ICodeOccurrenceProvider> _finders = [];
     private List<ICodeRenameProvider> _renamers = [];
+    private List<ICodeActionProvider> _advisers = [];
+    private List<ICodeFormattingProvider> _formatters = [];
 
     /// <summary>
     /// Reports <see cref="Diagnostics"/> when they are other problems than the last ones, and hands the
@@ -374,6 +402,20 @@ public sealed class CodeEditor : StatefulComponent
             TakeOut(editor.Rename.Providers, _renamers, at => editor.Rename.Providers.RemoveAt(at));
             _renamers = [.. RenameProviders];
             foreach (var provider in _renamers) editor.Rename.Providers.Add(provider);
+        }
+        if (!SameProviders(ActionProviders, _advisers))
+        {
+            TakeOut(editor.Actions.Providers, _advisers, at => editor.Actions.Providers.RemoveAt(at));
+            _advisers = [.. ActionProviders];
+            foreach (var provider in _advisers) editor.Actions.Providers.Add(provider);
+            // What is offered came from the providers before.
+            editor.Actions.Check();
+        }
+        if (!SameProviders(FormattingProviders, _formatters))
+        {
+            TakeOut(editor.Formatting.Providers, _formatters, at => editor.Formatting.Providers.RemoveAt(at));
+            _formatters = [.. FormattingProviders];
+            foreach (var provider in _formatters) editor.Formatting.Providers.Add(provider);
         }
     }
 
@@ -516,11 +558,12 @@ public sealed class CodeEditor : StatefulComponent
         return true;
     }
 
-    /// <summary>A press on a row of the list: selects that entry and accepts it, and the app hears
-    /// of the edit as it does of a key's.</summary>
+    /// <summary>A press on a row of the list, the completion's or the actions' (#1122), of which one shows: selects that
+    /// entry and accepts it, and the app hears of the edit as it does of a key's.</summary>
     private void Pick(CodeEditorController editor, int index) => SetState(() =>
     {
         if (editor.Completion.Select(index)) editor.Completion.Accept();
+        else if (editor.Actions.Select(index)) editor.Actions.Accept();
         Notify(editor);
     });
 
@@ -544,13 +587,12 @@ public sealed class CodeEditor : StatefulComponent
         TellSelection(editor);
     }
 
-    /// <summary>The header lines of the folded regions among <paramref name="folds"/>.</summary>
-    private static List<int> FoldedLines(CodeEditorController editor, IReadOnlyList<CodeFold> folds)
+    /// <summary>The header line of each of <paramref name="folds"/>.</summary>
+    private static List<int> HeadersOf(IReadOnlyList<CodeFold> folds)
     {
-        var folded = new List<int>();
-        foreach (var fold in folds)
-            if (editor.Folding.IsFolded(fold.StartLine)) folded.Add(fold.StartLine);
-        return folded;
+        var headers = new List<int>();
+        foreach (var fold in folds) headers.Add(fold.StartLine);
+        return headers;
     }
 
     /// <summary>Tells the app where the caret is when it is not where it was last told.</summary>
@@ -722,6 +764,8 @@ public sealed class CodeEditor : StatefulComponent
         HighlightOccurrences = fresh.HighlightOccurrences;
         OccurrenceProviders = fresh.OccurrenceProviders;
         RenameProviders = fresh.RenameProviders;
+        ActionProviders = fresh.ActionProviders;
+        FormattingProviders = fresh.FormattingProviders;
         OnEditRequested = fresh.OnEditRequested;
         OnOpenRequested = fresh.OnOpenRequested;
         KeyBindings = fresh.KeyBindings;
@@ -784,7 +828,6 @@ public sealed class CodeEditor : StatefulComponent
         // The gutter takes the chevrons right of its numbers, as VS Code's folding column stands (#1119): always,
         // regions or none, or the code would move sideways each time the first one came or the last one went.
         // With no numbers there is no gutter, and a folded header still shows its marker.
-        var folds = editor.Folding.Regions;
         if (ShowLineNumbers) metrics = metrics with { GutterWidth = metrics.GutterWidth + CodeBlock.FoldSlot };
 
         // THE grid, handed to the engine — the only thing that turns a position into a point. The
@@ -840,10 +883,12 @@ public sealed class CodeEditor : StatefulComponent
             Inverse = Inverse,
             GutterMarkers = Gutter(editor, first, last),
             OnGutterPressed = OnGutterPressed,
-            // The rows a folded region hides, and the regions the gutter's chevrons fold (#1119).
+            // The rows a folded region hides, and the regions the gutter's chevrons fold (#1119): the ones of the
+            // lines this build draws, and every folded one, whose marker the code is made wide enough for. A key
+            // read every region of the file here (#3115).
             Rows = shown,
-            Folds = folds,
-            FoldedLines = FoldedLines(editor, folds),
+            Folds = [.. editor.Folding.RegionsIn(first, last), .. editor.Folding.FoldedRegions],
+            FoldedLines = HeadersOf(editor.Folding.FoldedRegions),
             // Folding.Changed asks for the build.
             OnFoldPressed = line => editor.Folding.Toggle(line),
             Highlighter = highlighter,
@@ -872,8 +917,14 @@ public sealed class CodeEditor : StatefulComponent
         ReportView(editor, windowed);
         // The list and the notes, drawn by the surface over the code, in its own coordinates, so they move with the
         // code (docs/CODE-EDITOR-PLAN.md, §7): a note over the line it explains, under it when the view has no room above.
+        // The light bulb's place, while the line has something to offer (#1122), which the list opened from it stands under.
+        var bulb = editor.Actions.IsOffering
+            ? CodeActionView.BulbAt(editor, metrics, new Rect(_scrollX, viewTop, _viewportWidth, viewBottom - viewTop))
+            : null;
+        if (!editor.Actions.IsOpen) _fromBulb = false;
         var offers = _offers.Build(context, editor, metrics, viewTop, viewBottom, _scrollX, _viewportWidth,
-            notesAbove: true, notesUnderList: false, around: null, explained: null, index => Pick(editor, index));
+            notesAbove: true, notesUnderList: false, around: null, explained: null, index => Pick(editor, index),
+            _fromBulb ? bulb : null);
 
         VisualNode surface = new CodeSurface(block, editor)
         {
@@ -917,11 +968,13 @@ public sealed class CodeEditor : StatefulComponent
                 SetState(() => _viewportWidth = viewport.Width);
             },
             // How far it slid, which only what stands at a place in the code reads, the completion list, the card, the
-            // panel and the rename's field: a rebuild while one shows, and otherwise a number kept for when one opens.
+            // panel, the rename's field and the light bulb: a rebuild while one shows, and otherwise a number kept for
+            // when one opens.
             OnScrolled = offset =>
             {
                 if (MathF.Abs(offset - _scrollX) < 1) return;
-                if (editor.Completion.IsOpen || editor.Hover.IsOpen || editor.SignatureHelp.IsOpen || editor.Rename.IsOpen)
+                if (editor.Completion.IsOpen || editor.Hover.IsOpen || editor.SignatureHelp.IsOpen || editor.Rename.IsOpen
+                    || editor.Actions.IsOffering || editor.Actions.IsOpen)
                     SetState(() => _scrollX = offset);
                 else _scrollX = offset;
                 ReportView(editor, windowed);
@@ -1008,6 +1061,14 @@ public sealed class CodeEditor : StatefulComponent
         if (editor.Find.IsOpen)
             layers.Add(new Positioned(CodeFindBar.Build(context, editor, _viewportWidth, _findField, Act),
                 top: Space.S2, end: Space.S2));
+        // The light bulb by the caret's line, over the code's frame too, so a press on it is its own and moves no caret
+        // (#1122).
+        if (bulb is { } lit)
+            layers.Add(new Positioned(CodeActionView.Button(context.Theme, metrics, () => Act(() =>
+            {
+                if (editor.Actions.Close()) return;
+                _fromBulb = editor.Actions.Open();
+            })), top: lit.Y - viewTop, start: (ShowLineNumbers ? metrics.GutterWidth : 0) + lit.X - _scrollX));
         // The rename's field at the name, over the code's frame rather than in it: a field inside the surface would have
         // its own caret and its own presses in the code's (#1121).
         if (editor.Rename.Range is { } renamed && editor.Rename.IsOpen)
