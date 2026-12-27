@@ -8,8 +8,6 @@
 [EQX0001]eQuantic.UI.Native.Framework.ControlScope.Deconstruct(out eQuantic.UI.Primitives.SimulatedState Simulated, out bool InPressedControl, out bool InFocusedControl, out bool? ControlHovered, out bool InControl, out bool InDisabledControl, out bool InPopulatedControl) -> void
 [EQX0001]eQuantic.UI.Native.Framework.ControlScope.InPopulatedControl.get -> bool
 [EQX0001]eQuantic.UI.Native.Framework.ControlScope.InPopulatedControl.init -> void
-[EQX0001]eQuantic.UI.Native.Framework.ControlStates.EditingComposes.get -> bool
-[EQX0001]eQuantic.UI.Native.Framework.ControlStates.EditingComposes.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.ControlStates.InPopulatedControl.get -> bool
 [EQX0001]eQuantic.UI.Native.Framework.GlideChannel.TypeSize = 22 -> eQuantic.UI.Native.Framework.GlideChannel
 [EQX0001]eQuantic.UI.Native.Framework.GlideChannel.TypeLineHeight = 23 -> eQuantic.UI.Native.Framework.GlideChannel
