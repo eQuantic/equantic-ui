@@ -3,6 +3,7 @@ using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Sheet;
 using FluentAssertions;
 
 namespace eQuantic.UI.Native.Engine.Tests;
@@ -240,6 +241,28 @@ public class CodeDefinitionsViewTests : IDisposable
 
         diff.Editor.Selection.Should().Be(new CodeRange(At(0, 0)));
         host.NeedsRender.Should().BeTrue("the caret has to be seen where it went");
+    }
+
+    /// <summary>
+    /// And a sheet, whose cell is edited by an editor an app can give providers: its views build again when the answer moves
+    /// the caret, as they do for its completions and its calls' hints (#2640).
+    /// </summary>
+    [Fact]
+    public void AnAnswerThatArrivesLater_DrawsASheetAgain()
+    {
+        var waiting = new Waiting();
+        var sheet = new SheetController(20, 5);
+        sheet.Entry.Definitions.Providers.Add(waiting);
+        sheet.BeginEdit("=A1+A1", SheetEditMode.Edit);
+        sheet.Entry.Execute(CodeCommand.GoToDefinition).Should().BeTrue();
+        var drawn = 0;
+        sheet.Refreshed += () => drawn++;
+
+        waiting.Answer.SetResult(
+            [new CodeLocation(new CodeRange(At(0, 1), At(0, 3))), new CodeLocation(new CodeRange(At(0, 4), At(0, 6)))]);
+
+        sheet.Entry.Selection.Focus.Should().Be(At(0, 1));
+        drawn.Should().BeGreaterThan(0, "the caret has to be seen where it went");
     }
 
     [Fact]
