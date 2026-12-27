@@ -416,7 +416,7 @@ public class ComponentParser
         foreach (var method in methods)
         {
             // A partial method is one action, stubbed from the half with the body.
-            if (SymbolOf(method, model) is { } symbol ? symbol.PartialImplementationPart is not null : DefinesAPartBesideIt(method))
+            if (SymbolOf(method, model) is { } symbol ? symbol.PartialImplementationPart is not null : method.IsLeftToItsImplementation())
                 continue;
 
             var serverActionAttr = ServerActionMark(method, model);
@@ -457,14 +457,17 @@ public class ComponentParser
                     TimeoutSeconds = timeout is null ? null : SecondsOf(timeout.Expression, model),
                 };
                 
-                var defaults = DefaultsOf(method, model).ParameterList.Parameters;
+                // Where no model says which half defines the other, the one with no body does.
+                var defined = SymbolOf(method, model) is null
+                    ? PartsOf(method).FirstOrDefault(part => part is { Body: null, ExpressionBody: null })?.ParameterList.Parameters
+                    : null;
                 foreach (var param in method.ParameterList.Parameters)
                 {
                     actionInfo.Parameters.Add(new ParameterDefinition
                     {
                         Name = param.Identifier.ValueText,
                         Type = param.Type?.ValueText() ?? "object",
-                        DefaultValueNode = defaults[actionInfo.Parameters.Count].Default?.Value,
+                        DefaultValueNode = (defined is { } parameters ? parameters[actionInfo.Parameters.Count].Default : param.DefaultGiven(model))?.Value,
                         Node = param,
                     });
                 }
@@ -713,14 +716,6 @@ public class ComponentParser
                 .FirstOrDefault(attribute => attribute.IsNamed("ServerAction"));
     }
 
-    /// <summary>The declaration whose defaults a call of <paramref name="method"/> takes: a partial one's definition, since C#
-    /// reads none the half with the body states.</summary>
-    private static MethodDeclarationSyntax DefaultsOf(MethodDeclarationSyntax method, SemanticModel? model) =>
-        (SymbolOf(method, model) is { } symbol
-            ? symbol.PartialDefinitionPart?.ReadDeclarations().Select(part => part.GetSyntax()).OfType<MethodDeclarationSyntax>().FirstOrDefault()
-            : PartsOf(method).FirstOrDefault(part => part is { Body: null, ExpressionBody: null }))
-        ?? method;
-
     /// <summary>
     /// The declarations of <paramref name="method"/> as they are written, where no model answers: a partial
     /// method's halves in its type's declaration, whose attributes C# merges, and the method alone otherwise.
@@ -733,11 +728,6 @@ public class ComponentParser
                 && part.Modifiers.Any(SyntaxKind.PartialKeyword)
                 && part.ParameterList.Parameters.Count == method.ParameterList.Parameters.Count)
             : [method];
-
-    /// <summary>Whether <paramref name="method"/> is a partial method's definition whose other half, the one
-    /// with the body, is written beside it: the action is that half's, as the model says it is.</summary>
-    private static bool DefinesAPartBesideIt(MethodDeclarationSyntax method) =>
-        method is { Body: null, ExpressionBody: null } && PartsOf(method).Any(part => part.Body is not null || part.ExpressionBody is not null);
 
     private void ParseMethods(ClassDeclarationSyntax classDecl, ComponentDefinition definition)
     {
@@ -767,8 +757,9 @@ public class ComponentParser
             });
         }
         
-        // Extract methods (excluding Render/Build which are handled separately)
-        var methods = classDecl.Members
+        // Extract methods (excluding Render/Build which are handled separately): a partial one from its implementing
+        // half. The defining half came first, and the other was taken for a second overload of it (#2969).
+        var methods = classDecl.TwinMembers()
             .OfType<MethodDeclarationSyntax>();
         var model = TryGetSemanticModel(classDecl.SyntaxTree);
         
@@ -841,7 +832,7 @@ public class ComponentParser
     /// <summary>The constructors that build an instance: every one the class declares but a static
     /// one, which is the type initializer's.</summary>
     private static IEnumerable<ConstructorDeclarationSyntax> InstanceConstructors(ClassDeclarationSyntax classDecl) =>
-        classDecl.Members.OfType<ConstructorDeclarationSyntax>()
+        classDecl.TwinMembers().OfType<ConstructorDeclarationSyntax>()
             .Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword));
 
     private void ParseConstructors(ClassDeclarationSyntax classDecl, ComponentDefinition definition)
@@ -881,7 +872,7 @@ public class ComponentParser
             {
                 Name = param.Identifier.ValueText,
                 Type = param.Type?.ValueText() ?? "object",
-                DefaultValueNode = param.Default?.Value,
+                DefaultValueNode = param.DefaultGiven(TryGetSemanticModel(param.SyntaxTree))?.Value,
                 Node = param,
             };
 

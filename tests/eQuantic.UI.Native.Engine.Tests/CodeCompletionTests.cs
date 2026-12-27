@@ -489,9 +489,10 @@ public class CodeCompletionTests : IDisposable
     public void LosingTheKeyboard_ClosesTheList()
     {
         var editor = Editor("", Offering("Column"));
+        var keyboard = TestKeyboard.On(editor.FocusNode);
         Type(editor, "Co");
 
-        editor.FocusChanged(false);
+        keyboard.Leaves();
 
         editor.Completion.IsOpen.Should().BeFalse();
     }

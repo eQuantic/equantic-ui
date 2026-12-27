@@ -3572,7 +3572,10 @@ public class TypeScriptEmitter
                 // code ask, by the contract (utils/key-equality.ts).
                 if (!asStatic && semanticModel?.GetDeclaredSymbol(cls) is INamedTypeSymbol equatable
                     && Strategies.ElementEquality.ContractMap(equatable) is { } contracts)
+                {
                     c.Field("$equatable", null, contracts, cls, isStatic: true);
+                    if (_converter.ContractTests(equatable) is { } tests) c.Field("$equatableBy", null, tests, cls, isStatic: true);
+                }
                 // The interfaces a type test can ask of its values, which JavaScript cannot (#1464).
                 if (!asStatic && semanticModel?.GetDeclaredSymbol(cls) is INamedTypeSymbol implementing
                     && Strategies.InterfaceTests.DeclaredBy(implementing) is { } interfaces)
