@@ -147,7 +147,7 @@ public sealed class RenderNativeTests : IDisposable
     /// <summary>
     /// THE safety property, and the reason the renderer is a process: a Build() that never returns
     /// takes down something disposable, and the host answers with a sentence instead of hanging the
-    /// preview. Ten real seconds — expensive for a test, cheap for the promise it pins.
+    /// preview. The one test of a frame that is about its time, so it gives one of its own and reads it in the answer.
     /// </summary>
     [Fact]
     public void APageWhoseBuildNeverReturns_IsKilledAndExplained()
@@ -156,10 +156,17 @@ public sealed class RenderNativeTests : IDisposable
             "var page = new Column(gap: Space.S3) { Width = SizeValue.Fill };",
             "while (true) { } var page = new Column(gap: Space.S3) { Width = SizeValue.Fill };");
 
-        var frame = _session.RenderNative(_probe, hostile, 100, 100, null);
+        var session = Sessions.With(options =>
+        {
+            options.AllowAnyPath = true;
+            options.FrameDeadline = TimeSpan.FromSeconds(1.5);
+        });
+        session.Initialize(_directory, AppReferences.WriteTo(_directory), generatedDir: null);
+
+        var frame = session.RenderNative(_probe, hostile, 100, 100, null);
 
         frame.Success.Should().BeFalse();
-        frame.Reason.Should().Contain("10 seconds");
+        frame.Reason.Should().Contain("within 1.5 seconds");
     }
 
     private static int ReadBigEndian(byte[] bytes, int at) =>

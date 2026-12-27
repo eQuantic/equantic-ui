@@ -8,6 +8,7 @@ namespace eQuantic.UI.Design.Tests;
 /// reading either stream, so a renderer that wrote more than a pipe holds blocked on the full pipe, never
 /// exited, and was reported as a page whose Build() does not return.
 /// </summary>
+[Collection(ProcessPoolCollection.Name)]
 public sealed class ChildOutputTests
 {
     [Fact]
@@ -55,5 +56,30 @@ public sealed class ChildOutputTests
         var (ended, _, _) = ChildOutput.Read(child, TimeSpan.FromMilliseconds(500));
 
         ended.Should().BeFalse("a stream ends when the last process holding it closes it, not at the exit");
+    }
+
+    /// <summary>A server's threads are busy with its own requests, and the engine's with the compiler. What the child wrote
+    /// used to be read when one of them was free, so a frame drawn at once was refused as a page that hangs (#3173).</summary>
+    [Fact]
+    public void AProcessWithEveryPoolThreadTaken_HearsItsChildEnd()
+    {
+        using var over = new ManualResetEvent(false);
+        // More than the pool can start in the time given: it adds one or two a second when none comes free.
+        for (var taken = 0; taken < 1000; taken++) ThreadPool.QueueUserWorkItem(_ => over.WaitOne());
+        try
+        {
+            using var child = OperatingSystem.IsWindows()
+                ? ChildProcess.Started("cmd", ["/c", "echo heard"])
+                : ChildProcess.Started("sh", ["-c", "echo heard"]);
+
+            var (ended, output, _) = ChildOutput.Read(child, TimeSpan.FromMinutes(1));
+
+            ended.Should().BeTrue("the child ended at once, and nothing of the wait needs a thread of the pool");
+            output.Trim().Should().Be("heard");
+        }
+        finally
+        {
+            over.Set();
+        }
     }
 }
