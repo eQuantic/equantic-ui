@@ -20,7 +20,7 @@ public class TextMediaAndStatusTakeEveryKnobTests
     public void AText_TakesItsFiveKnobs_EachFromItsOwnArgument()
     {
         TextRun[] runs = [new TextRun("Read "), new TextRun("this", Mono: true)];
-        var gradient = new LinearGradient(Ink, Paper);
+        var gradient = Brush.Linear(GradientDirection.ToRight, Ink, Paper);
         var transition = new TransitionSpec(StyleChannels.Opacity, 120);
 
         var text = Components.UI.Text("x", italic: true, excludeFromSemantics: false, spans: runs, gradient: gradient,
