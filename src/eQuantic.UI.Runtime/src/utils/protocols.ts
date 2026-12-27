@@ -10,7 +10,7 @@
  * An answer lives on the class, under a symbol, so JSON, `Object.keys`, a spread and a walk of the members never see it.
  * This module imports nothing, or it would bring to every page what the answers exist to leave out.
  */
-import type { NumberKind } from './number-text';
+import type { NumberKind } from './plain-text';
 
 /** The value's text in the culture in force: in the format C# names, or its own where it names none (null). */
 export const TEXT = Symbol('eq.text');

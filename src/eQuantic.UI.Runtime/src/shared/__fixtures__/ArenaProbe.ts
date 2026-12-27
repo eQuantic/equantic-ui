@@ -42,14 +42,14 @@ export class ArenaProbe extends GestureRecognizer {
     }
 
     addAllowedPointer(down: PointerEvent) {
-        this.write(`add ${$eq.text.format(down.pointer, null, undefined, undefined, 'int32')} ${$eq.text.format(down.position.x, null, undefined, undefined, 'single')},${$eq.text.format(down.position.y, null, undefined, undefined, 'single')}`);
+        this.write(`add ${$eq.text.plain(down.pointer, 'int32')} ${$eq.text.plain(down.position.x, 'single')},${$eq.text.plain(down.position.y, 'single')}`);
         if (this._deadlineMs > 0) this.startDeadline(this._deadlineMs);
         let disposition: any; 
         if ((disposition = this._onAdd) != null) this.resolve(disposition);
     }
 
     handleEvent(ev: PointerEvent) {
-        this.write(`${ArenaProbe.phaseOf(ev.phase)} ${$eq.text.format(ev.pointer, null, undefined, undefined, 'int32')} ${$eq.text.format(ev.position.x, null, undefined, undefined, 'single')},${$eq.text.format(ev.position.y, null, undefined, undefined, 'single')}`);
+        this.write(`${ArenaProbe.phaseOf(ev.phase)} ${$eq.text.plain(ev.pointer, 'int32')} ${$eq.text.plain(ev.position.x, 'single')},${$eq.text.plain(ev.position.y, 'single')}`);
         let disposition: any; 
         if (ev.phase === 'move' && (disposition = this._onMove) != null) {
             this._onMove = null;
@@ -58,16 +58,16 @@ export class ArenaProbe extends GestureRecognizer {
     }
 
     acceptGesture(pointer: number) {
-        return this.write(`accept ${$eq.text.format(pointer, null, undefined, undefined, 'int32')}`);
+        return this.write(`accept ${$eq.text.plain(pointer, 'int32')}`);
     }
 
     rejectGesture(pointer: number) {
-        this.write(`reject ${$eq.text.format(pointer, null, undefined, undefined, 'int32')}`);
+        this.write(`reject ${$eq.text.plain(pointer, 'int32')}`);
         this.onRejected?.();
     }
 
     didExceedDeadline(pointer: number) {
-        this.write(`deadline ${$eq.text.format(pointer, null, undefined, undefined, 'int32')} tracking ${$eq.text.format($eq.collections.count(this.trackedPointers), null, undefined, undefined, 'int32')}`);
+        this.write(`deadline ${$eq.text.plain(pointer, 'int32')} tracking ${$eq.text.plain($eq.collections.count(this.trackedPointers), 'int32')}`);
         this.onDeadline?.(this._name);
         if (this._thenDeadlineMs > 0) {
             let then = this._thenDeadlineMs;

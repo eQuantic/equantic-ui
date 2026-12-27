@@ -104,11 +104,17 @@ public class ServerActionCancellationTests
             throw new IOException("The client reset the request stream.");
         }
 
-        /// <summary>Takes longer than the app gives a request, and never asks how long that is.</summary>
+        /// <summary>The request's token as the test's app left it, which reaches an action that asks for none (<see cref="Slow"/>).</summary>
+        internal static readonly AsyncLocal<CancellationToken> TimeOfTheRequest = new();
+
+        /// <summary>
+        /// Answers late, and never asks how long the app gives a request. The answer comes once that time is up, which the test
+        /// tells it: a delay longer than the request's is a second timer, and a machine that stops for both ran this one first (#3164).
+        /// </summary>
         [ServerAction]
         public async Task<string> Slow()
         {
-            await Task.Delay(TimeSpan.FromSeconds(1));
+            await Task.Delay(Timeout.Infinite, TimeOfTheRequest.Value).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             return "late";
         }
 
@@ -232,6 +238,11 @@ public class ServerActionCancellationTests
         });
         if (timedBy is not null) app.Use(timedBy);
         if (requestTime is not null) app.UseRequestTimeouts();
+        app.Use((context, next) =>
+        {
+            SearchActions.TimeOfTheRequest.Value = context.RequestAborted;
+            return next(context);
+        });
         app.MapUI();
         await app.StartAsync();
         return (app, log);

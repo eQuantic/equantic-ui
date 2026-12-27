@@ -133,6 +133,22 @@ public class ServedRuntimeCoreTests
     }
 
     /// <summary>
+    /// A text C# gives no format is written without the formatter, and a number is rounded without the rest of the mathematics
+    /// (#3045): the formatter carries the pictures, the currencies and the exact digits of a double, and a page that writes a
+    /// count has no use for them.
+    /// </summary>
+    [Fact]
+    public void APlainTextReachesNoFormatter_AndARoundingNoOtherMathematics()
+    {
+        var served = Served();
+
+        new[] { "utils/format", "utils/number-text", "utils/number-picture", "utils/exact-decimal", "utils/date-text" }
+            .Select(formatter => served.Way("utils/plain-text", formatter)).OfType<string>()
+            .Should().BeEmpty("a value's own text needs its digits and its culture's symbols");
+        served.Way("utils/rounding", "utils/dotnet-math").Should().BeNull("what rounds a colour or a size brings only what rounds");
+    }
+
+    /// <summary>
     /// Such an entry takes nothing out of the core's chunks either. The regex translator reads the culture and the
     /// exceptions, and its entry, reaching those alone, took them into a chunk of their own: one request and one
     /// preload link more on every page, for a module few pages import.

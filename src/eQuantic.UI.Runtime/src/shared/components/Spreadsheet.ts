@@ -146,7 +146,7 @@ export class Spreadsheet extends SheetView {
     digitsShown(document: SheetDocument) {
         let height = this._scroll.viewport.height > 0 ? this._scroll.viewport.height : Spreadsheet.firstGuess;
         let last = document.rowSpans.indexAt(this._scroll.offset.down + height) + 1 | 0;
-        return $eq.text.format(last, null, undefined, undefined, 'int32').length;
+        return $eq.text.plain(last, 'int32').length;
     }
 
     scrolled(_offset: TableOffset) {
@@ -184,7 +184,7 @@ export class Spreadsheet extends SheetView {
         let row = r;
         let [inBand, whole] = this.rowEmphasis(r);
         let stack = new Stack();
-        stack.add(Spreadsheet.headerCell(`${$eq.text.format(r + 1 | 0, null, undefined, undefined, 'int32')}`, palette, inBand, whole));
+        stack.add(Spreadsheet.headerCell(`${$eq.text.plain(r + 1 | 0, 'int32')}`, palette, inBand, whole));
         stack.add(new Positioned(new Draggable(new Box(new BoxStyle({ width: SizeValue.fixed(width), height: SizeValue.fixed(Spreadsheet.grip), cursor: 'rowResize' })), (delta: number) => this.commitResize('rows', row, delta), 'vertical', -4000, 4000, 0, (delta: number) => this.previewResize('rows', row, delta), false, false), null, null, 0, 0, { layer: 1 }));
         return stack;
     }

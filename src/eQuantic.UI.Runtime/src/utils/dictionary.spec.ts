@@ -4,7 +4,7 @@ import { bagEntries, bagSize, Dictionary, dictionary, keyText, pair } from './di
 import { dec } from './decimal';
 import { dateTime, TimeSpan } from './datetime';
 import { equals } from './equals';
-import { tupleText } from './format';
+import { tupleText } from './plain-text';
 import { mapGet } from './overflow';
 
 // Every order below was measured on .NET 10: a dictionary enumerates by slot, and an insertion takes

@@ -110,7 +110,6 @@ src/eQuantic.UI.Runtime/src/utils/date-reading.ts  src/eQuantic.UI.Runtime/src/u
 src/eQuantic.UI.Runtime/src/utils/datetime.ts  src/eQuantic.UI.Runtime/src/utils/datetime.ts  28  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/dictionary.ts  src/eQuantic.UI.Runtime/src/utils/hash-set.ts  2  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/dictionary.ts  src/eQuantic.UI.Runtime/src/utils/sorted.ts  7  not looked at yet
-src/eQuantic.UI.Runtime/src/utils/dotnet-math.ts  src/eQuantic.UI.Runtime/src/utils/dotnet-math.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/equals.ts  src/eQuantic.UI.Runtime/src/utils/key-equality.ts  2  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/hash-set.ts  src/eQuantic.UI.Runtime/src/utils/sorted.ts  3  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/linq.ts  src/eQuantic.UI.Runtime/src/utils/linq.ts  2  not looked at yet

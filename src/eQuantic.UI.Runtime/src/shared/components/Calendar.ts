@@ -37,7 +37,7 @@ export class Calendar extends StatefulComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let first = this.weekStart;
-        let monthTitle = `${$eq.collections.item(CalendarNames.monthNames, CultureCalendar.monthOf(this._month) - 1 | 0)} ${$eq.text.format(CultureCalendar.yearOf(this._month), null, undefined, undefined, 'int32')}`;
+        let monthTitle = `${$eq.collections.item(CalendarNames.monthNames, CultureCalendar.monthOf(this._month) - 1 | 0)} ${$eq.text.plain(CultureCalendar.yearOf(this._month), 'int32')}`;
         let slot = CalendarTheme.merge(theme.calendar, this.style);
         let cellSize = slot?.cellSize ?? Calendar.cellSize;
         let header = new Row(slot?.headerGap ?? 4, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill });
@@ -96,7 +96,7 @@ export class Calendar extends StatefulComponent {
         let isToday = day.equals(Calendar.today());
         let reachable = this.inRange(day);
         let primary = theme.colors('primary');
-        let numeral = new Text($eq.text.format(CultureCalendar.dayOf(day), null, undefined, undefined, 'int32'), slot?.dayRole ?? 'bodyM', selected ? primary.onBase : isToday ? primary.base : slot?.dayColor ?? theme.textPrimary, 1);
+        let numeral = new Text($eq.text.plain(CultureCalendar.dayOf(day), 'int32'), slot?.dayRole ?? 'bodyM', selected ? primary.onBase : isToday ? primary.base : slot?.dayColor ?? theme.textPrimary, 1);
         let cell = new Box(new BoxStyle({ width: size, height: size, cornerRadius: new CornerRadii(Math.fround(cellSize / 2)), background: selected ? Brush.fromColorToken(primary.base) : null, borderWidth: !selected && isToday ? slot?.todayRingWidth ?? 1.5 : 0, borderColor: primary.base, opacity: reachable ? null : theme.disabledOpacity, hover: reachable && !selected ? new StyleDiff({ background: slot?.dayHoverFill ?? theme.surfaceSubtle }) : null }), VisualNodeExtensions.centered(numeral));
         if (!reachable) return cell;
         let $n0: any; let $n1: any; let $n2: any; 
@@ -104,7 +104,7 @@ export class Calendar extends StatefulComponent {
     }
 
     static spoken(day: DateOnly) {
-        return `${$eq.collections.item(CalendarNames.dayNamesLong, Calendar.sundayIndex(day))}, ${$eq.text.format(CultureCalendar.dayOf(day), null, undefined, undefined, 'int32')} ` + `${$eq.collections.item(CalendarNames.monthNames, CultureCalendar.monthOf(day) - 1 | 0)} ${$eq.text.format(CultureCalendar.yearOf(day), null, undefined, undefined, 'int32')}`;
+        return `${$eq.collections.item(CalendarNames.dayNamesLong, Calendar.sundayIndex(day))}, ${$eq.text.plain(CultureCalendar.dayOf(day), 'int32')} ` + `${$eq.collections.item(CalendarNames.monthNames, CultureCalendar.monthOf(day) - 1 | 0)} ${$eq.text.plain(CultureCalendar.yearOf(day), 'int32')}`;
     }
 
     inMonth(day: DateOnly) {

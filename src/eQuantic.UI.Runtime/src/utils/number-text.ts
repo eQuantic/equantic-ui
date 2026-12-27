@@ -1,6 +1,6 @@
 /**
- * A number's text, as .NET writes it: a specifier's (`N2`, `C`, `X8`), a picture's (`#,##0.00`), or its own with neither.
- * It takes JavaScript's numbers, and a decimal by its digits, which the decimal hands over itself: nothing here names a
+ * A number's text in a format, as .NET writes it: a specifier's (`N2`, `C`, `X8`) or a picture's (`#,##0.00`). Its own text,
+ * with neither, is `plain-text.ts`'s (#3045). It takes JavaScript's numbers, and a decimal by its digits, which the decimal hands over itself: nothing here names a
  * class, so a page that writes an `int` with a format brings no other type (#3044).
  */
 import type { NumberFormatData } from './culture';
@@ -21,31 +21,9 @@ import {
 import { exception } from './exceptions';
 import { activeFormatLocale, cultureFormat, symbols } from './format-culture';
 import { drawPicture, type PictureNumber } from './number-picture';
-import { double, single } from './real-text';
+import { inCulture, isInteger, shortest, type IntegerKind, type NumberKind } from './plain-text';
 
-/** Which C# number a JavaScript number stands for, by the name of its .NET type. A number cannot
- * say it is a double, a single or an int, so whoever knows passes it: the compiler, from the static
- * type, at every call it writes. A float's digits are not the double's (#378), an integer rounds a
- * formatted half away from zero where a double rounds it to even (#393), and only an integer takes
- * `D`, `X` and `B` (#455). A value whose type did not travel (one typed as an object, a generic) is
- * `unknown`, and read by what it holds. A long and a decimal say what they are on their own, as a
- * BigInt and a Decimal. */
-export type NumberKind = 'unknown' | 'double' | 'single' | IntegerKind;
-
-/** An integer that travels as a JavaScript number. Its width is what `X` and `B` write a negative
- * one at, as its two's complement: `((short)-1).ToString("X")` is `FFFF`, an int's is `FFFFFFFF`
- * (#445), and a `nint`'s is the platform's, sixteen F's on the 64-bit hosts .NET serves from (#455).
- * An unsigned one is never negative, and its bits are its digits. */
-export type IntegerKind =
-  | 'sbyte'
-  | 'byte'
-  | 'int16'
-  | 'uint16'
-  | 'int32'
-  | 'uint32'
-  | 'nint'
-  | 'nuint';
-
+/** An integer's width in bits: what `X` and `B` write a negative one at. */
 const INTEGER_BITS: Readonly<Record<IntegerKind, number>> = {
   sbyte: 8,
   byte: 8,
@@ -56,10 +34,6 @@ const INTEGER_BITS: Readonly<Record<IntegerKind, number>> = {
   nint: 64,
   nuint: 64,
 };
-
-function isInteger(kind: NumberKind): kind is IntegerKind {
-  return Object.prototype.hasOwnProperty.call(INTEGER_BITS, kind);
-}
 
 /**
  * The number the formatter was handed, as what writing it takes: its exact digits, how a half
@@ -397,40 +371,6 @@ function generalWithPrecision(number: Numeric, precision: number, marker: 'E' | 
   return `${sign}${mantissa}${marker}${exponent < 0 ? minus : plus}${power}`;
 }
 
-/**
- * A double's infinities and NaN are words, not digits: the culture's own symbols (`∞`, and the
- * invariant culture's `Infinity` and `NaN`), from its data, or as `Intl` writes them in a culture
- * whose data did not travel.
- */
-function nonFinite(value: number): string {
-  const data = cultureFormat();
-  if (data === null) return numberFormat({}).format(value);
-  const number = data.numberFormat;
-  if (Number.isNaN(value)) return number.nanSymbol;
-  return value > 0 ? number.positiveInfinitySymbol : number.negativeInfinitySymbol;
-}
-
-/**
- * The shortest digits that read back as the value, in .NET's notation (1E+21, -0), with the
- * active culture's decimal separator and signs (sv-SE writes `−1,5` and `1E−05`, with the minus
- * its data spells, and `ar` writes `1E\u200e+21`): what `G` and `R` write, and the text of a
- * number with no specifier at all. An integer is its digits, and a zero has no sign: `-1 / 2`
- * truncates to -0 in JavaScript, which only a double's text keeps, and to 0 in C#.
- */
-function shortest(value: number, kind: NumberKind): string {
-  if (!Number.isFinite(value)) return nonFinite(value);
-  if (isInteger(kind)) return inCulture(String(value));
-  return inCulture(kind === 'single' ? single(value) : double(value));
-}
-
-/** A number's invariant text (`-1.5E+21`) in the culture's symbols: its point, its minus signs
- * and the plus of its exponent. The text has at most one of each but the minus. */
-function inCulture(text: string): string {
-  const { decimal, minus, plus } = symbols();
-  if (decimal === '.' && minus === '-' && plus === '+') return text;
-  return text.replace('.', decimal).replace(/-/g, minus).replace('+', plus);
-}
-
 /** A standard specifier is ONE letter and an optional precision; anything else is a picture. */
 const STANDARD = /^([A-Za-z])(\d*)$/;
 
@@ -507,19 +447,14 @@ function formatted(number: Numeric, format: string): string {
   }
 }
 
-/**
- * The text of a number JavaScript holds, a long included, of the .NET type `kind` names: in `format`, or, with none, the
- * number's own text, in the culture in force.
- */
-export function numberText(value: number | bigint, format: string | null, kind: NumberKind): string {
+/** The text of a number JavaScript holds, a long included, of the .NET type `kind` names, in `format`, in the culture in force. */
+export function numberText(value: number | bigint, format: string, kind: NumberKind): string {
   if (typeof value === 'bigint') {
-    // All of its digits, in the culture's minus sign.
     const plain = (): string => inCulture(value.toString());
-    if (format === null) return plain();
     return formatted(digital(exactOfBigInt(value), plain, { value: () => value, bits: () => BigInt.asUintN(64, value) }), format);
   }
   // What is not a finite number is a word, whatever the format.
-  return format === null || !Number.isFinite(value) ? shortest(value, kind) : formatted(real(value, kind), format);
+  return !Number.isFinite(value) ? shortest(value, kind) : formatted(real(value, kind), format);
 }
 
 /**

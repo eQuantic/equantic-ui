@@ -337,7 +337,7 @@ export class CodeCompletion {
 
     static entryOf(item: CodeCompletionItem) {
         let snippet: any; 
-        return $eq.text.format(item.label.length, null, undefined, undefined, 'int32') + ':' + item.label + ((snippet = item.snippet) != null ? 's' + snippet.body : 't' + (item.insertText ?? item.label));
+        return $eq.text.plain(item.label.length, 'int32') + ':' + item.label + ((snippet = item.snippet) != null ? 's' + snippet.body : 't' + (item.insertText ?? item.label));
     }
 
     move(delta: number) {

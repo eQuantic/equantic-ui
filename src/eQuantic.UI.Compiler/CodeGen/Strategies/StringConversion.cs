@@ -102,27 +102,31 @@ public static class StringConversion
         var real = type.UnwrapNullable() ?? type;
 
         // What the static type cannot say is the value's to say, as an object's is (#965).
-        if (HoldsAnyValue(real))
-        {
-            context.UsedHelpers.Add(Eq.Import);
-            return JsExpr.Callish($"{Eq.Format}({text}, null)");
-        }
+        if (HoldsAnyValue(real)) return JsExpr.Callish(Plain(text, null, invariant: false, context));
 
-        // A number or a date is its text in the culture in force, through the formatter that writes
-        // every other number and date (#454): JavaScript's own string of it is invariant, so a
+        // A number or a date is its text in the culture in force (#454): JavaScript's own string of it is invariant, so a
         // pt-BR page read `1.5` where the server had rendered `1,5`, and a float spelled the double
-        // underneath. A null one writes nothing, which the formatter answers too.
-        if (WritesInTheCulture(real))
-        {
-            context.UsedHelpers.Add(Eq.Import);
-            var kind = FormatKind.OfText(real) is { } named ? $", undefined, undefined, '{named}'" : "";
-            return JsExpr.Callish($"{Eq.Format}({text}, null{kind})");
-        }
+        // underneath. A null one writes nothing, which the runtime answers too.
+        if (WritesInTheCulture(real)) return JsExpr.Callish(Plain(text, real, invariant: false, context));
 
-        if (!NeedsFormatting(type)) return converted;
+        return NeedsFormatting(type) ? JsExpr.Callish(Plain(text, null, invariant: false, context)) : converted;
+    }
 
+    /// <summary>
+    /// The call that writes <paramref name="value"/>'s own text, which C# gives no format: <c>$eq.text.plain(count, 'int32')</c>.
+    /// It names the type of a number that cannot say it (<see cref="FormatKind.OfText"/>). One writer, so no text without a
+    /// format brings the formatter to a page (#3045).
+    /// </summary>
+    internal static string Plain(string value, ITypeSymbol? type, bool invariant, ConversionContext context)
+    {
         context.UsedHelpers.Add(Eq.Import);
-        return JsExpr.Callish($"{Eq.Format}({text}, null)");
+        return (FormatKind.OfText(type), invariant) switch
+        {
+            ({ } kind, false) => $"{Eq.PlainText}({value}, '{kind}')",
+            ({ } kind, true) => $"{Eq.PlainText}({value}, '{kind}', true)",
+            (null, true) => $"{Eq.PlainText}({value}, undefined, true)",
+            _ => $"{Eq.PlainText}({value})",
+        };
     }
 
     /// <summary>
@@ -388,7 +392,7 @@ public static class StringConversion
             context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.TextGroup),
                 JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver),
-                JsExpr.Arrow(context.TypeAnnotations ? "$v: any" : "$v", JsExpr.Callish($"{Eq.Format}($v, null)")));
+                JsExpr.Arrow(context.TypeAnnotations ? "$v: any" : "$v", JsExpr.Callish(Plain("$v", null, invariant: false, context))));
         }
         return null;
     }
@@ -414,7 +418,7 @@ public static class StringConversion
             var checkedReceiver = IsAlwaysNonNull(receiverSyntax, context)
                 ? receiver
                 : JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver);
-            return JsExpr.Callish($"{Eq.Format}({JsExprWriter.Write(checkedReceiver)}, null)");
+            return JsExpr.Callish(Plain(JsExprWriter.Write(checkedReceiver), null, invariant: false, context));
         }
         // A string's ToString is the string itself, and through null the call throws as any instance call
         // does: the null-tolerant text a hole and a concatenation write answered "" (Copilot's review of #947).
@@ -469,7 +473,7 @@ public static class StringConversion
 
     /// <summary>
     /// The value's text in the INVARIANT culture, as <c>ToString(CultureInfo.InvariantCulture)</c>
-    /// writes it: a number or a date through the formatter in the invariant culture, and anything else
+    /// writes it: a number's or a date's plain text in the invariant culture, and anything else
     /// as it reads in every culture.
     /// </summary>
     internal static JsExpr InvariantText(ExpressionSyntax operand, JsExpr converted, ConversionContext context)
@@ -478,15 +482,9 @@ public static class StringConversion
         var real = type.UnwrapNullable() ?? type;
         // A value held as an object, or as dynamic, may be a number or a date: the formatter reads it, in the
         // invariant culture, where its text was the page's (Copilot's review of #958).
-        if (HoldsAnyValue(real))
-        {
-            context.UsedHelpers.Add(Eq.Import);
-            return JsExpr.Callish($"{Eq.Format}({JsExprWriter.Write(converted)}, null, undefined, true)");
-        }
+        if (HoldsAnyValue(real)) return JsExpr.Callish(Plain(JsExprWriter.Write(converted), null, invariant: true, context));
         if (real is null || !WritesInTheCulture(real)) return ToText(operand, converted, context);
-        context.UsedHelpers.Add(Eq.Import);
-        var kind = FormatKind.OfText(real) is { } named ? $", '{named}'" : "";
-        return JsExpr.Callish($"{Eq.Format}({JsExprWriter.Write(converted)}, null, undefined, true{kind})");
+        return JsExpr.Callish(Plain(JsExprWriter.Write(converted), real, invariant: true, context));
     }
 
     /// <summary>

@@ -61,12 +61,12 @@ public class StringBuilderStrategyTests
     /// number as its text in the culture, by its kind (#454). A string's append stays one append
     /// (#679's review).</summary>
     [Theory]
-    [InlineData("new System.Text.StringBuilder().Append($\"a{Id}b\")", "$eq.text.stringBuilder().append('a').append($eq.text.format(this.id, null, undefined, undefined, 'int32')).append('b')")]
-    [InlineData("new System.Text.StringBuilder().AppendLine($\"{Name,5}|{Amount:F2}\")", "$eq.text.stringBuilder().appendAligned($eq.text.format(this.name, null), 5).append('|').append($eq.text.format(this.amount, 'F2', undefined, undefined, 'double')).appendLine()")]
-    [InlineData("new System.Text.StringBuilder().Append($\"a{Id}\" + $\"b{Name}\")", "$eq.text.stringBuilder().append('a').append($eq.text.format(this.id, null, undefined, undefined, 'int32')).append('b').append(this.name ?? '')")]
-    [InlineData("new System.Text.StringBuilder().Append($\"{Size.Small}{Active}\")", "$eq.text.stringBuilder().append('Small').append($eq.text.format(this.active, null))")]
-    [InlineData("new System.Text.StringBuilder().Append(System.Globalization.CultureInfo.CurrentCulture, $\"x{Id}\")", "$eq.text.stringBuilder().append('x').append($eq.text.format(this.id, null, undefined, undefined, 'int32'))")]
-    [InlineData("new System.Text.StringBuilder().Append(\"a\" + Id)", "$eq.text.stringBuilder().append('a' + $eq.text.format(this.id, null, undefined, undefined, 'int32'))")]
+    [InlineData("new System.Text.StringBuilder().Append($\"a{Id}b\")", "$eq.text.stringBuilder().append('a').append($eq.text.plain(this.id, 'int32')).append('b')")]
+    [InlineData("new System.Text.StringBuilder().AppendLine($\"{Name,5}|{Amount:F2}\")", "$eq.text.stringBuilder().appendAligned($eq.text.plain(this.name), 5).append('|').append($eq.text.format(this.amount, 'F2', undefined, undefined, 'double')).appendLine()")]
+    [InlineData("new System.Text.StringBuilder().Append($\"a{Id}\" + $\"b{Name}\")", "$eq.text.stringBuilder().append('a').append($eq.text.plain(this.id, 'int32')).append('b').append(this.name ?? '')")]
+    [InlineData("new System.Text.StringBuilder().Append($\"{Size.Small}{Active}\")", "$eq.text.stringBuilder().append('Small').append($eq.text.plain(this.active))")]
+    [InlineData("new System.Text.StringBuilder().Append(System.Globalization.CultureInfo.CurrentCulture, $\"x{Id}\")", "$eq.text.stringBuilder().append('x').append($eq.text.plain(this.id, 'int32'))")]
+    [InlineData("new System.Text.StringBuilder().Append(\"a\" + Id)", "$eq.text.stringBuilder().append('a' + $eq.text.plain(this.id, 'int32'))")]
     public void AnInterpolatedAppend_AppendsEachPartInTurn(string code, string expected)
     {
         TestHelper.ConvertExpression(code).Should().Be(expected);
@@ -77,7 +77,7 @@ public class StringBuilderStrategyTests
     [Theory]
     [InlineData("new System.Text.StringBuilder().Append(new System.Text.StringBuilder())", "$eq.text.stringBuilder().appendBuilder($eq.text.stringBuilder())")]
     [InlineData("new System.Text.StringBuilder().Append(new System.Text.StringBuilder(), 0, 0)", "$eq.text.stringBuilder().appendBuilder($eq.text.stringBuilder(), 0, 0)")]
-    [InlineData("new System.Text.StringBuilder().Append((object)new System.Text.StringBuilder())", "$eq.text.stringBuilder().append($eq.text.format($eq.text.stringBuilder(), null))")]
+    [InlineData("new System.Text.StringBuilder().Append((object)new System.Text.StringBuilder())", "$eq.text.stringBuilder().append($eq.text.plain($eq.text.stringBuilder()))")]
     public void AppendOfABuilder_IsItsOwnMethod(string code, string expected)
     {
         TestHelper.ConvertExpression(code).Should().Be(expected);

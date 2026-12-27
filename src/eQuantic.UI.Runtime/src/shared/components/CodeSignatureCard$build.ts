@@ -11,7 +11,7 @@ export function CodeSignatureCard$build(context: BuildContext, session: CodeSign
     let signature = session.signature!;
     let note = new CodeNoteBuilder(context, metrics, viewWidth);
     let count = $eq.collections.count((session.help!).signatures);
-    let counter = count > 1 ? `${$eq.text.format(session.activeSignature + 1 | 0, null, undefined, undefined, 'int32')}/${$eq.text.format(count, null, undefined, undefined, 'int32')}` : null;
+    let counter = count > 1 ? `${$eq.text.plain(session.activeSignature + 1 | 0, 'int32')}/${$eq.text.plain(count, 'int32')}` : null;
     let counterWidth = counter == null ? 0 : Math.fround(context.measureText(counter, note.prose) + 8);
     let active = session.activeParameter;
     let parameter = active >= 0 && active < $eq.collections.count(signature.parameters) ? $eq.collections.item(signature.parameters, active) : null;

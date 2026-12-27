@@ -6,7 +6,7 @@
  * float→SizeValue conversion has no JS equivalent — the node classes normalize raw numbers instead.
  */
 
-import { round as dotnetRound } from '../utils/dotnet-math';
+import { round as dotnetRound } from '../utils/rounding';
 import { Boxed } from '../utils/box';
 import { exception } from '../utils/exceptions';
 import { heldType } from '../utils/unboxing';

@@ -21,11 +21,8 @@ import * as query from './utils/query';
 import { hydrate, nestedSpec } from './utils/hydrate';
 import { twinJson } from './utils/twin-json';
 import { long } from './utils/long';
+import { round, roundSingle, roundWithMode, roundSingleWithMode } from './utils/rounding';
 import {
-  round,
-  roundSingle,
-  roundWithMode,
-  roundSingleWithMode,
   sinPi,
   cosPi,
   tanPi,
@@ -147,19 +144,18 @@ import {
   replace,
   startsWith,
 } from './utils/string-search';
+import { asNumber, format, stringFormat, stringFormatInvariant } from './utils/format';
 import {
-  asNumber,
-  format,
+  aligned,
+  pairText,
+  pairTextGroup,
+  plain,
   recordText,
   recordTextGroup,
-  stringFormat,
-  stringFormatInvariant,
   textGroup,
   tupleText,
   tupleTextGroup,
-  pairText,
-  pairTextGroup,
-} from './utils/format';
+} from './utils/plain-text';
 import { dateTimeFormatInfo, numberFormatInfo, textInfo } from './utils/format-culture';
 import { nextTextElementLength, textElementStarts } from './utils/text-elements';
 import { unicodeCategory } from './utils/unicode-category';
@@ -550,6 +546,9 @@ export const $eq = {
   text: {
     /** A range of chars, refused where it leaves its source, as .NET refuses it. */
     chars,
+    /** A value's own text, which C# gives no format, and a text in a field of `{x,5}`'s width (#3045). */
+    plain,
+    aligned,
     format,
     record: recordText,
     recordGroup: recordTextGroup,

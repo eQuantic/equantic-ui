@@ -1943,7 +1943,7 @@ export class CodeEditorController {
     }
 
     snippetVariable(name: string, selection: CodeRange) {
-        return (() => { const $s = name; if ($s === 'TM_SELECTED_TEXT') return this._document.textIn(selection); if ($s === 'TM_CURRENT_LINE') return this._document.line(selection.focus.line); if ($s === 'TM_CURRENT_WORD') return this._document.textIn(this.wordRange(selection.start)); if ($s === 'TM_LINE_INDEX') return $eq.text.format(selection.focus.line, null, undefined, undefined, 'int32'); if ($s === 'TM_LINE_NUMBER') return $eq.text.format((selection.focus.line + 1 | 0), null, undefined, undefined, 'int32'); return null; })();
+        return (() => { const $s = name; if ($s === 'TM_SELECTED_TEXT') return this._document.textIn(selection); if ($s === 'TM_CURRENT_LINE') return this._document.line(selection.focus.line); if ($s === 'TM_CURRENT_WORD') return this._document.textIn(this.wordRange(selection.start)); if ($s === 'TM_LINE_INDEX') return $eq.text.plain(selection.focus.line, 'int32'); if ($s === 'TM_LINE_NUMBER') return $eq.text.plain((selection.focus.line + 1 | 0), 'int32'); return null; })();
     }
 
     replaceEvery(ranges: CodeRange[], text: string) {
