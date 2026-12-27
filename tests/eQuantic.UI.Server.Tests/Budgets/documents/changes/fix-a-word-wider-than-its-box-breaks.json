@@ -12,5 +12,5 @@
     "/sheet": 1668,
     "/sheet-goldens": 1821
   },
-  "bought": "a horizontal scroll view lays what it holds out as wide as it takes, so all of it can be scrolled to, and a picture that fills gives it no width of its own (#2938)"
+  "bought": "a word wider than its box breaks inside it, in one rule of the theme\u0027s sheet, a horizontal scroll view\u0027s content stands in a room as wide as it takes, one more element, and five rules of that sheet say how wide a picture that fills is there (#2912, #2938)"
 }
