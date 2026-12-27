@@ -35,6 +35,10 @@ public sealed class LayoutContext
     /// layouts) allocates fresh. The ownership story lives on <see cref="LayoutNodePool"/>.</summary>
     public LayoutNodePool? Pool { get; init; }
 
+    /// <summary>Which states a box is drawn in (#2569), for a box whose state changes its size: the realizer's, one per
+    /// layer, the one the paint reads. Null (a test, a tool) measures every box at rest.</summary>
+    public ControlStates? States { get; set; }
+
     // The single factory every laid-out node passes through.
     /// <summary>
     /// The measurement pass for this context, made once and kept.
@@ -353,6 +357,26 @@ public sealed class LayoutNode
     /// </summary>
     public Element? Element { get; internal set; }
 
+    /// <summary>The size a state gives this box (#2569), or null where no state changes it: the layout measured the node at
+    /// its resting size, which is what took its place among the others, and its rectangle becomes this one about the
+    /// resting rectangle's centre once every ancestor is placed.</summary>
+    internal Size? Drawn { get; set; }
+
+    /// <summary>The rectangle layout gave this node, which is what it takes among the others: its <see cref="Bounds"/>, but
+    /// for a box a state resizes, whose bounds are the ones it is drawn in.</summary>
+    internal Rect Resting => _resting ?? Bounds;
+
+    private Rect? _resting;
+
+    /// <summary>Draws the box in a rectangle of <paramref name="size"/> about the centre of the one layout gave it.</summary>
+    internal void DrawAt(Size size)
+    {
+        var resting = Bounds;
+        _resting = resting;
+        Bounds = new Rect(resting.X + (resting.Width - size.Width) / 2, resting.Y + (resting.Height - size.Height) / 2,
+            size.Width, size.Height);
+    }
+
     /// <summary>Back to factory state for the POOL: every field a layout pass stamps, cleared —
     /// the child list is kept (emptied), which is the allocation the pool exists to save.</summary>
     internal void Reset(VisualNode source)
@@ -369,6 +393,8 @@ public sealed class LayoutNode
         ScrollOffset = 0f;
         CollapseFraction = null;
         Element = null;
+        Drawn = null;
+        _resting = null;
     }
 }
 
@@ -478,6 +504,9 @@ public static class LayoutEngine
         node.Bounds = node.Source is Pinned { Float: true } floating && node.Children.Count == 1
             ? new Rect(0, floating.Offset, windowWidth, node.Children[0].Bounds.Height)
             : node.Bounds with { X = node.Bounds.X + originX, Y = node.Bounds.Y + originY };
+        // A state's size (#2569): the rectangle of that size about the centre of the one layout gave the box, which its
+        // parent and its siblings were measured around. Its content was measured in it, and stands from its corner.
+        if (node.Drawn is { } drawn) node.DrawAt(drawn);
         foreach (var child in node)
             Absolutize(child, node.Bounds.X, node.Bounds.Y, windowWidth);
     }

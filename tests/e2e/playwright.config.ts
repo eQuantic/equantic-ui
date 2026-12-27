@@ -35,10 +35,19 @@ const config = defineConfig({
     // The grid sliver's flexible tracks in a scroller of a fractional width are each engine's own rounding, so whether
     // the last tile stays inside the edge is asked of Firefox too (#2066). What Tab stops at is asked of both (#2124),
     // and so is whether a layer that opens with a motion takes the focus: each computes its own transitions (#2913).
+    // A control of several nodes is a host that generates no box, and a sized state is a slot around one: what each engine
+    // matches and glides there is read in both (#2569, #2602).
     {
       name: 'firefox',
-      testMatch: /(azulejo|brushes|code-wide-letters|field-guide-collapse|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
-      use: { ...devices['Desktop Firefox'] },
+      testMatch: /(azulejo|brushes|code-wide-letters|control-states|field-guide-collapse|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
+      // A headless Firefox on a runner with no mouse reports no pointer that hovers, so no rule under
+      // `@media (hover: hover)` applies in it. A desktop has one: fine and hovering (Gecko's bits 2 and 4).
+      use: {
+        ...devices['Desktop Firefox'],
+        launchOptions: {
+          firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 6, 'ui.allPointerCapabilities': 6 },
+        },
+      },
     },
   ],
   webServer: {

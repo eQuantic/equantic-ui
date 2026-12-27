@@ -65,23 +65,24 @@ internal sealed partial class EmitVisitor
     }
 
     // A clipping Box confines its CHILDREN to its rrect (chrome already drew unclipped above) —
-    // the container side of loop motion (the sweeping segment stays inside the track).
-    private void EmitClippedBox(Box clipBox, EmitState s) =>
+    // the container side of loop motion (the sweeping segment stays inside the track). The radii are
+    // the ones its chrome drew this frame, a state's and a glide's included (#2569).
+    private void EmitClippedBox(Box clipBox, CornerRadii radii, EmitState s) =>
         EmitThrough(s.Node.ScrollRange > 0
-            ? InsideBorder(s.Node.Bounds, clipBox.Style)
-            : new RRect(s.Node.Bounds, clipBox.Style.CornerRadius), s);
+            ? InsideBorder(s.Node.Bounds, clipBox.Style, radii)
+            : new RRect(s.Node.Bounds, radii), s);
 
     /// <summary>The room inside a box's border, where a box that scrolls shows its content, as the web's does: what
     /// scrolls by passes under the border, not over it.</summary>
-    private static RRect InsideBorder(Rect bounds, BoxStyle style)
+    private static RRect InsideBorder(Rect bounds, BoxStyle style, CornerRadii radii)
     {
         var border = style.BorderWidth;
-        if (border <= 0) return new RRect(bounds, style.CornerRadius);
+        if (border <= 0) return new RRect(bounds, radii);
         float Side(BorderSides side) => (style.BorderSides & side) != 0 ? border : 0;
         var (start, top) = (Side(BorderSides.Start), Side(BorderSides.Top));
         return new RRect(new Rect(bounds.X + start, bounds.Y + top,
             MathF.Max(0, bounds.Width - start - Side(BorderSides.End)),
-            MathF.Max(0, bounds.Height - top - Side(BorderSides.Bottom))), style.CornerRadius.Deflate(border));
+            MathF.Max(0, bounds.Height - top - Side(BorderSides.Bottom))), radii.Deflate(border));
     }
 
     /// <summary>The children, drawn, pressed and on screen only where <paramref name="shape"/> shows them.</summary>
@@ -147,7 +148,7 @@ internal sealed partial class EmitVisitor
             // By chain like every other hover read: hovering the TRIGGER inside is
             // hovering the anchored (CSS ancestor semantics), and the position survives the
             // rebuild its own opening causes.
-            hoverOpen = s.Press.IsHovered(s.Node, anchored);
+            hoverOpen = s.Press.IsHovered(s.Node.Element, anchored);
         }
         // A text field a listbox hangs from is an editable combobox, whose list says the option the keyboard is
         // on from the field (#1088); a closed list says nothing, so its option is news when it opens.

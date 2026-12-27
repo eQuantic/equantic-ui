@@ -65,10 +65,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     private void EmitNode(in EmitState s)
     {
         var node = s.Node;
-        // The listeners' hit test reads the frame's nodes in paint order from its first listener on (#1562), and a
-        // gesture detector is hit by the same rule (#1563): what was drawn before the first of them can be neither its
-        // child nor above it. A frame with neither records nothing.
-        if (node.Source is Listener or RawGestureDetector && s.Input.Targets is null) s.Input.StartTargets();
+        // The listeners' hit test reads the frame's nodes in paint order from its first listener on (#1562), a gesture
+        // detector is hit by the same rule (#1563), and a press finds its control in the same nodes (#2602): what was
+        // drawn before the first of the three can be neither its child nor above it. A frame with none records nothing.
+        if (node.Source is Listener or RawGestureDetector or Control && s.Input.Targets is null) s.Input.StartTargets();
         var targets = s.Input.Targets;
         // Spec S1 — group opacity, the box's own blur and its static transform wrap the WHOLE box (chrome and children):
         // opacity is one PushLayer composite (overlaps never double-blend); the transform is the
@@ -164,11 +164,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // reaches it. The host tracks a press and a focus BY POSITION, so a control that rebuilt as
         // disabled while held is still tracked here, and the CURRENT node is what decides (#508).
         var disabledControl = node.Source is Pressable { Disabled: true };
-        var pressTracked = !disabledControl && press.IsPressed(node);
         // A code surface and a sheet draw their own focus, the caret and the active cell, and no ring, as on the web.
         var focusTracked = !disabledControl && node.Source is not (CodeSurface or SheetSurface)
             && (press.Focused is not null || press.FocusedId != 0)
-            && press.IsFocused(node);
+            && press.IsFocused(node.Element, node.Source);
         // A control nested in another under a picture is not the one pictured, and draws no ring.
         var nestedInPicture = press.InControl && node.Source is Pressable { Disabled: false };
         var pictured = (press.Simulated & SimulatedState.Focused) != 0 && node.Source is Pressable { Disabled: false }
@@ -177,51 +176,14 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             ? new PendingRing(node.Bounds, focusTracked ? s.RoomHere() : null)
             : null;
 
-        // The control's press and focus reach EVERY box inside it, for as long as its subtree is
-        // drawn (#508): set around its own visit, which draws the subtree, and restored after. The
-        // control is an enabled Pressable (a disabled one was ruled out above), as the web's is the
-        // element carrying eq-pressable. Anything else that takes focus (a Link) still draws its
-        // ring, and lends its subtree no state. A control NESTED in a pressed or focused one sets
-        // its own state for its subtree, so a button in a pressed row is not pressed (#616), the
-        // web's state selectors stopping at the inner control the same way.
-        var enabledControl = !disabledControl && node.Source is Pressable;
-        var pressedHere = pressTracked && node.Source is Pressable;
-        var focusedHere = focusTracked && node.Source is Pressable;
-        // And a disabled control's subtree is drawn with the control's SIMULATED states masked, so a
-        // picture of a disabled control shows no press and no focus either, as the web lowers it,
-        // and so is a control nested in another under a picture: the picture is the outer one's. A
-        // hover is the box's own state and stays.
-        var outerPressed = press.InPressedControl;
-        var outerFocused = press.InFocusedControl;
-        var outerSimulated = press.Simulated;
-        var outerDisabled = press.InDisabledControl;
-        var outerInControl = press.InControl;
-        var outerHovered = press.ControlHovered;
-        if (enabledControl)
-        {
-            press.InPressedControl = pressedHere;
-            press.InFocusedControl = focusedHere;
-            // The hover is the control's too (#614): its own place in the host's hover chain.
-            press.ControlHovered = press.IsHovered(node, node.Source);
-            if (press.InControl)
-                press.Simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused | SimulatedState.Hovered);
-            press.InControl = true;
-        }
-        if (disabledControl)
-        {
-            press.Simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused);
-            press.InDisabledControl = true;
-            // A disabled control's boxes keep their own hover, as before.
-            press.ControlHovered = null;
-        }
+        // The control's press, focus and hover reach EVERY box inside it, for as long as its subtree is drawn (#508):
+        // entered around its own visit, which draws the subtree, and left after. The control is an enabled Pressable, as
+        // the web's is the element carrying eq-pressable; anything else that takes focus (a Link) still draws its ring,
+        // and lends its subtree no state.
+        var before = press.Enter(node.Element, node.Source);
         node.Source.Accept(this, ring is null ? s : s with { Ring = ring });
         if (ring is not null) EndRing(s, ring);
-        press.InPressedControl = outerPressed;
-        press.InFocusedControl = outerFocused;
-        press.Simulated = outerSimulated;
-        press.InDisabledControl = outerDisabled;
-        press.InControl = outerInControl;
-        press.ControlHovered = outerHovered;
+        press.Leave(before);
     }
 
     /// <summary>
@@ -407,6 +369,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     public Nothing Visit(Box node, EmitState s)
     {
         var style = EffectiveStyle(node, s);
+        style = style with { CornerRadius = DrawnCorners(style, node, s) };
         EmitStyledChrome(style, node, s);
         // The foreground descends to the text and icons inside that name none, in the box's state
         // (#614); a box that states none hands down the one it was given. Its look descends beside
@@ -415,7 +378,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         var content = ContentStyle.Merge(s.Content, node.Style.Content);
         if (!ReferenceEquals(content, s.Content)) inner = inner with { Content = content };
         // A box cut to the room its panel has (#2696) shows its content through itself, inside its border.
-        if (node.Style.Clip || s.Node.ScrollRange > 0) EmitClippedBox(node, inner); else Descend(inner);
+        if (node.Style.Clip || s.Node.ScrollRange > 0) EmitClippedBox(node, style.CornerRadius, inner); else Descend(inner);
         return Nothing.Value;
     }
 
@@ -426,7 +389,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     public Nothing Visit(Pinned node, EmitState s)
     {
         var chrome = PinnedStyle(node, s.Press.SurfaceScrolled);
-        if (chrome is { } drawn) EmitStyledChrome(drawn, box: null, s);
+        if (chrome is { } drawn) EmitStyledChrome(drawn with { CornerRadius = DrawnCorners(drawn, box: null, s) }, box: null, s);
         // The header's scroll reaches every box under it, which shows its Scrolled diff (#1769), up
         // to a header nested in it, which sets its own.
         var outerScrolledHeader = s.Press.InScrolledHeader;
@@ -546,6 +509,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // A Group paints nothing and takes no focus: it is a name the semantics walk reads, and the paint
     // walk carries on through it.
     public Nothing Visit(Group node, EmitState s) { Descend(s); return Nothing.Value; }
+
+    public Nothing Visit(Control node, EmitState s) { EmitControl(node, s); return Nothing.Value; }
     // The semantics wrappers paint nothing and take no focus either: what they change is what the
     // semantics walk says, and a control inside keeps its press and its Tab stop.
     public Nothing Visit(MergeSemantics node, EmitState s) { Descend(s); return Nothing.Value; }

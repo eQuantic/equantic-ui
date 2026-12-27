@@ -98,8 +98,8 @@ internal sealed partial class WebLoweringVisitor(
     private static (string? Text, string? Mono) FacesOf(IAppTheme theme) =>
         (FaceName.Usable(theme.TextFamily?.Name), FaceName.Usable(theme.MonoFamily?.Name));
 
-    /// <summary>True while a DISABLED control's subtree is lowered: its boxes write no focus and no
-    /// press, pictured or real, so neither a picture nor a control around it reaches them (#508).</summary>
+    /// <summary>True while the nearest control is DISABLED: its boxes write no hover, focus or press,
+    /// pictured or real, so neither a picture nor a control around it reaches them (#508, #2602).</summary>
     private bool _inDisabledControl;
 
     /// <summary>True while the subtree of an enabled control is lowered under a <see cref="Simulated"/>
@@ -108,8 +108,12 @@ internal sealed partial class WebLoweringVisitor(
     private bool _inControl;
 
     /// <summary>True while the nearest control around the box being lowered is ENABLED: its hover is
-    /// then the control's (#614). A disabled control's boxes keep their own, as before.</summary>
+    /// then the control's (#614).</summary>
     private bool _inEnabledControl;
+
+    /// <summary>True while the nearest control is a <see cref="Control"/>, a control of several nodes: its boxes
+    /// write the node families (#2602).</summary>
+    private bool _inControlNode;
 
     /// <summary>The look the boxes above the node being lowered state, each laid over the one around it
     /// (<see cref="BoxStyle.Content"/>, <see cref="ContentStyle.Merge"/>, #1577): what a <see cref="Text"/>
@@ -403,6 +407,8 @@ internal sealed partial class WebLoweringVisitor(
     public HtmlElement? Visit(LiveRegion live, bool? horizontalAxis) => LowerLiveRegion(live);
 
     public HtmlElement? Visit(Group group, bool? horizontalAxis) => LowerGroup(group);
+
+    public HtmlElement? Visit(Control control, bool? horizontalAxis) => LowerControl(control, horizontalAxis);
 
     public HtmlElement? Visit(MergeSemantics merge, bool? horizontalAxis) => LowerMergeSemantics(merge);
 

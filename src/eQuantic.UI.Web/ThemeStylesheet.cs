@@ -324,6 +324,21 @@ public static class ThemeStylesheet
             + "{ --eq-ring: 0 0 0 2px var(--eq-color-surface), 0 0 0 4px var(--eq-color-focus); }");
         css.AppendLine(":where(.eq-pressable:focus-visible > :first-child, .eq-focused > :first-child) "
             + "{ box-shadow: var(--eq-ring); }");
+        // A box a state resizes stands in a slot of its resting size, centred on it (#2569, WebLoweringVisitor.Slot). The
+        // slot is no surface: it takes no pointer, and the rules that reach a control's surface reach the box inside it, so
+        // the fill fades and the ring is drawn round the box's drawn rectangle and never round its resting one.
+        css.AppendLine($":where(.{WebLoweringVisitor.StateSlot}) {{ position: relative; pointer-events: none; }}");
+        css.AppendLine($".{WebLoweringVisitor.StateSlot} > .{WebLoweringVisitor.LayoutBox} "
+            + "{ position: absolute; left: 50%; top: 50%; margin: 0; translate: -50% -50%; }");
+        var sizedSurface = $"> .{WebLoweringVisitor.StateSlot}:first-child > .{WebLoweringVisitor.LayoutBox}";
+        css.AppendLine($":where(.eq-pressable {sizedSurface}) {{ transition: background-color var(--eq-motion-fast) ease-out; }}");
+        // Over the ring's own rule above, so it asks for the same focus.
+        css.AppendLine($".eq-pressable:not([data-eq-ring]):focus-visible > .{WebLoweringVisitor.StateSlot}:first-child, "
+            + $".eq-focused > .{WebLoweringVisitor.StateSlot}:first-child {{ --eq-ring: initial; }}");
+        css.AppendLine($".eq-pressable:not([data-eq-ring]):focus-visible {sizedSurface}, .eq-focused {sizedSurface} "
+            + "{ --eq-ring: 0 0 0 2px var(--eq-color-surface), 0 0 0 4px var(--eq-color-focus); }");
+        css.AppendLine($":where(.eq-pressable:focus-visible {sizedSurface}, .eq-focused {sizedSurface}) "
+            + "{ box-shadow: var(--eq-ring); }");
         // A control with no room for a ring outside it, one that fills a box that clips, has it inside, over what it
         // holds (#2807): the runtime measures the room when the focus arrives and marks the control (focus-ring.ts), and
         // says what the clips leave of it and how round its corners are. The focus colour is the outer line there, on the

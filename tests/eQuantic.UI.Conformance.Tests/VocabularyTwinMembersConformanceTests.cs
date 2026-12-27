@@ -86,6 +86,7 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("return new Image(\"a.png\", 10, 10).CornerRadius.IsZero;")]
     [InlineData("return new SafeArea(new Text(\"a\")).Extra.Horizontal;")]
     [InlineData("return new ShadowSpec(1, 0, 0, default).Color.Light.A;")]
+    [InlineData("var s = new BoxStyle { Width = 12, Height = 8, Pressed = new StyleDiff { Width = 16 } }; return StyleDiff.RequireStatedSize(s) + \"|\" + StyleDiff.RequireStatedSize(new BoxStyle());")]
     [InlineData("var s = new BoxStyle { Width = 12, MaxHeight = 4 }; return s.Width.Kind + \"|\" + s.Width.Value + \"|\" + s.Height.Kind;")]
     public void AMemberTheTwinLacked_AnswersAsInDotNet(string statements)
     {
