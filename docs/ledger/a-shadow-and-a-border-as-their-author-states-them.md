@@ -7,4 +7,4 @@
   `BoxStyle.Shadow` and `InsetHighlight` went, and Photon draws the Gaussian of the rounded rectangle,
   cut out under the box ([#2482](https://github.com/eQuantic/equantic-ui/issues/2482), under
   [#2451](https://github.com/eQuantic/equantic-ui/issues/2451)). Proposed through OpenSpec
-  (`openspec/changes/a-shadow-is-stated-as-its-author-states-it`).
+  (`openspec/changes/archive/2026-12-27-a-shadow-is-stated-as-its-author-states-it`).
