@@ -11,7 +11,7 @@ public sealed class ScreenshotScenario(BenchBrowser browser, PageScripts scripts
         foreach (var route in Route.All)
         {
             await using var context = await browser.NewContextAsync();
-            await using var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts, route);
+            await using var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts.For(route));
             await measured.NavigateAsync(framework.Url(proxyPort, route.Path));
             await measured.WaitForFirstClickAsync(TimeSpan.FromSeconds(120));
             await Task.Delay(500);

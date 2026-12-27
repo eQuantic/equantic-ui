@@ -45,7 +45,7 @@ public sealed class SampleRun
         json.Write(folder.ParityFile, Data.Parity);
         json.Write(folder.EnvironmentFile, Data.Environment);
         json.Write(folder.FactsFile, Data.Facts);
-        foreach (var round in Data.Rounds.Where(round => round.Error is null)) folder.WriteRound(round);
+        foreach (var round in Data.Rounds.Where(round => round.Error is null)) folder.WriteRound(round.Round, round.Framework, round);
         Directory.CreateDirectory(folder.Screenshots);
         foreach (var name in Data.Screenshots) File.WriteAllBytes(Path.Combine(folder.Screenshots, name), []);
         return folder;

@@ -1,3 +1,5 @@
+using BenchBoard.Harness.Results;
+
 namespace BenchBoard.Harness.Reporting.Published;
 
 /// <summary>Which run the report is: every member is null when no run is published.</summary>
@@ -21,4 +23,18 @@ public sealed record RunFacts(
     int? DetailRounds,
     ulong? Seed,
     string? Machine,
-    string? Folder);
+    string? Folder)
+{
+    /// <summary>The facts of a run, or of none.</summary>
+    public static RunFacts Of(RunMetadata? run, EnvironmentInfo? environment, string? folder) => new(
+        run?.RunId,
+        run?.StartedAt,
+        run?.Commit,
+        run?.ReleaseTag,
+        run?.Quick,
+        run?.Rounds,
+        run?.DetailRounds,
+        run?.Seed,
+        environment is null ? null : $"{environment.Runner}: {environment.Cpu}, {environment.Cores} cores, {environment.RamBytes / (1024L * 1024 * 1024)} GB, {environment.Os}",
+        run is null ? null : folder);
+}

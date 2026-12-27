@@ -4,15 +4,15 @@ using BenchBoard.Harness.Frameworks;
 namespace BenchBoard.Harness.Hosting;
 
 /// <summary>
-/// One published BenchBoard served by Kestrel on a local port, in the Production environment, as a deployment
+/// One published app served by Kestrel on a local port, in the Production environment, as a deployment
 /// runs it. The harness reads its resident memory, which is what a session costs the server.
 /// </summary>
 public sealed class AppProcess : ChildProcess
 {
     private readonly int _port;
 
-    private AppProcess(Framework framework, string publishFolder, int port, string logPath)
-        : base("dotnet", [Path.Combine(publishFolder, framework.Assembly)], publishFolder,
+    private AppProcess(ServedApp app, string publishFolder, int port, string logPath)
+        : base("dotnet", [Path.Combine(publishFolder, app.Assembly), .. app.Arguments], publishFolder,
             new Dictionary<string, string>
             {
                 ["ASPNETCORE_URLS"] = $"http://127.0.0.1:{port}",
@@ -26,9 +26,9 @@ public sealed class AppProcess : ChildProcess
     public string Address => $"http://127.0.0.1:{_port}";
 
     /// <summary>Starts the app and waits until it answers its first request.</summary>
-    public static async Task<AppProcess> StartAsync(Framework framework, string publishFolder, int port, string logPath)
+    public static async Task<AppProcess> StartAsync(ServedApp served, string publishFolder, int port, string logPath)
     {
-        var app = new AppProcess(framework, publishFolder, port, logPath);
+        var app = new AppProcess(served, publishFolder, port, logPath);
         try
         {
             await app.WaitUntilServingAsync(TimeSpan.FromSeconds(90));

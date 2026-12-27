@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using BenchBoard.Harness.Frameworks;
 using BenchBoard.Harness.Measurement;
 using BenchBoard.Harness.Reporting.Published;
@@ -22,19 +20,12 @@ public sealed class ReportJsonWriter(FrameworkCatalog catalog)
 
     private static readonly int[] PendingSessionCounts = [1, 10, 50];
 
-    private readonly JsonSerializerOptions _options = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
-    };
-
     private readonly IReadOnlyList<string> _gestures =
         new GestureCatalog().Groups.SelectMany(group => group.Gestures).Select(gesture => gesture.Name).ToArray();
 
     /// <summary>The file for a run, or for none; <paramref name="folder"/> is where its raw data is, relative to <c>benchmarks/</c>.</summary>
     public string Render(RunSummary summary, string? folder) =>
-        JsonSerializer.Serialize(Report(summary, folder), _options) + "\n";
+        PublishedJson.Render(Report(summary, folder));
 
     public PublishedReport Report(RunSummary summary, string? folder)
     {
@@ -42,8 +33,8 @@ public sealed class ReportJsonWriter(FrameworkCatalog catalog)
         return new PublishedReport(
             Schema,
             summary.IsEmpty ? FigureState.Pending : FigureState.Measured,
-            Run(summary, folder),
-            Profile(NetworkProfile.Weak4G),
+            RunFacts.Of(summary.Metadata, summary.Environment, folder),
+            ProfileFacts.Of(NetworkProfile.Weak4G),
             catalog.All.Select(framework => new FrameworkFacts(framework.Id, framework.Name)).ToArray(),
             Route.All.Select(route => route.Path).ToArray(),
             Headline(summary, figures),
@@ -54,26 +45,6 @@ public sealed class ReportJsonWriter(FrameworkCatalog catalog)
             Memory(summary, figures),
             Context(summary, figures));
     }
-
-    private static RunFacts Run(RunSummary summary, string? folder)
-    {
-        var run = summary.Metadata;
-        var environment = summary.Environment;
-        return new RunFacts(
-            run?.RunId,
-            run?.StartedAt,
-            run?.Commit,
-            run?.ReleaseTag,
-            run?.Quick,
-            run?.Rounds,
-            run?.DetailRounds,
-            run?.Seed,
-            environment is null ? null : $"{environment.Runner}: {environment.Cpu}, {environment.Cores} cores, {environment.RamBytes / (1024L * 1024 * 1024)} GB, {environment.Os}",
-            summary.IsEmpty ? null : folder);
-    }
-
-    private static ProfileFacts Profile(NetworkProfile profile) =>
-        new(profile.Name, profile.Description, profile.LatencyMs, profile.DownKbps, profile.UpKbps, profile.CpuSlowdown);
 
     private HeadlineRow[] Headline(RunSummary summary, PublishedFigures figures) =>
         catalog.All.Select(framework => new HeadlineRow(framework.Id,
@@ -115,7 +86,7 @@ public sealed class ReportJsonWriter(FrameworkCatalog catalog)
         .ToArray();
 
     private LatencyTable[] Latency(RunSummary summary, PublishedFigures figures) =>
-        new[] { NetworkProfile.Weak4G, NetworkProfile.Unthrottled }.Select(profile => new LatencyTable(Profile(profile),
+        new[] { NetworkProfile.Weak4G, NetworkProfile.Unthrottled }.Select(profile => new LatencyTable(ProfileFacts.Of(profile),
             _gestures.Select(gesture => new LatencyRow(gesture,
                 catalog.All.Select(framework =>
                 {

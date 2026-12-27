@@ -250,17 +250,6 @@ public sealed class ReportWriter(FrameworkCatalog catalog)
     {
         report.AppendLine("## History");
         report.AppendLine();
-        var table = new MarkdownTable("Run", "Date", "Commit", "Release", "Raw data");
-        if (history.Count == 0)
-        {
-            table.Row(Placeholder.Token, Placeholder.Token, Placeholder.Token, Placeholder.Token, Placeholder.Token);
-        }
-
-        foreach (var entry in history.OrderByDescending(entry => entry.StartedAt))
-        {
-            table.Row(entry.RunId, entry.StartedAt.ToString("yyyy-MM-dd"), entry.Commit, entry.ReleaseTag ?? "not a release tag", $"[`{entry.Folder}`]({entry.Folder}/)");
-        }
-
-        report.AppendLine(table.ToString());
+        report.AppendLine(RunHistory.Table(history));
     }
 }

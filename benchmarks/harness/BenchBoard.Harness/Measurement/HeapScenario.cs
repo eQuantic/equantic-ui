@@ -20,7 +20,7 @@ public sealed class HeapScenario(BenchBrowser browser, PageScripts scripts, int 
             results.Add(await OneAsync($"after loading {route.Path}", async () =>
             {
                 await using var context = await browser.NewContextAsync();
-                await using var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts, route);
+                await using var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts.For(route));
                 await measured.NavigateAsync(framework.Url(proxyPort, route.Path));
                 await measured.WaitForFirstClickAsync(TimeSpan.FromSeconds(120));
                 return await measured.HeapUsedAsync();
@@ -30,7 +30,7 @@ public sealed class HeapScenario(BenchBrowser browser, PageScripts scripts, int 
         results.Add(await OneAsync($"after {cycles} rounds of navigating the three routes", async () =>
         {
             await using var context = await browser.NewContextAsync();
-            await using var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts, Route.Items);
+            await using var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts.For(Route.Items));
             await measured.NavigateAsync(framework.Url(proxyPort, Route.Items.Path));
             await measured.WaitForFirstClickAsync(TimeSpan.FromSeconds(120));
             for (var i = 0; i < cycles; i++)

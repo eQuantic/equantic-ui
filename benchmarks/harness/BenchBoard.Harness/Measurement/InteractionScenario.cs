@@ -29,7 +29,7 @@ public sealed class InteractionScenario(BenchBrowser browser, PageScripts script
         try
         {
             await using var context = await browser.NewContextAsync();
-            await using var measured = await MeasuredPage.OpenAsync(context, profile, scripts, group.Route);
+            await using var measured = await MeasuredPage.OpenAsync(context, profile, scripts.For(group.Route));
             await measured.NavigateAsync(framework.Url(proxyPort, group.Route.Path));
             await measured.WaitForFirstClickAsync(TimeSpan.FromSeconds(180));
             var results = new List<InteractionResult>();

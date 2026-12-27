@@ -11,7 +11,7 @@ public sealed class OfflineScenario(BenchBrowser browser, PageScripts scripts, i
         try
         {
             await using var context = await browser.NewContextAsync();
-            await using var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts, Route.Items);
+            await using var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts.For(Route.Items));
             await measured.NavigateAsync(framework.Url(proxyPort, Route.Items.Path));
             await measured.WaitForFirstClickAsync(TimeSpan.FromSeconds(120));
             await context.SetOfflineAsync(true);

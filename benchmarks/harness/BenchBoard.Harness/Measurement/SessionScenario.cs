@@ -40,7 +40,7 @@ public sealed class SessionScenario(BenchBrowser browser, PageScripts scripts, s
             {
                 for (var i = 0; i < count; i++)
                 {
-                    var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts, Route.Items);
+                    var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts.For(Route.Items));
                     pages.Add(measured);
                     await measured.NavigateAsync(app.Address + Route.Items.Path);
                 }

@@ -31,7 +31,7 @@ public sealed class LoadScenario(BenchBrowser browser, PageScripts scripts, int 
     {
         try
         {
-            await using var measured = await MeasuredPage.OpenAsync(context, profile, scripts, route);
+            await using var measured = await MeasuredPage.OpenAsync(context, profile, scripts.For(route));
             await measured.NavigateAsync(framework.Url(proxyPort, route.Path));
             var (fcp, lcp, click) = await measured.WaitForFirstClickAsync(Timeout);
             var (requests, webSocketBytes) = measured.Wire.Snapshot();

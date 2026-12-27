@@ -7,4 +7,5 @@ public enum FigureUnit
     Milliseconds,
     Seconds,
     Count,
+    Percent,
 }

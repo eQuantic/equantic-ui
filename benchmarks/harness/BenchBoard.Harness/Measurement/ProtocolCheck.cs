@@ -13,7 +13,7 @@ public sealed class ProtocolCheck(BenchBrowser browser, PageScripts scripts, int
         foreach (var framework in frameworks)
         {
             await using var context = await browser.NewContextAsync();
-            await using var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts, Route.Items);
+            await using var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts.For(Route.Items));
             await measured.NavigateAsync(framework.Url(proxyPort, Route.Items.Path));
             await measured.WaitForFirstClickAsync(TimeSpan.FromSeconds(120));
             var (requests, _) = measured.Wire.Snapshot();

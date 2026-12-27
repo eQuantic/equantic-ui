@@ -28,25 +28,25 @@ public sealed class RunFolder(string path)
 
     private string Rounds => System.IO.Path.Combine(Path, "rounds");
 
-    public string RoundFile(int round, string framework) =>
-        System.IO.Path.Combine(Rounds, $"round-{round:00}-{framework}.json");
+    /// <summary>Writes what one app gave in one round, as soon as it ends.</summary>
+    public void WriteRound<T>(int round, string app, T result) =>
+        _json.Write(System.IO.Path.Combine(Rounds, $"round-{round:00}-{app}.json"), result);
 
-    public void WriteRound(RoundResult result) => _json.Write(RoundFile(result.Round, result.Framework), result);
+    /// <summary>What every round gave, in the order of the rounds.</summary>
+    public IReadOnlyList<T> ReadRounds<T>() =>
+        Directory.Exists(Rounds) ? Directory.GetFiles(Rounds, "round-*.json").Order().Select(_json.Read<T>).ToArray() : [];
 
     public void WriteRun(RunMetadata metadata) => _json.Write(RunFile, metadata);
 
     /// <summary>Everything the folder holds, read back: what the report writer works from.</summary>
     public RunData Load()
     {
-        var rounds = Directory.Exists(Rounds)
-            ? Directory.GetFiles(Rounds, "round-*.json").Order().Select(file => _json.Read<RoundResult>(file)).ToArray()
-            : [];
         return new RunData(
             _json.Read<RunMetadata>(RunFile),
             File.Exists(ParityFile) ? _json.Read<ParityResult>(ParityFile) : null,
             File.Exists(EnvironmentFile) ? _json.Read<EnvironmentInfo>(EnvironmentFile) : null,
             File.Exists(FactsFile) ? _json.Read<AppFacts[]>(FactsFile) : [],
-            rounds,
+            ReadRounds<RoundResult>(),
             Directory.Exists(Screenshots) ? Directory.GetFiles(Screenshots, "*.png").Select(file => System.IO.Path.GetFileName(file)).Order().ToArray() : []);
     }
 }

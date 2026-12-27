@@ -19,18 +19,7 @@ public sealed class ReportPublisher(string repositoryRoot, FrameworkCatalog cata
     private string ResultsFolder => Path.Combine(repositoryRoot, "benchmarks", "results");
 
     /// <summary>The runs under <c>benchmarks/results</c>, which the report's history lists.</summary>
-    public IReadOnlyList<RunIndexEntry> History()
-    {
-        if (!Directory.Exists(ResultsFolder)) return [];
-        var json = new Json();
-        return Directory.GetDirectories(ResultsFolder)
-            .Where(folder => File.Exists(new RunFolder(folder).RunFile))
-            .Select(folder => (Folder: folder, Run: json.Read<RunMetadata>(new RunFolder(folder).RunFile)))
-            .Where(entry => !entry.Run.Quick)
-            .Select(entry => new RunIndexEntry(entry.Run.RunId, entry.Run.StartedAt, entry.Run.Commit, entry.Run.ReleaseTag,
-                $"results/{Path.GetFileName(entry.Folder)}"))
-            .ToArray();
-    }
+    public IReadOnlyList<RunIndexEntry> History() => new RunHistory(ResultsFolder).Read();
 
     public void WriteRunReport(RunFolder folder)
     {

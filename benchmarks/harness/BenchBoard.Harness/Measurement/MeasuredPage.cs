@@ -25,9 +25,8 @@ public sealed class MeasuredPage : IAsyncDisposable
 
     public WireRecorder Wire { get; }
 
-    /// <param name="probeIntervalMs">How often the probe clicks. The parity check slows it so that a slow answer never gets a second click, which would change the state it then compares.</param>
-    /// <param name="probe">The route whose first working click is tried from the first moment of the page, or null.</param>
-    public static async Task<MeasuredPage> OpenAsync(IBrowserContext context, NetworkProfile profile, PageScripts scripts, Route? probe, int probeIntervalMs = 25)
+    /// <param name="installed">What runs in the page before any script of its own, in this order.</param>
+    public static async Task<MeasuredPage> OpenAsync(IBrowserContext context, NetworkProfile profile, params IEnumerable<string> installed)
     {
         var page = await context.NewPageAsync();
         var session = await context.NewCDPSessionAsync(page);
@@ -50,8 +49,7 @@ public sealed class MeasuredPage : IAsyncDisposable
             await session.SendAsync("Emulation.setCPUThrottlingRate", new Dictionary<string, object> { ["rate"] = profile.CpuSlowdown });
         }
 
-        await page.AddInitScriptAsync(scripts.Gestures);
-        if (probe is not null) await page.AddInitScriptAsync(scripts.Probe(probe, probeIntervalMs));
+        foreach (var script in installed) await page.AddInitScriptAsync(script);
         var measured = new MeasuredPage(page, session, wire);
         page.PageError += (_, message) => measured.PageErrors.Add(message);
         return measured;
@@ -94,6 +92,25 @@ public sealed class MeasuredPage : IAsyncDisposable
         return (long)usage!.Value.GetProperty("usedSize").GetDouble();
     }
 
-    public ValueTask DisposeAsync() => new(Page.CloseAsync());
+    /// <summary>How long the page's main thread has worked since the first call, in milliseconds.</summary>
+    public async Task<double> MainThreadMsAsync()
+    {
+        await _session.SendAsync("Performance.enable");
+        var read = await _session.SendAsync("Performance.getMetrics");
+        return read!.Value.GetProperty("metrics").EnumerateArray()
+            .Single(metric => metric.GetProperty("name").GetString() == "TaskDuration").GetProperty("value").GetDouble() * 1000;
+    }
 
+    /// <summary>Turns the wheel over a point of the page, through the browser's own input, and returns when it stopped.</summary>
+    public Task WheelAsync(double x, double y, int distance, int pixelsPerSecond) =>
+        _session.SendAsync("Input.synthesizeScrollGesture", new Dictionary<string, object>
+        {
+            ["x"] = x,
+            ["y"] = y,
+            ["yDistance"] = -distance,
+            ["speed"] = pixelsPerSecond,
+            ["gestureSourceType"] = "mouse",
+        });
+
+    public ValueTask DisposeAsync() => new(Page.CloseAsync());
 }

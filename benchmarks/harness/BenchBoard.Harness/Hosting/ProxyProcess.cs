@@ -1,31 +1,47 @@
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Cryptography.X509Certificates;
 using BenchBoard.Harness.Frameworks;
 
 namespace BenchBoard.Harness.Hosting;
 
-/// <summary>The one reverse proxy in front of the three apps (<c>infra/BenchBoard.Proxy</c>), over TLS and HTTP/2.</summary>
+/// <summary>The one reverse proxy in front of a run's apps (<c>infra/BenchBoard.Proxy</c>), over TLS and HTTP/2.</summary>
 public sealed class ProxyProcess : ChildProcess
 {
-    private ProxyProcess(string publishFolder, int port, IReadOnlyList<Framework> frameworks, string logPath)
-        : base("dotnet", Arguments(publishFolder, port, frameworks), publishFolder, new Dictionary<string, string>(), logPath)
+    private readonly int _port;
+
+    private ProxyProcess(string publishFolder, int port, IReadOnlyList<ServedApp> apps, string logPath)
+        : base("dotnet", Arguments(publishFolder, port, apps), publishFolder, new Dictionary<string, string>(), logPath)
     {
+        _port = port;
     }
 
-    private static List<string> Arguments(string publishFolder, int port, IReadOnlyList<Framework> frameworks)
+    /// <summary>The certificate this proxy made for itself when it started, as it shows it to whoever connects.</summary>
+    public async Task<X509Certificate2> CertificateAsync()
+    {
+        using var client = new TcpClient();
+        await client.ConnectAsync("127.0.0.1", _port);
+        // Taken as it is: this is where a run learns which certificate is its own proxy's.
+        await using var tls = new SslStream(client.GetStream(), leaveInnerStreamOpen: false, (_, _, _, _) => true);
+        await tls.AuthenticateAsClientAsync("localhost");
+        return new X509Certificate2(tls.RemoteCertificate!);
+    }
+
+    private static List<string> Arguments(string publishFolder, int port, IReadOnlyList<ServedApp> apps)
     {
         var arguments = new List<string> { Path.Combine(publishFolder, "BenchBoard.Proxy.dll"), "--port", port.ToString() };
-        foreach (var framework in frameworks)
+        foreach (var app in apps)
         {
             arguments.Add("--route");
-            arguments.Add($"{framework.Host}=http://127.0.0.1:{framework.Port}");
+            arguments.Add($"{app.Host}=http://127.0.0.1:{app.Port}");
         }
 
         return arguments;
     }
 
-    public static async Task<ProxyProcess> StartAsync(string publishFolder, int port, IReadOnlyList<Framework> frameworks, string logPath)
+    public static async Task<ProxyProcess> StartAsync(string publishFolder, int port, IReadOnlyList<ServedApp> apps, string logPath)
     {
-        var proxy = new ProxyProcess(publishFolder, port, frameworks, logPath);
+        var proxy = new ProxyProcess(publishFolder, port, apps, logPath);
         try
         {
             for (var attempt = 0; attempt < 100; attempt++)

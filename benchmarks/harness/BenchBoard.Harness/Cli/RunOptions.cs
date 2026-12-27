@@ -11,6 +11,13 @@ public sealed record RunOptions
     public string? ReleaseTag { get; init; }
     public bool Quick { get; init; }
     public bool Publish { get; init; }
+
+    /// <summary>The code editors' benchmark (benchmarks/editors) and not the frameworks'.</summary>
+    public bool Editors { get; init; }
+
+    /// <summary>The labelled setup the editors are opened in, <c>defaults</c>, or null for the main one.</summary>
+    public string? Setup { get; init; }
+
     public int ProxyPort { get; init; } = 8443;
     public ulong Seed { get; init; } = 20260101;
     public int? Rounds { get; init; }
@@ -37,6 +44,8 @@ public sealed record RunOptions
                 "--tag" => options with { ReleaseTag = Next() },
                 "--quick" => options with { Quick = true },
                 "--publish" => options with { Publish = true },
+                "--editors" => options with { Editors = true },
+                "--setup" => options with { Setup = Next() },
                 "--proxy-port" => options with { ProxyPort = int.Parse(Next()) },
                 "--seed" => options with { Seed = ulong.Parse(Next()) },
                 "--rounds" => options with { Rounds = int.Parse(Next()) },
@@ -49,6 +58,9 @@ public sealed record RunOptions
             };
         }
 
+        if (options.Setup is not null and not "defaults") throw new ArgumentException($"There is no setup '{options.Setup}'. The labelled one is 'defaults'.");
+        // The published report is of the main setup alone, so the labelled one is only ever a folder of its own.
+        if (options is { Setup: not null, Publish: true }) throw new ArgumentException("A run in a labelled setup is not published.");
         return options;
     }
 
