@@ -1,10 +1,7 @@
-import { $eq, $VariantValue, Adjustable, Border, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Draggable, Flexible, Motion, Pressable, RangeValue, Row, SelectionControlsTheme, SizeValue, StatelessComponent, TransitionSpec } from "../runtime-exports";
+import { $eq, $VariantValue, Adjustable, Box, BoxStyle, BuildContext, Column, Control, CornerRadii, Draggable, Flexible, PartStyle, Pressable, RangeValue, Row, SelectionControlsTheme, SizeValue, SliderTheme, StatelessComponent, VisualNode } from "../runtime-exports";
 
 export class Slider extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Slider';
-    static trackHeight: number = 4;
-    static thumbSize: number = 24;
-    static thumbBorder: number = 1;
     declare value: number;
     declare onChanged: ((float: number) => void) | null;
     declare min: number;
@@ -37,19 +34,20 @@ export class Slider extends StatelessComponent {
         let fraction = span <= 0 ? 0 : $eq.num.clamp(Math.fround(Math.fround(this.value - this.min) / span), 0, 1, 'single');
         let announced = span <= 0 ? new RangeValue(this.min, this.min, this.min) : new RangeValue($eq.num.clamp(this.value, this.min, this.max, 'single'), this.min, this.max);
         let step = this.step > 0 ? this.step : Math.fround(span / 10);
-        let accent = theme.colors(this.variant).base;
-        let fill = this.disabled ? theme.borderStrong : accent;
-        let slot = SelectionControlsTheme.merge(theme.selectionControls, this.style);
-        let thumbSize = slot?.sliderThumbSize ?? Slider.thumbSize;
-        let trackHeight = slot?.sliderTrackHeight ?? Slider.trackHeight;
-        let thumb = new Box(new BoxStyle({ width: thumbSize, height: thumbSize, background: slot?.thumbFill ?? theme.surface, cornerRadius: new CornerRadii(theme.shape('full')), border: new Border(slot?.sliderThumbBorder ?? Slider.thumbBorder, slot?.sliderThumbBorderColor ?? theme.border), elevation: slot?.sliderThumbElevation ?? 2, transition: TransitionSpec.of(1, Motion.press) }));
-        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center' });
-        row.add(new Flexible(Slider.trackHalf(fill, trackHeight, true, !this.disabled, () => this.onChanged?.(Math.max(this.min, Math.fround(this.value - step)))), Slider.weight(fraction)));
+        let parts = SliderTheme.merge(SliderTheme.merge(SelectionControlsTheme.default.slider, (theme.selectionControls?.slider ?? null)), (this.style?.slider ?? null));
+        let thumbStyle = parts?.handle ?? new PartStyle();
+        let thumbLook = thumbStyle.applyTo(new BoxStyle(), theme, this.variant, this.disabled);
+        let thumb = new Box(thumbLook);
+        let row = new Row(parts?.handleGap ?? 0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center' });
+        row.add(new Flexible(this.trackHalf(theme, (parts?.activeTrack ?? null), null, true, () => this.onChanged?.(Math.max(this.min, Math.fround(this.value - step)))), Slider.weight(fraction)));
         row.add(thumb);
-        row.add(new Flexible(Slider.trackHalf(slot?.sliderRestTrack ?? theme.surfaceSubtle, trackHeight, false, !this.disabled, () => this.onChanged?.(Math.min(this.max, Math.fround(this.value + step)))), Slider.weight(Math.fround(1 - fraction))));
+        row.add(new Flexible(this.trackHalf(theme, (parts?.inactiveTrack ?? null), (parts?.stop ?? null), false, () => this.onChanged?.(Math.min(this.max, Math.fround(this.value + step)))), Slider.weight(Math.fround(1 - fraction))));
         let surface = this.disabled ? row : new Draggable(row, null, 'horizontal', 0, 1, fraction, (f: number) => this.onChanged?.(this.quantize(Math.fround(this.min + Math.fround(f * span)), step)), true, false);
-        let box = new Box(new BoxStyle({ width: SizeValue.fill, minWidth: slot?.sliderMinWidth ?? 120, height: 48, opacity: this.disabled ? theme.disabledOpacity : 1 }), surface);
-        return this.disabled ? box : new Adjustable(box, (direction: number) => this.onChanged?.(this.quantize(Math.fround(this.value + Math.fround(Math.fround(direction) * step)), step)), announced, 'slider', this.valueText, 'horizontal', this.label);
+        let container = parts?.container ?? new PartStyle();
+        let box = new Box(container.applyTo(new BoxStyle({ width: SizeValue.fill, minWidth: parts?.minWidth ?? 0, height: 48, opacity: this.disabled ? container.disabled?.opacity ?? theme.disabledOpacity : 1 }), theme, this.variant, this.disabled), surface);
+        let control = this.disabled ? box : new Adjustable(box, (direction: number) => this.onChanged?.(this.quantize(Math.fround(this.value + Math.fround(Math.fround(direction) * step)), step)), announced, 'slider', this.valueText, 'horizontal', this.label);
+        let reacts = !(thumbStyle.hover == null) || !(thumbStyle.focus == null) || !(thumbStyle.pressed == null);
+        return reacts ? new Control(control, this.disabled) : control;
     }
 
     quantize(value: number, step: number) {
@@ -60,12 +58,21 @@ export class Slider extends StatelessComponent {
         return Math.max(1, $eq.num.saturate($eq.math.roundSingle(Math.fround(fraction * 1000))));
     }
 
-    static trackHalf(color: ColorToken, trackHeight: number, filled: boolean, enabled: boolean, onPressed: () => void) {
-        let bar = new Box(new BoxStyle({ width: SizeValue.fill, height: trackHeight, background: color, cornerRadius: filled ? new CornerRadii(Math.fround(trackHeight / 2), 0, 0, Math.fround(trackHeight / 2)) : new CornerRadii(0, Math.fround(trackHeight / 2), Math.fround(trackHeight / 2), 0), transition: TransitionSpec.of(1, Motion.press) }));
+    trackHalf(theme: any, look: any, stop: any, filled: boolean, onPressed: () => void) {
+        let style = look ?? new PartStyle();
+        let height: any; 
+        let radius = Math.fround(((height = style.height) != null ? height.value : 0) / 2);
+        let drawn = style.applyTo(new BoxStyle({ width: SizeValue.fill, cornerRadius: filled ? new CornerRadii(radius, 0, 0, radius) : new CornerRadii(0, radius, radius, 0) }), theme, this.variant, this.disabled);
+        let mark: VisualNode | null = null;
+        if (!(stop == null) && !stop.statesNothing()) {
+            let end = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'end', cross: 'center' });
+            end.add(new Box(stop.applyTo(new BoxStyle(), theme, this.variant, this.disabled)));
+            mark = end;
+        }
         let centered = new Column(0, 'start', 'stretch', false, null, null, { height: SizeValue.fill, main: 'center' });
-        centered.add(bar);
+        centered.add(new Box(drawn, mark));
         let target = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }), centered);
-        return enabled ? new Pressable(target, onPressed, filled ? 'Decrease' : 'Increase') : target;
+        return this.disabled ? target : new Pressable(target, onPressed, { label: filled ? 'Decrease' : 'Increase' });
     }
 }
 

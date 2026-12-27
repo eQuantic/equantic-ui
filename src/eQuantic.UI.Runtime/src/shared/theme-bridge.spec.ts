@@ -312,7 +312,8 @@ describe('theme bridge: the form control slots cross (E6b, #1242)', () => {
   it('carries each kind of member: a number, a table of looks, a value by density, a role and an enum', () => {
     expect(theme.chip?.gap).toBe(6);
     expect(theme.iconButton?.controls?.container?.small?.iconSize).toBe(16);
-    expect(theme.selectionControls?.box?.compact).toBe(20);
+    expect(theme.selectionControls?.switch?.compact?.handle?.width?.value).toBe(20);
+    expect(theme.selectionControls?.radio?.rowHeight).toBe(44);
     expect(theme.input?.labelRole).toBe('label');
     expect(theme.chip?.container?.all?.type?.weight).toBe('semiBold');
   });

@@ -1150,7 +1150,7 @@ public class WikiClaimsCompile
         Column(children: [
             Button("Delete", Variant.Outline, style: new ButtonTheme { Container = new() { Outline = new() { Border = new ThemeBorder(2, ColorRole.BorderStrong) } }, MinWidth = 120 }),
             Checkbox(accepted, onChanged, "I agree",
-                style: new SelectionControlsTheme { Box = new DensityPair { Comfortable = 24 } }),
+                style: new SelectionControlsTheme { Checkbox = new() { Rest = new() { Box = new() { Width = 24, Height = 24 } } } }),
             RadioGroup(plans, selected, onPicked,
                 optionBuilder: i => Row(gap: Space.S2, children: [Text(plans[i]), Text(prices[i], TypeRole.Caption)])),
             Switch(on, onChanged, label: "Dark mode"),

@@ -695,13 +695,12 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Slider.cs`
 - **Handoff**: Thumb 24dp white + E2 + 1dp Border
-- **Code**: Reproduced, and WIDER than filed: the thumb was 20dp AND its ring was 2dp, two deviations compounding in opposite directions — the white face came out 16dp across where the handoff draws 22. E2 and the surface fill were already right. FIXED here: 24dp with a 1dp ring (Slider.cs ThumbSize, Slider.cs ThumbBorder), pinned by `TheThumbIsTheHandoffsKnob`, which asserts all four figures because fixing the size alone still misses the face.
+- **Code**: Reproduced, and WIDER than filed: the thumb was 20dp AND its ring was 2dp, two deviations compounding in opposite directions — the white face came out 16dp across where the handoff draws 22. E2 and the surface fill were already right. FIXED here: 24dp with a 1dp ring, stated today by the handle of `SelectionControlsTheme.Default.Slider` (#2998), pinned by `TheThumbIsTheHandoffsKnob`, which asserts all four figures because fixing the size alone still misses the face.
 - **Evidence**:
 
   ```
-  Slider.cs  private const float ThumbSize = 24;
-  Slider.cs  private const float ThumbBorder = 1;
-  Slider.cs              Border = new Border(slot?.SliderThumbBorder ?? ThumbBorder, slot?.SliderThumbBorderColor ?? theme.Border),
+  SelectionControlsTheme.cs  Handle = Square(24) with
+  SelectionControlsTheme.cs  Border = new ThemeBorder(1, ColorRole.Border),
   ```
 
 ### C7 Slider · metric · **CONFIRMED**
@@ -712,8 +711,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Slider.cs          row.Add(new Flexible(TrackHalf(slot?.SliderRestTrack ?? theme.SurfaceSubtle, trackHeight, filled: false,
-  Slider.cs          var fill = Disabled ? theme.BorderStrong : accent;
+  SelectionControlsTheme.cs  InactiveTrack = new PartStyle { Height = 4, Background = ColorRole.SurfaceSubtle, Transition = fade, Disabled = kept },
+  SelectionControlsTheme.cs  Disabled = new PartDiff { Background = ColorRole.BorderStrong },
   ```
 
 ### C7 Slider · semantics · **CONFIRMED**
@@ -752,7 +751,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Slider.cs          var bar = new Box(new BoxStyle
+  Slider.cs          centered.Add(new Box(drawn, mark));
   Slider.cs          var centered = new Column(gap: 0) { Height = SizeValue.Fill, Main = MainAlign.Center };
   ```
 
@@ -764,7 +763,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Slider.cs          var box = new Box(new BoxStyle
+  Slider.cs          var box = new Box(container.ApplyTo(new BoxStyle
   ```
 
 ### C8 Stepper · metric · **unverified**
@@ -2330,9 +2329,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Slider.cs              Background = slot?.ThumbFill ?? theme.Surface,
-  Slider.cs              Border = new Border(slot?.SliderThumbBorder ?? ThumbBorder, slot?.SliderThumbBorderColor ?? theme.Border),
-  Slider.cs              Elevation = slot?.SliderThumbElevation ?? 2,
+  SelectionControlsTheme.cs  Handle = Square(24) with
+  SelectionControlsTheme.cs  Border = new ThemeBorder(1, ColorRole.Border),
+  SelectionControlsTheme.cs  Elevation = 2,
   ```
 
 ### C7 Slider · behaviour · **unverified**
@@ -2351,12 +2350,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Slider.cs`
 - **Handoff**: thumb grows to 28 while held ... Thumb hover grows it 24→26 and shows the value bubble (Motion.Press)
-- **Code**: the thumb is a fixed ThumbSize square with a Colors-only transition and no Hover diff (Slider.cs Slider.Build), so it grows neither on hover nor while held — size is not even in the animated channel set.
+- **Code**: under Photon the handle is a 24dp square whose look states a colour transition and no hover, focus or press (`SelectionControlsTheme.Default`), so it grows neither on hover nor while held — size is not even in the animated channel set. A theme may state either since #2998.
 - **Evidence**:
 
   ```
-  Slider.cs  Width = thumbSize,  Height = thumbSize,
-  Slider.cs  Transition = TransitionSpec.Of(StyleChannels.Colors, Motion.Press),\n});\n\n// Proportional layout WITHOUT knowing the pixel width: the two track halves are flex weights.
+  SelectionControlsTheme.cs  Handle = Square(24) with
   ```
 
 ### C7 Slider · missing-feature · **unverified**
@@ -3465,7 +3463,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Slider.cs  row.Add(new Flexible(TrackHalf(fill, trackHeight, filled: true, enabled: !Disabled,
+  Slider.cs  row.Add(new Flexible(TrackHalf(theme, parts?.ActiveTrack, null, filled: true,
   ```
 
 ### C7 Slider · documented-deviation · **unverified**

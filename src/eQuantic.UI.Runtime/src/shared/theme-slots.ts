@@ -1,6 +1,6 @@
 /**
  * Mirrors of the C# theme slots of `docs/ELEMENT-TREE-PLAN.md` §3.10: the control ladder (`SizeLadder`,
- * `DensityLadder`, `ControlsTheme`), the Button's, the form controls' (`DensityPair`, the IconButton's,
+ * `DensityLadder`, `ControlsTheme`), the Button's, the form controls' (the IconButton's,
  * the fields', the selection controls', the segmented controls' and the Chip's), the surfaces' (modal,
  * menu, notice, card and progress) and the families' (navigation, list, table, badge, calendar and the
  * rendered document's), every member optional. A member left null is the next step of the slot order.
@@ -1148,22 +1148,6 @@ slotClasses.add(SizeStyles);
 slotClasses.add(IconButtonStyles);
 slotClasses.add(ChipStyles);
 
-/** A number per density, each side optional, for a control that varies by density alone (E6b). */
-export class DensityPair {
-  comfortable: number | null = null;
-  compact: number | null = null;
-
-  constructor(config?: Partial<DensityPair>) {
-    if (config) Object.assign(this, config);
-  }
-
-  /** C# `DensityPair.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: DensityPair | null, over: DensityPair | null): DensityPair | null {
-    return mergeSlot(under, over);
-  }
-}
-slotClasses.add(DensityPair);
-
 /** The IconButton's slot (C# `IconButtonTheme`): its ladder and the look of each kind, at rest, off and on (#2997). */
 export class IconButtonTheme {
   controls: ControlsTheme | null = null;
@@ -1230,33 +1214,161 @@ export class InputTheme {
   }
 }
 
-/** The selection controls' slot: Checkbox, RadioGroup, Switch and Slider (E6b, #1242). */
+/** C# `CheckboxParts`: the parts of a checkbox (#2998). */
+export class CheckboxParts {
+  box: PartStyle | null = null;
+  mark: PartStyle | null = null;
+  label: PartStyle | null = null;
+  stateLayer: PartStyle | null = null;
+
+  constructor(config?: Partial<CheckboxParts>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `CheckboxParts.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: CheckboxParts | null | undefined, over: CheckboxParts | null | undefined): CheckboxParts | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(CheckboxParts);
+
+/** C# `CheckboxTheme`: a set of parts at rest and one per condition. */
+export class CheckboxTheme {
+  rest: CheckboxParts | null = null;
+  compact: CheckboxParts | null = null;
+  selected: CheckboxParts | null = null;
+  mixed: CheckboxParts | null = null;
+  error: CheckboxParts | null = null;
+  selectedError: CheckboxParts | null = null;
+  gap: number | null = null;
+
+  constructor(config?: Partial<CheckboxTheme>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `CheckboxTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: CheckboxTheme | null | undefined, over: CheckboxTheme | null | undefined): CheckboxTheme | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(CheckboxTheme);
+
+/** C# `RadioParts`: the parts of a radio group. */
+export class RadioParts {
+  ring: PartStyle | null = null;
+  dot: PartStyle | null = null;
+  label: PartStyle | null = null;
+  stateLayer: PartStyle | null = null;
+  title: PartStyle | null = null;
+
+  constructor(config?: Partial<RadioParts>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `RadioParts.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: RadioParts | null | undefined, over: RadioParts | null | undefined): RadioParts | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(RadioParts);
+
+/** C# `RadioTheme`: a set of parts at rest and one per condition. */
+export class RadioTheme {
+  rest: RadioParts | null = null;
+  compact: RadioParts | null = null;
+  selected: RadioParts | null = null;
+  gap: number | null = null;
+  rowHeight: number | null = null;
+  optionGap: number | null = null;
+
+  constructor(config?: Partial<RadioTheme>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `RadioTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: RadioTheme | null | undefined, over: RadioTheme | null | undefined): RadioTheme | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(RadioTheme);
+
+/** C# `SwitchParts`: the parts of a switch. */
+export class SwitchParts {
+  track: PartStyle | null = null;
+  handle: PartStyle | null = null;
+  stateLayer: PartStyle | null = null;
+
+  constructor(config?: Partial<SwitchParts>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `SwitchParts.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: SwitchParts | null | undefined, over: SwitchParts | null | undefined): SwitchParts | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(SwitchParts);
+
+/** C# `SwitchTheme`: a set of parts at rest and one per condition. */
+export class SwitchTheme {
+  rest: SwitchParts | null = null;
+  compact: SwitchParts | null = null;
+  selected: SwitchParts | null = null;
+
+  constructor(config?: Partial<SwitchTheme>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `SwitchTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: SwitchTheme | null | undefined, over: SwitchTheme | null | undefined): SwitchTheme | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(SwitchTheme);
+
+/** C# `SliderTheme`: the parts of a slider. */
+export class SliderTheme {
+  container: PartStyle | null = null;
+  activeTrack: PartStyle | null = null;
+  inactiveTrack: PartStyle | null = null;
+  handle: PartStyle | null = null;
+  stop: PartStyle | null = null;
+  handleGap: number | null = null;
+  minWidth: number | null = null;
+
+  constructor(config?: Partial<SliderTheme>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `SliderTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: SliderTheme | null | undefined, over: SliderTheme | null | undefined): SliderTheme | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(SliderTheme);
+
+/** The selection controls' slot (C# `SelectionControlsTheme`): each control's parts (#2998). */
 export class SelectionControlsTheme {
-  box: DensityPair | null = null;
-  radioSize: DensityPair | null = null;
-  borderWidth: number | null = null;
-  borderColor: ColorToken | null = null;
-  checkboxRadius: number | null = null;
-  radioDot: DensityPair | null = null;
-  radioRowHeight: number | null = null;
-  labelGap: number | null = null;
-  switchWidth: DensityPair | null = null;
-  switchHeight: DensityPair | null = null;
-  switchThumb: DensityPair | null = null;
-  switchInset: number | null = null;
-  switchOffTrack: ColorToken | null = null;
-  thumbFill: ColorToken | null = null;
-  switchThumbElevation: number | null = null;
-  sliderTrackHeight: number | null = null;
-  sliderThumbSize: number | null = null;
-  sliderThumbBorder: number | null = null;
-  sliderThumbBorderColor: ColorToken | null = null;
-  sliderThumbElevation: number | null = null;
-  sliderRestTrack: ColorToken | null = null;
-  sliderMinWidth: number | null = null;
+  checkbox: CheckboxTheme | null = null;
+  radio: RadioTheme | null = null;
+  switch: SwitchTheme | null = null;
+  slider: SliderTheme | null = null;
 
   constructor(config?: Partial<SelectionControlsTheme>) {
     if (config) Object.assign(this, config);
+  }
+
+  /** C# `SelectionControlsTheme.Default`, the generated design system's copy of the C# value. */
+  static get default(): SelectionControlsTheme {
+    if (defaultSelectionControlsTheme === null) {
+      throw new Error("SelectionControlsTheme.default was read before the design system defined it: import './design-system.generated'.");
+    }
+    return defaultSelectionControlsTheme;
+  }
+
+  /** The generated design system hands the twin of C# `SelectionControlsTheme.Default` over, once. */
+  static defineDefault(theme: SelectionControlsTheme): void {
+    defaultSelectionControlsTheme = theme;
   }
 
   /** C# `SelectionControlsTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1264,6 +1376,9 @@ export class SelectionControlsTheme {
     return mergeSlot(under, over);
   }
 }
+slotClasses.add(SelectionControlsTheme);
+
+let defaultSelectionControlsTheme: SelectionControlsTheme | null = null;
 
 /** The segmented controls' slot: SegmentedControl and Stepper (E6b, #1242). */
 export class SegmentedTheme {
@@ -1766,9 +1881,15 @@ hashesByValue(VariantStyles);
 hashesByValue(SizeStyles);
 hashesByValue(IconButtonStyles);
 hashesByValue(ChipStyles);
-hashesByValue(DensityPair);
 hashesByValue(IconButtonTheme);
 hashesByValue(InputTheme);
+hashesByValue(CheckboxParts);
+hashesByValue(CheckboxTheme);
+hashesByValue(RadioParts);
+hashesByValue(RadioTheme);
+hashesByValue(SwitchParts);
+hashesByValue(SwitchTheme);
+hashesByValue(SliderTheme);
 hashesByValue(SelectionControlsTheme);
 hashesByValue(SegmentedTheme);
 hashesByValue(ChipTheme);
@@ -2099,9 +2220,6 @@ export function sheetTheme(data: SlotData): SheetTheme {
   return sheet;
 }
 
-export const slotDensityPair = (data: unknown): DensityPair | null =>
-  data ? new DensityPair(data as Partial<DensityPair>) : null;
-
 const slotControls = (data: unknown): ControlsTheme | null => (data ? controlsTheme(data as SlotData) : null);
 
 /** The IconButton slot the bridge wrote. */
@@ -2166,31 +2284,104 @@ export function inputTheme(data: SlotData): InputTheme {
   });
 }
 
+/** `CheckboxParts` as the bridge wrote it. */
+export function slotCheckboxParts(data: unknown): CheckboxParts | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new CheckboxParts({
+    box: slotPartStyle(d.box),
+    mark: slotPartStyle(d.mark),
+    label: slotPartStyle(d.label),
+    stateLayer: slotPartStyle(d.stateLayer),
+  });
+}
+
+/** `CheckboxTheme` as the bridge wrote it. */
+export function slotCheckboxTheme(data: unknown): CheckboxTheme | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new CheckboxTheme({
+    rest: slotCheckboxParts(d.rest),
+    compact: slotCheckboxParts(d.compact),
+    selected: slotCheckboxParts(d.selected),
+    mixed: slotCheckboxParts(d.mixed),
+    error: slotCheckboxParts(d.error),
+    selectedError: slotCheckboxParts(d.selectedError),
+    gap: slotValue<number>(d.gap),
+  });
+}
+
+/** `RadioParts` as the bridge wrote it. */
+export function slotRadioParts(data: unknown): RadioParts | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new RadioParts({
+    ring: slotPartStyle(d.ring),
+    dot: slotPartStyle(d.dot),
+    label: slotPartStyle(d.label),
+    stateLayer: slotPartStyle(d.stateLayer),
+    title: slotPartStyle(d.title),
+  });
+}
+
+/** `RadioTheme` as the bridge wrote it. */
+export function slotRadioTheme(data: unknown): RadioTheme | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new RadioTheme({
+    rest: slotRadioParts(d.rest),
+    compact: slotRadioParts(d.compact),
+    selected: slotRadioParts(d.selected),
+    gap: slotValue<number>(d.gap),
+    rowHeight: slotValue<number>(d.rowHeight),
+    optionGap: slotValue<number>(d.optionGap),
+  });
+}
+
+/** `SwitchParts` as the bridge wrote it. */
+export function slotSwitchParts(data: unknown): SwitchParts | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new SwitchParts({
+    track: slotPartStyle(d.track),
+    handle: slotPartStyle(d.handle),
+    stateLayer: slotPartStyle(d.stateLayer),
+  });
+}
+
+/** `SwitchTheme` as the bridge wrote it. */
+export function slotSwitchTheme(data: unknown): SwitchTheme | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new SwitchTheme({
+    rest: slotSwitchParts(d.rest),
+    compact: slotSwitchParts(d.compact),
+    selected: slotSwitchParts(d.selected),
+  });
+}
+
+/** `SliderTheme` as the bridge wrote it. */
+export function slotSliderTheme(data: unknown): SliderTheme | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new SliderTheme({
+    container: slotPartStyle(d.container),
+    activeTrack: slotPartStyle(d.activeTrack),
+    inactiveTrack: slotPartStyle(d.inactiveTrack),
+    handle: slotPartStyle(d.handle),
+    stop: slotPartStyle(d.stop),
+    handleGap: slotValue<number>(d.handleGap),
+    minWidth: slotValue<number>(d.minWidth),
+  });
+}
+
 /** The selection controls' slot the bridge wrote. */
 export function selectionControlsTheme(data: SlotData): SelectionControlsTheme {
   return new SelectionControlsTheme({
-    box: slotDensityPair(data.box),
-    radioSize: slotDensityPair(data.radioSize),
-    borderWidth: slotValue<number>(data.borderWidth),
-    borderColor: slotToken(data.borderColor),
-    checkboxRadius: slotValue<number>(data.checkboxRadius),
-    radioDot: slotDensityPair(data.radioDot),
-    radioRowHeight: slotValue<number>(data.radioRowHeight),
-    labelGap: slotValue<number>(data.labelGap),
-    switchWidth: slotDensityPair(data.switchWidth),
-    switchHeight: slotDensityPair(data.switchHeight),
-    switchThumb: slotDensityPair(data.switchThumb),
-    switchInset: slotValue<number>(data.switchInset),
-    switchOffTrack: slotToken(data.switchOffTrack),
-    thumbFill: slotToken(data.thumbFill),
-    switchThumbElevation: slotValue<number>(data.switchThumbElevation),
-    sliderTrackHeight: slotValue<number>(data.sliderTrackHeight),
-    sliderThumbSize: slotValue<number>(data.sliderThumbSize),
-    sliderThumbBorder: slotValue<number>(data.sliderThumbBorder),
-    sliderThumbBorderColor: slotToken(data.sliderThumbBorderColor),
-    sliderThumbElevation: slotValue<number>(data.sliderThumbElevation),
-    sliderRestTrack: slotToken(data.sliderRestTrack),
-    sliderMinWidth: slotValue<number>(data.sliderMinWidth),
+    checkbox: slotCheckboxTheme(data.checkbox),
+    radio: slotRadioTheme(data.radio),
+    switch: slotSwitchTheme(data.switch),
+    slider: slotSliderTheme(data.slider),
   });
 }
 
@@ -2390,6 +2581,7 @@ export const slotDefaults: Record<string, () => unknown> = {
   button: () => ButtonTheme.default,
   iconButton: () => IconButtonTheme.default,
   chip: () => ChipTheme.default,
+  selectionControls: () => SelectionControlsTheme.default,
 };
 
 /**

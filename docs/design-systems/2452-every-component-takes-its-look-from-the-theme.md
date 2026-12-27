@@ -435,7 +435,8 @@ family's slot record and its baseline are its own files.
 
 - **Slice 6** is #2572, delivered in three parts. The first is #2997: an icon button and a chip take
   their look from a table per kind of their slot, at rest, off and on, and Material's come from its
-  token files.
+  token files. The second is #2998: a checkbox, a radio, a switch and a slider state a record of parts
+  each, at rest and in each condition, with a state layer where a theme states one.
 - **Slice 7** is #815. Material's filled and outlined fields from `FilledTextFieldTokens` and
   `OutlinedTextFieldTokens`: the label inside or cut into the border, the indicator, the two round
   corners, every part in rest, hover, focus, error and disabled. Cura's field is the brand's

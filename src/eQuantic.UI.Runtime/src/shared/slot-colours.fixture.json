@@ -183,13 +183,6 @@
       "searchFill",
       "panelBorderColor"
     ],
-    "selectionControls": [
-      "borderColor",
-      "switchOffTrack",
-      "thumbFill",
-      "sliderThumbBorderColor",
-      "sliderRestTrack"
-    ],
     "segmented": [
       "trackFill",
       "thumbFill",

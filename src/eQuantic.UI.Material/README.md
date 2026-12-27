@@ -146,3 +146,15 @@ Two places state the token files where Compose's code departs from them:
   (`isPrecisionPointerComponentSizingEnabled`), so both densities are the same numbers here.
 
 A link button is the package's own, as Material names none: a text button padded by 12 at each side at every size.
+
+## Its selection controls
+
+The checkbox, the radio button, the switch and the slider are recipes of the `SelectionControls` slot, from the token
+files of Compose Material 3 at 41.1.19. A switch's handle is 16 off, 24 on and 28 while pressed; a checkbox, a radio
+button and a switch show a state layer of 40 about their mark; a slider's handle is a bar of 4 by 44 that narrows to 2
+under a press, 6 from each track, with a stop 4 from the end.
+
+Three numbers the token files do not state are taken from the source that does: the colour of each state layer (Material
+Web's tokens), the radio's dot of 10 (`RadioButton.kt`) and the slider's inner corner of 2 (`Slider.kt`). Where
+Compose's code departs from a token, the token is what is stated: a checkbox's box is 18 where Compose draws 20, and the
+stop stands 4 from the track's end where Compose draws it 6.
