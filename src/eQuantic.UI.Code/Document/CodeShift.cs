@@ -20,6 +20,10 @@ internal sealed class CodeShift
         _beginsWithBreak = edit.BeginsWithBreak;
     }
 
+    /// <summary>How many lines a line after the edit moves down, or up when it is negative. An edit inside one line
+    /// that writes no line break moves none.</summary>
+    internal int Lines => _inserted.Line - _range.End.Line;
+
     /// <summary>As <see cref="CodeEdit.Carry"/>.</summary>
     internal CodeRange Carry(CodeRange range)
     {

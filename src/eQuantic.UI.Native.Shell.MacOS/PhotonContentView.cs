@@ -70,10 +70,11 @@ internal static class PhotonContentView
 
     /// <summary>A key offered to the app BEFORE the input context while a text target holds the caret and
     /// nothing is being composed, as a browser's <c>keydown</c> precedes its text and as the Windows, iOS and
-    /// Android shells already offer it: the key's name and modifiers, never its text. Answering true keeps it
-    /// from the input context, which is how a sheet's Shift+Space selects a row rather than typing a space
-    /// (#984); answering false hands it on, and a dead key or an input method composes as before.</summary>
-    internal static Func<string, Primitives.KeyModifiers, bool>? OnKeyBeforeText { get; set; }
+    /// Android shells already offer it: the key's name and modifiers, never its text, and the key it stands on
+    /// where ⌥ makes it type another character. Answering true keeps it from the input context, which is how a
+    /// sheet's Shift+Space selects a row rather than typing a space (#984) and a code editor's ⇧⌥F formats rather
+    /// than typing "Ï" (#1122); answering false hands it on, and a dead key or an input method composes as before.</summary>
+    internal static Func<string, Primitives.KeyModifiers, string?, bool>? OnKeyBeforeText { get; set; }
 
     // ---- NSTextInputClient doors ---------------------------------------------------------------
     // While a field holds the caret, key events go to the PLATFORM'S input context and come back
@@ -274,7 +275,7 @@ internal static class PhotonContentView
         {
             // The app hears the key first while nothing is marked; a composition in flight keeps the input
             // context first, so its candidate window answers its own arrows, Space and Return.
-            if (HasMarked?.Invoke() != true && OnKeyBeforeText?.Invoke(name, modifiers) == true) return;
+            if (HasMarked?.Invoke() != true && OnKeyBeforeText?.Invoke(name, modifiers, unmodified) == true) return;
             var context = Send(self, Sel("inputContext"));
             if (context != IntPtr.Zero && SendBool(context, Sel("handleEvent:"), @event)) return;
         }
