@@ -310,7 +310,7 @@ public sealed class CodeBlock : StatelessComponent
         var lines = new Column(gap: 0) { Width = SizeValue.Fill };
         if (first > 0) lines.Add(Spacer.Fixed(first * lineHeight));
         for (var row = first; row <= last; row++)
-            lines.Add(RowView(RowAt(row), highlighter, fillerHighlighter, metrics, ink, theme));
+            lines.Add(RowView(row, highlighter, fillerHighlighter, metrics, ink, theme));
         if (last < RowCount - 1)
             lines.Add(Spacer.Fixed((RowCount - 1 - last) * lineHeight));
 
@@ -365,7 +365,11 @@ public sealed class CodeBlock : StatelessComponent
             }
         }
         AddMarks(marks, OutlinePass, metrics, theme, first, last, firstLine, lastLine, width);
-        if (marks.Children.Count > 0)
+        // The layer stands for as long as the block can be marked, and not only while a mark is in the window: taken out
+        // with the last one, it gave the lines another parent, and a browser made every one of them again as the caret's
+        // line left the view and as it came back (#3114).
+        if (!Standalone || ActiveLines.Count > 0 || SelectionBands.Count > 0 || Decorations.Count > 0
+            || FillerDecorations.Count > 0)
         {
             var layered = new Stack { Width = SizeValue.Fill };
             layered.Add(marks);
@@ -497,14 +501,16 @@ public sealed class CodeBlock : StatelessComponent
         column.Add(Spacer.Fixed(Space.S3));
         if (first > 0) column.Add(Spacer.Fixed(first * lineHeight));
         for (var row = first; row <= last; row++)
-            column.Add(GutterCell(RowAt(row), numberOf, metrics, theme));
+            column.Add(GutterCell(row, numberOf, metrics, theme));
         if (last < RowCount - 1)
             column.Add(Spacer.Fixed((RowCount - 1 - last) * lineHeight));
         return column;
     }
 
-    private VisualNode GutterCell(CodeRow shown, Func<CodeRow, string?>? numberOf, CodeMetrics metrics, IAppTheme theme)
+    private VisualNode GutterCell(int row, Func<CodeRow, string?>? numberOf, CodeMetrics metrics, IAppTheme theme)
     {
+        var shown = RowAt(row);
+        var key = KeyOf(row);
         var isLine = shown.Kind == CodeRowKind.Line;
         var index = shown.Line;
         var label = numberOf is { } number ? number(shown) : isLine ? (FirstLineNumber + index).ToString() : null;
@@ -551,13 +557,13 @@ public sealed class CodeBlock : StatelessComponent
             Background = !isLine ? FillerColor
                 : ActiveLines.Contains(index) ? (Inverse ? CodeSlabActive : theme.Colors(Variant.Primary).Subtle)
                 : null,
-        }, numbers);
+        }, numbers) { Key = key };
 
         // The slot stands whenever the block can fold, regions or none, so the numbers never move as they come
         // and go.
         if (Folds.Count == 0 && OnFoldPressed is null)
             return isLine && OnGutterPressed is { } pressed
-                ? new Pressable(cell, () => pressed(index), label: SdkStrings.LineNumbered(FirstLineNumber + index))
+                ? new Pressable(cell, () => pressed(index), label: SdkStrings.LineNumbered(FirstLineNumber + index)) { Key = key }
                 : cell;
 
         // With regions, the chevron stands beside the number in a slot of its own, never inside the number's own
@@ -585,7 +591,7 @@ public sealed class CodeBlock : StatelessComponent
             Background = !isLine ? FillerColor
                 : ActiveLines.Contains(index) ? (Inverse ? CodeSlabActive : theme.Colors(Variant.Primary).Subtle)
                 : null,
-        }, slot);
+        }, slot) { Key = key };
     }
 
     /// <summary>The region whose header is <paramref name="line"/>, or null. Asked for every row drawn, so the
@@ -642,24 +648,33 @@ public sealed class CodeBlock : StatelessComponent
             : box;
     }
 
+    /// <summary>
+    /// What names <paramref name="row"/> among the rows drawn, in the code and in the gutter. A window that moves keeps
+    /// the rows it still holds, and draws only the ones that come into it: matched by position, every row in view took
+    /// the text of another at each step of a scroll (#3114).
+    /// </summary>
+    private static string KeyOf(int row) => row.ToString();
+
     /// <summary>What one row draws: a line of the document, a line of the other one, a label, a folded
     /// run, or nothing.</summary>
-    private VisualNode RowView(CodeRow shown, CodeHighlighter highlighter, CodeHighlighter? fillerHighlighter,
+    private VisualNode RowView(int row, CodeHighlighter highlighter, CodeHighlighter? fillerHighlighter,
         CodeMetrics metrics, ColorToken ink, IAppTheme theme)
     {
+        var shown = RowAt(row);
+        var key = KeyOf(row);
         if (shown.Kind == CodeRowKind.Line)
-            return LineRow(Document, highlighter, CellsOf(shown.Line), shown.Line, metrics, ink, theme, selectable: true);
-        if (shown.Kind == CodeRowKind.Placeholder) return PlaceholderRow(shown, metrics, theme);
+            return LineRow(Document, highlighter, CellsOf(shown.Line), shown.Line, metrics, ink, theme, selectable: true, key);
+        if (shown.Kind == CodeRowKind.Placeholder) return PlaceholderRow(shown, metrics, theme, key);
         if (shown.SourceLine >= 0 && FillerDocument is { } fillers && fillerHighlighter is { } colours
             && shown.SourceLine < fillers.LineCount)
             return LineRow(fillers, colours, FillerCellsOf(shown.SourceLine), shown.SourceLine, metrics, ink, theme,
-                selectable: false);
-        return FillerRow(shown, metrics, theme);
+                selectable: false, key);
+        return FillerRow(shown, metrics, theme, key);
     }
 
     /// <summary>A row that belongs to no line: padding, or what a label says is not there. Its wash is
     /// its own, since nothing is marked under it.</summary>
-    private VisualNode FillerRow(CodeRow shown, CodeMetrics metrics, IAppTheme theme)
+    private VisualNode FillerRow(CodeRow shown, CodeMetrics metrics, IAppTheme theme, string key)
     {
         var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = metrics.LineHeight, Cross = CrossAlign.Center };
         if (shown.Label is { } label)
@@ -669,11 +684,11 @@ public sealed class CodeBlock : StatelessComponent
             Width = SizeValue.Fill,
             Height = metrics.LineHeight,
             Background = FillerColor,
-        }, row);
+        }, row) { Key = key };
     }
 
     /// <summary>A folded run, as one row that says what it hides and opens on a press.</summary>
-    private VisualNode PlaceholderRow(CodeRow shown, CodeMetrics metrics, IAppTheme theme)
+    private VisualNode PlaceholderRow(CodeRow shown, CodeMetrics metrics, IAppTheme theme, string key)
     {
         // What it hides, in words, when the view that folded it said nothing: the row is a control,
         // and it was named with a mark that assistive tech cannot announce (a bare "⋯").
@@ -686,9 +701,9 @@ public sealed class CodeBlock : StatelessComponent
             Width = SizeValue.Fill,
             Height = metrics.LineHeight,
             Background = FillerColor,
-        }, row);
+        }, row) { Key = key };
         return OnPlaceholderPressed is { } pressed
-            ? new Pressable(box, () => pressed(shown.Line), label: label)
+            ? new Pressable(box, () => pressed(shown.Line), label: label) { Key = key }
             : box;
     }
 
@@ -738,12 +753,12 @@ public sealed class CodeBlock : StatelessComponent
         metrics.ContentLeft + text + metrics.ColumnWidth + metrics.ContentLeft;
 
     private VisualNode LineRow(CodeDocument document, CodeHighlighter highlighter, CodeLineCells cells, int index,
-        CodeMetrics metrics, ColorToken ink, IAppTheme theme, bool selectable)
+        CodeMetrics metrics, ColorToken ink, IAppTheme theme, bool selectable, string key)
     {
         var style = metrics.Style;
         var lineHeight = metrics.LineHeight;
         var columnWidth = metrics.ColumnWidth;
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = lineHeight, Cross = CrossAlign.Center };
+        var row = new Row(gap: 0) { Key = key, Width = SizeValue.Fill, Height = lineHeight, Cross = CrossAlign.Center };
 
         // No numbers here: the gutter is a sibling of this whole column now (see Gutter), so a row
         // is CODE, and column zero is where the row begins.

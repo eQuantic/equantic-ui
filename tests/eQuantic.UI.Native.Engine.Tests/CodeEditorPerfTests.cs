@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
@@ -202,23 +203,143 @@ public class CodeEditorPerfTests
         Built(host.LastFrame!.Root).Should().BeLessThan(300);
     }
 
-    private static bool Holds(LayoutNode node, int line) =>
-        (node.Source is Text text && text.PlainContent.Contains($"x{line}", StringComparison.Ordinal)) || node.Children.Any(child => Holds(child, line));
+    /// <summary>
+    /// A pane closed to no height, as a splitter closes one, has a view that measures 0, and that is where it stands. Taken for
+    /// a view not mounted yet, each build went back to the place last asked for, the frame said where the view was, and that
+    /// asked for a build: the host drew frame after frame for as long as the pane was closed.
+    /// </summary>
+    [Fact]
+    public void APaneClosedToNoHeight_ComesToRest_AndOpensWhereItStood()
+    {
+        var page = new Resized(File(10_000), pane: 600);
+        var host = Rendered(page, 600);
+        var editor = page.Editor!.Editor;
+        editor.Folding.Delay = TimeSpan.Zero;
+        host.SmoothScroll = false;
+        void Draw()
+        {
+            for (var i = 0; i < 6; i++) host.RenderFrame(new DisplayListBuilder());
+        }
+        Draw();
+        editor.RevealInCenter(new CodePosition(5_000, 0));
+        Draw();
+        var viewport = host.RenderFrame(new DisplayListBuilder()).ScrollRegions.First(r => r.Axis == ScrollAxis.Vertical);
+        host.ScrollBy(viewport.Bounds.X + 4, viewport.Bounds.Y + 20, 0, -20_000);
+        Draw();
+        var stood = editor.View.Y;
+        host.NeedsRender.Should().BeFalse("nothing moves in the open pane");
 
-    /// <summary>A page that changes how tall its editor is. The first editor it builds stays, and takes what the next ones say.</summary>
-    private sealed class Resized(string code) : StatefulComponent
+        page.Open(0);
+        Draw();
+        host.NeedsRender.Should().BeFalse("nothing moves in a closed pane");
+
+        page.Open(600);
+        Draw();
+        editor.View.Y.Should().Be(stood, "the pane opens where the person left it");
+        Holds(host.LastFrame!.Root, (int)(stood / editor.Grid.Cell.Height) + 5).Should().BeTrue("and with its lines");
+    }
+
+    /// <summary>
+    /// An app keeps an editor in a field and shows it again, in a tab. The view it is given then is a new one, so the first
+    /// frame holds the lines at its top, and not those where the view before it stood.
+    /// </summary>
+    [Theory]
+    [InlineData("fill")]
+    [InlineData("diff")]
+    [InlineData("inline")]
+    public void AFileShownAgain_OpensOnTheLinesItsNewViewShows(string kind)
+    {
+        var page = new Tabbed(Bounded(kind, 10_000));
+        var host = Rendered(page, 600);
+        host.SmoothScroll = false;
+        host.RenderFrame(new DisplayListBuilder());
+        var viewport = host.RenderFrame(new DisplayListBuilder()).ScrollRegions.First(r => r.Axis == ScrollAxis.Vertical);
+        host.ScrollBy(viewport.Bounds.X + 4, viewport.Bounds.Y + 20, 0, 90_000);
+        for (var i = 0; i < 3; i++) host.RenderFrame(new DisplayListBuilder());
+        Holds(host.LastFrame!.Root, 5).Should().BeFalse("the person scrolled away from the top");
+
+        page.Show(false);
+        host.RenderFrame(new DisplayListBuilder());
+        page.Show(true);
+        host.RenderFrame(new DisplayListBuilder());
+
+        Holds(host.LastFrame!.Root, 5).Should().BeTrue("the view stands at the top in its first frame");
+    }
+
+    /// <summary>
+    /// An app moves a file it keeps to the other side of a preview. The instance holds its new place before it leaves the old
+    /// one, so nothing unmounts, and its new view says that it stands at the top (C# twin of <c>code-view-shown-again.spec.ts</c>).
+    /// </summary>
+    [Theory]
+    [InlineData("fill")]
+    [InlineData("diff")]
+    [InlineData("inline")]
+    public void AFileMovedWithinItsPage_ShowsTheLinesItsNewViewShows(string kind)
+    {
+        var page = new Sided(Bounded(kind, 10_000));
+        var host = Rendered(page, 600);
+        host.SmoothScroll = false;
+        host.RenderFrame(new DisplayListBuilder());
+        var viewport = host.RenderFrame(new DisplayListBuilder()).ScrollRegions.First(r => r.Axis == ScrollAxis.Vertical);
+        host.ScrollBy(viewport.Bounds.X + 4, viewport.Bounds.Y + 20, 0, 90_000);
+        for (var i = 0; i < 3; i++) host.RenderFrame(new DisplayListBuilder());
+        Holds(host.LastFrame!.Root, 5).Should().BeFalse("the person scrolled away from the top");
+
+        page.Swap();
+        for (var i = 0; i < 2; i++) host.RenderFrame(new DisplayListBuilder());
+
+        Holds(host.LastFrame!.Root, 5).Should().BeTrue("the new view stands at the top, and nobody scrolled it");
+    }
+
+    /// <summary>A page with one file beside a preview, which stand the other way round once swapped.</summary>
+    private sealed class Sided(VisualNode file) : StatefulComponent
+    {
+        private bool _swapped;
+
+        public void Swap() => SetState(() => _swapped = !_swapped);
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var kept = new Flexible(file);
+            var preview = new Text("a preview", TypeRole.BodyM);
+            var sides = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill, Cross = CrossAlign.Stretch };
+            sides.Add(_swapped ? kept : preview);
+            sides.Add(_swapped ? preview : kept);
+            return sides;
+        }
+    }
+
+    /// <summary>A page with one file under a tab, kept as the app made it while another tab shows.</summary>
+    private sealed class Tabbed(VisualNode file) : StatefulComponent
+    {
+        private bool _shown = true;
+
+        public void Show(bool shown) => SetState(() => _shown = shown);
+
+        public override VisualNode Build(ComponentContext context) => _shown ? file : new Text("another tab", TypeRole.BodyM);
+    }
+
+    private static bool Holds(LayoutNode node, int line) =>
+        (node.Source is Text text && Regex.IsMatch(text.PlainContent, $@"\bx{line}\b")) || node.Children.Any(child => Holds(child, line));
+
+    /// <summary>A page that changes how tall its editor is, or the pane it fills. The first editor it builds stays, and takes
+    /// what the next ones say.</summary>
+    private sealed class Resized(string code, float? pane = null) : StatefulComponent
     {
         private SizeValue _height = SizeValue.Fill;
+        private float? _pane = pane;
 
         public CodeEditor? Editor { get; private set; }
 
         public void Show(SizeValue height) => SetState(() => _height = height);
 
+        public void Open(float pane) => SetState(() => _pane = pane);
+
         public override VisualNode Build(ComponentContext context)
         {
             var built = new CodeEditor(code, "csharp") { Height = _height };
             Editor ??= built;
-            return built;
+            return _pane is { } tall ? new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(tall) }, built) : built;
         }
     }
 

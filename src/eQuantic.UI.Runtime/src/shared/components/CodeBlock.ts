@@ -196,7 +196,7 @@ export class CodeBlock extends StatelessComponent {
         let fillerHighlighter = this.fillerDocument == null ? null : this.fillerHighlighter ?? new CodeHighlighter(this.language);
         let lines = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         if (first > 0) lines.add(Spacer.fixed(Math.fround(Math.fround(first) * lineHeight)));
-        for (let row = first; row <= last; row = row + 1 | 0) lines.add(this.rowView(this.rowAt(row), highlighter, fillerHighlighter, metrics, ink, theme));
+        for (let row = first; row <= last; row = row + 1 | 0) lines.add(this.rowView(row, highlighter, fillerHighlighter, metrics, ink, theme));
         if (last < (this.rowCount - 1 | 0)) lines.add(Spacer.fixed(Math.fround(Math.fround((this.rowCount - 1 | 0) - last | 0) * lineHeight)));
         let content: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.symmetric(0, 12) }), lines);
         let width = Math.max(codeWidth, this.viewportWidth);
@@ -217,7 +217,7 @@ export class CodeBlock extends StatelessComponent {
             }
         }
         this.addMarks(marks, CodeBlock.outlinePass, metrics, theme, first, last, firstLine, lastLine, width);
-        if (marks.children.length > 0) {
+        if (!this.standalone || $eq.collections.count(this.activeLines) > 0 || $eq.collections.count(this.selectionBands) > 0 || $eq.collections.count(this.decorations) > 0 || $eq.collections.count(this.fillerDecorations) > 0) {
             let layered = new Stack('topStart', { width: SizeValue.fill });
             layered.add(marks);
             layered.add(content);
@@ -284,12 +284,14 @@ export class CodeBlock extends StatelessComponent {
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fixed(metrics.gutterWidth) });
         column.add(Spacer.fixed(12));
         if (first > 0) column.add(Spacer.fixed(Math.fround(Math.fround(first) * lineHeight)));
-        for (let row = first; row <= last; row = row + 1 | 0) column.add(this.gutterCell(this.rowAt(row), numberOf, metrics, theme));
+        for (let row = first; row <= last; row = row + 1 | 0) column.add(this.gutterCell(row, numberOf, metrics, theme));
         if (last < (this.rowCount - 1 | 0)) column.add(Spacer.fixed(Math.fround(Math.fround((this.rowCount - 1 | 0) - last | 0) * lineHeight)));
         return column;
     }
 
-    gutterCell(shown: CodeRow, numberOf: ((value: CodeRow) => string | null) | null, metrics: CodeBlock$CodeMetrics, theme: any) {
+    gutterCell(row: number, numberOf: ((value: CodeRow) => string | null) | null, metrics: CodeBlock$CodeMetrics, theme: any) {
+        let shown = this.rowAt(row);
+        let key = CodeBlock.keyOf(row);
         let isLine = shown.kind === 'line';
         let index = shown.line;
         let number: any; 
@@ -303,10 +305,10 @@ export class CodeBlock extends StatelessComponent {
         if ((text = label) != null) {
             numbers.add(new Text(text, 'labelSmall', this.inverse ? CodeBlock.codeInkMuted : theme.textMuted, 1, null, false, false, null, 0, false, false, null, null, null, { mono: true, tabular: true, styleOverride: $eq.withPatch(metrics.style, { weight: 'regular' }) }));
         }
-        let cell = new Box(new BoxStyle({ width: SizeValue.fixed(metrics.gutterWidth), height: SizeValue.fixed(metrics.lineHeight), padding: new EdgeInsets(0, 0, 12, 0), background: !isLine ? this.fillerColor : this.activeLines.includes(index) ? this.inverse ? CodeBlock.codeSlabActive : theme.colors('primary').subtle : null }), numbers);
+        let cell = new Box(new BoxStyle({ width: SizeValue.fixed(metrics.gutterWidth), height: SizeValue.fixed(metrics.lineHeight), padding: new EdgeInsets(0, 0, 12, 0), background: !isLine ? this.fillerColor : this.activeLines.includes(index) ? this.inverse ? CodeBlock.codeSlabActive : theme.colors('primary').subtle : null }), numbers, { key: key });
         if ($eq.collections.count(this.folds) === 0 && this.onFoldPressed == null) {
             let pressed: any; 
-            return isLine && (pressed = this.onGutterPressed) != null ? new Pressable(cell, () => pressed(index), SdkStrings.lineNumbered(this.firstLineNumber + index | 0)) : cell;
+            return isLine && (pressed = this.onGutterPressed) != null ? new Pressable(cell, () => pressed(index), SdkStrings.lineNumbered(this.firstLineNumber + index | 0), null, false, null, 'button', true, false, null, { key: key }) : cell;
         }
         let slot = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fixed(metrics.gutterWidth), height: SizeValue.fixed(metrics.lineHeight), cross: 'center' });
         let numbered: VisualNode = new Box(new BoxStyle({ width: SizeValue.fixed(Math.fround(Math.fround(metrics.gutterWidth - CodeBlock.foldSlot) - 12)), height: SizeValue.fill }), numbers);
@@ -314,7 +316,7 @@ export class CodeBlock extends StatelessComponent {
         if (isLine && (press = this.onGutterPressed) != null) numbered = new Pressable(numbered, () => press(index), SdkStrings.lineNumbered(this.firstLineNumber + index | 0));
         slot.add(numbered);
         slot.add(this.foldChevron(isLine ? this.foldAt(index) : null, metrics, theme));
-        return new Box(new BoxStyle({ width: SizeValue.fixed(metrics.gutterWidth), height: SizeValue.fixed(metrics.lineHeight), background: !isLine ? this.fillerColor : this.activeLines.includes(index) ? this.inverse ? CodeBlock.codeSlabActive : theme.colors('primary').subtle : null }), slot);
+        return new Box(new BoxStyle({ width: SizeValue.fixed(metrics.gutterWidth), height: SizeValue.fixed(metrics.lineHeight), background: !isLine ? this.fillerColor : this.activeLines.includes(index) ? this.inverse ? CodeBlock.codeSlabActive : theme.colors('primary').subtle : null }), slot, { key: key });
     }
 
     foldAt(line: number) {
@@ -343,28 +345,34 @@ export class CodeBlock extends StatelessComponent {
         return (pressed = this.onFoldPressed) != null ? new Pressable(box, () => pressed(fold.startLine), folded ? SdkStrings.unfoldLines(from, to) : SdkStrings.foldLines(from, to), null, false, !folded, 'button', false) : box;
     }
 
-    rowView(shown: CodeRow, highlighter: CodeHighlighter, fillerHighlighter: any, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any) {
-        if (shown.kind === 'line') return this.lineRow(this.document, highlighter, this.cellsOf(shown.line), shown.line, metrics, ink, theme, true);
-        if (shown.kind === 'placeholder') return this.placeholderRow(shown, metrics, theme);
-        let fillers: any; let colours: any; 
-        if (shown.sourceLine >= 0 && (fillers = this.fillerDocument) != null && (colours = fillerHighlighter) != null && shown.sourceLine < fillers.lineCount) return this.lineRow(fillers, colours, this.fillerCellsOf(shown.sourceLine), shown.sourceLine, metrics, ink, theme, false);
-        return this.fillerRow(shown, metrics, theme);
+    static keyOf(row: number) {
+        return $eq.text.format(row, null, undefined, undefined, 'int32');
     }
 
-    fillerRow(shown: CodeRow, metrics: CodeBlock$CodeMetrics, theme: any) {
+    rowView(row: number, highlighter: CodeHighlighter, fillerHighlighter: any, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any) {
+        let shown = this.rowAt(row);
+        let key = CodeBlock.keyOf(row);
+        if (shown.kind === 'line') return this.lineRow(this.document, highlighter, this.cellsOf(shown.line), shown.line, metrics, ink, theme, true, key);
+        if (shown.kind === 'placeholder') return this.placeholderRow(shown, metrics, theme, key);
+        let fillers: any; let colours: any; 
+        if (shown.sourceLine >= 0 && (fillers = this.fillerDocument) != null && (colours = fillerHighlighter) != null && shown.sourceLine < fillers.lineCount) return this.lineRow(fillers, colours, this.fillerCellsOf(shown.sourceLine), shown.sourceLine, metrics, ink, theme, false, key);
+        return this.fillerRow(shown, metrics, theme, key);
+    }
+
+    fillerRow(shown: CodeRow, metrics: CodeBlock$CodeMetrics, theme: any, key: string) {
         let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: metrics.lineHeight, cross: 'center' });
         let label: any; 
         if ((label = shown.label) != null) row.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(12, 0) }), this.muted(label, metrics, theme)));
-        return new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, background: this.fillerColor }), row);
+        return new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, background: this.fillerColor }), row, { key: key });
     }
 
-    placeholderRow(shown: CodeRow, metrics: CodeBlock$CodeMetrics, theme: any) {
+    placeholderRow(shown: CodeRow, metrics: CodeBlock$CodeMetrics, theme: any, key: string) {
         let label = shown.label ?? SdkStrings.hiddenLines(shown.count);
         let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: metrics.lineHeight, cross: 'center' });
         row.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(12, 0) }), this.muted(label, metrics, theme)));
-        let box: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, background: this.fillerColor }), row);
+        let box: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, background: this.fillerColor }), row, { key: key });
         let pressed: any; 
-        return (pressed = this.onPlaceholderPressed) != null ? new Pressable(box, () => pressed(shown.line), label) : box;
+        return (pressed = this.onPlaceholderPressed) != null ? new Pressable(box, () => pressed(shown.line), label, null, false, null, 'button', true, false, null, { key: key }) : box;
     }
 
     static markerOf(fold: CodeFold) {
@@ -388,11 +396,11 @@ export class CodeBlock extends StatelessComponent {
         return Math.fround(Math.fround(Math.fround(metrics.contentLeft + text) + metrics.columnWidth) + metrics.contentLeft);
     }
 
-    lineRow(document: CodeDocument, highlighter: CodeHighlighter, cells: CodeLineCells, index: number, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any, selectable: boolean) {
+    lineRow(document: CodeDocument, highlighter: CodeHighlighter, cells: CodeLineCells, index: number, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any, selectable: boolean, key: string) {
         let style = metrics.style;
         let lineHeight = metrics.lineHeight;
         let columnWidth = metrics.columnWidth;
-        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: lineHeight, cross: 'center' });
+        let row = new Row(0, 'start', 'center', false, null, null, { key: key, width: SizeValue.fill, height: lineHeight, cross: 'center' });
         let code = new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
         let text = document.line(index);
         let tokens = highlighter.tokensFor(document, index);

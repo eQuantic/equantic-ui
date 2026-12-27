@@ -275,7 +275,35 @@ blank in a window up to that height. An editor as tall as its code SHALL build a
 - **WHEN** an editor that was asked to show line 5,000 grows with its code and then scrolls it again
 - **THEN** the first frame of its new view, which stands at that line, holds the lines there
 
+#### Scenario: A file kept under a tab
+
+- **WHEN** a person scrolls an editor the app keeps, the app shows another tab in its place, and then the editor again
+- **THEN** its new view stands at the top, or where the editor was last asked to go, and its first frame holds the lines there
+
+#### Scenario: A pane closed to no height
+
+- **WHEN** the pane an editor fills is closed to a height of zero after its person scrolled away from the line it was asked to
+  show
+- **THEN** no frame is asked for while the pane stays closed, and the editor stands where the person left it when it opens
+
 #### Scenario: The page a server writes
 
 - **WHEN** a server renders a page with that editor
 - **THEN** its HTML holds the first lines of the file and not the 20,000
+
+### Requirement: A line that stays in view keeps what is drawn for it
+
+On the web, a scroll of a `CodeEditor` that scrolls its code SHALL make the elements of the lines that come into the lines it builds,
+and SHALL leave the elements of every line that stays in them as they are, in the code and in the gutter, whether or not a mark, a
+caret or a selection is among them.
+
+#### Scenario: A notch of the wheel
+
+- **WHEN** an editor of 2,000 lines, scrolled to line 500, is scrolled by three lines more
+- **THEN** the lines still in view and their numbers are the elements they were, and the lines that came into view are the only
+  ones written
+
+#### Scenario: The caret's line leaves the view
+
+- **WHEN** a person scrolls until the line of the caret is not among the lines built, and then back
+- **THEN** the lines in view through both are the elements they were

@@ -28,6 +28,8 @@ public sealed class CodeEditor : StatefulComponent
     private readonly FocusNode _findField = new FocusNode();
     private float _offset;
     private float _viewport;
+    // Whether the viewport has said where it stands since it was mounted: one closed to no height at all has too.
+    private bool _viewportStands;
     private float _viewportWidth;
     // How far the code has scrolled sideways: where the completion list's and the card's right edges
     // have to stop.
@@ -753,12 +755,11 @@ public sealed class CodeEditor : StatefulComponent
             // on limiting the build: a Fill editor switched to Hug went on building lines 1168 to
             // 1220 of 2000, and every other line was blank. And a viewport mounted again later
             // starts at the top, where this offset has to start too.
-            _offset = 0;
-            _viewport = 0;
+            ForgetViewport();
         }
         // A viewport mounted now goes to the last place the editor was asked to show before it says where it
         // stands, so its first window is there: at the top, the frame a person sees had no line in it (#2808).
-        else if (_viewport <= 0 && editor.VerticalScroll is { } asked) _offset = asked.Offset;
+        else if (!_viewportStands && editor.VerticalScroll is { } asked) _offset = asked.Offset;
         // The lines this build draws, and the only ones anything is measured on: the selection's
         // bands and the matches are asked for between these two, not over the whole file.
         // Counted in ROWS: a folded region's lines have none (#1119), as a diff's hidden runs have one.
@@ -912,6 +913,7 @@ public sealed class CodeEditor : StatefulComponent
                 // The window the block builds, reported from the viewport that actually moves.
                 OnScrolled = offset =>
                 {
+                    _viewportStands = true;
                     if (MathF.Abs(offset - _offset) < 1) return;
                     SetState(() => _offset = offset);
                     ReportView(editor, windowed);
@@ -920,6 +922,7 @@ public sealed class CodeEditor : StatefulComponent
                 Request = editor.VerticalScroll,
                 OnViewportChanged = viewport =>
                 {
+                    _viewportStands = true;
                     if (MathF.Abs(viewport.Height - _viewport) < 1) return;
                     SetState(() => _viewport = viewport.Height);
                 },
@@ -1029,6 +1032,24 @@ public sealed class CodeEditor : StatefulComponent
     /// field shows.</summary>
     private Shortcut GoToKey(VisualNode child, string key, bool open, Func<bool> act) =>
         new(child, new KeyChord(key, KeyModifiers.None), () => SetState(() => act()), focusScoped: true, enabled: open);
+
+    /// <summary>
+    /// An app keeps an editor in a field and shows it again, in a tab. The viewport it is given then is a new one, at the
+    /// top or where the editor was last asked to go, so nothing is kept of where the one before it stood (#2808).
+    /// </summary>
+    protected override void OnUnmount()
+    {
+        ForgetViewport();
+        _viewportWidth = 0;
+        _scrollX = 0;
+    }
+
+    private void ForgetViewport()
+    {
+        _offset = 0;
+        _viewport = 0;
+        _viewportStands = false;
+    }
 
     /// <summary>Tells the editor the part of its code on screen, in the surface's coordinates (#1083): the two
     /// scroll views' offsets and sizes. Only a windowed editor scrolls its code; an uncapped Hug one is all on

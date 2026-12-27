@@ -124,6 +124,16 @@ public sealed class CodeDiff : StatefulComponent
 
     private bool ShowsInline => _inlineChosen ? _inlineChoice : Inline;
 
+    /// <summary>A diff an app keeps and shows again gets a new viewport, at the top: nothing is kept of where the one before
+    /// it stood, as in a <see cref="CodeEditor"/> (#2808).</summary>
+    protected override void OnUnmount()
+    {
+        _offset = 0;
+        _viewport = 0;
+        _originalWidth = 0;
+        _modifiedWidth = 0;
+    }
+
     public override void AdoptConfig(UiComponent next)
     {
         if (next is not CodeDiff fresh) return;

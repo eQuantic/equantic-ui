@@ -13,6 +13,8 @@ window and the same first frame.
 - Until layout has measured the view, a `CodeEditor` and a `CodeDiff` that scroll their code take it for as tall as it can
   turn out to be: the fixed `Height` or the `MaxHeight` they state, and never over 4,320 dp. The first frame, and the page a
   server writes, build that many dp of lines however long the file is.
+- A `ScrollView` on the web says where it stands as it comes on screen, as Photon's does on every frame, so an editor or a diff
+  an app moves within its page draws the lines its new view shows.
 - An editor or a diff as tall as its code (a Hug with no `MaxHeight`) builds all of it, as before: all of it is on screen.
 
 Nothing changes for an app to write, and no public member is added or leaves. A file shorter than the window builds what it
