@@ -289,6 +289,20 @@ window would, and each case waits for the plates the table names to be built:
 6. **A plate holding a child wider than its column keeps the layout's width, and so does every other**: a child of 300
    put in the first plate moves no column, at each width.
 
+### `grid-cells.spec.ts`
+
+The sample's `/cells` page, where each frame holds one thing a grid gives its items (#2829). It runs in chromium and in
+firefox, as the server writes the page and hydrated, and reads `fixtures/grid-cells.json`, written once: Photon reads the
+same file over the same screen (`AGridsItemFillsItsCellTests`). Every painted box of a frame is compared, with its place
+and its size:
+
+1. **An item that states no size takes its cell**, through what takes its child's size, and one that states a size keeps it.
+2. **A grid shares the room its tracks leave**: among its automatic columns where none is flexible, and among its rows
+   where the grid has a height. A height the content gives, a flexible column beside and a scroller share nothing.
+
+A control or a hoverable in a row taller than it is not in the table, because the web gives what it holds the width alone
+(#2714). Photon's side of it is held by the same class.
+
 ### `sheet-clipboard.spec.ts`
 
 What the `/sheet` screen's copy puts on the browser's own clipboard, and what a paste takes from it (#2269):
@@ -313,6 +327,7 @@ tests/e2e/
 │   ├── customer-search.spec.ts # A page cancels a Server Action (#3013; playwright.space.config.ts)
 │   ├── contrast.spec.ts       # Contrast levels in a real browser (#340)
 │   ├── sliver-grid.spec.ts    # A grid is a sliver of a scroll view (#2066)
+│   ├── grid-cells.spec.ts     # What a grid gives its items (#2829)
 │   ├── frame-messages.spec.ts # A page and the page it frames talk (#2078)
 │   ├── listener.spec.ts       # A listener in a real browser (#1562)
 │   ├── loop-motion.spec.ts    # Loops, and Reduce Motion, in a real browser (#713)
