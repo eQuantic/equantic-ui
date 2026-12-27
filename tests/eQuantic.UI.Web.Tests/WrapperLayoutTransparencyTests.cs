@@ -360,7 +360,7 @@ public class WrapperLayoutTransparencyTests
     /// <summary>
     /// What a wrapper stands in for is every node that can fill, not the ones a list remembered (#2938): a canvas, a web
     /// frame and a grid were in neither walk, so a control around a chart was as wide as the browser's own size for a
-    /// picture, 300, where Photon gives the picture the width it is offered.
+    /// picture, 300, and one around a grid as wide as its cells, where Photon gives both the width they are offered.
     /// </summary>
     [Fact]
     public void EveryNodeThatStatesAWidth_FillsAcrossThroughAControl()
@@ -379,6 +379,25 @@ public class WrapperLayoutTransparencyTests
                 .Should().Contain("width: 100%", $"a control around a {node.NodeKind} takes the width it fills");
             browsers.Should().Contain($"case '{node.NodeKind}'", "the browser's twin walks the same nodes");
         }
+    }
+
+    /// <summary>
+    /// A canvas, a frame and a grid pass on their width alone (#2938). In a line as tall as its tallest item a height of 100%
+    /// is no height, and written on the control it kept the line from stretching it: beside a box 200 tall, a control around a
+    /// canvas went from 200 to 150. CROSS-PIN with the TS twin (wrapper-width-contract.spec.ts).
+    /// </summary>
+    [Fact]
+    public void AControlAroundAPictureOrAGrid_LeavesItsHeightToItsLine()
+    {
+        VisualNode[] tall =
+        [
+            new Canvas(_ => { }),
+            new WebFrame(WebContent.Document("<p>x</p>"), "x"),
+            new Grid([GridTrack.Auto]) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+        ];
+        foreach (var node in tall)
+            Render(new Pressable(node, () => { }, label: "x")).Attributes.GetValueOrDefault("style", "")
+                .Should().Contain("width: 100%").And.NotContain("height: 100%", $"the line a control around a {node.NodeKind} stands in stretches it");
     }
 
     private static string RepositoryRoot()

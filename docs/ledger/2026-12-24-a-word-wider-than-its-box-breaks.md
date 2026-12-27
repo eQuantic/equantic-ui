@@ -10,7 +10,8 @@
   holds was a block as wide as the view, so a line of a log was cut with nothing to scroll to: it stands in a room of its own
   now, as wide as it takes, as Photon and Flutter lay it out ([#2938](https://github.com/eQuantic/equantic-ui/issues/2938)).
   A picture that fills gives that room no width, and a control around a canvas, a frame or a grid that fills is as wide as
-  its place, where it was 300 pixels: the list a wrapper read its child by knew a drawing and not those three.
+  its place, where it was 300 pixels around a picture and as wide as its cells around a grid: the list a wrapper read its child
+  by knew a drawing and not those three.
   On the web a container that takes its width from the word is still as wide as it
   ([#2912](https://github.com/eQuantic/equantic-ui/issues/2912),
   [#2930](https://github.com/eQuantic/equantic-ui/issues/2930)).

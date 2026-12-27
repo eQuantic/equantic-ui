@@ -298,6 +298,13 @@ public class LayoutTransparencyTests
                 LayoutEngine.Layout(place, 800f, 400f, Ctx).Children[0].Bounds.Width.Should()
                     .Be(200, $"a control around a {node.NodeKind} takes the width of the {place.NodeKind} it stands in");
         }
+
+        var line = new Row(cross: CrossAlign.Stretch) { Width = SizeValue.Fixed(400) };
+        line.Add(new Box(new BoxStyle { Width = 50, Height = 200 }));
+        line.Add(new Pressable(new Canvas(_ => { })));
+
+        var stretched = LayoutEngine.Layout(line, 800f, 400f, Ctx).Children[1].Bounds;
+        (stretched.Width, stretched.Height).Should().Be((350, 200), "a line stretches a control around a canvas to its tallest item");
     }
 
     // ---- reader 1 + reader 4: the floor, and the contract that cuts the text -------------------

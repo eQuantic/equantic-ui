@@ -66,13 +66,28 @@ describe('a wrapper carries the whole width contract', () => {
     ['a canvas', { nodeKind: 'canvas', draw: () => {}, width: { kind: 'fill' }, height: { kind: 'fixed', value: 40 } }, true],
     ['a canvas of a width of its own', { nodeKind: 'canvas', draw: () => {}, width: { kind: 'fixed', value: 60 }, height: { kind: 'fixed', value: 40 } }, false],
     ['a web frame', { nodeKind: 'webFrame', content: { value: 'https://example.com/', isInline: false }, title: 'x', sandbox: 0, width: { kind: 'fill' }, height: { kind: 'fixed', value: 40 } }, true],
-    ['a grid that fills', { nodeKind: 'grid', columns: [{ kind: 'auto' }], children: [], width: { kind: 'fill' } }, true],
-    ['a grid that does not', { nodeKind: 'grid', columns: [{ kind: 'auto' }], children: [] }, false],
+    ['a grid that fills', { nodeKind: 'grid', columns: [{ kind: 'hug' }], children: [], width: { kind: 'fill' } }, true],
+    ['a grid that does not', { nodeKind: 'grid', columns: [{ kind: 'hug' }], children: [] }, false],
   ] as const) {
     it(`a control around ${name} ${across ? 'takes the width it fills' : 'is as wide as it'}`, () => {
       const lowered = lowerVisualNode({ nodeKind: 'pressable', child, onPressed: () => {} } as unknown as VisualNodeValue, ctx);
 
       expect(styleOf(lowered).includes('width: 100%')).toBe(across);
+    });
+  }
+
+  // Across alone: a height of 100% keeps a line as tall as its tallest item from stretching the control to it (C# cross-pin:
+  // AControlAroundAPictureOrAGrid_LeavesItsHeightToItsLine, #2938).
+  for (const [name, child] of [
+    ['a canvas', { nodeKind: 'canvas', draw: () => {} }],
+    ['a web frame', { nodeKind: 'webFrame', content: { value: 'https://example.com/', isInline: false }, title: 'x', sandbox: 0, width: { kind: 'fill' }, height: { kind: 'fill' } }],
+    ['a grid', { nodeKind: 'grid', columns: [{ kind: 'hug' }], children: [], width: { kind: 'fill' }, height: { kind: 'fill' } }],
+  ] as const) {
+    it(`a control around ${name} leaves its height to its line`, () => {
+      const lowered = lowerVisualNode({ nodeKind: 'pressable', child, onPressed: () => {} } as unknown as VisualNodeValue, ctx);
+
+      expect(styleOf(lowered)).toContain('width: 100%');
+      expect(styleOf(lowered)).not.toContain('height: 100%');
     });
   }
 
