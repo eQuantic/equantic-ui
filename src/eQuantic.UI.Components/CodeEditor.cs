@@ -79,6 +79,10 @@ public sealed class CodeEditor : StatefulComponent
     public SizeVariant Size { get; set; } = SizeVariant.Small;
     public bool Inverse { get; set; }
     public bool ReadOnly { get; set; }
+
+    /// <summary>Whether the code takes the keyboard when the editor first appears, unless somebody is typing in a field
+    /// of the same scope (<see cref="Focus.Autofocus"/>). To give it the keyboard later, ask its controller's
+    /// <see cref="CodeEditorController.FocusNode"/>.</summary>
     public bool Autofocus { get; set; }
     public string? Caption { get; set; }
 
@@ -211,6 +215,11 @@ public sealed class CodeEditor : StatefulComponent
     /// </summary>
     public IReadOnlyList<ICodeFormattingProvider> FormattingProviders { get; set; } = [];
 
+    /// <summary>The language services that say what the names of the code are, LSP's <c>semanticTokens</c> (#1123): a type,
+    /// a method and a parameter each in its own colour, where the grammar guesses or sees one name like another. The first
+    /// that answers is taken.</summary>
+    public IReadOnlyList<ICodeSemanticTokenProvider> SemanticTokenProviders { get; set; } = [];
+
     /// <summary>
     /// The edits a rename (#1121) or an action (#1122) makes in OTHER documents, all in one call, after this one's are written. The editor
     /// holds one document, so the app writes them where it keeps the others
@@ -287,6 +296,8 @@ public sealed class CodeEditor : StatefulComponent
         editor.Actions.Enabled = true;
         editor.Actions.Changed += () => SetState(() => Notify(editor));
         editor.Formatting.Changed += () => SetState(() => Notify(editor));
+        // And the colours a language service gives the names, which arrive after the text rests (#1123).
+        editor.SemanticTokens.Changed += () => SetState(() => { });
         // And a paste, whose text the web's clipboard hands over after the key that asked: drawn, and heard by the
         // app as any edit is (#1028).
         editor.Pasted += () => SetState(() => Notify(editor));
@@ -323,6 +334,7 @@ public sealed class CodeEditor : StatefulComponent
     private List<ICodeRenameProvider> _renamers = [];
     private List<ICodeActionProvider> _advisers = [];
     private List<ICodeFormattingProvider> _formatters = [];
+    private List<ICodeSemanticTokenProvider> _namers = [];
 
     /// <summary>
     /// Reports <see cref="Diagnostics"/> when they are other problems than the last ones, and hands the
@@ -416,6 +428,14 @@ public sealed class CodeEditor : StatefulComponent
             TakeOut(editor.Formatting.Providers, _formatters, at => editor.Formatting.Providers.RemoveAt(at));
             _formatters = [.. FormattingProviders];
             foreach (var provider in _formatters) editor.Formatting.Providers.Add(provider);
+        }
+        if (!SameProviders(SemanticTokenProviders, _namers))
+        {
+            TakeOut(editor.SemanticTokens.Providers, _namers, at => editor.SemanticTokens.Providers.RemoveAt(at));
+            _namers = [.. SemanticTokenProviders];
+            foreach (var provider in _namers) editor.SemanticTokens.Providers.Add(provider);
+            // The colours came from the providers before.
+            editor.SemanticTokens.Check();
         }
     }
 
@@ -766,6 +786,7 @@ public sealed class CodeEditor : StatefulComponent
         RenameProviders = fresh.RenameProviders;
         ActionProviders = fresh.ActionProviders;
         FormattingProviders = fresh.FormattingProviders;
+        SemanticTokenProviders = fresh.SemanticTokenProviders;
         OnEditRequested = fresh.OnEditRequested;
         OnOpenRequested = fresh.OnOpenRequested;
         KeyBindings = fresh.KeyBindings;
@@ -928,7 +949,6 @@ public sealed class CodeEditor : StatefulComponent
 
         VisualNode surface = new CodeSurface(block, editor)
         {
-            Autofocus = Autofocus,
             Label = Caption ?? SdkStrings.CodeEditor,
             // The caret writes with the BLOCK's ink, not the page's — see CodeBlock.InkFor.
             CaretColor = CodeBlock.InkFor(Inverse, context.Theme),
@@ -995,7 +1015,9 @@ public sealed class CodeEditor : StatefulComponent
         // the viewport, and a file longer than its pane was cut at its bottom with nothing to scroll.
         var row = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
         if (ShowLineNumbers) row.Add(block.Gutter(context));
-        row.Add(new Flexible(viewport));
+        // The editor's autofocus is the Focus around the code alone: the gutter before it holds stops of its own, the line
+        // numbers an app gives a press. There whether it asks or not, so the code keeps its place in the tree.
+        row.Add(new Flexible(new Focus(viewport, autofocus: Autofocus)));
         viewport = row;
 
         if (windowed)

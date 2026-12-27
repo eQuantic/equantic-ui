@@ -173,7 +173,7 @@ public class CSharpToJsConverter
     /// <summary>An argument of a constructor's <c>: this(…)</c> or <c>: base(…)</c>, or of a primary constructor's base
     /// clause: the reference it hands by <c>ref</c> or <c>out</c> (<see cref="VariableReference"/>), or its value.</summary>
     internal JsExpr ConvertConstructorArgument(ExpressionSyntax argument) =>
-        VariableReference.To(argument, _context) ?? JsExpr.Opaque(ConvertExpression(argument));
+        VariableReference.To(argument, _context) ?? ConvertIr(argument);
 
     /// <summary>Converts an iterator's body with the array it fills named
     /// (<see cref="ConversionContext.IteratorBuffer"/>), and puts back the one in force before: an iterator may hold

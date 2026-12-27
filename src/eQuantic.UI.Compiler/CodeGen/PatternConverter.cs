@@ -178,12 +178,12 @@ public static class PatternConverter
                     // Read after the test, which called the app's Deconstruct, if the pattern has one.
                     var part = PositionalPart(recursive, access, context, out _);
                     for (int i = 0; i < positional.Subpatterns.Count; i++)
-                        CollectBindings(positional.Subpatterns[i].Pattern, part(i), context, bindings);
+                        CollectBindings(positional.Subpatterns[i].Pattern, Reached(part(i), positional.Subpatterns[i].Pattern, context), context, bindings);
                 }
                 if (recursive.PropertyPatternClause != null)
                     foreach (var sp in recursive.PropertyPatternClause.Subpatterns)
                         if (MemberPath(sp) is { } path)
-                            CollectBindings(sp.Pattern, ReadPath(path, access, recursive, context, checks: null), context, bindings);
+                            CollectBindings(sp.Pattern, Reached(ReadPath(path, access, recursive, context, checks: null), sp.Pattern, context), context, bindings);
                 break;
 
             case ListPatternSyntax list:
@@ -210,10 +210,39 @@ public static class PatternConverter
     private static string Matched(PatternSyntax pattern, string access, ConversionContext context)
     {
         while (pattern is ParenthesizedPatternSyntax parenthesized) pattern = parenthesized.Pattern;
-        return context.SemanticHelper.GetOperation(pattern) is IPatternOperation { InputType: var input, NarrowedType: var narrowed }
-            ? Strategies.Boxing.Read(input, narrowed, access, context)
-            : access;
+        if (context.SemanticHelper.GetOperation(pattern) is not IPatternOperation { InputType: var input, NarrowedType: var narrowed } matched) return access;
+        var read = Strategies.Boxing.Read(input, narrowed, access, context);
+        // A value matched as an interface or an object is boxed, a copy of its own that every pattern of the operation asks.
+        if ((input.UnwrapNullable() ?? input) is var held && Strategies.ValueCopies.IsMutableValue(held) && narrowed.IsReferenceType)
+            return context.MatchParts.Copy(access, narrowed, JsExprWriter.Write(Strategies.ValueCopies.Copy(held, JsExpr.Opaque(access))));
+        // The value a box or a nullable holds is out of it here, and a copy of it by then.
+        return SymbolEqualityComparer.Default.Equals(input, narrowed) ? read : Own(read, narrowed, matched, context);
     }
+
+    /// <summary>The value at <paramref name="access"/> as <paramref name="pattern"/>, which a pattern around it hands it to,
+    /// is asked of it (<see cref="Own"/>), a copy too where the pattern keeps it
+    /// (<see cref="Strategies.ValueCopies.IsKeptByAPattern"/>).</summary>
+    private static string Reached(string access, PatternSyntax pattern, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(pattern) is not IPatternOperation { InputType: var input } asked ? access
+        : Strategies.ValueCopies.IsKeptByAPattern(asked, context) ? Copied(access, input, context)
+        : Own(access, input, asked, context);
+
+    /// <summary>
+    /// The value of <paramref name="type"/> a pattern reaches at <paramref name="access"/>, a copy of it where the operation
+    /// <paramref name="pattern"/> is part of runs a member that writes one: <c>holder is { Cell: { Next: 2 } }</c>, over a getter
+    /// that counts its reads, leaves the holder's cell as it was, and every pattern of the operation reads the one copy
+    /// (<see cref="MatchParts.Copy"/>). What the operation tests itself is a copy already, or the variable C# runs the member
+    /// on (<see cref="Strategies.ValueCopies.Settle"/>).
+    /// </summary>
+    private static string Own(string access, ITypeSymbol? type, IOperation pattern, ConversionContext context) =>
+        Strategies.ValueCopies.IsWrittenByAPattern(type, pattern, context) ? Copied(access, type!, context) : access;
+
+    /// <summary>A copy of the value at <paramref name="access"/>, the one every pattern of the operation reads. A field a generic
+    /// class declares and nobody assigned holds none.</summary>
+    private static string Copied(string access, ITypeSymbol type, ConversionContext context) =>
+        context.MatchParts.Copy(access, type, JsExprWriter.WriteIn(type.IsTupleType
+            ? Strategies.ValueCopies.Copy(type, JsExpr.Opaque(access))
+            : Strategies.ValueCopies.CopyOrNull(JsExpr.Opaque(access)), JsPrecedence.Call));
 
     private static string BuildRecursive(RecursivePatternSyntax recursive, string access,
         ConversionContext context)
@@ -235,7 +264,7 @@ public static class PatternConverter
             if (called is not null) checks.Add(called);
             for (int i = 0; i < positional.Subpatterns.Count; i++)
             {
-                var sub = BuildCondition(positional.Subpatterns[i].Pattern, part(i), context);
+                var sub = BuildCondition(positional.Subpatterns[i].Pattern, Reached(part(i), positional.Subpatterns[i].Pattern, context), context);
                 if (sub != "true") checks.Add(sub);
             }
         }
@@ -243,7 +272,7 @@ public static class PatternConverter
             foreach (var sp in recursive.PropertyPatternClause.Subpatterns)
             {
                 if (MemberPath(sp) is not { } path) continue;
-                var sub = BuildCondition(sp.Pattern, ReadPath(path, access, recursive, context, checks), context);
+                var sub = BuildCondition(sp.Pattern, Reached(ReadPath(path, access, recursive, context, checks), sp.Pattern, context), context);
                 if (sub != "true") checks.Add(sub);
             }
 
@@ -260,12 +289,13 @@ public static class PatternConverter
         };
         for (int i = 0; i < before; i++)
         {
-            var sub = BuildCondition(list.Patterns[i], $"{access}[{i}]", context);
+            var sub = BuildCondition(list.Patterns[i], Reached($"{access}[{i}]", list.Patterns[i], context), context);
             if (sub != "true") checks.Add(sub);
         }
         for (int j = 0; j < after; j++)
         {
-            var sub = BuildCondition(list.Patterns[sliceIndex + 1 + j], $"{access}[{access}.length - {after - j}]", context);
+            var last = list.Patterns[sliceIndex + 1 + j];
+            var sub = BuildCondition(last, Reached($"{access}[{access}.length - {after - j}]", last, context), context);
             if (sub != "true") checks.Add(sub);
         }
         return "(" + string.Join(" && ", checks) + ")";
@@ -280,11 +310,14 @@ public static class PatternConverter
             bindings.Add((whole.Identifier.ValueText.ToJsIdentifier(), access));
         var (before, after, sliceIndex) = SliceShape(list);
         for (int i = 0; i < before; i++)
-            CollectBindings(list.Patterns[i], $"{access}[{i}]", context, bindings);
+            CollectBindings(list.Patterns[i], Reached($"{access}[{i}]", list.Patterns[i], context), context, bindings);
         if (sliceIndex >= 0 && list.Patterns[sliceIndex] is SlicePatternSyntax { Pattern: { } slicePat })
             CollectBindings(slicePat, $"{access}.slice({before}, {access}.length - {after})", context, bindings);
         for (int j = 0; j < after; j++)
-            CollectBindings(list.Patterns[sliceIndex + 1 + j], $"{access}[{access}.length - {after - j}]", context, bindings);
+        {
+            var last = list.Patterns[sliceIndex + 1 + j];
+            CollectBindings(last, Reached($"{access}[{access}.length - {after - j}]", last, context), context, bindings);
+        }
     }
 
     private static (int Before, int After, int SliceIndex) SliceShape(ListPatternSyntax list)
@@ -748,6 +781,7 @@ public static class PatternConverter
             var receiver = i == 0
                 ? InputType(recursive, context)
                 : context.SemanticHelper.GetType(((MemberAccessExpressionSyntax)path[i].Read).Expression);
+            if (i > 0 && context.SemanticHelper.GetOperation(recursive) is { } pattern) at = Own(at, receiver.UnwrapNullable(), pattern, context);
             at = Read(at, receiver, path[i].Name, path[i].Read, context);
         }
         return at;

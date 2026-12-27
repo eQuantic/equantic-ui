@@ -172,16 +172,18 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
     holdsFixed(new TableViewport({}, {}, null, { height: 48 }).height, 48);
   });
 
-  it('WebFrame.Width', () => {
+  it('WebFrame(width)', () => {
     holdsFixed(
-      new WebFrame(WebContent.url('https://example.com/map'), 'Map', { width: 96 }).width,
+      new WebFrame(WebContent.url('https://example.com/map'), 'Map', 1, undefined, null, null, 96)
+        .width,
       96,
     );
   });
 
-  it('WebFrame.Height', () => {
+  it('WebFrame(height)', () => {
     holdsFixed(
-      new WebFrame(WebContent.url('https://example.com/map'), 'Map', { height: 48 }).height,
+      new WebFrame(WebContent.url('https://example.com/map'), 'Map', 1, undefined, null, null, null, 48)
+        .height,
       48,
     );
   });
