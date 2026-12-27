@@ -95,6 +95,7 @@ CodeEditor  Text.StyleOverride.Mono  True  #2576
 CodeEditor  Text.StyleOverride.Weight  Regular  #2576
 CodeEditor  Text.Tabular  True  #2576
 CodeEditor  TextEntry.DrawsPlaceholder  True  #2576
+CodeEditor  TextEntry.Role  BodyL  #2576
 MarkdownTheme.CodeInverse  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
 MarkdownTheme.CodeLineNumbers  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
 MarkdownTheme.Heading1  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
