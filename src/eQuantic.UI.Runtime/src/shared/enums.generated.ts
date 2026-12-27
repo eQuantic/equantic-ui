@@ -214,6 +214,8 @@ export type RadialExtentKindValue =
   'farthestCorner' | 'closestSide' | 'farthestSide' | 'closestCorner' | 'fraction' | 'dp'
   | 'closestSideCircle' | 'farthestSideCircle' | 'closestCornerCircle' | 'farthestCornerCircle';
 
+export type ScrollAlignmentValue = 'nearest' | 'start' | 'center' | 'end';
+
 export type ScrollAxisValue = 'vertical' | 'horizontal' | 'both';
 
 export type SemanticCheckValue = 'off' | 'on' | 'mixed';
@@ -378,6 +380,7 @@ export type {
     PresenceMotionValue as $PresenceMotionValue,
     PressableRoleValue as $PressableRoleValue,
     RadialExtentKindValue as $RadialExtentKindValue,
+    ScrollAlignmentValue as $ScrollAlignmentValue,
     ScrollAxisValue as $ScrollAxisValue,
     SemanticCheckValue as $SemanticCheckValue,
     SemanticRoleValue as $SemanticRoleValue,

@@ -1,8 +1,10 @@
-import { $eq, BuildContext, DevelopmentNotices, GlobalKey, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, BuildContext, DevelopmentNotices, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
 import { ComponentElement } from "./ComponentElement";
 import { Element } from "./Element";
 import { ElementIds } from "./ElementIds";
+import { GlobalKey } from "./GlobalKey";
 import { NodeElement } from "./NodeElement";
+import { RevealRequest } from "./RevealRequest";
 
 export class BuildOwner {
     constructor(buildComponent: (arg1: UiComponent, arg2: BuildContext, arg3: number) => VisualNode = undefined!, holdsEveryArm: boolean = undefined!, ids: ElementIds | null = undefined!, live: boolean = undefined!) {
@@ -58,6 +60,8 @@ export class BuildOwner {
         this._placed = $eq.collections.hashSet<Element>('item');
         this._forgetful = [];
         this._settlingParked = false;
+        this._asked = [];
+        this.revealAsked = null;
         $eq.guard.throwIfNull(buildComponent, 'buildComponent');
         this._buildComponent = buildComponent;
         this._ids = ids ?? new ElementIds();
@@ -103,6 +107,8 @@ export class BuildOwner {
     _placed!: Set<Element>;
     _forgetful!: Element[];
     _settlingParked!: boolean;
+    _asked!: GlobalKey[];
+    revealAsked!: (() => void) | null;
 
     get hasDirty(): boolean {
         return this._dirty.length > 0 || this._dirtyNextFrame.length > 0;
@@ -176,13 +182,37 @@ export class BuildOwner {
         }
         $eq.collections.listAdd(holders, element);
         if (this._inFrameBuild) $eq.collections.setAdd(this._placed, element);
+        if (this.revealAsked == null) return;
+        key.owner = this;
+        if (!(key.asked == null)) this.askReveal(key);
+    }
+
+    askReveal(key: GlobalKey) {
+        $eq.collections.remove(this._asked, key, 'item');
+        $eq.collections.listAdd(this._asked, key);
+        this.revealAsked?.();
+    }
+
+    takeReveals() {
+        if (this._asked.length === 0) return [];
+        let requests: RevealRequest[] = [];
+        for (const key of $eq.collections.listWalk(this._asked)) {
+            let request: any; 
+            if (!((request = key.asked) != null) || !this._held.has(key)) continue;
+            key.asked = null;
+            $eq.collections.listAdd(requests, request);
+        }
+        $eq.collections.listClear(this._asked);
+        return requests;
     }
 
     letGo(key: GlobalKey, element: Element) {
         let holders!: Element[]; 
         if (!(($0) => ($0.has(key) ? ((holders = $0.get(key)), true) : ((holders = null!), false)))(this._held)) return;
         $eq.collections.remove(holders, element, 'item');
-        if (holders.length === 0) this._held.delete(key);
+        if (holders.length > 0) return;
+        this._held.delete(key);
+        if ((key.owner === this)) key.owner = null;
     }
 
     park(key: GlobalKey, element: Element) {

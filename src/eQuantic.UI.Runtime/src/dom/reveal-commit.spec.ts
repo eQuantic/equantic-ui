@@ -2,7 +2,7 @@
  * When an ask is answered (#676): after the write of the render the same handler asked for, whichever of the two came first,
  * and at once with none on its way. Driven through a page, as an app is.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { GlobalKey } from '../shared/components/GlobalKey';
 import { photonTheme } from '../shared/design-system.generated';
@@ -35,6 +35,9 @@ class Steps extends StatefulComponent {
 /** What stood under the key each time something scrolled to it. */
 let shown: (string | null)[] = [];
 let steps: Steps;
+
+// The module the first ask downloads, which takes this runner longer than the turns a case waits.
+beforeAll(() => import('./reveal'));
 
 beforeEach(async () => {
   shown = [];
