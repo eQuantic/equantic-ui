@@ -656,7 +656,9 @@ public class CSharpToJsConverter
         // any strategy is (#964).
         if (PlatformMemberRead.ReportIfPackageStatic(expression, _context)) return JsExpr.Identifier("undefined");
 
-        var strategy = _strategyRegistry.FindStrategy(expression, _context);
+        // The strategies read a call as C# does, with no parentheses around its method (#2682).
+        var written = Strategies.ParenthesizedCallee.Freed(expression, _context);
+        var strategy = _strategyRegistry.FindStrategy(written, _context);
         if (strategy != null)
         {
             var mark = _context.Temporaries.Mark();
@@ -672,8 +674,8 @@ public class CSharpToJsConverter
             try
             {
                 result = strategy is IExpressionIrStrategy ir
-                    ? StampIr(expression, ir.ConvertIr(expression, _context))
-                    : JsExpr.Opaque(Stamp(expression, strategy.Convert(expression, _context)));
+                    ? StampIr(expression, ir.ConvertIr(written, _context))
+                    : JsExpr.Opaque(Stamp(expression, strategy.Convert(written, _context)));
                 // A method C# runs on a copy of a value runs on one here, whichever strategy writes the call (#2672, #2857).
                 result = ValueCopies.OnACopy(expression, result, _context);
                 // A function whose parameter is no reference, made a delegate whose own is one, or the other way round.

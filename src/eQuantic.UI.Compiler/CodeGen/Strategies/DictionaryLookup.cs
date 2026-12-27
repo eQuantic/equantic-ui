@@ -74,7 +74,7 @@ internal static class DictionaryLookup
 
         parts.Add(arguments.IndexOf(keyArgument), "k", context.Converter.ConvertIr(keyArgument.Expression));
         // A discard receives nothing, so nothing is read for it: the question is the answer.
-        if (OutArgument.IsDiscard(valueArgument, context))
+        if (Discards.Is(valueArgument.Expression, context))
             return parts.Template(discarded);
 
         // The parts the out reads (an element's array and index) are evaluated where it was written.

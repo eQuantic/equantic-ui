@@ -156,7 +156,7 @@ public class QueueStackStrategy : IExpressionIrStrategy
         // for has its place read first (`Get().TryGetValue(actualValue: out slots[i++], equalValue: k)`),
         // and a receiver read inside the call ran after it: the receiver is then bound first.
         var placeFirst = input is not null && result.SpanStart < input.SpanStart
-            && !OutArgument.IsDiscard(result, context) && !OutArgument.IsBareName(OutArgument.Target(result, context))
+            && !Discards.Is(result.Expression, context) && !OutArgument.IsBareName(OutArgument.Target(result, context))
             && receiver is not JsLiteral and not JsIdentifier { Name: "this" };
         var target = placeFirst ? JsExpr.Identifier("$receiver") : receiver;
         var read = input is null

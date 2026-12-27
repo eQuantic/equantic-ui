@@ -114,7 +114,7 @@ public class EnumMethodStrategy : IConversionStrategy
                 var parse = JsExpr.Template(Boxed($"{Eq.EnumTryParse}({input.Hole}, {shape}{IgnoreCase()})"), parts);
                 string Answer(string template, List<JsExpr> answerParts) =>
                     JsExprWriter.Write(JsExpr.Template(template, answerParts));
-                if (OutArgument.IsDiscard(result, context)) return Answer("({0} !== undefined)", [parse]);
+                if (Discards.Is(result.Expression, context)) return Answer("({0} !== undefined)", [parse]);
                 var target = OutArgument.Target(result, context);
                 if (OutArgument.IsBareName(target))
                     return Answer($"(({target} = {{0}}) !== undefined || (({target} = {failed}), false))", [parse]);

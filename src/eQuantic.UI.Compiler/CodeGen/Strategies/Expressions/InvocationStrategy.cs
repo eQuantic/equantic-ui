@@ -84,7 +84,7 @@ public class InvocationStrategy : IExpressionIrStrategy
         foreach (var argument in invocation.ArgumentList.Arguments)
         {
             var holders = new List<ValueCopies.Holder>();
-            places[PartOf(deconstruct, argument).Ordinal] = (argument, OutArgument.IsDiscard(argument, context)
+            places[PartOf(deconstruct, argument).Ordinal] = (argument, Discards.Is(argument.Expression, context)
                 ? ""
                 : OutArgument.Place(argument, context, Taken, holders), holders);
         }

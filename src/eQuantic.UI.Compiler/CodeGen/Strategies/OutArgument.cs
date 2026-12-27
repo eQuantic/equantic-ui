@@ -28,17 +28,6 @@ internal static class OutArgument
     public static string Missed(ITypeSymbol? type, ConversionContext context) =>
         DefaultValue.Of(type, context) is var value && value == "null" && context.TypeAnnotations ? "null!" : value;
 
-    /// <summary><c>out _</c>, <c>out var _</c> and <c>out T _</c>: a discard, which nothing reads.
-    /// Converted as a name, <c>_</c> read as a member of the component: <c>this._ = …</c> gave it a
-    /// property nobody declared.</summary>
-    public static bool IsDiscard(ArgumentSyntax argument, ConversionContext context) => argument.Expression switch
-    {
-        DeclarationExpressionSyntax { Designation: DiscardDesignationSyntax } => true,
-        IdentifierNameSyntax { Identifier.ValueText: "_" } discard =>
-            context.SemanticHelper.GetSymbol(discard) is null or IDiscardSymbol,
-        _ => false,
-    };
-
     /// <summary>What the argument assigns: the variable it declares, which the statement around the call declares
     /// under the same name, or the one it names.</summary>
     public static string Target(ArgumentSyntax argument, ConversionContext context) => argument.Expression switch
@@ -127,7 +116,7 @@ internal static class OutArgument
     {
         string Answer(string template, List<JsExpr> parts) =>
             JsExprWriter.Write(JsExpr.Template(template, parts));
-        if (IsDiscard(result, context)) return Answer("({0} !== undefined)", [read]);
+        if (Discards.Is(result.Expression, context)) return Answer("({0} !== undefined)", [read]);
         var target = Target(result, context);
         // The read lands in the variable before the test, so in TypeScript it is said to be what the variable holds:
         // an out var is declared by its named type (#1858), and the reader answers that type or undefined, which the

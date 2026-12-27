@@ -18,9 +18,22 @@ public class TupleExpressionStrategy : IConversionStrategy
     public string Convert(SyntaxNode node, ConversionContext context)
     {
         var tuple = (TupleExpressionSyntax)node;
-        var elements = tuple.Arguments.Select(arg => context.Converter.ConvertExpression(arg.Expression));
+        // A discard among what an assignment writes takes nothing, which a JavaScript pattern says with a hole.
+        var assigned = IsAssigned(tuple);
+        var elements = tuple.Arguments.Select(argument => assigned && Discards.Is(argument.Expression, context)
+            ? ""
+            : context.Converter.ConvertExpression(argument.Expression));
         return $"[{string.Join(", ", elements)}]";
     }
+
+    /// <summary>Whether the tuple names what an assignment writes, itself or as a part of the one that does.</summary>
+    private static bool IsAssigned(SyntaxNode target) => target.Parent switch
+    {
+        AssignmentExpressionSyntax assignment => assignment.Left == target,
+        ParenthesizedExpressionSyntax around => IsAssigned(around),
+        ArgumentSyntax { Parent: TupleExpressionSyntax around } => IsAssigned(around),
+        _ => false,
+    };
 
     public int Priority => 10;
 }

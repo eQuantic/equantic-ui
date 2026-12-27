@@ -118,7 +118,7 @@ internal static class DeconstructionPattern
         var parts = string.Join(", ", outs.Select((part, index) =>
             $"{part.Name.ToJsIdentifier()}: {JsExprWriter.Write(VariableReference.Variable(names[index]))}"));
         // TypeScript refuses a literal that says more than the pattern around it takes, and one that discards a part takes less.
-        var said = context.TypeAnnotations && Parts(at) is { } targets && targets.Any(target => IsDiscard(target, context))
+        var said = context.TypeAnnotations && Parts(at) is { } targets && targets.Any(target => Discards.Is(target, context))
             ? $" as {{ {string.Join("; ", outs.Select(part => $"{part.Name.ToJsIdentifier()}: {VariableReference.TypeOf(part.Type, context)}"))} }}"
             : "";
         return JsExpr.Call(
@@ -181,12 +181,6 @@ internal static class DeconstructionPattern
         ParenthesizedVariableDesignationSyntax designation => designation.Variables.Cast<SyntaxNode>().ToList(),
         _ => null,
     };
-
-    /// <summary>Whether a target takes nothing: <c>_</c>, declared or named.</summary>
-    private static bool IsDiscard(SyntaxNode target, ConversionContext context) =>
-        target is DiscardDesignationSyntax or DeclarationExpressionSyntax { Designation: DiscardDesignationSyntax }
-        || target is IdentifierNameSyntax { Identifier.ValueText: "_" } underscore
-            && context.SemanticHelper.GetSymbol(underscore) is null or IDiscardSymbol;
 
     /// <summary>A target without the parentheses around it, which C# allows and which name the same place.</summary>
     private static ExpressionSyntax Unparenthesized(ExpressionSyntax target) =>
@@ -398,7 +392,7 @@ internal static class DeconstructionPattern
             if (target is DeclarationExpressionSyntax declaration) target = declaration.Designation;
             if (Parts(target) is { } nested) return Level(nested, info, type, target);
 
-            if (IsDiscard(target, context))
+            if (Discards.Is(target, context))
             {
                 if (!temporaries) return (null, "undefined");
                 var kept = Fresh();

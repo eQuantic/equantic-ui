@@ -117,7 +117,7 @@ internal static class VariableReference
         var zero = parameter.RefKind == RefKind.Out
             ? ValueCopies.Unassigned(context.SemanticHelper.GetType(argument), context)
             : null;
-        return OutArgument.IsDiscard(handed, context)
+        return Discards.Is(handed.Expression, context)
             ? Fresh(zero, "any", context)
             : Of(argument, parameter, zero, context);
     }

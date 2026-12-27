@@ -111,8 +111,8 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         var right = JsExprWriter.Write(rightIr);
         var op = assignment.OperatorToken.Text;
 
-        // Handle discard _ = ...
-        if (left == "_" || left == "this._") return rightIr;
+        // `_ = value` keeps nothing, where nothing is called `_`.
+        if (op == "=" && Discards.Is(assignment.Left, context)) return rightIr;
 
         // If it's a declaration deconstruction, prefix with 'let ' if not already handled
         if (ExpressionVariableScanner.DeclaresItself(assignment) && !left.StartsWith("let "))

@@ -166,7 +166,7 @@ public class NumberMethodStrategy : IExpressionIrStrategy
 
         var parsed = Call(reader.TryParse, Hole(at), style is { } styleArgument ? Hole(styleArgument) : null);
         var outArgument = arguments[result!.Value];
-        if (OutArgument.IsDiscard(outArgument, context))
+        if (Discards.Is(outArgument.Expression, context))
             return JsExpr.Template($"({parsed} !== undefined)", parts);
         var target = OutArgument.Target(outArgument, context);
         if (OutArgument.IsBareName(target))
