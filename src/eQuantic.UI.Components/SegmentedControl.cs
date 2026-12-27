@@ -65,7 +65,7 @@ public sealed class SegmentedControl : StatelessComponent
             Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
             // Lines and broken labels grow the track; one line of cut labels is the control's height.
             Height = overflow == SegmentedOverflow.Truncate ? height : SizeValue.Hug,
-            MinHeight = overflow == SegmentedOverflow.Truncate ? null : height,
+            MinHeight = overflow == SegmentedOverflow.Truncate ? 0 : height,
             CornerRadius = ControlMetrics.Corners(context, look, size),
         }, theme, disabled: Disabled);
         var inner = height - track.Padding.Vertical;
@@ -90,7 +90,7 @@ public sealed class SegmentedControl : StatelessComponent
                 Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
                 Height = overflow == SegmentedOverflow.Truncate ? SizeValue.Fill
                     : overflow == SegmentedOverflow.Wrap ? inner : SizeValue.Hug,
-                MinHeight = overflow == SegmentedOverflow.BreakLabel ? inner : null,
+                MinHeight = overflow == SegmentedOverflow.BreakLabel ? inner : 0,
                 // A segment that shares the width of one line of cut labels keeps no padding of its own.
                 Padding = Stretch && overflow == SegmentedOverflow.Truncate
                     ? default
