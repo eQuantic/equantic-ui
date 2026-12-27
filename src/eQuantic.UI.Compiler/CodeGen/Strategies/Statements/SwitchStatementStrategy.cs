@@ -85,7 +85,7 @@ public class SwitchStatementStrategy : IStatementStrategy
 
     private static JsStatement ConvertAsIfChain(SwitchStatementSyntax switchStmt, JsExpr expr, ConversionContext context)
     {
-        var arms = new List<(string Condition, JsStatement Body, SwitchSectionSyntax Section)>();
+        var arms = new List<(JsStatement Body, SwitchSectionSyntax Section)>();
         var hoist = new List<string>();   // distinct bound names, hoisted once for the whole chain
         var seen = new HashSet<string>();
         var bound = new HashSet<string>(StringComparer.Ordinal);   // what a pattern binds, which no out var types
@@ -95,10 +95,12 @@ public class SwitchStatementStrategy : IStatementStrategy
         SwitchSectionSyntax? defaultSection = null;
 
         // The chain is ONE pattern-matching operation: a Deconstruct the app wrote is called once for the
-        // value, however many labels read its parts, a member whose getter is the app's is read once, and
-        // both are held where the chain's block declares them (MatchParts), fresh each time the switch runs.
-        var (_, held) = context.MatchParts.In(switchStmt.SpanStart, () =>
+        // value, however many labels read its parts, a member whose getter may be the app's is read once, and
+        // what is held is held where the chain's block declares it (MatchParts), fresh each time the switch runs.
+        // Its patterns read in the arms' conditions alone, one for each arm.
+        var (conditions, held) = context.MatchParts.In(switchStmt.SpanStart, () =>
         {
+            var written = new List<string>();
             foreach (var section in switchStmt.Sections)
             {
                 if (section.Labels.Any(l => l is DefaultSwitchLabelSyntax))
@@ -151,9 +153,10 @@ public class SwitchStatementStrategy : IStatementStrategy
                     }
                 }
 
-                arms.Add((string.Join(" || ", labelConditions), ConvertSectionBody(section, context), section));
+                written.Add(string.Join(" || ", labelConditions));
+                arms.Add((ConvertSectionBody(section, context), section));
             }
-            return arms.Count;
+            return written;
         });
         foreach (var name in held)
             if (seen.Add(name)) hoist.Add(name);
@@ -163,7 +166,7 @@ public class SwitchStatementStrategy : IStatementStrategy
         // line would answer for every arm, and a `when` that throws names the case it guards.
         JsStatement? chain = defaultSection is null ? null : ConvertSectionBody(defaultSection, context);
         for (var i = arms.Count - 1; i >= 0; i--)
-            chain = JsStatement.If(JsExpr.Opaque(arms[i].Condition), arms[i].Body, chain) with { Origin = arms[i].Section };
+            chain = JsStatement.If(JsExpr.Opaque(conditions[i]), arms[i].Body, chain) with { Origin = arms[i].Section };
 
         // Annotated in TypeScript, as every declaration the scanner writes is: a section's `out var`
         // may be assigned inside an arrow (a dictionary's TryGetValue), which TypeScript cannot follow.
