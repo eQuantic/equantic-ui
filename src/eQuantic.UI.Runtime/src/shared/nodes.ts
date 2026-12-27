@@ -84,6 +84,7 @@ import type {
   TypeRoleValue,
   TableRoleValue,
   TextCommandValue,
+  AutofillValue,
   TextEntryKindValue,
   TraversalEdgeBehaviorValue,
   VectorPaintKindValue,
@@ -946,6 +947,8 @@ export interface TextEntryNode extends VisualNodeValue {
   obscure?: boolean;
   /** What the field takes (C# `TextEntryKind`): its keyboard, its autofill, and that a value is no prose. */
   kind?: TextEntryKindValue;
+  /** What is offered to fill the field with, its kind's or the one it names (C# `Autofill`, #1762); null for neither. */
+  autofill?: AutofillValue | null;
   /** The rule every edit passes through before it lands (C# `Formatter`, #1966); null takes edits as made. */
   formatter?: ITextInputFormatter | null;
   role: string;

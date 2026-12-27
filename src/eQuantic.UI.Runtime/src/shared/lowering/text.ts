@@ -10,7 +10,7 @@ import { getPhotonTheme } from '../photon-context';
 import { fontSize, letterSpacing, lineHeight } from '../type-css';
 import { hashDeclaration } from '../style-atomizer';
 import type { ContentStyleValue, TextEntryNode, TextNode } from '../nodes';
-import type { TextEntryKindValue } from '../enums.generated';
+import type { AutofillValue, TextEntryKindValue } from '../enums.generated';
 import { writtenDestination } from '../../utils/link-scheme';
 import { declareFamily } from '../face-declarations';
 import { MONO_STACK, SANS_STACK } from '../face-stacks';
@@ -29,30 +29,54 @@ function plainContent(text: TextNode): string {
     : text.content;
 }
 
-/** Each kind's keyboard (`inputmode`) and autofill (`autocomplete`), `text` having neither (C# twin). A signed
- * number asks for the text keyboard: no `inputmode` opens a pad with a minus on an iPhone, and the text
- * keyboard's numbers page has it on iOS and Android alike. */
-const ENTRY_KINDS: Readonly<Record<TextEntryKindValue, readonly [string | null, string | null]>> = {
-  text: [null, null],
-  email: ['email', 'email'],
-  phone: ['tel', 'tel'],
-  url: ['url', 'url'],
-  number: ['numeric', null],
-  decimal: ['decimal', null],
-  signedNumber: ['text', null],
-  signedDecimal: ['text', null],
+/** Each kind's keyboard (`inputmode`), `text` having none (C# twin, `Keyboard`). `inputmode` and not `type`, but for the
+ * telephone: `type="email"` and `type="number"` refuse the selection API `selectAll` and the focus manager's driver
+ * call, and a number input writes only the invariant point. A signed number asks for the text keyboard: no
+ * `inputmode` opens a pad with a minus on an iPhone, and the text keyboard's numbers page has it on iOS and Android
+ * alike. */
+const KEYBOARDS: Readonly<Record<TextEntryKindValue, string | null>> = {
+  text: null,
+  email: 'email',
+  phone: 'tel',
+  url: 'url',
+  number: 'numeric',
+  decimal: 'decimal',
+  signedNumber: 'text',
+  signedDecimal: 'text',
 };
 
-/** C# twin (`WriteKind`): what a single-line entry's kind says to the browser, in the server's order.
- * `inputmode` and not `type`, but for the telephone: `type="email"` and `type="number"` refuse the
- * selection API `selectAll` and the focus manager's driver call, and a number input writes only the invariant point.
- * A value is no prose: no spelling, no capitals and no autocorrection, which Safari applies until it reads
- * `autocorrect="off"`. */
-function writeKind(input: HtmlNode, kind: TextEntryKindValue, obscure: boolean): void {
-  const [mode, autofill] = ENTRY_KINDS[kind];
-  if (mode === null) return;
-  input.attributes['inputmode'] = mode;
-  if (autofill !== null && !obscure) input.attributes['autocomplete'] = autofill;
+/** The word of HTML's `autocomplete` for what a field asks to be filled with (C# twin, `AutocompleteToken`, #1762). */
+const AUTOCOMPLETE: Readonly<Record<AutofillValue, string>> = {
+  none: 'off',
+  name: 'name',
+  givenName: 'given-name',
+  familyName: 'family-name',
+  organization: 'organization',
+  jobTitle: 'organization-title',
+  email: 'email',
+  phone: 'tel',
+  url: 'url',
+  username: 'username',
+  currentPassword: 'current-password',
+  newPassword: 'new-password',
+  oneTimeCode: 'one-time-code',
+  streetAddress: 'street-address',
+  streetAddressLine1: 'address-line1',
+  streetAddressLine2: 'address-line2',
+  city: 'address-level2',
+  region: 'address-level1',
+  postalCode: 'postal-code',
+  country: 'country-name',
+  creditCardName: 'cc-name',
+  creditCardNumber: 'cc-number',
+  creditCardExpiration: 'cc-exp',
+  creditCardSecurityCode: 'cc-csc',
+  birthday: 'bday',
+};
+
+/** A value is no prose (C# twin, `WriteNoProse`): no spelling, no capitals and no autocorrection, which Safari applies
+ * until it reads `autocorrect="off"`. */
+function writeNoProse(input: HtmlNode): void {
   input.attributes['spellcheck'] = 'false';
   input.attributes['autocapitalize'] = 'none';
   input.attributes['autocorrect'] = 'off';
@@ -64,6 +88,7 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
   // C# twin: >1 line IS a textarea — its value is CONTENT, not an attribute.
   const lines = node.lines ?? 1;
   const multiline = lines > 1;
+  const kind = node.kind ?? 'text';
   const input = element(multiline ? 'textarea' : 'input', {
     // A field takes the keyboard and the pointer, and says so: `none` inherits, and any row above
     // it may now be transparent.
@@ -81,11 +106,13 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
     input.attributes['rows'] = String(lines);
     input.children = textLeaves(node.value);
   } else {
-    const kind = node.kind ?? 'text';
     input.attributes['type'] = node.obscure === true ? 'password' : kind === 'phone' ? 'tel' : 'text';
     input.attributes['value'] = node.value;
-    writeKind(input, kind, node.obscure === true);
+    const keyboard = KEYBOARDS[kind];
+    if (keyboard !== null) input.attributes['inputmode'] = keyboard;
   }
+  if (node.autofill != null) input.attributes['autocomplete'] = AUTOCOMPLETE[node.autofill];
+  if (!multiline && kind !== 'text') writeNoProse(input);
   if (node.placeholder != null) input.attributes['placeholder'] = node.placeholder;
   // The accessible NAME — a placeholder vanishes under text, so it never substitutes for one.
   if (node.label) input.attributes['aria-label'] = node.label;
