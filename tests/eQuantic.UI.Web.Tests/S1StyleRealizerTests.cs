@@ -112,9 +112,8 @@ public class S1StyleRealizerTests
         var node = WebRealizer.Lower(
             new Text("  a very  long label", TypeRole.BodyM, maxLines: 1), PhotonTheme.Instance).Render();
 
-        node.Attributes["style"].Should().Contain("white-space: pre")
-            .And.Contain("text-overflow: ellipsis")
-            .And.NotContain("nowrap");
+        node.Attributes["style"].Should().Contain("white-space: pre").And.NotContain("nowrap");
+        node.Attributes["class"].Should().Contain("eq-ellipsis");
     }
 
     [Fact]

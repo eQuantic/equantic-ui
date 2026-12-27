@@ -191,11 +191,10 @@ public class WebRealizerTests
         var node = Render(text);
 
         node.Tag.Should().Be("span");
-        node.Attributes["class"].Should().Be("eq-type-caption");
+        node.Attributes["class"].Should().Be("eq-type-caption eq-ellipsis");
         var style = node.Attributes["style"]!;
         style.Should().Contain($"color: {TokenCss.Value(Theme.TextMuted)}");
         style.Should().Contain("white-space: pre", "a line keeps its spaces, and refuses to wrap");
-        style.Should().Contain("text-overflow: ellipsis");
         node.Children[0].TextContent.Should().Be("Saldo disponível");
     }
 
@@ -292,10 +291,8 @@ public class WebRealizerTests
     {
         var node = Render(new Primitives.Text("Saldo disponível", TypeRole.Caption, maxLines: 1));
 
-        var style = node.Attributes["style"];
-        style.Should().Contain("display: block");
-        style.Should().Contain("overflow: hidden");
-        style.Should().Contain("text-overflow: ellipsis");
+        node.Attributes["style"].Should().Contain("display: block");
+        node.Attributes["class"].Should().Contain("eq-ellipsis");
     }
 
     /// <summary>

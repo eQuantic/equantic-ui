@@ -40,9 +40,7 @@ public class ABoxHandsItsLookDownRealizerTests
     {
         var text = TextOf(Within(new ContentStyle { Role = TypeRole.Label, MaxLines = 1 }, new Text("Save")));
 
-        text.ClassName.Should().Be("eq-type-label", "the text is lowered with the role it took");
-        text.Style!.TextOverflow.Should().Be("ellipsis", "and cut to the box's one line");
-        text.Style.Overflow.Should().Be("hidden");
+        text.ClassName.Should().Be("eq-type-label eq-ellipsis", "the text is lowered with the role it took, and cut to the box's one line");
     }
 
     [Fact]
@@ -52,7 +50,7 @@ public class ABoxHandsItsLookDownRealizerTests
 
         text.Style!.WebkitLineClamp.Should().Be("3");
         text.Style.TextAlign.Should().Be(TextAlign.Center);
-        text.ClassName.Should().Be("eq-type-bodyl", "a box that states no role leaves BodyL");
+        text.ClassName.Should().Be("eq-type-bodyl eq-clamp", "a box that states no role leaves BodyL");
     }
 
     [Fact]
@@ -87,8 +85,7 @@ public class ABoxHandsItsLookDownRealizerTests
         var text = TextOf(Within(new ContentStyle { Role = TypeRole.Label },
             Within(new ContentStyle { MaxLines = 1 }, new Text("Save"))));
 
-        text.ClassName.Should().Be("eq-type-label", "the outer box's role");
-        text.Style!.TextOverflow.Should().Be("ellipsis", "under the inner box's line limit");
+        text.ClassName.Should().Be("eq-type-label eq-ellipsis", "the outer box's role, under the inner box's line limit");
     }
 
     [Fact]

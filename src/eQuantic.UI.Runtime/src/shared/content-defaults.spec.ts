@@ -42,12 +42,13 @@ describe('a text that names no look takes its box’s', () => {
     expect(classOf(text)).toContain('eq-type-label');
     const style = effectiveStyle(text);
     expect(style).toContain('text-align: center');
-    expect(style).toContain('text-overflow: ellipsis');
+    expect(classOf(text)).toContain('eq-ellipsis');
   });
 
   it('takes a multi-line clamp', () => {
     const text = textNode(lower(boxOf(new ContentStyle({ maxLines: 3 }), new Text('Many lines'))));
     expect(effectiveStyle(text)).toContain('-webkit-line-clamp: 3');
+    expect(classOf(text)).toContain('eq-clamp');
   });
 
   it('takes the box’s type style as an override when it took the box’s role', () => {
@@ -78,7 +79,7 @@ describe('nested boxes merge, member by member', () => {
     const inner = boxOf(new ContentStyle({ maxLines: 1 }), new Text('Save'));
     const text = textNode(lower(boxOf(new ContentStyle({ role: 'label' }), inner)));
     expect(classOf(text)).toContain('eq-type-label');
-    expect(effectiveStyle(text)).toContain('text-overflow: ellipsis');
+    expect(classOf(text)).toContain('eq-ellipsis');
   });
 
   it('an inner box that names a role leaves the outer box’s type behind', () => {
@@ -107,7 +108,7 @@ describe('nothing stated lowers as before', () => {
     const style = effectiveStyle(text);
     expect(style).not.toContain('text-align');
     expect(style).not.toContain('line-clamp');
-    expect(style).not.toContain('text-overflow');
+    expect(classOf(text)).not.toMatch(/eq-(ellipsis|clamp)/);
   });
 
   it('a bare Text lowers as a Text that names bodyL', () => {

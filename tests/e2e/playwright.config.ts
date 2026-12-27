@@ -37,7 +37,7 @@ const config = defineConfig({
     // and so is whether a layer that opens with a motion takes the focus: each computes its own transitions (#2913).
     {
       name: 'firefox',
-      testMatch: /(azulejo|brushes|code-wide-letters|field-guide-collapse|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
+      testMatch: /(azulejo|brushes|clamped-text|code-wide-letters|field-guide-collapse|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

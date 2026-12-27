@@ -105,6 +105,15 @@ export function lineHeight(style: TypeStyleValue): string {
   return style.fluid || grows(style) ? lineRatio(style.lineHeight, style.size) : px(style.lineHeight);
 }
 
+/** How far past its box a text of the style still draws where its line limit cuts it (C# `TypeCss.ClipMargin` twin). */
+export function clipMargin(style: TypeStyleValue): string {
+  if (!(style.size > 0)) return '0em';
+  const ratioOf = (stop: { lineHeight: number; size: number }): number => f(f(stop.lineHeight) / f(stop.size));
+  const table = style.scaling?.table;
+  const line = table ? Math.min(...table.map(ratioOf)) : ratioOf(style);
+  return `${num(Math.min(Math.max(f(f(line / 2) - f(0.475)), 0), 0.15))}em`;
+}
+
 /** A style's letter spacing (C# `TokenCss.LetterSpacing` twin). */
 export function letterSpacing(style: TypeStyleValue): string {
   if (!(style.size > 0)) return px(style.tracking);

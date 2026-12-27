@@ -214,6 +214,15 @@ public static class ThemeStylesheet
         css.Line($".{WebLoweringVisitor.Layer} {{ pointer-events: none; }}");
         css.Line($".{WebLoweringVisitor.Layer}:active:not(:has(a[href]:active, img:active)) "
             + "{ pointer-events: auto; }");
+        // A text of a stated number of lines (#3139). Its box is as tall as its lines, and a line tighter than its font leaves
+        // the tails of the last one and the accents of the first outside it, so the clip lets them be: at one line there is
+        // nothing under it to hide, and only its width is cut; at several, the line after the last is laid out too, and the
+        // clip stands as far as the role's `overflow-clip-margin` says. `clip` is no scroll container, so the two minimums
+        // say what `hidden` implied: a row or a column may squeeze the text. `hidden` first, for a browser without `clip`.
+        css.Line($".{WebLoweringVisitor.Ellipsis} {{ overflow: hidden; overflow: clip visible; text-overflow: ellipsis; "
+            + "min-width: 0; min-height: 0; }");
+        css.Line($".{WebLoweringVisitor.Clamp} {{ display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; "
+            + "overflow: clip; min-width: 0; min-height: 0; }");
         css.Line(".eq-loading { display: flex; justify-content: center; align-items: center; height: 100vh; font-size: 1.5rem; }");
         // The page's own scrollbars only when the theme has an opinion on them. `scrollbar-color` is
         // inherited by every element, and Chromium ignores `::-webkit-scrollbar` wherever it is set,
@@ -238,6 +247,7 @@ public static class ThemeStylesheet
             css.Line($"  line-height: {TokenCss.LineHeight(style)};");
             css.Line($"  font-weight: {(int)style.Weight};");
             css.Line($"  letter-spacing: {TokenCss.LetterSpacing(style)};");
+            css.Line($"  overflow-clip-margin: {TokenCss.ClipMargin(style)};");
             // The face a theme cut this ROLE in, on the class rather than inline on every node. The
             // client's lowering cannot read the theme's type scale — its component context is
             // opaque there — so a role face emitted inline by SSR would vanish on the first

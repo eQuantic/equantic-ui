@@ -433,6 +433,14 @@ internal sealed partial class WebLoweringVisitor
         surface.Children.Add(list);
     }
 
+    /// <summary>The class of a text of one line, cut at its width with an ellipsis: its rule in the theme's stylesheet cuts
+    /// nothing above or below, where the ink of a line tighter than its font stands (#3139). TS twin: <c>ELLIPSIS</c>.</summary>
+    internal const string Ellipsis = "eq-ellipsis";
+
+    /// <summary>The class of a text of several lines at most. Its rule lays the lines out as the clamp needs and cuts what
+    /// follows the last, as far from the box as the role's margin says (#3139). TS twin: <c>CLAMP</c>.</summary>
+    internal const string Clamp = "eq-clamp";
+
     private HtmlElement LowerText(Text text)
     {
         // What it names, else what the boxes above it state (#1577): it is lowered with the role, the
@@ -572,23 +580,21 @@ internal sealed partial class WebLoweringVisitor
             // untouched. A line break in a single line still folds into it, as nowrap folds it, where
             // `pre` would break there; mono, code, keeps `pre` throughout.
             element.Style!.WhiteSpace = mono || !text.PlainContent.Contains('\n') ? "pre" : "nowrap";
-            element.Style.Overflow = "hidden";
-            element.Style.TextOverflow = "ellipsis";
-            // The other two need the BLOCK every Text is: `overflow` and `text-overflow` are inert
+            // The cut and the ellipsis are the class's, and need the BLOCK every Text is: they are inert
             // on a non-replaced inline box, so a squeezed single-line Text painted its full width
             // out of its parent instead of ellipsising inside it, and inline-block would size to
             // its content and spill again.
+            element.ClassName = $"{element.ClassName} {Ellipsis}";
         }
         // MULTI-LINE clamp: the paragraph occupies exactly N lines and ends in an ellipsis — what
         // keeps a grid of cards on one baseline when the copy is not the site's to control (a
         // registry description, a user's bio). CSS line-clamp; Photon fence: the shaper truncates
-        // at the line the box allows.
+        // at the line the box allows. The class says the box the clamp needs, so the element says no other.
         else if (look.MaxLines > 1)
         {
-            element.Style!.Display = Display.WebkitBox;
-            element.Style.WebkitBoxOrient = "vertical";
+            element.Style!.Display = null;
             element.Style.WebkitLineClamp = look.MaxLines.ToString();
-            element.Style.Overflow = "hidden";
+            element.ClassName = $"{element.ClassName} {Clamp}";
         }
 
         // System table override (e.g. Button labels) — inline styles beat the role class.
@@ -599,6 +605,7 @@ internal sealed partial class WebLoweringVisitor
             element.Style.LineHeight = TokenCss.LineHeight(style);
             element.Style.FontWeight = ((int)style.Weight).ToString();
             element.Style.LetterSpacing = TokenCss.LetterSpacing(style);
+            if (look.MaxLines > 1) element.Style.OverflowClipMargin = TokenCss.ClipMargin(style);
         }
 
         // Drawn and never read, unless a run of it links somewhere: a link hidden from a reader that a

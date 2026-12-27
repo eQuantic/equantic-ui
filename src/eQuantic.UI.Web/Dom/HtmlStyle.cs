@@ -175,6 +175,10 @@ public class HtmlStyle
     /// <summary>Multi-line clamp: how many lines survive before the ellipsis.</summary>
     public string? WebkitLineClamp { get; set; }
 
+    /// <summary>The CSS <c>overflow-clip-margin</c>: how far past the element's box what overflows it is still drawn, where
+    /// <see cref="Overflow"/> is <c>clip</c>.</summary>
+    public string? OverflowClipMargin { get; set; }
+
     public string? Opacity { get; set; }
     public string? Visibility { get; set; }
     public string? PointerEvents { get; set; }
@@ -383,6 +387,7 @@ public class HtmlStyle
         AddProperty(properties, "overflow", Overflow);
         AddProperty(properties, "overflow-x", OverflowX);
         AddProperty(properties, "overflow-y", OverflowY);
+        AddProperty(properties, "overflow-clip-margin", OverflowClipMargin);
         AddProperty(properties, "transition", Transition);
         AddProperty(properties, "transform", Transform);
         AddProperty(properties, "transform-origin", TransformOrigin);

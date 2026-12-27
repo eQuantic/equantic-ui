@@ -7,7 +7,7 @@ import { tokenValue } from '../css-values';
 import { controlLowered } from '../naming-parts';
 import { cssFontWeight, isWellFormedFace, TypeStyle } from '../value-types';
 import { getPhotonTheme } from '../photon-context';
-import { fontSize, letterSpacing, lineHeight } from '../type-css';
+import { clipMargin, fontSize, letterSpacing, lineHeight } from '../type-css';
 import { hashDeclaration } from '../style-atomizer';
 import type { ContentStyleValue, TextEntryNode, TextNode } from '../nodes';
 import type { TextEntryKindValue } from '../enums.generated';
@@ -193,6 +193,11 @@ function underContent(text: TextNode, around: ContentStyleValue | null | undefin
   } as ResolvedText;
 }
 
+/** The class of a text of one line, cut at its width with an ellipsis and at nothing else (C# `WebLoweringVisitor.Ellipsis`, #3139). */
+const ELLIPSIS = 'eq-ellipsis';
+/** The class of a text of several lines at most, cut after the last (C# `WebLoweringVisitor.Clamp`, #3139). */
+const CLAMP = 'eq-clamp';
+
 export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   // From here on `text` is the paragraph as drawn, and `held` the one the tree holds.
   const text = underContent(held, context.content);
@@ -259,16 +264,13 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
     // runs of spaces. `pre` refuses to wrap just the same, so the ellipsis contract holds. A line
     // break in a single line still folds into it, as nowrap folds it; mono keeps `pre` throughout.
     style['white-space'] = nodeMono(text) || !plainContent(text).includes('\n') ? 'pre' : 'nowrap';
-    style.overflow = 'hidden';
-    style['text-overflow'] = 'ellipsis';
-    // The other two need the BLOCK every Text is (C# twin): they are inert on an inline box.
+    // The cut and the ellipsis are the class's, and need the BLOCK every Text is (C# twin): they are inert on an inline box.
   } else if (text.maxLines > 1) {
     // MULTI-LINE clamp (C# twin): exactly N lines, then an ellipsis — what keeps a grid of cards
     // on one baseline when the copy is not the site's to control.
-    style.display = '-webkit-box';
-    style['-webkit-box-orient'] = 'vertical';
+    // The class says the box the clamp needs, so the element says no other.
+    style.display = undefined;
     style['-webkit-line-clamp'] = `${text.maxLines}`;
-    style.overflow = 'hidden';
   }
 
   // System table override (e.g. Button labels) — inline styles beat the role class.
@@ -280,6 +282,7 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
     const weight = cssFontWeight(override.weight);
     style['font-weight'] = String(weight);
     style['letter-spacing'] = letterSpacing(override);
+    if (text.maxLines > 1) style['overflow-clip-margin'] = clipMargin(override);
   }
 
   // RICH runs (C# twin): inline spans with their own color/mono face; wrapping stays
@@ -331,7 +334,8 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   const level = text.headingLevel;
   const heading = typeof level === 'number' && Number.isInteger(level) && level >= 1 && level <= 6;
   const node = element(heading ? `h${level}` : 'span', style, children);
-  prependClass(node, `eq-type-${text.role.toLowerCase()}`);
+  const cut = text.maxLines === 1 ? ` ${ELLIPSIS}` : text.maxLines > 1 ? ` ${CLAMP}` : '';
+  prependClass(node, `eq-type-${text.role.toLowerCase()}${cut}`);
   // Drawn and never read, unless a run of it links somewhere (C# twin).
   if (text.excludeFromSemantics && !text.spans?.some((run) => run.destination))
     node.attributes['aria-hidden'] = 'true';

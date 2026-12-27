@@ -60,7 +60,9 @@ public class TextBlockFlowTests
     [Fact]
     public void AMultiLineClamp_KeepsItsOwnBox()
     {
-        TextIn(new Box(new BoxStyle(), Label(maxLines: 2))).Attributes["style"]
-            .Should().Contain("display: -webkit-box").And.NotContain("display: block");
+        var text = TextIn(new Box(new BoxStyle(), Label(maxLines: 2)));
+
+        text.Attributes["class"].Should().Contain("eq-clamp", "whose rule says the box the clamp needs");
+        text.Attributes["style"].Should().NotContain("display:");
     }
 }

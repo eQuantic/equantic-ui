@@ -61,6 +61,22 @@ internal readonly struct TypeCss(TypeStyle style)
         return $"{Ratio(style.Tracking, style.Size)}em";
     }
 
+    /// <summary>
+    /// How far past its box a text cut at its last line still draws (<c>overflow-clip-margin</c>), in <c>em</c>. A line tighter
+    /// than its font leaves the tails of the last line and the accents of the first outside the box, and the line after the
+    /// last, which is laid out and never drawn, begins further from the box the taller a line is: half a line less half of
+    /// what a capital rises. That distance is the margin (#3139), measured over thirteen fonts in Chromium and Firefox. It is
+    /// written worked out, since Chromium refuses a <c>calc()</c> here. A table of stops takes its tightest line.
+    /// </summary>
+    public string ClipMargin()
+    {
+        if (style.Size <= 0) return "0em";
+        var line = style.Scaling.Table is { } stops
+            ? stops.Min(stop => stop.LineHeight / stop.Size)
+            : style.LineHeight / style.Size;
+        return $"{TokenCss.Number(Math.Clamp(line / 2f - 0.475f, 0f, 0.15f))}em";
+    }
+
     /// <summary>Whether the style's size and line box move with the person's text size.</summary>
     private bool Grows => style.Scaling.Kind != TypeScalingKind.Linear || style.Scaling.Growth > 0;
 

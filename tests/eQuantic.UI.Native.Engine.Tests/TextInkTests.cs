@@ -66,6 +66,24 @@ public class TextInkTests
         MaxAlpha(raster, 0).Should().Be(0);
     }
 
+    /// <summary>A heading of a stated number of lines, whose line is tighter than its font, keeps the tails of its last line
+    /// and the accents of its first, whether or not it was cut there (#3139): the web's half is <c>clamped-text.spec.ts</c>'s.</summary>
+    [MacTheory]
+    [InlineData("Épj\ngjpq", 2)]
+    [InlineData("Épj\ngjpq", 8)]
+    [InlineData("Épj\ngjpq\nHdlk", 2)]
+    public void ATightHeadingOfAStatedNumberOfLines_KeepsItsInkWhole(string words, int maxLines)
+    {
+        var tight = new TypeStyle(56, 59.4f, FontWeight.Regular, 0f, TypeScaling.Fixed);
+
+        var raster = new CoreTextService().Rasterize(words, tight, TypeScale.None, 420, maxLines, 1f, TextAlignment.Start);
+
+        raster.Should().NotBeNull();
+        MaxAlpha(raster!, 0).Should().Be(0, "the accent of the first line stands inside the bitmap");
+        MaxAlpha(raster, raster!.Height - 1).Should().Be(0, "and so do the tails of the last");
+        (raster.Height - raster.PadTop).Should().BeInRange(119, 119 + 20, "two lines and their tails, with no third line drawn");
+    }
+
     /// <summary>The common case pays nothing: text that fits its line reports no padding.</summary>
     [MacFact]
     public void TextThatFitsItsLineReportsNoPaddingWorthMentioning()

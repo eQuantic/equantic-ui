@@ -144,14 +144,10 @@ public class S6TransitionRealizerTests
     {
         // A grid of cards stays on one baseline only if the copy it does not control is clamped —
         // a registry description, a user's bio. (One line keeps the nowrap+ellipsis form.)
-        var css = WebRealizer.Lower(new Primitives.Text("long", TypeRole.BodyM) { MaxLines = 2 }, Theme)
-            .Style!.ToCssString();
+        var text = WebRealizer.Lower(new Primitives.Text("long", TypeRole.BodyM) { MaxLines = 2 }, Theme);
 
-        css.Should().Contain("display: -webkit-box")
-            .And.Contain("-webkit-box-orient: vertical")
-            .And.Contain("-webkit-line-clamp: 2")
-            .And.Contain("overflow: hidden");
-        css.Should().NotContain("white-space: nowrap");
+        text.ClassName.Should().Be("eq-type-bodym eq-clamp", "the class lays the lines out and cuts what follows the last");
+        text.Style!.ToCssString().Should().Contain("-webkit-line-clamp: 2").And.NotContain("white-space: nowrap");
     }
 
     [Fact]

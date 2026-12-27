@@ -188,10 +188,9 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
 
     const node = lowerVisualNode(text, ctx);
     expect(node.tag).toBe('span');
-    expect(node.attributes['class']).toMatch(/^eq-type-caption(?: |$)/);
+    expect(node.attributes['class']).toMatch(/^eq-type-caption eq-ellipsis(?: |$)/);
     expect(effectiveStyle(node)).toContain('color: light-dark(#5f6b7a, #acb7c5)');
     expect(effectiveStyle(node)).toContain('white-space: pre');
-    expect(effectiveStyle(node)).toContain('text-overflow: ellipsis');
     expect(node.children[0].textContent).toBe('Saldo disponível');
   });
 
@@ -490,10 +489,9 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
       maxLines: 1,
     } as VisualNodeValue;
 
-    const style = effectiveStyle(lowerVisualNode(text, ctx));
-    expect(style).toContain('display: block');
-    expect(style).toContain('overflow: hidden');
-    expect(style).toContain('text-overflow: ellipsis');
+    const node = lowerVisualNode(text, ctx);
+    expect(effectiveStyle(node)).toContain('display: block');
+    expect(node.attributes['class']).toContain('eq-ellipsis');
   });
 
   it('Spacer follows the flex axis (flexible and fixed)', () => {

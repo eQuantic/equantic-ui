@@ -4,7 +4,7 @@
  * string and hydration finds no divergence.
  */
 import { describe, expect, it } from 'vitest';
-import { fontSize, letterSpacing, lineHeight } from './type-css';
+import { clipMargin, fontSize, letterSpacing, lineHeight } from './type-css';
 import { TypeScaling, TypeStop, TypeStyle } from './value-types';
 
 const f = Math.fround;
@@ -48,5 +48,16 @@ describe('a type style as CSS', () => {
     expect(fontSize(style)).toBe(size);
     expect(lineHeight(style)).toBe(line);
     expect(letterSpacing(style)).toBe(tracking);
+  });
+
+  // How far past its box a text cut at its last line draws (#3139), by the line's ratio to the size.
+  it.each([
+    [40, 38, '0em'], [40, 40, '0.025em'], [56, 59.4, '0.0554em'], [34, 40, '0.1132em'], [15, 20, '0.15em'], [0, 20, '0em'],
+  ])('lets a line of %d on %d draw past its box as the server does', (size, line, margin) => {
+    expect(clipMargin(new TypeStyle(size, f(line), 'regular'))).toBe(margin);
+  });
+
+  it('lets a table of stops draw past its box by its tightest line', () => {
+    expect(clipMargin(forms[5][1])).toBe('0.1099em');
   });
 });

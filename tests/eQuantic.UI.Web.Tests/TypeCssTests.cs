@@ -37,6 +37,21 @@ public class TypeCssTests
         TokenCss.LetterSpacing(style).Should().Be(tracking, form);
     }
 
+    /// <summary>How far past its box a text cut at its last line draws (#3139), by the line's ratio to the size: the
+    /// literals <c>type-css.spec.ts</c> holds the twin to.</summary>
+    [Theory]
+    [InlineData(40, 38, "0em")]
+    [InlineData(40, 40, "0.025em")]
+    [InlineData(56, 59.4f, "0.0554em")]
+    [InlineData(34, 40, "0.1132em")]
+    [InlineData(15, 20, "0.15em")]
+    [InlineData(0, 20, "0em")]
+    public void ACutTextsMargin_FollowsItsLine(float size, float line, string margin) =>
+        TokenCss.ClipMargin(new TypeStyle(size, line, FontWeight.Regular, 0f, TypeScaling.Fixed)).Should().Be(margin);
+
+    [Fact]
+    public void ACutTextsMargin_IsTheTightestLines_OfATableOfStops() => TokenCss.ClipMargin(AppleBody()).Should().Be("0.1099em");
+
     /// <summary>
     /// A host that states a text size writes the unit on the tree's root as an atomic class, as a section's faces are: the
     /// runtime replays what a parent did to a child's root as an attribute difference, and an inline tail there would be

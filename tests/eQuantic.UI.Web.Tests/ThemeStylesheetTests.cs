@@ -32,6 +32,20 @@ public class ThemeStylesheetTests
             $"{role} is a role a component can ask for, so it must have a rule");
         // Not merely present — carrying the token's own size, or the class is decoration.
         Css.Should().Contain($"  font-size: {TokenCss.FontSize(expected)};");
+        // And, beside its line, how far past its box a text cut at its last line draws (#3139).
+        Css.Should().Contain($"  line-height: {TokenCss.LineHeight(expected)};\n  font-weight: {(int)expected.Weight};\n"
+            + $"  letter-spacing: {TokenCss.LetterSpacing(expected)};\n  overflow-clip-margin: {TokenCss.ClipMargin(expected)};");
+    }
+
+    /// <summary>
+    /// A text of one line is cut at its width alone, and one of several after its last line, each by a clip that lets a row
+    /// squeeze it as <c>hidden</c> did (#3139). A browser without <c>clip</c> keeps the <c>hidden</c> written before it.
+    /// </summary>
+    [Fact]
+    public void ATextOfAStatedNumberOfLines_IsCutByAClip()
+    {
+        Css.Should().Contain("\n.eq-ellipsis { overflow: hidden; overflow: clip visible; text-overflow: ellipsis; min-width: 0; min-height: 0; }\n");
+        Css.Should().Contain("\n.eq-clamp { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow: clip; min-width: 0; min-height: 0; }\n");
     }
 
     public static TheoryData<TypeRole> EveryTypeRole()

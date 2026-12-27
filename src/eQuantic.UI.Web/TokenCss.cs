@@ -244,6 +244,12 @@ public static class TokenCss
     public static string LetterSpacing(TypeStyle style) => new TypeCss(style).LetterSpacing();
 
     /// <summary>
+    /// How far past its box a text of the style still draws where its line limit cuts it, in <c>em</c>. The runtime's
+    /// <c>clipMargin()</c> twin.
+    /// </summary>
+    internal static string ClipMargin(TypeStyle style) => new TypeCss(style).ClipMargin();
+
+    /// <summary>
     /// One edge of a positioned box: a point offset, a fraction of the containing box, or both
     /// added (<c>calc(30% - 16px)</c>, <c>calc(30% - var(--eq-space-s4))</c>); null when neither is set. The TS <c>edge()</c> twin writes
     /// the same string. A start and an end are written as <c>inset-inline-start</c> and
