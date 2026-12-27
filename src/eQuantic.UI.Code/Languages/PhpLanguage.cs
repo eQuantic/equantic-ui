@@ -128,12 +128,11 @@ public sealed class PhpLanguage : CurlyBraceLanguage
         {
             var start = PastSpace(line, 0);
             var end = WordCharsEnd(line, start);
-            if (end > start && HereDocument(line[start..end], (state - StateRawString) % 2 == 1) == state) return new CodeStringStop(start, end, false);
+            if (end > start && HereDocument(line[start..end], (state - StateRawString) % 2 == 1) == state) return new CodeStringStop(start, end, CodeStringStopKind.Closes);
         }
         for (var i = from; expressions && i < line.Length; i++)
         {
-            var past = ExpressionStart(line, i, state);
-            if (past > i) return new CodeStringStop(i, past, true);
+            if (HeldAt(line, i, state) is { } held) return held;
             if (line[i] == '\\') i++;
         }
         return null;
@@ -141,8 +140,13 @@ public sealed class PhpLanguage : CurlyBraceLanguage
 
     /// <summary>A string between double quotes and a here-document hold expressions: <c>"{$row["name"]}"</c>.</summary>
     protected override int ExpressionStart(string line, int index, int state) =>
-        (state == StateQuoted || (state >= StateRawString && (state - StateRawString) % 2 == 0))
-            && line[index] == '{' && Repeats(line, index + 1, '$', 1) ? index + 1 : index;
+        IsRead(state) && line[index] == '{' && Repeats(line, index + 1, '$', 1) ? index + 1 : index;
+
+    /// <summary>And variables on their own: <c>"$name"</c>.</summary>
+    protected override int NameEnd(string line, int index, int state) => IsRead(state) && line[index] == '$' ? WordEnd(line, index) : index;
+
+    /// <summary>Whether something is read in a string: not between single quotes, nor in a here-document whose word has them.</summary>
+    private static bool IsRead(int state) => state == StateQuoted || (state >= StateRawString && (state - StateRawString) % 2 == 0);
 
     /// <summary>Every string goes on over its lines.</summary>
     protected override bool SpansLines(string line, int state) => true;
@@ -162,9 +166,8 @@ public sealed class PhpLanguage : CurlyBraceLanguage
     /// the member of an object, which may be called like one: <c>$list->print()</c>.</summary>
     protected override CodeTokenKind WordKind(string word, string line, int afterIndex)
     {
-        if (word[0] == '$') return CodeTokenKind.Plain;
         var start = afterIndex - word.Length;
-        if (start > 1 && line[start - 1] == '>' && line[start - 2] == '-')
+        if (word[0] != '$' && start > 1 && line[start - 1] == '>' && line[start - 2] == '-')
             return NextNonSpace(line, afterIndex) == '(' ? CodeTokenKind.Function : CodeTokenKind.Plain;
         var lower = word.ToLowerInvariant();
         var own = ReservedWords.Contains(lower) || ConstantWords.Contains(lower) || SoftWords.Contains(lower) || TypeWords.Contains(lower);

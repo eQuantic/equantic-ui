@@ -2094,8 +2094,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
 
         // What closes a block, typed where only indentation stands before it, steps back one level, to the block it
         // closes: what the language says closes one, and nothing read. The document's own language is asked too, whose
-        // tag is what closes a script.
-        if (_selection.IsEmpty)
+        // tag is what closes a script. A word steps back when Enter leaves it (IndentLeft): `fi` may go on into `file`.
+        if (_selection.IsEmpty && !CodeDocument.IsWordChar(c))
         {
             var head = line[..Caret.Column];
             var indent = head.Length - head.TrimStart().Length;
@@ -2119,7 +2119,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// Enter, at every caret, with the indentation a reader expects: the new line inherits the current
     /// one's, and gains a level when the line ends on something that opens one. Between a pair — the
     /// caret sitting inside <c>{}</c> — it opens the block and puts the closing brace on its own line. A line
-    /// of a list goes on with the list, and one with nothing after its mark ends it.
+    /// of a list goes on with the list, and one with nothing after its mark ends it. A line that is the word that
+    /// closes a block, <c>end</c>, steps back as it is left.
     /// </summary>
     public bool InsertNewLine() => AtEveryCaret(NewLineAtCaret);
 
@@ -2152,7 +2153,31 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             Select(new CodeRange(new CodePosition(Caret.Line - 1, indent.Length + step.Length)), keepCell: false);
             return true;
         }
-        return Edit(_selection, "\n" + indent + (opens ? step : string.Empty) + mark, false);
+        var back = afterCaret.Length == 0 && _selection.IsEmpty ? IndentLeft(language, Caret.Line) : 0;
+        var next = indent[back..] + (opens ? step : string.Empty);
+        if (language.EndsBlock(before)) next = next[StepOff(next, language.Rules)..];
+        return back == 0
+            ? Edit(_selection, "\n" + next + mark, false)
+            : Edit(new CodeRange(new CodePosition(Caret.Line, 0), Caret), before[back..] + "\n" + next + mark, false);
+    }
+
+    /// <summary>
+    /// How much of its indentation <paramref name="line"/> gives up when Enter leaves it: a step when it starts with a word that closes a
+    /// block and stands as deep as what is in the block, by the line above it, and nothing when it was stepped back already.
+    /// </summary>
+    private int IndentLeft(ICodeLanguage language, int line)
+    {
+        var text = _document.Line(line);
+        var indent = _document.IndentOf(line).Length;
+        if (indent == 0 || indent == text.Length || !CodeDocument.IsWordChar(text[indent]) || !language.ClosesBlock(text[indent..])) return 0;
+        var above = line - 1;
+        while (above >= 0 && _document.Line(above).Trim().Length == 0) above--;
+        if (above < 0 || Highlighter.LanguageOf(_document, above) != language) return 0;
+        var step = language.Rules.IndentWidth;
+        var deep = CellsOf(above) + (language.OpensBlock(_document.Line(above)) ? step : language.EndsBlock(_document.Line(above)) ? -step : 0);
+        return CellsOf(line) >= deep ? StepOff(text, language.Rules) : 0;
+
+        int CellsOf(int at) => CodeLineCells.WidthOf(_document.IndentOf(at), step);
     }
 
     /// <summary>One step of indentation, as Tab writes it in a language: its spaces, or a tab.</summary>

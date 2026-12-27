@@ -2,7 +2,7 @@ namespace eQuantic.UI.Code;
 
 /// <summary>
 /// The languages this SDK ships, by name. A registry rather than an enum because an app may bring
-/// its own: <c>CodeLanguages.Register("sql", new SqlLanguage())</c> and the editor colours it with
+/// its own: <c>CodeLanguages.Register("lua", new LuaLanguage())</c> and the editor colours it with
 /// no change here.
 /// </summary>
 public static class CodeLanguages
@@ -23,6 +23,14 @@ public static class CodeLanguages
     public static readonly ICodeLanguage Html = new HtmlLanguage();
     public static readonly ICodeLanguage Css = new CssLanguage();
     public static readonly ICodeLanguage Markdown = new MarkdownLanguage();
+    public static readonly ICodeLanguage Sql = new SqlLanguage();
+    public static readonly ICodeLanguage Shell = new ShellLanguage();
+    public static readonly ICodeLanguage PowerShell = new PowerShellLanguage();
+    public static readonly ICodeLanguage Dockerfile = new DockerfileLanguage();
+    public static readonly ICodeLanguage Yaml = new YamlLanguage();
+    public static readonly ICodeLanguage Toml = new TomlLanguage();
+    public static readonly ICodeLanguage Ini = new IniLanguage();
+    public static readonly ICodeLanguage Properties = new IniLanguage(hashes: true);
     public static readonly ICodeLanguage PlainText = new PlainTextLanguage();
 
     /// <summary>
@@ -50,6 +58,14 @@ public static class CodeLanguages
         ["html"] = Html, ["htm"] = Html,
         ["css"] = Css,
         ["markdown"] = Markdown, ["md"] = Markdown,
+        ["sql"] = Sql, ["pgsql"] = Sql, ["tsql"] = Sql, ["mysql"] = Sql,
+        ["shell"] = Shell, ["sh"] = Shell, ["bash"] = Shell, ["zsh"] = Shell,
+        ["powershell"] = PowerShell, ["pwsh"] = PowerShell, ["ps1"] = PowerShell, ["psm1"] = PowerShell, ["psd1"] = PowerShell,
+        ["dockerfile"] = Dockerfile, ["docker"] = Dockerfile, ["containerfile"] = Dockerfile,
+        ["yaml"] = Yaml, ["yml"] = Yaml,
+        ["toml"] = Toml,
+        ["ini"] = Ini, ["cfg"] = Ini,
+        ["properties"] = Properties, ["env"] = Properties, ["editorconfig"] = Properties, ["gitconfig"] = Properties,
         ["text"] = PlainText, ["txt"] = PlainText, ["plain"] = PlainText,
     };
 
