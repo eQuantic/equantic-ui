@@ -425,7 +425,7 @@ internal sealed partial class MeasureVisitor
     /// a component builds is released at the end of the section that holds the component. A <see cref="Pinned"/> is
     /// one: it is the sticky box, and what it holds is released inside it.
     /// </summary>
-    private static bool DrawsNoBox(LayoutNode node) =>
+    internal static bool DrawsNoBox(LayoutNode node) =>
         node.Source is Anchored or UiComponent
         || node.Source is SingleChildNode wrapper and not Pinned && wrapper.IsLayoutTransparent();
 

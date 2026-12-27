@@ -126,6 +126,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             // each writes (today the layer writes a command and the transform none).
             targets?.Settle(s.Builder.CommandCount);
             EnterTarget(targets, drawn);
+            KeepKeyed(drawn);
             Dispatch(drawn);
             targets?.Leave(s.Builder.CommandCount);
 
@@ -136,6 +137,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         }
 
         EnterTarget(targets, s);
+        KeepKeyed(s);
         Dispatch(s);
         targets?.Leave(s.Builder.CommandCount);
     }
@@ -147,6 +149,13 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         if (targets is null) return;
         var (bounds, visible) = s.Input.Locate(s.Node.Bounds);
         targets.Enter(bounds, visible, s.Node.Source, s.Node.Element, s.Builder.CommandCount);
+    }
+
+    /// <summary>The node carries a key its component may ask to have it brought into view by (#676): the frame keeps where
+    /// it is drawn.</summary>
+    private static void KeepKeyed(in EmitState s)
+    {
+        if (s.Node.Source.GlobalKey is { } key) s.Input.Add(new KeyedNode(s.Node.Bounds, key, s.Node));
     }
 
     /// <summary>

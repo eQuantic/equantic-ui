@@ -332,6 +332,10 @@ public sealed class RealizeResult
     /// view through, and no pointer reaches (<see cref="FrameRegions.ScrollsOffScreen"/>).</summary>
     internal IReadOnlyList<ScrollRegion> ScrollRegionsOffScreen { get; init; } = Array.Empty<ScrollRegion>();
 
+    /// <summary>The nodes that carry a <see cref="GlobalKey"/>, on screen or not, in the order they were drawn
+    /// (<see cref="FrameRegions.Keyed"/>).</summary>
+    internal IReadOnlyList<KeyedNode> KeyedNodes { get; init; } = Array.Empty<KeyedNode>();
+
     /// <summary>Drag-to-dismiss surfaces, in paint order (topmost last).</summary>
     public IReadOnlyList<DragRegion> DragRegions { get; }
 
@@ -620,6 +624,7 @@ public static class PhotonRealizer
             LiveRegions = regions.LivesOrEmpty,
             TransformedRegions = regions.TransformedOrEmpty,
             ScrollRegionsOffScreen = regions.ScrollsOffScreenOrEmpty,
+            KeyedNodes = regions.KeyedOrEmpty,
             NoteLayers = regions.NotesOrEmpty,
             PanelLayers = regions.PanelsOrEmpty,
             ContextRegions = regions.ContextsOrEmpty,

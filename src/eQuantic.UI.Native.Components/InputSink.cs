@@ -250,6 +250,14 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
         scrolls.Add(placed);
     }
 
+    /// <summary>A node a component may ask to have brought into view (#676), registered wherever it is: the ones no part
+    /// of is on screen are the ones worth asking for.</summary>
+    public void Add(KeyedNode node)
+    {
+        Note(regions.Keyed, regions.Keyed.Count, node.Bounds, node.Bounds);
+        regions.Keyed.Add(node with { Bounds = Place(node.Bounds) });
+    }
+
     /// <summary>
     /// What a person may ask the menu of, registered WHEREVER it is: the keyboard finds it by the focus inside it,
     /// and only the part on screen takes a pointer's request.

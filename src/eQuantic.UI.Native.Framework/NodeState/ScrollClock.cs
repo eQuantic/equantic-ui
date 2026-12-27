@@ -80,6 +80,21 @@ public sealed class ScrollClock
     }
 
     /// <summary>
+    /// Sends the view at <paramref name="at"/> to <paramref name="offset"/>, clamped to [0, <paramref name="maxOffset"/>]:
+    /// gliding, or there at once where nothing glides (<see cref="Smooth"/>). Returns true when it has somewhere to go.
+    /// </summary>
+    public bool GlideTo(Element at, float offset, float maxOffset)
+    {
+        if (!Smooth) return ScrollTo(at, offset, maxOffset);
+        if (NodeStates.For<ScrollState>(at) is not { } view) return false;
+        var current = Within(view.Offset, maxOffset);
+        var target = Within(offset, maxOffset);
+        if (target == current) return false;
+        Glide(view, current, target);
+        return true;
+    }
+
+    /// <summary>
     /// Carries on after the finger lifts, in proportion to how fast it was moving. The glide is
     /// already an exponential decay, so a fling is nothing more than a target far enough away —
     /// the slowing down comes free and matches every other movement in the app.

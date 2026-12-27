@@ -71,6 +71,7 @@ internal sealed class FrameRegions
         _pointerStarted = false;
         _sorts?.Clear();
         _scrollsOffScreen?.Clear();
+        _keyed?.Clear();
         _transformed?.Clear();
         _notes?.Clear();
         // The chains too (#1897): kept, they grew by every chain of every recycled frame, a table that doubled as it went
@@ -191,6 +192,15 @@ internal sealed class FrameRegions
         (IReadOnlyList<ScrollRegion>?)_scrollsOffScreen ?? Array.Empty<ScrollRegion>();
 
     private List<ScrollRegion>? _scrollsOffScreen;
+
+    /// <summary>The nodes that carry a <see cref="GlobalKey"/> (#676). LAZY like the live regions, and for the same
+    /// ceiling: a frame whose components keep no key allocates nothing for it.</summary>
+    public List<KeyedNode> Keyed => _keyed ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<KeyedNode> KeyedOrEmpty => (IReadOnlyList<KeyedNode>?)_keyed ?? Array.Empty<KeyedNode>();
+
+    private List<KeyedNode>? _keyed;
 
     /// <summary>
     /// The regions registered under a transform, each with what turns a point back into its own

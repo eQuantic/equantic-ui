@@ -48,6 +48,7 @@ public sealed partial class PhotonHost
         // added a handler each time).
         _owner.BuildRequested += RequestFrame;
         _focus.RequestAsked += AskedForFocus;
+        _owner.RevealAsked += RequestFrame;
 
         // Hot reload reaches a running app through a static seam — every live host signs up, so an
         // applied edit wakes this one too. Weakly: a host is not kept alive by having existed.
@@ -483,6 +484,8 @@ public sealed partial class PhotonHost
         if (RevealCodeCarets()) NeedsRender = true;
         // And so is the row of an open list the keyboard moved to (#2696).
         if (RevealPanelRows()) NeedsRender = true;
+        // And the node a component asked for, which this frame drew where the ask found it (#676).
+        if (BringIntoView()) NeedsRender = true;
 
         // The space shrank under the edit, and this frame laid out in what is left: the field being
         // edited is brought into it, or the person types into a field they cannot see. A keyboard

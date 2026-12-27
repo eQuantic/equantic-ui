@@ -276,6 +276,7 @@ public sealed class BuildOwner
     /// </summary>
     public IReadOnlyList<RevealRequest> TakeReveals()
     {
+        if (_asked.Count == 0) return [];
         var requests = new List<RevealRequest>();
         foreach (var key in _asked)
         {
