@@ -1,0 +1,366 @@
+{
+ "suites": [
+  [
+   "Compiler",
+   "FullyQualifiedName~ServerAction|FullyQualifiedName~AServerMark"
+  ],
+  [
+   "Web",
+   "FullyQualifiedName~ServerValueProjection|FullyQualifiedName~HostHand"
+  ],
+  [
+   "Conformance",
+   "FullyQualifiedName~ServerActionMark"
+  ]
+ ],
+ "without": [
+  "src/eQuantic.UI.Compiler/Parser/ComponentParser.cs",
+  "src/eQuantic.UI.Compiler/ComponentCompiler.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/BrowserCode.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/ExplicitImplementations.cs",
+  "src/eQuantic.UI.Compiler/CodeGen/Strategies/VariableReference.cs",
+  "src/eQuantic.UI.Compiler/Services/PlainClassModule.cs",
+  "src/eQuantic.UI.Compiler/Services/ServerMarksOnAccessors.cs",
+  "src/Shared/ServerContract.cs",
+  "src/Shared/ServerOnlyCode.cs",
+  "src/Shared/ServerValueAnalysis.cs"
+ ],
+ "versions": [
+  [
+   "a mark is told at each taker",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "            Mistake = $\"EQ2025 {span}\",\n",
+   ""
+  ],
+  [
+   "an element is a component",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "type.ResolveComponentBase()\n        is ComponentBaseKind.StatelessComponent or ComponentBaseKind.StatefulComponent or ComponentBaseKind.UiComponent",
+   "type.ResolveComponentBase()\n        is ComponentBaseKind.StatelessComponent or ComponentBaseKind.StatefulComponent or ComponentBaseKind.UiComponent or ComponentBaseKind.HtmlElement"
+  ],
+  [
+   "told at the type's file",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "SourcePath = string.IsNullOrEmpty(span.Path) ? sourcePath : span.Path",
+   "SourcePath = sourcePath"
+  ],
+  [
+   "the contract by the own mark",
+   "src/Shared/ServerContract.cs",
+   "ServerActionMark.IsOn(method)",
+   "ServerActionMark.WrittenOn(method) is not null"
+  ],
+  [
+   "what crosses by the own mark",
+   "src/eQuantic.UI.Compiler/CodeGen/BrowserCode.cs",
+   "Where(ServerActionMark.IsOn)",
+   "Where(action => ServerActionMark.WrittenOn(action) is not null)"
+  ],
+  [
+   "what the browser runs by the own mark",
+   "src/eQuantic.UI.Compiler/CodeGen/BrowserCode.cs",
+   "|| ServerActionMark.IsOn(member)",
+   "|| ServerActionMark.WrittenOn(member) is not null"
+  ],
+  [
+   "a hand-off by the own mark",
+   "src/eQuantic.UI.Compiler/CodeGen/ExplicitImplementations.cs",
+   "ServerActionMark.IsOn(member)",
+   "ServerActionMark.WrittenOn(member) is not null"
+  ],
+  [
+   "the refusal is not asked",
+   "src/eQuantic.UI.Compiler/ComponentCompiler.cs",
+   "                refused.AddRange(Services.UnregisteredServerActions.Check(declaration, component.SourcePath, declarationModel, component.FunctionSyntax));\n",
+   ""
+  ],
+  [
+   "a static class is asked by its first method",
+   "src/eQuantic.UI.Compiler/ComponentCompiler.cs",
+   "                refused.AddRange(Services.UnregisteredServerActions.Check(declaration, component.SourcePath, declarationModel, component.FunctionSyntax));\n",
+   "                if (!component.IsStaticFunction || component.ChecksItsClass) refused.AddRange(Services.UnregisteredServerActions.Check(declaration, component.SourcePath, declarationModel));\n"
+  ],
+  [
+   "each module asks the whole class",
+   "src/eQuantic.UI.Compiler/ComponentCompiler.cs",
+   "declarationModel, component.FunctionSyntax));",
+   "declarationModel));"
+  ],
+  [
+   "a local function is not read",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "                LocalFunctionStatementSyntax { AttributeLists.Count: > 0 } local => model.GetDeclaredSymbol(local) as IMethodSymbol,\n",
+   ""
+  ],
+  [
+   "a lambda is not read",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "                LambdaExpressionSyntax { AttributeLists.Count: > 0 } lambda => model.GetSymbolInfo(lambda).Symbol as IMethodSymbol,\n",
+   ""
+  ],
+  [
+   "only plain methods are read",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "BaseMethodDeclarationSyntax member when",
+   "MethodDeclarationSyntax member when"
+  ],
+  [
+   "an extension block is not entered",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "within is not BaseTypeDeclarationSyntax or ExtensionBlockDeclarationSyntax",
+   "within is not BaseTypeDeclarationSyntax"
+  ],
+  [
+   "a nested type is entered",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "!Stays(within)\n            && (within == code || within is not BaseTypeDeclarationSyntax or ExtensionBlockDeclarationSyntax)",
+   "!Stays(within)"
+  ],
+  [
+   "code that stays is entered",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "within => !Stays(within)\n            && (",
+   "within => ("
+  ],
+  [
+   "a server-only method is asked",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   " && !Stays(member) =>",
+   " =>"
+  ],
+  [
+   "an action's body is entered",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "StaysOnTheServer(node, inAComponent, model)",
+   "StaysOnTheServer(node, inAComponent: false, model)"
+  ],
+  [
+   "the other half of a partial method is not asked",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "(member.AttributeLists.Count > 0 || member.Modifiers.Any(SyntaxKind.PartialKeyword))",
+   "member.AttributeLists.Count > 0"
+  ],
+  [
+   "the interfaces are not read",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "return self.AllInterfaces.SelectMany",
+   "return self.AllInterfaces.Take(0).SelectMany"
+  ],
+  [
+   "only the interfaces it names",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "return self.AllInterfaces.SelectMany",
+   "return self.Interfaces.SelectMany"
+  ],
+  [
+   "an interface's statics are asked of its takers",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "member is not BaseTypeDeclarationSyntax && !InterfaceStatics.Holds(member)",
+   "member is not BaseTypeDeclarationSyntax"
+  ],
+  [
+   "an interface's module asks all of it",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "        if (type is InterfaceDeclarationSyntax) return type.Members.Where(InterfaceStatics.Holds);\n",
+   ""
+  ],
+  [
+   "any method of a component is one",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "(type.IsAbstract || method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false })",
+   "true"
+  ],
+  [
+   "a static one is registered",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false }",
+   "method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public }"
+  ],
+  [
+   "one that is not public is registered",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false }",
+   "method is { MethodKind: MethodKind.Ordinary, IsStatic: false }"
+  ],
+  [
+   "an internal one is registered",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false }",
+   "method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public or Accessibility.Internal, IsStatic: false }"
+  ],
+  [
+   "an explicit one is registered",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false }",
+   "method is { DeclaredAccessibility: Accessibility.Public or Accessibility.Private, IsStatic: false }"
+  ],
+  [
+   "an abstract component is asked as any other",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "&& (type.IsAbstract || method is",
+   "&& (method is"
+  ],
+  [
+   "an abstract component's explicit one is told twice",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation, ContainingType: { } type } && HasActions",
+   "MethodKind: MethodKind.Ordinary, ContainingType: { } type } && HasActions"
+  ],
+  [
+   "an operator is registered",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "method is { MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation, ContainingType: { } type } && HasActions(type)",
+   "method is { ContainingType: { } type } && HasActions(type)"
+  ],
+  [
+   "every type has actions",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "HasActions(INamedTypeSymbol type) => IsAComponent(type) || IsWrittenAsOne(type)",
+   "HasActions(INamedTypeSymbol type) => true"
+  ],
+  [
+   "a base that does not bind is no component",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "IsAComponent(type) || IsWrittenAsOne(type)",
+   "IsAComponent(type)"
+  ],
+  [
+   "any base that does not bind is a component",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "\n        && type.ReadDeclarations().Select(reference => reference.GetSyntax()).OfType<ClassDeclarationSyntax>().Any(declaration => ComponentRule.Is(declaration, type));",
+   ";"
+  ],
+  [
+   "another file's mark is not read",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "model.Compilation.ModelOf(code.SyntaxTree)",
+   "null"
+  ],
+  [
+   "an override may answer anything",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "\n            .Concat(AnswersOtherwise(type, model).Select(changed => Refusal(MessageOf(changed.Method, changed.Base), changed.Name, sourcePath)))",
+   ""
+  ],
+  [
+   "an override answers by the text of its type",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "!model.Compilation.ClassifyConversion(method.ReturnType, overridden.ReturnType).IsIdentity",
+   "method.ReturnType.ToDisplayString() != overridden.OriginalDefinition.ReturnType.ToDisplayString()"
+  ],
+  [
+   "an override answers by its symbol",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "!model.Compilation.ClassifyConversion(method.ReturnType, overridden.ReturnType).IsIdentity",
+   "!SymbolEqualityComparer.IncludeNullability.Equals(method.ReturnType, overridden.ReturnType)"
+  ],
+  [
+   "only an override with no mark is asked what it answers",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "&& ServerActionMark.IsOn(overridden)",
+   "&& ServerActionMark.IsOn(overridden) && ServerActionMark.WrittenOn(method) is null"
+  ],
+  [
+   "an abstract component's override is told twice",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   ", ContainingType.IsAbstract: false } method",
+   " } method"
+  ],
+  [
+   "a local function is told what the type is",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "            { MethodKind: not (MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation) } =>",
+   "            { MethodKind: not (MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation) } when IsAComponent(type) =>"
+  ],
+  [
+   "an interface's static is told as its method",
+   "src/eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs",
+   "{ ContainingType.TypeKind: TypeKind.Interface, IsStatic: false }",
+   "{ ContainingType.TypeKind: TypeKind.Interface }"
+  ],
+  [
+   "a name is written raw",
+   "src/eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs",
+   "invoke({JsStringLiteral.Quote(action.ActionId)},",
+   "invoke('{action.ActionId}',"
+  ],
+  [
+   "abstract is read off one half",
+   "src/eQuantic.UI.Compiler/Parser/ComponentParser.cs",
+   "(model?.GetDeclaredSymbol(classDecl) as INamedTypeSymbol)?.IsAbstract ?? classDecl",
+   "classDecl"
+  ],
+  [
+   "any attribute of the name is the mark",
+   "src/Shared/ServerActionMark.cs",
+   "(mark.TypeKind == TypeKind.Error || mark.ContainingNamespace.ToDisplayString() == \"eQuantic.UI.Primitives\")",
+   "true"
+  ],
+  [
+   "a mark nothing binds is none",
+   "src/Shared/ServerActionMark.cs",
+   "(mark.TypeKind == TypeKind.Error || mark.ContainingNamespace.ToDisplayString() == \"eQuantic.UI.Primitives\")",
+   "mark.ContainingNamespace.ToDisplayString() == \"eQuantic.UI.Primitives\""
+  ],
+  [
+   "an extension block's accessor is not asked",
+   "src/eQuantic.UI.Compiler/Services/ServerMarksOnAccessors.cs",
+   ".Concat(type.Members.OfType<ExtensionBlockDeclarationSyntax>().SelectMany(block => block.Members))",
+   ""
+  ],
+  [
+   "the interfaces' accessors are not asked",
+   "src/eQuantic.UI.Compiler/Services/ServerMarksOnAccessors.cs",
+   ".Concat(taken ?? [])",
+   ""
+  ],
+  [
+   "an interface's accessor is told at each taker",
+   "src/eQuantic.UI.Compiler/Services/ServerMarksOnAccessors.cs",
+   "                    Mistake = $\"EQ2019 {path} {position}\",\n",
+   ""
+  ],
+  [
+   "an interface's statics are asked of its takers, accessors",
+   "src/eQuantic.UI.Compiler/Services/ServerMarksOnAccessors.cs",
+   ".Where(member => !CodeGen.InterfaceStatics.Holds(member));",
+   ";"
+  ],
+  [
+   "the attribute is open",
+   "src/eQuantic.UI.Primitives/Contracts/ServerActionAttribute.cs",
+   "public sealed class",
+   "public class"
+  ],
+  [
+   "a literal alone is read",
+   "src/eQuantic.UI.Compiler/Parser/ComponentParser.cs",
+   "if (own?.GetConstantValue(expression) is { HasValue: true, Value: var value }) return value;",
+   ""
+  ],
+  [
+   "a literal is not read",
+   "src/eQuantic.UI.Compiler/Parser/ComponentParser.cs",
+   "            LiteralExpressionSyntax literal => literal.Token.Value,\n",
+   ""
+  ],
+  [
+   "a negative one is not read",
+   "src/eQuantic.UI.Compiler/Parser/ComponentParser.cs",
+   "            PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression, Operand: LiteralExpressionSyntax { Token.Value: int negated } } => -negated,\n",
+   ""
+  ],
+  [
+   "the generator reads the code by the own mark",
+   "src/Shared/ServerOnlyCode.cs",
+   "!ServerActionMark.IsOn(method)",
+   "ServerActionMark.WrittenOn(method) is null"
+  ],
+  [
+   "a reference by the own mark",
+   "src/eQuantic.UI.Compiler/CodeGen/Strategies/VariableReference.cs",
+   "!ServerActionMark.IsOn(method)",
+   "ServerActionMark.WrittenOn(method) is null"
+  ]
+ ]
+}
