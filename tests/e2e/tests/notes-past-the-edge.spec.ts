@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { hydration, nextFrames, open } from '../support/pages';
 
+// Firefox too: the browser's top layer, which what shows past the edge rests on, is each engine's own to draw (#1024).
+
 /**
  * What a code editor offers and explains shows whole past the editor's own edge (#1024): its list and its card are placed in
  * the window, no box around the editor cuts them, and nothing the page draws later covers them. They stay at the word they
