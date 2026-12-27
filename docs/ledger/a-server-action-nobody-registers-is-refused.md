@@ -6,6 +6,7 @@
   marked method, which the server runs since the attribute is inherited, crossed whole, and a `Name` written as a constant
   was taken as its text. The review found the refusal asked of a static class's first method alone, since each is a module
   of its own (#2196), and an override that answers another type, which .NET keeps apart from its base's method: the server
-  answered the page with nothing. eqc and the source generator read the mark in one place now (`ServerActionMark`), and
+  answered the page with nothing. A second one found an interface of a compiled package, whose mark is in no source of the
+  build, answered by a body that crossed with nothing said. eqc and the source generator read the mark in one place now (`ServerActionMark`), and
   `ServerActionAttribute` is sealed, and
   `ServerActionMarkConformanceTests` asks the registry itself about each place C# takes the mark (`server-actions`).

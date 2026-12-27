@@ -38,20 +38,7 @@ internal static class ServerMarksOnAccessors
             var owner = member.Parent is BaseTypeDeclarationSyntax declaring and not ExtensionBlockDeclarationSyntax
                 ? declaring.Identifier.ValueText : type.Identifier.ValueText;
             var path = member.SyntaxTree == type.SyntaxTree || member.SyntaxTree.FilePath.Length == 0 ? sourcePath : member.SyntaxTree.FilePath;
-            void Refuse(SyntaxToken at, string name, string accessor, bool action)
-            {
-                var position = at.GetLocation().GetLineSpan().StartLinePosition;
-                errors.Add(new CompilationError
-                {
-                    Code = "EQ2019",
-                    Message = Message(owner, name, accessor, action),
-                    SourcePath = path,
-                    Line = position.Line + 1,
-                    Column = position.Character + 1,
-                    // Every type that takes an interface meets the mark in it, and it is one thing to mend.
-                    Mistake = $"EQ2019 {path} {position}",
-                });
-            }
+            void Refuse(SyntaxToken at, string name, string accessor, bool action) => errors.Add(Refusal(at, path, Message(owner, name, accessor, action)));
 
             switch (member)
             {
@@ -74,8 +61,41 @@ internal static class ServerMarksOnAccessors
                     break;
             }
         }
+        // One a compiled package marks is told at the body that answers it.
+        if (type is not InterfaceDeclarationSyntax && model.GetDeclaredSymbol(type) is INamedTypeSymbol self)
+            foreach (var (contract, _, code) in TakenMembers.OfPackages(self))
+            {
+                if (contract.AssociatedSymbol is not { } member) continue;
+                var action = ServerActionMark.WrittenOn(contract) is not null;
+                if (action || PlainClassModule.IsServerOnly(contract) && member is not IEventSymbol)
+                    errors.Add(Refusal(code, code.SyntaxTree.FilePath.Length == 0 ? sourcePath : code.SyntaxTree.FilePath,
+                        Message(contract.ContainingType.Name, member is IPropertySymbol { IsIndexer: true } ? "this[]" : member.Name, Word(contract), action)));
+            }
         return errors;
     }
+
+    private static CompilationError Refusal(SyntaxNodeOrToken at, string path, string message)
+    {
+        var position = at.GetLocation()!.GetLineSpan().StartLinePosition;
+        return new CompilationError
+        {
+            Code = "EQ2019",
+            Message = message,
+            SourcePath = path,
+            Line = position.Line + 1,
+            Column = position.Character + 1,
+            // Every type that takes an interface meets the mark in it, and it is one thing to mend.
+            Mistake = $"EQ2019 {path} {position}",
+        };
+    }
+
+    private static string Word(IMethodSymbol accessor) => accessor.MethodKind switch
+    {
+        MethodKind.PropertyGet => "get",
+        MethodKind.PropertySet => accessor.IsInitOnly ? "init" : "set",
+        MethodKind.EventAdd => "add",
+        _ => "remove",
+    };
 
     /// <summary>The members to ask of <paramref name="type"/>: its own, an extension block's with them, and what the
     /// interfaces it takes declare for it to hold or to write.</summary>
@@ -84,10 +104,8 @@ internal static class ServerMarksOnAccessors
         // An interface's module holds its statics alone, and takes no default (#2655). Both halves of a partial one are
         // read: the twin is written from the half with the code, and the mark may stand on the other.
         if (type is InterfaceDeclarationSyntax) return type.Members.Where(CodeGen.InterfaceStatics.Holds);
-        var taken = (model.GetDeclaredSymbol(type) as INamedTypeSymbol)?.AllInterfaces.SelectMany(face => face.OriginalDefinition.ReadDeclarations())
-            .Select(reference => reference.GetSyntax()).OfType<TypeDeclarationSyntax>()
-            .SelectMany(face => face.Members).Where(member => !CodeGen.InterfaceStatics.Holds(member));
-        return type.Members.Concat(type.Members.OfType<ExtensionBlockDeclarationSyntax>().SelectMany(block => block.Members)).Concat(taken ?? []);
+        return type.Members.Concat(type.Members.OfType<ExtensionBlockDeclarationSyntax>().SelectMany(block => block.Members))
+            .Concat(model.GetDeclaredSymbol(type) is INamedTypeSymbol self ? TakenMembers.Declared(self) : []);
     }
 
     private static string MemberName(BasePropertyDeclarationSyntax member) => member switch

@@ -465,7 +465,8 @@ public class ComponentParser
     /// What the mark of <paramref name="method"/> states as <paramref name="name"/>: the argument, where the mark is
     /// the method's own, and its value, read as C# reads an attribute's argument. It is a constant, so <c>2 * 60</c> or
     /// a <c>const</c> is read as its value where a model answers, and a literal is read where none does. A value nothing
-    /// can read is null beside its argument, which the compiler refuses (EQ2017) rather than guess. A mark the method
+    /// can read is null beside its argument: the compiler refuses a wait so (EQ2017), and a name so is the method's, which
+    /// only a source compiled without the file that declares the constant meets. A mark the method
     /// inherits is its base's to check, so it gives the value alone.
     /// </summary>
     private static (AttributeArgumentSyntax? Argument, object? Value) StatedOf(MethodDeclarationSyntax method, SemanticModel? model, string name)

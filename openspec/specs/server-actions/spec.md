@@ -478,7 +478,10 @@ implements an interface explicitly, an operator, a conversion, a finalizer, a lo
 SHALL name the type and the method and say what to write instead. A static class that crosses as functions SHALL be asked
 of each method the browser is given, wherever it stands in the class. A mark in code the browser is given nothing of SHALL
 say nothing: a type or a static method no page reaches, a `[ServerOnly]` type or method, and what a `[ServerOnly]` method or
-an action holds. The mark is the framework's attribute, which no other SHALL derive from.
+an action holds. The mark is the framework's attribute, which no other SHALL derive from. Where a compiled package's interface
+marks a method, the app's body that answers it SHALL be refused at that body, unless it is an action itself or stays on the
+server. A component is a type over the framework's `UiComponent`, whatever the app names its own classes, and one declared
+`file` SHALL be refused an action, since the server knows it by the name C# writes for it.
 
 #### Scenario: A class that is no component
 
@@ -489,6 +492,13 @@ an action holds. The mark is the framework's attribute, which no other SHALL der
 
 - **WHEN** an interface marks a method, with a body or without one, and a component or a class the page uses implements it
 - **THEN** the build fails with EQ2025 at the interface's mark, once however many types take it
+
+#### Scenario: An interface of a compiled package
+
+- **WHEN** a package with no sources marks an interface's method, and a class or a component of the app implements it with a
+  method of its own that carries no mark
+- **THEN** the build fails with EQ2025 at the app's method, and builds once that method is a component's public `[ServerAction]`
+  or is marked `[ServerOnly]`
 
 #### Scenario: A component's method nobody can call
 

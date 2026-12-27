@@ -11,7 +11,7 @@ the accessor's symbol, so an alias marks it too, and on either half of a partial
 `[ServerOnly]` on an event's `add` or `remove` SHALL keep the accessor on the server, as before, and SHALL
 NOT be refused. An accessor of an extension block's member is asked as one of the type that holds the block, and an
 interface's SHALL be refused, once, where a type that crosses takes the interface, whether it takes the default or writes the
-member itself.
+member itself. The mark of a compiled package's interface is in no source, so it SHALL be refused at the accessor the app writes.
 
 #### Scenario: A Server Action on an accessor
 

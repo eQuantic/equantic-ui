@@ -7,6 +7,7 @@
 
 - [x] 1.3 A static class that crosses as functions is asked of each method a page is given, and code that stays on the server is not
 - [x] 1.4 An override that answers another type than the marked method, and a marked accessor of an extension block or of an interface
+- [x] 1.5 The mark of a compiled package's interface, at the app's body that answers it
 
 ## 2. One reading of the mark
 

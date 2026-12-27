@@ -64,6 +64,7 @@ public sealed class AServerActionNobodyRegistersTests
         { "a local function of a getter", Panel("public string Go { get { [ServerAction] string Of() => \"kept\"; return Of(); } }"), "new Panel()", "The local function 'Of' of 'Panel.Go'", "Move the code into one" },
         { "a lambda", Panel("public string Go() { var of = [ServerAction] () => \"kept\"; return of(); }"), "new Panel()", "A lambda of 'Panel.Go()'", "Move the code into one" },
         { "a lambda a field starts from", Panel("private readonly Func<string> _of = [ServerAction] () => \"kept\"; public string Go() => _of();"), "new Panel()", "A lambda of 'Panel._of'", "Move the code into one" },
+        { "a lambda a property starts from", Panel("public Func<string> Go { get; } = [ServerAction] () => \"kept\";"), "new Panel()", "A lambda of 'Panel.Go'", "Move the code into one" },
         { "a local function of an abstract component", $"public abstract class Base : StatelessComponent {{ public string Go() {{ [ServerAction] string Of() => \"kept\"; return Of(); }} }} public class Panel : Base {{ {Build} }}", "new Panel()", "The local function 'Of' of 'Base.Go()'", "Move the code into one" },
     };
 
@@ -119,6 +120,83 @@ public sealed class AServerActionNobodyRegistersTests
             $"{Head}\nnamespace App.Screens;\npublic {kind} class Base : StatelessComponent{takes} {{ [ServerAction] {modifiers} string {face}Of() => \"kept\"; }}\npublic class Panel : Base {{ {Build} }}\n{Home("")}")]);
 
         solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle().Which.Should().Contain("EQ2012");
+    }
+
+    /// <summary>An abstract component that only overrides an action has none the server serves either, and is told at the
+    /// override.</summary>
+    [Fact]
+    public void AnAbstractComponentThatOverridesAnAction_IsToldAtTheOverride()
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs",
+            $"{Head}\nnamespace App.Screens;\npublic class Shelf : StatelessComponent {{ [ServerAction] public virtual string Of() => null!; {Build} }}\n"
+            + $"public abstract class Mid : Shelf {{\npublic override string Of() => \"kept\"; }}\npublic class Store : Mid {{ public override string Of() => \"kept\"; }}\n{Home("public object Go() => new Store().Of();")}"));
+
+        solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
+            .Which.Should().Contain("Home.cs(5,").And.Contain("EQ2012").And.Contain("'Mid' is abstract and carries 1 [ServerAction]");
+    }
+
+    /// <summary>
+    /// An interface of a compiled package marks a method in no source of the build, and the app's body that answers it crosses.
+    /// It is told there, and it is right once it is an action itself or stays on the server.
+    /// </summary>
+    [Theory]
+    [InlineData("public class Store : Pack.IStore", "public string Of() => \"served\";", "", "Mark it [ServerOnly]")]
+    [InlineData("public class Store : Pack.IStore", "string Pack.IStore.Of() => \"served\";", "", "Mark it [ServerOnly]")]
+    [InlineData("public record Store : Pack.IStore", "public string Of() => \"served\";", "", "Mark it [ServerOnly]")]
+    [InlineData("public class Store : Shelf, Pack.IStore", "", "public class Shelf { public string Of() => \"served\"; }", "Mark it [ServerOnly]")]
+    [InlineData("public class Store : IMine", "", "public interface IMine : Pack.IStore { string Pack.IStore.Of() => \"served\"; }", "Mark it [ServerOnly]")]
+    [InlineData("public class Store : StatelessComponent, Pack.IStore", "public string Of() => \"served\";", "", "Declare it as a public method and mark it")]
+    [InlineData("public class Store : StatelessComponent, Pack.IStore", "string Pack.IStore.Of() => \"served\";", "", "Declare it as a public method and mark it")]
+    [InlineData("public class Store : StatelessComponent, Pack.IStore", "[ServerAction] public string Of() => \"served\";", "", null)]
+    [InlineData("public class Store : StatelessComponent, Pack.IStore", "[ServerOnly] public string Of() => \"served\";", "", null)]
+    [InlineData("public class Store : Pack.IStore", "[ServerOnly] public string Of() => \"served\";", "", null)]
+    public void AMarkOfACompiledPackagesInterface_IsToldAtTheBodyThatAnswersIt(string store, string members, string beside, string? instead)
+    {
+        var drawn = store.Contains("Component") ? Build : "";
+        using var solution = new Solution()
+            .Package("Pack", ("IStore.cs", $"{Head}\nnamespace Pack;\npublic interface IStore {{ [ServerAction] string Of(); }}"))
+            .WithTheSdk("Pack")
+            .App("App", references: ["Pack"], files: ("Screens/Home.cs",
+                $"{Head}\nnamespace App.Screens;\n{store} {{ {members} {drawn} }} {beside}\n{Home("public object Go() => new Store();")}"));
+
+        var built = solution.Build();
+
+        if (instead is null)
+        {
+            built.Errors.Should().NotContain("error EQ");
+            built.Module("Store").Should().NotContain("served");
+        }
+        else
+            built.Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
+                .Which.Should().Contain("Home.cs(3,").And.Contain("EQ2025").And.Contain("which its package marks [ServerAction]").And.Contain(instead);
+    }
+
+    /// <summary>The server knows a <c>file</c> type by the name C# writes for it, and the browser by the one it was given.</summary>
+    [Fact]
+    public void AnActionOfAFilesOwnComponent_IsRefused()
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs",
+            $"{Head}\nnamespace App.Screens;\nfile class Store : StatelessComponent {{ [ServerAction] public string Of() => \"kept\"; {Build} }}\n{Home("public object Go() => new Store();")}"));
+
+        solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
+            .Which.Should().Contain("Home.cs(3,").And.Contain("EQ2025").And.Contain("Take the `file` off it");
+    }
+
+    /// <summary>A component is a <c>UiComponent</c>, whatever the app calls the classes between.</summary>
+    [Theory]
+    [InlineData("public abstract class ComponentState : StatelessComponent { }", "ComponentState", null)]
+    [InlineData("public abstract class StatelessComponent { }", "App.Screens.StatelessComponent", "'Store' is no component")]
+    public void AComponent_IsKnownByTheClassTheServerAsksFor(string declared, string above, string? why)
+    {
+        using var solution = new Solution().App("App", files: [
+            ("Screens/Base.cs", $"{Head}\nnamespace App.Screens;\n{declared}"),
+            ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\npublic class Store : {above} {{ [ServerAction] public string Of() => \"kept\"; {(why is null ? Build : "")} }}\n"
+                + "public class Home : eQuantic.UI.Primitives.StatefulComponent { public override VisualNode Build(ComponentContext context) => Text(\"x\"); public object Go() => new Store().Of(); }")]);
+
+        var built = solution.Build();
+
+        if (why is null) built.Errors.Should().NotContain("error EQ");
+        else built.Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle().Which.Should().Contain("EQ2025").And.Contain(why);
     }
 
     /// <summary>Where nothing binds a type's base, the build writes a component by the <c>Build</c> it declares, with a stub, and
@@ -252,6 +330,40 @@ public sealed class AServerActionNobodyRegistersTests
 
         solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
             .Which.Should().Contain("Home.cs(4,").And.Contain("EQ2025").And.Contain("'Store.Of(int)' overrides the [ServerAction] 'Shelf.Of(int)'").And.Contain(instead);
+    }
+
+    /// <summary>Where the base's own mark registers nothing, that is what there is to mend, and it is told alone, at the
+    /// base.</summary>
+    [Theory]
+    [InlineData("public class Shelf", "public virtual", "public override", "'Shelf' is no component")]
+    [InlineData("public class Shelf : StatelessComponent", "protected virtual", "protected override", "this one is not public")]
+    public void AnOverrideThatAnswersAnotherType_OfAMarkThatRegistersNothing_IsToldAtTheMark(string shelf, string above, string below, string why)
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs",
+            $"{Head}\nnamespace App.Screens;\n{shelf} {{ [ServerAction] {above} object Of(int n) => null!; {(shelf.Contains(':') ? Build : "")} }}\n"
+            + $"public class Store : Shelf {{ {below} string Of(int n) => null!; }}\n{Home("public object Go() => new Store();")}"));
+
+        solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
+            .Which.Should().Contain("Home.cs(3,").And.Contain("EQ2025").And.Contain(why);
+    }
+
+    /// <summary>A generic override's type parameters are its own, by whatever name, and it answers the type its base does.</summary>
+    [Theory]
+    [InlineData("Task<T> Of<T>(T n)", "Task<T> Of<T>(T n)", null)]
+    [InlineData("Task<T> Of<T>(T n)", "Task<U> Of<U>(U n)", null)]
+    [InlineData("Task<List<T>> Of<T>(T n)", "Task<List<T>> Of<T>(T n)", null)]
+    [InlineData("IEnumerable<T> Of<T>(T n)", "List<T> Of<T>(T n)", "Return 'IEnumerable<T>'")]
+    public void AGenericOverride_IsComparedByItsOwnTypeParameters(string above, string below, string? instead)
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs",
+            $"{Head}\nnamespace App.Screens;\npublic class Shelf : StatelessComponent {{ [ServerAction] public virtual {above} => null!; {Build} }}\n"
+            + $"public class Store : Shelf {{ public override {below} => null!; }}\n{Home("public object Go() => new Store();")}"));
+
+        var built = solution.Build();
+
+        if (instead is null) built.Errors.Should().NotContain("error EQ");
+        else built.Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
+            .Which.Should().Contain("Home.cs(4,").And.Contain("EQ2025").And.Contain(instead);
     }
 
     /// <summary>The same type written another way is the same type.</summary>

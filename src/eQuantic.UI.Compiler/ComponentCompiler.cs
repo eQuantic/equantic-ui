@@ -410,13 +410,17 @@ public class ComponentCompiler
             // emitting a stub that resolves to nothing.
             if (component.IsAbstract && component.ServerActions.Count > 0)
             {
+                var position = component.ServerActions[0].SyntaxNode is MethodDeclarationSyntax first
+                    ? first.Identifier.GetLocation().GetLineSpan().StartLinePosition : default;
                 result.Success = false;
                 result.Errors.Add(new CompilationError
                 {
                     Code = "EQ2012",
                     SourcePath = component.SourcePath,
-                    Message = $"'{component.Name}' is abstract and declares "
-                        + $"{component.ServerActions.Count} [ServerAction] "
+                    Line = position.Line + 1,
+                    Column = position.Character + 1,
+                    Message = $"'{component.Name}' is abstract and carries "
+                        + $"{component.ServerActions.Count} [ServerAction], marked on the method or on the one it overrides "
                         + $"({string.Join(", ", component.ServerActions.Select(a => a.MethodName))}). "
                         + "The server registers an action under the name of the CONCRETE component "
                         + "that carries it and skips abstract types, so a stub emitted here would "

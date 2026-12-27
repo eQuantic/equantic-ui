@@ -248,6 +248,30 @@ public sealed class AServerMarkOnAnAccessorTests
                 && line.Contains("error EQ2019") && line.Contains(member),
             $"{name}: the refusal is told once, at the accessor, naming its member:\n{built.Errors}");
     }
+    /// <summary>A compiled package's mark is in no source of the build, so it is told at the app's body that answers it, which
+    /// would cross (#2817). An event's <c>[ServerOnly]</c> accessor is no EQ2019 there either.</summary>
+    [Theory]
+    [InlineData("string Of { [ServerOnly] get; }", "public string Of => \"served\";", "'IStore.Of' marks its 'get' accessor [ServerOnly]")]
+    [InlineData("string Of { [ServerAction] get; }", "public string Of { get => \"served\"; }", "'IStore.Of' marks its 'get' accessor [ServerAction]")]
+    [InlineData("string Of { get; [ServerOnly] set; }", "string Pack.IStore.Of { get => \"n\"; set => _ = \"served\"; }", "'IStore.Of' marks its 'set' accessor [ServerOnly]")]
+    [InlineData("int this[int i] { [ServerOnly] get; }", "public int this[int i] => i;", "'IStore.this[]' marks its 'get' accessor [ServerOnly]")]
+    [InlineData("event System.Action Of { [ServerAction] add { } remove { } }", "public event System.Action Of { add => _ = \"served\"; remove { } }", "'IStore.Of' marks its 'add' accessor [ServerAction]")]
+    [InlineData("event System.Action Of { [ServerOnly] add { } remove { } }", "public event System.Action Of { add => _ = \"served\"; remove { } }", null)]
+    public void AMarkOfACompiledPackagesAccessor_IsToldAtTheBodyThatAnswersIt(string contract, string answer, string? told)
+    {
+        using var solution = new Solution()
+            .Package("Pack", ("IStore.cs", $"using eQuantic.UI.Primitives;\nnamespace Pack;\npublic interface IStore {{ {contract} }}"))
+            .WithTheSdk("Pack")
+            .App("App", references: ["Pack"], globalUsings: SharedLibrary.Factories, files: [
+                ("Model/Store.cs", $"using eQuantic.UI.Primitives;\nnamespace App.Model;\npublic class Store : Pack.IStore {{ {answer} }}"),
+                ("Screens/Home.cs", Home.Replace("{{members}}", "public object Go() => new App.Model.Store();"))]);
+
+        var built = solution.Build();
+
+        if (told is null) built.Errors.Should().NotContain("error EQ");
+        else built.ErrorsIn("App").Should().ContainSingle(built.Errors).Which.Should().Contain("Store.cs(3,").And.Contain("EQ2019").And.Contain(told);
+    }
+
     /// <summary>
     /// <c>[ServerOnly]</c> on an event's accessor is what keeps it on the server (#1445), and is no EQ2019: the
     /// build succeeds, the subscription through the accessor that crosses runs, and no twin holds the server-only
