@@ -235,7 +235,7 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
     const scenes: Record<string, () => any> = {
       canvas,
       drawing: () => new Drawing({ minX: 0, minY: 0, width: 24, height: 12, shapes: [] }, SizeValue.fill),
-      frame: () => new WebFrame(WebContent.document('<p>a</p>'), 'A frame', { height: SizeValue.fixed(40) }),
+      frame: () => new WebFrame(WebContent.document('<p>a</p>'), 'A frame', 1, undefined, null, null, null, 40),
       'shares that fit': () => shares('one', 'two'),
       'shares that do not': () => shares(long, 'two'),
       long: () => line(long),
@@ -280,7 +280,7 @@ test('and a picture is seen in every container there: as wide as the view in wha
   await hydration(page);
   const seen = await page.evaluate(async () => {
     const { StatelessComponent, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible, AdaptiveNode, EdgeInsets, MergeSemantics, Pressable, LoopMotion,
-      Grid, GridTrack, Hoverable, InView, Stack, Positioned } = (await import('@equantic/runtime')) as Record<string, any>;
+      Grid, GridTrack, Hoverable, InView, Stack, Positioned, Text } = (await import('@equantic/runtime')) as Record<string, any>;
     const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
     const [{ Canvas }, { AnimatedBuilder }] = await Promise.all(['canvas-node', 'animated-builder-node'].map(part));
     const canvas = () => new Canvas(() => {}, undefined, SizeValue.fixed(40));
@@ -292,6 +292,7 @@ test('and a picture is seen in every container there: as wide as the view in wha
     const column = (cross: string, child: any) => into(new Column(0, 'start', cross, false, null, null, { width: SizeValue.fill }), child);
     const stack = (...layers: any[]) => into(new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fixed(60) }), ...layers);
     const nothing = () => {};
+    const grid = (tracks: any[], ...cells: any[]) => into(new Grid(tracks, 0, null, { width: SizeValue.fill }), ...cells);
     const containers: Record<string, Record<string, () => any>> = {
       fills: {
         'a box': () => box(),
@@ -312,6 +313,8 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'a place watched for': () => new InView(canvas(), nothing),
         'an arm': () => new AdaptiveNode(canvas(), null, canvas()),
         'a run': () => new AnimatedBuilder(1, canvas, null, 0),
+        'a grid column that shares': () => grid([GridTrack.flex(1)], canvas()),
+        'a cell over a column as wide as what it holds and one that shares': () => grid([GridTrack.auto, GridTrack.flex(1)], Object.assign(canvas(), { gridSpan: 2 })),
       },
       hugs: {
         'cards of a row': () => into(new Row(8), box({ padding: EdgeInsets.all(8) }), box({ padding: EdgeInsets.all(8) })),
@@ -324,7 +327,14 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'a layer that hugs': () => stack(box()),
         'a layer at one edge': () => stack(new Positioned(box(), 0, null, null, 0)),
         'a grid column as wide as what it holds': () => into(new Grid([GridTrack.auto]), canvas()),
-        'a card in a grid': () => into(new Grid([GridTrack.auto, GridTrack.flex(1)]), box(), box()),
+        'a card in a grid': () => grid([GridTrack.auto, GridTrack.flex(1)], box(), new Text('Beside it', 'bodyM')),
+        'a card a row stretches': () => into(new Row(), Object.assign(box({ padding: EdgeInsets.all(8) }), { alignSelf: 'stretch' })),
+        'an item of a row that takes no share': () => into(new Row(), new Flexible(box(), 0)),
+      },
+      shares: {
+        'two grid columns': () => grid([GridTrack.flex(1), GridTrack.flex(1)], canvas(), new Pressable(canvas(), nothing)),
+        'columns as many as fit': () => grid([GridTrack.autoFill(80)], canvas(), canvas()),
+        'a grid column beside a label': () => grid([GridTrack.auto, GridTrack.flex(1)], new Box(new BoxStyle({ width: SizeValue.fixed(100) })), canvas()),
       },
     };
     const seen: Record<string, Record<string, number[]>> = {};
@@ -350,9 +360,62 @@ test('and a picture is seen in every container there: as wide as the view in wha
 
   // An arm the page does not show has no width, so what is left is the one it shows.
   for (const [name, of] of Object.entries(seen['fills']!)) expect(of, name).toEqual([0, 200]);
+  for (const [name, [scrolls, ...widths]] of Object.entries(seen['shares']!)) {
+    expect(scrolls, name).toBe(0);
+    expect(widths.length, name).toBeGreaterThan(0);
+    for (const width of widths) expect(width, name).toBe(100);
+  }
   // What takes its width from a picture has none to give it, so the picture keeps the browser's own and is seen.
   for (const [name, [, ...widths]] of Object.entries(seen['hugs']!)) {
     expect(widths.length, name).toBeGreaterThan(0);
     for (const width of widths) expect(width, name).toBeGreaterThanOrEqual(150);
   }
+});
+
+test('a control around a canvas, a frame or a grid is as wide as its place, and as tall as the line that stretches it (#2938)', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 800 });
+  await open(page, '/');
+  await hydration(page);
+  const seen = await page.evaluate(async () => {
+    const { StatelessComponent, SizeValue, WebContent, Row, Box, BoxStyle, Pressable, Link, Grid, GridTrack, MergeSemantics, Hoverable, Text } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
+    const [{ Canvas }, { WebFrame }] = await Promise.all(['canvas-node', 'web-frame-node'].map(part));
+    const nothing = () => {};
+    const grid = () => {
+      const made = new Grid([GridTrack.flex(1)], 0, null, { width: SizeValue.fill, height: SizeValue.fill });
+      made.add(new Text('a', 'bodyM'));
+      return made;
+    };
+    const scenes: Record<string, () => any> = {
+      'a pressable, a canvas': () => new Pressable(new Canvas(nothing), nothing),
+      'a pressable, a frame': () => new Pressable(new WebFrame(WebContent.document('<p>a</p>'), 'A frame'), nothing),
+      'a pressable, a grid': () => new Pressable(grid(), nothing),
+      'a link, a canvas': () => new Link('/x', new Canvas(nothing)),
+      'a heading, a canvas': () => new MergeSemantics(new Canvas(nothing), 2),
+      'a hoverable, a canvas': () => new Hoverable(new Canvas(nothing), nothing),
+    };
+    const seen: Record<string, number[]> = {};
+    for (const [name, control] of Object.entries(scenes)) {
+      class Probe extends StatelessComponent {
+        build() {
+          const row = new Row(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+          row.add(new Box(new BoxStyle({ width: SizeValue.fixed(50), height: SizeValue.fixed(200) })));
+          row.add(control());
+          return row;
+        }
+      }
+      const host = document.createElement('div');
+      host.style.cssText = 'position: absolute; left: 20px; top: 20px; width: 400px;';
+      document.body.appendChild(host);
+      new Probe().mount(host);
+      const { width, height } = host.firstElementChild!.children[1]!.getBoundingClientRect();
+      seen[name] = [width, height];
+      host.remove();
+    }
+    return seen;
+  });
+
+  // The place is what the box beside it leaves, and the line is as tall as that box.
+  for (const [name, size] of Object.entries(seen)) expect(size, name).toEqual([350, 200]);
 });

@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { ColorToken } from './value-types';
 import { lowerVisualNode } from './lowering';
 import './canvas-node';
+import './focus-nodes';
 import './sheet-surface-node';
 import './web-frame-node';
 import { effectiveStyle } from './style-atomizer';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
+import { FocusNode } from './components/FocusNode';
 
 /**
  * A wrapper carries its child's WHOLE width contract (C# cross-pin:
@@ -37,7 +39,7 @@ const sheetController = () =>
   ({
     carets: [],
     inputBounds: { x: 0, y: 0, width: 10, height: 10 },
-    focusVersion: 0,
+    focusNode: new FocusNode(),
   }) as unknown as never;
 
 describe('a wrapper carries the whole width contract', () => {
@@ -64,13 +66,28 @@ describe('a wrapper carries the whole width contract', () => {
     ['a canvas', { nodeKind: 'canvas', draw: () => {}, width: { kind: 'fill' }, height: { kind: 'fixed', value: 40 } }, true],
     ['a canvas of a width of its own', { nodeKind: 'canvas', draw: () => {}, width: { kind: 'fixed', value: 60 }, height: { kind: 'fixed', value: 40 } }, false],
     ['a web frame', { nodeKind: 'webFrame', content: { value: 'https://example.com/', isInline: false }, title: 'x', sandbox: 0, width: { kind: 'fill' }, height: { kind: 'fixed', value: 40 } }, true],
-    ['a grid that fills', { nodeKind: 'grid', columns: [{ kind: 'auto' }], children: [], width: { kind: 'fill' } }, true],
-    ['a grid that does not', { nodeKind: 'grid', columns: [{ kind: 'auto' }], children: [] }, false],
+    ['a grid that fills', { nodeKind: 'grid', columns: [{ kind: 'hug' }], children: [], width: { kind: 'fill' } }, true],
+    ['a grid that does not', { nodeKind: 'grid', columns: [{ kind: 'hug' }], children: [] }, false],
   ] as const) {
     it(`a control around ${name} ${across ? 'takes the width it fills' : 'is as wide as it'}`, () => {
       const lowered = lowerVisualNode({ nodeKind: 'pressable', child, onPressed: () => {} } as unknown as VisualNodeValue, ctx);
 
       expect(styleOf(lowered).includes('width: 100%')).toBe(across);
+    });
+  }
+
+  // Across alone: a height of 100% keeps a line as tall as its tallest item from stretching the control to it (C# cross-pin:
+  // AControlAroundAPictureOrAGrid_LeavesItsHeightToItsLine, #2938).
+  for (const [name, child] of [
+    ['a canvas', { nodeKind: 'canvas', draw: () => {} }],
+    ['a web frame', { nodeKind: 'webFrame', content: { value: 'https://example.com/', isInline: false }, title: 'x', sandbox: 0, width: { kind: 'fill' }, height: { kind: 'fill' } }],
+    ['a grid', { nodeKind: 'grid', columns: [{ kind: 'hug' }], children: [], width: { kind: 'fill' }, height: { kind: 'fill' } }],
+  ] as const) {
+    it(`a control around ${name} leaves its height to its line`, () => {
+      const lowered = lowerVisualNode({ nodeKind: 'pressable', child, onPressed: () => {} } as unknown as VisualNodeValue, ctx);
+
+      expect(styleOf(lowered)).toContain('width: 100%');
+      expect(styleOf(lowered)).not.toContain('height: 100%');
     });
   }
 
@@ -124,5 +141,39 @@ describe('a wrapper carries the whole width contract', () => {
 
     expect(styleOf(lowered)).toContain('width: 100%');
     expect(styleOf(lowered)).not.toContain('max-width');
+  });
+});
+
+describe('a field in a corner of a stack', () => {
+  const entry = { nodeKind: 'textEntry', value: '', label: 'Name', role: 'bodyL', lines: 1 };
+
+  // C# cross-pin: WrapperLayoutTransparencyTests.AFieldInACornerOfAStack_StandsInItsCorner. The field's shell is as tall
+  // as its container by its class, which centres the field in a row and is no fill.
+  for (const [name, field] of [
+    ['bare', entry],
+    ['with a focus around it', { nodeKind: 'focus', child: entry }],
+  ] as const) {
+    it(`stands in its corner, ${name}`, () => {
+      const lowered = lowerVisualNode(
+        {
+          nodeKind: 'stack',
+          width: { kind: 'fixed', value: 300 },
+          height: { kind: 'fixed', value: 400 },
+          children: [{ nodeKind: 'positioned', child: field, top: 8, start: 8 }],
+        } as unknown as VisualNodeValue,
+        ctx,
+      );
+
+      const corner = styleOf((lowered as unknown as { children: unknown[] }).children[0]);
+      expect(corner).toContain('top: 8px');
+      expect(corner).not.toContain('bottom');
+    });
+  }
+
+  it('is as tall as the row it stands in, and never under its own height', () => {
+    const lowered = lowerVisualNode({ nodeKind: 'focus', child: entry } as unknown as VisualNodeValue, ctx);
+
+    expect(styleOf(lowered)).toContain('height: 100%');
+    expect(styleOf(lowered)).not.toContain('min-height');
   });
 });

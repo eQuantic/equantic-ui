@@ -24,7 +24,7 @@ import { CORNER, ROOM } from '../word-room';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { BORDER_ALL, SIDEWAYS_ROOM, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, solidColor, stateFills, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
+import { BORDER_ALL, OWN_WIDTH, SIDEWAYS_ROOM, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, solidColor, stateFills, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
 import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
@@ -854,10 +854,6 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
       const flex = node as FlexNodeValue;
       return { width: flex.width?.kind === 'fill', height: flex.height?.kind === 'fill' };
     }
-    case 'grid': {
-      const grid = node as GridNode;
-      return { width: grid.width?.kind === 'fill', height: grid.height?.kind === 'fill' };
-    }
     case 'stack': {
       const stack = node as StackNode;
       return { width: stack.width?.kind === 'fill', height: stack.height?.kind === 'fill' };
@@ -877,15 +873,12 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
       const width = (node as DrawingNode).width as unknown;
       return { width: typeof width === 'object' && (width as { kind?: string } | null)?.kind === 'fill', height: false };
     }
-    case 'canvas': {
-      // So does a canvas or a web frame, on each axis it states no size on (C# twin, #2938).
-      const { width, height } = node as { width?: SizeValueValue | null; height?: SizeValueValue | null };
-      return { width: width?.kind !== 'fixed', height: height?.kind !== 'fixed' };
-    }
-    case 'webFrame': {
-      const { width, height } = node as { width?: SizeValueValue | null; height?: SizeValueValue | null };
-      return { width: width?.kind === 'fill', height: height?.kind === 'fill' };
-    }
+    // So do a canvas, a web frame and a grid, and across alone, so that a line still stretches a control around one (C# twin, #2938).
+    case 'canvas':
+      return { width: (node as { width?: SizeValueValue | null }).width?.kind !== 'fixed', height: false };
+    case 'webFrame':
+    case 'grid':
+      return { width: (node as { width?: SizeValueValue | null }).width?.kind === 'fill', height: false };
     case 'pressable':
       return fills((node as PressableNode).child);
     case 'adjustable':
@@ -1322,22 +1315,29 @@ export function lowerSafeArea(node: SafeAreaNode, context: LoweringContext, path
   if (child) {
     // C# twin: transparent to its child's size, read off what the child lowered to (a component's
     // fill is only known once it has built), with the insets inside the box it takes.
-    const asked = asksForAll(child);
-    if (asked.width || asked.height) {
-      mergeAtomicDeclaration(wrapper, 'box-sizing', 'border-box');
-      if (asked.width) {
-        // The whole width contract: the fill AND its cap (C# twin).
-        mergeAtomicDeclaration(wrapper, 'width', '100%');
-        if (asked.cap !== undefined) mergeAtomicDeclaration(wrapper, 'max-width', asked.cap);
-      }
-      if (asked.height) mergeAtomicDeclaration(wrapper, 'height', '100%');
-      // FILL means the parent's extent, never more (C# twin, as lowerFlex writes it).
-      if (asked.width) mergeAtomicDeclaration(wrapper, 'min-width', '0');
-      if (asked.height) mergeAtomicDeclaration(wrapper, 'min-height', '0');
-    }
+    if (takeAllItAsksFor(wrapper, child)) mergeAtomicDeclaration(wrapper, 'box-sizing', 'border-box');
     wrapper.children.push(child);
   }
   return wrapper;
+}
+
+/**
+ * C# `TakeAllItAsksFor`: gives a wrapper the axes the child it holds asks its parent for all of, with the child's cap,
+ * and answers whether it asked for any.
+ */
+export function takeAllItAsksFor(wrapper: HtmlNode, child: HtmlNode): boolean {
+  const asked = asksForAll(child);
+  // FILL means the parent's extent, never more (C# twin, as lowerFlex writes it).
+  if (asked.width) {
+    mergeAtomicDeclaration(wrapper, 'width', '100%');
+    if (asked.cap !== undefined) mergeAtomicDeclaration(wrapper, 'max-width', asked.cap);
+    mergeAtomicDeclaration(wrapper, 'min-width', '0');
+  }
+  if (asked.height) {
+    mergeAtomicDeclaration(wrapper, 'height', '100%');
+    mergeAtomicDeclaration(wrapper, 'min-height', '0');
+  }
+  return asked.width || asked.height;
 }
 
 /**
@@ -1560,9 +1560,17 @@ export function lowerGrid(grid: GridNode, context: LoweringContext, path: string
   });
   const item = (child: VisualNodeValue, childPath: string) =>
     lowerGridItem(child, context, childPath);
+  const columns = Math.max(1, grid.columns.length);
+  let column = 0;
   for (let i = 0; i < grid.children.length; i++) {
     const lowered = placeChild(grid.children[i], path + '/' + i, context, item);
-    if (lowered) result.children.push(lowered);
+    if (!lowered) continue;
+    // A cell in columns as wide as what they hold is as wide as what it holds, and only its place among the columns says so.
+    const span = Math.min(Math.max(grid.children[i].gridSpan ?? 1, 1), columns);
+    if (column + span > columns) column = 0;
+    if (grid.columns.slice(column, column + span).every((track) => track.kind === 'hug')) prependClass(lowered, OWN_WIDTH);
+    column = (column + span) % columns;
+    result.children.push(lowered);
   }
   return result;
 }

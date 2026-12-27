@@ -645,7 +645,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-18plna0 eq-1dw337v eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-bo3n4y eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu",
+            "class": "eq-18plna0 eq-1dw337v eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-372o7v eq-5ew4ww eq-bo3n4y eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu",
             "tabindex": "0"
           },
           "events": [],
@@ -653,19 +653,10 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-14287bi eq-1avhl7d eq-own-room eq-pnf3h1"
+                "class": "eq-1xrfuoj eq-bo3n4y eq-box eq-kngwsg"
               },
               "events": [],
-              "children": [
-                {
-                  "tag": "div",
-                  "attrs": {
-                    "class": "eq-1xrfuoj eq-bo3n4y eq-box eq-kngwsg"
-                  },
-                  "events": [],
-                  "children": []
-                }
-              ]
+              "children": []
             }
           ]
         }
@@ -1214,7 +1205,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-akjizx",
+        "class": "eq-5ew4ww eq-akjizx",
         "data-eq-focus": "node",
         "tabindex": "0"
       },
@@ -1265,11 +1256,211 @@
       ]
     }
   ],
+  "focus-autofocus-on-a-field": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1jjc6f6",
+        "data-eq-focus": "node"
+      },
+      "events": [
+        "eq-focus"
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-field"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "input",
+              "attrs": {
+                "aria-label": "Name",
+                "autofocus": "",
+                "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                "type": "text",
+                "value": ""
+              },
+              "events": [],
+              "children": []
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-desc",
+                "hidden": ""
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "focus-autofocus-on-a-field-that-may-not-take-it": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1jjc6f6",
+        "data-eq-focus": "node"
+      },
+      "events": [
+        "eq-focus"
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-field"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "input",
+              "attrs": {
+                "aria-label": "Name",
+                "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                "type": "text",
+                "value": ""
+              },
+              "events": [],
+              "children": []
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-desc",
+                "hidden": ""
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "focus-around-a-disabled-field": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1jjc6f6",
+        "data-eq-focus": "node"
+      },
+      "events": [
+        "eq-focus"
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-field"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "input",
+              "attrs": {
+                "aria-label": "Name",
+                "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                "disabled": "",
+                "type": "text",
+                "value": ""
+              },
+              "events": [],
+              "children": []
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-desc",
+                "hidden": ""
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "focus-around-a-disabled-button": [
+    {
+      "tag": "div",
+      "attrs": {
+        "data-eq-focus": "node"
+      },
+      "events": [
+        "eq-focus"
+      ],
+      "children": [
+        {
+          "tag": "button",
+          "attrs": {
+            "class": "eq-press",
+            "disabled": ""
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1xrfuoj eq-bo3n4y eq-box eq-cl6mtg eq-kngwsg"
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "focus-around-a-disabled-tree-item": [
+    {
+      "tag": "div",
+      "attrs": {
+        "data-eq-focus": "node"
+      },
+      "events": [
+        "eq-focus"
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "aria-disabled": "true",
+            "aria-level": "1",
+            "aria-posinset": "1",
+            "aria-setsize": "1",
+            "class": "eq-press",
+            "role": "treeitem",
+            "tabindex": "-1"
+          },
+          "events": [
+            "mousedown"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1xrfuoj eq-bo3n4y eq-box eq-cl6mtg eq-kngwsg"
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "focus-scope": [
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-akjizx",
+        "class": "eq-5ew4ww eq-akjizx",
         "data-eq-focus": "scope"
       },
       "events": [
@@ -1291,7 +1482,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-akjizx",
+        "class": "eq-5ew4ww eq-akjizx",
         "data-eq-focus": "node"
       },
       "events": [
@@ -5693,31 +5884,43 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-field"
+                                "class": "eq-1jjc6f6",
+                                "data-eq-focus": "node"
                               },
-                              "events": [],
+                              "events": [
+                                "eq-focus"
+                              ],
                               "children": [
                                 {
-                                  "tag": "input",
+                                  "tag": "div",
                                   "attrs": {
-                                    "aria-describedby": "eq-desc-b2r3q7",
-                                    "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
-                                    "type": "text",
-                                    "value": "Lisbon"
-                                  },
-                                  "events": [
-                                    "input"
-                                  ],
-                                  "children": []
-                                },
-                                {
-                                  "tag": "span",
-                                  "attrs": {
-                                    "class": "eq-desc",
-                                    "hidden": ""
+                                    "class": "eq-field"
                                   },
                                   "events": [],
-                                  "children": []
+                                  "children": [
+                                    {
+                                      "tag": "input",
+                                      "attrs": {
+                                        "aria-describedby": "eq-desc-b2r3q7",
+                                        "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                                        "type": "text",
+                                        "value": "Lisbon"
+                                      },
+                                      "events": [
+                                        "input"
+                                      ],
+                                      "children": []
+                                    },
+                                    {
+                                      "tag": "span",
+                                      "attrs": {
+                                        "class": "eq-desc",
+                                        "hidden": ""
+                                      },
+                                      "events": [],
+                                      "children": []
+                                    }
+                                  ]
                                 }
                               ]
                             }
@@ -6836,30 +7039,42 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-field"
+                    "class": "eq-1jjc6f6",
+                    "data-eq-focus": "node"
                   },
-                  "events": [],
+                  "events": [
+                    "eq-focus"
+                  ],
                   "children": [
                     {
-                      "tag": "input",
+                      "tag": "div",
                       "attrs": {
-                        "aria-label": "Search\u2026",
-                        "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodym",
-                        "placeholder": "Search\u2026",
-                        "type": "text",
-                        "value": "term"
+                        "class": "eq-field"
                       },
                       "events": [],
-                      "children": []
-                    },
-                    {
-                      "tag": "span",
-                      "attrs": {
-                        "class": "eq-desc",
-                        "hidden": ""
-                      },
-                      "events": [],
-                      "children": []
+                      "children": [
+                        {
+                          "tag": "input",
+                          "attrs": {
+                            "aria-label": "Search\u2026",
+                            "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodym",
+                            "placeholder": "Search\u2026",
+                            "type": "text",
+                            "value": "term"
+                          },
+                          "events": [],
+                          "children": []
+                        },
+                        {
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-desc",
+                            "hidden": ""
+                          },
+                          "events": [],
+                          "children": []
+                        }
+                      ]
                     }
                   ]
                 }
@@ -6987,30 +7202,42 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-field"
+                        "class": "eq-1jjc6f6",
+                        "data-eq-focus": "node"
                       },
-                      "events": [],
+                      "events": [
+                        "eq-focus"
+                      ],
                       "children": [
                         {
-                          "tag": "input",
+                          "tag": "div",
                           "attrs": {
-                            "aria-describedby": "eq-desc-17sfr44",
-                            "aria-labelledby": "eq-label-18ceyi2",
-                            "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
-                            "type": "text",
-                            "value": "value"
+                            "class": "eq-field"
                           },
                           "events": [],
-                          "children": []
-                        },
-                        {
-                          "tag": "span",
-                          "attrs": {
-                            "class": "eq-desc",
-                            "hidden": ""
-                          },
-                          "events": [],
-                          "children": []
+                          "children": [
+                            {
+                              "tag": "input",
+                              "attrs": {
+                                "aria-describedby": "eq-desc-17sfr44",
+                                "aria-labelledby": "eq-label-18ceyi2",
+                                "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                                "type": "text",
+                                "value": "value"
+                              },
+                              "events": [],
+                              "children": []
+                            },
+                            {
+                              "tag": "span",
+                              "attrs": {
+                                "class": "eq-desc",
+                                "hidden": ""
+                              },
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     }
@@ -7145,35 +7372,47 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-field"
+                        "class": "eq-1jjc6f6",
+                        "data-eq-focus": "node"
                       },
-                      "events": [],
+                      "events": [
+                        "eq-focus"
+                      ],
                       "children": [
                         {
-                          "tag": "input",
+                          "tag": "div",
                           "attrs": {
-                            "aria-describedby": "eq-desc-17sfr44",
-                            "aria-labelledby": "eq-label-18ceyi2",
-                            "autocapitalize": "none",
-                            "autocomplete": "email",
-                            "autocorrect": "off",
-                            "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
-                            "inputmode": "email",
-                            "spellcheck": "false",
-                            "type": "text",
-                            "value": "a@b"
+                            "class": "eq-field"
                           },
                           "events": [],
-                          "children": []
-                        },
-                        {
-                          "tag": "span",
-                          "attrs": {
-                            "class": "eq-desc",
-                            "hidden": ""
-                          },
-                          "events": [],
-                          "children": []
+                          "children": [
+                            {
+                              "tag": "input",
+                              "attrs": {
+                                "aria-describedby": "eq-desc-17sfr44",
+                                "aria-labelledby": "eq-label-18ceyi2",
+                                "autocapitalize": "none",
+                                "autocomplete": "email",
+                                "autocorrect": "off",
+                                "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                                "inputmode": "email",
+                                "spellcheck": "false",
+                                "type": "text",
+                                "value": "a@b"
+                              },
+                              "events": [],
+                              "children": []
+                            },
+                            {
+                              "tag": "span",
+                              "attrs": {
+                                "class": "eq-desc",
+                                "hidden": ""
+                              },
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     }
@@ -7316,32 +7555,44 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-field"
+                        "class": "eq-1jjc6f6",
+                        "data-eq-focus": "node"
                       },
-                      "events": [],
+                      "events": [
+                        "eq-focus"
+                      ],
                       "children": [
                         {
-                          "tag": "input",
+                          "tag": "div",
                           "attrs": {
-                            "aria-describedby": "eq-desc-17sfr44",
-                            "aria-labelledby": "eq-label-18ceyi2",
-                            "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
-                            "type": "text",
-                            "value": "value"
-                          },
-                          "events": [
-                            "input"
-                          ],
-                          "children": []
-                        },
-                        {
-                          "tag": "span",
-                          "attrs": {
-                            "class": "eq-desc",
-                            "hidden": ""
+                            "class": "eq-field"
                           },
                           "events": [],
-                          "children": []
+                          "children": [
+                            {
+                              "tag": "input",
+                              "attrs": {
+                                "aria-describedby": "eq-desc-17sfr44",
+                                "aria-labelledby": "eq-label-18ceyi2",
+                                "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                                "type": "text",
+                                "value": "value"
+                              },
+                              "events": [
+                                "input"
+                              ],
+                              "children": []
+                            },
+                            {
+                              "tag": "span",
+                              "attrs": {
+                                "class": "eq-desc",
+                                "hidden": ""
+                              },
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     }
@@ -7405,111 +7656,46 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-box eq-kngwsg eq-m92pvu eq-mc2xdp"
+        "class": "eq-5ew4ww eq-akjizx",
+        "data-eq-focus": "node"
       },
-      "events": [],
+      "events": [
+        "eq-focus"
+      ],
       "children": [
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-1jixn86",
-            "id": "eq-label-18ceyi2"
+            "class": "eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-box eq-kngwsg eq-m92pvu eq-mc2xdp"
           },
           "events": [],
           "children": [
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-115fhry eq-box eq-l39eqm"
+                "class": "eq-1jixn86",
+                "id": "eq-label-r7b7st"
               },
               "events": [],
               "children": [
-                {
-                  "tag": "span",
-                  "attrs": {
-                    "class": "eq-16x7aca eq-type-label"
-                  },
-                  "events": [],
-                  "children": [
-                    {
-                      "tag": "#text",
-                      "text": "Price",
-                      "attrs": {},
-                      "events": [],
-                      "children": []
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "tag": "div",
-          "attrs": {
-            "class": "eq-12kbhu0 eq-15qobfw eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-box eq-hebsiu"
-          },
-          "events": [],
-          "children": [
-            {
-              "tag": "div",
-              "attrs": {
-                "class": "eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-box eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
-              },
-              "events": [],
-              "children": [
-                {
-                  "tag": "span",
-                  "attrs": {
-                    "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-type-bodyl"
-                  },
-                  "events": [],
-                  "children": [
-                    {
-                      "tag": "#text",
-                      "text": "\u20AC",
-                      "attrs": {},
-                      "events": [],
-                      "children": []
-                    }
-                  ]
-                },
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-168ghzj eq-5ew4ww"
+                    "class": "eq-115fhry eq-box eq-l39eqm"
                   },
                   "events": [],
                   "children": [
                     {
-                      "tag": "div",
+                      "tag": "span",
                       "attrs": {
-                        "class": "eq-field"
+                        "class": "eq-16x7aca eq-type-label"
                       },
                       "events": [],
                       "children": [
                         {
-                          "tag": "input",
-                          "attrs": {
-                            "aria-describedby": "eq-desc-17sfr44",
-                            "aria-labelledby": "eq-label-18ceyi2",
-                            "autocapitalize": "none",
-                            "autocorrect": "off",
-                            "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
-                            "inputmode": "text",
-                            "spellcheck": "false",
-                            "type": "text",
-                            "value": "1,234.50"
-                          },
-                          "events": [],
-                          "children": []
-                        },
-                        {
-                          "tag": "span",
-                          "attrs": {
-                            "class": "eq-desc",
-                            "hidden": ""
-                          },
+                          "tag": "#text",
+                          "text": "Price",
+                          "attrs": {},
                           "events": [],
                           "children": []
                         }
@@ -7518,47 +7704,136 @@
                   ]
                 }
               ]
-            }
-          ]
-        },
-        {
-          "tag": "div",
-          "attrs": {
-            "class": "eq-1jixn86",
-            "id": "eq-desc-17sfr44"
-          },
-          "events": [],
-          "children": [
+            },
             {
               "tag": "div",
               "attrs": {
-                "aria-atomic": "true",
-                "aria-live": "polite",
-                "class": "eq-1jixn86",
-                "role": "status"
+                "class": "eq-12kbhu0 eq-15qobfw eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-box eq-hebsiu"
               },
               "events": [],
               "children": [
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-1h7x8t7 eq-box eq-lgp7n6"
+                    "class": "eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-box eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
                   },
                   "events": [],
                   "children": [
                     {
                       "tag": "span",
                       "attrs": {
-                        "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-type-caption"
+                        "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-type-bodyl"
                       },
                       "events": [],
                       "children": [
                         {
                           "tag": "#text",
-                          "text": "VAT included",
+                          "text": "\u20AC",
                           "attrs": {},
                           "events": [],
                           "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-168ghzj eq-5ew4ww"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "div",
+                          "attrs": {
+                            "class": "eq-1jjc6f6",
+                            "data-eq-focus": "node"
+                          },
+                          "events": [
+                            "eq-focus"
+                          ],
+                          "children": [
+                            {
+                              "tag": "div",
+                              "attrs": {
+                                "class": "eq-field"
+                              },
+                              "events": [],
+                              "children": [
+                                {
+                                  "tag": "input",
+                                  "attrs": {
+                                    "aria-describedby": "eq-desc-qnc0ev",
+                                    "aria-labelledby": "eq-label-r7b7st",
+                                    "autocapitalize": "none",
+                                    "autocorrect": "off",
+                                    "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                                    "inputmode": "text",
+                                    "spellcheck": "false",
+                                    "type": "text",
+                                    "value": "1,234.50"
+                                  },
+                                  "events": [],
+                                  "children": []
+                                },
+                                {
+                                  "tag": "span",
+                                  "attrs": {
+                                    "class": "eq-desc",
+                                    "hidden": ""
+                                  },
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1jixn86",
+                "id": "eq-desc-qnc0ev"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "aria-atomic": "true",
+                    "aria-live": "polite",
+                    "class": "eq-1jixn86",
+                    "role": "status"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-1h7x8t7 eq-box eq-lgp7n6"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-type-caption"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "VAT included",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     }
@@ -7575,160 +7850,184 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-box eq-kngwsg eq-m92pvu eq-mc2xdp"
+        "class": "eq-5ew4ww eq-akjizx",
+        "data-eq-focus": "node"
       },
-      "events": [],
+      "events": [
+        "eq-focus"
+      ],
       "children": [
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-1jixn86",
-            "id": "eq-label-18ceyi2"
+            "class": "eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-box eq-kngwsg eq-m92pvu eq-mc2xdp"
           },
           "events": [],
           "children": [
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-115fhry eq-box eq-l39eqm"
-              },
-              "events": [],
-              "children": [
-                {
-                  "tag": "span",
-                  "attrs": {
-                    "class": "eq-16x7aca eq-type-label"
-                  },
-                  "events": [],
-                  "children": [
-                    {
-                      "tag": "#text",
-                      "text": "Lead time",
-                      "attrs": {},
-                      "events": [],
-                      "children": []
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "tag": "div",
-          "attrs": {
-            "class": "eq-12kbhu0 eq-15qobfw eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-box eq-hebsiu"
-          },
-          "events": [],
-          "children": [
-            {
-              "tag": "div",
-              "attrs": {
-                "class": "eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-box eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
-              },
-              "events": [],
-              "children": [
-                {
-                  "tag": "div",
-                  "attrs": {
-                    "class": "eq-168ghzj eq-5ew4ww"
-                  },
-                  "events": [],
-                  "children": [
-                    {
-                      "tag": "div",
-                      "attrs": {
-                        "class": "eq-field"
-                      },
-                      "events": [],
-                      "children": [
-                        {
-                          "tag": "input",
-                          "attrs": {
-                            "aria-describedby": "eq-desc-17sfr44",
-                            "aria-labelledby": "eq-label-18ceyi2",
-                            "autocapitalize": "none",
-                            "autocorrect": "off",
-                            "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
-                            "inputmode": "numeric",
-                            "spellcheck": "false",
-                            "type": "text",
-                            "value": "3"
-                          },
-                          "events": [],
-                          "children": []
-                        },
-                        {
-                          "tag": "span",
-                          "attrs": {
-                            "class": "eq-desc",
-                            "hidden": ""
-                          },
-                          "events": [],
-                          "children": []
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "tag": "span",
-                  "attrs": {
-                    "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-type-bodyl"
-                  },
-                  "events": [],
-                  "children": [
-                    {
-                      "tag": "#text",
-                      "text": "days",
-                      "attrs": {},
-                      "events": [],
-                      "children": []
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "tag": "div",
-          "attrs": {
-            "class": "eq-1jixn86",
-            "id": "eq-desc-17sfr44"
-          },
-          "events": [],
-          "children": [
-            {
-              "tag": "div",
-              "attrs": {
-                "aria-atomic": "true",
-                "aria-live": "polite",
                 "class": "eq-1jixn86",
-                "role": "status"
+                "id": "eq-label-r7b7st"
               },
               "events": [],
               "children": [
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-1h7x8t7 eq-box eq-lgp7n6"
+                    "class": "eq-115fhry eq-box eq-l39eqm"
                   },
                   "events": [],
                   "children": [
                     {
                       "tag": "span",
                       "attrs": {
-                        "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-type-caption"
+                        "class": "eq-16x7aca eq-type-label"
                       },
                       "events": [],
                       "children": [
                         {
                           "tag": "#text",
-                          "text": "Working days",
+                          "text": "Lead time",
                           "attrs": {},
                           "events": [],
                           "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-12kbhu0 eq-15qobfw eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-box eq-hebsiu"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-box eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-168ghzj eq-5ew4ww"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "div",
+                          "attrs": {
+                            "class": "eq-1jjc6f6",
+                            "data-eq-focus": "node"
+                          },
+                          "events": [
+                            "eq-focus"
+                          ],
+                          "children": [
+                            {
+                              "tag": "div",
+                              "attrs": {
+                                "class": "eq-field"
+                              },
+                              "events": [],
+                              "children": [
+                                {
+                                  "tag": "input",
+                                  "attrs": {
+                                    "aria-describedby": "eq-desc-qnc0ev",
+                                    "aria-labelledby": "eq-label-r7b7st",
+                                    "autocapitalize": "none",
+                                    "autocorrect": "off",
+                                    "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                                    "inputmode": "numeric",
+                                    "spellcheck": "false",
+                                    "type": "text",
+                                    "value": "3"
+                                  },
+                                  "events": [],
+                                  "children": []
+                                },
+                                {
+                                  "tag": "span",
+                                  "attrs": {
+                                    "class": "eq-desc",
+                                    "hidden": ""
+                                  },
+                                  "events": [],
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "span",
+                      "attrs": {
+                        "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-type-bodyl"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "#text",
+                          "text": "days",
+                          "attrs": {},
+                          "events": [],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1jixn86",
+                "id": "eq-desc-qnc0ev"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "aria-atomic": "true",
+                    "aria-live": "polite",
+                    "class": "eq-1jixn86",
+                    "role": "status"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-1h7x8t7 eq-box eq-lgp7n6"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-type-caption"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "Working days",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
                         }
                       ]
                     }
@@ -9338,7 +9637,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu",
+                "class": "eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu",
                 "tabindex": "0"
               },
               "events": [],
@@ -9886,7 +10185,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu"
+                "class": "eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu"
               },
               "events": [],
               "children": [
@@ -10186,7 +10485,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu"
+                "class": "eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu"
               },
               "events": [],
               "children": [
@@ -13767,6 +14066,7 @@
                 "autocomplete": "off",
                 "autocorrect": "off",
                 "class": "eq-code-input",
+                "data-eq-focus": "node",
                 "spellcheck": "false",
                 "style": "left:140px;top:54px;height:28px;",
                 "tabindex": "0"
@@ -13774,7 +14074,8 @@
               "events": [
                 "beforeinput",
                 "compositionend",
-                "compositionupdate"
+                "compositionupdate",
+                "eq-focus"
               ],
               "children": [
                 {
@@ -21811,6 +22112,7 @@
                 "autocomplete": "off",
                 "autocorrect": "off",
                 "class": "eq-code-input",
+                "data-eq-focus": "node",
                 "spellcheck": "false",
                 "style": "left:146px;top:58px;height:20px;",
                 "tabindex": "0"
@@ -21818,7 +22120,8 @@
               "events": [
                 "beforeinput",
                 "compositionend",
-                "compositionupdate"
+                "compositionupdate",
+                "eq-focus"
               ],
               "children": []
             },
@@ -29792,6 +30095,7 @@
                     "autocomplete": "off",
                     "autocorrect": "off",
                     "class": "eq-code-input",
+                    "data-eq-focus": "node",
                     "spellcheck": "false",
                     "style": "left:140px;top:54px;height:28px;",
                     "tabindex": "0"
@@ -29799,7 +30103,8 @@
                   "events": [
                     "beforeinput",
                     "compositionend",
-                    "compositionupdate"
+                    "compositionupdate",
+                    "eq-focus"
                   ],
                   "children": [
                     {
@@ -37834,6 +38139,7 @@
                     "autocomplete": "off",
                     "autocorrect": "off",
                     "class": "eq-code-input",
+                    "data-eq-focus": "node",
                     "spellcheck": "false",
                     "style": "left:140px;top:54px;height:28px;",
                     "tabindex": "0"
@@ -37841,7 +38147,8 @@
                   "events": [
                     "beforeinput",
                     "compositionend",
-                    "compositionupdate"
+                    "compositionupdate",
+                    "eq-focus"
                   ],
                   "children": [
                     {
@@ -51869,93 +52176,84 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu"
+                        "class": "eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5"
                       },
                       "events": [],
                       "children": [
                         {
                           "tag": "div",
                           "attrs": {
-                            "class": "eq-own-room eq-pnf3h1"
+                            "class": "eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-code-surface eq-g7fowl eq-gzfd3n eq-olitnf",
+                            "dir": "ltr"
                           },
-                          "events": [],
+                          "events": [
+                            "mousedown",
+                            "pointerdown",
+                            "pointerleave",
+                            "pointermove",
+                            "pointerup"
+                          ],
                           "children": [
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-code-surface eq-g7fowl eq-gzfd3n eq-olitnf",
-                                "dir": "ltr"
+                                "aria-hidden": "true",
+                                "class": "eq-1ayg6m8 eq-2s6r7n eq-bo3n4y eq-box eq-r2od8e"
                               },
-                              "events": [
-                                "mousedown",
-                                "pointerdown",
-                                "pointerleave",
-                                "pointermove",
-                                "pointerup"
-                              ],
+                              "events": [],
                               "children": [
                                 {
                                   "tag": "div",
                                   "attrs": {
-                                    "aria-hidden": "true",
-                                    "class": "eq-1ayg6m8 eq-2s6r7n eq-bo3n4y eq-box eq-r2od8e"
+                                    "class": "eq-1avhl7d eq-1eviv88",
+                                    "dir": "ltr"
                                   },
                                   "events": [],
                                   "children": [
                                     {
                                       "tag": "div",
                                       "attrs": {
-                                        "class": "eq-1avhl7d eq-1eviv88",
-                                        "dir": "ltr"
+                                        "class": "eq-19zfii6 eq-1gudvpj eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-layer eq-m92pvu eq-mc2xdp"
                                       },
                                       "events": [],
                                       "children": [
                                         {
                                           "tag": "div",
                                           "attrs": {
-                                            "class": "eq-19zfii6 eq-1gudvpj eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-layer eq-m92pvu eq-mc2xdp"
+                                            "class": "eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-box eq-kngwsg"
                                           },
                                           "events": [],
-                                          "children": [
-                                            {
-                                              "tag": "div",
-                                              "attrs": {
-                                                "class": "eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-box eq-kngwsg"
-                                              },
-                                              "events": [],
-                                              "children": []
-                                            }
-                                          ]
-                                        },
+                                          "children": []
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "tag": "div",
+                                      "attrs": {
+                                        "class": "eq-1a0uhp3 eq-1a60r79 eq-1p2uoqo eq-layer eq-mfc69x"
+                                      },
+                                      "events": [],
+                                      "children": [
                                         {
                                           "tag": "div",
                                           "attrs": {
-                                            "class": "eq-1a0uhp3 eq-1a60r79 eq-1p2uoqo eq-layer eq-mfc69x"
+                                            "class": "eq-96qelu eq-bo3n4y eq-box eq-lqaxfr"
                                           },
                                           "events": [],
                                           "children": [
                                             {
-                                              "tag": "div",
+                                              "tag": "span",
                                               "attrs": {
-                                                "class": "eq-96qelu eq-bo3n4y eq-box eq-lqaxfr"
+                                                "class": "eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-type-bodym"
                                               },
                                               "events": [],
                                               "children": [
                                                 {
-                                                  "tag": "span",
-                                                  "attrs": {
-                                                    "class": "eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-type-bodym"
-                                                  },
+                                                  "tag": "#text",
+                                                  "text": "Budget",
+                                                  "attrs": {},
                                                   "events": [],
-                                                  "children": [
-                                                    {
-                                                      "tag": "#text",
-                                                      "text": "Budget",
-                                                      "attrs": {},
-                                                      "events": [],
-                                                      "children": []
-                                                    }
-                                                  ]
+                                                  "children": []
                                                 }
                                               ]
                                             }
@@ -51964,45 +52262,47 @@
                                       ]
                                     }
                                   ]
-                                },
+                                }
+                              ]
+                            },
+                            {
+                              "tag": "textarea",
+                              "attrs": {
+                                "aria-haspopup": "listbox",
+                                "aria-label": "Formula bar",
+                                "aria-multiline": "true",
+                                "autocapitalize": "off",
+                                "autocomplete": "off",
+                                "autocorrect": "off",
+                                "class": "eq-code-input",
+                                "data-eq-focus": "node",
+                                "spellcheck": "false",
+                                "style": "left:0;top:0;"
+                              },
+                              "events": [
+                                "beforeinput",
+                                "compositionend",
+                                "compositionupdate",
+                                "eq-focus"
+                              ],
+                              "children": [
                                 {
-                                  "tag": "textarea",
-                                  "attrs": {
-                                    "aria-haspopup": "listbox",
-                                    "aria-label": "Formula bar",
-                                    "aria-multiline": "true",
-                                    "autocapitalize": "off",
-                                    "autocomplete": "off",
-                                    "autocorrect": "off",
-                                    "class": "eq-code-input",
-                                    "spellcheck": "false",
-                                    "style": "left:0;top:0;"
-                                  },
-                                  "events": [
-                                    "beforeinput",
-                                    "compositionend",
-                                    "compositionupdate"
-                                  ],
-                                  "children": [
-                                    {
-                                      "tag": "#text",
-                                      "text": "Budget",
-                                      "attrs": {},
-                                      "events": [],
-                                      "children": []
-                                    }
-                                  ]
-                                },
-                                {
-                                  "tag": "span",
-                                  "attrs": {
-                                    "class": "eq-desc",
-                                    "hidden": ""
-                                  },
+                                  "tag": "#text",
+                                  "text": "Budget",
+                                  "attrs": {},
                                   "events": [],
                                   "children": []
                                 }
                               ]
+                            },
+                            {
+                              "tag": "span",
+                              "attrs": {
+                                "class": "eq-desc",
+                                "hidden": ""
+                              },
+                              "events": [],
+                              "children": []
                             }
                           ]
                         }
@@ -52066,103 +52366,96 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu"
+                "class": "eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5"
               },
               "events": [],
               "children": [
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-own-room eq-pnf3h1"
+                    "class": "eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-code-surface eq-g7fowl eq-gzfd3n eq-olitnf",
+                    "dir": "ltr"
                   },
-                  "events": [],
+                  "events": [
+                    "mousedown",
+                    "pointerdown",
+                    "pointerleave",
+                    "pointermove",
+                    "pointerup"
+                  ],
                   "children": [
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-code-surface eq-g7fowl eq-gzfd3n eq-olitnf",
-                        "dir": "ltr"
+                        "aria-hidden": "true",
+                        "class": "eq-1ayg6m8 eq-2s6r7n eq-bo3n4y eq-box eq-r2od8e"
                       },
-                      "events": [
-                        "mousedown",
-                        "pointerdown",
-                        "pointerleave",
-                        "pointermove",
-                        "pointerup"
-                      ],
+                      "events": [],
                       "children": [
                         {
                           "tag": "div",
                           "attrs": {
-                            "aria-hidden": "true",
-                            "class": "eq-1ayg6m8 eq-2s6r7n eq-bo3n4y eq-box eq-r2od8e"
+                            "class": "eq-1jjc6f6 eq-1yd0ncc eq-box"
                           },
                           "events": [],
                           "children": [
                             {
-                              "tag": "div",
+                              "tag": "span",
                               "attrs": {
-                                "class": "eq-1jjc6f6 eq-1yd0ncc eq-box"
+                                "class": "eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-type-bodym"
                               },
                               "events": [],
                               "children": [
                                 {
-                                  "tag": "span",
-                                  "attrs": {
-                                    "class": "eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-type-bodym"
-                                  },
+                                  "tag": "#text",
+                                  "text": "B2",
+                                  "attrs": {},
                                   "events": [],
-                                  "children": [
-                                    {
-                                      "tag": "#text",
-                                      "text": "B2",
-                                      "attrs": {},
-                                      "events": [],
-                                      "children": []
-                                    }
-                                  ]
+                                  "children": []
                                 }
                               ]
                             }
                           ]
-                        },
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "textarea",
+                      "attrs": {
+                        "aria-label": "Name box",
+                        "aria-multiline": "true",
+                        "autocapitalize": "off",
+                        "autocomplete": "off",
+                        "autocorrect": "off",
+                        "class": "eq-code-input",
+                        "data-eq-focus": "node",
+                        "spellcheck": "false",
+                        "style": "left:0;top:0;"
+                      },
+                      "events": [
+                        "beforeinput",
+                        "compositionend",
+                        "compositionupdate",
+                        "eq-focus"
+                      ],
+                      "children": [
                         {
-                          "tag": "textarea",
-                          "attrs": {
-                            "aria-label": "Name box",
-                            "aria-multiline": "true",
-                            "autocapitalize": "off",
-                            "autocomplete": "off",
-                            "autocorrect": "off",
-                            "class": "eq-code-input",
-                            "spellcheck": "false",
-                            "style": "left:0;top:0;"
-                          },
-                          "events": [
-                            "beforeinput",
-                            "compositionend",
-                            "compositionupdate"
-                          ],
-                          "children": [
-                            {
-                              "tag": "#text",
-                              "text": "B2",
-                              "attrs": {},
-                              "events": [],
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "tag": "span",
-                          "attrs": {
-                            "class": "eq-desc",
-                            "hidden": ""
-                          },
+                          "tag": "#text",
+                          "text": "B2",
+                          "attrs": {},
                           "events": [],
                           "children": []
                         }
                       ]
+                    },
+                    {
+                      "tag": "span",
+                      "attrs": {
+                        "class": "eq-desc",
+                        "hidden": ""
+                      },
+                      "events": [],
+                      "children": []
                     }
                   ]
                 }
@@ -52222,93 +52515,84 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu"
+                "class": "eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5"
               },
               "events": [],
               "children": [
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-own-room eq-pnf3h1"
+                    "class": "eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-code-surface eq-g7fowl eq-gzfd3n eq-olitnf",
+                    "dir": "ltr"
                   },
-                  "events": [],
+                  "events": [
+                    "mousedown",
+                    "pointerdown",
+                    "pointerleave",
+                    "pointermove",
+                    "pointerup"
+                  ],
                   "children": [
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-code-surface eq-g7fowl eq-gzfd3n eq-olitnf",
-                        "dir": "ltr"
+                        "aria-hidden": "true",
+                        "class": "eq-1ayg6m8 eq-2s6r7n eq-bo3n4y eq-box eq-r2od8e"
                       },
-                      "events": [
-                        "mousedown",
-                        "pointerdown",
-                        "pointerleave",
-                        "pointermove",
-                        "pointerup"
-                      ],
+                      "events": [],
                       "children": [
                         {
                           "tag": "div",
                           "attrs": {
-                            "aria-hidden": "true",
-                            "class": "eq-1ayg6m8 eq-2s6r7n eq-bo3n4y eq-box eq-r2od8e"
+                            "class": "eq-1avhl7d eq-1eviv88",
+                            "dir": "ltr"
                           },
                           "events": [],
                           "children": [
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-1avhl7d eq-1eviv88",
-                                "dir": "ltr"
+                                "class": "eq-19zfii6 eq-1gudvpj eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-layer eq-m92pvu eq-mc2xdp"
                               },
                               "events": [],
                               "children": [
                                 {
                                   "tag": "div",
                                   "attrs": {
-                                    "class": "eq-19zfii6 eq-1gudvpj eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-layer eq-m92pvu eq-mc2xdp"
+                                    "class": "eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-box eq-kngwsg"
                                   },
                                   "events": [],
-                                  "children": [
-                                    {
-                                      "tag": "div",
-                                      "attrs": {
-                                        "class": "eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-box eq-kngwsg"
-                                      },
-                                      "events": [],
-                                      "children": []
-                                    }
-                                  ]
-                                },
+                                  "children": []
+                                }
+                              ]
+                            },
+                            {
+                              "tag": "div",
+                              "attrs": {
+                                "class": "eq-1a0uhp3 eq-1a60r79 eq-1p2uoqo eq-layer eq-mfc69x"
+                              },
+                              "events": [],
+                              "children": [
                                 {
                                   "tag": "div",
                                   "attrs": {
-                                    "class": "eq-1a0uhp3 eq-1a60r79 eq-1p2uoqo eq-layer eq-mfc69x"
+                                    "class": "eq-96qelu eq-bo3n4y eq-box eq-lqaxfr"
                                   },
                                   "events": [],
                                   "children": [
                                     {
-                                      "tag": "div",
+                                      "tag": "span",
                                       "attrs": {
-                                        "class": "eq-96qelu eq-bo3n4y eq-box eq-lqaxfr"
+                                        "class": "eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-type-bodym"
                                       },
                                       "events": [],
                                       "children": [
                                         {
-                                          "tag": "span",
-                                          "attrs": {
-                                            "class": "eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-type-bodym"
-                                          },
+                                          "tag": "#text",
+                                          "text": "B0",
+                                          "attrs": {},
                                           "events": [],
-                                          "children": [
-                                            {
-                                              "tag": "#text",
-                                              "text": "B0",
-                                              "attrs": {},
-                                              "events": [],
-                                              "children": []
-                                            }
-                                          ]
+                                          "children": []
                                         }
                                       ]
                                     }
@@ -52317,62 +52601,64 @@
                               ]
                             }
                           ]
-                        },
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-code-caret",
+                        "style": "position:absolute;left:8px;top:5px;width:2px;height:20px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;"
+                      },
+                      "events": [],
+                      "children": []
+                    },
+                    {
+                      "tag": "textarea",
+                      "attrs": {
+                        "aria-describedby": "eq-desc-cnftmp",
+                        "aria-invalid": "true",
+                        "aria-label": "Name box",
+                        "aria-multiline": "true",
+                        "autocapitalize": "off",
+                        "autocomplete": "off",
+                        "autocorrect": "off",
+                        "class": "eq-code-input",
+                        "data-eq-focus": "node",
+                        "spellcheck": "false",
+                        "style": "left:8px;top:5px;height:20px;"
+                      },
+                      "events": [
+                        "beforeinput",
+                        "compositionend",
+                        "compositionupdate",
+                        "eq-focus"
+                      ],
+                      "children": [
                         {
-                          "tag": "div",
-                          "attrs": {
-                            "class": "eq-code-caret",
-                            "style": "position:absolute;left:8px;top:5px;width:2px;height:20px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;"
-                          },
+                          "tag": "#text",
+                          "text": "B0",
+                          "attrs": {},
                           "events": [],
                           "children": []
-                        },
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "span",
+                      "attrs": {
+                        "class": "eq-desc",
+                        "hidden": "",
+                        "id": "eq-desc-cnftmp"
+                      },
+                      "events": [],
+                      "children": [
                         {
-                          "tag": "textarea",
-                          "attrs": {
-                            "aria-describedby": "eq-desc-cnftmp",
-                            "aria-invalid": "true",
-                            "aria-label": "Name box",
-                            "aria-multiline": "true",
-                            "autocapitalize": "off",
-                            "autocomplete": "off",
-                            "autocorrect": "off",
-                            "class": "eq-code-input",
-                            "spellcheck": "false",
-                            "style": "left:8px;top:5px;height:20px;"
-                          },
-                          "events": [
-                            "beforeinput",
-                            "compositionend",
-                            "compositionupdate"
-                          ],
-                          "children": [
-                            {
-                              "tag": "#text",
-                              "text": "B0",
-                              "attrs": {},
-                              "events": [],
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "tag": "span",
-                          "attrs": {
-                            "class": "eq-desc",
-                            "hidden": "",
-                            "id": "eq-desc-cnftmp"
-                          },
+                          "tag": "#text",
+                          "text": "Reference isn\u0027t valid",
+                          "attrs": {},
                           "events": [],
-                          "children": [
-                            {
-                              "tag": "#text",
-                              "text": "Reference isn\u0027t valid",
-                              "attrs": {},
-                              "events": [],
-                              "children": []
-                            }
-                          ]
+                          "children": []
                         }
                       ]
                     }
@@ -67537,6 +67823,122 @@
                           "children": []
                         }
                       ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "fields-in-the-corners-of-a-stack": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1avhl7d eq-1eviv88"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-layer eq-m92pvu eq-mc2xdp"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1q72ma4 eq-8ypoho eq-bo3n4y eq-box eq-kngwsg"
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1a0uhp3 eq-1p2uoqo eq-1qr4uwm eq-layer eq-mfc69x"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-field"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "input",
+                  "attrs": {
+                    "aria-label": "Bare",
+                    "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                    "type": "text",
+                    "value": ""
+                  },
+                  "events": [],
+                  "children": []
+                },
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-desc",
+                    "hidden": ""
+                  },
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1a0uhp3 eq-1pcuafn eq-layer eq-mbmg02 eq-mfc69x"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1jjc6f6",
+                "data-eq-focus": "node"
+              },
+              "events": [
+                "eq-focus"
+              ],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-field"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "input",
+                      "attrs": {
+                        "aria-label": "Focused",
+                        "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                        "type": "text",
+                        "value": ""
+                      },
+                      "events": [],
+                      "children": []
+                    },
+                    {
+                      "tag": "span",
+                      "attrs": {
+                        "class": "eq-desc",
+                        "hidden": ""
+                      },
+                      "events": [],
+                      "children": []
                     }
                   ]
                 }

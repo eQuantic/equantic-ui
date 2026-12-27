@@ -1024,6 +1024,10 @@ export const FILLS_WIDTH = 'eq-fill-w';
 /** The class of the room a sideways view holds its content in (#2938); the C# twin is `WebLoweringVisitor.SidewaysRoom`. */
 export const SIDEWAYS_ROOM = 'eq-own-room';
 
+/** The class of a grid's cell that is as wide as what it holds, as its column is (#2938); the C# twin is
+ * `WebLoweringVisitor.OwnWidth`. */
+export const OWN_WIDTH = 'eq-own-width';
+
 /** The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
  * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */
 export const PRESSABLE_RESET = 'eq-press';

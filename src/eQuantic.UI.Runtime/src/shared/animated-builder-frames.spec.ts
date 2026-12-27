@@ -757,10 +757,14 @@ describe('what an AnimatedBuilder draws, once a frame is written', () => {
       column(
         moving((value) =>
           value > 0.4
-            ? new WebFrame(WebContent.url('/edit'), 'Site', {
-                sandbox: 3,
-                post: new FramePost(1, 'refresh', ''),
-              })
+            ? new WebFrame(
+                WebContent.url('/edit'),
+                'Site',
+                3,
+                undefined,
+                null,
+                new FramePost(1, 'refresh', ''),
+              )
             : text('before'),
         ),
       ),

@@ -23,10 +23,14 @@ public sealed class StatusBar : SheetView
 
     private StatusBar _config;
 
-    public StatusBar(SheetController controller) : base(controller) => _config = this;
+    public StatusBar(SheetController controller, SizeValue? width = null) : base(controller)
+    {
+        Width = width ?? SizeValue.Fill;
+        _config = this;
+    }
 
     /// <summary>How wide the bar is; the room it is given by default.</summary>
-    public SizeValue Width { get; init; } = SizeValue.Fill;
+    public SizeValue Width { get; }
 
     protected override bool Adopts(SheetView fresh)
     {

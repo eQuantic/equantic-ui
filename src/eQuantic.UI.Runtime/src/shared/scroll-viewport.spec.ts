@@ -663,7 +663,7 @@ describe('a scroll view that fills its viewport', () => {
     ['a drawing', new Drawing(artwork, SizeValue.fill), 'eq-ink eq-fill-w'],
     ['a drawing of a width of its own', new Drawing(artwork, 240), 'eq-ink'],
     ['a frame', new WebFrame(WebContent.url('/map'), 'Map'), 'eq-fill-w'],
-    ['a frame of a width of its own', new WebFrame(WebContent.url('/map'), 'Map', { width: 240 }), ''],
+    ['a frame of a width of its own', new WebFrame(WebContent.url('/map'), 'Map', 1, undefined, null, null, 240), ''],
   ])('finds %s in a room by its class, where the browser would give it 300 pixels (#2938)', (_, picture, classes) => {
     // CROSS-PIN with ScrollViewRealizerTests, whose stylesheet holds the rule.
     const named = (node: HtmlNode) =>

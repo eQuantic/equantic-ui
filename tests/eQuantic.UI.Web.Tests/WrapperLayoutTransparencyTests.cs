@@ -191,6 +191,65 @@ public class WrapperLayoutTransparencyTests
         style.Should().NotContain("width: 100%", "and states its own width, which the area does not stretch");
     }
 
+    /// <summary>
+    /// What an app gives a focus to is a component more often than not, a field or a picker (#1900), and the fields that
+    /// settle what was typed when they are left are drawn inside a Focus of their own: each stands in a row as wide as
+    /// it stood before.
+    /// </summary>
+    [Fact]
+    public void AFocusCarriesTheFillOfWhatAComponentBuilt()
+    {
+        static string InARow(VisualNode node)
+        {
+            var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            row.Add(node);
+            return Render(row).Children.Should().ContainSingle().Which.Attributes.GetValueOrDefault("style") ?? "";
+        }
+
+        VisualNode[] fields =
+        [
+            new Focus(new TextInput("", _ => { }, "Name")),
+            new FocusScope(new TextInput("", _ => { }, "Name")),
+            new NumberInput(1, _ => { }, "Quantity"),
+            new MoneyInput(100, _ => { }, "Price", Currency.Euro),
+        ];
+        foreach (var field in fields)
+            InARow(field).Should().Contain("width: 100%").And.Contain("min-width: 0", $"{field.GetType().Name} is a field, as wide as its row");
+
+        InARow(new Focus(new TallStrip())).Should().Contain("height: 100%").And.NotContain("width: 100%",
+            "the strip states its own width");
+        InARow(new Focus(new Text("x"))).Should().NotContain("width: 100%").And.NotContain("height: 100%");
+    }
+
+    /// <summary>
+    /// A field's shell is as tall as its container, which centres the field in a row, and that is no fill: in a corner of a
+    /// stack a field stands in its corner, with a Focus around it or without, as Photon draws it. The Focus hands the shell
+    /// the row's height and keeps the field's own as its least. TypeScript twin: <c>wrapper-width-contract.spec.ts</c>.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFieldInACornerOfAStack_StandsInItsCorner(bool focused)
+    {
+        VisualNode Field()
+        {
+            var entry = new TextEntry("", null, "Name");
+            return focused ? new Focus(entry) : entry;
+        }
+
+        var stack = new Primitives.Stack { Width = SizeValue.Fixed(300), Height = SizeValue.Fixed(400) };
+        stack.Add(new Positioned(Field(), top: 8, start: 8));
+        var corner = Render(stack).Children.Should().ContainSingle().Which.Attributes["style"];
+        corner.Should().Contain("top: 8px").And.NotContain("bottom");
+
+        var row = new Row(gap: 0) { Height = SizeValue.Fixed(80) };
+        row.Add(Field());
+        var held = Render(row).Children.Should().ContainSingle().Which;
+        if (focused)
+            held.Attributes["style"].Should().Contain("height: 100%").And.NotContain("min-height", "a column never shrinks it under its field");
+        else held.Attributes["class"].Should().Be("eq-field");
+    }
+
     private sealed class TallStrip : StatelessComponent
     {
         public override VisualNode Build(ComponentContext context) =>
@@ -301,7 +360,7 @@ public class WrapperLayoutTransparencyTests
     /// <summary>
     /// What a wrapper stands in for is every node that can fill, not the ones a list remembered (#2938): a canvas, a web
     /// frame and a grid were in neither walk, so a control around a chart was as wide as the browser's own size for a
-    /// picture, 300, where Photon gives the picture the width it is offered.
+    /// picture, 300, and one around a grid as wide as its cells, where Photon gives both the width they are offered.
     /// </summary>
     [Fact]
     public void EveryNodeThatStatesAWidth_FillsAcrossThroughAControl()
@@ -320,6 +379,25 @@ public class WrapperLayoutTransparencyTests
                 .Should().Contain("width: 100%", $"a control around a {node.NodeKind} takes the width it fills");
             browsers.Should().Contain($"case '{node.NodeKind}'", "the browser's twin walks the same nodes");
         }
+    }
+
+    /// <summary>
+    /// A canvas, a frame and a grid pass on their width alone (#2938). In a line as tall as its tallest item a height of 100%
+    /// is no height, and written on the control it kept the line from stretching it: beside a box 200 tall, a control around a
+    /// canvas went from 200 to 150. CROSS-PIN with the TS twin (wrapper-width-contract.spec.ts).
+    /// </summary>
+    [Fact]
+    public void AControlAroundAPictureOrAGrid_LeavesItsHeightToItsLine()
+    {
+        VisualNode[] tall =
+        [
+            new Canvas(_ => { }),
+            new WebFrame(WebContent.Document("<p>x</p>"), "x"),
+            new Grid([GridTrack.Auto]) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+        ];
+        foreach (var node in tall)
+            Render(new Pressable(node, () => { }, label: "x")).Attributes.GetValueOrDefault("style", "")
+                .Should().Contain("width: 100%").And.NotContain("height: 100%", $"the line a control around a {node.NodeKind} stands in stretches it");
     }
 
     private static string RepositoryRoot()

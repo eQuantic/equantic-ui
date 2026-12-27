@@ -713,9 +713,12 @@ not fill its viewport SHALL keep its own height. What stands around the view SHA
 
 What fills has no width of its own to give the content: in a view that fills its viewport a `Canvas`, a `Drawing` or a `WebFrame`
 that fills SHALL be as wide as the view, or as what stands with it where that is wider, and the view SHALL not scroll for it. On
-the web it SHALL be so in a view that does not fill its viewport too. Inside what is as wide as what it holds, a card in a row, a
-column in one that starts its children or what a grid holds, such a picture SHALL keep on the web the width the browser gives one,
-so it is seen, and the view SHALL scroll to its end.
+the web it SHALL be so in a view that does not fill its viewport too. Photon draws no `WebFrame`, so a frame's width is the web's
+alone to answer. Inside what is as wide as what it holds, a card in a row, whether the row stretches it or not, a column in one
+that starts its children or a cell in a grid's `Auto` column, such a picture SHALL keep on the web the width the browser gives one,
+so it is seen, and the view SHALL scroll to its end. In what shares a width, a `Flexible` of a row or a grid's `Flex` or `AutoFill`
+column, it SHALL be as wide as its share and ask for none. A view with no width but that of what it holds SHALL take none from such
+a picture, on both targets.
 
 `Flexible` children of a row
 SHALL make the content as wide as what they hold takes together, and on the web each takes its share of that width.
@@ -752,6 +755,12 @@ SHALL make the content as wide as what they hold takes together, and on the web 
 
 - **WHEN** the same view holds a row of two boxes with padding, each with a picture that fills it, on the web
 - **THEN** each picture is as wide as the browser makes one, and the view scrolls to the end of the second
+
+#### Scenario: A picture in a grid, in a sideways view
+
+- **WHEN** a horizontal scroll view 200 wide holds a grid that fills, with a label in an `Auto` column and a picture that fills in a
+  `Flex(1)` one, or with a picture in each of two `Flex(1)` columns
+- **THEN** the picture is as wide as what the label leaves, or each is 100 wide, and the view has nothing to scroll
 
 #### Scenario: Shares in a sideways view
 

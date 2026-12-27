@@ -1,3 +1,4 @@
+using System.Globalization;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 
@@ -75,5 +76,31 @@ public class S4GridRealizerTests
         var grid = new Grid([GridTrack.Auto, GridTrack.Flex()], gap: 8);
         WebRealizer.Lower(grid, PhotonTheme.Instance).Style!.ToCssString()
             .Should().Contain("grid-template-columns: auto minmax(0, 1fr)").And.Contain("gap: 8px");
+    }
+
+    /// <summary>
+    /// A grid's cell is as wide as what it holds in an `Auto` column alone, and only its place among the columns says so, which no
+    /// selector reads: the lowering names it, and a picture in a column that shares the width takes its share (#2938).
+    /// CROSS-PIN with the TS twin (s4-grid.spec.ts).
+    /// </summary>
+    [Theory]
+    [InlineData("auto flex", "1 1 1", "yes no yes")]
+    [InlineData("auto flex", "2 1 1", "no yes no")]
+    [InlineData("auto flex auto", "1 1 2 1", "yes no no yes")]
+    [InlineData("auto auto", "2 1", "yes yes")]
+    [InlineData("flex flex", "1 1", "no no")]
+    [InlineData("fill", "1 1", "no no")]
+    [InlineData("", "1", "yes")]
+    public void AGridsCell_SaysWhenItsColumnIsAsWideAsWhatItHolds(string columns, string spans, string own)
+    {
+        GridTrack[] tracks = [.. columns.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(column => column switch { "auto" => GridTrack.Auto, "fill" => GridTrack.AutoFill(80), _ => GridTrack.Flex() })];
+        var grid = new Grid(tracks);
+        foreach (var span in spans.Split(' ')) grid.Add(new Primitives.Text("x") { GridSpan = int.Parse(span, CultureInfo.InvariantCulture) });
+
+        WebRealizer.Lower(grid, PhotonTheme.Instance).Render().Children.Select(cell => cell.Attributes.GetValueOrDefault("class", "")!.Split(' ').Contains("eq-own-width") ? "yes" : "no")
+            .Should().Equal(own.Split(' '));
+        ThemeStylesheet.Generate(PhotonTheme.Instance).Split('\n').Single(line => line.Contains("--eq-fills: initial"))
+            .Should().Contain(".eq-own-width");
     }
 }
