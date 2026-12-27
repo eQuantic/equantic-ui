@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { hydration, nextFrames, open } from '../support/pages';
+import { hydration, mounted, nextFrames, open } from '../support/pages';
 
 /**
  * A word wider than its text breaks inside it, as it does on Photon and in Flutter (#2912). It ran out of the box, over what
@@ -73,7 +73,7 @@ test('a word wider than its text breaks inside it, as the server wrote it (#2912
 type Scene = 'stretched' | 'start' | 'heading' | 'linked' | 'clamped' | 'line' | 'row' | 'beside' | 'fits' | 'words' | 'cell';
 
 async function mount(page: Page, scene: Scene): Promise<void> {
-  await page.evaluate(async ([scene, word]) => {
+  await mounted(page, async ([scene, word]) => {
     const { StatelessComponent, Text, TextRun, SizeValue, Column, Row, Box, BoxStyle, Flexible, GridTrack } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const [{ DataTable }, { DataColumn }, { DataRow }] = await Promise.all(['DataTable', 'DataColumn', 'DataRow'].map(

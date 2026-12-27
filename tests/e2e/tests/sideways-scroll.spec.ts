@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { hydration, nextFrames, open } from '../support/pages';
+import { hydration, mounted, nextFrames, open } from '../support/pages';
 
 /**
  * What a horizontal scroll view holds is as wide as it takes, and all of it can be scrolled to, as on Photon and in Flutter,
@@ -17,7 +17,7 @@ type Scene = 'line' | 'box' | 'column' | 'row' | 'word' | 'paragraph' | 'chips' 
 type Seen = { view: number; scrolls: number; height: number; content: number; page: number; texts: { end: number; cut: boolean; lines: number; past: number }[] };
 
 async function show(page: Page, scene: Scene, dir = 'ltr', fillViewport = false): Promise<Seen> {
-  await page.evaluate(async ([scene, dir, fillViewport]) => {
+  await mounted(page, async ([scene, dir, fillViewport]) => {
     const { StatelessComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, AdaptiveNode, EdgeInsets, MergeSemantics, Pressable, LoopMotion } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
@@ -169,7 +169,7 @@ test('and a list that scrolls down in one that fills the view does so in the vie
   await open(page, '/');
   await hydration(page);
   // A header over a list, and two lists side by side, as the columns of a board.
-  const lists = await page.evaluate(async () => {
+  const lists = await mounted(page, async () => {
     const { StatelessComponent, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible } = (await import('@equantic/runtime')) as Record<string, any>;
     const box = (width: number, height: number) => new Box(new BoxStyle({ width: SizeValue.fixed(width), height: SizeValue.fixed(height) }));
     const list = () => {
@@ -219,7 +219,7 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
   await open(page, '/');
   await hydration(page);
   // Narrower than the 300 pixels a browser gives a picture or a frame that states no width.
-  const seen = await page.evaluate(async () => {
+  const seen = await mounted(page, async () => {
     const { StatelessComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible, Drawing, WebContent, Image, ImageSource } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
@@ -283,7 +283,7 @@ test('and a picture is seen in every container there: as wide as the view in wha
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, '/');
   await hydration(page);
-  const seen = await page.evaluate(async () => {
+  const seen = await mounted(page, async () => {
     const { StatelessComponent, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible, AdaptiveNode, EdgeInsets, MergeSemantics, Pressable, LoopMotion,
       Grid, GridTrack, Hoverable, InView, Stack, Positioned, Anchored, Text } = (await import('@equantic/runtime')) as Record<string, any>;
     const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
@@ -394,7 +394,7 @@ test('a control around a canvas, a frame or a grid is as wide as its place, and 
   await page.setViewportSize({ width: 600, height: 800 });
   await open(page, '/');
   await hydration(page);
-  const seen = await page.evaluate(async () => {
+  const seen = await mounted(page, async () => {
     const { StatelessComponent, SizeValue, WebContent, Row, Box, BoxStyle, Pressable, Link, Grid, GridTrack, MergeSemantics, Hoverable, Text } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
