@@ -116,9 +116,9 @@ public class OffersPastTheEdgeTests : IDisposable
         return Settle(host);
     }
 
-    private static RealizeResult RestOn(PhotonHost host, CodeEditor editor, int column)
+    private static RealizeResult RestOn(PhotonHost host, CodeEditor editor, int column, int line = 0)
     {
-        var at = OnScreen(Settle(host), editor, new CodePosition(0, column));
+        var at = OnScreen(Settle(host), editor, new CodePosition(line, column));
         host.PointerMove(at.X + editor.Editor.Grid.Cell.Width / 2, at.Y + at.Height / 2);
         return Settle(host);
     }
@@ -247,6 +247,32 @@ public class OffersPastTheEdgeTests : IDisposable
         editor.Editor.SignatureHelp.ActiveSignature.Should().Be(overload, "and turned no overload");
     }
 
+    /// <summary>A card taller than both sides of its line is cut at the window's edge wherever the line stands: measured one
+    /// way and compared another, the room it was cut to was a rounding step short of it at some of these heights, and no card
+    /// was drawn while Escape was still the card's.</summary>
+    [Fact]
+    public void ACardTallerThanBothSidesOfItsLine_IsDrawnCut_WhereverTheLineStands()
+    {
+        for (var step = 0; step < 40; step++)
+        {
+            var editor = Editor(string.Join('\n', Enumerable.Repeat("var name = 1;", 20)), height: 60);
+            editor.HoverProviders = [new LongExplainer()];
+            var host = new PhotonHost(Page(Tall(50.3f), editor), PhotonTheme.Instance, TestSettings.Light, WindowWidth, 160)
+            {
+                TextRasterizer = new FixedWidthRasterizer(), Density = Density.Compact, SmoothScroll = false,
+            };
+
+            Settle(host);
+            host.ScrollBy(100, 80, 0, 40 + step * 0.137f).Should().BeTrue();
+
+            var frame = RestOn(host, editor, 5, line: 4);
+
+            editor.Editor.Hover.IsOpen.Should().BeTrue();
+            var card = frame.NotesOf(RegionOf(frame, editor)).Should().ContainSingle($"a card shows at step {step}").Subject;
+            card.Height.Should().BeLessThan(100, "neither side has room for the eight lines");
+        }
+    }
+
     // ---- where the editor stands ----------------------------------------------------------------
 
     [Fact]
@@ -309,6 +335,27 @@ public class OffersPastTheEdgeTests : IDisposable
         host.KeyDown("ArrowDown");
         Settle(host);
         editor.Editor.Completion.Selected.Should().Be(1, "and its arrows are the list's again");
+    }
+
+    /// <summary>Code slid away from the caret leaves its list at the editor's edge, on the side the word left by: slid out to
+    /// the right it went as far as the window's edge, over what stands beside the editor.</summary>
+    [Fact]
+    public void AWordSlidOutToTheRight_KeepsItsListInTheEditor()
+    {
+        var editor = Editor(new string('x', 120) + " ");
+        var host = Host(Page(Tall(100), new Box(new BoxStyle { Width = 260 }, editor)));
+        TypeIn(host, editor, "Item").OfferedBy(RegionOf(host.LastFrame!, editor)).Should().NotBeNull();
+
+        var at = RegionOf(host.LastFrame!, editor).Visible!.Value;
+        host.ScrollBy(at.X + 10, at.Center.Y, -5000, 0).Should().BeTrue("the code slides back to its start");
+        var frame = Settle(host);
+
+        var region = RegionOf(frame, editor);
+        var shown = region.Visible!.Value;
+        OnScreen(frame, editor, editor.Editor.Completion.Start).X.Should().BeGreaterThan(shown.Right, "the word is far to the right");
+        var list = frame.OfferedBy(region)!.Value;
+        list.Left.Should().BeGreaterThanOrEqualTo(shown.Left - 0.5f);
+        list.Right.Should().BeLessThanOrEqualTo(shown.Right + 0.5f, "beside the code it belongs to, and over nothing else");
     }
 
     /// <summary>The room is told in the surface's own coordinates, so an editor drawn at half its size still has its list
@@ -416,24 +463,42 @@ public class OffersPastTheEdgeTests : IDisposable
                 string.Join("\n", Enumerable.Range(0, 8).Select(i => $"Line {i} of the answer."))));
     }
 
+    private static Pressable Press(string label) =>
+        new(new Box(new BoxStyle { Width = 60, Height = 30 }), () => { }, label: label);
+
+    /// <summary>A surface whose one note is a button of its name.</summary>
+    private static CodeSurface Noting(string label) =>
+        new(new Box(new BoxStyle { Width = 200, Height = 40 }), new CodeEditorController(label))
+        {
+            Notes = [new Positioned(Press(label), top: 40, start: 0)],
+        };
+
+    private static IEnumerable<string> StopsOf(PhotonHost host) =>
+        Settle(host).FocusStops.Select(stop => stop.Pressable?.Label ?? "surface");
+
     /// <summary>What a note holds stands where its surface does for the keyboard, though it is painted last: Tab reaches a
     /// button in it before the field after the editor.</summary>
     [Fact]
-    public void AButtonInANote_IsReachedRightAfterItsSurface()
-    {
-        Pressable Press(string label) => new(new Box(new BoxStyle { Width = 60, Height = 30 }), () => { }, label: label);
-        CodeSurface Surface(string label) =>
-            new(new Box(new BoxStyle { Width = 200, Height = 40 }), new CodeEditorController(label))
-            {
-                Notes = [new Positioned(Press(label), top: 40, start: 0)],
-            };
-        var host = Host(Page(Surface("first"), Press("between"), Surface("second"), Press("after")));
-
-        var stops = Settle(host).FocusStops;
-
-        stops.Select(stop => stop.Pressable?.Label ?? "surface")
+    public void AButtonInANote_IsReachedRightAfterItsSurface() =>
+        StopsOf(Host(Page(Noting("first"), Press("between"), Noting("second"), Press("after"))))
             .Should().Equal("surface", "first", "between", "surface", "second", "after");
-    }
+
+    /// <summary>A pinned header is painted after what follows it and goes back to its place, and what is pinned to the window
+    /// after the whole page: the surface after it moves with everything else there.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AButtonInANote_IsReachedRightAfterItsSurface_UnderAPinnedHeader(bool floating) =>
+        StopsOf(Host(Page(Noting("before"), new Pinned(Press("header")) { Float = floating }, Noting("after"), Press("last"))))
+            .Should().Equal("surface", "before", "header", "surface", "after", "last");
+
+    /// <summary>And a surface in the header goes back with it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AButtonInANote_OfASurfaceInAPinnedHeader_IsReachedRightAfterIt(bool floating) =>
+        StopsOf(Host(Page(Press("start"), new Pinned(Noting("header")) { Float = floating }, Noting("after"), Press("last"))))
+            .Should().Equal("start", "surface", "header", "surface", "after", "last");
 
     // ---- the room -------------------------------------------------------------------------------
 

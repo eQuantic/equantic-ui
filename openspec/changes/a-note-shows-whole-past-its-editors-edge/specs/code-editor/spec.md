@@ -46,6 +46,11 @@ comes back, with what it held. While its line is in sight it SHALL follow it, wh
 - **WHEN** a card shows for a word, and a scroller around the editor cuts the word's line away
 - **THEN** no card is drawn over the page
 
+#### Scenario: An editor in a scroller that moves sideways
+
+- **WHEN** a list shows in an editor of a board of columns, and the board is scrolled until that column has left it
+- **THEN** no list is drawn, and ↓ moves the caret
+
 ### Requirement: A press lands where it is drawn, whatever scale the editor is drawn at
 
 A code editor drawn at another size than it is laid out at SHALL take a press, a drag, a release and a resting pointer at

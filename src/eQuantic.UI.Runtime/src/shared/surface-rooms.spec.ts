@@ -103,6 +103,15 @@ describe('the room of a surface', () => {
     expect(surfaceRoomOf(box(scroller, { at: [0, 140, 200, 28] }))!.shown.height).toBe(0);
   });
 
+  it('is empty both ways of a surface scrolled out to the side, whose lines are out of sight too', () => {
+    windowOf(600, 400);
+    const board = box(document.body, { at: [0, 0, 300, 100], overflow: 'auto' });
+    for (const x of [320, -220]) {
+      const { width, height } = surfaceRoomOf(box(board, { at: [x, 20, 200, 28] }))!.shown;
+      expect([width, height]).toEqual([0, 0]);
+    }
+  });
+
   it('is not cut by a box that shows what leaves it, nor by one a fixed layer is out of', () => {
     windowOf(600, 400);
     const cutting = box(document.body, { at: [0, 0, 10, 10], overflow: 'hidden' });
@@ -173,6 +182,39 @@ describe('telling a surface its room', () => {
     document.body.appendChild(surface);
     commitSurfaceRooms();
     expect(told).toEqual([]);
+  });
+
+  it('costs a surface whose handler throws its own room alone', () => {
+    windowOf(600, 400);
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (next: FrameRequestCallback) => frames.push(next));
+    const reported: unknown[] = [];
+    vi.stubGlobal('reportError', (error: unknown) => reported.push(error));
+    const failing = box(document.body, { at: [0, 0, 200, 28] });
+    failing.setAttribute('data-eq-code', 'throws');
+    const wrong = new Error('the app threw');
+    declareSurfaceRoom(
+      '[data-eq-code="throws"]',
+      () => {
+        throw wrong;
+      },
+      [],
+    );
+    const told: SurfaceRoom[] = [];
+    const surface = box(document.body, { at: [100, 60, 200, 28] });
+    surface.setAttribute('data-eq-code', 'after');
+    declareSurfaceRoom('[data-eq-code="after"]', (room) => told.push(room), [{ x: 4, y: 28 }]);
+
+    commitSurfaceRooms();
+
+    expect(reported).toEqual([wrong]);
+    expect(told).toHaveLength(1);
+    // The surface after it still shows something, so it is measured in the next frame.
+    expect(frames).toHaveLength(1);
+    declareSurfaceRoom('[data-eq-code="throws"]', null, []);
+    declareSurfaceRoom('[data-eq-code="after"]', null, []);
+    frames.splice(0).forEach((next) => next(0));
+    expect(frames).toHaveLength(0);
   });
 
   it('is measured in every frame while something shows, and in none after', () => {

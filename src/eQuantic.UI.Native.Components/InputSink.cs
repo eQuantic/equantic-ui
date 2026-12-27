@@ -53,18 +53,38 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// must not move it in any of them.
     /// </summary>
     public DocumentPlace PlaceInDocument =>
-        new(regions.Stops.Count, regions.Shortcuts.Count, regions.LivesOrEmpty.Count);
+        new(regions.Stops.Count, regions.Shortcuts.Count, regions.LivesOrEmpty.Count, regions.OffersOrEmpty.Count);
 
     /// <summary>Moves the focus stops, shortcuts and live regions registered since <paramref name="since"/> back to
     /// <paramref name="place"/>, where the subtree that registered them stands in the document, and answers how many
     /// of each moved.</summary>
     public DocumentPlace ReturnToDocument(DocumentPlace place, DocumentPlace since) =>
-        new(FrameRegions.MoveTail(regions.Stops, since.Stops, place.Stops),
-            FrameRegions.MoveTail(regions.Shortcuts, since.Shortcuts, place.Shortcuts),
-            regions.LivesOrEmpty.Count > since.Lives ? FrameRegions.MoveTail(regions.Lives, since.Lives, place.Lives) : 0);
+        regions.ReturnToDocument(place, since);
 
-    /// <summary>A place among the focus stops, the shortcuts and the live regions, or a count of each.</summary>
-    public readonly record struct DocumentPlace(int Stops, int Shortcuts, int Lives);
+    /// <summary>Keeps where the surface being drawn stands in the document, for what it offers and explains, which the
+    /// overlay pass draws: the place is kept true as what is painted later than it returns to places before it.</summary>
+    public OfferPlace KeepOfferPlace()
+    {
+        var kept = new OfferPlace { Document = PlaceInDocument };
+        regions.Offers.Add(kept);
+        return kept;
+    }
+
+    /// <summary>Returns what was registered since <paramref name="since"/> to the place <paramref name="kept"/> holds, right
+    /// after the surface that kept it.</summary>
+    public void ReturnTo(OfferPlace kept, DocumentPlace since) =>
+        ReturnToDocument(kept.Document with { Offers = regions.Offers.IndexOf(kept) + 1 }, since);
+
+    /// <summary>A place among the focus stops, the shortcuts, the live regions and the surfaces that wait for the overlay
+    /// pass to draw what they offer, or a count of each.</summary>
+    public readonly record struct DocumentPlace(int Stops, int Shortcuts, int Lives, int Offers)
+    {
+        public static DocumentPlace operator +(DocumentPlace a, DocumentPlace b) =>
+            new(a.Stops + b.Stops, a.Shortcuts + b.Shortcuts, a.Lives + b.Lives, a.Offers + b.Offers);
+
+        public static DocumentPlace operator -(DocumentPlace a, DocumentPlace b) =>
+            new(a.Stops - b.Stops, a.Shortcuts - b.Shortcuts, a.Lives - b.Lives, a.Offers - b.Offers);
+    }
 
     /// <summary>Records a panel the overlay pass drew (<see cref="PanelLayer"/>), given by the box it was laid out in: it
     /// is kept where it is drawn, with what takes a point back into its own space where a transform draws it.</summary>

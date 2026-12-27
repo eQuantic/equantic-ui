@@ -33,15 +33,15 @@ internal sealed partial class EmitVisitor
     {
         if (s.Node.Children.Count < 2) return;
         s.Overlays.Add(new QueuedLayer(null, null, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Content,
-            Offers: new SurfaceOffers(s, s.Builder.Place, s.Input.PlaceInDocument)));
+            Offers: new SurfaceOffers(s, s.Builder.Place, s.Input.KeepOfferPlace())));
     }
 
     /// <summary>
     /// Draws what a surface kept (<see cref="QueueOffers"/>), each at the place the surface's own walk would have drawn it,
     /// and records its box as a panel: what it stands over takes no press and no pointer there. Its focus stops, shortcuts
-    /// and live regions go back to where the surface stands in the document. Answers how many of each it returned.
+    /// and live regions go back to where the surface stands in the document.
     /// </summary>
-    internal InputSink.DocumentPlace EmitOffers(SurfaceOffers offers, in QueuedLayer queued)
+    internal void EmitOffers(SurfaceOffers offers, in QueuedLayer queued)
     {
         var s = offers.State;
         var press = s.Press;
@@ -61,6 +61,6 @@ internal sealed partial class EmitVisitor
         }
         s.Builder.Pop();
         (press.Surface, press.InScrolledHeader, press.CollapseFraction) = (sight, inHeader, collapse);
-        return input.ReturnToDocument(offers.Document, since);
+        input.ReturnTo(offers.Document, since);
     }
 }

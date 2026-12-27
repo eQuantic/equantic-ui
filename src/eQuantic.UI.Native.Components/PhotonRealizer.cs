@@ -552,9 +552,7 @@ public static class PhotonRealizer
             // What a surface offers and explains is laid out already, with the surface: it is only drawn here (#1024).
             if (queued.Offers is { } offers)
             {
-                var returned = EmitVisitor.Shared.EmitOffers(offers, queued);
-                // A surface that stands later in the document moves by what went back before it.
-                for (var o = i + 1; returned != default && o < overlays.Count; o++) overlays[o] = overlays[o].After(returned);
+                EmitVisitor.Shared.EmitOffers(offers, queued);
                 continue;
             }
             var layer = queued.Layer!;

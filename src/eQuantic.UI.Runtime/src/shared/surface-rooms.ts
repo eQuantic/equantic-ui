@@ -16,7 +16,7 @@ import { cutEdgeOf, scaleOf } from '../dom/box-edges';
 import { lowerNotesBut, raiseNotes } from '../dom/raised-notes';
 import { isInTopLayer } from '../dom/top-layer';
 import { PanelPlacement$inset } from './components/PanelPlacement$inset';
-import { afterWrite } from './after-write';
+import { afterWrite, reportUncaught } from './after-write';
 import { registerSurface } from './surfaces';
 import { Rect, SurfaceRoom } from './value-types';
 
@@ -76,7 +76,8 @@ const within = (a: Edges, b: Edges): Edges => ({
 /**
  * The part of `element` in sight, in the window's coordinates: inside the window, and inside every ancestor that cuts or
  * scrolls what it holds, each read where it is drawn. A box fixed to the window and a panel of the top layer leave the boxes
- * around them, so the walk ends there.
+ * around them, so the walk ends there. Nothing of it in sight one way is nothing in sight, and is empty both ways, as
+ * `Rect.intersect` answers.
  */
 function inSight(element: Element, viewport: Edges): Edges {
   let shown = within(viewport, element.getBoundingClientRect());
@@ -90,7 +91,8 @@ function inSight(element: Element, viewport: Edges): Edges {
       shown = within(shown, { ...shown, top: edge.top, bottom: edge.bottom });
     if (style.position === 'fixed' || isInTopLayer(at)) break;
   }
-  return shown;
+  const { left, top, right, bottom } = shown;
+  return right > left && bottom > top ? shown : { left, top, right: left, bottom: top };
 }
 
 const cuts = (overflow: string): boolean => overflow !== '' && overflow !== 'visible';
@@ -153,7 +155,13 @@ export function commitSurfaceRooms(): void {
     const last = surface.room;
     if (last && sameRect(last.window, room.window) && sameRect(last.shown, room.shown)) continue;
     surface.room = room;
-    surface.told(room);
+    // Told to the app's code, and one that throws costs its own surface alone: thrown out of this loop, it left the notes of
+    // every other surface where they stood while the page moved under them.
+    try {
+      surface.told(room);
+    } catch (error) {
+      reportUncaught(error);
+    }
   }
   lowerNotesBut(raised);
   hearWhatMoves();

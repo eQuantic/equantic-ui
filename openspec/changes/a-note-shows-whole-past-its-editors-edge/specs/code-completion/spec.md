@@ -42,6 +42,11 @@ none, and the rows SHALL NOT yield to it.
 - **WHEN** a list is open on a short line and the code is scrolled 200 sideways
 - **THEN** the list stands at the left edge of the editor's view
 
+#### Scenario: Code scrolled back to its start
+
+- **WHEN** a list is open far along a long line, and the code is scrolled sideways until the word is past the view's right
+- **THEN** the list ends at the right edge of the editor's view, and stands over nothing beside the editor
+
 #### Scenario: An answer after the key
 
 - **WHEN** `Co` is typed and the provider answers only afterwards

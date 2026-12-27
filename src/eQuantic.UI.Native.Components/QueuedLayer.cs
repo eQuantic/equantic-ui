@@ -36,16 +36,4 @@ namespace eQuantic.UI.Native.Components;
 /// surface, and only drawn by the pass (#1024). Null for a layer.</param>
 internal readonly record struct QueuedLayer(Overlay? Layer, NodeElement? Holder, bool InScrolledHeader,
     float? CollapseFraction, ContentStyle? Content, ComboAnnouncement? Combo = null, AnchoredPanel? Panel = null,
-    int FocusChain = 0, SurfaceOffers? Offers = null)
-{
-    /// <summary>The same entry, for a surface whose place in the document moved by <paramref name="returned"/>, the focus
-    /// stops, shortcuts and live regions that went back to a place before it.</summary>
-    public QueuedLayer After(InputSink.DocumentPlace returned) => Offers is not { } offers ? this : this with
-    {
-        Offers = offers with
-        {
-            Document = new InputSink.DocumentPlace(offers.Document.Stops + returned.Stops,
-                offers.Document.Shortcuts + returned.Shortcuts, offers.Document.Lives + returned.Lives),
-        },
-    };
-}
+    int FocusChain = 0, SurfaceOffers? Offers = null);

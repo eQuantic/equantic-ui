@@ -325,7 +325,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             var moved = chrome.State.Input.ReturnToDocument(chrome.Place, since);
             // Every later one stands after this one in the document, so each moves by what this one returned.
             for (var o = i + 1; o < fixedChrome.Count; o++)
-                fixedChrome[o] = fixedChrome[o] with { Place = Plus(fixedChrome[o].Place, moved) };
+                fixedChrome[o] = fixedChrome[o] with { Place = fixedChrome[o].Place + moved };
         }
         (press.Surface, press.SurfaceScrolled, press.InScrolledHeader, press.CollapseFraction) =
             (surface, scrolled, inHeader, collapse);
@@ -360,12 +360,11 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             {
                 var at = child.FixedBefore + putBack;
                 for (var f = at; f < siblingsFixed + putBack; f++)
-                    kept[f] = kept[f] with { Place = Plus(kept[f].Place, moved) };
+                    kept[f] = kept[f] with { Place = kept[f].Place + moved };
                 // Kept inside the raised child, at a place among what it registered, which went back to its place.
-                var back = new InputSink.DocumentPlace(child.Place.Stops - since.Stops,
-                    child.Place.Shortcuts - since.Shortcuts, child.Place.Lives - since.Lives);
+                var back = child.Place - since;
                 for (var f = keptBefore; f < kept.Count; f++)
-                    kept[f] = kept[f] with { Place = Plus(kept[f].Place, back) };
+                    kept[f] = kept[f] with { Place = kept[f].Place + back };
                 var inside = kept.Count - keptBefore;
                 if (inside > 0 && keptBefore != at)
                 {
@@ -385,17 +384,12 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
                     || (other.Place.Shortcuts == child.Place.Shortcuts && other.Index > child.Index) ? moved.Shortcuts : 0;
                 var lives = other.Place.Lives > child.Place.Lives
                     || (other.Place.Lives == child.Place.Lives && other.Index > child.Index) ? moved.Lives : 0;
-                raised[o] = other with
-                {
-                    Place = new InputSink.DocumentPlace(other.Place.Stops + stops, other.Place.Shortcuts + shortcuts,
-                        other.Place.Lives + lives),
-                };
+                var offers = other.Place.Offers > child.Place.Offers
+                    || (other.Place.Offers == child.Place.Offers && other.Index > child.Index) ? moved.Offers : 0;
+                raised[o] = other with { Place = other.Place + new InputSink.DocumentPlace(stops, shortcuts, lives, offers) };
             }
         }
     }
-
-    private static InputSink.DocumentPlace Plus(InputSink.DocumentPlace place, InputSink.DocumentPlace by) =>
-        new(place.Stops + by.Stops, place.Shortcuts + by.Shortcuts, place.Lives + by.Lives);
 
     /// <summary>A child painted after its siblings: the node, its place among them, where its stops and shortcuts
     /// belong, and how much fixed chrome the layer had kept when it was met.</summary>

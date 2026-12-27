@@ -129,7 +129,9 @@ size still ends inside the window. The web takes the scale of the surface's box 
 
 `CodeOffers` draws nothing for a line outside `Shown`. One rule covers the editor's own scrolling and that of whatever is
 around the editor. The session stays open, so the note is back when the line is. Sideways a note does not leave: its left
-edge is kept inside the editor's view first and inside the window after, so it stays beside the code it belongs to.
+edge is kept inside the editor's view first and inside the window after, so it stays beside the code it belongs to. Code
+slid until the word is past the view's right leaves the note ending at that edge, and never over what stands beside the
+editor. An editor that a scroller around it moves out of sight sideways is out of sight whole, and its notes with it.
 
 ### A key belongs to what is drawn
 

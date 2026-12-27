@@ -65,6 +65,7 @@ internal sealed class FrameRegions
         Cursors.Clear();
         Canvases.Clear();
         _lives?.Clear();
+        _offers?.Clear();
         _contexts?.Clear();
         _drops?.Clear();
         _apart?.Clear();
@@ -92,6 +93,26 @@ internal sealed class FrameRegions
         list.RemoveRange(from, count);
         list.InsertRange(to, tail);
         return count;
+    }
+
+    /// <summary>
+    /// Moves what was registered in the document's order since <paramref name="since"/> back to
+    /// <paramref name="place"/>, and answers how much of each moved (<see cref="InputSink.ReturnToDocument"/>). The surfaces
+    /// that wait for the overlay pass are kept in that order too, each with its place: one registered among what moves goes
+    /// back with it, and one that stands after <paramref name="place"/> moves by what was put before it.
+    /// </summary>
+    internal InputSink.DocumentPlace ReturnToDocument(InputSink.DocumentPlace place, InputSink.DocumentPlace since)
+    {
+        var offers = OffersOrEmpty;
+        var moved = new InputSink.DocumentPlace(MoveTail(Stops, since.Stops, place.Stops),
+            MoveTail(Shortcuts, since.Shortcuts, place.Shortcuts),
+            LivesOrEmpty.Count > since.Lives ? MoveTail(Lives, since.Lives, place.Lives) : 0,
+            Math.Max(0, offers.Count - since.Offers));
+        if (offers.Count == 0) return moved;
+        for (var i = place.Offers; i < offers.Count; i++)
+            offers[i].Document += i < since.Offers ? moved : place - since;
+        MoveTail(Offers, since.Offers, place.Offers);
+        return moved;
     }
 
     public List<HitRegion> Hits { get; }
@@ -123,6 +144,17 @@ internal sealed class FrameRegions
         (IReadOnlyList<LiveRegionMark>?)_lives ?? Array.Empty<LiveRegionMark>();
 
     private List<LiveRegionMark>? _lives;
+
+    /// <summary>The surfaces that offer or explain something, in the document's order, each with the place what it shows
+    /// returns to once the overlay pass drew it (#1024). LAZY like the live regions: a frame with none allocates nothing for
+    /// it.</summary>
+    public List<OfferPlace> Offers => _offers ??= [];
+
+    /// <summary>What the walk reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<OfferPlace> OffersOrEmpty =>
+        (IReadOnlyList<OfferPlace>?)_offers ?? Array.Empty<OfferPlace>();
+
+    private List<OfferPlace>? _offers;
 
     /// <summary>
     /// What a person may ask the menu of (#1531), in tree order, an outer target before what it holds. LAZY like

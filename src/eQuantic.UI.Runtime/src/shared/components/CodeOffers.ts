@@ -96,11 +96,14 @@ export class CodeOffers {
         if (hover.isOpen && offered == null) {
             let explains = beside(editor.caretRect(hover.range.start));
             let tallest = CodeNoteBuilder.tallest(explains, room);
-            hover.isDrawn = CodeOffers.inSight(explains, room) && tallest > 0;
-            if (hover.isDrawn) {
+            hover.isDrawn = false;
+            if (CodeOffers.inSight(explains, room) && tallest > 0) {
                 let [card, cardWidth, cardHeight] = CodeHoverCard$build(context, hover, metrics, widest, tallest);
                 let at: any; 
-                if ((at = CodeNoteBuilder.place(explains, room, cardWidth, cardHeight, null, notesAbove)) != null) $eq.collections.listAdd(notes, new Positioned(card, at.y, null, null, at.x));
+                if ((at = CodeNoteBuilder.place(explains, room, cardWidth, cardHeight, null, notesAbove)) != null) {
+                    hover.isDrawn = true;
+                    $eq.collections.listAdd(notes, new Positioned(card, at.y, null, null, at.x));
+                }
             }
         }
         let nothing = editor.goTo.notFound;

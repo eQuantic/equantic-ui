@@ -163,22 +163,25 @@ internal sealed class CodeNoteBuilder
     /// </summary>
     internal static Point? Place(Rect line, SurfaceRoom room, float width, float height, bool? aboveTaken, bool aboveFirst)
     {
-        var above = line.Y - height;
-        var below = line.Y + line.Height;
-        var roomAbove = aboveTaken != true && above >= room.Window.Top;
-        var roomBelow = aboveTaken != false && below + height <= room.Window.Bottom;
-        if (!roomAbove && !roomBelow) return null;
-        var y = roomAbove && (aboveFirst || !roomBelow) ? above : below;
+        // The height against the room, as Tallest measures it: a note cut to exactly that room, taken back from the line
+        // and compared with the window's edge, missed it by a rounding step and stood nowhere.
+        var fitsAbove = aboveTaken != true && height <= RoomAbove(line, room);
+        var fitsBelow = aboveTaken != false && height <= RoomBelow(line, room);
+        if (!fitsAbove && !fitsBelow) return null;
+        var y = fitsAbove && (aboveFirst || !fitsBelow) ? line.Y - height : line.Y + line.Height;
         return new Point(AcrossFrom(line.X, width, room), y);
     }
 
     /// <summary>
     /// The left of what is <paramref name="width"/> wide and wants to stand at <paramref name="x"/>: never left of the part
-    /// of the surface in sight, so it stays beside the code it belongs to however far the code has slid, and never out of
-    /// the window, whose width is zero while nothing has measured it. The list of a completion stands by it too.
+    /// of the surface in sight, nor starting past its right, so it stays at the code it belongs to however far the code has
+    /// slid, and never out of the window. Either is nothing wide while nothing has measured it. The list of a completion
+    /// stands by it too.
     /// </summary>
     internal static float AcrossFrom(float x, float width, SurfaceRoom room)
     {
+        // Slid out to the right, it ends where the surface does, as one slid out to the left starts where it starts.
+        if (room.Shown.Width > 0 && x >= room.Shown.Right) x = room.Shown.Right - width;
         x = MathF.Max(x, room.Shown.Left);
         if (room.Window.Width > 0) x = MathF.Min(x, room.Window.Right - width);
         return MathF.Max(x, room.Window.Left);
@@ -187,7 +190,11 @@ internal sealed class CodeNoteBuilder
     /// <summary>The most room there is on one side of <paramref name="line"/>, above it or below it: the tallest a note that
     /// is drawn cut, rather than not at all, may be.</summary>
     internal static float Tallest(Rect line, SurfaceRoom room) =>
-        MathF.Max(line.Y - room.Window.Top, room.Window.Bottom - (line.Y + line.Height));
+        MathF.Max(RoomAbove(line, room), RoomBelow(line, room));
+
+    private static float RoomAbove(Rect line, SurfaceRoom room) => line.Y - room.Window.Top;
+
+    private static float RoomBelow(Rect line, SurfaceRoom room) => room.Window.Bottom - (line.Y + line.Height);
 
     private (VisualNode Card, float Width, float Height) Framed(VisualNode content, float height, bool announced)
     {

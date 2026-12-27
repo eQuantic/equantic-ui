@@ -148,12 +148,15 @@ internal sealed class CodeOffers
         {
             var explains = Beside(editor.CaretRect(hover.Range.Start));
             var tallest = CodeNoteBuilder.Tallest(explains, room);
-            hover.IsDrawn = InSight(explains, room) && tallest > 0;
-            if (hover.IsDrawn)
+            hover.IsDrawn = false;
+            if (InSight(explains, room) && tallest > 0)
             {
                 var (card, cardWidth, cardHeight) = CodeHoverCard.Build(context, hover, metrics, widest, tallest);
                 if (CodeNoteBuilder.Place(explains, room, cardWidth, cardHeight, aboveTaken: null, notesAbove) is { } at)
+                {
+                    hover.IsDrawn = true;
                     notes.Add(new Positioned(card, top: at.Y, start: at.X));
+                }
             }
         }
 

@@ -91,23 +91,30 @@ export class CodeNoteBuilder {
     }
 
     static place(line: Rect, room: SurfaceRoom, width: number, height: number, aboveTaken: boolean | null, aboveFirst: boolean) {
-        let above = Math.fround(line.y - height);
-        let below = Math.fround(line.y + line.height);
-        let roomAbove = aboveTaken !== true && above >= room.window.top;
-        let roomBelow = aboveTaken !== false && Math.fround(below + height) <= room.window.bottom;
-        if (!roomAbove && !roomBelow) return null;
-        let y = roomAbove && (aboveFirst || !roomBelow) ? above : below;
+        let fitsAbove = aboveTaken !== true && height <= CodeNoteBuilder.roomAbove(line, room);
+        let fitsBelow = aboveTaken !== false && height <= CodeNoteBuilder.roomBelow(line, room);
+        if (!fitsAbove && !fitsBelow) return null;
+        let y = fitsAbove && (aboveFirst || !fitsBelow) ? Math.fround(line.y - height) : Math.fround(line.y + line.height);
         return new Point(CodeNoteBuilder.acrossFrom(line.x, width, room), y);
     }
 
     static acrossFrom(x: number, width: number, room: SurfaceRoom) {
+        if (room.shown.width > 0 && x >= room.shown.right) x = Math.fround(room.shown.right - width);
         x = Math.max(x, room.shown.left);
         if (room.window.width > 0) x = Math.min(x, Math.fround(room.window.right - width));
         return Math.max(x, room.window.left);
     }
 
     static tallest(line: Rect, room: SurfaceRoom) {
-        return Math.max(Math.fround(line.y - room.window.top), Math.fround(room.window.bottom - Math.fround(line.y + line.height)));
+        return Math.max(CodeNoteBuilder.roomAbove(line, room), CodeNoteBuilder.roomBelow(line, room));
+    }
+
+    static roomAbove(line: Rect, room: SurfaceRoom) {
+        return Math.fround(line.y - room.window.top);
+    }
+
+    static roomBelow(line: Rect, room: SurfaceRoom) {
+        return Math.fround(room.window.bottom - Math.fround(line.y + line.height));
     }
 
     framed(content: VisualNode, height: number, announced: boolean): [VisualNode, number, number] {
