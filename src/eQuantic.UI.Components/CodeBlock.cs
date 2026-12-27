@@ -241,6 +241,19 @@ public sealed class CodeBlock : StatelessComponent
 
         /// <summary>Where line 0 begins: the slab's vertical padding.</summary>
         public float ContentTop => Space.S3;
+
+        /// <summary>What a heading and strong text are drawn in, and emphasised text: the code's own style, bolder or slanted, where
+        /// the face is as wide so, and the code's own where it is not, since the caret stands on columns of one width.</summary>
+        internal TypeStyle Strong { get; init; } = Style;
+        internal TypeStyle Slanted { get; init; } = Style;
+
+        /// <summary>The style a token of <paramref name="kind"/> is drawn in.</summary>
+        internal TypeStyle StyleOf(CodeTokenKind kind) => kind switch
+        {
+            CodeTokenKind.Heading or CodeTokenKind.Strong => Strong,
+            CodeTokenKind.Emphasis => Slanted,
+            _ => Style,
+        };
     }
 
     /// <summary>
@@ -271,9 +284,19 @@ public sealed class CodeBlock : StatelessComponent
         var gutter = showLineNumbers
             ? MathF.Ceiling(context.MeasureText(lastLineNumber.ToString() + "0", style)) + Space.S3
             : 0;
-        return new CodeMetrics(style, MathF.Round(style.ScaledLineHeight(context.TypeScale) * 1.15f),
-            context.MonoAdvance(style), gutter);
+        var column = context.MonoAdvance(style);
+        return new CodeMetrics(style, MathF.Round(style.ScaledLineHeight(context.TypeScale) * 1.15f), column, gutter)
+        {
+            Strong = OnColumns(context, style with { Weight = FontWeight.Bold }, style, column),
+            Slanted = OnColumns(context, style with { Italic = true }, style, column),
+        };
     }
+
+    /// <summary><paramref name="style"/> when its letters are as wide as <paramref name="column"/>, and
+    /// <paramref name="otherwise"/> when they are not. Two hundred of them have to end within half a column of where they
+    /// should.</summary>
+    private static TypeStyle OnColumns(ComponentContext context, TypeStyle style, TypeStyle otherwise, float column) =>
+        MathF.Abs(context.MonoAdvance(style) - column) * 400 <= column ? style : otherwise;
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -834,13 +857,13 @@ public sealed class CodeBlock : StatelessComponent
             // drawn twice and none past the end of its line.
             var start = Math.Clamp(token.Start, at, text.Length);
             var end = Math.Clamp(token.End, start, text.Length);
-            if (start > at) AddStretch(code, cells, at, start, ink, metrics, theme, inkAt, inks);
+            if (start > at) AddStretch(code, cells, at, start, ink, style, metrics, theme, inkAt, inks);
             AddStretch(code, cells, start, end, Inverse ? InverseCode(token.Kind, theme) : theme.Code(token.Kind),
-                metrics, theme, inkAt, inks);
+                metrics.StyleOf(token.Kind), metrics, theme, inkAt, inks);
             at = end;
         }
         if (at < text.Length)
-            AddStretch(code, cells, at, text.Length, ink, metrics, theme, inkAt, inks);
+            AddStretch(code, cells, at, text.Length, ink, style, metrics, theme, inkAt, inks);
         var past = selectable ? InkPast(index, text.Length, theme) : null;
         foreach (var hint in cells.Hints)
             if (hint.Position.Column >= text.Length) code.Add(HintView(hint, metrics, theme, past));
@@ -892,7 +915,7 @@ public sealed class CodeBlock : StatelessComponent
     /// </summary>
     private void AddGuides(Stack marks, CodeMetrics metrics, IAppTheme theme, int first, int last, int firstLine, int lastLine)
     {
-        var guides = IndentGuides ?? new CodeIndentGuides(Document, Language.Rules);
+        var guides = IndentGuides ?? new CodeIndentGuides(Document, Language);
         var active = ActiveGuideLine is { } line ? guides.Around(line, firstLine, lastLine) : null;
         for (var level = 1; level <= MostGuides; level++)
         {
@@ -1323,23 +1346,24 @@ public sealed class CodeBlock : StatelessComponent
         }
     }
 
-    /// <summary>The columns from <paramref name="from"/> up to <paramref name="to"/> in <paramref name="color"/>, and what a
-    /// language service says inside them, each before the character it stands at (#1124).</summary>
-    private void AddStretch(Row code, CodeLineCells cells, int from, int to, ColorToken color, CodeMetrics metrics,
-        IAppTheme theme, int[]? inkAt, List<ColorToken> inks)
+    /// <summary>The columns from <paramref name="from"/> up to <paramref name="to"/> in <paramref name="color"/> and
+    /// <paramref name="style"/>, and what a language service says inside them, each before the character it stands at
+    /// (#1124).</summary>
+    private void AddStretch(Row code, CodeLineCells cells, int from, int to, ColorToken color, TypeStyle style,
+        CodeMetrics metrics, IAppTheme theme, int[]? inkAt, List<ColorToken> inks)
     {
         var at = from;
         foreach (var hint in cells.Hints)
         {
             var column = hint.Position.Column;
             if (column < from || column >= to) continue;
-            if (column > at) AddSpans(code, cells, at, column, color, metrics.Style, metrics.ColumnWidth, inkAt, inks);
+            if (column > at) AddSpans(code, cells, at, column, color, style, metrics.ColumnWidth, inkAt, inks);
             // Between two characters the selection covers it is covered too, and written as they are.
             var ink = inkAt is not null && column > 0 && inkAt[column - 1] == inkAt[column] ? inkAt[column] : 0;
             code.Add(HintView(hint, metrics, theme, ink == 0 ? null : inks[ink]));
             at = column;
         }
-        AddSpans(code, cells, at, to, color, metrics.Style, metrics.ColumnWidth, inkAt, inks);
+        AddSpans(code, cells, at, to, color, style, metrics.ColumnWidth, inkAt, inks);
     }
 
     /// <summary>

@@ -3,8 +3,8 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Code;
 
 /// <summary>
-/// PHP, and the page it is written in: what stands outside <c>&lt;?php … ?&gt;</c> is markup, coloured as
-/// <see cref="CodeLanguages.Xml"/> is.
+/// PHP, and the page it is written in: what stands outside <c>&lt;?php … ?&gt;</c> is <see cref="CodeLanguages.Html"/>, its scripts
+/// and its styles included.
 /// <para>
 /// A file starts outside, and a snippet in an article starts inside, with no tag. The first line says which: code never starts
 /// a line with a tag, so one that does is a page's.
@@ -14,50 +14,62 @@ public sealed class PhpLanguage : CurlyBraceLanguage
 {
     public override string Name => "PHP";
 
-    /// <summary>Outside the code: this plus the state of the markup.</summary>
-    private const int StateMarkup = 8;
-
-    /// <summary>The bits a state of the code takes. Above them goes the state of the markup around it, which goes on after the
-    /// closing tag: a comment of the page may hold code.</summary>
-    private const int CodeBits = 29;
-
-    public override int Tokenize(string line, int state, List<CodeToken> into)
+    public override CodeState Tokenize(string line, CodeState state, List<CodeToken> into)
     {
-        var code = state & ((1 << CodeBits) - 1);
-        var outside = code is >= StateMarkup and < StateRawString || (state == StateNormal && StartsWithATag(line));
-        var markup = outside && state != StateNormal ? code - StateMarkup : state >> CodeBits;
+        var outside = state.Inside is not null || (state == CodeState.Start && StartsWithATag(line));
+        if (!outside && state.Inner is null) return base.Tokenize(line, state, into);
+
+        var page = state.Inner ?? CodeState.Start;
+        var code = outside ? CodeState.Start : state with { Inner = null };
+        // The page is read whole, with a space for each character of the code, so what the code stands in goes on after it: a script,
+        // an attribute, a string of either.
+        var text = new List<string>();
+        var known = new List<CodeToken>();
+        var shown = outside;
+        var looks = true;
         var at = 0;
-        var depth = 0;
-        while (true)
+        while (at < line.Length)
         {
+            var from = at;
             if (outside)
             {
                 var open = OpenTag(line, at);
-                var end = open < 0 ? line.Length : open;
-                markup = Markup(line, at, end, markup, into);
-                if (open < 0) return StateMarkup + markup;
-                at = open + (line[open + 2] == '=' ? 3 : 5);
-                Add(into, open, at - open, CodeTokenKind.Attribute);
-                code = StateNormal;
+                at = open < 0 ? line.Length : open;
+                text.Add(line[from..at]);
+                if (open < 0) break;
+                at += line[open + 2] == '=' ? 3 : 5;
+                Add(known, open, at - open, CodeTokenKind.Attribute);
+                text.Add(new string(' ', at - open));
+                code = CodeState.Start;
             }
             else
             {
-                (at, code, depth) = Scan(line, at, code, depth, into);
-                if (at >= line.Length) return code | (markup << CodeBits);
-                Add(into, at, 2, CodeTokenKind.Attribute);
-                at += 2;
+                (at, code, looks) = Scan(line, at, code, looks, known);
+                if (at < line.Length)
+                {
+                    Add(known, at, 2, CodeTokenKind.Attribute);
+                    at += 2;
+                    shown = true;
+                    text.Add(new string(' ', at - from));
+                    outside = true;
+                    continue;
+                }
+                text.Add(new string(' ', at - from));
+                break;
             }
-            outside = !outside;
+            outside = false;
         }
-    }
 
-    /// <summary>Colours the markup from <paramref name="from"/> to <paramref name="to"/>, and answers the state after it.</summary>
-    private static int Markup(string line, int from, int to, int state, List<CodeToken> into)
-    {
-        var tokens = new List<CodeToken>();
-        var after = CodeLanguages.Xml.Tokenize(line[from..to], state, tokens);
-        foreach (var token in tokens) Add(into, from + token.Start, token.Length, token.Kind);
-        return after;
+        if (shown)
+        {
+            var markup = new List<CodeToken>();
+            page = CodeLanguages.Html.Tokenize(string.Concat(text), page, markup);
+            into.AddRange(CodeTokenLayer.Over(markup, known));
+        }
+        else into.AddRange(known);
+        return outside
+            ? new CodeState(StateNormal) { Inside = CodeLanguages.Html, Inner = page }
+            : AfterLine(line, code) with { Inner = page };
     }
 
     private static bool StartsWithATag(string line)
@@ -96,29 +108,41 @@ public sealed class PhpLanguage : CurlyBraceLanguage
     protected override CodeStringStart? StringAt(string line, int index)
     {
         if (!Repeats(line, index, '<', 3)) return base.StringAt(line, index);
-        var start = PastQuote(line, PastSpace(line, index + 3));
+        var quote = PastSpace(line, index + 3);
+        var start = PastQuote(line, quote);
         var end = WordCharsEnd(line, start);
         if (end == start || PastSpace(line, PastQuote(line, end)) < line.Length) return null;
-        return new CodeStringStart(line.Length, StateRawString + CodeDelimiter.KeyOf(line[start..end]));
+        return new CodeStringStart(line.Length, HereDocument(line[start..end], line[quote] == '\''));
     }
+
+    /// <summary>The state of a here-document closed by <paramref name="word"/>: the word's key, and whether nothing is read in it.</summary>
+    private static int HereDocument(string word, bool plain) => StateRawString + CodeDelimiter.KeyOf(word) * 2 + (plain ? 1 : 0);
 
     private static int PastQuote(string line, int index) =>
         index < line.Length && line[index] is '"' or '\'' ? index + 1 : index;
 
-    protected override int StringEnd(string line, int from, int state, int depth)
+    protected override CodeStringStop? StringStop(string line, int from, int state, bool expressions)
     {
-        if (state < StateRawString) return base.StringEnd(line, from, state, depth);
-        // The line that opens one holds nothing of it.
-        if (from > 0) return -1;
-        var start = PastSpace(line, 0);
-        var end = WordCharsEnd(line, start);
-        return end > start && StateRawString + CodeDelimiter.KeyOf(line[start..end]) == state ? end : -1;
+        if (state < StateRawString) return base.StringStop(line, from, state, expressions);
+        if (from == 0)
+        {
+            var start = PastSpace(line, 0);
+            var end = WordCharsEnd(line, start);
+            if (end > start && HereDocument(line[start..end], (state - StateRawString) % 2 == 1) == state) return new CodeStringStop(start, end, false);
+        }
+        for (var i = from; expressions && i < line.Length; i++)
+        {
+            var past = ExpressionStart(line, i, state);
+            if (past > i) return new CodeStringStop(i, past, true);
+            if (line[i] == '\\') i++;
+        }
+        return null;
     }
 
-    /// <summary>A string between double quotes holds expressions: <c>"{$row["name"]}"</c>.</summary>
-    protected override int ExpressionEnd(string line, int index, char quote, int depth) =>
-        quote == '"' && line[index] == '{' && index + 1 < line.Length && line[index + 1] == '$'
-            ? BalancedEnd(line, index + 1, '{', '}', depth) : index;
+    /// <summary>A string between double quotes and a here-document hold expressions: <c>"{$row["name"]}"</c>.</summary>
+    protected override int ExpressionStart(string line, int index, int state) =>
+        (state == StateQuoted || (state >= StateRawString && (state - StateRawString) % 2 == 0))
+            && line[index] == '{' && Repeats(line, index + 1, '$', 1) ? index + 1 : index;
 
     /// <summary>Every string goes on over its lines.</summary>
     protected override bool SpansLines(string line, int state) => true;

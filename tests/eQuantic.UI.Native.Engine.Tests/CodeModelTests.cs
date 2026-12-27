@@ -110,10 +110,10 @@ public class CodeDocumentTests
 public class CodeTokenizerTests
 {
     private static CodeTokenKind KindAt(ICodeLanguage language, string line, int column,
-        int state = 0)
+        CodeState? state = null)
     {
         var tokens = new List<CodeToken>();
-        language.Tokenize(line, state, tokens);
+        language.Tokenize(line, state ?? CodeState.Start, tokens);
         foreach (var token in tokens)
             if (column >= token.Start && column < token.End) return token.Kind;
         return CodeTokenKind.Plain;
@@ -194,13 +194,13 @@ public class CodeTokenizerTests
     {
         var tokens = new List<CodeToken>();
         var state = CodeLanguages.CSharp.Tokenize("/* opened", 0, tokens);
-        state.Should().NotBe(0, "the next line starts inside the comment");
+        state.Should().NotBe(CodeState.Start, "the next line starts inside the comment");
 
         KindAt(CodeLanguages.CSharp, "still a comment", 3, state).Should().Be(CodeTokenKind.Comment);
 
         tokens.Clear();
         var closed = CodeLanguages.CSharp.Tokenize("done */ var x;", state, tokens);
-        closed.Should().Be(0, "the comment ended, and the rest of the line is code again");
+        closed.Should().Be(CodeState.Start, "the comment ended, and the rest of the line is code again");
         KindAt(CodeLanguages.CSharp, "done */ var x;", 8, state).Should().Be(CodeTokenKind.Type);
     }
 
@@ -215,17 +215,17 @@ public class CodeTokenizerTests
     {
         var tokens = new List<CodeToken>();
         var single = "var s = \"\"\"He said \"hi\" there\"\"\";";
-        CodeLanguages.CSharp.Tokenize(single, 0, tokens).Should().Be(0);
+        CodeLanguages.CSharp.Tokenize(single, 0, tokens).Should().Be(CodeState.Start);
         tokens.Should().Contain(new CodeToken(8, 24, CodeTokenKind.String), "the literal is one string");
 
         tokens.Clear();
         var state = CodeLanguages.CSharp.Tokenize("var t = $\"\"\"", 0, tokens);
-        state.Should().NotBe(0, "the next line starts inside the raw string");
+        state.Should().NotBe(CodeState.Start, "the next line starts inside the raw string");
         KindAt(CodeLanguages.CSharp, "    if (x) { return; }", 6, state).Should().Be(CodeTokenKind.String);
 
         tokens.Clear();
         var closed = CodeLanguages.CSharp.Tokenize("    \"\"\"; var y;", state, tokens);
-        closed.Should().Be(0, "the same run of quotes closed it");
+        closed.Should().Be(CodeState.Start, "the same run of quotes closed it");
         KindAt(CodeLanguages.CSharp, "    \"\"\"; var y;", 9, state).Should().Be(CodeTokenKind.Type);
     }
 
@@ -234,7 +234,7 @@ public class CodeTokenizerTests
     {
         var tokens = new List<CodeToken>();
         var state = CodeLanguages.CSharp.Tokenize("var path = @\"C:\\one", 0, tokens);
-        state.Should().NotBe(0);
+        state.Should().NotBe(CodeState.Start);
         KindAt(CodeLanguages.CSharp, "two\";", 1, state).Should().Be(CodeTokenKind.String);
     }
 
@@ -243,7 +243,7 @@ public class CodeTokenizerTests
     {
         var tokens = new List<CodeToken>();
         var state = CodeLanguages.TypeScript.Tokenize("const t = `line one", 0, tokens);
-        state.Should().NotBe(0, "a template literal spans lines");
+        state.Should().NotBe(CodeState.Start, "a template literal spans lines");
 
         KindAt(CodeLanguages.TypeScript, "@Component", 0).Should().Be(CodeTokenKind.Attribute);
         KindAt(CodeLanguages.TypeScript, "let x: number = 1;", 7).Should().Be(CodeTokenKind.Type);
@@ -270,7 +270,7 @@ public class CodeTokenizerTests
     public void TypeScript_ReadsARegularExpressionAsOneLiteral(string line, string literal)
     {
         var tokens = new List<CodeToken>();
-        CodeLanguages.TypeScript.Tokenize(line, 0, tokens).Should().Be(0);
+        CodeLanguages.TypeScript.Tokenize(line, 0, tokens).Should().Be(CodeState.Start);
         string.Concat(tokens.Where(token => token.Kind == CodeTokenKind.String).Select(token => line[token.Start..token.End]))
             .Should().Be(literal);
     }
@@ -281,7 +281,7 @@ public class CodeTokenizerTests
     public void TypeScript_LooksOnceForWhereARegularExpressionCloses()
     {
         var tokens = new List<CodeToken>();
-        CodeLanguages.TypeScript.Tokenize("x = /[a(; y = /b/", 0, tokens).Should().Be(0);
+        CodeLanguages.TypeScript.Tokenize("x = /[a(; y = /b/", 0, tokens).Should().Be(CodeState.Start);
         tokens.Should().NotContain(token => token.Kind == CodeTokenKind.String);
     }
 
@@ -303,7 +303,7 @@ public class CodeTokenizerTests
     {
         var tokens = new List<CodeToken>();
         var state = CodeLanguages.Python.Tokenize("\"\"\"opened", 0, tokens);
-        state.Should().NotBe(0);
+        state.Should().NotBe(CodeState.Start);
         KindAt(CodeLanguages.Python, "still the docstring", 2, state).Should().Be(CodeTokenKind.String);
 
         KindAt(CodeLanguages.Python, "def run(self):", 0).Should().Be(CodeTokenKind.Keyword);

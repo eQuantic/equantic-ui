@@ -22,6 +22,7 @@ import { CodeEditorController } from './components/CodeEditorController';
 import { CodeGrid } from './components/CodeGrid';
 import { CodePosition } from './components/CodePosition';
 import { CodeRange } from './components/CodeRange';
+import { CodeState } from './components/CodeState';
 import { CodeLanguages } from './components/CodeLanguages';
 import { CodeDocument } from './components/CodeDocument';
 import { CodeLocation } from './components/CodeLocation';
@@ -1096,8 +1097,8 @@ describe('the model, as the browser runs it', () => {
 
   it('colours a raw string as one string, across lines', () => {
     const tokens: unknown[] = [];
-    const state = CodeLanguages.cSharp.tokenize('var t = """', 0, tokens as never);
-    expect(state).not.toBe(0);
+    const state = CodeLanguages.cSharp.tokenize('var t = """', CodeState.start, tokens as never);
+    expect(state).not.toBe(CodeState.start);
 
     const next: unknown[] = [];
     CodeLanguages.cSharp.tokenize('    if (x) { }', state, next as never);
@@ -1129,8 +1130,8 @@ describe('the tokenizers, running in the browser', () => {
 
   it('carry state across a line the way a block comment needs', () => {
     const tokens: unknown[] = [];
-    const state = CodeLanguages.cSharp.tokenize('/* opened', 0, tokens as never);
-    expect(state).not.toBe(0);
+    const state = CodeLanguages.cSharp.tokenize('/* opened', CodeState.start, tokens as never);
+    expect(state).not.toBe(CodeState.start);
 
     const next: unknown[] = [];
     CodeLanguages.cSharp.tokenize('still a comment', state, next as never);
@@ -1152,7 +1153,7 @@ describe('the tokenizers, running in the browser', () => {
     const skipped: string[] = [];
     for (let unit = 0; unit <= 0xffff; unit++) {
       const tokens: { start: number; end: number }[] = [];
-      language.tokenize('1' + String.fromCharCode(unit) + '2', 0, tokens as never);
+      language.tokenize('1' + String.fromCharCode(unit) + '2', CodeState.start, tokens as never);
       if (!tokens.some((t) => t.start <= 1 && t.end > 1))
         skipped.push(unit.toString(16).toUpperCase().padStart(4, '0'));
     }
@@ -1168,7 +1169,7 @@ describe('the tokenizers, running in the browser', () => {
   ])('read a name in %s past its own white space alone', (name, word, follower, own, other) => {
     const kindOf = (between: string) => {
       const tokens: { kind: string }[] = [];
-      CodeLanguages.for(name).tokenize(word + between + follower, 0, tokens as never);
+      CodeLanguages.for(name).tokenize(word + between + follower, CodeState.start, tokens as never);
       return tokens[0].kind;
     };
 

@@ -12,10 +12,12 @@ public sealed class KotlinLanguage : CurlyBraceLanguage
     protected override CodeStringStart? StringAt(string line, int index) =>
         Repeats(line, index, '"', 3) ? new CodeStringStart(index + 3, StateRawString + 3) : base.StringAt(line, index);
 
+    protected override CodeStringStop? StringStop(string line, int from, int state, bool expressions) =>
+        state >= StateRawString ? ScanRaw(line, from, 3, state, expressions) : base.StringStop(line, from, state, expressions);
+
     /// <summary>A string holds expressions: <c>"${names.joinToString(", ")}"</c>.</summary>
-    protected override int ExpressionEnd(string line, int index, char quote, int depth) =>
-        quote == '"' && line[index] == '$' && index + 1 < line.Length && line[index + 1] == '{'
-            ? BalancedEnd(line, index + 2, '{', '}', depth) : index;
+    protected override int ExpressionStart(string line, int index, int state) =>
+        state != StateSingleQuoted && line[index] == '$' && Repeats(line, index + 1, '{', 1) ? index + 2 : index;
 
     protected override int WordEnd(string line, int index) =>
         line[index] == '`' ? QuotedNameEnd(line, index) : base.WordEnd(line, index);

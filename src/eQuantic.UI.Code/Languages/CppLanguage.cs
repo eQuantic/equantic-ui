@@ -18,16 +18,17 @@ public sealed class CppLanguage : CLanguage
             : new CodeStringStart(open + 1, StateRawString + CodeDelimiter.KeyOf(line[(raw + 2)..open]));
     }
 
-    protected override int StringEnd(string line, int from, int state, int depth)
+    protected override CodeStringStop? StringStop(string line, int from, int state, bool expressions)
     {
-        if (state < StateRawString) return base.StringEnd(line, from, state, depth);
+        if (state < StateRawString) return base.StringStop(line, from, state, expressions);
         for (var i = from; i < line.Length; i++)
         {
             if (line[i] != ')') continue;
             var quote = DelimiterEnd(line, i + 1, '"');
-            if (quote >= 0 && StateRawString + CodeDelimiter.KeyOf(line[(i + 1)..quote]) == state) return quote + 1;
+            if (quote >= 0 && StateRawString + CodeDelimiter.KeyOf(line[(i + 1)..quote]) == state)
+                return new CodeStringStop(i, quote + 1, false);
         }
-        return -1;
+        return null;
     }
 
     /// <summary>Where <paramref name="close"/> stands after a delimiter that starts at <paramref name="from"/>, or -1 when

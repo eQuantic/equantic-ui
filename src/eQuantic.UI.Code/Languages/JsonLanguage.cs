@@ -17,7 +17,7 @@ public sealed class JsonLanguage : ICodeLanguage
     /// <summary>The three literal names JSON has.</summary>
     public IReadOnlyList<string> Keywords { get; } = ["true", "false", "null"];
 
-    public int Tokenize(string line, int state, List<CodeToken> into)
+    public CodeState Tokenize(string line, CodeState state, List<CodeToken> into)
     {
         var i = 0;
         while (i < line.Length)

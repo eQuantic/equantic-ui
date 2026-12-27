@@ -5,13 +5,18 @@ namespace eQuantic.UI.Code;
 /// <summary>
 /// The shared scanner for the languages written with braces: C#, TypeScript, Java, Go, Rust and their
 /// siblings. They differ in their words and in a few shapes, so the SCANNING lives here once, and each
-/// language brings its tables and says the shapes that are its own: how a string opens and ends
-/// (<see cref="StringAt"/>, <see cref="StringEnd"/>), what a word is (<see cref="WordEnd"/>), what an
+/// language brings its tables and says the shapes that are its own: how a string opens and stops
+/// (<see cref="StringAt"/>, <see cref="StringStop"/>), what a word is (<see cref="WordEnd"/>), what an
 /// attribute is (<see cref="AttributeEnd"/>).
 /// <para>
 /// The carried state is what makes a construct that spans lines work: a block comment opened on
-/// one line, a C# verbatim string, a JS template literal. Anything else re-starts fresh on every
-/// line, which is what keeps re-colouring a keystroke cheap.
+/// one line, a C# verbatim string, a JS template literal and the expression in one. Anything else re-starts
+/// fresh on every line, which is what keeps re-colouring a keystroke cheap.
+/// </para>
+/// <para>
+/// A line is read ONCE. A string stops where an expression opens in it, the expression is read as the code it is, and the bracket that
+/// closes it takes the string back, so nothing is looked for ahead but the end of an attribute and of a regular expression, and those
+/// not again once one closes nowhere.
 /// </para>
 /// </summary>
 public abstract class CurlyBraceLanguage : ICodeLanguage
@@ -38,9 +43,9 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// </summary>
     protected const int StateRawString = 16;
 
-    /// <summary>How many strings are read one inside the expression of another. Past it an expression is read as the
-    /// text of its string, so a line that nests a thousand costs no more than one that nests a few.</summary>
-    protected const int MostNested = 16;
+    /// <summary>How many strings are read one inside the expression of another. Past it an expression is the text of its string, so
+    /// what a line hands the next one has an end.</summary>
+    private const int MostNested = 16;
 
     /// <summary>How many of a mark are counted before a string's quote: Swift's hashes, C#'s dollars. A run that opens nothing
     /// is asked for a string at each of its marks, and past this a longer one costs no more. It is Rust's own limit.</summary>
@@ -75,16 +80,6 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// there yet while this constructor runs.</summary>
     public IReadOnlyList<string> Keywords => _keywords ??= ReservedWords.Concat(SoftWords).Concat(TypeWords).Concat(ConstantWords).Distinct().ToList();
 
-    /// <summary>Whether <c>@"…"</c> opens a string that runs to the closing quote (C# verbatim).</summary>
-    protected virtual bool HasVerbatimStrings => false;
-
-    /// <summary>Whether <c>`…`</c> opens a string that spans lines (JS template literal).</summary>
-    protected virtual bool HasTemplateStrings => false;
-
-    /// <summary>Whether three or more quotes open a RAW string that ends at the same run of quotes
-    /// and may span lines (C# 11).</summary>
-    protected virtual bool HasRawStrings => false;
-
     /// <summary>Whether <c>[Attribute]</c> at the head of a line is an attribute (C#).</summary>
     protected virtual bool HasBracketAttributes => false;
 
@@ -100,39 +95,57 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// <summary>What separates the digits of a long number: <c>1_000</c>, and <c>1'000</c> in C++.</summary>
     protected virtual char DigitSeparator => '_';
 
-    public virtual int Tokenize(string line, int state, List<CodeToken> into) => Scan(line, 0, state, 0, into).State;
+    public virtual CodeState Tokenize(string line, CodeState state, List<CodeToken> into) =>
+        AfterLine(line, Scan(line, 0, state, true, into).State);
 
     /// <summary>
     /// Reads <paramref name="line"/> from <paramref name="from"/> to its end, or to where it leaves the language
-    /// (<see cref="LeavesAt"/>), and answers where it stopped, the state what follows starts in and the depth the rest of the
-    /// line is read at. <paramref name="depth"/> is 0 at the head of a line, and what the last scan of it answered after that:
-    /// it is <see cref="MostNested"/> once something that opened was looked for to the end of the line and does not close there,
-    /// and nothing else is looked for that far, so a line is read a fixed number of times.
+    /// (<see cref="LeavesAt"/>), and answers where it stopped, the state it is in there, and whether the rest of the line may still be
+    /// looked through. <paramref name="looks"/> is true at the head of a line and what the last scan of it answered after that:
+    /// false once an attribute or a regular expression opened and does not close on the line, and nothing else is looked for then.
     /// </summary>
-    protected (int At, int State, int Depth) Scan(string line, int from, int state, int depth, List<CodeToken> into)
+    protected (int At, CodeState State, bool Looks) Scan(string line, int from, CodeState state, bool looks, List<CodeToken> into)
     {
         var i = from;
-
-        // A construct carried over from the line above owns the head of this line.
-        if (CommentDepth(state) > 0)
-        {
-            (i, var inside) = Comment(line, i, i, CommentDepth(state), into);
-            if (inside != StateNormal) return (i, inside, depth);
-        }
-        else if (state != StateNormal)
-        {
-            (var end, depth) = EndOf(line, i, state, depth);
-            (i, var inside) = Literal(line, i, end, state, into);
-            if (inside != StateNormal) return (i, inside, depth);
-        }
-
         while (i < line.Length)
         {
+            // What the line above left open, or the string an expression stood in, goes on first.
+            if (CommentDepth(state.Value) > 0)
+            {
+                (i, var inside) = Comment(line, i, i, CommentDepth(state.Value), into);
+                state = In(state, inside);
+                continue;
+            }
+            if (state.Value != StateNormal)
+            {
+                (i, state) = Text(line, i, i, state.Value, In(state, StateNormal), into);
+                continue;
+            }
+
             var c = line[i];
 
             if (char.IsWhiteSpace(c)) { i++; continue; }
 
-            if (LeavesAt(line, i)) return (i, StateNormal, depth);
+            if (state.Around is { } text)
+            {
+                var past = c == ExpressionClose && !state.Open.Contains(OpeningOf(c)) ? ExpressionEnd(line, i, text.Value) : i;
+                if (past > i)
+                {
+                    Add(into, i, past - i, CodeTokenKind.Punctuation);
+                    i = past;
+                    state = text;
+                    continue;
+                }
+                past = state.Open.Length == 0 ? ExpressionTail(line, i) : i;
+                if (past > i)
+                {
+                    Add(into, i, past - i, CodeTokenKind.String);
+                    i = past;
+                    continue;
+                }
+                state = Bracketed(state, c);
+            }
+            else if (LeavesAt(line, i)) return (i, state, looks);
 
             // Comments first: everything else could be inside one.
             if (OpensLineComment(line, i))
@@ -145,15 +158,15 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             if (c == '/' && i + 1 < line.Length && line[i + 1] == '*')
             {
                 (i, var inside) = Comment(line, i, i + 2, 1, into);
-                if (inside != StateNormal) return (i, inside, depth);
+                state = In(state, inside);
                 continue;
             }
 
             // A regular expression is one literal, so the brackets and the quotes it is written with are its own.
-            if (HasRegexLiterals && c == '/' && depth < MostNested && AValueStartsAfter(line, into))
+            if (HasRegexLiterals && c == '/' && looks && AValueStartsAfter(line, into))
             {
                 var end = ScanRegex(line, i + 1);
-                if (end < 0) depth = MostNested;
+                if (end < 0) looks = false;
                 else
                 {
                     Add(into, i, end - i, CodeTokenKind.String);
@@ -164,9 +177,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
 
             if (StringAt(line, i) is { } opened)
             {
-                (var end, depth) = EndOf(line, opened.TextStart, opened.State, depth);
-                (i, var inside) = Literal(line, i, end, opened.State, into);
-                if (inside != StateNormal) return (i, inside, depth);
+                (i, state) = Text(line, i, opened.TextStart, opened.State, state, into);
                 continue;
             }
 
@@ -187,8 +198,8 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
                 continue;
             }
 
-            var attribute = depth < MostNested ? AttributeEnd(line, i) : i;
-            if (attribute < 0) depth = MostNested;
+            var attribute = looks ? AttributeEnd(line, i) : i;
+            if (attribute < 0) looks = false;
             if (attribute > i)
             {
                 Add(into, i, attribute - i, CodeTokenKind.Attribute);
@@ -200,8 +211,67 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             i++;
         }
 
-        return (i, StateNormal, depth);
+        return (i, state, looks);
     }
+
+    /// <summary>
+    /// The state the line after <paramref name="line"/> starts in, when this one ends in <paramref name="state"/>. A string that ends
+    /// with its line takes what stands in it along, so an expression nobody closed costs its line and not the rest of the file.
+    /// </summary>
+    protected CodeState AfterLine(string line, CodeState state)
+    {
+        CodeState? ended = null;
+        var text = state.Value != StateNormal && CommentDepth(state.Value) == 0 ? state : state.Around;
+        while (text is not null)
+        {
+            if (!SpansLines(line, text.Value)) ended = text;
+            text = text.Around;
+        }
+        return ended is null ? state : In(ended, StateNormal);
+    }
+
+    /// <summary><paramref name="state"/> with <paramref name="value"/> in the place of its own.</summary>
+    private static CodeState In(CodeState state, int value) =>
+        state.Value == value ? state : state.Around is null ? value : state with { Value = value };
+
+    /// <summary>Colours the string that opened at <paramref name="start"/>, whose text is read from <paramref name="from"/>, to where
+    /// it closes, an expression opens in it or the line ends, and answers the state there. <paramref name="code"/> is the one of the
+    /// code it stands in.</summary>
+    private (int At, CodeState State) Text(string line, int start, int from, int value, CodeState code, List<CodeToken> into)
+    {
+        if (StringStop(line, from, value, HoldsAnother(code)) is not { } stop)
+        {
+            Add(into, start, line.Length - start, CodeTokenKind.String);
+            return (line.Length, In(code, value));
+        }
+        if (!stop.Opens)
+        {
+            Add(into, start, stop.Past - start, CodeTokenKind.String);
+            return (stop.Past, code);
+        }
+        Add(into, start, stop.At - start, CodeTokenKind.String);
+        Add(into, stop.At, stop.Past - stop.At, CodeTokenKind.Punctuation);
+        return (stop.Past, new CodeState(StateNormal) { Around = In(code, value) });
+    }
+
+    /// <summary>Whether an expression may open in a string of <paramref name="code"/>, by how many it stands in.</summary>
+    private static bool HoldsAnother(CodeState code)
+    {
+        var depth = 0;
+        for (var text = code.Around; text is not null; text = text.Around) depth++;
+        return depth < MostNested;
+    }
+
+    /// <summary><paramref name="state"/> after the bracket <paramref name="c"/> of its expression, if it is one. Past
+    /// <see cref="MostMarks"/> open they are not counted.</summary>
+    private static CodeState Bracketed(CodeState state, char c)
+    {
+        if (c is '(' or '[' or '{') return state.Open.Length < MostMarks ? state with { Open = state.Open + c } : state;
+        var last = c is ')' or ']' or '}' ? state.Open.LastIndexOf(OpeningOf(c)) : -1;
+        return last < 0 ? state : state with { Open = state.Open[..last] };
+    }
+
+    private static char OpeningOf(char close) => close == ')' ? '(' : close == ']' ? '[' : '{';
 
     /// <summary>Colours the comment that opened at <paramref name="start"/> and is read from <paramref name="from"/>,
     /// <paramref name="depth"/> comments deep there, to its end or the line's.</summary>
@@ -235,79 +305,36 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     private static int CommentDepth(int state) => state == StateBlockComment ? 1 : state < 0 ? -state : 0;
 
     /// <summary>
-    /// Where the string read from <paramref name="from"/> ends (<see cref="StringEnd"/>), and the depth the next one on the
-    /// line is read at. An expression may close nowhere on the line, because it goes on over the next ones or because a
-    /// regular expression in it holds a quote. The string is then read again as text alone, and so is every one after it,
-    /// so a line is read a fixed number of times.
-    /// </summary>
-    private (int End, int Depth) EndOf(string line, int from, int state, int depth)
-    {
-        var end = StringEnd(line, from, state, depth);
-        return end >= 0 || depth == MostNested ? (end, depth) : (StringEnd(line, from, state, MostNested), MostNested);
-    }
-
-    /// <summary>Colours the string that opened at <paramref name="start"/>, to its <paramref name="end"/>, or to the line's
-    /// when it is -1.</summary>
-    private (int At, int State) Literal(string line, int start, int end, int state, List<CodeToken> into)
-    {
-        if (end < 0)
-        {
-            Add(into, start, line.Length - start, CodeTokenKind.String);
-            return (line.Length, SpansLines(line, state) ? state : StateNormal);
-        }
-        Add(into, start, end - start, CodeTokenKind.String);
-        return (end, StateNormal);
-    }
-
-    /// <summary>
-    /// The string that opens at <paramref name="index"/>, or null when none does. A string's PREFIX belongs to it
-    /// (C#'s $, @, $@ or @$, and a raw string's run of $), and it is read AT the prefix. Read from the quote looking
-    /// back, a $ right after an operator had already joined that operator's token (x=>$"…"), and the two tokens drew
-    /// it twice.
+    /// The string that opens at <paramref name="index"/>, or null when none does. A string's PREFIX belongs to it (C#'s <c>$</c>, Rust's
+    /// <c>br#</c>), and it is read AT the prefix. Read from the quote looking back, a $ right after an operator had already joined that
+    /// operator's token (<c>x=>$"…"</c>), and the two tokens drew it twice.
     /// </summary>
     protected virtual CodeStringStart? StringAt(string line, int index)
     {
-        var c = line[index];
-        if (HasVerbatimStrings && (c == '$' || c == '@') && PrefixedString(line, index) is { } prefixed)
-        {
-            // A raw string takes $ and never @: @$""" opens a VERBATIM string whose first
-            // character is an escaped quote.
-            var run = QuotesAt(line, prefixed.Quote);
-            if (HasRawStrings && !prefixed.Verbatim && run >= 3) return new CodeStringStart(prefixed.Quote + run, StateRawString + run);
-            return new CodeStringStart(prefixed.Quote + 1, prefixed.Verbatim ? StateMultilineString : StateQuoted);
-        }
-        if (HasTemplateStrings && c == '`') return new CodeStringStart(index + 1, StateMultilineString);
-        if (HasRawStrings && c == '"' && QuotesAt(line, index) >= 3)
-        {
-            var quotes = QuotesAt(line, index);
-            return new CodeStringStart(index + quotes, StateRawString + quotes);
-        }
-        if (c == '"') return new CodeStringStart(index + 1, StateQuoted);
-        return c == '\'' ? new CodeStringStart(index + 1, StateSingleQuoted) : null;
+        if (line[index] == '"') return new CodeStringStart(index + 1, StateQuoted);
+        return line[index] == '\'' ? new CodeStringStart(index + 1, StateSingleQuoted) : null;
     }
 
-    /// <summary>Where the string a line is inside, by its <paramref name="state"/>, ends when it is read from
-    /// <paramref name="from"/>: after what closes it, or -1 if it goes on past the line. It stands in the expressions of
-    /// <paramref name="depth"/> other strings, which a language that asks for one inside it hands on.</summary>
-    protected virtual int StringEnd(string line, int from, int state, int depth) => state switch
-    {
-        StateQuoted => ScanQuoted(line, from, '"', depth),
-        StateSingleQuoted => ScanQuoted(line, from, '\'', depth),
-        StateMultilineString => HasTemplateStrings ? ScanQuoted(line, from, '`', depth) : ScanVerbatim(line, from),
-        _ => CloseRaw(line, from, state - StateRawString, depth),
-    };
+    /// <summary>Where the string a line is inside, by its <paramref name="state"/>, stops when it is read from <paramref name="from"/>:
+    /// at what closes it, or at an expression that opens in it, or null when it goes on past the line. With
+    /// <paramref name="expressions"/> false what would open one is text.</summary>
+    protected virtual CodeStringStop? StringStop(string line, int from, int state, bool expressions) =>
+        ScanQuoted(line, from, state == StateSingleQuoted ? '\'' : '"', state, expressions);
 
-    /// <summary>
-    /// Where the expression that opens at <paramref name="index"/>, inside a string between <paramref name="quote"/>s, ends:
-    /// Kotlin's <c>${…}</c>. It is <paramref name="index"/> when none opens there, and -1 when the line does not close it,
-    /// and then the string is read as text alone. A quote in an expression opens a string of its own, and does not end the
-    /// one around it.
-    /// </summary>
-    protected virtual int ExpressionEnd(string line, int index, char quote, int depth) => index;
+    /// <summary>Where what opens an expression at <paramref name="index"/>, in a string in <paramref name="state"/>, ends
+    /// (<c>${</c>), or <paramref name="index"/> when nothing does there.</summary>
+    protected virtual int ExpressionStart(string line, int index, int state) => index;
 
-    /// <summary><see cref="ExpressionEnd"/>, as deep as expressions are read.</summary>
-    private int PastExpression(string line, int index, char quote, int depth) =>
-        depth < MostNested ? ExpressionEnd(line, index, quote, depth) : index;
+    /// <summary>The bracket that closes an expression in a string.</summary>
+    protected virtual char ExpressionClose => '}';
+
+    /// <summary>Where the bracket at <paramref name="index"/> that closes an expression ends, in a string in <paramref name="state"/>,
+    /// or <paramref name="index"/> when that string takes more of them.</summary>
+    protected virtual int ExpressionEnd(string line, int index, int state) => index + 1;
+
+    /// <summary>Where what follows an expression before it closes ends, and is no code: C#'s format, <c>{total:N2}</c>. It is
+    /// <paramref name="index"/> when it does not start there.</summary>
+    protected virtual int ExpressionTail(string line, int index) => index;
 
     /// <summary>Whether a string in <paramref name="state"/> goes on into the next line when <paramref name="line"/> does
     /// not close it. Any other ends with its line.</summary>
@@ -355,23 +382,15 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
 
     /// <summary>Where the brackets that open at <paramref name="index"/> close, or -1 when that is not on this line. A
     /// bracket in a string is the string's.</summary>
-    protected int BracketsEnd(string line, int index) => BalancedEnd(line, index + 1, '[', ']', 0);
-
-    /// <summary>Where the <paramref name="close"/> of an <paramref name="open"/> that stands before <paramref name="from"/>
-    /// ends, those between them counted and the ones in a string left to it, or -1 when it is not on this line.</summary>
-    protected int BalancedEnd(string line, int from, char open, char close, int depth)
+    protected int BracketsEnd(string line, int index)
     {
-        var opened = 1;
-        for (var i = from; i < line.Length; i++)
+        var opened = 0;
+        for (var i = index; i < line.Length; i++)
         {
-            if (StringAt(line, i) is { } text)
-            {
-                var end = StringEnd(line, text.TextStart, text.State, depth + 1);
-                if (end < 0) return -1;
-                i = end - 1;
-            }
-            else if (line[i] == open) opened++;
-            else if (line[i] == close && --opened == 0) return i + 1;
+            var literal = LiteralEnd(line, i);
+            if (literal > i) i = literal - 1;
+            else if (line[i] == '[') opened++;
+            else if (line[i] == ']' && --opened == 0) return i + 1;
         }
         return -1;
     }
@@ -412,62 +431,29 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
 
     private static readonly HashSet<char> Punctuation = ['(', ')', '[', ']', '{', '}', ',', ';', '.', ':'];
 
-    /// <summary>
-    /// Where the quote of a C# string that opens with a prefix at <paramref name="start"/> is, and
-    /// whether the prefix makes it verbatim: <c>$"…"</c>, <c>@"…"</c>, <c>$@"…"</c> and <c>@$"…"</c>,
-    /// and a raw string's <c>$$"""…"""</c>. Null when what begins there is not a string.
-    /// </summary>
-    private static (int Quote, bool Verbatim)? PrefixedString(string line, int start)
-    {
-        var verbatim = false;
-        var i = start;
-        while (i < line.Length && i < start + MostMarks && (line[i] == '$' || line[i] == '@'))
-        {
-            if (line[i] == '@')
-            {
-                if (verbatim) return null;
-                verbatim = true;
-            }
-            i++;
-        }
-        return i < line.Length && line[i] == '"' ? (i, verbatim) : null;
-    }
-
     /// <summary>Adds a token, and joins it to the last one when they are one run of one kind.</summary>
-    protected static void Add(List<CodeToken> into, int start, int length, CodeTokenKind kind)
-    {
-        if (length <= 0) return;
-        // Runs of the same kind merge — fewer spans means fewer nodes on screen.
-        if (into.Count > 0 && into[^1].Kind == kind && into[^1].End == start)
-        {
-            into[^1] = into[^1] with { Length = into[^1].Length + length };
-            return;
-        }
-        into.Add(new CodeToken(start, length, kind));
-    }
+    protected static void Add(List<CodeToken> into, int start, int length, CodeTokenKind kind) => CodeTokenLayer.Add(into, start, length, kind);
 
-    /// <summary>Scans to the closing quote, honouring backslash escapes and the expressions in it (<see cref="ExpressionEnd"/>).
-    /// -1 = the line ended first.</summary>
-    protected int ScanQuoted(string line, int from, char quote, int depth)
+    /// <summary>Where a string closed by <paramref name="quote"/> stops, a backslash escaping what follows it
+    /// (<see cref="StringStop"/>).</summary>
+    protected CodeStringStop? ScanQuoted(string line, int from, char quote, int state, bool expressions)
     {
         for (var i = from; i < line.Length; i++)
         {
             if (line[i] == '\\') { i++; continue; }
-            if (line[i] == quote) return i + 1;
-            var past = PastExpression(line, i, quote, depth);
-            if (past < 0) return -1;
-            if (past > i) i = past - 1;
+            if (line[i] == quote) return new CodeStringStop(i, i + 1, false);
+            var past = expressions ? ExpressionStart(line, i, state) : i;
+            if (past > i) return new CodeStringStop(i, past, true);
         }
-        return -1;
+        return null;
     }
 
-    /// <summary>Where the string or the character that opens at <paramref name="index"/> ends, <paramref name="index"/> when
-    /// none opens there, and the line's end when the line does not close it.</summary>
+    /// <summary>Where the string or the character that opens at <paramref name="index"/> ends, its expressions read as text,
+    /// <paramref name="index"/> when none opens there, and the line's end when the line does not close it.</summary>
     internal int LiteralEnd(string line, int index)
     {
         if (StringAt(line, index) is not { } text) return index;
-        var end = StringEnd(line, text.TextStart, text.State, 0);
-        return end < 0 ? line.Length : end;
+        return StringStop(line, text.TextStart, text.State, false)?.Past ?? line.Length;
     }
 
     /// <summary>Whether what is read of the line leaves room for a value, so a slash there opens a regular expression:
@@ -528,36 +514,23 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// them: the three quotes of a text block, the hashes a string closes with.</summary>
     protected static bool Repeats(string line, int index, char mark, int times) => CountOf(line, index, mark, times) == times;
 
-    /// <summary>Where a raw string of <paramref name="quotes"/> quotes ends on this line, after
-    /// the run that closes it, or -1 if it goes on. A shorter run of quotes is part of its text.</summary>
-    protected int CloseRaw(string line, int from, int quotes, int depth)
+    /// <summary>Where a raw string of <paramref name="quotes"/> quotes stops (<see cref="StringStop"/>). A shorter run of quotes is part
+    /// of its text, and a longer one closes it whole.</summary>
+    protected CodeStringStop? ScanRaw(string line, int from, int quotes, int state, bool expressions)
     {
         for (var i = from; i < line.Length; i++)
         {
-            if (line[i] != '"')
+            if (line[i] == '"')
             {
-                var past = PastExpression(line, i, '"', depth);
-                if (past < 0) return -1;
-                if (past > i) i = past - 1;
+                var run = QuotesAt(line, i);
+                if (run >= quotes) return new CodeStringStop(i, i + run, false);
+                i += run - 1;
                 continue;
             }
-            var run = QuotesAt(line, i);
-            if (run >= quotes) return i + run;
-            i += run - 1;
+            var past = expressions ? ExpressionStart(line, i, state) : i;
+            if (past > i) return new CodeStringStop(i, past, true);
         }
-        return -1;
-    }
-
-    /// <summary>Scans a verbatim string, where the only escape is a doubled quote.</summary>
-    protected static int ScanVerbatim(string line, int from)
-    {
-        for (var i = from; i < line.Length; i++)
-        {
-            if (line[i] != '"') continue;
-            if (i + 1 < line.Length && line[i + 1] == '"') { i++; continue; }
-            return i + 1;
-        }
-        return -1;
+        return null;
     }
 
     /// <summary>Where the number that starts at <paramref name="from"/> ends, its suffix included.</summary>
@@ -597,18 +570,6 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     private bool Separates(string line, int index) =>
         line[index] == DigitSeparator
         && (DigitSeparator == '_' || (index + 1 < line.Length && char.IsLetterOrDigit(line[index + 1])));
-
-    /// <summary>Scans a string between three quotes, honouring backslash escapes, from <paramref name="from"/> to after the
-    /// three that close it. -1 = the line ended first.</summary>
-    protected static int ScanTripleQuoted(string line, int from)
-    {
-        for (var i = from; i < line.Length; i++)
-        {
-            if (line[i] == '\\') { i++; continue; }
-            if (Repeats(line, i, '"', 3)) return i + 3;
-        }
-        return -1;
-    }
 
     /// <summary>Where a name between backticks that opens at <paramref name="index"/> ends (<c>`is`</c> in Kotlin and in
     /// Swift), or <paramref name="index"/> when the line does not close it.</summary>

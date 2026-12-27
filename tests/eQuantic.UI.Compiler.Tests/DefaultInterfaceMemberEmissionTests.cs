@@ -61,7 +61,7 @@ public class DefaultInterfaceMemberEmissionTests
             public sealed class Words : ICodeLanguage
             {
                 public string Name => "words";
-                public int Tokenize(string line, int state, List<CodeToken> into) => state;
+                public CodeState Tokenize(string line, CodeState state, List<CodeToken> into) => state;
             }
             """,
         // Two defaults that lower to one name: the twin holds one member per name.

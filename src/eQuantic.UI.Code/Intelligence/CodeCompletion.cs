@@ -215,7 +215,7 @@ public sealed class CodeCompletion
     {
         var document = _editor.Document;
         var position = _editor.Caret;
-        var context = new CodeCompletionContext(trigger, _editor.Highlighter.Language) { Character = character };
+        var context = new CodeCompletionContext(trigger, _editor.Highlighter.LanguageAt(document, position)) { Character = character };
         var asked = _edits.Count;
         var word = Word();
 

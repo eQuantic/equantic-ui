@@ -37,4 +37,10 @@ public enum CodeTokenKind : byte
     BracketThird = 15,
     /// <summary>A bracket that closes nothing.</summary>
     BracketUnpaired = 16,
+    /// <summary>The title of a part of a text, its mark included.</summary>
+    Heading = 17,
+    /// <summary>What a text says strongly.</summary>
+    Strong = 18,
+    /// <summary>What a text says with emphasis.</summary>
+    Emphasis = 19,
 }

@@ -9,14 +9,14 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// </summary>
 public class CodeIndentGuidesTests
 {
-    private static readonly CodeLanguageRules Braces = CodeLanguages.CSharp.Rules;
+    private static readonly ICodeLanguage Braces = CodeLanguages.CSharp;
 
     /// <summary>The guides of the lines of <paramref name="text"/> from <paramref name="first"/> to <paramref name="last"/>, one
     /// digit each, with no other line asked about before them.</summary>
-    private static string Levels(string text, CodeLanguageRules rules, int first = 0, int last = int.MaxValue)
+    private static string Levels(string text, ICodeLanguage language, int first = 0, int last = int.MaxValue)
     {
         var document = CodeDocument.FromText(text);
-        var guides = new CodeIndentGuides(document, rules);
+        var guides = new CodeIndentGuides(document, language);
         return string.Concat(Enumerable.Range(first, Math.Min(last, document.LineCount - 1) - first + 1).Select(guides.LevelOf));
     }
 
@@ -42,13 +42,13 @@ public class CodeIndentGuidesTests
     public void WhereTheIndentationEndsABlock_AnEmptyLineAfterItIsOutOfIt()
     {
         const string text = "class A:\n    def f():\n        a\n\n        b\n\n    def g():\n        c\n\nd";
-        Levels(text, CodeLanguages.Python.Rules).Should().Be("0122211200");
+        Levels(text, CodeLanguages.Python).Should().Be("0122211200");
         Levels(text, Braces).Should().Be("0122221210", "a brace would come after it");
     }
 
     [Fact]
     public void TheStep_IsTheLanguages() =>
-        Levels("<a>\n  <b>\n    c\n  </b>\n</a>", CodeLanguages.Xml.Rules).Should().Be("01210");
+        Levels("<a>\n  <b>\n    c\n  </b>\n</a>", CodeLanguages.Xml).Should().Be("01210");
 
     /// <summary>A line has the guides it has, whichever is asked about first and wherever the asking stops.</summary>
     [Fact]

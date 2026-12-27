@@ -527,7 +527,7 @@ public sealed class CodeFolding
         {
             var document = _editor.Document;
             var providers = new List<ICodeFoldProvider>(Providers);
-            if (providers.Count == 0) providers.Add(new IndentationFoldProvider(_editor.Rules.IndentWidth));
+            if (providers.Count == 0) providers.Add(_editor.Highlighter.Language.Folds ?? new IndentationFoldProvider(_editor.Rules.IndentWidth));
             _question.Every<ICodeFoldProvider, IReadOnlyList<CodeFold>>(number, providers,
                 (provider, cancellation) => provider.FoldsAsync(document, cancellation)!, answers =>
                 {
