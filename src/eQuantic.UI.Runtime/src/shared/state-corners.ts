@@ -57,10 +57,10 @@ export class StateCorners {
     const down = this.longest(diff, height?.kind === 'fixed' ? height.value : Infinity, (state) => state.height);
     const half = Math.min(across, down) / 2;
     return new CornerRadii(
-      Math.min(corners.topLeft, half),
-      Math.min(corners.topRight, half),
-      Math.min(corners.bottomRight, half),
-      Math.min(corners.bottomLeft, half),
+      Math.min(corners.topStart, half),
+      Math.min(corners.topEnd, half),
+      Math.min(corners.bottomEnd, half),
+      Math.min(corners.bottomStart, half),
     );
   }
 
@@ -83,4 +83,4 @@ export class StateCorners {
 }
 
 const sameCorners = (a: CornerRadiiValue, b: CornerRadiiValue): boolean =>
-  a.topLeft === b.topLeft && a.topRight === b.topRight && a.bottomRight === b.bottomRight && a.bottomLeft === b.bottomLeft;
+  a.topStart === b.topStart && a.topEnd === b.topEnd && a.bottomEnd === b.bottomEnd && a.bottomStart === b.bottomStart;

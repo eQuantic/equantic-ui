@@ -712,6 +712,9 @@ public class ComponentParityFixtureTests
         ("flex-gap-below-zero-column", Overlapped(new Column(gap: -2)), NoPresses),
         ("flex-gap-below-zero-wrapped", Overlapped(new Row(gap: -1) { Wrap = true, Padding = EdgeInsets.All(4) }), NoPresses),
 
+        // CORNERS ARE STATED FROM THE START (#814): a corner that differs from the one across is read by the direction.
+        ("corners-read-from-the-start", new Box(new BoxStyle { Width = 40, Height = 40, CornerRadius = new CornerRadii(9, 0, 3, 9) }), NoPresses),
+
         // AN ADAPTIVE NODE'S ARMS (#669, #670, #671), the issues' own trees. Fractional thresholds
         // name their gates with an underscore, and past a thousand dp the two producers spelled one
         // differently; a Gap arm lowers on its column's axis; a Positioned arm is anchored in its

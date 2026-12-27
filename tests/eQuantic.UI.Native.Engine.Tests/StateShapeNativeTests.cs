@@ -179,7 +179,7 @@ public class StateShapeNativeTests
         static void Spans(DrawCommand fill, Rect rect, float radius)
         {
             fill.Shape.Rect.Should().Be(rect);
-            fill.Shape.Radii.TopLeft.Should().Be(radius);
+            fill.Shape.Radii.TopStart.Should().Be(radius);
         }
 
         var rest = Gradient(Frame(Control(page)));

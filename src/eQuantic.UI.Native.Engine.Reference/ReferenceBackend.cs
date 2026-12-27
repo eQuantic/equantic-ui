@@ -405,8 +405,8 @@ public sealed class ReferenceBackend : IRenderBackend
                 // FillAnnularSector reuses the Radii slots: [inner, startAngle, endAngle, rounding]
                 // (see the kind's doc) — the rect stays the bounding square, so the AABB above holds.
                 var d = command.Kind == DrawCommandKind.FillAnnularSector
-                    ? Sdf.AnnularSector(local - center, shape.Radii.TopLeft, halfSize.Width,
-                        shape.Radii.TopRight, shape.Radii.BottomRight, shape.Radii.BottomLeft)
+                    ? Sdf.AnnularSector(local - center, shape.Radii.TopStart, halfSize.Width,
+                        shape.Radii.TopEnd, shape.Radii.BottomEnd, shape.Radii.BottomStart)
                     : Sdf.RoundedRect(local - center, halfSize, shape.Radii);
                 if (command.Kind == DrawCommandKind.StrokeRRect)
                     d = Sdf.Stroke(d, command.StrokeWidth);

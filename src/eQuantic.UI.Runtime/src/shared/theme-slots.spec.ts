@@ -270,7 +270,7 @@ describe('PartStyle: a look laid over a box, and over another look', () => {
 
   it('takes the corners of its own over the theme\'s step over the box\'s, and erases a fill with none', () => {
     const box = new BoxStyle({ background: photonTheme.surface });
-    expect((new PartStyle({ shape: 'large' }).applyTo(box as never, photonTheme) as BoxStyle).cornerRadius.topLeft).toBe(photonTheme.shape('large'));
+    expect((new PartStyle({ shape: 'large' }).applyTo(box as never, photonTheme) as BoxStyle).cornerRadius.topStart).toBe(photonTheme.shape('large'));
     expect(colorOf((new PartStyle().applyTo(box as never, photonTheme) as BoxStyle).background)).toBe(photonTheme.surface);
     expect((new PartStyle({ background: ThemeBrush.none }).applyTo(box as never, photonTheme) as BoxStyle).background).toBeNull();
   });

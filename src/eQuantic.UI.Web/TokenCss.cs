@@ -167,11 +167,26 @@ public static class TokenCss
         _ => $"{dp.ToString("0.##", CultureInfo.InvariantCulture)}px",
     };
 
-    public static string Radius(CornerRadii radii) => radii.TopLeft == radii.TopRight
-        && radii.TopRight == radii.BottomRight && radii.BottomRight == radii.BottomLeft
-        ? Px(radii.TopLeft)
-        // CSS order: top-left, top-right, bottom-right, bottom-left — same as the token.
-        : $"{Px(radii.TopLeft)} {Px(radii.TopRight)} {Px(radii.BottomRight)} {Px(radii.BottomLeft)}";
+    public static string Radius(CornerRadii radii) =>
+        Corners(Px(radii.TopStart), Px(radii.TopEnd), Px(radii.BottomEnd), Px(radii.BottomStart));
+
+    /// <summary>The four corners as <c>border-radius</c> takes them, from the four stated from the start: one value
+    /// where the four are alike, and a corner that differs from the one across is read by the direction (#814). The TS
+    /// <c>cornerList</c> twin writes the same.</summary>
+    internal static string Corners(string topStart, string topEnd, string bottomEnd, string bottomStart)
+    {
+        var (topLeft, topRight) = (Across(topStart, topEnd), Across(topEnd, topStart));
+        var (bottomRight, bottomLeft) = (Across(bottomEnd, bottomStart), Across(bottomStart, bottomEnd));
+        return topLeft == topRight && topRight == bottomRight && bottomRight == bottomLeft
+            ? topLeft
+            : $"{topLeft} {topRight} {bottomRight} {bottomLeft}";
+    }
+
+    /// <summary>A corner that is <paramref name="ltr"/> where the text runs left to right and <paramref name="rtl"/>
+    /// where it runs right to left, by the sign the theme's stylesheet writes where a direction is said.</summary>
+    private static string Across(string ltr, string rtl) => ltr == rtl
+        ? ltr
+        : $"calc(({ltr} + {rtl}) / 2 + var(--eq-inline, 1) * ({ltr} - {rtl}) / 2)";
 
     /// <summary>
     /// A padding as the physical shorthand, <c>top right bottom left</c>, when its start and its end are

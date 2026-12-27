@@ -220,10 +220,10 @@ SegmentedTheme.Controls.Container.XSmall.Width  moves nothing  #814: SegmentedCo
 SegmentedTheme.Controls.Gap  moves nothing  #814: no component reads it
 SegmentedTheme.Controls.OutlineWidth  moves nothing  #814: no component reads it
 SegmentedTheme.Controls.Selected  moves nothing  kept: the selected look of a control that toggles by its ladder, which is the icon button
-SearchField  Box.CornerRadius.BottomLeft  999  #815
-SearchField  Box.CornerRadius.BottomRight  999  #815
-SearchField  Box.CornerRadius.TopLeft  999  #815
-SearchField  Box.CornerRadius.TopRight  999  #815
+SearchField  Box.CornerRadius.BottomEnd  999  #815
+SearchField  Box.CornerRadius.BottomStart  999  #815
+SearchField  Box.CornerRadius.TopEnd  999  #815
+SearchField  Box.CornerRadius.TopStart  999  #815
 SearchField  Box.Pressed.Background  Border  #815
 SearchField  Box.Width  48  #815
 SearchField  Icon.Color  TextMuted  #815

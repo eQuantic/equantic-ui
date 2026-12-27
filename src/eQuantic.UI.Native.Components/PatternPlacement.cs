@@ -59,9 +59,9 @@ internal readonly record struct PatternPlacement(RRect Border, RRect Padding, RR
             Math.Max(0, rect.Width - insets.Start - insets.End), Math.Max(0, rect.Height - insets.Top - insets.Bottom));
         var radii = area.Radii;
         return new RRect(inner, new CornerRadii(
-            Math.Max(0, radii.TopLeft - Math.Max(insets.Start, insets.Top)),
-            Math.Max(0, radii.TopRight - Math.Max(insets.End, insets.Top)),
-            Math.Max(0, radii.BottomRight - Math.Max(insets.End, insets.Bottom)),
-            Math.Max(0, radii.BottomLeft - Math.Max(insets.Start, insets.Bottom))));
+            Math.Max(0, radii.TopStart - Math.Max(insets.Start, insets.Top)),
+            Math.Max(0, radii.TopEnd - Math.Max(insets.End, insets.Top)),
+            Math.Max(0, radii.BottomEnd - Math.Max(insets.End, insets.Bottom)),
+            Math.Max(0, radii.BottomStart - Math.Max(insets.Start, insets.Bottom))));
     }
 }

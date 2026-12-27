@@ -54,7 +54,7 @@ public class DensityTests
     {
         var root = Realize(new Checkbox(true, () => { }, "Terms"), density);
 
-        var box = Find(root, n => n.Source is Box { Style.CornerRadius.TopLeft: > 0 }
+        var box = Find(root, n => n.Source is Box { Style.CornerRadius.TopStart: > 0 }
             && MathF.Abs(n.Bounds.Width - n.Bounds.Height) < 0.5f
             && n.Bounds.Width > 10);
         box.Bounds.Width.Should().BeApproximately(side, 0.5f);

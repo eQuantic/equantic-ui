@@ -103,7 +103,7 @@ public class TextEntryTests
 
         var pill = withQuery.First(c => c.Kind == DrawCommandKind.FillRRect);
         pill.Shape.Rect.Height.Should().Be(40);
-        pill.Shape.Radii.TopLeft.Should().Be(20, "Radius.Full normalizes to height/2 on a 40dp pill");
+        pill.Shape.Radii.TopStart.Should().Be(20, "Radius.Full normalizes to height/2 on a 40dp pill");
         pill.Paint.Color.Should().Be(Theme.SurfaceSubtle.Resolve(ThemeMode.Light, ContrastLevel.Standard));
     }
 

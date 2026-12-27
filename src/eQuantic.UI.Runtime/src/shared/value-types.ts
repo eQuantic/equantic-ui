@@ -1029,33 +1029,33 @@ export class Transform2D {
 }
 
 export class CornerRadii {
-  readonly topLeft: number;
-  readonly topRight: number;
-  readonly bottomRight: number;
-  readonly bottomLeft: number;
+  readonly topStart: number;
+  readonly topEnd: number;
+  readonly bottomEnd: number;
+  readonly bottomStart: number;
 
   /** One argument = uniform radius (the C# `CornerRadii(float uniform)` overload); four = per corner. */
-  constructor(topLeft = 0, topRight?: number, bottomRight?: number, bottomLeft?: number) {
-    if (topRight === undefined) {
-      this.topLeft = this.topRight = this.bottomRight = this.bottomLeft = topLeft;
+  constructor(topStart = 0, topEnd?: number, bottomEnd?: number, bottomStart?: number) {
+    if (topEnd === undefined) {
+      this.topStart = this.topEnd = this.bottomEnd = this.bottomStart = topStart;
     } else {
-      this.topLeft = topLeft;
-      this.topRight = topRight;
-      this.bottomRight = bottomRight ?? 0;
-      this.bottomLeft = bottomLeft ?? 0;
+      this.topStart = topStart;
+      this.topEnd = topEnd;
+      this.bottomEnd = bottomEnd ?? 0;
+      this.bottomStart = bottomStart ?? 0;
     }
   }
 
   static readonly zero = new CornerRadii();
 
   get isZero(): boolean {
-    return this.topLeft === 0 && this.topRight === 0 && this.bottomRight === 0 && this.bottomLeft === 0;
+    return this.topStart === 0 && this.topEnd === 0 && this.bottomEnd === 0 && this.bottomStart === 0;
   }
 
   /** Every radius less `amount`, never below 0 (C# `CornerRadii.Deflate`). */
   deflate(amount: number): CornerRadii {
     const less = (radius: number) => Math.max(0, f(radius - amount));
-    return new CornerRadii(less(this.topLeft), less(this.topRight), less(this.bottomRight), less(this.bottomLeft));
+    return new CornerRadii(less(this.topStart), less(this.topEnd), less(this.bottomEnd), less(this.bottomStart));
   }
 }
 

@@ -61,8 +61,8 @@ internal readonly struct StateCorners
     {
         var half = MathF.Min(Longest(diff, _style.Width, static state => state.Width),
             Longest(diff, _style.Height, static state => state.Height)) / 2;
-        return new CornerRadii(MathF.Min(corners.TopLeft, half), MathF.Min(corners.TopRight, half),
-            MathF.Min(corners.BottomRight, half), MathF.Min(corners.BottomLeft, half));
+        return new CornerRadii(MathF.Min(corners.TopStart, half), MathF.Min(corners.TopEnd, half),
+            MathF.Min(corners.BottomEnd, half), MathF.Min(corners.BottomStart, half));
     }
 
     // The longest the box can be on one axis while `look` is in force: its own side there, or the resting one and what a

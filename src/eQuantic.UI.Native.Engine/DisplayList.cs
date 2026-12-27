@@ -199,7 +199,7 @@ public readonly record struct DrawCommand
     /// its kind reuses; <c>default</c> for every other kind.</summary>
     public Tiling Tiling => Kind == DrawCommandKind.TiledTexture
         ? new Tiling(Paint.GradientStart, new Size(Paint.GradientEnd.X, Paint.GradientEnd.Y),
-            new Size(Shape.Radii.TopLeft, Shape.Radii.TopRight), Shape.Radii.BottomRight > 0, Shape.Radii.BottomLeft > 0)
+            new Size(Shape.Radii.TopStart, Shape.Radii.TopEnd), Shape.Radii.BottomEnd > 0, Shape.Radii.BottomStart > 0)
         : default;
 
     /// <summary>The shadow a <see cref="DrawCommandKind.ShadowRRect"/> paints (#2482), read from the slots its kind reuses,
@@ -229,7 +229,7 @@ public readonly record struct DrawCommand
     /// <summary>How far a <see cref="DrawCommandKind.BeginLayer"/> blurs what it holds (#2914): a Gaussian's standard
     /// deviation in the local space of <see cref="Transform"/>, read from the slot it reuses; 0 for every other command
     /// and for a layer that is not blurred.</summary>
-    public float LayerBlur => Kind == DrawCommandKind.BeginLayer && Paint.Kind == PaintKind.Solid ? Shape.Radii.TopLeft : 0;
+    public float LayerBlur => Kind == DrawCommandKind.BeginLayer && Paint.Kind == PaintKind.Solid ? Shape.Radii.TopStart : 0;
 
     /// <summary>This command moved by <paramref name="offset"/>, a matrix in DEVICE space: its transform composed with
     /// it, and its baked clip moved by its translation.</summary>
@@ -875,8 +875,8 @@ public sealed class DisplayListBuilder
         var normalized = shape.Normalized();
         var deviceRect = DeviceRect(normalized.Rect);
         var radii = new CornerRadii(
-            normalized.Radii.TopLeft * scale, normalized.Radii.TopRight * scale,
-            normalized.Radii.BottomRight * scale, normalized.Radii.BottomLeft * scale);
+            normalized.Radii.TopStart * scale, normalized.Radii.TopEnd * scale,
+            normalized.Radii.BottomEnd * scale, normalized.Radii.BottomStart * scale);
         var device = new RRect(deviceRect, radii).Normalized();
         var region = _clip is { } outer
             ? new RRect(outer.Rect.Intersect(device.Rect), device.Radii).Normalized()
@@ -1092,8 +1092,8 @@ public sealed class DisplayListBuilder
         var deviceRect = DeviceRect(normalized.Rect);
         var scale = _current.AverageScale();
         var radii = new CornerRadii(
-            normalized.Radii.TopLeft * scale, normalized.Radii.TopRight * scale,
-            normalized.Radii.BottomRight * scale, normalized.Radii.BottomLeft * scale);
+            normalized.Radii.TopStart * scale, normalized.Radii.TopEnd * scale,
+            normalized.Radii.BottomEnd * scale, normalized.Radii.BottomStart * scale);
         var device = new RRect(deviceRect, radii).Normalized();
 
         _clip = _clip is { } outer

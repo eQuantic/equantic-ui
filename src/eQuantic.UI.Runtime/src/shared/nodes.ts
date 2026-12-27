@@ -112,10 +112,10 @@ export interface EdgeInsetsValue {
 }
 
 export interface CornerRadiiValue {
-  topLeft: number;
-  topRight: number;
-  bottomRight: number;
-  bottomLeft: number;
+  topStart: number;
+  topEnd: number;
+  bottomEnd: number;
+  bottomStart: number;
 }
 
 /** `FontWeight` arrives as a member-name string (enum repr); the lowering maps it to the number. */

@@ -39,7 +39,7 @@ public static class GoldenScenes
 
         ["rrect-per-corner"] = b =>
             b.FillRRect(
-                new RRect(new Rect(30, 20, 100, 80), new CornerRadii(TopLeft: 32, TopRight: 0, BottomRight: 16, BottomLeft: 8)),
+                new RRect(new Rect(30, 20, 100, 80), new CornerRadii(TopStart: 32, TopEnd: 0, BottomEnd: 16, BottomStart: 8)),
                 Paint.Solid(Accent)),
 
         // Radius 60 on a 120x50 box: vertical sides force the CSS proportional clamp → pill-ish shape.

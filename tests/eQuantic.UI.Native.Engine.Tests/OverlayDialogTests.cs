@@ -69,7 +69,7 @@ public class OverlayDialogTests
         var card = wide.Build().Commands.ToArray()
             .First(c => c.Kind == DrawCommandKind.FillRRect
                         && c.Paint.Color == Theme.Surface.Resolve(ThemeMode.Light, ContrastLevel.Standard)
-                        && c.Shape.Radii.TopLeft == Radius.Xl);
+                        && c.Shape.Radii.TopStart == Radius.Xl);
         card.Shape.Rect.Width.Should().Be(480);
         card.Shape.Rect.X.Should().Be((800 - 480) / 2f, "centered");
 
@@ -79,7 +79,7 @@ public class OverlayDialogTests
         var narrowCard = narrow.Build().Commands.ToArray()
             .First(c => c.Kind == DrawCommandKind.FillRRect
                         && c.Paint.Color == Theme.Surface.Resolve(ThemeMode.Light, ContrastLevel.Standard)
-                        && c.Shape.Radii.TopLeft == Radius.Xl);
+                        && c.Shape.Radii.TopStart == Radius.Xl);
         narrowCard.Shape.Rect.Width.Should().Be(360 - 2 * Space.S6);
     }
 

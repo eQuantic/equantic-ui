@@ -17,16 +17,16 @@ describe('vocabulary value types', () => {
 
   it('CornerRadii single argument is the uniform overload', () => {
     expect(new CornerRadii(10)).toMatchObject({
-      topLeft: 10,
-      topRight: 10,
-      bottomRight: 10,
-      bottomLeft: 10,
+      topStart: 10,
+      topEnd: 10,
+      bottomEnd: 10,
+      bottomStart: 10,
     });
     expect(new CornerRadii(1, 2, 3, 4)).toMatchObject({
-      topLeft: 1,
-      topRight: 2,
-      bottomRight: 3,
-      bottomLeft: 4,
+      topStart: 1,
+      topEnd: 2,
+      bottomEnd: 3,
+      bottomStart: 4,
     });
   });
 

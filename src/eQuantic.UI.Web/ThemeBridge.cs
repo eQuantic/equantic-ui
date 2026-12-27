@@ -419,8 +419,8 @@ public static class ThemeBridge
                 ThemeBorderJson(sb, border);
                 break;
             case CornerRadii corners:
-                sb.Append('[').Append(Num(corners.TopLeft)).Append(',').Append(Num(corners.TopRight)).Append(',')
-                  .Append(Num(corners.BottomRight)).Append(',').Append(Num(corners.BottomLeft)).Append(']');
+                sb.Append('[').Append(Num(corners.TopStart)).Append(',').Append(Num(corners.TopEnd)).Append(',')
+                  .Append(Num(corners.BottomEnd)).Append(',').Append(Num(corners.BottomStart)).Append(']');
                 break;
             case TransitionSpec transition:
                 sb.Append("{\"channels\":").Append(((int)transition.Channels).ToString(CultureInfo.InvariantCulture))

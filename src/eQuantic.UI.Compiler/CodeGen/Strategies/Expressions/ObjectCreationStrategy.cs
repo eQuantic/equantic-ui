@@ -842,7 +842,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             }
             var built = JsExpr.New(constructed, parts);
             if (creation.Initializer is null) return built;
-            // A twin built from its arguments takes no config (`new CornerRadii(20) { TopLeft = 0 }` handed it over as
+            // A twin built from its arguments takes no config (`new CornerRadii(20) { TopStart = 0 }` handed it over as
             // the second corner), and no resolvable constructor (standalone CompileSource, no references — the
             // playground's mode) leaves the arity unknowable: the value is built, and the initializer laid over it as
             // a `with` is, which is C#'s order and runs what the type's init accessors refuse.

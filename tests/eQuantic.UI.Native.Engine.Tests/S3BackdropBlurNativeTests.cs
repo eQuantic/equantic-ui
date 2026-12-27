@@ -41,7 +41,7 @@ public class S3BackdropBlurNativeTests
         blur.StrokeWidth.Should().Be(12f);
         blur.Clip.Should().NotBeNull("the region rrect is baked to device space in the Clip slot");
         blur.Clip!.Value.Rect.Width.Should().Be(200);
-        blur.Clip.Value.Radii.TopLeft.Should().Be(30);
+        blur.Clip.Value.Radii.TopStart.Should().Be(30);
     }
 
     [Fact]

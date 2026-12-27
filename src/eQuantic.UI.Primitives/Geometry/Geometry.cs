@@ -82,10 +82,10 @@ public readonly record struct RRect(Rect Rect, CornerRadii Radii)
     /// </summary>
     public RRect Normalized()
     {
-        var tl = MathF.Max(0, Radii.TopLeft);
-        var tr = MathF.Max(0, Radii.TopRight);
-        var br = MathF.Max(0, Radii.BottomRight);
-        var bl = MathF.Max(0, Radii.BottomLeft);
+        var tl = MathF.Max(0, Radii.TopStart);
+        var tr = MathF.Max(0, Radii.TopEnd);
+        var br = MathF.Max(0, Radii.BottomEnd);
+        var bl = MathF.Max(0, Radii.BottomStart);
 
         var w = Rect.Width;
         var h = Rect.Height;

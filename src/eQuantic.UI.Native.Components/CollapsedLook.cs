@@ -124,10 +124,10 @@ internal readonly struct CollapsedLook
     private float Blend(float from, float to) => from == to ? to : from + (to - from) * _fraction;
 
     private CornerRadii Blend(CornerRadii from, CornerRadii to) => new(
-        Blend(from.TopLeft, to.TopLeft),
-        Blend(from.TopRight, to.TopRight),
-        Blend(from.BottomRight, to.BottomRight),
-        Blend(from.BottomLeft, to.BottomLeft));
+        Blend(from.TopStart, to.TopStart),
+        Blend(from.TopEnd, to.TopEnd),
+        Blend(from.BottomEnd, to.BottomEnd),
+        Blend(from.BottomStart, to.BottomStart));
 
     private Transform2D Blend(in Transform2D from, in Transform2D to) => new(
         Blend(from.TranslateX, to.TranslateX),

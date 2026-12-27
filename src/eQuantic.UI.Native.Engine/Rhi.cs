@@ -124,7 +124,7 @@ public struct DrawUniforms
         uniforms.Inv0 = new Float4(inv.M11, inv.M21, inv.M31, scale);
         uniforms.Inv1 = new Float4(inv.M12, inv.M22, inv.M32, command.StrokeWidth);
         uniforms.Rect = new Float4(shape.Rect.Center.X, shape.Rect.Center.Y, shape.Rect.Width / 2, shape.Rect.Height / 2);
-        uniforms.Radii = new Float4(shape.Radii.TopLeft, shape.Radii.TopRight, shape.Radii.BottomRight, shape.Radii.BottomLeft);
+        uniforms.Radii = new Float4(shape.Radii.TopStart, shape.Radii.TopEnd, shape.Radii.BottomEnd, shape.Radii.BottomStart);
         uniforms.ColorA = ToFloat4(paint.Color);
         uniforms.ColorB = ToFloat4(paint.EndColor);
         uniforms.Gradient = new Float4(paint.GradientStart.X, paint.GradientStart.Y, paint.GradientEnd.X, paint.GradientEnd.Y);
@@ -153,7 +153,7 @@ public struct DrawUniforms
         if (command.Clip is { } clip)
         {
             uniforms.ClipRect = new Float4(clip.Rect.Center.X, clip.Rect.Center.Y, clip.Rect.Width / 2, clip.Rect.Height / 2);
-            uniforms.ClipRadii = new Float4(clip.Radii.TopLeft, clip.Radii.TopRight, clip.Radii.BottomRight, clip.Radii.BottomLeft);
+            uniforms.ClipRadii = new Float4(clip.Radii.TopStart, clip.Radii.TopEnd, clip.Radii.BottomEnd, clip.Radii.BottomStart);
         }
         // A shadow's Rect and Radii are its blurred shape; the box it is cut against rides where a gradient would (#2482).
         if (cast is not null)
@@ -162,7 +162,7 @@ public struct DrawUniforms
             // No stops to mix: the slot says how much an outer shadow's box covers its edge.
             uniforms.Flags.W = cast.Value.Covered;
             uniforms.ColorB = new Float4(box.Rect.Center.X, box.Rect.Center.Y, box.Rect.Width / 2, box.Rect.Height / 2);
-            uniforms.Gradient = new Float4(box.Radii.TopLeft, box.Radii.TopRight, box.Radii.BottomRight, box.Radii.BottomLeft);
+            uniforms.Gradient = new Float4(box.Radii.TopStart, box.Radii.TopEnd, box.Radii.BottomEnd, box.Radii.BottomStart);
         }
         return true;
     }
@@ -554,7 +554,7 @@ public sealed class RhiRenderer : IDisposable
             Gradient = new Float4(layer.Width, layer.Height, 0, 0),
             Flags = new Float4(0, 0, clip is null ? 0 : 1, 0),
             ClipRect = new Float4(region.Rect.Center.X, region.Rect.Center.Y, region.Rect.Width / 2, region.Rect.Height / 2),
-            ClipRadii = new Float4(region.Radii.TopLeft, region.Radii.TopRight, region.Radii.BottomRight, region.Radii.BottomLeft),
+            ClipRadii = new Float4(region.Radii.TopStart, region.Radii.TopEnd, region.Radii.BottomEnd, region.Radii.BottomStart),
         };
         commands.Draw(in uniforms, in reach);
     }

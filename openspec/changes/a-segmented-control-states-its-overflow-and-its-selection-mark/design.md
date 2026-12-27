@@ -214,10 +214,18 @@ five filters show on a 390dp phone in two lines.
 | # | The gap | Evidence | The change | Where |
 |---|---|---|---|---|
 | G1 | A flex's children cannot overlap | Compose's `spacedBy(-space)`; CSS's `gap` | a negative `Gap` (D4) | this change, group 2, if 1.3 finds it missing |
-| G2 | A corner is named by a physical side | the census's `CornerRadius.TopLeft`; Compose's `baseShape.start()` | `CornerRadii` stated from the start, mirrored as `EdgeInsets` is | task 1.5 measures; if physical, a slice of its own under #2451, proposed, before group 6's right to left proof |
+| G2 | A corner is named by a physical side | the census's `CornerRadius.TopLeft`; Compose's `baseShape.start()` | `CornerRadii` stated from the start, mirrored by the web as `EdgeInsets` is | closed by this change (below) |
 | G3 | A row's child cannot be drawn over a later sibling | Compose's `interactionZIndex` | a box states its layer among its siblings, and a state may raise it | not needed by Material, whose outline is one colour selected or not; proposed under #2451 for a handoff whose selected outline is another colour |
 | G4 | A mark cannot slide from one segment to another of another width | D2 | a box placed where layout put a sibling | #2454's HIG slice |
 | G5 | A slot holds no glyph | D5 | `IconGlyph` crosses in the theme's JSON as it crosses in a node | this change, group 3 |
+
+**This change closes G2.** `CornerRadii` named its corners `TopLeft`, `TopRight`, `BottomRight` and `BottomLeft`, so a
+corner stayed on its side in either direction, and Material's joined row could not be drawn right to left: the first
+segment, which is on the right there, was rounded on its left. The corners are stated from the start of the line now
+(`TopStart`, `TopEnd`, `BottomEnd`, `BottomStart`), with no second member beside them (preview), and the web writes a
+corner that differs from the one across by the direction's sign, `--eq-inline`, in one `border-radius`, so the states'
+and the collapsed look's corners mirror with it. Corners alike across are written as before, so no existing class
+moves. Photon draws no right to left (`EdgeInsets` does not mirror there either), so its start is the left.
 
 ## Each target, and what holds it
 

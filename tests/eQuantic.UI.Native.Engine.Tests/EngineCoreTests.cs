@@ -52,7 +52,7 @@ public class SdfTests
     [Fact]
     public void PerCornerRadius_OnlySoftensItsOwnQuadrant()
     {
-        var radii = new CornerRadii(TopLeft: 10, TopRight: 0, BottomRight: 0, BottomLeft: 0);
+        var radii = new CornerRadii(TopStart: 10, TopEnd: 0, BottomEnd: 0, BottomStart: 0);
         // Top-left corner point is now outside (rounded away)…
         Sdf.RoundedRect(new Point(-50, -25), Half, radii).Should().BeGreaterThan(0);
         // …while the sharp bottom-right corner still sits exactly on the edge.
@@ -120,16 +120,16 @@ public class GeometryTests
     {
         // 100x50 box with uniform radius 40: vertical sides only fit 25+25 → scale = 50/80.
         var rrect = new RRect(new Rect(0, 0, 100, 50), new CornerRadii(40)).Normalized();
-        rrect.Radii.TopLeft.Should().BeApproximately(25f, 1e-4f);
-        rrect.Radii.BottomRight.Should().BeApproximately(25f, 1e-4f);
+        rrect.Radii.TopStart.Should().BeApproximately(25f, 1e-4f);
+        rrect.Radii.BottomEnd.Should().BeApproximately(25f, 1e-4f);
     }
 
     [Fact]
     public void RRect_Normalized_ClampsNegativeToZero()
     {
         var rrect = new RRect(new Rect(0, 0, 100, 50), new CornerRadii(-5, 10, 10, 10)).Normalized();
-        rrect.Radii.TopLeft.Should().Be(0);
-        rrect.Radii.TopRight.Should().Be(10);
+        rrect.Radii.TopStart.Should().Be(0);
+        rrect.Radii.TopEnd.Should().Be(10);
     }
 
     [Fact]

@@ -13,7 +13,7 @@ import { Point } from './value-types';
 const context = {} as Parameters<typeof lowerVisualNode>[1];
 
 const framed = (zoom: number) =>
-  new Image('/portraits/francine.jpg', 220, 220, 'cover', 'Francine', null, { topLeft: 110, topRight: 110, bottomRight: 110, bottomLeft: 110 } as never, new Point(Math.fround(0.3), Math.fround(0.7)), zoom);
+  new Image('/portraits/francine.jpg', 220, 220, 'cover', 'Francine', null, { topStart: 110, topEnd: 110, bottomEnd: 110, bottomStart: 110 } as never, new Point(Math.fround(0.3), Math.fround(0.7)), zoom);
 
 describe('image framing parity (C# ImageRealizerTests cross-pin)', () => {
   it('a zoomed picture is a frame that clips, around a picture scaled about its focal point', () => {

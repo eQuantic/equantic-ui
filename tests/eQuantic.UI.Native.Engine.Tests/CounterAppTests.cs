@@ -84,7 +84,7 @@ public class CounterAppTests
     private static float FindBarWidth(LayoutNode node)
     {
         // The growth bar is the only pill-radius Box in the tree.
-        if (node.Source is Box { Style.CornerRadius.TopLeft: Radius.Full })
+        if (node.Source is Box { Style.CornerRadius.TopStart: Radius.Full })
             return node.Bounds.Width;
         foreach (var child in node.Children)
         {

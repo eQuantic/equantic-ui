@@ -36,7 +36,7 @@ public class AdaptiveArmStateTests
 
     private static float BarWidth(LayoutNode node)
     {
-        if (node.Source is Box { Style.CornerRadius.TopLeft: Radius.Full }) return node.Bounds.Width;
+        if (node.Source is Box { Style.CornerRadius.TopStart: Radius.Full }) return node.Bounds.Width;
         foreach (var child in node.Children)
         {
             var found = BarWidth(child);

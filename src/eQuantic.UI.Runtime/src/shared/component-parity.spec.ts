@@ -1375,6 +1375,10 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'flex-gap-below-zero': still(overlapped(new Row(-1))),
     'flex-gap-below-zero-column': still(overlapped(new Column(-2))),
     'flex-gap-below-zero-wrapped': still(overlapped(Object.assign(new Row(-1), { wrap: true, padding: EdgeInsets.all(4) }))),
+    // Corners stated from the start (#814), the C# case of the same name.
+    'corners-read-from-the-start': still(
+      new Box(new BoxStyle({ width: 40, height: 40, cornerRadius: new CornerRadii(9, 0, 3, 9) })),
+    ),
     // An adaptive node's arms (#669, #670, #671), the issues' own trees. A threshold arrives as the
     // C# float it was authored as, since eqc writes a float constant through Math.fround.
     'adaptive-fractional-thresholds': still(

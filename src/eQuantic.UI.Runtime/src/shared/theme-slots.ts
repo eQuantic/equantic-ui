@@ -2029,8 +2029,8 @@ export function slotThemeColor(data: unknown): ThemeColor | null {
 
 const slotCorners = (t: unknown): CornerRadii | null => {
   if (!t) return null;
-  const [topLeft, topRight, bottomRight, bottomLeft] = t as [number, number, number, number];
-  return new CornerRadii(topLeft, topRight, bottomRight, bottomLeft);
+  const [topStart, topEnd, bottomEnd, bottomStart] = t as [number, number, number, number];
+  return new CornerRadii(topStart, topEnd, bottomEnd, bottomStart);
 };
 
 /** A size as the bridge wrote it: a number of dp, `"hug"`, `"fill"` or `{ windowMinus }`. */

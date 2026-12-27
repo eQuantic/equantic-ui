@@ -69,10 +69,26 @@ function offsetValue(units: number, fraction: number): string {
 }
 
 export function radiusValue(radii: CornerRadiiValue): string {
-  const { topLeft, topRight, bottomRight, bottomLeft } = radii;
-  return topLeft === topRight && topRight === bottomRight && bottomRight === bottomLeft
-    ? px(topLeft)
-    : `${px(topLeft)} ${px(topRight)} ${px(bottomRight)} ${px(bottomLeft)}`;
+  const { topStart, topEnd, bottomEnd, bottomStart } = radii;
+  return cornerList(px(topStart), px(topEnd), px(bottomEnd), px(bottomStart));
+}
+
+/** The four corners as `border-radius` takes them, from the four stated from the start (C# `TokenCss.Corners`): one
+ * value where the four are alike, and a corner that differs from the one across is read by the direction. */
+export function cornerList(topStart: string, topEnd: string, bottomEnd: string, bottomStart: string): string {
+  const [a, b, c, d] = [
+    across(topStart, topEnd),
+    across(topEnd, topStart),
+    across(bottomEnd, bottomStart),
+    across(bottomStart, bottomEnd),
+  ];
+  return a === b && b === c && c === d ? a : `${a} ${b} ${c} ${d}`;
+}
+
+/** A corner that is `ltr` where the text runs left to right and `rtl` where it runs right to left, by the sign the
+ * theme's stylesheet writes where a direction is said (`--eq-inline`). */
+function across(ltr: string, rtl: string): string {
+  return ltr === rtl ? ltr : `calc((${ltr} + ${rtl}) / 2 + var(--eq-inline, 1) * (${ltr} - ${rtl}) / 2)`;
 }
 
 /**
@@ -1084,7 +1100,7 @@ function isZeroInsets(insets: EdgeInsetsValue): boolean {
 
 export function isZeroRadii(radii: CornerRadiiValue): boolean {
   return (
-    radii.topLeft === 0 && radii.topRight === 0 && radii.bottomRight === 0 && radii.bottomLeft === 0
+    radii.topStart === 0 && radii.topEnd === 0 && radii.bottomEnd === 0 && radii.bottomStart === 0
   );
 }
 

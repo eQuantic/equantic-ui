@@ -27,8 +27,8 @@ public static class Sdf
     {
         // Quadrant → corner (y grows down): (-,-)=TL  (+,-)=TR  (+,+)=BR  (-,+)=BL.
         var r = p.X >= 0
-            ? (p.Y >= 0 ? radii.BottomRight : radii.TopRight)
-            : (p.Y >= 0 ? radii.BottomLeft : radii.TopLeft);
+            ? (p.Y >= 0 ? radii.BottomEnd : radii.TopEnd)
+            : (p.Y >= 0 ? radii.BottomStart : radii.TopStart);
 
         var qx = MathF.Abs(p.X) - (halfSize.Width - r);
         var qy = MathF.Abs(p.Y) - (halfSize.Height - r);
@@ -79,7 +79,7 @@ public static class Sdf
         var k = 1f / (sigma * 1.41421356f);
         var halfWidth = halfSize.Width;
         var halfHeight = halfSize.Height;
-        if (radii.TopLeft <= 0 && radii.TopRight <= 0 && radii.BottomRight <= 0 && radii.BottomLeft <= 0)
+        if (radii.TopStart <= 0 && radii.TopEnd <= 0 && radii.BottomEnd <= 0 && radii.BottomStart <= 0)
         {
             return 0.25f * (Erf((halfWidth - p.X) * k) - Erf((-halfWidth - p.X) * k))
                          * (Erf((halfHeight - p.Y) * k) - Erf((-halfHeight - p.Y) * k));
@@ -97,11 +97,11 @@ public static class Sdf
             var next = Erf((top + step * (i + 1) - p.Y) * k);
             var y = top + step * (i + 0.5f);
             var left = -halfWidth + MathF.Max(
-                CornerInset(radii.TopLeft, radii.TopLeft - halfHeight - y),
-                CornerInset(radii.BottomLeft, y - (halfHeight - radii.BottomLeft)));
+                CornerInset(radii.TopStart, radii.TopStart - halfHeight - y),
+                CornerInset(radii.BottomStart, y - (halfHeight - radii.BottomStart)));
             var right = halfWidth - MathF.Max(
-                CornerInset(radii.TopRight, radii.TopRight - halfHeight - y),
-                CornerInset(radii.BottomRight, y - (halfHeight - radii.BottomRight)));
+                CornerInset(radii.TopEnd, radii.TopEnd - halfHeight - y),
+                CornerInset(radii.BottomEnd, y - (halfHeight - radii.BottomEnd)));
             sum += (next - previous) * (Erf((right - p.X) * k) - Erf((left - p.X) * k));
             previous = next;
         }
@@ -146,8 +146,8 @@ public static class Sdf
         var center = box.Rect.Center;
         var rect = new Rect(center.X + offset.X - width / 2, center.Y + offset.Y - height / 2, width, height);
         var radii = new CornerRadii(
-            SpreadRadius(box.Radii.TopLeft, grow), SpreadRadius(box.Radii.TopRight, grow),
-            SpreadRadius(box.Radii.BottomRight, grow), SpreadRadius(box.Radii.BottomLeft, grow));
+            SpreadRadius(box.Radii.TopStart, grow), SpreadRadius(box.Radii.TopEnd, grow),
+            SpreadRadius(box.Radii.BottomEnd, grow), SpreadRadius(box.Radii.BottomStart, grow));
         return new RRect(rect, radii).Normalized();
     }
 
@@ -210,7 +210,7 @@ public static class Sdf
         var mine = 0f;
         var closed = stroke.Line != BorderLine.Solid && stroke.Painted == BorderSides.All
             && widths.Start == widths.Top && widths.End == widths.Top && widths.Bottom == widths.Top
-            && (radii.TopLeft > 0 || radii.TopRight > 0 || radii.BottomRight > 0 || radii.BottomLeft > 0);
+            && (radii.TopStart > 0 || radii.TopEnd > 0 || radii.BottomEnd > 0 || radii.BottomStart > 0);
         if (closed)
         {
             mine = ClosedLine(p, halfSize, radii, widths.Top, stroke.Line, deviceScale);
@@ -247,7 +247,7 @@ public static class Sdf
         var y = p.Y - (widths.Top - widths.Bottom) / 2;
         var left = x < 0;
         var top = y < 0;
-        var r = left ? (top ? radii.TopLeft : radii.BottomLeft) : (top ? radii.TopRight : radii.BottomRight);
+        var r = left ? (top ? radii.TopStart : radii.BottomStart) : (top ? radii.TopEnd : radii.BottomEnd);
         var rx = MathF.Max(0, r - (left ? widths.Start : widths.End));
         var ry = MathF.Max(0, r - (top ? widths.Top : widths.Bottom));
         var qx = MathF.Abs(x) - (halfWidth - rx);
@@ -282,10 +282,10 @@ public static class Sdf
         var width = horizontal ? (top ? widths.Top : widths.Bottom) : (left ? widths.Start : widths.End);
         var beside = horizontal ? (left ? widths.Start : widths.End) : (top ? widths.Top : widths.Bottom);
         var other = horizontal ? (left ? widths.End : widths.Start) : (top ? widths.Bottom : widths.Top);
-        var here = left ? (top ? radii.TopLeft : radii.BottomLeft) : (top ? radii.TopRight : radii.BottomRight);
+        var here = left ? (top ? radii.TopStart : radii.BottomStart) : (top ? radii.TopEnd : radii.BottomEnd);
         var there = horizontal
-            ? (left ? (top ? radii.TopRight : radii.BottomRight) : (top ? radii.TopLeft : radii.BottomLeft))
-            : (top ? (left ? radii.BottomLeft : radii.BottomRight) : (left ? radii.TopLeft : radii.TopRight));
+            ? (left ? (top ? radii.TopEnd : radii.BottomEnd) : (top ? radii.TopStart : radii.BottomStart))
+            : (top ? (left ? radii.BottomStart : radii.BottomEnd) : (left ? radii.TopStart : radii.TopEnd));
         var span = horizontal ? 2 * halfSize.Width : 2 * halfSize.Height;
         var along = horizontal ? u : v;
         var across = horizontal ? v : u;
@@ -346,10 +346,10 @@ public static class Sdf
     {
         var halfWidth = halfSize.Width - width / 2;
         var halfHeight = halfSize.Height - width / 2;
-        var tl = MathF.Max(0, radii.TopLeft - width / 2);
-        var tr = MathF.Max(0, radii.TopRight - width / 2);
-        var br = MathF.Max(0, radii.BottomRight - width / 2);
-        var bl = MathF.Max(0, radii.BottomLeft - width / 2);
+        var tl = MathF.Max(0, radii.TopStart - width / 2);
+        var tr = MathF.Max(0, radii.TopEnd - width / 2);
+        var br = MathF.Max(0, radii.BottomEnd - width / 2);
+        var bl = MathF.Max(0, radii.BottomStart - width / 2);
         const float quarter = MathF.PI / 2;
         var topSide = MathF.Max(0, 2 * halfWidth - tl - tr);
         var rightSide = MathF.Max(0, 2 * halfHeight - tr - br);

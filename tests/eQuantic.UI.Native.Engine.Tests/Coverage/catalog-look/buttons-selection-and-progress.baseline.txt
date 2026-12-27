@@ -299,10 +299,10 @@ SelectionControlsTheme.Switch.Selected.Handle.Disabled  moves nothing  kept: rea
 SelectionControlsTheme.Switch.Selected.StateLayer.Disabled  moves nothing  kept: read by Switch.cs, in no cell the census draws
 SelectionControlsTheme.Switch.Selected.Track.Disabled  moves nothing  kept: read by Switch.cs, in no cell the census draws
 Skeleton  Box.Background.Line  ToRight  kept: the shimmer's glint sweeps along X (LoopMotion slideX), so its gradient runs the way it moves
-Skeleton  Box.CornerRadius.BottomLeft  999  #2572
-Skeleton  Box.CornerRadius.BottomRight  999  #2572
-Skeleton  Box.CornerRadius.TopLeft  999  #2572
-Skeleton  Box.CornerRadius.TopRight  999  #2572
+Skeleton  Box.CornerRadius.BottomEnd  999  #2572
+Skeleton  Box.CornerRadius.BottomStart  999  #2572
+Skeleton  Box.CornerRadius.TopEnd  999  #2572
+Skeleton  Box.CornerRadius.TopStart  999  #2572
 Skeleton  LoopMotion.DurationMs  1400  #2572
 Skeleton  LoopMotion.From  -1  #2572
 Skeleton  LoopMotion.To  1  #2572

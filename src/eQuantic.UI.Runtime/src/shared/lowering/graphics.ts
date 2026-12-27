@@ -17,7 +17,7 @@ export function lowerImage(node: ImageNode): HtmlNode {
   const radius = node.cornerRadius;
   const hasRadius =
     !!radius &&
-    (radius.topLeft > 0 || radius.topRight > 0 || radius.bottomRight > 0 || radius.bottomLeft > 0);
+    (radius.topStart > 0 || radius.topEnd > 0 || radius.bottomEnd > 0 || radius.bottomStart > 0);
   // The focal point and the zoom (C# twin, #1785): `object-position` holds the picture's point at the
   // same fraction of the box, a scale around it zooms, and a zoomed picture is clipped by a frame of the
   // box's size that carries the radius. Each fraction is the single product the server writes.

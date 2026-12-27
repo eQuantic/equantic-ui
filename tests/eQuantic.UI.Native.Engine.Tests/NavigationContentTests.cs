@@ -43,7 +43,7 @@ public class NavigationContentTests
 
     private static bool IsGlyphDisc(DrawCommand command) =>
         command.Shape.Rect.Width > 0 && MathF.Abs(command.Shape.Rect.Width - command.Shape.Rect.Height) < 0.5f
-        && MathF.Abs(command.Shape.Radii.TopLeft - command.Shape.Rect.Width / 2) < 0.5f;
+        && MathF.Abs(command.Shape.Radii.TopStart - command.Shape.Rect.Width / 2) < 0.5f;
 
     /// <summary>Whether a TEXT is drawn in this ink: with no platform text service a text draws as bars in its ink at
     /// 30%. A glyph's disc in the same 30% is left out, so a glyph that took the ink cannot pass for a text that did not,

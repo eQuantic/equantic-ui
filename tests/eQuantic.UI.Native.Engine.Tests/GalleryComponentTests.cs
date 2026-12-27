@@ -35,7 +35,7 @@ public class GalleryComponentTests
     {
         var frame = Frame(new Stepper(3, size: size).Build(Ctx));
         frame.Style.Height.Value.Should().Be(Sizing.Height(size));
-        frame.Style.CornerRadius.TopLeft.Should().Be(Sizing.Radius(size));
+        frame.Style.CornerRadius.TopStart.Should().Be(Sizing.Radius(size));
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public class GalleryComponentTests
         var track = Frame(new SegmentedControl(["A", "B"], 0).Build(Ctx));
         var inset = track.Style.Padding.Top;
         var thumb = (Box)((Pressable)((Flexible)((Row)track.Child!).Children[0]).Child).Child;
-        thumb.Style.CornerRadius.TopLeft.Should().Be(track.Style.CornerRadius.TopLeft - inset,
+        thumb.Style.CornerRadius.TopStart.Should().Be(track.Style.CornerRadius.TopStart - inset,
             "concentric radii — a thumb rounded like its track leaves a crescent gap");
     }
 
@@ -226,10 +226,10 @@ public class GalleryComponentTests
         var filled = Bar(row, first: true);
         var rest = Bar(row, first: false);
 
-        filled.Style.CornerRadius.TopLeft.Should().BeGreaterThan(0);
-        filled.Style.CornerRadius.TopRight.Should().Be(0, "the inner end butts against the thumb");
-        rest.Style.CornerRadius.TopLeft.Should().Be(0);
-        rest.Style.CornerRadius.TopRight.Should().BeGreaterThan(0);
+        filled.Style.CornerRadius.TopStart.Should().BeGreaterThan(0);
+        filled.Style.CornerRadius.TopEnd.Should().Be(0, "the inner end butts against the thumb");
+        rest.Style.CornerRadius.TopStart.Should().Be(0);
+        rest.Style.CornerRadius.TopEnd.Should().BeGreaterThan(0);
 
         static Box Bar(Row row, bool first)
         {

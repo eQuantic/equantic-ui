@@ -16,7 +16,7 @@ export function lowerCameraPreview(node: CameraPreviewNode): HtmlNode {
   const radius = node.cornerRadius;
   const hasRadius =
     !!radius &&
-    (radius.topLeft > 0 || radius.topRight > 0 || radius.bottomRight > 0 || radius.bottomLeft > 0);
+    (radius.topStart > 0 || radius.topEnd > 0 || radius.bottomEnd > 0 || radius.bottomStart > 0);
   const sizing = atomicAttrs({
     width: px(node.width),
     height: px(node.height),

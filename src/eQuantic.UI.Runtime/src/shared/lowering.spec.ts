@@ -113,7 +113,7 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
         height: { kind: 'fixed', value: 40 },
         padding: { start: 16, top: 0, end: 16, bottom: 0 },
         background: primaryBase,
-        cornerRadius: { topLeft: 10, topRight: 10, bottomRight: 10, bottomLeft: 10 },
+        cornerRadius: { topStart: 10, topEnd: 10, bottomEnd: 10, bottomStart: 10 },
         border: new Border(1, borderStrong as unknown as ColorToken),
       }),
       ctx,

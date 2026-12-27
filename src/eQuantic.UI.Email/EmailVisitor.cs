@@ -184,7 +184,7 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
                     : $"{Px(padding.Top)} {Px(padding.End)} {Px(padding.Bottom)} {Px(padding.Start)}");
         // A radius is honoured by the clients that can (Apple Mail, Gmail) and squarely ignored by
         // Word's engine — a degradation, not a divergence: the box is the same box with corners.
-        // Per-corner, because CornerRadii is per-corner and collapsing to TopLeft changed shapes.
+        // Per-corner, because CornerRadii is per-corner and collapsing to TopStart changed shapes.
         if (node.Style.CornerRadius is { } radius && radius != CornerRadii.Zero)
             cell.Append("; border-radius: ").Append(Radius(radius));
 
@@ -412,8 +412,8 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
 
     /// <summary>Four corners in CSS order, one value when uniform.</summary>
     private static string Radius(CornerRadii radius) =>
-        radius.TopLeft == radius.TopRight && radius.TopRight == radius.BottomRight
-            && radius.BottomRight == radius.BottomLeft
-            ? Px(radius.TopLeft)
-            : $"{Px(radius.TopLeft)} {Px(radius.TopRight)} {Px(radius.BottomRight)} {Px(radius.BottomLeft)}";
+        radius.TopStart == radius.TopEnd && radius.TopEnd == radius.BottomEnd
+            && radius.BottomEnd == radius.BottomStart
+            ? Px(radius.TopStart)
+            : $"{Px(radius.TopStart)} {Px(radius.TopEnd)} {Px(radius.BottomEnd)} {Px(radius.BottomStart)}";
 }

@@ -118,18 +118,13 @@ internal sealed class CollapsedLook
         }
     }
 
-    /// <summary>Each corner on its way from the box's own to the collapsed one, one value where the four travel alike, in
-    /// CSS's order (#2569).</summary>
-    private static string CornerBlend(CornerRadii from, CornerRadii to)
-    {
-        var topLeft = Blend(from.TopLeft, to.TopLeft, "px", TokenCss.Px);
-        var topRight = Blend(from.TopRight, to.TopRight, "px", TokenCss.Px);
-        var bottomRight = Blend(from.BottomRight, to.BottomRight, "px", TokenCss.Px);
-        var bottomLeft = Blend(from.BottomLeft, to.BottomLeft, "px", TokenCss.Px);
-        return topLeft == topRight && topRight == bottomRight && bottomRight == bottomLeft
-            ? topLeft
-            : $"{topLeft} {topRight} {bottomRight} {bottomLeft}";
-    }
+    /// <summary>Each corner on its way from the box's own to the collapsed one, one value where the four travel alike,
+    /// read from the start by the direction (#2569, #814).</summary>
+    private static string CornerBlend(CornerRadii from, CornerRadii to) => TokenCss.Corners(
+        Blend(from.TopStart, to.TopStart, "px", TokenCss.Px),
+        Blend(from.TopEnd, to.TopEnd, "px", TokenCss.Px),
+        Blend(from.BottomEnd, to.BottomEnd, "px", TokenCss.Px),
+        Blend(from.BottomStart, to.BottomStart, "px", TokenCss.Px));
 
     private bool Shown(Func<StyleDiff, bool> sets) => _shown.Any(sets);
 

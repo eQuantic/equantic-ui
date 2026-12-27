@@ -111,7 +111,7 @@ public class SharedComponentTests
         var elevated = (Box)new Card(content).Build(Ctx);
         elevated.Style.Background.Should().Be(Brush.Solid(theme.Surface));
         elevated.Style.Border.Start.Width.Should().Be(1, "border fallback until the engine draws E1 shadows");
-        elevated.Style.CornerRadius.TopLeft.Should().Be(Radius.Lg);
+        elevated.Style.CornerRadius.TopStart.Should().Be(Radius.Lg);
         elevated.Style.Padding.Start.Should().Be(Space.S4);
 
         var outlined = (Box)new Card(content, CardKind.Outlined).Build(Ctx);

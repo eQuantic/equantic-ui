@@ -137,8 +137,8 @@ internal sealed partial class EmitVisitor
             _ => 0f,
         };
         var outer = new RRect(bounds.Inflate(outside), new CornerRadii(
-            Grown(radius.TopLeft, outside), Grown(radius.TopRight, outside),
-            Grown(radius.BottomRight, outside), Grown(radius.BottomLeft, outside)));
+            Grown(radius.TopStart, outside), Grown(radius.TopEnd, outside),
+            Grown(radius.BottomEnd, outside), Grown(radius.BottomStart, outside)));
         var (mode, contrast) = (s.Mode, s.Contrast);
         BorderEdge Edge(BorderSide side) => new(side.Width, side.Color.Resolve(mode, contrast), side.Line);
         s.Builder.Border(outer, Edge(border.Start), Edge(border.Top), Edge(border.End), Edge(border.Bottom));
@@ -178,11 +178,11 @@ internal sealed partial class EmitVisitor
     {
         s.Builder.StrokeRRect(
             new RRect(bounds.Inflate(1), new CornerRadii(
-                radii.TopLeft + 1, radii.TopRight + 1, radii.BottomRight + 1, radii.BottomLeft + 1)),
+                radii.TopStart + 1, radii.TopEnd + 1, radii.BottomEnd + 1, radii.BottomStart + 1)),
             2, Paint.Solid(s.Theme.Surface.Resolve(s.Mode, s.Contrast)));
         s.Builder.StrokeRRect(
             new RRect(bounds.Inflate(3), new CornerRadii(
-                radii.TopLeft + 3, radii.TopRight + 3, radii.BottomRight + 3, radii.BottomLeft + 3)),
+                radii.TopStart + 3, radii.TopEnd + 3, radii.BottomEnd + 3, radii.BottomStart + 3)),
             2, Paint.Solid(s.Theme.FocusRing.Resolve(s.Mode, s.Contrast)));
     }
 
@@ -388,15 +388,15 @@ internal sealed partial class EmitVisitor
         {
             var (time, reduced) = (s.Motion.TimeMs, s.Motion.Reduced);
             radii = new CornerRadii(
-                clock.Resolve(at, new TrackKey(GlideChannel.Corner, 0), radii.TopLeft, time, spec, reduced),
-                clock.Resolve(at, new TrackKey(GlideChannel.Corner, 1), radii.TopRight, time, spec, reduced),
-                clock.Resolve(at, new TrackKey(GlideChannel.Corner, 2), radii.BottomRight, time, spec, reduced),
-                clock.Resolve(at, new TrackKey(GlideChannel.Corner, 3), radii.BottomLeft, time, spec, reduced));
+                clock.Resolve(at, new TrackKey(GlideChannel.Corner, 0), radii.TopStart, time, spec, reduced),
+                clock.Resolve(at, new TrackKey(GlideChannel.Corner, 1), radii.TopEnd, time, spec, reduced),
+                clock.Resolve(at, new TrackKey(GlideChannel.Corner, 2), radii.BottomEnd, time, spec, reduced),
+                clock.Resolve(at, new TrackKey(GlideChannel.Corner, 3), radii.BottomStart, time, spec, reduced));
         }
         if (box is null || !new StateCorners(box.Style).Holds) return radii;
         var half = MathF.Min(s.Node.Bounds.Width, s.Node.Bounds.Height) / 2;
-        return new CornerRadii(MathF.Min(radii.TopLeft, half), MathF.Min(radii.TopRight, half),
-            MathF.Min(radii.BottomRight, half), MathF.Min(radii.BottomLeft, half));
+        return new CornerRadii(MathF.Min(radii.TopStart, half), MathF.Min(radii.TopEnd, half),
+            MathF.Min(radii.BottomEnd, half), MathF.Min(radii.BottomStart, half));
     }
 
     /// <summary>

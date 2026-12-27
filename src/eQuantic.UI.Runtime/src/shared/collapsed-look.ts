@@ -27,6 +27,7 @@ import { CssBorder, NO_BORDER } from './lowering/borders';
 import {
   blankLayer,
   blendedFill,
+  cornerList,
   BORDER_SLOT,
   px,
   RING_SLOT,
@@ -136,14 +137,12 @@ export function collapsedDeclarations(
 }
 
 /** C# `CornerBlend`: each corner on its way from the box's own to the collapsed one, one value where the four travel
- * alike, in CSS's order (#2569). */
+ * alike, read from the start by the direction (#2569, #814). */
 function cornerBlend(from: CornerRadiiValue, to: CornerRadiiValue): string {
-  const [topLeft, topRight, bottomRight, bottomLeft] = (['topLeft', 'topRight', 'bottomRight', 'bottomLeft'] as const).map(
+  const [topStart, topEnd, bottomEnd, bottomStart] = (['topStart', 'topEnd', 'bottomEnd', 'bottomStart'] as const).map(
     (corner) => blend(from[corner], to[corner], 'px', px),
   );
-  return topLeft === topRight && topRight === bottomRight && bottomRight === bottomLeft
-    ? topLeft
-    : `${topLeft} ${topRight} ${bottomRight} ${bottomLeft}`;
+  return cornerList(topStart, topEnd, bottomEnd, bottomStart);
 }
 
 
