@@ -54,42 +54,6 @@ public class CodeDiagnosticsTests : IDisposable
         public void Answer(int request, params CodeDiagnostic[] problems) => _pending[request].SetResult(problems);
     }
 
-    /// <summary>A UI thread that is never the caller's, as a Photon host's is to a provider or a timer:
-    /// everything is posted, and runs when drained.</summary>
-    private sealed class QueueDispatcher : IUiDispatcher
-    {
-        private readonly Queue<Action> _queue = new();
-        public bool IsOnUiThread => false;
-
-        public void Post(Action work)
-        {
-            lock (_queue) _queue.Enqueue(work);
-        }
-
-        /// <summary>How much work waits, which a test reads before draining: an answer's continuation
-        /// can run on a thread of the pool after the answer was given, and post its work then.</summary>
-        public int Count
-        {
-            get
-            {
-                lock (_queue) return _queue.Count;
-            }
-        }
-
-        public void Drain()
-        {
-            while (true)
-            {
-                Action? work;
-                lock (_queue)
-                {
-                    if (!_queue.TryDequeue(out work)) return;
-                }
-                work();
-            }
-        }
-    }
-
     private static CodeDiagnostic Error(int line, int from, int to, string message = "bad") =>
         new(new CodeRange(new CodePosition(line, from), new CodePosition(line, to)), message);
 

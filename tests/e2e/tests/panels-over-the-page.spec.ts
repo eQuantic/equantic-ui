@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { hydration, nextFrames, open } from '../support/pages';
+import { hydration, mounted, nextFrames, open } from '../support/pages';
 
 /**
  * An open panel stands over the page (#2806): no scroller around its anchor cuts it, nor a box that clips, whatever stands
@@ -17,7 +17,7 @@ type Control = 'menu' | 'list' | 'hint' | 'glide';
 async function mount(page: Page, scene: Scene, control: Control): Promise<void> {
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async ([scene, control]) => {
+  await mounted(page, async ([scene, control]) => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
     const { StatefulComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Pressable, EdgeInsets, Anchored, TransitionSpec, getPhotonTheme } =
       (await import('@equantic/runtime')) as Record<string, any>;

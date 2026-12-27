@@ -93,7 +93,7 @@ import { Listener } from './listener-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
 import { Sortable, SortableItem } from './sortable-nodes';
 import { TableViewCell } from './table-nodes';
-import { Color, ColorToken, EdgeInsets, FontFamily, Point, SizeValue, SortAnnouncements, SpaceScale, StyleChannels, TableRange, Transform2D, TreePlace, type AppTheme, TypeScale } from './value-types';
+import { Color, ColorToken, CornerRadii, EdgeInsets, FontFamily, Point, SizeValue, ImageSource, SortAnnouncements, SpaceScale, StyleChannels, TableRange, Transform2D, TreePlace, type AppTheme, TypeScale } from './value-types';
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
 import { ContextMenu } from './components/ContextMenu';
@@ -734,13 +734,29 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         }),
       ),
     ),
+    'image-two-numbers': still(new Image('/a.png', 320, 200)),
+    'image-width-alone': still(new Image(new ImageSource('/portrait.jpg', 1080, 1447), 540)),
+    'image-height-alone': still(new Image(new ImageSource('/logo.svg', 132, 35), undefined, 28)),
+    'image-neither': still(new Image(new ImageSource('/a.png', 240, 160))),
+    'image-filling': still(image({ width: SizeValue.fill, aspectRatio: 4 / 5 })),
+    'image-fill-height-alone': still(image({ height: SizeValue.fill })),
+    'image-window-width': still(image({ width: SizeValue.windowMinus(200), aspectRatio: 4 / 5 })),
+    'image-fill-and-number': still(image({ width: SizeValue.fill, height: 200 })),
+    'image-fill-both-no-aspect': still(new Image('/a.png', SizeValue.fill, SizeValue.fill)),
+    'image-zoomed-filling': still(
+      new Image(photograph(), SizeValue.fill, undefined, 'cover', '', null, new CornerRadii(24), new Point(0.3, 0.7), 1.5, Math.fround(4 / 5)),
+    ),
+    'image-dark-pair-filling': still(
+      new Image(photograph(), SizeValue.fill, undefined, 'cover', 'Chart', new ImageSource('/photo-dark.jpg', 1200, 900)),
+    ),
+    'image-filling-in-a-control': still(new Pressable(image({ width: SizeValue.fill }), () => {})),
     'pressable-through-wrappers': still(
       column(
         8,
         new Pressable(new InView(liftCard(), () => {}), () => {}),
         new Pressable(new AdaptiveNode(liftCard(), liftCard()), () => {}),
         new Pressable(
-          Object.assign(new Image('/light.png', 40, 40, 'cover', 'logo'), { darkSource: '/dark.png' }),
+          new Image('/light.png', 40, 40, 'cover', 'logo', '/dark.png'),
           () => {},
         ),
       ),
@@ -1855,6 +1871,13 @@ function canonical(node: HtmlNode): unknown {
   result.children = (node.children ?? []).map(canonical);
   return result;
 }
+
+/** The photograph the image cases draw, 1200 by 900, as the C# fixture states it. */
+const photograph = () => new ImageSource('/photo.jpg', 1200, 900);
+
+/** An image of the photograph with a size and a declared ratio, the other parameters left as C# leaves them. */
+const image = ({ width, height, aspectRatio }: { width?: SizeValue; height?: SizeValue | number; aspectRatio?: number }) =>
+  new Image(photograph(), width, height, 'cover', '', null, undefined, null, 1, Math.fround(aspectRatio ?? 0));
 
 describe('component parity: the twin lowers to the tree C# lowers to', () => {
   const pinned = fixture as Record<string, unknown>;
