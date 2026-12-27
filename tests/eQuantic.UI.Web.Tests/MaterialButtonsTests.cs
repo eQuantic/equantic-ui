@@ -71,8 +71,8 @@ public class MaterialButtonsTests
     public void TheElevatedButton_DrawsTheSame_InEveryVariant(int themeIndex, Variant variant, bool disabled)
     {
         var theme = Themes[themeIndex];
-        BoxStyle Drawn(Variant of) => ((Box)((Pressable)new Components.Button("Save", of, style: MaterialButtons.Elevated)
-            { Disabled = disabled }.BuildContainedAlone(new ComponentContext(theme))).Child).Style;
+        BoxStyle Drawn(Variant of) => ((Box)((Pressable)new Components.Button("Save", of, style: MaterialButtons.Elevated,
+            disabled: disabled).BuildContainedAlone(new ComponentContext(theme))).Child).Style;
 
         Drawn(variant).Should().Be(Drawn(Variant.Primary), $"{variant}: a style that is a whole kind draws as itself in every variant");
     }
