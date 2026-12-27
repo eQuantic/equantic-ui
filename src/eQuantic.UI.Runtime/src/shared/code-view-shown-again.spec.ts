@@ -41,6 +41,26 @@ class Tabbed extends StatefulComponent {
   }
 }
 
+/** A page with one file beside a preview, which stand the other way round once swapped. */
+class Sided extends StatefulComponent {
+  private swapped = false;
+
+  constructor(private readonly kept: unknown) {
+    super();
+  }
+
+  swap(): void {
+    this.setState(() => (this.swapped = !this.swapped));
+  }
+
+  build(): Column {
+    const column = new Column(0);
+    const sides = [new Text('a preview', 'bodyM'), this.kept as Text];
+    for (const side of this.swapped ? sides.reverse() : sides) column.add(side);
+    return column;
+  }
+}
+
 describe('a file shown again (C# twin: CodeEditorPerfTests)', () => {
   let container: HTMLElement;
 
@@ -127,5 +147,33 @@ describe('a file shown again (C# twin: CodeEditorPerfTests)', () => {
 
     expect(scroller().scrollTop).toBe(asked);
     expect(draws(5_000)).toBe(true);
+  });
+
+  it.each([
+    [
+      'an editor',
+      (): unknown => new CodeEditor(file('one'), 'plaintext', { height: SizeValue.fill }),
+    ],
+    [
+      'a diff',
+      (): unknown =>
+        new CodeDiff(file('one'), file('two'), 'plaintext', {
+          height: SizeValue.fill,
+          context: LINES,
+        }),
+    ],
+  ])('%s moved within its page draws the lines its new view shows', async (_, make) => {
+    const page = new Sided(make());
+    page.mount(container);
+    await nextFrame();
+    scrollTo(90_000);
+    await nextFrame();
+    expect(draws(3)).toBe(false);
+
+    page.swap();
+    await nextFrame();
+
+    expect(scroller().scrollTop, 'the browser stands a new scroller at the top').toBe(0);
+    expect(draws(3)).toBe(true);
   });
 });

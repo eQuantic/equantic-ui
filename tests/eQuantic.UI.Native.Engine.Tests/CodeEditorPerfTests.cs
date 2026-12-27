@@ -266,6 +266,49 @@ public class CodeEditorPerfTests
         Holds(host.LastFrame!.Root, 5).Should().BeTrue("the view stands at the top in its first frame");
     }
 
+    /// <summary>
+    /// An app moves a file it keeps to the other side of a preview. The instance holds its new place before it leaves the old
+    /// one, so nothing unmounts, and its new view says that it stands at the top (C# twin of <c>code-view-shown-again.spec.ts</c>).
+    /// </summary>
+    [Theory]
+    [InlineData("fill")]
+    [InlineData("diff")]
+    [InlineData("inline")]
+    public void AFileMovedWithinItsPage_ShowsTheLinesItsNewViewShows(string kind)
+    {
+        var page = new Sided(Bounded(kind, 10_000));
+        var host = Rendered(page, 600);
+        host.SmoothScroll = false;
+        host.RenderFrame(new DisplayListBuilder());
+        var viewport = host.RenderFrame(new DisplayListBuilder()).ScrollRegions.First(r => r.Axis == ScrollAxis.Vertical);
+        host.ScrollBy(viewport.Bounds.X + 4, viewport.Bounds.Y + 20, 0, 90_000);
+        for (var i = 0; i < 3; i++) host.RenderFrame(new DisplayListBuilder());
+        Holds(host.LastFrame!.Root, 5).Should().BeFalse("the person scrolled away from the top");
+
+        page.Swap();
+        for (var i = 0; i < 2; i++) host.RenderFrame(new DisplayListBuilder());
+
+        Holds(host.LastFrame!.Root, 5).Should().BeTrue("the new view stands at the top, and nobody scrolled it");
+    }
+
+    /// <summary>A page with one file beside a preview, which stand the other way round once swapped.</summary>
+    private sealed class Sided(VisualNode file) : StatefulComponent
+    {
+        private bool _swapped;
+
+        public void Swap() => SetState(() => _swapped = !_swapped);
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var kept = new Flexible(file);
+            var preview = new Text("a preview", TypeRole.BodyM);
+            var sides = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill, Cross = CrossAlign.Stretch };
+            sides.Add(_swapped ? kept : preview);
+            sides.Add(_swapped ? preview : kept);
+            return sides;
+        }
+    }
+
     /// <summary>A page with one file under a tab, kept as the app made it while another tab shows.</summary>
     private sealed class Tabbed(VisualNode file) : StatefulComponent
     {

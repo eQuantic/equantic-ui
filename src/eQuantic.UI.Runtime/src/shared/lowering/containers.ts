@@ -142,6 +142,7 @@ export function lowerScrollView(
     horizontal,
     offset: node.offset,
     request: node.request ?? undefined,
+    onScrolled: node.onScrolled ?? undefined,
     onViewportChanged: node.onViewportChanged ?? undefined,
   });
   return view;

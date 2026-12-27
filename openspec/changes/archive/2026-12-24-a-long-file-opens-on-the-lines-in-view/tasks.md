@@ -2,6 +2,7 @@
 
 - [x] 1.1 `CodeBlock.ViewportOf`: the measured height, or the least of what the component states and 4,320 dp
 - [x] 1.2 `CodeEditor` and `CodeDiff` window their first build by it, side by side and inline, and the twins with them
+- [x] 1.3 The web's scroll view says where it stands in the element it adopts (`scroll-viewports.ts`)
 
 ## 2. Proof
 
@@ -12,6 +13,8 @@
 - [x] 2.4 A long file opened in a browser, and scrolled
 - [x] 2.5 A file kept under a tab, on both targets, and a pane closed to no height, which each fail without `OnUnmount` and the
   viewport's own word
+- [x] 2.6 A file moved within its page (`code-view-shown-again.spec.ts`), and a view that says where it stands as it comes on
+  screen, scrolled before its code came or shown later (`scroll-viewport.spec.ts`)
 
 ## 3. Around the change
 
