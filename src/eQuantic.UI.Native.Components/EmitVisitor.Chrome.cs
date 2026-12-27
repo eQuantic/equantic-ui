@@ -89,8 +89,7 @@ internal sealed partial class EmitVisitor
             s.Motion.Transitions!.RememberShadowsDrawn(s.Node.Element, outer, inner ?? drawn?.Inner ?? shadows.CountOf(true));
 
         // Focus double ring (spec §01): 2dp Surface gap + 2dp FocusRing OUTSIDE the control, following the radius of
-        // the box that fills it, a state's
-        // and a glide's included (#2569).
+        // the box that fills it, a state's and a glide's included (#2569).
         if (box is not null) PlaceRing(s, style.CornerRadius);
     }
 
