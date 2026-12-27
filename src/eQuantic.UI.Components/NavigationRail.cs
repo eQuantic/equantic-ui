@@ -31,7 +31,8 @@ namespace eQuantic.UI.Components;
 public sealed class NavigationRail : StatelessComponent
 {
     public NavigationRail(IReadOnlyList<NavItem> items, int selected, Action<int>? onSelect = null,
-        NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null, VisualNode? leading = null)
+        NavigationTheme? style = null, Func<int, VisualNode>? destinationBuilder = null, VisualNode? leading = null,
+        MainAlign alignment = MainAlign.Start)
     {
         Items = items;
         Selected = selected;
@@ -39,6 +40,7 @@ public sealed class NavigationRail : StatelessComponent
         Style = style;
         DestinationBuilder = destinationBuilder;
         Leading = leading;
+        Alignment = alignment;
     }
 
     /// <summary>
@@ -81,7 +83,7 @@ public sealed class NavigationRail : StatelessComponent
     /// what a rail WITH one usually wants, so the header reads as a header and not as a fourth
     /// destination.
     /// </summary>
-    public MainAlign Alignment { get; init; } = MainAlign.Start;
+    public MainAlign Alignment { get; }
 
     public override VisualNode Build(ComponentContext context)
     {

@@ -1,11 +1,8 @@
-using System.Text.Json;
 using eQuantic.UI.Code;
-using eQuantic.UI.Compiler.Tests.ReferencedProjects;
 using eQuantic.UI.Conformance.Tests.Infrastructure;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Sheet;
 using FluentAssertions;
-using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace eQuantic.UI.Conformance.Tests;
@@ -347,15 +344,8 @@ public class APageTheContainerBuildsConformanceTests
         "OfAnExtendedGroup", "Guarded", "Measured", "Configured", "Themed"];
 
     [SkippableFact]
-    public void APage_IsBuiltInTheBrowserAsTheServersContainerBuildsIt()
-    {
-        var bun = JsExecutor.RequireBun();
-        using var solution = new Solution().App("App", files: [("Program.cs", Program), ("Pages/Pages.cs", Pages)]);
-        var built = solution.Build(bun: bun);
-        built.Failed.Should().BeFalse($"the app builds and bundles:\n{built.Errors}");
-
-        InTheBrowser(bun, solution, built).Should().Equal(OnTheServer(solution.AssemblyOf("App")));
-    }
+    public void APage_IsBuiltInTheBrowserAsTheServersContainerBuildsIt() =>
+        PagesOfAnApp.AssertSameAsDotNet(Program, Pages, Names);
 
     /// <summary>
     /// A class of the SDK an app registers for a value is written <c>new PhotonTheme()</c> in the browser, so its twin is a
@@ -374,50 +364,5 @@ public class APageTheContainerBuildsConformanceTests
         registrable.Should().Contain(["PhotonTheme", "JsonLanguage"]);
 
         ConformanceRunner.RuntimeExportKinds(registrable).Where(kind => kind.Value != "function").Select(kind => kind.Key).Should().BeEmpty();
-    }
-
-    /// <summary>What each page says, built by .NET's container over the registrations the app wrote.</summary>
-    private static string[] OnTheServer(string assembly)
-    {
-        var loaded = new System.Runtime.Loader.AssemblyLoadContext("ContainerPages", isCollectible: true);
-        try
-        {
-            using var image = new MemoryStream(File.ReadAllBytes(assembly));
-            var app = loaded.LoadFromStream(image);
-            var services = new ServiceCollection();
-            app.GetType("App.Setup")!.GetMethod("Register")!.Invoke(null, [services]);
-            using var provider = services.BuildServiceProvider();
-            return Names.Select(name =>
-            {
-                var type = app.GetType($"App.{name}")!;
-                return (string)type.GetMethod("Says")!.Invoke(ActivatorUtilities.CreateInstance(provider, type), null)!;
-            }).ToArray();
-        }
-        finally
-        {
-            loaded.Unload();
-        }
-    }
-
-    /// <summary>What each page's twin says, built as the browser's router builds it (<c>buildPage</c>), from the modules
-    /// the build wrote.</summary>
-    private static string[] InTheBrowser(string bun, Solution solution, Built built)
-    {
-        // The runtime a module imports by its bare name, resolved the way a page's import map does.
-        var shim = Path.Combine(solution.Root, "node_modules", "@equantic", "runtime");
-        Directory.CreateDirectory(shim);
-        File.WriteAllText(Path.Combine(shim, "package.json"), """{ "name": "@equantic/runtime", "type": "module", "main": "index.js" }""");
-        File.WriteAllText(Path.Combine(shim, "index.js"), $"export * from '{ConformanceRunner.RuntimeJsUrl()}';\n");
-
-        var modules = new Uri(Path.GetDirectoryName(built.ModulePath("Declared"))! + Path.DirectorySeparatorChar).AbsoluteUri;
-        var router = new Uri(Path.Combine(RepoRoot.Find()!, "src", "eQuantic.UI.Runtime", "src", "core", "service-provider.ts")).AbsoluteUri;
-        var driver = Path.Combine(solution.Root, "build-pages.mjs");
-        File.WriteAllText(driver,
-            $"import {{ buildPage }} from '{router}';\n"
-            + string.Concat(Names.Select(page => $"import {{ {page} }} from '{modules}{page}.ts';\n"))
-            + $"console.log(JSON.stringify([{string.Join(", ", Names)}].map((page) => buildPage(page).says())));\n");
-        var (code, stdout, stderr) = JsExecutor.RunProcess(bun, ["run", driver], 30000);
-        code.Should().Be(0, $"every page builds in the browser's engine:\n{stderr}\n{stdout}\n{built.Module("Routed")}");
-        return JsonSerializer.Deserialize<string[]>(stdout.Trim())!;
     }
 }

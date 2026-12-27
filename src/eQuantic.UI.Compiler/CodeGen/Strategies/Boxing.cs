@@ -131,13 +131,23 @@ internal static class Boxing
     /// them where it holds an array. A tuple implements no collection interface, so it is never marked.
     /// </summary>
     internal static bool IsMarked(ITypeSymbol? from, ITypeSymbol? to) =>
-        to?.SpecialType == SpecialType.System_Object
-        && (from is IArrayTypeSymbol
-            || from is INamedTypeSymbol { OriginalDefinition: var definition } named
-            && (definition.ToDisplayString() == "System.Collections.Generic.List<T>"
-                || named.TypeKind == TypeKind.Interface
-                && (named.SpecialType == SpecialType.System_Collections_IEnumerable
-                    || named.AllInterfaces.Any(face => face.SpecialType == SpecialType.System_Collections_IEnumerable))));
+        to?.SpecialType == SpecialType.System_Object && IsCollection(from);
+
+    private static bool IsCollection(ITypeSymbol? type) =>
+        type is IArrayTypeSymbol
+        || type is INamedTypeSymbol { OriginalDefinition: var definition } named
+        && (definition.ToDisplayString() == "System.Collections.Generic.List<T>"
+            || named.TypeKind == TypeKind.Interface
+            && (named.SpecialType == SpecialType.System_Collections_IEnumerable
+                || named.AllInterfaces.Any(face => face.SpecialType == SpecialType.System_Collections_IEnumerable)));
+
+    /// <summary>
+    /// What <paramref name="value"/> is once C# holds it as an <c>object</c>, for a value a translation hands to one
+    /// with no conversion in the bound tree to apply it (a guard's <c>ActualValue</c>, which .NET boxes inside the call),
+    /// or null where that is the value itself.
+    /// </summary>
+    internal static JsExpr? AsObject(ITypeSymbol type, JsExpr value, ConversionContext context) =>
+        Carries(type) ? Box(type, value, context) : IsCollection(type) ? Mark(value, context) : null;
 
     /// <summary>
     /// Whether a type test of <paramref name="typeSyntax"/> (<c>o is Tone</c>, <c>Tone t =&gt;</c>, <c>case float f:</c>)
