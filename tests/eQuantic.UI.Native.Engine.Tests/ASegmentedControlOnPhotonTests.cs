@@ -39,14 +39,6 @@ public class ASegmentedControlOnPhotonTests
         public LayoutNode Track => All.First(node => node.Source is Box);
 
         public LayoutNode[] Labels => All.Where(node => node.Source is Text).ToArray();
-
-        private static IEnumerable<LayoutNode> Walk(LayoutNode node)
-        {
-            yield return node;
-            foreach (var child in node.Children)
-                foreach (var found in Walk(child))
-                    yield return found;
-        }
     }
 
     private static Drawn Draw(VisualNode control, IAppTheme theme, float width = 390)
@@ -148,6 +140,54 @@ public class ASegmentedControlOnPhotonTests
             "the check and the label are centred as one group");
     }
 
+    /// <summary>A control whose choice a test moves, with a mark whose width glides linearly over 100 ms.</summary>
+    private sealed class Choosing : StatelessComponent
+    {
+        public int Chosen;
+
+        public override VisualNode Build(ComponentContext context) =>
+            new SegmentedControl(Ranges, Chosen, _ => { }, new SegmentedTheme
+            {
+                SelectedGlyph = Icons.Check,
+                SelectedMark = new PartStyle
+                {
+                    IconSize = 18,
+                    Padding = new EdgeInsets(0, 0, 8, 0),
+                    Transition = new TransitionSpec(StyleChannels.Size, 100) { Easing = new Curve(0, 0, 1, 1) },
+                },
+            });
+    }
+
+    [Fact]
+    public void TheMarksWidth_Glides_WhereItsLookSaysSo()
+    {
+        var screen = new Choosing();
+        var host = new PhotonHost(screen, Photon, TestSettings.Light, 390, 400);
+        float[] Marks(double time) => Walk(host.RenderFrame(new DisplayListBuilder(), time).Root)
+            .Where(node => node.Source is Box { Style.Clip: true }).Select(node => node.Bounds.Width).ToArray();
+        try
+        {
+            Marks(0).Should().Equal(26, 0, 0);
+            screen.Chosen = 1;
+            host.Invalidate();
+            Marks(1000);
+            Marks(1050).Should().Equal(13, 13, 0);
+            Marks(1100).Should().Equal(0, 26, 0);
+        }
+        finally
+        {
+            host.Unmount();
+        }
+    }
+
+    private static IEnumerable<LayoutNode> Walk(LayoutNode node)
+    {
+        yield return node;
+        foreach (var child in node.Children)
+            foreach (var found in Walk(child))
+                yield return found;
+    }
+
     [Fact]
     public void AScreenReaderHearsThreeRadios_TheSecondSelected_AndNoImage()
     {
@@ -191,17 +231,17 @@ public class ASegmentedControlOnPhotonTests
         var control = new SegmentedControl(Ranges, 0, _ => { }) { Disabled = true };
         var drawn = Draw(control, MaterialTheme.Instance);
 
-        Style(drawn.Track).Opacity.Should().Be(1);
+        (Style(drawn.Track).Opacity ?? 1).Should().Be(1);
         var ink = MaterialTheme.Instance.TextPrimary;
         ((Text)drawn.Labels[1].Source).Color.Should().Be(ink.WithOpacity(0.38f));
-        var outline = Style(drawn.Segments[1]).Border!.Value;
+        var outline = Style(drawn.Segments[1]).Border;
         outline.Top.Color.Should().Be(ink.WithOpacity(0.12f));
     }
 
     [Fact]
     public void AStepperTakesItsContainerFromTheStepperParts_AndTheTrackDoesNot()
     {
-        var fill = ColorToken.Constant(Color.FromRgb(1, 2, 3));
+        var fill = new ColorToken(Color.FromRgb(1, 2, 3));
         var theme = Styled(new SegmentedTheme
         {
             Stepper = new StepperParts { Container = new PartStyle { Background = fill } },

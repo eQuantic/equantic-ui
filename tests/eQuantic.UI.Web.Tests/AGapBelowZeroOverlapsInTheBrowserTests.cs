@@ -19,7 +19,7 @@ public class AGapBelowZeroOverlapsInTheBrowserTests
     {
         Width = width,
         Height = 40,
-        Border = new Border(1, ColorToken.Constant(Color.FromRgb(0, 0, 0))),
+        Border = new Border(1, new ColorToken(Color.FromRgb(0, 0, 0))),
     });
 
     private static Row Three(Func<VisualNode> child, SizeValue width, bool wrap = false, float? runGap = null)

@@ -29,7 +29,6 @@ public sealed class SegmentedScreen : StatefulComponent
             Text(Title, TypeRole.Heading, headingLevel: 1),
             // The theme's own: a thumb raised over a track.
             SegmentedControl(Ranges, _range, index => SetState(() => _range = index)),
-            SegmentedControl(Ranges, _range, index => SetState(() => _range = index), disabled: true),
             // Joined segments: an outline each, one dp of it shared, the outer corners round and a check on the chosen.
             SegmentedControl(Ranges, _joined, index => SetState(() => _joined = index), Joined),
             // Five filters in a phone's width, each label whole.

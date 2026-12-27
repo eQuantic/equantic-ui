@@ -21,8 +21,8 @@ public class AGapBelowZeroOverlapsOnPhotonTests
     {
         Width = width,
         Height = 40,
-        Background = ColorToken.Constant(Inks[index]),
-        Border = new Border(1, ColorToken.Constant(Color.FromRgb(0, 0, 0))),
+        Background = new ColorToken(Inks[index]),
+        Border = new Border(1, new ColorToken(Color.FromRgb(0, 0, 0))),
     });
 
     private static Row Three(Func<int, VisualNode> child, SizeValue width, bool wrap = false, float? runGap = null)

@@ -33,7 +33,7 @@ async function segmented(page: Page): Promise<Locator> {
 
 test.describe('The segmented control', () => {
   test('five filters in 390 wrap on two lines, each label whole, and the arrows reach all five', async ({ page }) => {
-    const filters = (await segmented(page)).nth(3);
+    const filters = (await segmented(page)).nth(2);
     await filters.scrollIntoViewIfNeeded();
 
     const laid = await boxes(filters);
@@ -52,7 +52,7 @@ test.describe('The segmented control', () => {
   });
 
   test('joined segments share their outlines, round their outer corners and mark the chosen one', async ({ page }) => {
-    const joined = (await segmented(page)).nth(2);
+    const joined = (await segmented(page)).nth(1);
     await joined.scrollIntoViewIfNeeded();
     const radios = joined.getByRole('radio');
 
