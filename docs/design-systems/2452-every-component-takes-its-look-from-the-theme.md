@@ -314,6 +314,14 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R18 | A button's shape does not change when it is pressed | `ButtonSmallTokens.PressedContainerShape` | the corner joins `StyleDiff`, and the mirror brings it to `PartDiff`, with the theme's step beside it (`PartDiff.Shape`) | 3 |
 | R20 | A box glides every channel on one motion | Compose glides a button's state layer in 15 ms, its shape on a spring of damping 1.0 and stiffness 1600, a switch's handle on one of 0.9 and 1400 (`Ripple.kt`, `Button.kt`, `Switch.kt`, read on 2026-12-22); `BoxStyle.Transition` was one `TransitionSpec` | closed: a transition states a motion per channel, and a state the motion into it | #2728, #3012 |
 | R19 | A look cannot take a member back: a style that is a whole kind restates the padding and the outline of every recipe it lies over | `MaterialButtons.Elevated` states `Padding`, `BorderWidth` and `BorderColor` for that, and its padding ignores the ladder's density | a member of `PartStyle` that says "the box's own", as `ThemeColor.None` does for a colour | 6 to 12 |
+| R21 | A mark that travels between two places of unequal width has a Hero to fly on (#1561), and that Hero matches a tag over the whole screen and draws every flight above everything | `Tabs.Build` draws an indicator per tab that does not slide, where the handoff's B5 draws it "once, translated between tabs"; `HeroFlights.Commit` counts a tag over the commit, so two strips that change together fly neither; `HeroClock.DrawFlights` draws "over all the frame drew", so an indicator in a strip that scrolls leaves it; #814's G4 | `HeroScope`, Flutter's `HeroControllerScope`: tags are matched, and flights drawn, inside it. An extension of #1561's Hero, never a second one | 10 (N1, proposed under #193, beside #1561) |
+| R22 | A collapse blends every member in proportion to the scroll | `CollapsedLook.cs` writes `calc(from + (to - from) * var(--eq-collapse, 0))`; Compose's `TopTitleAlphaEasing = CubicBezierEasing(.8, 0, .8, .15)` and `FastOutLinearInEasing` for the container | `BoxStyle.CollapseCurve` | 10 (N4) |
+| R23 | A bar's title is at the start, its collapse scales one title, and a destination's indicator is the box around its icon | `AppBar`'s own summary; `SliverAppBar.ExpandedTitle`; `BottomNavigation.Build`; Compose's two titles and its indicator laid out at `totalIndicatorWidth * progress` behind an icon that does not move | closed sets in the slot (`TitleAlignment`, `TitleCollapse`) and the indicator as a part of its own | 10 (N3, N4) |
+| R24 | A part enters by one of two motions the vocabulary names and leaves by the same one backwards over a time nothing states; the web plays that exit for a layer alone, and a layer that must fade out another way stays mounted instead | `PresenceMotion` (`Fade`, `SlideUp`); `PresenceClock`'s exit "over Motion.Fast" and the reconciler's `removeChildWithExit`, where "anything else removes immediately" (`Presence.cs`'s "v1 is ENTER only" is stale); `Overlay(open:, motion:)`; Compose's sheet, menu, tooltip and snackbar, each with its own way in and out | `Presence(enter:, exit:)` with `PresenceLook`, on the exit both targets have, for any part; `PresenceMotion`, `Overlay.Open`, `Overlay.Motion` and `Anchored.Motion` go | 11 (O1, proposed under #2451) |
+| R25 | A scale is about the box's centre, so a panel cannot grow from the side of what opened it | `Transform2D` has no origin; `Menu.kt`'s `TransformOrigin` from its position provider | `PresenceLook.Origin`, which `Anchored` hands by its placement | 11 (O1) |
+| R26 | A part the floor draws cannot be left out by a theme laid over it | `Toast`'s status dot; Material's snackbar has none | a part that states no size is not built and takes no gap | 11 (O2 to O5) |
+| R27 | A text cannot be set in capitals but by rewriting its string | `DataTable.Heading`'s `column.Header.ToUpperInvariant()` under `TableTheme.HeaderUppercase`; the handoff's Overline, "the tracked, uppercase eyebrow", which no realizer draws in capitals; CSS's `text-transform`, SwiftUI's `textCase` | `TextCase`, a member of `TypeStyle` that every realizer draws and of the content look that lays it over a role; the tree holds the words as written | 12 (L1, proposed under #2451) |
+| R28 | A recipe cannot name one role in light and another in dark | `Card.Build`'s `new ColorToken(Color.Transparent, theme.Border.Dark)`, a half token that drops the border's contrast legs | `ThemeColor.ByMode(light, dark)` | 12 (L5) |
 
 ## 4. The surface that moves
 
@@ -462,9 +470,39 @@ family's slot record and its baseline are its own files.
   negative, a look by place, a selected look) and C7's selection set is not written: the member a sliding
   thumb needs arrives with the HIG in #2454. And Compose's page states its limit of five for the multi-select
   button. By that design the slice is 8 points.
-- **Slice 12** is #813. Cura's header is the brand's measure, and Fluent's header cell and Ant
-  Design's table tokens the two authors'. No data table was found in Material 3: Compose's token
-  directory has no file for one, Material Web lists none, and Flutter's follows Material 2.
+- **Slice 9** is #2573, designed on 2026-12-27 in
+  `pickers-the-calendar-and-the-file-upload-take-every-parts-look-from-the-theme` at 11 points and not the 5 above:
+  a picker's panel written three times, `CalendarTheme`'s 20 loose members, and a drop area that is the field's
+  container. Three slices: a picker's panel and its rows (3), a calendar's days and a date picker's panel (5), and a
+  file upload's drop area and rows (3, which only adds). It needs no change to the vocabulary: a dashed border is
+  #712's and a part's way in and out #2575's. `CultureSwitcher`, which the issue lists, writes no look. The design
+  found three values of `MaterialTheme` that are not Material's: days 40 apart where Compose lays them 48 apart, a
+  day and a weekday set smaller than `BodyLarge`, and a muted weekday.
+- **Slice 10** is #2574, designed on 2026-12-26 in `navigation-takes-every-parts-look-from-the-theme` and revised
+  the day after over the Hero of #1561, at 29 points and not the 8 above: Material's navigation has a colour per part
+  and state where `NavigationTheme` has 60 loose members, and three of its looks need the SDK changed (R21 to R23).
+  Five slices: a Hero flies inside the scope it stands in (5, proposed under #193, beside #1561), tabs (8), the
+  navigation bar and the rail (5), app bars (8), and breadcrumb, pagination and the page indicator (3). The tab
+  strip's, the bar's and the rail's markup pins move once, with their goldens held: the tab's indicator becomes a
+  Hero that flies to the tab that is chosen, as Photon's own handoff asks, and a destination's a box beside the icon.
+- **Slice 11** is #2575, designed on 2026-12-26 in
+  `dialogs-sheets-menus-notices-and-badges-take-every-parts-look-from-the-theme` at 31 points and not the 8 above:
+  thirteen components over four records of 82 loose members, and a way in and a way out no theme states (R24 to
+  R26). Five slices: a part states how it enters and how it leaves (8, proposed under #2451), dialogs, sheets and the drawer (8), popovers,
+  menus and tooltips (5), toasts, banners and the consent card (5), and badges, avatars and the empty state (5). It
+  found two values of `MaterialTheme` that are not Material's: the dialog on `Surface` under a Title large headline,
+  and a scrim of 0.43 in the dark scheme where the token states 0.32.
+- **Slice 12** is #813, designed on 2026-12-27 in
+  `tables-lists-cards-and-trees-take-every-parts-look-from-the-theme` at 23 points and not the 8 above: nine
+  components over three records of 56 loose members, and a text's case, which the vocabulary could not state (R27,
+  R28). Five slices: a text states its case (5, proposed under #2451), a table's header, rows and cells (5), list
+  rows, dividers and swipeable rows (5), accordions and trees (5), and a card's kinds (3). Cura's header is the
+  brand's measure, and Fluent's header cell and Ant Design's table tokens two authors'. As first written, this
+  paragraph said no data table was found in Material 3. Compose's token directory has no file for one and Flutter's
+  follows Material 2, but Google's token set has `md.comp.data-table` (Material Components Web, tokens v0.161), and
+  `MaterialTheme` states it. The design found three values of `MaterialTheme` that are not Material's: the elevated
+  card on `Surface`, a list's supporting text in the Caption role, and a selected row on the primary variant's
+  subtle fill.
 
 **Slice 13** closes R11 and #1383, as the general capability the issue reveals.
 
@@ -536,7 +574,11 @@ the measurement its design rests on.
 7. **Capitals.** `TableTheme.HeaderUppercase` is a look written as a `bool`, and the component
    upper-cases the string. SwiftUI makes it a case of the text. Whether a text's case belongs to the
    content look, drawn by the realizers so that a screen reader hears the words as written, is
-   slice 12's to settle. Not read: what a screen reader announces for a transformed text.
+   slice 12's to settle. Not read: what a screen reader announces for a transformed text. Settled by #813's design
+   on 2026-12-27: a case of the content look (`TextCase`, R27), never a `bool` of a slot. The tree, the web's
+   document, a copy and Photon's semantics hold the words as written; what a browser hands a reader for a text it
+   draws in capitals is the browser's, and the CSS Working Group's issue 3775 says browsers "expose the transformed
+   text, universally", which is what every reader is handed today.
 8. **The token version.** Compose's files read today are at 41.1.19, and they differ from what
    `MaterialTheme` holds (its navigation bar is 80dp; the tokens state 64, and 80 for the tall one).
    #1045 pins one version and takes every value from it; the slices here state the files they read.
