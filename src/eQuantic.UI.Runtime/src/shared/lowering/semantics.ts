@@ -5,10 +5,11 @@
 
 import type { HtmlNode } from '../../core/types';
 import { containerLowered, partLowered, type PartsMark } from '../naming-parts';
-import type { DescriptionPartNode, ExcludeSemanticsNode, LabelPartNode, MergeSemanticsNode, SemanticsNode, VisualNodeValue } from '../nodes';
+import type { BorderCutoutNode, DescriptionPartNode, ExcludeSemanticsNode, LabelPartNode, MergeSemanticsNode, SemanticsNode, VisualNodeValue } from '../nodes';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { element, sizeValue } from './styles';
+import { element, prependClass, sizeValue } from './styles';
+import { CUTOUT_MARK } from './cutout';
 import { lowerNode, pathScope } from './walk';
 import { capsAt, fills } from './containers';
 
@@ -88,7 +89,7 @@ export function lowerExcludeSemantics(node: ExcludeSemanticsNode, context: Lower
  * lowered inside it. Which nameable it reaches, and the id it then takes, the funnel settles as the walk unwinds
  * (naming-parts.ts).
  */
-export function lowerPart(node: LabelPartNode | DescriptionPartNode, context: LoweringContext, path: string): HtmlNode {
+export function lowerPart(node: LabelPartNode | DescriptionPartNode | BorderCutoutNode, context: LoweringContext, path: string): HtmlNode {
   const host = semanticsHost(node.child, {}, undefined, false);
   const child = lowerNode(node.child, context, null, path + '/0');
   if (child) host.children.push(child);
@@ -351,6 +352,19 @@ export const labelPartStrategy: LoweringStrategy<'labelPart'> = {
 export const descriptionPartStrategy: LoweringStrategy<'descriptionPart'> = {
   lower: (node, context, _horizontalAxis, path) => lowerPart(node, context, path),
   settle: (_node, lowered, mark, path) => partLowered(mark, true, lowered, `eq-desc-${pathScope(path)}`, false),
+};
+
+/** C# twin: `WebLoweringVisitor.Cutout.cs`, `LowerCutoutMark`: the part's host, marked where a box claims it (#3011). */
+export const borderCutoutStrategy: LoweringStrategy<'borderCutout'> = {
+  lower: (node, context, _horizontalAxis, path) => {
+    const host = lowerPart(node, context, path);
+    if (context.cutout) {
+      prependClass(host, CUTOUT_MARK);
+      context.cutout.claimed = true;
+      context.cutout.padding = node.padding ?? 0;
+    }
+    return host;
+  },
 };
 
 /**

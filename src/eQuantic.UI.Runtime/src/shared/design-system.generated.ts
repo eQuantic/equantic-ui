@@ -6,10 +6,10 @@
 
 import { ColorToken, ShadowSpec, SpaceScale, ThemeValues, TypeScaling, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme } from './value-types';
-import type { ColorValue, CurveValue } from './nodes';
+import type { ColorValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
-import { MotionSpec } from './primitive-values';
-import { ButtonTheme, badgeTheme, buttonTheme, calendarTheme, cardTheme, chipTheme, controlsTheme, iconButtonTheme, inputTheme, listTheme, markdownTheme, menuTheme, modalTheme, navigationTheme, noticeTheme, progressTheme, segmentedTheme, selectionControlsTheme, tableTheme } from './theme-slots';
+import { refusedValue } from '../utils/guards';
+import { ButtonTheme, ChipTheme, IconButtonTheme, SelectionControlsTheme, badgeTheme, buttonTheme, calendarTheme, cardTheme, chipTheme, controlsTheme, iconButtonTheme, inputTheme, listTheme, markdownTheme, menuTheme, modalTheme, navigationTheme, noticeTheme, progressTheme, segmentedTheme, selectionControlsTheme, tableTheme } from './theme-slots';
 
 const c = (r: number, g: number, b: number, a: number): ColorValue => ({ r, g, b, a });
 const t = (light: ColorValue, dark: ColorValue): ColorToken => new ColorToken(light, dark);
@@ -51,24 +51,7 @@ export const Touch = {
   wheelLine: 16,
 } as const;
 
-export const Curve = {
-  standard: { x1: 0.20000000298023224, y1: 0, x2: 0, y2: 1 },
-  decelerate: { x1: 0, y1: 0, x2: 0, y2: 1 },
-  accelerate: { x1: 0.30000001192092896, y1: 0, x2: 1, y2: 1 },
-} as const;
-export type Curve = CurveValue;
-
-export const Motion = {
-  fastMs: 100,
-  baseMs: 200,
-  slowMs: 300,
-  reducedCrossfadeMs: 120,
-  press: new MotionSpec(100, Curve.standard),
-  state: new MotionSpec(200, Curve.standard),
-  enter: new MotionSpec(300, Curve.decelerate),
-  exit: new MotionSpec(200, Curve.accelerate),
-  exitFor: (enterMs: number): number => (Math.imul(enterMs, 2) / 3) | 0,
-} as const;
+export { Curve, Motion } from './motion.generated';
 
 /** The control ladder — every control of a given size measures the same (spec A12). */
 export const Sizing = {
@@ -77,7 +60,9 @@ export const Sizing = {
       case 'small': return 24;
       case 'medium': return 32;
       case 'large': return 40;
-      default: return 56;
+      case 'xLarge': return 56;
+      case 'xSmall': return 20;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   avatarInitials(size: string): number {
@@ -85,7 +70,9 @@ export const Sizing = {
       case 'small': return 10;
       case 'medium': return 13;
       case 'large': return 16;
-      default: return 22;
+      case 'xLarge': return 22;
+      case 'xSmall': return 9;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   gap(size: string): number {
@@ -93,7 +80,9 @@ export const Sizing = {
       case 'small': return 6;
       case 'medium': return 8;
       case 'large': return 8;
-      default: return 10;
+      case 'xLarge': return 10;
+      case 'xSmall': return 4;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   height(size: string, density = 'comfortable'): number {
@@ -102,14 +91,18 @@ export const Sizing = {
         case 'small': return 26;
         case 'medium': return 32;
         case 'large': return 40;
-        default: return 48;
+        case 'xLarge': return 48;
+        case 'xSmall': return 20;
+        default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
       }
     }
     switch (size) {
       case 'small': return 32;
       case 'medium': return 40;
       case 'large': return 48;
-      default: return 56;
+      case 'xLarge': return 56;
+      case 'xSmall': return 24;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   hitTarget(size: string, density = 'comfortable'): number {
@@ -118,14 +111,18 @@ export const Sizing = {
         case 'small': return 26;
         case 'medium': return 32;
         case 'large': return 40;
-        default: return 48;
+        case 'xLarge': return 48;
+        case 'xSmall': return 24;
+        default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
       }
     }
     switch (size) {
       case 'small': return 48;
       case 'medium': return 48;
       case 'large': return 48;
-      default: return 56;
+      case 'xLarge': return 56;
+      case 'xSmall': return 48;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   icon(size: string): number {
@@ -133,7 +130,9 @@ export const Sizing = {
       case 'small': return 16;
       case 'medium': return 20;
       case 'large': return 20;
-      default: return 24;
+      case 'xLarge': return 24;
+      case 'xSmall': return 16;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   labelSize(size: string, density = 'comfortable'): number {
@@ -142,14 +141,18 @@ export const Sizing = {
         case 'small': return 11.5;
         case 'medium': return 13;
         case 'large': return 14.5;
-        default: return 15.5;
+        case 'xLarge': return 15.5;
+        case 'xSmall': return 11;
+        default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
       }
     }
     switch (size) {
       case 'small': return 13;
       case 'medium': return 15;
       case 'large': return 16;
-      default: return 17;
+      case 'xLarge': return 17;
+      case 'xSmall': return 12;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   paddingX(size: string, density = 'comfortable'): number {
@@ -158,14 +161,18 @@ export const Sizing = {
         case 'small': return 8;
         case 'medium': return 12;
         case 'large': return 16;
-        default: return 20;
+        case 'xLarge': return 20;
+        case 'xSmall': return 6;
+        default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
       }
     }
     switch (size) {
       case 'small': return 12;
       case 'medium': return 16;
       case 'large': return 20;
-      default: return 24;
+      case 'xLarge': return 24;
+      case 'xSmall': return 8;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   radius(size: string): number {
@@ -173,7 +180,9 @@ export const Sizing = {
       case 'small': return 10;
       case 'medium': return 10;
       case 'large': return 10;
-      default: return 14;
+      case 'xLarge': return 14;
+      case 'xSmall': return 6;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   radioDot(density = 'comfortable'): number {
@@ -337,7 +346,13 @@ const defaultData = new DataPalette(
 DataPalette.default = defaultData;
 
 /** C# `ButtonTheme.Default`: what a theme that states no recipe is drawn by. Defined before the theme, whose slot is it. */
-ButtonTheme.defineDefault(buttonTheme({"minWidth":64,"container":{"all":{"foreground":{"role":"onBase"},"role":"label","type":[13,16,"semiBold",0.1,[1,1.3]]},"primary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"secondary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"destructive":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"outline":{"border":{"sides":[[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"]],"align":"inside","overlay":false},"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}},"ghost":{"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}},"link":{"padding":[6,0,6,0]},"success":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"warning":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"info":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"tertiary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}}}}));
+ButtonTheme.defineDefault(buttonTheme({"controls":{"container":{"small":{"shape":"medium","role":"label","type":[13,16,"semiBold",0.1,[1,1.3]],"iconSize":16},"medium":{"shape":"medium","role":"label","type":[15,19,"semiBold",0.1,[1,1.3]],"iconSize":20},"large":{"shape":"medium","role":"label","type":[16,20,"semiBold",0.1,[1,1.3]],"iconSize":20},"xLarge":{"shape":"large","role":"label","type":[17,21,"semiBold",0.1,[1,1.3]],"iconSize":24},"xSmall":{"shape":"small","role":"label","type":[12,15,"semiBold",0.1,[1,1.3]],"iconSize":16}},"compactContainer":{"small":{"type":[11.5,14.5,"semiBold",0.1,[1,1.3]]},"medium":{"type":[13,16,"semiBold",0.1,[1,1.3]]},"large":{"type":[14.5,18,"semiBold",0.1,[1,1.3]]},"xLarge":{"type":[15.5,19.5,"semiBold",0.1,[1,1.3]]},"xSmall":{"type":[11,14,"semiBold",0.1,[1,1.3]]}}},"minWidth":64,"container":{"all":{"foreground":{"role":"onBase"}},"primary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"secondary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"destructive":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"outline":{"border":{"sides":[[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"]],"align":"inside","overlay":false},"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}},"ghost":{"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}},"link":{"padding":[6,0,6,0]},"success":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"warning":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"info":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"tertiary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}}}}));
+/** C# `IconButtonTheme.Default`: what a theme that states no recipe is drawn by. Defined before the theme, whose slot is it. */
+IconButtonTheme.defineDefault(iconButtonTheme({"controls":{"container":{"small":{"shape":"full","iconSize":16},"medium":{"shape":"full","iconSize":20},"large":{"shape":"full","iconSize":24},"xLarge":{"shape":"full","iconSize":24},"xSmall":{"shape":"full","iconSize":16}}},"container":{"standard":{"foreground":{"role":"textSecondary"},"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}},"tonal":{"background":{"role":"subtle"},"foreground":{"role":"onSubtle"},"hover":{"background":{"color":{"role":"subtle"},"mid":{"role":"pressed","opacity":0.24}}},"pressed":{"background":{"role":"pressed","opacity":0.24}}},"filled":{"background":{"role":"base"},"foreground":{"role":"onBase"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"outline":{"foreground":{"role":"textSecondary"},"border":{"sides":[[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"]],"align":"inside","overlay":false},"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}}},"selected":{"standard":{"foreground":{"role":"base"}},"outline":{"foreground":{"role":"base"}}}}));
+/** C# `SelectionControlsTheme.Default`: what a theme that states no recipe is drawn by. Defined before the theme, whose slot is it. */
+SelectionControlsTheme.defineDefault(selectionControlsTheme({"checkbox":{"rest":{"box":{"border":{"sides":[[2,{"role":"borderStrong"},"solid"],[2,{"role":"borderStrong"},"solid"],[2,{"role":"borderStrong"},"solid"],[2,{"role":"borderStrong"},"solid"]],"align":"inside","overlay":false},"shape":"extraSmall","width":22,"height":22,"disabled":{}},"mark":{"foreground":{"role":"onBase","of":"primary"},"iconSize":16,"disabled":{}},"label":{"foreground":{"role":"textPrimary"},"role":"bodyM","disabled":{"foreground":{"role":"textMuted"}}}},"compact":{"box":{"width":20,"height":20}},"selected":{"box":{"background":{"role":"base","of":"primary"},"border":{"sides":[[0,{"role":"borderStrong"},"solid"],[0,{"role":"borderStrong"},"solid"],[0,{"role":"borderStrong"},"solid"],[0,{"role":"borderStrong"},"solid"]],"align":"inside","overlay":false}}},"mixed":{"box":{"background":{"role":"base","of":"primary"},"border":{"sides":[[0,{"role":"borderStrong"},"solid"],[0,{"role":"borderStrong"},"solid"],[0,{"role":"borderStrong"},"solid"],[0,{"role":"borderStrong"},"solid"]],"align":"inside","overlay":false}}},"error":{"box":{"border":{"sides":[[2,{"role":"base","of":"destructive"},"solid"],[2,{"role":"base","of":"destructive"},"solid"],[2,{"role":"base","of":"destructive"},"solid"],[2,{"role":"base","of":"destructive"},"solid"]],"align":"inside","overlay":false}}},"selectedError":{"box":{"border":{"sides":[[0,{"role":"base","of":"destructive"},"solid"],[0,{"role":"base","of":"destructive"},"solid"],[0,{"role":"base","of":"destructive"},"solid"],[0,{"role":"base","of":"destructive"},"solid"]],"align":"inside","overlay":false}}},"gap":12},"radio":{"rest":{"ring":{"border":{"sides":[[2,{"role":"borderStrong"},"solid"],[2,{"role":"borderStrong"},"solid"],[2,{"role":"borderStrong"},"solid"],[2,{"role":"borderStrong"},"solid"]],"align":"inside","overlay":false},"shape":"full","width":22,"height":22,"disabled":{}},"dot":{"background":{"role":"base","of":"primary"},"shape":"full","width":10,"height":10,"disabled":{}},"label":{"foreground":{"role":"textPrimary"},"role":"bodyM","disabled":{"foreground":{"role":"textMuted"}}},"title":{"foreground":{"role":"textMuted"},"role":"caption","disabled":{}}},"compact":{"ring":{"width":20,"height":20},"dot":{"width":9,"height":9}},"selected":{"ring":{"border":{"sides":[[2,{"role":"base","of":"primary"},"solid"],[2,{"role":"base","of":"primary"},"solid"],[2,{"role":"base","of":"primary"},"solid"],[2,{"role":"base","of":"primary"},"solid"]],"align":"inside","overlay":false}}},"gap":12,"rowHeight":44,"optionGap":4},"switch":{"rest":{"track":{"background":{"role":"borderStrong"},"shape":"full","width":52,"height":32},"handle":{"background":{"role":"surface"},"shape":"full","width":26,"height":26,"elevation":1,"disabled":{}}},"compact":{"track":{"width":44,"height":26},"handle":{"width":20,"height":20}},"selected":{"track":{"background":{"role":"base","of":"primary"}}}},"slider":{"activeTrack":{"background":{"role":"base"},"height":4,"transition":{"channels":1,"durationMs":100,"delayMs":0,"easing":{"x1":0.2,"y1":0,"x2":0,"y2":1}},"disabled":{"background":{"role":"borderStrong"}}},"inactiveTrack":{"background":{"role":"surfaceSubtle"},"height":4,"transition":{"channels":1,"durationMs":100,"delayMs":0,"easing":{"x1":0.2,"y1":0,"x2":0,"y2":1}},"disabled":{}},"handle":{"background":{"role":"surface"},"border":{"sides":[[1,{"role":"border"},"solid"],[1,{"role":"border"},"solid"],[1,{"role":"border"},"solid"],[1,{"role":"border"},"solid"]],"align":"inside","overlay":false},"shape":"full","width":24,"height":24,"elevation":2,"transition":{"channels":1,"durationMs":100,"delayMs":0,"easing":{"x1":0.2,"y1":0,"x2":0,"y2":1}},"disabled":{}},"handleGap":0,"minWidth":120}}));
+/** C# `ChipTheme.Default`: what a theme that states no recipe is drawn by. Defined before the theme, whose slot is it. */
+ChipTheme.defineDefault(chipTheme({"gap":6,"container":{"all":{"padding":[12,0,12,0],"foreground":{"role":"textPrimary"},"shape":"full","role":"caption","type":[13,16,"semiBold",0,[1,1.3]],"iconSize":16},"filter":{"border":{"sides":[[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"]],"align":"inside","overlay":false},"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}},"input":{"background":{"role":"surfaceSubtle"}},"tag":{"background":{"role":"subtle"},"foreground":{"role":"onSubtle"}}},"selected":{"filter":{"background":{"role":"subtle","of":"primary"},"foreground":{"role":"onSubtle","of":"primary"},"border":{"sides":[[1,{"role":"base","of":"primary"},"solid"],[1,{"role":"base","of":"primary"},"solid"],[1,{"role":"base","of":"primary"},"solid"],[1,{"role":"base","of":"primary"},"solid"]],"align":"inside","overlay":false},"hover":{"background":{"color":{"role":"subtle","of":"primary"},"mid":{"role":"base","of":"primary"}}},"pressed":{"background":{"role":"pressed","of":"primary","opacity":0.24}}}},"remove":{"foreground":{"role":"textMuted"},"iconSize":20}}));
 
 export const photonTheme: AppTheme = {
   background: t(c(245, 246, 248, 255), c(12, 15, 19, 255)),
@@ -361,7 +376,7 @@ export const photonTheme: AppTheme = {
   values: ThemeValues.none,
   disabledOpacity: 0.38,
   spacing: SpaceScale.default,
-  controls: controlsTheme({"height":{"comfortable":{"small":32,"medium":40,"large":48,"xLarge":56},"compact":{"small":26,"medium":32,"large":40,"xLarge":48}},"paddingX":{"comfortable":{"small":12,"medium":16,"large":20,"xLarge":24},"compact":{"small":8,"medium":12,"large":16,"xLarge":20}},"labelSize":{"comfortable":{"small":13,"medium":15,"large":16,"xLarge":17},"compact":{"small":11.5,"medium":13,"large":14.5,"xLarge":15.5}},"gap":{"small":6,"medium":8,"large":8,"xLarge":10},"icon":{"small":16,"medium":20,"large":20,"xLarge":24},"radius":{"small":10,"medium":10,"large":10,"xLarge":14}}),
+  controls: controlsTheme({"height":{"comfortable":{"small":32,"medium":40,"large":48,"xLarge":56,"xSmall":24},"compact":{"small":26,"medium":32,"large":40,"xLarge":48,"xSmall":20}},"paddingX":{"comfortable":{"small":12,"medium":16,"large":20,"xLarge":24,"xSmall":8},"compact":{"small":8,"medium":12,"large":16,"xLarge":20,"xSmall":6}},"gap":{"small":6,"medium":8,"large":8,"xLarge":10,"xSmall":4},"container":{"small":{"shape":"medium","type":[13,16,"semiBold",0.1,[1,2]],"iconSize":16},"medium":{"shape":"medium","type":[15,18.5,"semiBold",0.1,[1,2]],"iconSize":20},"large":{"shape":"medium","type":[16,19.5,"semiBold",0.1,[1,2]],"iconSize":20},"xLarge":{"shape":"large","type":[17,21,"semiBold",0.1,[1,2]],"iconSize":24},"xSmall":{"shape":"small","type":[12,15,"semiBold",0.1,[1,2]],"iconSize":16}},"compactContainer":{"small":{"type":[11.5,14,"semiBold",0.1,[1,2]]},"medium":{"type":[13,16,"semiBold",0.1,[1,2]]},"large":{"type":[14.5,18,"semiBold",0.1,[1,2]]},"xLarge":{"type":[15.5,19,"semiBold",0.1,[1,2]]},"xSmall":{"type":[11,13.5,"semiBold",0.1,[1,2]]}}}),
   button: ButtonTheme.default,
   modal: modalTheme({"dialogMaxWidth":480,"dialogShape":"extraLarge","dialogElevation":5,"dialogPadding":[20,20,20,20],"dialogGap":20,"dialogTextGap":8,"dialogActionGap":8,"dialogGutter":24,"bottomSheetShape":"extraLarge","bottomSheetElevation":4,"bottomSheetPadding":[20,12,20,24],"bottomSheetGap":12,"handleWidth":32,"handleHeight":4,"drawerElevation":3,"drawerPadding":[16,16,16,16]}),
   menu: menuTheme({"panelShape":"medium","panelBorderWidth":1,"panelElevation":2,"popoverPadding":[12,12,12,12],"menuMinWidth":180,"menuPadding":[0,4,0,4],"itemPadding":[12,0,12,0],"itemGap":8,"tooltipShape":"small","tooltipPadding":[8,4,8,4]}),
@@ -371,14 +386,14 @@ export const photonTheme: AppTheme = {
   navigation: navigationTheme({"tabHeight":48,"tabLabelSize":14,"tabLabelLineHeight":18,"tabLabelWeight":"semiBold","tabSelectedLabelWeight":"bold","tabLabelTracking":0.1,"indicatorThickness":3,"indicatorInset":16,"indicatorRadius":2,"pillRadius":999,"pillPressOpacity":0.4,"pillLabelGap":2,"barHeight":56,"barIconSize":24,"barPillWidth":56,"barPillHeight":26,"barLabelSize":11,"barLabelLineHeight":14,"barLabelWeight":"bold","barLabelTracking":0.1,"railWidth":80,"railPaddingY":12,"railGap":8,"railItemHeight":56,"railIconSize":20,"railPillWidth":52,"railPillHeight":30,"railSelectedLabelSize":12,"railSelectedLabelLineHeight":16,"railSelectedLabelWeight":"bold","railBorderWidth":1,"appBarHeight":56,"appBarPaddingX":4,"titleSize":20,"titleLineHeight":26,"titleWeight":"semiBold","titleInset":12,"titleGap":8,"scrolledElevation":2,"crumbGap":4,"separatorSize":16,"pageCellSize":30,"pageGap":3,"paginationGap":8,"pageRadius":6,"dotSize":6,"currentDotWidth":18,"dotGap":4,"dotRadius":999}),
   list: listTheme({"itemHeight":52,"twoLineItemHeight":68,"threeLineItemHeight":88,"itemPaddingX":16,"itemPaddingY":8,"itemGap":12,"textGap":2,"titleSize":15,"titleLineHeight":20,"titleWeight":"medium","dividerThickness":1,"dividerInset":16,"headerHeight":48,"sectionPaddingX":12,"sectionPaddingBottom":12,"headerGap":8,"chevronSize":16,"swipeActionWidth":96,"swipeActionGap":3,"swipeIconSize":20}),
   table: tableTheme({"cellPaddingX":12,"cellPaddingY":8,"columnGap":12,"rowMinHeight":44,"dataRowHeight":52,"selectionColumnWidth":44,"headerUppercase":true,"headerIconGap":4,"sortIconSize":16,"borderWidth":1}),
-  badge: badgeTheme({"ringWidth":2,"dotSize":8,"countHeight":16,"countPaddingX":4,"countLabelSize":10,"countLabelLineHeight":12,"countLabelWeight":"bold","avatarSize":{"small":24,"medium":32,"large":40,"xLarge":56},"avatarLabelSize":{"small":10,"medium":13,"large":16,"xLarge":22},"avatarLabelWeight":"semiBold","avatarGlyphSize":{"small":16,"medium":20,"large":24,"xLarge":32},"wellSize":64,"wellIconSize":32,"emptyPaddingX":16,"emptyPaddingY":48,"wellGap":16,"bodyGap":6,"actionsGap":20,"actionSpacing":8,"emptyTitleSize":20,"emptyTitleLineHeight":26,"emptyTitleWeight":"semiBold"}),
+  badge: badgeTheme({"ringWidth":2,"dotSize":8,"countHeight":16,"countPaddingX":4,"countLabelSize":10,"countLabelLineHeight":12,"countLabelWeight":"bold","avatarSize":{"small":24,"medium":32,"large":40,"xLarge":56,"xSmall":20},"avatarLabelSize":{"small":10,"medium":13,"large":16,"xLarge":22,"xSmall":9},"avatarLabelWeight":"semiBold","avatarGlyphSize":{"small":16,"medium":20,"large":24,"xLarge":32,"xSmall":16},"wellSize":64,"wellIconSize":32,"emptyPaddingX":16,"emptyPaddingY":48,"wellGap":16,"bodyGap":6,"actionsGap":20,"actionSpacing":8,"emptyTitleSize":20,"emptyTitleLineHeight":26,"emptyTitleWeight":"semiBold"}),
   calendar: calendarTheme({"cellSize":44,"weekdayHeight":28,"headerGap":4,"gap":8,"titleRole":"titleSmall","weekdayRole":"caption","dayRole":"bodyM","todayRingWidth":1.5,"panelRadius":10,"panelBorderWidth":1,"panelElevation":2,"panelPadding":12,"openerIconSize":20}),
   markdown: markdownTheme({"heading1":"heading","heading2":"title","heading3":"titleSmall","heading4":"label","body":"bodyM","blockGap":14,"codeLineNumbers":false,"codeInverse":false,"headingSpace":10,"subheadingSpace":6,"inlineCodeMaxSize":13.5,"quoteIndent":16,"quotePaddingY":2,"quoteRuleWidth":3,"listGap":8,"markerGap":10,"listIndent":20,"tableRadius":12,"tableBorderWidth":1,"tableCellPaddingX":14,"tableHeaderPaddingY":10,"tableCellPaddingY":11}),
-  iconButton: iconButtonTheme({"iconSize":{"small":16,"medium":20,"large":24,"xLarge":24},"radius":999,"outlineWidth":1,"tonalPressOpacity":0.24}),
+  iconButton: IconButtonTheme.default,
   input: inputTheme({"paddingX":14,"pickerPaddingX":12,"gap":10,"pickerGap":8,"borderWidth":1,"focusBorderWidth":2,"radius":10,"searchRadius":999,"iconSize":20,"labelGap":6,"captionGap":5,"labelRole":"label","captionRole":"caption","panelElevation":2}),
-  selectionControls: selectionControlsTheme({"box":{"comfortable":22,"compact":20},"borderWidth":2,"checkboxRadius":4,"radioDot":{"comfortable":10,"compact":9},"radioRowHeight":44,"labelGap":12,"switchWidth":{"comfortable":52,"compact":44},"switchHeight":{"comfortable":32,"compact":26},"switchThumb":{"comfortable":26,"compact":20},"switchInset":3,"switchThumbElevation":1,"sliderTrackHeight":4,"sliderThumbSize":24,"sliderThumbBorder":1,"sliderThumbElevation":2,"sliderMinWidth":120}),
+  selectionControls: SelectionControlsTheme.default,
   segmented: segmentedTheme({"inset":3,"thumbElevation":1,"borderWidth":1,"iconSize":20}),
-  chip: chipTheme({"paddingX":12,"gap":6,"labelSize":13,"labelLineHeight":16,"labelWeight":"semiBold","labelTracking":0,"radius":999,"selectedBorderWidth":1,"outlineWidth":1,"pressOpacity":0.24,"iconSize":16,"removeIconSize":20}),
+  chip: ChipTheme.default,
   colors(variant: string): VariantColors {
     return variantColors[variant] ?? variantColors.primary;
   },

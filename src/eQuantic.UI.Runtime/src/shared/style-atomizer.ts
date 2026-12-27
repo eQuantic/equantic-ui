@@ -9,6 +9,7 @@
  * variables (#2448) and the length type is a function of (#343).
  */
 
+import { GLIDE_CHANNELS } from './lowering/glide-timings';
 import type { AppTheme, ColorToken } from './value-types';
 import { getPhotonTheme } from './photon-context';
 import { COLLAPSE_MARKER, PINNED_MARKER, SCROLLED_MARKER } from './markers';
@@ -16,7 +17,7 @@ import { createStyleElement } from '../utils/page-nonce';
 import type { HtmlNode } from '../core/types';
 import { reachedInto, writeByRule } from './lowered-records';
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from './face-stacks';
-import { REM_VARIABLE } from './css-values';
+import { BORDER_INSET_VARIABLE, CUTOUT_VARIABLES, REM_VARIABLE } from './css-values';
 import { SPACE_STEPS, spaceVariable } from './space-steps';
 
 /**
@@ -31,6 +32,13 @@ export const SUBTREE_VARIABLES: readonly string[] = [
   FONT_MONO_VARIABLE,
   ...SPACE_STEPS.map(spaceVariable),
   REM_VARIABLE,
+  // The slot a state's inset border is drawn in (#712): declared blank at rest and written by a state's rule, which an
+  // inline declaration would outrank.
+  BORDER_INSET_VARIABLE,
+  // A cut-out box's border (#3011), which its state rules write too.
+  ...CUTOUT_VARIABLES,
+  // The motion of a channel a state states one for (#3012): declared at rest and written again by the state's rule.
+  ...GLIDE_CHANNELS.map(([, variable]) => variable),
 ];
 
 /** FNV-1a 32-bit over UTF-16 code units, base36 — the exact C# `StyleAtomizer.Hash`. */
@@ -242,7 +250,8 @@ export class NameProbes {
  * `HandWrittenClasses`): owned before a page names anything, so an atomic declaration offered one takes its next name.
  */
 export const HAND_WRITTEN_CLASSES: readonly string[] = [
-  'eq-box', 'eq-desc', 'eq-entry', 'eq-field', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press', 'eq-shape', 'eq-slot',
+  'eq-box', 'eq-cut', 'eq-desc', 'eq-entry', 'eq-field', 'eq-ink', 'eq-layer', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press',
+  'eq-shape', 'eq-slot',
 ];
 
 /** Every name that is taken: the ones written by hand, the served rules' and the ones this registry inserted, gates included. */
@@ -752,8 +761,33 @@ export const CONTROL_MARKER = 'eq-control';
  */
 export const DISABLED_CONTROL_MARKER = 'eq-control-disabled';
 
-/** A `Control`'s host, enabled or not: where the control around it stops (C# `AnyControl`). */
+/** The family of a box's `populated` diff, written with its control's depth (C# `StyleSink.NodePopulated`, #3010). */
+export const NODE_POPULATED = 'node-populated-';
+
+/** The class of a control that says it is populated (C# `StyleSink.PopulatedMarker`). */
+export const POPULATED_MARKER = 'eq-populated';
+
+/** The class of a control that says it is not populated, whatever its entries hold (C# `UnpopulatedMarker`). */
+export const UNPOPULATED_MARKER = 'eq-unpopulated';
+
+/** An entry that shows a value: no placeholder shown, or the browser filled it in (C# `ShownValue`). */
+const SHOWN_VALUE = '.eq-entry:is(:not(:placeholder-shown), :autofill)';
 const ANY_CONTROL = `:is(.${CONTROL_MARKER}, .${DISABLED_CONTROL_MARKER})`;
+
+/** The classes of a `Control`'s host (C# `StyleSink.ControlClasses`). */
+export function controlClasses(disabled: boolean, depth: number, populated: boolean | null | undefined): string {
+  let classes = disabled ? DISABLED_CONTROL_MARKER : CONTROL_MARKER;
+  if (depth > 1) classes += ` ${CONTROL_MARKER}-${depth}`;
+  if (populated != null) classes += populated ? ` ${POPULATED_MARKER}` : ` ${UNPOPULATED_MARKER}`;
+  return classes;
+}
+
+/** The control at `depth` that is populated (C# `StyleSink.PopulatedControl`, which says why). */
+function populatedControl(depth: number): string {
+  const host = depth === 1 ? ANY_CONTROL : `.${CONTROL_MARKER}-${depth}`;
+  const deeper = Array<string>(depth + 1).fill(ANY_CONTROL).join(' ');
+  return `${host}:is(.${POPULATED_MARKER}, :not(.${UNPOPULATED_MARKER}):has(${SHOWN_VALUE}:not(${deeper} *)))`;
+}
 
 const FOCUSED_NODE = `.${CONTROL_MARKER}:has(:focus-visible):not(:has(${ANY_CONTROL} :focus-visible))`;
 const PRESSED_NODE = `.${CONTROL_MARKER}:active:not(:has(${ANY_CONTROL}:active))`;
@@ -781,6 +815,9 @@ export const HEADER_COLLAPSED = 'header-collapsed';
  * header's: exact for a header nested in another, as the C# twin says (#1769).
  */
 export function stateSelector(family: string, className: string): string {
+  // (0,1,3), over the header's scroll and collapse and under the control's hover, focus and press (C# twin, #3010).
+  if (family.startsWith(NODE_POPULATED))
+    return `html body :where(${populatedControl(Number(family.slice(NODE_POPULATED.length)))}) .${className}:not(eq-none)`;
   // (0,2,0), the weight of the box's own :hover it stands for (C# twin, #614).
   if (family === CONTROL_HOVER)
     return (

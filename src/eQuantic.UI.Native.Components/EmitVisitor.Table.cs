@@ -82,11 +82,14 @@ internal sealed partial class EmitVisitor
         var input = mark ? s.Input.Under(new Rect(band.X, band.Y, 0, 0)).WithoutFocusStops() : s.Input.Under(band);
         var outerSurface = s.Press.Surface;
         s.Press.Surface = Intersect(outerSurface, band);
+        // What is held on an axis does not move under the band, and nothing does on an axis the grid fits.
+        var inside = s.UnderClip(band, default, across: (which & 1) == 0 && viewport.Scroll.TrackOf(ScrollAxis.Horizontal) is not null,
+            down: (which & 2) == 0 && viewport.Scroll.TrackOf(ScrollAxis.Vertical) is not null);
         foreach (var child in s.Node)
         {
             if (child.Source is not TableViewCell cell || cell.Mark != mark) continue;
             if (BandOf(cell, viewport) != which) continue;
-            Emit(s with { Node = child, Input = input });
+            Emit(inside with { Node = child, Input = input });
         }
         s.Press.Surface = outerSurface;
         s.Builder.PopClip();

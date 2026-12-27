@@ -4,8 +4,8 @@ The plan of feature [#2452](https://github.com/eQuantic/equantic-ui/issues/2452)
 [#1035](https://github.com/eQuantic/equantic-ui/issues/1035), written on 2026-12-20 against the tree
 this branch was cut from (`cc8d74b9e`), and every claim about the tree re-read on `b760e2941`, with #2464 and #2527 merged. The epic's frame is [README.md](README.md), and the plans
 before this one are [#2450's](2450-the-theme-holds-every-value-a-design-system-varies.md) and
-[#2451's](2451-the-style-primitives-a-design-system-needs.md). Slices 1 (#2567), 2 (#2568) and
-3 (#2569, together with #2602) are implemented, and section 6 is the order the slices land in. Two slices of those plans merged while this one was
+[#2451's](2451-the-style-primitives-a-design-system-needs.md). Slices 1 (#2567), 2 (#2568),
+3 (#2569, together with #2602) and 5 (#2571) are implemented, and section 6 is the order the slices land in. Two slices of those plans merged while this one was
 written, and were read on `main` at `b760e2941` (section 1.3).
 
 Every claim about the tree names the file or the command that shows it. Every claim about a design
@@ -250,7 +250,11 @@ record an app hands as `style:` (`style: MaterialButtons.Elevated`), which #1545
 
 **C5. The ladder states everything a size varies, and there is a fifth size.** A rung of
 `ControlsTheme` gains the label's type as a style (where it has a size alone), the outline's width
-and the shapes. `SizeVariant` gains `XSmall`, appended.
+and the shapes. `SizeVariant` gains `XSmall`, appended. As delivered by #2570: a rung's type, icon
+and shapes are a part look (`SizeStyles`, in `ControlsTheme.Container` and `.CompactContainer`) and
+no ladders of their own, so `Icon` and `Radius` leave the ladder with `LabelSize`; the outline's width
+is `ControlsTheme.OutlineWidth`; and the size a control takes when none is stated is the theme's
+(`ControlsTheme.DefaultSize`).
 
 **C6. A state changes a box's shape and its own size.** `StyleDiff` gains the corner radii and the
 box's width and height. The shape glides (Material's button morphs to its pressed shape), and the
@@ -296,7 +300,7 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R4 | Disabled is one opacity over the whole control | `IAppTheme.DisabledOpacity` in 11 components; Material's 0.1 and 0.38 (0.04 for a field's container); Fluent's three tokens | a condition laid over (C3) | 2, then each family |
 | R5 | What a kind draws is a switch in the component, and a language cannot state a kind | `Button.Build`; Material's five, Fluent's five, SwiftUI's twelve | a table of part looks per variant, and named styles (C4) | 2, 6 |
 | R6 | A state cannot change a box's shape or its size | `StyleDiff`'s ten members; `ButtonShapes(shape, pressedShape)`; `PressedHandleWidth = 28.0.dp` | `StyleDiff` gains both (C6) | 3 |
-| R7 | A size states six numbers, and there are four | `ControlsTheme`, `SizeVariant`; Material's five button sizes, each with a type role, an outline and three shapes; SwiftUI's five control sizes | the rung widens, `XSmall` (C5) | 4 |
+| R7 | A size states six numbers, and there are four | `ControlsTheme`, `SizeVariant`; Material's five button sizes, each with a type role, an outline and three shapes; SwiftUI's five control sizes | the rung widens, `XSmall` (C5) | 4, delivered by #2570 |
 | R8 | An icon is 16, 20, 24 or 32, or it throws | `src/eQuantic.UI.Primitives/Nodes/Icon.cs`; `MaterialTheme.cs`, three times; Material's 18dp, 20dp and 40dp | the vocabulary takes any size; Photon rasterizes a glyph at the size asked, as it does a `Drawing` (C10) | 5 |
 | R9 | A field's label is above it, and nowhere else | `TextInput.Build`; Compose's three label positions; Material's filled field, whose label is inside and whose container has two round corners and an indicator | the label's placement, a closed set (C7) | 7 |
 | R10 | Segments that do not fit are cut, and segments are a thumb over a track and nothing else | `SegmentedControl.Build`; Material's joined segments, each shaped by its index; #814 | the control's overflow and its selection mark, closed sets (C7) | 8 |
@@ -308,7 +312,7 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R16 | A focus cannot be drawn as rings inside the box | Fluent's inset `boxShadow` of `colorStrokeFocus2`, two rings for `primary` | the theme's focus indicator and inner shadows, then a member of the part look | #2531, #2482 |
 | R17 | A press cannot spread from the pointer | Material's ripple | the press effect a language states; until then a press is the layer, whole | #2532 |
 | R18 | A button's shape does not change when it is pressed | `ButtonSmallTokens.PressedContainerShape` | the corner joins `StyleDiff`, and the mirror brings it to `PartDiff`, with the theme's step beside it (`PartDiff.Shape`) | 3 |
-| R20 | A box glides every channel on one motion | Compose glides a button's state layer in 15 ms, its shape on a spring of damping 1.0 and stiffness 1600, a switch's handle on one of 0.9 and 1400 (`Ripple.kt`, `Button.kt`, `Switch.kt`, read on 2026-12-22); `BoxStyle.Transition` is one `TransitionSpec` | a box's transition states a motion per channel | #2728 |
+| R20 | A box glides every channel on one motion | Compose glides a button's state layer in 15 ms, its shape on a spring of damping 1.0 and stiffness 1600, a switch's handle on one of 0.9 and 1400 (`Ripple.kt`, `Button.kt`, `Switch.kt`, read on 2026-12-22); `BoxStyle.Transition` was one `TransitionSpec` | closed: a transition states a motion per channel, and a state the motion into it | #2728, #3012 |
 | R19 | A look cannot take a member back: a style that is a whole kind restates the padding and the outline of every recipe it lies over | `MaterialButtons.Elevated` states `Padding`, `BorderWidth` and `BorderColor` for that, and its padding ignores the ladder's density | a member of `PartStyle` that says "the box's own", as `ThemeColor.None` does for a colour | 6 to 12 |
 
 ## 4. The surface that moves
@@ -349,7 +353,7 @@ of slot records, which are in a contract assembly. After 1.0 a member leaves onl
 | C7 segments that wrap | the row wraps, which it can already | the same | one row | the arrows reach every segment on every line, on both |
 | C8 a subtree's mode | `color-scheme` on the subtree's box: every `light-dark()` below resolves that leg, the contrast pair included (measured, section 7) | the mode of the emit state for the subtree, which every `Resolve(mode, contrast)` already reads | the stated leg, written inline | a cross-pin of the slab on both targets, in light and dark, at Standard and More: #1383's done-when |
 | C9 a slot for every component | the slot crosses as the others do; a package's record as #2464's values do | read directly | read directly | `CatalogCustomizationTests`' five `kept:` lines go; the census reads the package's record |
-| C10 an icon's size | the SVG at the size asked, as today | the glyph rasterized at the size asked, cached by size, as a `Drawing`'s path is | the image at that size | a golden of 18dp beside 20dp; #2527's suite for `Icon`'s size, whose sample no longer has to be one of four |
+| C10 an icon's size | the SVG at the size asked, as today | the glyph rasterized at the size asked, cached by size, as a `Drawing`'s path is | refused, as an `Icon` is in an email | a golden of 18dp beside 20dp; #2527's suite for `Icon`'s size, whose sample no longer has to be one of four |
 
 **What a target itself cannot do.** Nothing new. An email draws no state, which #2451's plan
 already writes as a line of its ladder. Every mechanism here is drawn by both realizers.
@@ -412,7 +416,12 @@ theme's small step while pressed at every size; the pressed shapes the larger si
 slice 4's (#2570).
 
 **Slice 4** closes R7: Material's five button sizes from `ButtonXSmallTokens` to
-`ButtonXLargeTokens`, each with its label's role, its outline and its three shapes.
+`ButtonXLargeTokens`, each with its label's role, its outline and its three shapes. Delivered by #2570
+(`a-controls-size-states-its-whole-look`). Four gaps it found are for later slices: a minimum width by
+size, which Fluent's button states and `ButtonTheme.MinWidth` cannot (#2454); a field's refusal of the
+small sizes, written in the component (#815); the default looks of the segmented control, the stepper
+and the code block, still code (#814, #2573, #2576); and a size stated by a subtree, which only a
+`Theme` node's `DefaultSize` says today (#2454).
 
 **Slice 5** closes R8. It is a paint primitive, proposed under #2451 as #2450's plan proposed
 #2482. Done when an icon of 18dp and one of 40dp are drawn on both targets, `MaterialTheme`'s three
@@ -424,6 +433,10 @@ components draw today and `MaterialTheme` from the family's token files, and tak
 census baseline to its `kept:` entries. They run beside each other once slice 2 is on `main`: a
 family's slot record and its baseline are its own files.
 
+- **Slice 6** is #2572, delivered in three parts. The first is #2997: an icon button and a chip take
+  their look from a table per kind of their slot, at rest, off and on, and Material's come from its
+  token files. The second is #2998: a checkbox, a radio, a switch and a slider state a record of parts
+  each, at rest and in each condition, with a state layer where a theme states one.
 - **Slice 7** is #815. Material's filled and outlined fields from `FilledTextFieldTokens` and
   `OutlinedTextFieldTokens`: the label inside or cut into the border, the indicator, the two round
   corners, every part in rest, hover, focus, error and disabled. Cura's field is the brand's

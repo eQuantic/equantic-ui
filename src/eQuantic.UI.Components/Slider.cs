@@ -32,21 +32,6 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Slider : StatelessComponent
 {
-    /// <summary>Track thickness; the thumb is the target, the track is the readout.</summary>
-    private const float TrackHeight = 4;
-
-    /// <summary>
-    /// Spec C7: 24dp, and the figure is a TARGET rather than a decoration — the thumb is what a
-    /// finger goes for, and the track around it is only the readout. It was 20 with a 2dp border,
-    /// which read as a smaller knob inside a heavier ring; the handoff asks for a bigger knob with
-    /// a hairline (<see cref="ThumbBorder"/>).
-    /// </summary>
-    private const float ThumbSize = 24;
-
-    /// <summary>Spec C7: 1dp. A 2dp ring on a 20dp knob was two deviations compounding — the
-    /// border grew as the thumb shrank, so the white face was 16dp across instead of 22.</summary>
-    private const float ThumbBorder = 1;
-
     public Slider(float value, Action<float>? onChanged = null, SelectionControlsTheme? style = null)
     {
         Value = value;
@@ -104,42 +89,21 @@ public sealed class Slider : StatelessComponent
             ? new RangeValue(Min, Min, Min)
             : new RangeValue(Math.Clamp(Value, Min, Max), Min, Max);
         var step = Step > 0 ? Step : span / 10f;
-        var accent = theme.Colors(Variant).Base;
-        var fill = Disabled ? theme.BorderStrong : accent;
-        // The slider's own style over the theme's Selection slot, then the component's own (§3.10).
-        var slot = SelectionControlsTheme.Merge(theme.SelectionControls, Style);
-        var thumbSize = slot?.SliderThumbSize ?? ThumbSize;
-        var trackHeight = slot?.SliderTrackHeight ?? TrackHeight;
-
-        var thumb = new Box(new BoxStyle
-        {
-            Width = thumbSize,
-            Height = thumbSize,
-            Background = slot?.ThumbFill ?? theme.Surface,
-            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
-            Border = new Border(slot?.SliderThumbBorder ?? ThumbBorder, slot?.SliderThumbBorderColor ?? theme.Border),
-            // The BORDER token, not the accent. This hairline is the ELEVATION contract's — "dark
-            // E1-E2 also require a 1dp border", IAppTheme.Elevation — and its job is to separate a
-            // raised surface from the one behind it, which a Primary-blue ring does not do. The
-            // variant already reads: it is the filled half of the track. A tinted ring made the
-            // knob a second readout of the same fact and the Switch, whose knob is the same
-            // surface at the same elevation, carries none.
-            Elevation = slot?.SliderThumbElevation ?? 2,
-            Transition = TransitionSpec.Of(StyleChannels.Colors, Motion.Press),
-        });
+        // The slider has no condition of its own: its parts are its slot's, laid member by member.
+        var parts = SliderTheme.Merge(SliderTheme.Merge(SelectionControlsTheme.Default.Slider, theme.SelectionControls?.Slider),
+            Style?.Slider);
+        var thumbStyle = parts?.Handle ?? new PartStyle();
+        var thumbLook = thumbStyle.ApplyTo(new BoxStyle(), theme, Variant, Disabled);
+        var thumb = new Box(thumbLook);
 
         // Proportional layout WITHOUT knowing the pixel width: the two track halves are flex weights.
         // A zero weight would collapse the side entirely, so each end keeps a hairline of presence.
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
+        var row = new Row(gap: parts?.HandleGap ?? 0) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
 
-        row.Add(new Flexible(TrackHalf(fill, trackHeight, filled: true, enabled: !Disabled,
+        row.Add(new Flexible(TrackHalf(theme, parts?.ActiveTrack, null, filled: true,
             onPressed: () => OnChanged?.Invoke(Math.Max(Min, Value - step))), Weight(fraction)));
         row.Add(thumb);
-        // Spec C7: the REST half is SurfaceSubtle — the unfilled rail is a groove, not a border.
-        // BorderStrong is the token for a line that DIVIDES, and using it here painted the rail as
-        // dark as the outline of a text field, so a slider at 10% read as mostly-full.
-        row.Add(new Flexible(TrackHalf(slot?.SliderRestTrack ?? theme.SurfaceSubtle, trackHeight, filled: false,
-            enabled: !Disabled,
+        row.Add(new Flexible(TrackHalf(theme, parts?.InactiveTrack, parts?.Stop, filled: false,
             onPressed: () => OnChanged?.Invoke(Math.Min(Max, Value + step))), Weight(1 - fraction)));
 
         // The gesture is NORMALIZED because the track is fluid: the component cannot know its pixel
@@ -155,20 +119,23 @@ public sealed class Slider : StatelessComponent
             normalized: true,
             follows: false);
 
-        var box = new Box(new BoxStyle
+        // A disabled slider dims as ONE group, at the opacity its container states for the condition, the theme's where
+        // it states none; a theme that dims each part states 1.
+        var container = parts?.Container ?? new PartStyle();
+        var box = new Box(container.ApplyTo(new BoxStyle
         {
             Width = SizeValue.Fill,
             // The control's own intrinsic width, exactly why <input type=range> is ~129px in the
             // UA stylesheet: in a shrink-to-fit container a fluid track has no width of its own,
             // and a slider that collapses to its thumb is not a slider.
-            MinWidth = slot?.SliderMinWidth ?? 120,
+            MinWidth = parts?.MinWidth ?? 0,
             Height = Touch.MinTarget,
-            Opacity = Disabled ? theme.DisabledOpacity : 1f,
-        }, surface);
+            Opacity = Disabled ? container.Disabled?.Opacity ?? theme.DisabledOpacity : 1f,
+        }, theme, Variant, Disabled), surface);
 
         // ONE Tab stop for the whole control, and the arrows nudge by the same step a track press
         // moves — the keyboard is a third hand on the same knob, not a different control.
-        return Disabled
+        VisualNode control = Disabled
             ? box
             : new Adjustable(box, direction =>
                 OnChanged?.Invoke(Quantize(Value + direction * step, step)),
@@ -178,6 +145,11 @@ public sealed class Slider : StatelessComponent
                 value: announced,
                 valueText: ValueText,
                 label: Label);
+
+        // The handle stands in no Pressable, so a look it states for a hover, a focus or a press needs the control around
+        // it to follow (#2602). A slider whose handle states none builds no node for it.
+        var reacts = thumbStyle.Hover is not null || thumbStyle.Focus is not null || thumbStyle.Pressed is not null;
+        return reacts ? new Primitives.Control(control, Disabled) : control;
     }
 
     /// <summary>A scrub lands on the same values a press does — a stepped slider has no in-between
@@ -192,30 +164,36 @@ public sealed class Slider : StatelessComponent
     private static int Weight(float fraction) => Math.Max(1, (int)MathF.Round(fraction * 1000));
 
     /// <summary>
-    /// One side of the track: a hairline bar inside a full-height press target, so the press area is
-    /// <see cref="Touch.MinTarget"/> tall while the visible track stays 4dp.
+    /// One side of the track: its bar inside a full-height press target, so the press area is
+    /// <see cref="Touch.MinTarget"/> tall while the visible track is as high as its look says. Only its outer end is
+    /// rounded where the look states no corners, since the inner one meets the handle.
     /// </summary>
-    private static VisualNode TrackHalf(ColorToken color, float trackHeight, bool filled, bool enabled,
-        Action onPressed)
+    private VisualNode TrackHalf(IAppTheme theme, PartStyle? look, PartStyle? stop, bool filled, Action onPressed)
     {
-        var bar = new Box(new BoxStyle
+        var style = look ?? new PartStyle();
+        var radius = (style.Height is { } height ? height.Value : 0) / 2;
+        var drawn = style.ApplyTo(new BoxStyle
         {
             Width = SizeValue.Fill,
-            Height = trackHeight,
-            Background = color,
-            // Only the outer end is rounded — the inner end butts against the thumb.
             CornerRadius = filled
-                ? new CornerRadii(trackHeight / 2, 0, 0, trackHeight / 2)
-                : new CornerRadii(0, trackHeight / 2, trackHeight / 2, 0),
-            Transition = TransitionSpec.Of(StyleChannels.Colors, Motion.Press),
-        });
+                ? new CornerRadii(radius, 0, 0, radius)
+                : new CornerRadii(0, radius, radius, 0),
+        }, theme, Variant, Disabled);
+
+        VisualNode? mark = null;
+        if (stop is not null && !stop.StatesNothing())
+        {
+            var end = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill, Main = MainAlign.End, Cross = CrossAlign.Center };
+            end.Add(new Box(stop.ApplyTo(new BoxStyle(), theme, Variant, Disabled)));
+            mark = end;
+        }
 
         var centered = new Column(gap: 0) { Height = SizeValue.Fill, Main = MainAlign.Center };
-        centered.Add(bar);
+        centered.Add(new Box(drawn, mark));
 
         var target = new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, centered);
-        return enabled
-            ? new Pressable(target, onPressed) { Label = filled ? "Decrease" : "Increase" }
-            : target;
+        return Disabled
+            ? target
+            : new Pressable(target, onPressed, label: filled ? "Decrease" : "Increase");
     }
 }

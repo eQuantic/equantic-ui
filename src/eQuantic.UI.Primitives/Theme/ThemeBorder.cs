@@ -12,7 +12,8 @@ namespace eQuantic.UI.Primitives;
 /// <para>
 /// <see cref="Resolve(IAppTheme, Variant)"/> answers the <see cref="Border"/> a box takes, where the component builds
 /// (<see cref="PartStyle.ApplyTo"/>), so no node ever holds a <c>ThemeBorder</c> and no realizer learns of a role. A look
-/// merged over another replaces its border whole.
+/// merged over another replaces its border whole. It says nothing of a gap (<see cref="Border.Cutout"/>, #3011): the box
+/// states one, and keeps it under every border a look gives it.
 /// </para>
 /// </summary>
 public readonly record struct ThemeBorder
@@ -103,8 +104,13 @@ public readonly record struct ThemeBorder
     public bool IsNone => Start.IsNone && Top.IsNone && End.IsNone && Bottom.IsNone;
 
     /// <summary>A literal: a border whose colours the theme does not answer.</summary>
-    public static implicit operator ThemeBorder(Border border) =>
-        new ThemeBorder(border.Start, border.Top, border.End, border.Bottom) with
+    /// <exception cref="ArgumentException">A border that states a <see cref="Border.Cutout"/>, which is the box's to state,
+    /// naming <c>border</c>.</exception>
+    public static implicit operator ThemeBorder(Border border) => border.Cutout
+        ? throw new ArgumentException(
+            "A look's border states no gap: the box it is laid over states Border.Cutout, and keeps it under any border a look gives it.",
+            nameof(border))
+        : new ThemeBorder(border.Start, border.Top, border.End, border.Bottom) with
         {
             Align = border.Align,
             Overlay = border.Overlay,
@@ -115,6 +121,19 @@ public readonly record struct ThemeBorder
     public Border Resolve(IAppTheme theme, Variant variant = Variant.Primary) =>
         new Border(Start.Resolve(theme, variant), Top.Resolve(theme, variant), End.Resolve(theme, variant),
             Bottom.Resolve(theme, variant)) with
+        {
+            Align = _align,
+            Overlay = _overlay,
+        };
+
+    /// <summary>
+    /// This border with every side that has a width at <paramref name="width"/>: how a size states how wide the outline of a
+    /// control's kind is drawn (<see cref="ControlsTheme.OutlineWidth"/>). A side with no width keeps none, and where the
+    /// border sits is as it was.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A width below zero or not a number, naming <c>Width</c>.</exception>
+    public ThemeBorder WithWidth(float width) =>
+        new ThemeBorder(Start.WithWidth(width), Top.WithWidth(width), End.WithWidth(width), Bottom.WithWidth(width)) with
         {
             Align = _align,
             Overlay = _overlay,

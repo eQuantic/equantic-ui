@@ -34,6 +34,8 @@ public class ThemeColorWireTests
         ["a literal over a role"] = ((ThemeColor)Brand).Over(ColorRole.Base),
         ["a composite at an opacity"] = ColorRole.OnBase.Over(ColorRole.Base).WithOpacity(0.5f),
         ["three deep"] = ColorRole.OnBase.WithOpacity(0.1f).Over(ColorRole.Base.WithOpacity(0.5f).Over(ColorRole.Surface)),
+        ["half way between two roles"] = ColorRole.Subtle.MidpointWith(ColorRole.Pressed.WithOpacity(0.24f)),
+        ["a midpoint over a role, at an opacity"] = ColorRole.Base.MidpointWith(Brand).Over(ColorRole.Surface).WithOpacity(0.5f),
     };
 
     [Theory]

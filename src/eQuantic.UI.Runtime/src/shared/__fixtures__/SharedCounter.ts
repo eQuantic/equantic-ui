@@ -9,8 +9,8 @@ export class SharedCounter extends StatefulComponent {
         let column = new Column(12);
         column.add(new Text(`Count: ${$eq.text.format(this._count, null, undefined, undefined, 'int32')}`, 'title'));
         for (const cell of $eq.collections.sequenceWalk(this.cells())) column.add(cell);
-        column.add(new Button(VisualNode.fromString('Increment'), 'primary', 'medium', () => this.setState(() => this._count = this._count + 1 | 0)));
-        column.add(new Button(VisualNode.fromString('Later'), 'primary', 'medium', $eq.delegates.bound(this, this.bumpSoon)));
+        column.add(new Button(VisualNode.fromString('Increment'), 'primary', null, () => this.setState(() => this._count = this._count + 1 | 0)));
+        column.add(new Button(VisualNode.fromString('Later'), 'primary', null, $eq.delegates.bound(this, this.bumpSoon)));
         return column;
     }
 
@@ -20,11 +20,11 @@ export class SharedCounter extends StatefulComponent {
     }
 
     cells() {
-        const _seq = [];
-        _seq.push(new Text('a', 'caption'));
-        if (this._count > 3) return _seq;
-        _seq.push(new Text('b', 'caption'));
-        return _seq;
+        const $seq$ = [];
+        $seq$.push(new Text('a', 'caption'));
+        if (this._count > 3) return $seq$;
+        $seq$.push(new Text('b', 'caption'));
+        return $seq$;
     }
 }
 

@@ -7,10 +7,23 @@
  * at load, with every spec in the suite failing at once and nothing pointing at the cause.
  */
 
-import type { ColorTokenValue, ColorValue } from './nodes';
+import type { ColorTokenValue, ColorValue, CurveValue } from './nodes';
+import { Curve } from './design-system.generated';
 
 /** The length 16dp of type becomes at the person's text size, which every size a style sets is a function of (C# `TokenCss.RemVariable`). */
 export const REM_VARIABLE = '--eq-rem';
+
+/**
+ * The custom property a box's states draw their inset sides in (C# `TokenCss.BorderInsetVariable`, #712): a position of
+ * its own in the box's shadow list, which a state's border writes and a state's shadow does not, so a focus ring drawn
+ * there stays under a press that raises the box. A box with the position declares it blank at rest.
+ */
+export const BORDER_INSET_VARIABLE = '--eq-border-inset';
+
+/** The properties a cut-out box draws its border from (C# `TokenCss.CutoutVariables`, #3011), rest and states alike. */
+export const CUTOUT_VARIABLES: readonly string[] = [
+  't', 'b', 's', 'e', 'yb', 'yi', 'cb', 'ci', 'o', 'r', 'x', 'z', 'p', 'pad', 'glide',
+].map((name) => `--eq-cut-${name}`);
 
 /**
  * A float as C#'s `ToString("0.##")`, with as many `#` as `places`, writes it, which the server's
@@ -22,13 +35,34 @@ export const REM_VARIABLE = '--eq-rem';
  */
 export function floatText(value: number, places: number): string {
   if (!Number.isFinite(value)) return String(value);
+  if (Number.isInteger(value) && !Object.is(value, -0) && Math.abs(value) < 1e7)
+    return String(value);
+  let texts = written[places];
+  if (texts === undefined || texts.size === TEXTS_KEPT) texts = written[places] = new Map();
+  const known = texts.get(value);
+  if (known !== undefined) return known;
+  const text = workedOut(value, places);
+  texts.set(value, text);
+  return text;
+}
+
+/**
+ * The texts worked out, by how many places they were asked with. A page writes the same few sizes at every render,
+ * and each cost its rounding again: a third of a key in a long line of code (#3116). An animation asks for values that
+ * never come back, so what is kept starts over once it is this many. A zero is kept only as the negative one, the
+ * other being whole.
+ */
+const written: Map<number, string>[] = [];
+const TEXTS_KEPT = 4096;
+
+/** The text of a value that is not a whole number .NET writes as it is, rounded as {@link floatText} says. */
+function workedOut(value: number, places: number): string {
   const negative = value < 0 || Object.is(value, -0);
-  if (Number.isInteger(value) && !Object.is(value, -0) && Math.abs(value) < 1e7) return String(value);
   // Thirty digits past the first say whether what follows the seventh is exactly a half.
   const [mantissa, exponent] = Math.abs(value).toExponential(30).split('e');
-  const written = mantissa.replace('.', '');
-  const rest = written.slice(7);
-  let digits = BigInt(written.slice(0, 7));
+  const significand = mantissa.replace('.', '');
+  const rest = significand.slice(7);
+  let digits = BigInt(significand.slice(0, 7));
   if (rest === '5'.padEnd(rest.length, '0') ? digits % 2n === 1n : rest > '5') digits += 1n;
   const shift = Number(exponent) - 6 + places;
   const scale = 10n ** BigInt(Math.abs(shift));
@@ -111,4 +145,10 @@ export function modifiersOf(event: {
   return (
     (event.shiftKey ? 1 : 0) | (event.altKey ? 2 : 0) | (event.metaKey || event.ctrlKey ? 4 : 0)
   );
+}
+
+/** Mirror of C# TokenCss.Bezier: the curve's own data, its four points in the record's order. */
+export function bezier(easing: CurveValue | undefined): string {
+  const c = easing ?? Curve.standard;
+  return `cubic-bezier(${num(c.x1)}, ${num(c.y1)}, ${num(c.x2)}, ${num(c.y2)})`;
 }

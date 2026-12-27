@@ -264,13 +264,36 @@ float nearestGap(float fewer, float more, float nominal)
     return more <= 0.0 || abs(fewer - nominal) < abs(more - nominal) ? fewer : more;
 }
 
+// Sdf.ThinDots.
+float thinDots(float s, float length_, float width, float scale)
+{
+    float period = 2.0 * width;
+    float left = length_ - width - floor((length_ - width) / period) * period;
+    float spare = (left < width || (left == width && width * scale >= 3.0) ? left : left - period) * scale;
+    float shift = abs(spare) <= 1.0 ? trunc(spare) : floor(spare / 2.0);
+    float end = width + (spare >= 3.0 ? 1.0 : 0.0) / scale;
+
+    float distance = min(s - end, length_ - end - s);
+    float first = period + shift / scale;
+    float last = ceil((length_ - period - first) / period) - 1.0;
+    if (last >= 0.0)
+    {
+        float nearest = clamp(floor((s - first - width / 2.0) / period + 0.5), 0.0, last);
+        float dot_ = first + nearest * period;
+        distance = min(distance, max(dot_ - s, s - dot_ - width));
+    }
+    return distance;
+}
+
 // Sdf.Pattern: line 1 dashed, 2 dotted.
 float linePattern(float s, float t, float length_, float width, int lineKind, bool closed, float scale)
 {
     bool dotted = lineKind == 2;
-    float dash = dotted ? width : width < 3.0 ? 3.0 * width : 2.0 * width;
-    float gap = dotted ? width : width < 3.0 ? 2.0 * width : width;
+    float pixels = width * scale;
+    float dash = dotted ? width : pixels < 3.0 ? 3.0 * width : 2.0 * width;
+    float gap = dotted ? width : pixels < 3.0 ? 2.0 * width : width;
     if (!(dash + gap > 0.0)) return 1.0;
+    bool square = dotted && pixels <= 3.0;
 
     if (closed)
     {
@@ -288,7 +311,7 @@ float linePattern(float s, float t, float length_, float width, int lineKind, bo
         dash *= squeeze;
         gap *= squeeze;
     }
-    else
+    else if (!square)
     {
         float fewest = floor((length_ + gap) / (dash + gap));
         gap = nearestGap((length_ - fewest * dash) / (fewest - 1.0), (length_ - (fewest + 1.0) * dash) / fewest, gap);
@@ -296,11 +319,16 @@ float linePattern(float s, float t, float length_, float width, int lineKind, bo
 
     float period = dash + gap;
     float distance;
-    if (dotted && width > 3.0)
+    if (square && !closed && length_ > 3.0 * width)
     {
-        float nearest = floor((s - dash / 2.0) / period + 0.5);
+        distance = thinDots(s, length_, width, scale);
+    }
+    else if (dotted && !square)
+    {
+        float first = closed ? 0.0 : dash / 2.0;
+        float nearest = floor((s - first) / period + 0.5);
         if (!closed) nearest = clamp(nearest, 0.0, floor((length_ - dash) / period + 0.5));
-        float along = s - (nearest * period + dash / 2.0);
+        float along = s - (nearest * period + first);
         distance = sqrt(along * along + t * t) - width / 2.0;
     }
     else if (!closed && s <= dash)
@@ -424,7 +452,7 @@ float closedLine(float2 p, float2 halfSize, float4 radii, float width, int lineK
 }
 
 // Sdf.Border: one command's coverage of its border.
-float borderCoverage(float2 p, float2 halfSize, float4 radii, float4 widths, float4 over, int code, float scale)
+float borderCoverage(float2 p, float2 halfSize, float4 radii, float4 widths, float4 over, int code, float2 cut, float scale)
 {
     float outer = clamp(0.5 - sdRoundedRect(p, halfSize, radii) * scale, 0.0, 1.0);
     if (outer <= 0.0) return 0.0;
@@ -432,7 +460,7 @@ float borderCoverage(float2 p, float2 halfSize, float4 radii, float4 widths, flo
     if (band <= 0.0) return 0.0;
 
     int painted = code & 15;
-    int lineKind = code >> 4;
+    int lineKind = (code >> 4) & 3;
     bool left = p.x < 0.0;
     bool top = p.y < 0.0;
     float u_ = halfSize.x - abs(p.x);
@@ -463,7 +491,14 @@ float borderCoverage(float2 p, float2 halfSize, float4 radii, float4 widths, flo
     if (mine <= 0.0) return 0.0;
 
     float covered = horizontal * (top ? over.y : over.w) + vertical * (left ? over.x : over.z);
-    return clamp(band * mine / max(1.0 - band * covered, 0.0001), 0.0, 1.0);
+    float drawn = clamp(band * mine / max(1.0 - band * covered, 0.0001), 0.0, 1.0);
+    // Sdf.Border: the gap a cut side leaves (#3011), bit 6 the top side and bit 7 the bottom one.
+    if ((code & (top ? 64 : 128)) != 0)
+    {
+        float x = p.x + halfSize.x;
+        drawn *= 1.0 - clamp(0.5 + (x - cut.x) * scale, 0.0, 1.0) * clamp(0.5 + (cut.y - x) * scale, 0.0, 1.0);
+    }
+    return drawn;
 }
 
 [shader("vertex")]
@@ -489,14 +524,15 @@ float4 sdf_fragment(float4 position: SV_Position) : SV_Target
     float coverage;
     if (u.flags.x > 4.5)
     {
-        coverage = borderCoverage(local - u.rect.xy, u.rect.zw, u.radii, u.gradient, u.colorB, int(u.inv1.w), u.inv0.w);
+        coverage = borderCoverage(local - u.rect.xy, u.rect.zw, u.radii, u.gradient, u.colorB, int(u.inv1.w), u.flags.yw, u.inv0.w);
     }
     else if (u.flags.x > 1.5 && (u.flags.x < 2.5 || u.flags.x > 3.5))
     {
         // A shadow (#2482): rect and radii are its blurred shape, colorB and gradient the box it is cut against.
         float inside = clamp(0.5 - sdRoundedRect(local - u.colorB.xy, u.colorB.zw, u.gradient) * u.inv0.w, 0.0, 1.0);
         bool inner = u.flags.x > 3.5;
-        float cut = inner ? inside : 1.0 - inside;
+        // Sdf.OuterCut: an outer shadow keeps what its box, which covers flags.w of its edge, leaves of the pixel.
+        float cut = inner ? inside : (inside >= 1.0 ? 0.0 : (1.0 - inside) / (1.0 - inside * u.flags.w));
         if (cut <= 0.0) discard;
         float shadow = shadowCoverage(local - u.rect.xy, u.rect.zw, u.radii, u.inv1.w, u.inv0.w);
         coverage = (inner ? 1.0 - shadow : shadow) * cut;
@@ -528,22 +564,24 @@ float4 sdf_fragment(float4 position: SV_Position) : SV_Target
     }
 
     // Paint.ColorAt — gradients mix their stops in sRGB space, straight or premultiplied (flags.w).
+    // A border is solid and keeps flags.y for its gap (#3011).
+    float kind = u.flags.x > 4.5 ? 0.0 : u.flags.y;
     // flags.y: 0 solid · 1 linear (axis in `gradient`) · 2 RADIAL (center.xy + radii.zw, same slots) · 3 and 4 the
     // same two with their stops in a texture (tableColor), their position not held to 0..1.
     float4 srgb = u.colorA;
-    if (u.flags.y > 3.5)
+    if (kind > 3.5)
     {
         float dx = u.gradient.z <= 0.0 ? 0.0 : (local.x - u.gradient.x) / u.gradient.z;
         float dy = u.gradient.w <= 0.0 ? 0.0 : (local.y - u.gradient.y) / u.gradient.w;
         srgb = tableColor(sqrt(dx * dx + dy * dy));
     }
-    else if (u.flags.y > 2.5)
+    else if (kind > 2.5)
     {
         float2 axis = u.gradient.zw - u.gradient.xy;
         float len2 = dot(axis, axis);
         srgb = tableColor(len2 <= 0.0 ? 0.0 : dot(local - u.gradient.xy, axis) / len2);
     }
-    else if (u.flags.y > 1.5)
+    else if (kind > 1.5)
     {
         // Elliptical radial: normalizing by each radius maps the ellipse to a unit circle.
         float dx = u.gradient.z <= 0.0 ? 0.0 : (local.x - u.gradient.x) / u.gradient.z;
@@ -551,7 +589,7 @@ float4 sdf_fragment(float4 position: SV_Position) : SV_Target
         float t = clamp(sqrt(dx * dx + dy * dy), 0.0, 1.0);
         srgb = gradientColor(u.colorA, u.colorB, t, u.flags.w);
     }
-    else if (u.flags.y > 0.5)
+    else if (kind > 0.5)
     {
         float2 axis = u.gradient.zw - u.gradient.xy;
         float len2 = dot(axis, axis);

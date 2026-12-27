@@ -15,8 +15,10 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Button : StatelessComponent
 {
-    public Button(VisualNode child, Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium,
-        Action? onPressed = null, ButtonTheme? style = null, VisualNode? leading = null)
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2143).</summary>
+    public Button(VisualNode child, Variant variant = Variant.Primary, SizeVariant? size = null,
+        Action? onPressed = null, ButtonTheme? style = null, VisualNode? leading = null, bool disabled = false,
+        bool expand = false, bool loading = false)
     {
         Child = child;
         Leading = leading;
@@ -24,6 +26,9 @@ public sealed class Button : StatelessComponent
         Size = size;
         OnPressed = onPressed;
         Style = style;
+        Disabled = disabled;
+        Expand = expand;
+        Loading = loading;
     }
 
     /// <summary>
@@ -33,7 +38,9 @@ public sealed class Button : StatelessComponent
     /// </summary>
     public VisualNode Child { get; init; }
     public Variant Variant { get; init; }
-    public SizeVariant Size { get; init; }
+    /// <summary>The button's size, or null for the theme's (<see cref="ControlsTheme.DefaultSize"/>), and
+    /// <see cref="SizeVariant.Medium"/> where no theme states one.</summary>
+    public SizeVariant? Size { get; init; }
     public Action? OnPressed { get; init; }
 
     /// <summary>
@@ -44,10 +51,10 @@ public sealed class Button : StatelessComponent
     public ButtonTheme? Style { get; init; }
 
     /// <summary>Disabled = the recipe's disabled look, or the theme's disabled opacity over its fill, ink and outline (spec §01), and presses swallowed.</summary>
-    public bool Disabled { get; init; }
+    public bool Disabled { get; }
 
     /// <summary>Fills the parent row instead of hugging the label (checkout CTAs, spec A12).</summary>
-    public bool Expand { get; init; }
+    public bool Expand { get; }
 
     /// <summary>
     /// What leads the label (spec A12's icon and label form): <c>Icon(Icons.Plus)</c>, or a node of the developer's own
@@ -64,47 +71,40 @@ public sealed class Button : StatelessComponent
     /// which is the truth: it cannot be actioned. The 400ms spinner appear delay (spec B15) keeps a
     /// fast round-trip from flashing.
     /// </summary>
-    public bool Loading { get; init; }
+    public bool Loading { get; }
 
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // Three layers, the nearest first: the button's own style, the theme's Button slot, and the SDK's own button, which
-        // states the ten kinds as recipes in roles of the theme in effect (#2568). Each member is read through them, and the
-        // tables of kinds for the one kind drawn: a build that merged the whole slots merged ten looks it never drew. Then
-        // the control ladder, which ControlMetrics reads from the button's own rungs ahead of the theme's (§3.10).
+        // Five layers, the nearest first: the button's own style, the theme's Button slot, the theme's control ladder, the
+        // SDK's own button and Sizing (#2570). The SDK's own states the ten kinds as recipes in roles of the theme in effect
+        // (#2568). Each member is read through them, and the tables of kinds and of sizes for the one kind and size drawn: a
+        // build that merged the whole slots merged looks it never drew. A theme whose slot IS the SDK's own has it laid once,
+        // at the slot's place.
         var slot = theme.Button;
         var own = ButtonTheme.Default;
-        var ladder = ControlsTheme.Merge(own.Controls, ControlsTheme.Merge(slot?.Controls, Style?.Controls));
-        var height = ControlMetrics.Height(context, Size, ladder);
-        var padX = ControlMetrics.PaddingX(context, Size, ladder);
-        var gap = ControlMetrics.Gap(context, Size, ladder);
-        var labelSize = ControlMetrics.LabelSize(context, Size, ladder);
-        var iconSize = ControlMetrics.Icon(context, Size, ladder);
-        // Shape is theme-driven (Material overrides the ladder): XLarge rides Large, the rest Medium,
-        // unless a slot names the button's radius.
-        var radius = ControlMetrics.Radius(context, Size, ladder,
-            theme.Shape(Size == SizeVariant.XLarge ? ShapeScale.Large : ShapeScale.Medium));
+        var floor = ReferenceEquals(slot, own) ? null : own;
+        var ladder = ControlsTheme.Merge(slot?.Controls, Style?.Controls);
+        var size = Size ?? ControlMetrics.DefaultSize(context, SizeVariant.Medium, ladder, floor?.Controls);
+        var height = ControlMetrics.Height(context, size, ladder, floor?.Controls);
+        var padX = ControlMetrics.PaddingX(context, size, ladder, floor?.Controls);
+        var gap = ControlMetrics.Gap(context, size, ladder, floor?.Controls);
+        var outline = ControlMetrics.OutlineWidth(context, size, ladder, floor?.Controls);
 
-        // What the kind IS (its fill or none, its outline or none, what a hover and a press paint, its ink, its label's
-        // type) is the recipe the slot states for the variant: this decides nothing by the variant. The label is set in the
-        // look's type at the size the ladder gives, on the typographic line box (1.25), as the spec's size table has it
-        // (13/15/16/17, spec A8). Until a rung of the ladder is a whole type (#2570) the type states everything but the size.
-        var look = VariantStyles.LookOf(own.Container, slot?.Container, Variant);
-        if (Style?.Container is { } mine) look = PartStyle.Merge(look, mine.Of(Variant))!;
-        // A recipe that names a role and no type is the role's type under this theme, at that size too.
-        var labelType = look.Type;
-        if (labelType is null && look.Role is { } role) labelType = theme.Type(role);
-        if (labelType is { } typed)
-        {
-            // One that grows by a table keeps the table's own line boxes, which the size moves with it (#343).
-            var sized = typed.WithSize(labelSize);
-            if (typed.Scaling.Kind != TypeScalingKind.Stops)
-                sized = sized with { LineHeight = MathF.Round(labelSize * 1.25f * 2f) / 2f };
-            look = look with { Type = sized };
-        }
+        // What the button looks like (its fill or none, its outline or none, its shape, its label's type, what a hover and a
+        // press change) is data: within each layer the look of the size and then of the kind, each layer over the one
+        // beneath. This decides nothing by the variant or the size.
+        PartStyle? laid = null;
+        if (floor is not null) laid = ControlMetrics.Laid(context, size, floor.Controls, laid, floor.Container?.Of(Variant));
+        laid = ControlMetrics.Laid(context, size, theme.Controls, laid);
+        laid = ControlMetrics.Laid(context, size, slot?.Controls, laid, slot?.Container?.Of(Variant));
+        laid = ControlMetrics.Laid(context, size, Style?.Controls, laid, Style?.Container?.Of(Variant));
+        var look = laid ?? new PartStyle();
+        // The one number read after the look: a width has no colour to be drawn in before the kind is known.
+        if (outline is { } wide) look = look.WithOutlineWidth(wide);
+        var iconSize = look.IconSize ?? Sizing.Icon(size);
 
-        // What leads the label has a look of its own where a layer states one (#2602): read as the container's is.
+        // What leads the label has a look of its own where a layer states one (#2602): read as the container's kinds are.
         var lead = VariantStyles.LookOf(own.Icon, slot?.Icon, Variant);
         if (Style?.Icon is { } myIcon) lead = PartStyle.Merge(lead, myIcon.Of(Variant))!;
         var inert = Disabled || Loading;
@@ -122,8 +122,8 @@ public sealed class Button : StatelessComponent
             content.Add(lead.StatesNothing() ? leading : new Box(lead.ApplyTo(new BoxStyle(), theme, Variant, inert), leading));
         content.Add(Child);
 
-        // The box states what the component is: the ladder's height, padding, gap and radius, the minimum width, whether it
-        // fills its row, one line (never two, spec A12) and the icon size. The look is laid over it, and the container
+        // The box states what the component is: the ladder's height, padding and gap, the minimum width, whether it
+        // fills its row and one line (never two, spec A12). The look is laid over it, and the container
         // states the label's role and type with the colour for whatever the child is (#1607): a string or a bare Text is
         // drawn as the label always was, and an Icon in it at the size the leading icon takes.
         var container = new Box(look.ApplyTo(new BoxStyle
@@ -132,15 +132,12 @@ public sealed class Button : StatelessComponent
             Width = Expand ? SizeValue.Fill : SizeValue.Hug,
             MinWidth = Style?.MinWidth ?? slot?.MinWidth ?? own.MinWidth ?? Sizing.ButtonMinWidth,
             Padding = EdgeInsets.Symmetric(padX, 0),
-            CornerRadius = new CornerRadii(radius),
             Content = new ContentStyle { MaxLines = 1, IconSize = iconSize },
         }, theme, Variant, inert), content);
 
-        return new Pressable(container, inert ? null : OnPressed)
-        {
-            Disabled = inert,
+        return new Pressable(container, inert ? null : OnPressed,
             // No Label: the button is named by the words of its child, as both targets name a control
             // that states none, so a child of the developer's own still names it (#1607).
-        };
+            disabled: inert);
     }
 }

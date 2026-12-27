@@ -76,6 +76,8 @@ internal abstract partial class EmailWalk : IVisualNodeVisitor<Nothing, Nothing>
     /// is its mail client's, and the words are the same without the part (#1916).</summary>
     public Nothing Visit(LabelPart node, Nothing state) => node.Child.Accept(this, state);
 
+    public Nothing Visit(BorderCutout node, Nothing state) => node.Child.Accept(this, state);
+
     /// <inheritdoc cref="Visit(LabelPart, Nothing)"/>
     public Nothing Visit(DescriptionPart node, Nothing state) => node.Child.Accept(this, state);
 

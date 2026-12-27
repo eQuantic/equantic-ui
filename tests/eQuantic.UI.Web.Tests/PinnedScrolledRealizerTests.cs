@@ -58,9 +58,29 @@ public class PinnedScrolledRealizerTests
     {
         var css = ScrolledSheet(new StyleDiff { Border = Border.Only(BorderSides.Bottom, 1, Theme.Border) });
 
-        css.Should().Contain("[data-eq-scrolled]{box-shadow:")
-            .And.Contain($"inset 0 -1px 0 0 {Css(TokenCss.Value(Theme.Border))}");
+        // The side is drawn in the border's slot (#712): the property under the scrolled state, and the list that reads
+        // it at rest, where it is blank.
+        var scrolled = css.Split('}').Single(rule => rule.Contains("[data-eq-scrolled]{"));
+        scrolled.Should().Contain("{--eq-border-inset:").And.Contain($"inset 0 -1px 0 0 {Css(TokenCss.Value(Theme.Border))}");
+        css.Should().Contain("var(--eq-border-inset)}").And.Contain("{--eq-border-inset:inset 0 0 0 0 transparent");
         css.Should().NotContain("{border-width:").And.NotContain("{border:");
+    }
+
+    /// <summary>A header that paints once it is scrolled is in the way of what scrolls under it, and one that only fades or
+    /// moves is no more a target than before (#2865).</summary>
+    [Fact]
+    public void AHeaderThatPaints_TakesThePointerOnceScrolled()
+    {
+        const string Target = "[data-eq-scrolled]{pointer-events:auto}";
+
+        foreach (var paints in new StyleDiff[]
+                 {
+                     new() { Background = Theme.Surface }, new() { Background = Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle) },
+                     new() { Border = new Border(1, default) }, new() { Elevation = 2 }, new() { Shadows = [new ShadowSpec(0, 0, 12, 0, Theme.FocusRing)] },
+                 })
+            ScrolledSheet(paints).Should().Contain(Target);
+        ScrolledSheet(new StyleDiff { Opacity = 0.5f, BackdropBlur = 24, Transform = Transform2D.Translate(0, -2) })
+            .Should().NotContain(Target);
     }
 
     [Fact]

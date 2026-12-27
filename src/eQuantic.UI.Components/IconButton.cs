@@ -3,23 +3,10 @@ using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
 
-/// <summary>IconButton kinds (spec A13).</summary>
-public enum IconButtonKind : byte
-{
-    /// <summary>No fill — toolbars and AppBars.</summary>
-    Standard = 0,
-    /// <summary>Subtle tinted container — emphasized secondary actions.</summary>
-    Tonal = 1,
-    /// <summary>Primary fill — a compact FAB stand-in only.</summary>
-    Filled = 2,
-    /// <summary>1dp BorderStrong outline.</summary>
-    Outline = 3,
-}
-
 /// <summary>
 /// The design system's IconButton (spec A13): a square icon control with a REQUIRED accessibility
 /// label ("an unlabeled icon button does not compile" — the constructor demands it). Sizes
-/// 32/40/48/56 with icons 16/20/24/24 (§07 whitelist); hit ≥ 48 always (the Pressable contract).
+/// 32/40/48/56 with icons 16/20/24/24 under Photon; hit ≥ 48 always (the Pressable contract).
 /// Toggle semantics via <see cref="Selected"/>: the icon swaps to <see cref="SelectedIcon"/>
 /// (outline → filled pairs are DISTINCT glyphs, spec A10). Press physics identical to Button.
 /// </summary>
@@ -45,8 +32,8 @@ public sealed class IconButton : StatelessComponent
     /// </para>
     /// </summary>
     public IconButton(VisualNode icon, string label, IconButtonKind kind = IconButtonKind.Standard,
-        SizeVariant size = SizeVariant.Medium, Action? onPressed = null, IconButtonTheme? style = null,
-        VisualNode? selectedIcon = null)
+        SizeVariant? size = null, Action? onPressed = null, IconButtonTheme? style = null,
+        VisualNode? selectedIcon = null, bool disabled = false, bool selected = false)
     {
         Icon = icon;
         SelectedIcon = selectedIcon;
@@ -55,20 +42,24 @@ public sealed class IconButton : StatelessComponent
         Size = size;
         OnPressed = onPressed;
         Style = style;
+        Disabled = disabled;
+        Selected = selected;
     }
 
     /// <summary>
     /// What the button shows: <c>Icon(Icons.Close)</c>, <c>Icon(LucideIcons.Power)</c>, or a node of the developer's
     /// own (#2091). It is drawn whole, centred, in a box that states the size step and the tint by kind, selection and
-    /// disabled state, so an icon that names neither is drawn at the §07 whitelist's size in the kind's tint, and one
+    /// disabled state, so an icon that names neither is drawn at the theme's size in the kind's tint, and one
     /// that names its own keeps it. The button is named by its <see cref="Label"/>, whatever this draws.
     /// </summary>
     public VisualNode Icon { get; }
     public string Label { get; init; }
     public IconButtonKind Kind { get; init; }
-    public SizeVariant Size { get; init; }
+    /// <summary>The button's size, or null for the theme's (<see cref="ControlsTheme.DefaultSize"/>), and
+    /// <see cref="SizeVariant.Medium"/> where no theme states one.</summary>
+    public SizeVariant? Size { get; init; }
     public Action? OnPressed { get; init; }
-    public bool Disabled { get; init; }
+    public bool Disabled { get; }
 
     /// <summary>
     /// This button's own style, member by member ahead of the theme's <see cref="IAppTheme.IconButton"/>
@@ -77,7 +68,7 @@ public sealed class IconButton : StatelessComponent
     public IconButtonTheme? Style { get; init; }
 
     /// <summary>Toggle state — swaps the icon to <see cref="SelectedIcon"/> and tints Primary.</summary>
-    public bool Selected { get; init; }
+    public bool Selected { get; }
 
     /// <summary>What the button shows while selected, drawn as <see cref="Icon"/> is: the filled counterpart of an
     /// outlined glyph, as outline and filled are distinct glyphs, or a node of the developer's own.</summary>
@@ -86,86 +77,71 @@ public sealed class IconButton : StatelessComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var primary = theme.Colors(Variant.Primary);
-        // The button's own style over the theme's IconButton slot, then its control ladder, then the
-        // component's own (§3.10).
-        var slot = IconButtonTheme.Merge(theme.IconButton, Style);
-        var side = ControlMetrics.Height(context, Size, slot?.Controls);
-        var iconSize = ControlMetrics.AtSize(slot?.IconSize, Size) ?? Size switch
-        {
-            SizeVariant.Small => IconSize.Sm,
-            SizeVariant.Medium => IconSize.Dense,
-            _ => IconSize.Md,
-        };
-        var quietFill = slot?.QuietFill ?? theme.SurfaceSubtle;
-        var tonalPress = primary.Pressed.WithOpacity(slot?.TonalPressOpacity ?? 0.24f);
+        // Four layers of recipes, the nearest last: the SDK's own (where the theme's slot is not it), the theme's control
+        // ladder, the theme's IconButton slot and the button's own style; at each, the size's look and then the kind's.
+        var slot = theme.IconButton;
+        var own = IconButtonTheme.Default;
+        var floor = ReferenceEquals(slot, own) ? null : own;
+        var ladder = ControlsTheme.Merge(slot?.Controls, Style?.Controls);
+        var size = Size ?? ControlMetrics.DefaultSize(context, SizeVariant.Medium, ladder, floor?.Controls);
+        var side = ControlMetrics.Height(context, size, ladder, floor?.Controls);
+        var outline = ControlMetrics.OutlineWidth(context, size, ladder, floor?.Controls);
 
-        ColorToken? fill = Kind switch
+        PartStyle? laid = null;
+        if (floor is not null) laid = ControlMetrics.Laid(context, size, floor.Controls, laid, floor.Container?.Of(Kind));
+        laid = ControlMetrics.Laid(context, size, theme.Controls, laid);
+        laid = ControlMetrics.Laid(context, size, slot?.Controls, laid, slot?.Container?.Of(Kind));
+        laid = ControlMetrics.Laid(context, size, Style?.Controls, laid, Style?.Container?.Of(Kind));
+
+        // A toggle's condition is laid over the whole look at rest, whichever layer states it. A button that only acts
+        // takes neither.
+        if (Selected || SelectedIcon is not null)
         {
-            IconButtonKind.Tonal => primary.Subtle,
-            IconButtonKind.Filled => primary.Base,
-            _ => null,
-        };
-        var tint = Kind switch
-        {
-            IconButtonKind.Filled => primary.OnBase,
-            IconButtonKind.Tonal => primary.OnSubtle,
-            _ => Selected ? primary.Base : slot?.GlyphColor ?? theme.TextSecondary,
-        };
-        if (Disabled)
-        {
-            var opacity = theme.DisabledOpacity;
-            if (fill is { } filled) fill = filled.WithOpacity(opacity);
-            tint = tint.WithOpacity(opacity);
+            if (floor is not null) laid = Toggled(size, floor.Controls, floor, laid);
+            laid = Toggled(size, theme.Controls, null, laid);
+            laid = Toggled(size, slot?.Controls, slot, laid);
+            laid = Toggled(size, Style?.Controls, Style, laid);
         }
 
-        // The node is drawn whole: the box around it states the size and the tint an icon that names neither takes
-        // (#2091). It used to be taken apart for its glyph, and its own size, colour and label were thrown away.
+        // A glyph has no label: the type a ladder states for one is not the icon button's.
+        var look = (laid ?? new PartStyle()) with { Role = null, Type = null };
+        if (outline is { } wide) look = look.WithOutlineWidth(wide);
+        var built = look.ApplyTo(new BoxStyle { Width = side, Height = side }, theme, Variant.Primary, Disabled);
+
+        // The node is drawn whole: the box around it states the size and the ink an icon that names neither takes
+        // (#2091), and the ink a state states.
         var shown = Selected && SelectedIcon is { } selectedIcon ? selectedIcon : Icon;
         var content = new Box(new BoxStyle
         {
-            Foreground = tint,
-            Content = new ContentStyle { IconSize = iconSize },
+            Foreground = built.Foreground,
+            Content = built.Content,
+            Hover = Ink(built.Hover),
+            Focus = Ink(built.Focus),
+            Pressed = Ink(built.Pressed),
         }, shown).Centered();
 
-        ColorToken? pressedFill = Kind switch
-        {
-            IconButtonKind.Filled => primary.Pressed,
-            IconButtonKind.Tonal => tonalPress,
-            _ => quietFill,
-        };
+        var box = new Box(built with { Foreground = null, Content = null }, content);
 
-        // Hover per kind (A13, §10): the quiet kinds sit on SurfaceSubtle; Tonal/Filled on the
-        // midpoint of their own fill → pressed pair. Pointer-only on both realizers.
-        var hoverFill = Kind switch
-        {
-            IconButtonKind.Filled => primary.Hover,
-            IconButtonKind.Tonal => primary.Subtle.MidpointWith(tonalPress),
-            _ => quietFill,
-        };
-
-        var box = new Box(new BoxStyle
-        {
-            Width = side,
-            Height = side,
-            Background = fill,
-            CornerRadius = new CornerRadii(slot?.Radius ?? theme.Shape(ShapeScale.Full)),
-            Border = new Border(Kind == IconButtonKind.Outline ? slot?.OutlineWidth ?? 1f : 0f,
-                slot?.OutlineColor ?? theme.BorderStrong),
-            Hover = Disabled ? null : new StyleDiff { Background = hoverFill },
-            Pressed = Disabled ? null : new StyleDiff { Background = pressedFill },
-        }, content);
-
-        return new Pressable(box, Disabled ? null : OnPressed)
-        {
-            Disabled = Disabled,
-            Label = Label,
+        return new Pressable(box, Disabled ? null : OnPressed,
+            disabled: Disabled,
+            label: Label,
             // A TOGGLE says so (handoff A13: "role toggle button, announces selected"). The glyph
             // swap and the Primary tint are the whole story for anyone who can see them, and nothing
             // at all for anyone who cannot — `Selected` reached the paint and stopped there.
             // Null when the button does not toggle: "not pressed" on every plain IconButton in an
             // app is noise, and it is a different claim from "toggles, currently off".
-            Selected = SelectedIcon is null && !Selected ? null : Selected,
-        };
+            selected: SelectedIcon is null && !Selected ? null : Selected);
     }
+
+    /// <summary>One layer of a toggle's condition laid over <paramref name="under"/>: off, the kind's unselected look; on,
+    /// the size's selected look and then the kind's.</summary>
+    private PartStyle? Toggled(SizeVariant size, ControlsTheme? ladder, IconButtonTheme? layer, PartStyle? under)
+    {
+        if (!Selected) return PartStyle.Merge(under, layer?.Unselected?.Of(Kind));
+        var sized = PartStyle.Merge(under, ladder?.Selected?.Of(size));
+        return PartStyle.Merge(sized, layer?.Selected?.Of(Kind));
+    }
+
+    private static StyleDiff? Ink(StyleDiff? state) =>
+        state?.Foreground is { } ink ? new StyleDiff { Foreground = ink } : null;
 }

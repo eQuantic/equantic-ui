@@ -126,7 +126,7 @@ public class GlyphSlotsTakeTheDevelopersNodeTests
     [Fact]
     public void AnIconButtonsIcon_TakesItsStepInItsKindsTint_OnBothTargets()
     {
-        var style = new IconButtonTheme { IconSize = new SizeLadder { Medium = Step }, GlyphColor = Theme.TextPrimary };
+        var style = new IconButtonTheme { Container = IconButtonStyles.Every(new PartStyle { IconSize = Step, Foreground = Theme.TextPrimary }) };
         TheBareIconDrawsAsTheNamedOne(
             icon => new IconButton(icon, "Close", style: style),
             new Icon(Icons.Close, Step, Theme.TextPrimary),
@@ -163,7 +163,7 @@ public class GlyphSlotsTakeTheDevelopersNodeTests
     {
         // The icon button used to take the node apart for its glyph and draw it in its own tint: a colour the
         // developer named was thrown away.
-        var style = new IconButtonTheme { IconSize = new SizeLadder { Medium = Step }, GlyphColor = Theme.TextPrimary };
+        var style = new IconButtonTheme { Container = IconButtonStyles.Every(new PartStyle { IconSize = Step, Foreground = Theme.TextPrimary }) };
         var own = () => new IconButton(new Icon(Icons.Close, Step, Own), "Close", style: style);
         var tinted = () => new IconButton(new Icon(Icons.Close, Step, Theme.TextPrimary), "Close", style: style);
 
@@ -175,7 +175,7 @@ public class GlyphSlotsTakeTheDevelopersNodeTests
     public void ASelectedIconButton_DrawsItsSelectedNodeWhole_AndItsIconOtherwise()
     {
         IconButton Built(bool selected) =>
-            new(new Icon(Icons.Heart), "Favourite", selectedIcon: new Text("Liked")) { Selected = selected };
+            new(new Icon(Icons.Heart), "Favourite", selectedIcon: new Text("Liked"), selected: selected);
 
         Walk(Laid(Built(true))).Should().Contain(node => node.Source is Text, "the selected node is drawn whole");
         Walk(Laid(Built(true))).Should().NotContain(node => node.Source is Icon);
@@ -189,7 +189,7 @@ public class GlyphSlotsTakeTheDevelopersNodeTests
     [Fact]
     public void ALoadingButton_ShowsItsSpinnerInTheLeadingSlot_AndNotTheNode()
     {
-        Button Built(bool loading) => new("Save", leading: new Text("Lead")) { Loading = loading };
+        Button Built(bool loading) => new("Save", leading: new Text("Lead"), loading: loading);
 
         Walk(Laid(Built(true))).Should().Contain(node => node.Source is Spinner);
         Walk(Laid(Built(true))).Select(node => node.Source).OfType<Text>().Select(text => text.PlainContent)

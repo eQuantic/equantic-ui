@@ -41,6 +41,7 @@ public class MaterialColorRolesTests
         { nameof(MaterialColorRoles.InverseSurface), 0x322F35, 20, 0xE6E0E9, 90 },
         { nameof(MaterialColorRoles.InverseOnSurface), 0xF5EFF7, 95, 0x322F35, 20 },
         { nameof(MaterialColorRoles.SurfaceContainerLow), 0xF7F2FA, 96, 0x1D1B20, 10 },
+        { nameof(MaterialColorRoles.SurfaceContainer), 0xF3EDF7, 94, 0x211F26, 12 },
         { nameof(MaterialColorRoles.SurfaceContainerHighest), 0xE6E0E9, 90, 0x36343B, 22 },
         { nameof(MaterialColorRoles.Primary), 0x6750A4, 40, 0xD0BCFF, 80 },
         { nameof(MaterialColorRoles.OnPrimary), 0xFFFFFF, 100, 0x381E72, 20 },
@@ -151,6 +152,7 @@ public class MaterialColorRolesTests
 
         blue.Value<MaterialColorRoles>().Primary.Should().NotBe(baseline.Primary);
         blue.Value<MaterialColorRoles>().Should().BeSameAs(blue.Value<MaterialColorRoles>());
-        MaterialTheme.Instance.Values.All.Should().Equal([baseline], "Material carries one record, its roles");
+        MaterialTheme.Instance.Values.All.Should().Equal([baseline, MaterialTheme.Instance.Value<MaterialTypeScale>()],
+            "Material carries two records, its roles and its type scale");
     }
 }

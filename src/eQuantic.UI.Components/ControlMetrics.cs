@@ -3,65 +3,99 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Components;
 
 /// <summary>
-/// The numbers of the control ladder a sized control reads, each resolved in the order of
+/// What the control ladder states for a sized control, each resolved in the order of
 /// <c>docs/ELEMENT-TREE-PLAN.md</c> §3.10, the first that answers winning: the control's family slot (a
-/// Button's <see cref="ButtonTheme.Controls"/>), then the theme's <see cref="IAppTheme.Controls"/>, then
-/// <see cref="Sizing"/>, the component's own default. A value that varies by density is read at
+/// Button's <see cref="ButtonTheme.Controls"/>, with the instance's own laid over it), then the theme's
+/// <see cref="IAppTheme.Controls"/>, then the family's own default where it states one, then
+/// <see cref="Sizing"/>. A value that varies by density is read at
 /// <c>context.Density</c> at every step, so a slot never bypasses the compact layout the fallback gives.
 /// <para>
-/// The instance's own argument, the first step of the order, is the caller's: none of the controls that
-/// read this has one for these numbers. The theme is the one <c>context.Theme</c> answers; a theme a
+/// The theme is the one <c>context.Theme</c> answers; a theme a
 /// subtree declares joins with the positional theme (#1387).
 /// </para>
 /// </summary>
 internal static class ControlMetrics
 {
-    public static float Height(ComponentContext context, SizeVariant size, ControlsTheme? family = null) =>
-        RungAt(family?.Height, size, context.Density)
-        ?? RungAt(context.Theme.Controls?.Height, size, context.Density)
+    /// <summary>The size a control takes when its call site states none: the family's, then the theme's, then the family's
+    /// own default, then <paramref name="byDefault"/>, the component's (#2570).</summary>
+    public static SizeVariant DefaultSize(ComponentContext context, SizeVariant byDefault, ControlsTheme? family = null,
+        ControlsTheme? floor = null) =>
+        family?.DefaultSize ?? context.Theme.Controls?.DefaultSize ?? floor?.DefaultSize ?? byDefault;
+
+    /// <summary>What the Segmented family's two controls read alike: the theme's slot with the instance's style laid over it,
+    /// the size drawn, its height, and its look (the label's type and the corners).</summary>
+    public static (SegmentedTheme? Slot, SizeVariant Size, float Height, PartStyle Look) Segmented(ComponentContext context,
+        SizeVariant? size, SegmentedTheme? style)
+    {
+        var family = context.Theme.Segmented;
+        var slot = SegmentedTheme.Merge(family, style);
+        var ladder = slot?.Controls;
+        var drawn = size ?? DefaultSize(context, SizeVariant.Medium, ladder);
+        return (slot, drawn, Height(context, drawn, ladder), Container(context, drawn, family?.Controls, style?.Controls));
+    }
+
+    public static float Height(ComponentContext context, SizeVariant size, ControlsTheme? family = null,
+        ControlsTheme? floor = null) =>
+        family?.Height?.Of(size, context.Density)
+        ?? context.Theme.Controls?.Height?.Of(size, context.Density)
+        ?? floor?.Height?.Of(size, context.Density)
         ?? Sizing.Height(size, context.Density);
 
-    public static float PaddingX(ComponentContext context, SizeVariant size, ControlsTheme? family = null) =>
-        RungAt(family?.PaddingX, size, context.Density)
-        ?? RungAt(context.Theme.Controls?.PaddingX, size, context.Density)
+    public static float PaddingX(ComponentContext context, SizeVariant size, ControlsTheme? family = null,
+        ControlsTheme? floor = null) =>
+        family?.PaddingX?.Of(size, context.Density)
+        ?? context.Theme.Controls?.PaddingX?.Of(size, context.Density)
+        ?? floor?.PaddingX?.Of(size, context.Density)
         ?? Sizing.PaddingX(size, context.Density);
 
-    public static float LabelSize(ComponentContext context, SizeVariant size, ControlsTheme? family = null) =>
-        RungAt(family?.LabelSize, size, context.Density)
-        ?? RungAt(context.Theme.Controls?.LabelSize, size, context.Density)
-        ?? Sizing.LabelSize(size, context.Density);
+    public static float Gap(ComponentContext context, SizeVariant size, ControlsTheme? family = null,
+        ControlsTheme? floor = null) =>
+        family?.Gap?.Of(size) ?? context.Theme.Controls?.Gap?.Of(size) ?? floor?.Gap?.Of(size) ?? Sizing.Gap(size);
 
-    public static float Gap(ComponentContext context, SizeVariant size, ControlsTheme? family = null) =>
-        Rung(family?.Gap, size) ?? Rung(context.Theme.Controls?.Gap, size) ?? Sizing.Gap(size);
+    /// <summary>The width a control's outline is drawn at, or null where no layer states one, so the outline keeps the
+    /// width its kind states.</summary>
+    public static float? OutlineWidth(ComponentContext context, SizeVariant size, ControlsTheme? family = null,
+        ControlsTheme? floor = null) =>
+        family?.OutlineWidth?.Of(size) ?? context.Theme.Controls?.OutlineWidth?.Of(size) ?? floor?.OutlineWidth?.Of(size);
 
-    public static float Icon(ComponentContext context, SizeVariant size, ControlsTheme? family = null) =>
-        Rung(family?.Icon, size) ?? Rung(context.Theme.Controls?.Icon, size) ?? Sizing.Icon(size);
-
-    /// <summary>A control's corner radius, falling back to <paramref name="byDefault"/> where the control
-    /// shapes itself from the theme's shape scale rather than from <see cref="Sizing.Radius"/>.</summary>
-    public static float Radius(ComponentContext context, SizeVariant size, ControlsTheme? family = null,
-        float? byDefault = null) =>
-        Rung(family?.Radius, size) ?? Rung(context.Theme.Controls?.Radius, size) ?? byDefault ?? Sizing.Radius(size);
-
-    /// <summary>The rung of <paramref name="ladder"/> for <paramref name="size"/>, or null for none.</summary>
-    private static float? Rung(SizeLadder? ladder, SizeVariant size) => size switch
+    /// <summary>
+    /// The look of a control's container at <paramref name="size"/>: the theme's ladder, then the family's
+    /// <paramref name="slot"/>, then the instance's <paramref name="own"/>, each laid over the one beneath, the size's look
+    /// first and on a compact target the compact one over it.
+    /// </summary>
+    public static PartStyle Container(ComponentContext context, SizeVariant size, ControlsTheme? slot = null,
+        ControlsTheme? own = null)
     {
-        SizeVariant.Small => ladder?.Small,
-        SizeVariant.Medium => ladder?.Medium,
-        SizeVariant.Large => ladder?.Large,
-        _ => ladder?.XLarge,
-    };
+        var look = Laid(context, size, context.Theme.Controls, null);
+        look = Laid(context, size, slot, look);
+        return Laid(context, size, own, look) ?? new PartStyle();
+    }
 
-    /// <summary>The rung for <paramref name="size"/> on <paramref name="density"/>'s side of the ladder.</summary>
-    private static float? RungAt(DensityLadder? ladder, SizeVariant size, Density density) =>
-        Rung(density == Density.Compact ? ladder?.Compact : ladder?.Comfortable, size);
+    /// <summary>One layer of the ladder laid over <paramref name="under"/>: its look of the size, then on a compact target
+    /// its compact one, then the layer's look of the control's <paramref name="kind"/>, where it has one, so a kind's member
+    /// beats a size's of the same layer and a nearer layer beats both of a farther one. A layer that states no table is skipped, and the first one that states a look is that look itself,
+    /// not a copy of it laid over an empty one: a button is built on every press of its screen.</summary>
+    public static PartStyle? Laid(ComponentContext context, SizeVariant size, ControlsTheme? layer, PartStyle? under,
+        PartStyle? kind = null)
+    {
+        var look = under;
+        if (layer?.Container is { } table) look = PartStyle.Merge(look, table.Of(size));
+        if (context.Density == Density.Compact && layer?.CompactContainer is { } compact)
+            look = PartStyle.Merge(look, compact.Of(size));
+        return kind is null ? look : PartStyle.Merge(look, kind);
+    }
 
-    /// <summary>The rung of a family's own ladder for <paramref name="size"/>, or null for none: a value
-    /// a control varies by size on a ladder of its own rather than the theme's (an icon button's glyph).</summary>
-    public static float? AtSize(SizeLadder? ladder, SizeVariant size) => Rung(ladder, size);
+    /// <summary>The corners <paramref name="look"/> states, of its own or as a step of the theme's scale, or where it states
+    /// none, the ladder's radius (<see cref="Sizing.Radius"/>).</summary>
+    public static CornerRadii Corners(ComponentContext context, PartStyle look, SizeVariant size) =>
+        look.CornerRadius
+        ?? new CornerRadii(look.Shape is { } step ? context.Theme.Shape(step) : Sizing.Radius(size));
 
-    /// <summary>The side of <paramref name="value"/> for <paramref name="density"/>, or null for none: a
-    /// value a control varies by density alone (a checkbox's box, a switch's track).</summary>
-    public static float? AtDensity(DensityPair? value, Density density) =>
-        density == Density.Compact ? value?.Compact : value?.Comfortable;
+    /// <summary>The label's type <paramref name="look"/> states, whole, or its role's, or where it states neither, the
+    /// theme's <see cref="TypeRole.Label"/> at the ladder's size (<see cref="Sizing.LabelSize"/>).</summary>
+    public static TypeStyle LabelType(ComponentContext context, PartStyle look, SizeVariant size) =>
+        look.Type
+        ?? (look.Role is { } role
+            ? context.Theme.Type(role)
+            : context.Theme.Type(TypeRole.Label).WithSize(Sizing.LabelSize(size, context.Density)));
 }

@@ -3,6 +3,7 @@ using eQuantic.UI.Primitives;
 using eQuantic.UI.Server.Rendering;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -77,6 +78,7 @@ public class RequestScopedDependencyTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddUI(o => o.ScanAssembly(typeof(RequestScopedDependencyTests).Assembly));
         var root = services.BuildServiceProvider(validateScopes: true);
 
@@ -111,6 +113,7 @@ public class RequestScopedDependencyTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddUI(o => o.ScanAssembly(typeof(RequestScopedDependencyTests).Assembly));
         var root = services.BuildServiceProvider(validateScopes: true);
 
@@ -144,6 +147,7 @@ public class RequestScopedDependencyTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddUI(o => o.ScanAssembly(typeof(RequestScopedDependencyTests).Assembly));
         var root = services.BuildServiceProvider(validateScopes: true);
 
@@ -178,6 +182,7 @@ public class RequestScopedDependencyTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddUI(o => o.ScanAssembly(typeof(RequestScopedDependencyTests).Assembly));
         var root = services.BuildServiceProvider(validateScopes: true);
 

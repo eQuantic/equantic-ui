@@ -6,17 +6,20 @@
 import { StateCorners } from '../state-corners';
 import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
-import { floatText, hex, motionTime, num, pair, px, tokenValue } from '../css-values';
-import { CssBorder, NO_BORDER, StateBorders } from './borders';
+import { BORDER_INSET_VARIABLE, floatText, hex, num, pair, px, tokenValue } from '../css-values';
+import { GLIDED, GlideTimings, channelTiming, timingOf, transitionList } from './glide-timings';
+import { CssBorder, NO_BORDER, StateBorders, statesABorder } from './borders';
+import { cutoutCorners, cutoutDeclarations, statesCutout } from './cutout';
 import { cssUrl, dataUrlText, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
 import type { Brush, DrawingPattern, GradientLine, GradientStop, GridPattern, ImagePattern, LayeredBrush, LinearGradient, RadialExtent, RadialGradient, SolidBrush } from '../vocabulary';
-import { Space, StyleChannels } from '../value-types';
-import { CONTROL_FOCUS, CONTROL_PRESSED, HEADER_SCROLLED, atomizeEntries, atomizePseudo } from '../style-atomizer';
-import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, EdgeInsetsValue, KeyChordValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue, VectorDrawingValue } from '../nodes';
+import { Space, StyleChannels, cssFontWeight, isWellFormedFace, type Border } from '../value-types';
+import { MONO_STACK, faceStack } from '../face-stacks';
+import { CONTROL_FOCUS, CONTROL_PRESSED, HEADER_SCROLLED, NODE_POPULATED, atomizeEntries, atomizePseudo } from '../style-atomizer';
+import { fontSize, letterSpacing, lineHeight } from '../type-css';
+import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, EdgeInsetsValue, KeyChordValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue, TypeStyleValue, VectorDrawingValue } from '../nodes';
 import type { BoxAreaValue, TileRepeatValue } from '../enums.generated';
 import { spaceVariable } from '../space-steps';
-import { Curve, Motion } from '../design-system.generated';
 
 // ---- token → CSS value formatting (mirrors C# TokenCss) ------------------------------------------
 
@@ -139,10 +142,10 @@ export function sizeValue(size: SizeValueValue | undefined, vertical = false): s
 
 export type StyleEntries = Partial<Record<string, string | undefined>>;
 
-export function element(tag: string, style: StyleEntries, children: HtmlNode[] = []): HtmlNode {
+export function element(tag: string, style: StyleEntries, children: HtmlNode[] = [], semanticClass?: string): HtmlNode {
   return {
     tag,
-    attributes: atomicAttrs(style),
+    attributes: atomicAttrs(style, semanticClass),
     events: {},
     children,
   };
@@ -172,69 +175,47 @@ export function prependClass(node: HtmlNode, semanticClass: string): void {
   node.attributes['class'] = existing ? `${semanticClass} ${existing}` : semanticClass;
 }
 
-/** Mirror of C# TokenCss.Bezier: the curve's own data, its four points in the record's order. */
-export function bezier(easing: CurveValue | undefined): string {
-  const c = easing ?? Curve.standard;
-  return `cubic-bezier(${num(c.x1)}, ${num(c.y1)}, ${num(c.x2)}, ${num(c.y2)})`;
+/** The type's four properties, which glide with the geometry (C# `GlidedType`, #3010). */
+const GLIDED_TYPE = ['font-size', 'line-height', 'letter-spacing', 'font-weight'].map(
+  (property) => [StyleChannels.size, property] as const,
+);
+
+/** C# `TokenCss.Transition`: the list of a spec with no state's motion, `none` where several entries all snap. */
+export function transitionValue(spec: TransitionSpecValue): string {
+  const glides = new GlideTimings(spec);
+  return transitionList(glides) ?? saysNone(glides) ?? '';
 }
 
 /**
- * Mirror of C# TokenCss.Transition (spec S6) — one entry per covered channel, all sharing the
- * duration/easing/delay. The channel → property mapping is NORMATIVE and must stay byte-identical
- * to the C# side: SSR emits these declarations and hydration re-derives them, so class identity
- * (and therefore a repaint-free handover) depends on the exact string.
+ * C# `TokenCss.SaysNone`: what a list of several entries writes where nothing of it glides, `none`, since a list left out
+ * would leave a press surface the theme sheet's own fade. A spec of one entry, and a box with no motion, write nothing.
  */
-export function transitionValue(spec: TransitionSpecValue, left?: ReadonlySet<string>): string {
-  const timing = timingOf(spec);
-  const properties: string[] = [];
-  const channels = spec.channels ?? 0;
-  if (channels & StyleChannels.colors)
-    properties.push(
-      'background-color',
-      'background-image',
-      'border-color',
-      'color',
-      'fill',
-      'stroke',
-    );
-  if (channels & StyleChannels.opacity) properties.push('opacity');
-  if (channels & StyleChannels.transform) properties.push('transform');
-  if (channels & StyleChannels.shadow) properties.push('box-shadow');
-  if (channels & StyleChannels.filters) properties.push('filter', 'backdrop-filter');
-  // The corners are geometry too (C# twin, #2569).
-  if (channels & StyleChannels.size) properties.push('width', 'height', 'max-width', 'max-height', 'border-radius');
-  // Without `left`'s properties (C# `TransitionExcept`): the members a box's collapsed look writes follow the scroll
-  // exactly, so they stay out of its transition or each frame's value would glide behind the finger (#1558).
-  return properties
-    .filter((property) => !left?.has(property))
-    .map((property) => `${property} ${timing}`)
-    .join(', ');
+export function saysNone(glides: GlideTimings): string | undefined {
+  return glides.rest?.others ? 'none' : undefined;
 }
 
-/** The `outline-color` entry beside `transitionValue`'s, or undefined where the spec does not name Colors: what a
- * border drawn with an outline glides its colour by (C# `OutlineColorTransition`, #712). */
-export function outlineColorTransition(spec: TransitionSpecValue): string | undefined {
-  return (spec.channels ?? 0) & StyleChannels.colors
-    ? `outline-color ${timingOf(spec)}`
-    : undefined;
+/** C# `TokenCss.WholeList`: a box's whole list, or undefined where it states no motion. */
+export function wholeList(glides: GlideTimings): string | undefined {
+  if (!glides.moves) return undefined;
+  const one = glides.states === StyleChannels.none && glides.rest && !glides.rest.others ? glides.rest : undefined;
+  return one ? transitionValue(one) : (transitionList(glides) ?? saysNone(glides));
 }
 
-/** A transition's duration, curve and delay (C# `Timing`). */
-function timingOf(spec: TransitionSpecValue): string {
-  return (
-    `${motionTime(spec.durationMs ?? Motion.baseMs)} ${bezier(spec.easing)}` +
-    (spec.delayMs && spec.delayMs > 0 ? ` ${motionTime(spec.delayMs)}` : '')
+/** The `outline-color` entry beside the box's list: what a border drawn with an outline glides its colour by (C#, #712). */
+export function outlineColorTransition(glides: GlideTimings): string | undefined {
+  return transitionList(glides, [[StyleChannels.colors, 'outline-color']]);
+}
+
+/**
+ * The list for the sizes alone: what the slot of a box a state resizes glides (#2569), which draws no corner and no
+ * colour (C# `SizeTransition`).
+ */
+export function sizeTransition(glides: GlideTimings): string | undefined {
+  const list = transitionList(
+    glides,
+    GLIDED.filter(([channel]) => channel === StyleChannels.size),
   );
-}
-
-/**
- * The list for the sizes alone, or undefined where the spec does not name Size: what the slot of a box a state resizes
- * glides (#2569), which draws no corner and no colour (C# `SizeTransition`).
- */
-export function sizeTransition(spec: TransitionSpecValue): string | undefined {
-  return (spec.channels ?? 0) & StyleChannels.size
-    ? transitionValue({ ...spec, channels: StyleChannels.size }, new Set(['border-radius']))
-    : undefined;
+  return list ?? saysNone(glides);
 }
 
 /**
@@ -247,14 +228,23 @@ function overItsSlot(side: number, resting: number): string {
   return side > resting ? `calc(100% + ${px(side - resting)})` : `calc(100% - ${px(resting - side)})`;
 }
 
-/** The C# MotionTransition twin: the Anchored open/close list. `visibility` always rides along —
- * it flips at the fade's end on exit and its start on enter, which is what parks a closed panel
- * outside hit-testing and the focus order without any JS. */
-export function motionTransition(motion: TransitionSpecValue, withTransform: boolean): string {
-  const timing = `${motionTime(motion.durationMs ?? Motion.baseMs)} ${bezier(motion.easing)}`;
-  return withTransform
-    ? `opacity ${timing}, transform ${timing}, visibility ${timing}`
-    : `opacity ${timing}, visibility ${timing}`;
+/** The C# MotionTransition twin: the transition list of a layer kept mounted while closed, each property on the entry its
+ * channel takes (#2728). `visibility` rides it on the way OUT alone, on the fade's, where it flips at the fade's end, which
+ * is what parks a closed layer outside hit-testing and the focus order without any JS. An opening layer is visible at once,
+ * so the browser takes the focus of what is in it (#2913). A motion of one entry moves all three whatever channels it
+ * names. */
+export function motionTransition(motion: TransitionSpecValue, withTransform: boolean, open: boolean): string {
+  const whole = motion.others ? undefined : timingOf(motion);
+  const fade = whole ?? channelTiming(motion, StyleChannels.opacity);
+  const move = withTransform ? (whole ?? channelTiming(motion, StyleChannels.transform)) : undefined;
+  const list = [
+    ['opacity', fade],
+    ['transform', move],
+    ['visibility', open ? undefined : (fade ?? move)],
+  ]
+    .filter(([, timing]) => timing !== undefined)
+    .map(([property, timing]) => `${property} ${timing}`);
+  return list.length > 0 ? list.join(', ') : 'none';
 }
 
 /** Fraction → CSS percentage, mirroring C# TokenCss.Percent ("0.##": -0.35 → "-35%"). */
@@ -308,6 +298,8 @@ export function appendAtomic(node: HtmlNode, entries: StyleEntries): void {
 
 /** The focus ring's place in a shadow list: the C# `TokenCss.RingSlot` (#508). */
 export const RING_SLOT = 'var(--eq-ring, 0 0 #0000)';
+/** The position in a box's shadow list its states' inset border is drawn in (C# `TokenCss.BorderSlot`, #712). */
+export const BORDER_SLOT = `var(${BORDER_INSET_VARIABLE})`;
 
 /**
  * `RING_SLOT` as wide as the ring it holds, two shadows, for a box with an inner shadow: CSS does not interpolate two
@@ -370,6 +362,8 @@ export function shadowLayers(elevation: number, shadows: readonly ShadowSpecValu
 export interface ShadowSlots {
   readonly hasInner: boolean;
   readonly outer: number;
+  /** Whether the lists hold the position a state's inset border is drawn in (#712). */
+  readonly borderSlot: boolean;
 }
 
 /** The slots of a box: what its own list and the lists its states and its collapsed look write in its place call for. */
@@ -385,24 +379,39 @@ export function slotsOf(style: BoxStyleValue): ShadowSlots {
     outer = Math.max(outer, outers);
   };
   count(shadowLayers(style.elevation ?? 0, style.shadows));
-  for (const diff of [style.hover, style.focus, style.pressed, style.scrolled, style.collapsed])
+  for (const diff of [style.hover, style.focus, style.pressed, style.scrolled, style.collapsed, style.populated])
     if (diff && (diff.elevation != null || diff.shadows != null))
       count(shadowLayers(diff.elevation ?? style.elevation ?? 0, diff.shadows ?? style.shadows));
-  // A state that draws part of its border with an inset shadow adds an inner layer to its list (C# twin, #712).
-  if (new StateBorders(style).usesInsetShadow) hasInner = true;
-  return { hasInner, outer };
+  // A box whose states draw part of their border with an inset shadow holds the slot in every list, inner layers a
+  // custom property carries (C# twin, #712). A cut-out box draws its states' borders by its pieces and declares no
+  // slot, and a list reading a property nothing declares is dropped whole (#3011).
+  const borderSlot = !statesCutout(style) && new StateBorders(style).slotLayers > 0;
+  return { hasInner: hasInner || borderSlot, outer, borderSlot };
 }
 
 /** The list as CSS writes it (C# `ShadowSlots.Css`): the ring's slot, the outer layers, the blank ones the box's other
- * lists call for, then the inner layers. */
+ * lists call for, the border's slot, then the inner layers. */
 function slotsCss(slots: ShadowSlots, layers: ShadowLayer[]): string {
   const parts = [slots.hasInner ? WIDE_RING_SLOT : RING_SLOT];
   const outer = layers.filter((layer) => !layer.inner);
   parts.push(...outer.map(layerCss));
   if (slots.hasInner)
     for (let blank = outer.length; blank < slots.outer; blank++) parts.push(layerCss(blankLayer(false)));
+  if (slots.borderSlot) parts.push(BORDER_SLOT);
   parts.push(...layers.filter((layer) => layer.inner).map(layerCss));
   return parts.join(', ');
+}
+
+/** The declaration of the slot at rest, for a box whose states draw inset sides, and none otherwise (C# twin). */
+export function borderSlotEntry(style: BoxStyleValue): StyleEntries {
+  if (!statesABorder(style)) return {};
+  const borders = new StateBorders(style);
+  return borders.slotLayers > 0 ? { [BORDER_INSET_VARIABLE]: borderSlotValue(borders) } : {};
+}
+
+/** What the border's slot holds under `state`, or at rest where there is none (C# `SlotValue`). */
+export function borderSlotValue(borders: StateBorders, state?: Border): string {
+  return borders.slot(state).map((layer) => layerCss(layer ?? blankLayer(true))).join(', ');
 }
 
 /** A list of shadows as a box-shadow value, the first on top, `none` for a list with none (C# `TokenCss.Shadows`). */
@@ -419,29 +428,25 @@ export function shadowsValue(shadows: readonly ShadowSpecValue[]): string {
  * declaration hashes to is how hydration recognises the server's markup.
  */
 export function shadowList(style: BoxStyleValue): string | undefined {
-  // Most boxes have no shadow at all, and every box asks (C# twin).
-  if ((style.elevation ?? 0) <= 0 && !(style.shadows && style.shadows.length > 0)) return undefined;
+  // Most boxes have no shadow and no state that draws one, and every box asks (C# twin).
+  const bare = (style.elevation ?? 0) <= 0 && !(style.shadows && style.shadows.length > 0);
+  if (bare && !statesABorder(style)) return undefined;
   const layers = shadowLayers(style.elevation ?? 0, style.shadows);
   // The focus ring's slot leads the list (the C# twin), so a focused control keeps its shadows.
-  return layers.length > 0 ? slotsCss(slotsOf(style), layers) : undefined;
+  const slots = slotsOf(style);
+  return layers.length > 0 || slots.borderSlot ? slotsCss(slots, layers) : undefined;
 }
 
 /**
  * The C# `StateShadowList`: the list while a state is active, or undefined when the state changes no
  * shadow and the base's stands. CSS replaces box-shadow whole, so a state that changes one part
  * writes every part again; its own shadows replace the base's. The ring's slot alone
- * when nothing is left to draw (#504, #508).
+ * when nothing is left to draw (#504, #508). What a state's border draws with a shadow is not here: it is the
+ * border's slot, a custom property the list reads (#712).
  */
 function stateShadowList(style: BoxStyleValue, diff: StyleDiffValue): string | undefined {
-  const borders = new StateBorders(style);
-  const inset = diff.border != null && borders.usesInsetShadow;
-  if (diff.elevation == null && diff.shadows == null && !inset) return undefined;
+  if (diff.elevation == null && diff.shadows == null) return undefined;
   const layers = shadowLayers(diff.elevation ?? style.elevation ?? 0, diff.shadows ?? style.shadows);
-  // What the state's border draws with a shadow sits over the box's own inner shadows, as a border does.
-  if (inset) {
-    const first = layers.findIndex((layer) => layer.inner);
-    layers.splice(first < 0 ? layers.length : first, 0, ...borders.insetShadows(diff.border!));
-  }
   return slotsCss(slotsOf(style), layers);
 }
 
@@ -454,10 +459,17 @@ export function applyDiff(
   Object.assign(entries, diffEntries(diff, style));
 }
 
+/** The entries of `under` followed by `over`'s, as C# `TransitionSpec.Merge` writes them. */
+function mergedEntries(under: TransitionSpecValue, over: TransitionSpecValue): TransitionSpecValue {
+  return { ...under, others: [...(under.others ?? []), { ...over, others: null }, ...(over.others ?? [])] };
+}
+
 /** `over`'s members laid over `under`'s, each one it sets replacing the other's (C# `LaidOver`, #1769). */
 export function laidOver(under: StyleDiffValue, over: StyleDiffValue): StyleDiffValue {
   const laid: Record<string, unknown> = { ...under };
   for (const [member, value] of Object.entries(over)) if (value !== undefined && value !== null) laid[member] = value;
+  // A transition is laid over by channel (C# `TransitionSpec.Merge`).
+  if (under.transition && over.transition) laid['transition'] = mergedEntries(under.transition, over.transition);
   return laid as StyleDiffValue;
 }
 
@@ -477,8 +489,40 @@ function variantsOf(pseudo: string): string {
     case HEADER_SCROLLED:
       return 'c';
     default:
-      return 'h';
+      return pseudo.startsWith(NODE_POPULATED) ? 'p' : 'h';
   }
+}
+
+/** The four declarations a type is, on a box whose states change the one it hands down (C# `TypeDeclarations`, #3010). */
+export function typeEntries(type: TypeStyleValue): StyleEntries {
+  return {
+    'font-size': fontSize(type),
+    'line-height': lineHeight(type),
+    'font-weight': String(cssFontWeight(type.weight)),
+    'letter-spacing': letterSpacing(type),
+    // A face or a slant the type names; one it leaves unnamed stays the box's (C# twin).
+    ...(isWellFormedFace(type.family?.name)
+      ? { 'font-family': faceStack(type.family!.name, type.mono === true) }
+      : type.mono === true
+        ? { 'font-family': MONO_STACK }
+        : {}),
+    ...(type.italic === true ? { 'font-style': 'italic' } : {}),
+  };
+}
+
+/** Whether a state of the box changes the type it hands down (C# `StyleDiff.ChangesType`, #3010). */
+export function changesType(style: BoxStyleValue): boolean {
+  return (style.hover?.type ?? style.focus?.type ?? style.pressed?.type ?? style.scrolled?.type ?? style.populated?.type) != null;
+}
+
+/** C# `TokenCss.TypeTransition`: the type's four properties where something glides the geometry, else nothing. */
+export function typeTransition(glides: GlideTimings): string | undefined {
+  return transitionList(glides, GLIDED_TYPE);
+}
+
+/** C# `TokenCss.CutoutTransition`: the entry for a gap's progress, where something glides the geometry (#3011). */
+export function cutoutTransition(glides: GlideTimings): string | undefined {
+  return transitionList(glides, [[StyleChannels.size, '--eq-cut-p']]);
 }
 
 /** The declarations of a family, as the classes it hashes them to, after the element's own. */
@@ -495,10 +539,17 @@ export function appendEntries(node: HtmlNode, pseudo: string, entries: Record<st
 export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants = 's'): Record<string, string | undefined> {
   const entries: Record<string, string | undefined> = {};
   if (diff.foreground) entries['color'] = tokenValue(diff.foreground);
+  // The type the box hands down while the state is active (#3010): the texts under it inherit it.
+  if (diff.type) Object.assign(entries, typeEntries(diff.type));
   // The state's border in place of the box's, in the room the resting one keeps (C# `StateBorders`, #712).
   const borders = new StateBorders(style);
-  const stateWidths = diff.border != null ? borders.widthsUnder(diff.border) : null;
-  if (diff.border != null) Object.assign(entries, borders.entries(diff.border));
+  const cut = statesCutout(style);
+  const stateWidths = !cut && diff.border != null ? borders.widthsUnder(diff.border) : null;
+  // A cut-out box's border is its custom properties, at rest and in every state that states one (C# twin).
+  if (diff.border != null) Object.assign(entries, cut ? cutoutDeclarations(diff.border) : borders.entries(diff.border));
+  // A box whose states draw inset sides: every state that states a border writes the slot, blank where it needs none, so
+  // that the later of two states holds it, and a state of shadows alone leaves it as it is (C# twin).
+  if (!cut && diff.border != null && borders.slotLayers > 0) entries[BORDER_INSET_VARIABLE] = borderSlotValue(borders, diff.border);
   const shadows = stateShadowList(style, diff);
   if (shadows !== undefined) entries['box-shadow'] = shadows;
   if (diff.opacity != null) entries['opacity'] = num(diff.opacity);
@@ -520,7 +571,13 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants
   // An identity transform is "none": it is how a state undoes the base's transform.
   if (diff.transform) entries['transform'] = transformValue(diff.transform) ?? 'none';
   const corners = new StateCorners(style).of(diff);
-  if (corners) entries['border-radius'] = radiusValue(corners);
+  if (corners) {
+    entries['border-radius'] = radiusValue(corners);
+    // A cut-out box's line has the box's corners, which a state changes with no word of the line (C# twin, #3011).
+    if (cut) Object.assign(entries, cutoutCorners(corners));
+  }
+  // The motion into the state, and while it holds (C# twin, #3012).
+  if (diff.transition) Object.assign(entries, GlideTimings.stateDeclarations(diff.transition));
   // The box's own rectangle, centred in its slot (#2569): a state's side needs both of the box's stated (C# twin).
   if (diff.width != null) entries['width'] = overItsSlot(diff.width, style.width!.value);
   if (diff.height != null) entries['height'] = overItsSlot(diff.height, style.height!.value);
@@ -992,7 +1049,7 @@ export function blendedFill(fill: Fill | null | undefined, blend: (from: string)
 
 /** The fill each state of a box states, or nothing where it states none (C# `StateFills`). */
 export function stateFills(style: BoxStyleValue): (Fill | null | undefined)[] {
-  return [style.hover, style.focus, style.pressed, style.scrolled].map((state) => state?.background);
+  return [style.hover, style.focus, style.pressed, style.scrolled, style.populated].map((state) => state?.background);
 }
 
 /**
@@ -1082,9 +1139,17 @@ export function textControlOf(node: HtmlNode): HtmlNode | null {
   return null;
 }
 
+/** The class of everything drawn that is no text: an icon, a drawing, a canvas that listens to nothing, a picture, a
+ * spinner, a camera's preview. The theme's stylesheet gives it the pointer (#2871); the C# twin is `WebLoweringVisitor.Ink`. */
+export const INK = 'eq-ink';
+
 /** The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
  * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */
 export const PRESSABLE_RESET = 'eq-press';
+
+/** The class of a press that holds one control and nothing else, whose rule makes it as wide as that control (#2763); the
+ * C# twin is `WebLoweringVisitor.PressableAround`. */
+export const PRESSABLE_AROUND = 'eq-press-around';
 
 /**
  * The one control a pressable's content IS (C# twin: `ControlAtRoot`, #2319): the element another pressable lowers to at

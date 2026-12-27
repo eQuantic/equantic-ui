@@ -6,6 +6,7 @@ namespace eQuantic.UI.Web;
 /// <summary>
 /// Inline CSS styles with type-safe properties
 /// </summary>
+[Primitives.RuntimeProvided]
 public class HtmlStyle
 {
     #region Layout
@@ -223,6 +224,8 @@ public class HtmlStyle
 
     /// <summary>How the user may resize the box (a multi-line entry: <c>vertical</c>).</summary>
     public string? Resize { get; set; }
+    /// <summary>The text caret's colour, which the box hands down to the fields inside it.</summary>
+    public string? CaretColor { get; set; }
     public string? Cursor { get; set; }
     public string? Overflow { get; set; }
     public string? OverflowX { get; set; }
@@ -398,6 +401,7 @@ public class HtmlStyle
         AddProperty(properties, "-webkit-user-select", UserSelect);
         AddProperty(properties, "scroll-margin-top", ScrollMarginTop);
         AddProperty(properties, "resize", Resize);
+        AddProperty(properties, "caret-color", CaretColor);
         AddProperty(properties, "backdrop-filter", BackdropFilter);
         AddProperty(properties, "-webkit-backdrop-filter", BackdropFilter);
         AddProperty(properties, "cursor", Cursor);

@@ -10,7 +10,6 @@ import {
   Router,
   matchRoute,
   setCurrentRouteFrom,
-  registerDeviceCapabilities,
   densityForHydration,
   pointerDensity,
   rememberDensity,
@@ -240,9 +239,6 @@ export async function boot(): Promise<void> {
   // JS stack walks back through the two source maps to the C# file and line, code frame included.
   if (isDev()) devLoop?.installErrorOverlay();
 
-  // What a BROWSER can do, under the same names the C# interfaces have — the web's answer to the
-  // native shells' IPhotonCapabilities.
-  registerDeviceCapabilities();
   // A desktop browser is driven by a POINTER: the controls tighten to the density a native
   // desktop app has. Read once at boot, from what the browser says about the pointer, and left for
   // the server, which cannot see the pointer, so the next request renders at it (#623).

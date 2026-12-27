@@ -57,14 +57,27 @@ export function requireCollapsedShape(border: Border, collapsed: Border): void {
     side.width === other.width && (side.isNone || side.line === other.line);
   if (
     alike(border.start, collapsed.start) && alike(border.top, collapsed.top) && alike(border.end, collapsed.end)
-    && alike(border.bottom, collapsed.bottom) && border.align === collapsed.align && border.overlay === collapsed.overlay
+    && alike(border.bottom, collapsed.bottom) && border.align === collapsed.align && border.overlay === collapsed.overlay && border.cutout === collapsed.cutout
   )
     return;
   throw invalidArgument(
-    "A collapsed look's border keeps the box's widths, lines, alignment and overlay: only its colours blend, since "
+    "A collapsed look's border keeps the box's widths, lines, alignment, overlay and cutout: only its colours blend, since "
       + "a border's width moves layout.",
     'Border',
   );
+}
+
+/** Whether `excess` on the four sides of `state` is one spread shadow: the same on each, in one colour. */
+function isSpread(excess: EdgeInsetsValue, state: Border): boolean {
+  return excess.top === excess.bottom && excess.top === excess.start && excess.top === excess.end
+    && state.top.color.equals(state.bottom.color) && state.top.color.equals(state.start.color)
+    && state.top.color.equals(state.end.color);
+}
+
+/** Whether a state of the box states a border, without which no state draws one with a shadow. */
+export function statesABorder(style: BoxStyleValue): boolean {
+  return (style.hover?.border ?? style.focus?.border ?? style.pressed?.border ?? style.scrolled?.border
+    ?? style.populated?.border) != null;
 }
 
 /** A border as CSS draws it: CSS's own `border` inside the box, an `outline` where it takes no room. */
@@ -131,6 +144,9 @@ export class StateBorders {
   readonly usesInsetShadow: boolean;
   /** Whether the box draws a border with an outline at rest or in a state. */
   readonly hasOutline: boolean;
+  /** How many layers the slot the inset sides are drawn in holds (C# `SlotLayers`): none where no state needs one, one
+   * where each state's sides are one spread, else one a side, the same in every state so that CSS glides between them. */
+  readonly slotLayers: number;
 
   constructor(style: BoxStyleValue) {
     this.resting = new CssBorder(style.border ?? NO_BORDER);
@@ -138,16 +154,21 @@ export class StateBorders {
     let moves = false;
     let insets = false;
     let outlined = this.resting.isOutline;
-    for (const diff of [style.hover, style.focus, style.pressed, style.scrolled]) {
+    let sides = false;
+    for (const diff of [style.hover, style.focus, style.pressed, style.scrolled, style.populated]) {
       const border = diff?.border;
       if (border == null) continue;
       outlined ||= new CssBorder(border).isOutline;
       moves ||= !sameInsets(this.paddingUnder(border), this.resting.padding(this.own));
-      insets ||= !sameInsets(this.excessOf(border), NO_INSETS);
+      const excess = this.excessOf(border);
+      if (sameInsets(excess, NO_INSETS)) continue;
+      insets = true;
+      sides ||= !isSpread(excess, border);
     }
     this.holdsPadding = moves;
     this.usesInsetShadow = insets;
     this.hasOutline = outlined;
+    this.slotLayers = insets ? (sides ? 4 : 1) : 0;
   }
 
   /** The widths CSS's border takes under `state`: the state's where the padding and the room hold them. */
@@ -198,10 +219,16 @@ export class StateBorders {
     return entries;
   }
 
-  /** The inset shadows that draw what CSS's border does not of `state`'s (C# `InsetShadows`). */
-  insetShadows(state: Border): ShadowLayer[] {
+  /**
+   * The layers of the slot under `state`, and at rest where there is none (C# `Slot`): `slotLayers` of them, the first on
+   * top, null for a blank one. One spread where the four sides need the same, a layer offset from each side otherwise, the
+   * start's and the end's mirrored with the reading direction. A dashed or a dotted side cannot be drawn so, and is refused.
+   */
+  slot(state?: Border): (ShadowLayer | null)[] {
+    const layers = new Array<ShadowLayer | null>(this.slotLayers).fill(null);
+    if (state == null || this.slotLayers === 0) return layers;
     const excess = this.excessOf(state);
-    if (sameInsets(excess, NO_INSETS)) return [];
+    if (sameInsets(excess, NO_INSETS)) return layers;
     const sides: [number, BorderSide][] = [
       [excess.start, state.start], [excess.top, state.top], [excess.end, state.end], [excess.bottom, state.bottom],
     ];
@@ -215,18 +242,14 @@ export class StateBorders {
     const inset = (offsetX: number, offsetY: number, spread: number, side: BorderSide): ShadowLayer => ({
       inner: true, offsetX, offsetY, blur: 0, spread, color: tokenValue(side.color), mirrors: true,
     });
-    if (
-      excess.top === excess.bottom && excess.top === excess.start && excess.top === excess.end
-      && state.top.color.equals(state.bottom.color) && state.top.color.equals(state.start.color)
-      && state.top.color.equals(state.end.color)
-    ) {
-      return [inset(0, 0, excess.top, state.top)];
+    if (isSpread(excess, state)) {
+      layers[0] = inset(0, 0, excess.top, state.top);
+      return layers;
     }
-    const layers: ShadowLayer[] = [];
-    if (excess.top > 0) layers.push(inset(0, excess.top, 0, state.top));
-    if (excess.end > 0) layers.push(inset(-excess.end, 0, 0, state.end));
-    if (excess.bottom > 0) layers.push(inset(0, -excess.bottom, 0, state.bottom));
-    if (excess.start > 0) layers.push(inset(excess.start, 0, 0, state.start));
+    if (excess.top > 0) layers[0] = inset(0, excess.top, 0, state.top);
+    if (excess.end > 0) layers[1] = inset(-excess.end, 0, 0, state.end);
+    if (excess.bottom > 0) layers[2] = inset(0, -excess.bottom, 0, state.bottom);
+    if (excess.start > 0) layers[3] = inset(excess.start, 0, 0, state.start);
     return layers;
   }
 

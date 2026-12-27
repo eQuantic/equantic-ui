@@ -109,7 +109,8 @@ public class SimulatedStateTests
                 Pressed = new StyleDiff { Transform = Transform2D.Scale(0.985f) },
                 Focus = new StyleDiff { Opacity = 0.9f },
                 Hover = new StyleDiff { Opacity = 0.7f },
-            }, new Text("x", TypeRole.BodyM)), () => { }) { Disabled = true }));
+            }, new Text("x", TypeRole.BodyM)), () => { },
+                disabled: true)));
 
         css.Should().NotContain("scale(0.985)", "a disabled control is never pressed, pictured or real");
         css.Should().NotContain("opacity:0.9", "nor focused");
@@ -125,7 +126,7 @@ public class SimulatedStateTests
         var (_, css) = Render(new Primitives.Pressable(new Primitives.Pressable(new Primitives.Box(new BoxStyle
         {
             Pressed = new StyleDiff { Transform = Transform2D.Scale(0.985f) },
-        }, new Text("x", TypeRole.BodyM)), () => { }) { Disabled = true }, () => { }));
+        }, new Text("x", TypeRole.BodyM)), () => { }, disabled: true), () => { }));
 
         css.Should().NotContain("scale(0.985)");
     }
@@ -162,8 +163,10 @@ public class SimulatedStateTests
         var t when t == typeof(CornerRadii) => new CornerRadii(4, 8, 12, 16),
         var t when t == typeof(SizeValue) => SizeValue.Fixed(24),
         var t when t == typeof(int) => 3,
+        var t when t == typeof(TypeStyle) => new TypeStyle(12, 16, FontWeight.Medium, 0.2f, TypeScaling.Fixed),
         var t when t == typeof(Brush) => Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle),
         var t when t == typeof(Transform2D) => Transform2D.Translate(0, -2),
+        var t when t == typeof(TransitionSpec) => TransitionSpec.Colors(80),
         var t when t == typeof(IReadOnlyList<ShadowSpec>) => new[] { new ShadowSpec(0, 4, 8, 0, Theme.Border) },
         var t => throw new InvalidOperationException(
             $"A StyleDiff member of type {t.Name} has no sample here: add one, and a place for what it writes in ApplyDiff."),

@@ -90,22 +90,30 @@ public readonly record struct DragRegion(Rect Bounds, Element Element, VisualNod
 /// the focus stop and the semantic node all carry that same id (#255). A link that wraps registers
 /// one region per line under ONE id: the pointer needs both rectangles, the keyboard needs one stop.
 /// </para>
+/// <para>
+/// The <paramref name="Element"/> is the position it was drawn in, its paragraph's for a linked run: where its tap stands
+/// among the gestures of the nodes around it and inside it (#2756).
+/// </para>
 /// </summary>
-public readonly record struct LinkRegion(Rect Bounds, string Destination, int Id, bool OpensBeside = false);
+public readonly record struct LinkRegion(Rect Bounds, string Destination, int Id, Element Element, bool OpensBeside = false);
 
 /// <summary>Spec S8: a keyboard binding that is live because its subtree is on screen — the host
 /// dispatches a key press to the LAST registered match (the dialog on top wins the chord). A
 /// <see cref="Scope"/> is the position of the subtree a focus-scoped binding answers for: it is live
-/// only while the focus is inside it.</summary>
-public readonly record struct ShortcutBinding(KeyChord Chord, Action OnPressed, Element? Scope = null);
+/// only while the focus is inside it. A <see cref="Convention"/> is the keyboard tradition the chord belongs to,
+/// null for both: the host compares it with its own.</summary>
+public readonly record struct ShortcutBinding(KeyChord Chord, Action OnPressed, Element? Scope = null,
+    KeyboardConvention? Convention = null);
 
 /// <summary>An editable field. A text entry is not a pressable — a click puts a CARET in it and the
 /// keys that follow belong to it — so it registers its own kind of region, and the host keeps the
 /// caret against its <paramref name="Element"/> for the same reason the press does: the tree is
 /// rebuilt on every keystroke. <paramref name="Visible"/> is the part of <paramref name="Bounds"/> the clips
 /// around the field leave on screen, which is all a press can land on, as a code surface's. Null where
-/// nothing clips it.</summary>
-public readonly record struct TextRegion(Rect Bounds, TextEntry Entry, Element Element, Rect? Visible = null);
+/// nothing clips it. <paramref name="Around"/> is the look the boxes around the field hand down, which the field is set
+/// in (#3010).</summary>
+public readonly record struct TextRegion(Rect Bounds, TextEntry Entry, Element Element, Rect? Visible = null,
+    ContentStyle? Around = null);
 
 /// <summary>An editable SPREADSHEET surface: a click takes the selection (a cell resolved by
 /// prefix-sum arithmetic over the window), a drag extends it, and the keys that follow speak
@@ -461,22 +469,32 @@ public static class PhotonRealizer
         // The tree BUILDS first, and the layout measures what it built (docs/ELEMENT-TREE-PLAN.md, 3.2).
         var builds = owner ?? new ComponentBoundary().StructuralOwner();
         var rootElement = builds.Build(root, context.Components, viewportWidth, rebuildAll);
-        // An InView reports in a tree that is drawn again, as a lifecycle hook runs: a callback that
-        // sets state for a tree laid out once would set it for nobody.
-        var reportsInView = builds.Live;
-        // ONE per layer, asked by both walks (#2569): the measure for a box a state sizes, the paint for every box.
-        PressScope Scope() => new(pressed, focused, hovered, pressedAt, focusedId, textAt, caretIndex, caretVisible,
-            selectionStart, selectionEnd, density, hoveredAt)
+        // What the host holds this frame, one for the page and every layer over it, read by both walks (#2569):
+        // the measure for a box a state sizes, the paint for every box.
+        var held = new FrameInput
         {
-            HoveredPart = hoveredPart,
+            Density = density,
+            Pressed = pressed,
+            PressedAt = pressedAt,
+            Focused = focused,
+            FocusedId = focusedId,
             HeldControlAt = heldControlAt,
+            Hovered = hovered,
+            HoveredAt = hoveredAt,
+            HoveredPart = hoveredPart,
+            TextAt = textAt,
+            CaretIndex = caretIndex,
+            CaretVisible = caretVisible,
+            SelectionStart = selectionStart,
+            SelectionEnd = selectionEnd,
             MarkedText = markedText,
             Composing = composing,
-            Surface = new Rect(0, 0, viewportWidth, viewportHeight),
             Window = new Rect(0, 0, viewportWidth, viewportHeight),
-            ReportsInView = reportsInView,
+            // An InView reports in a tree that is drawn again, as a lifecycle hook runs: a callback that
+            // sets state for a tree laid out once would set it for nobody.
+            ReportsInView = builds.Live,
         };
-        var pageScope = Scope();
+        var pageScope = new PressScope(held);
         context.States = pageScope;
         var layout = LayoutEngine.Layout(root, viewportWidth, viewportHeight, context,
             rootStretch: StretchKind.Block, rootElement: rootElement);
@@ -536,19 +554,18 @@ public static class PhotonRealizer
                     $"Overlay layer {i} of this frame has no position to build in."))
                 .ShowDeferred(queued.Layer.Child);
             // The layer's states, measured and painted alike: its header's scroll and collapse are where it was queued.
-            var layerScope = Scope();
-            layerScope.InScrolledHeader = queued.InScrolledHeader;
-            layerScope.CollapseFraction = queued.CollapseFraction;
+            var layerScope = new PressScope(held) { InScrolledHeader = queued.InScrolledHeader, CollapseFraction = queued.CollapseFraction };
             context.States = layerScope;
             // Under the look where the layer was queued (#1577), measured and painted alike.
             var overlayLayout = LayoutEngine.Layout(queued.Layer.Child, viewportWidth, viewportHeight,
                 context, rootElement: layerElement, around: queued.Content);
-            // An anchored panel past the viewport's start or end edge comes back inside, its inset from the edge, as
-            // the web's runtime moves it (#1933): its width is known only now.
-            var laidPanel = queued.KeptInside is { } kept ? LaidOut(overlayLayout, kept) : null;
-            if (laidPanel is not null) KeepInside(laidPanel, viewportWidth);
+            // An anchored panel goes where it has room, as the web's runtime puts it (#1933, #2696): its size is known
+            // only now. Cut to that room it scrolls, under what scrolls inside it, so its region comes first.
+            var placed = queued.Panel?.In(overlayLayout, viewportWidth, viewportHeight);
             overlayRoots.Add(overlayLayout);
             var panelFrom = input.Mark;
+            var firstStop = input.StopCount;
+            if (placed?.Scroll is { } scroll) input.Add(scroll);
             realizedLayers.Add(queued.Layer);
             layerLooks.Add(queued.Content);
             // The UNCLIPPED sink: a layer lays out against the viewport, not inside whatever the
@@ -566,8 +583,14 @@ public static class PhotonRealizer
             // The panel is the web's element, which takes a press where no control of it does (#989): its box, where
             // the layer's hit regions end, so a control the page shows over it is still the page's, and where its own
             // fields, links, code surfaces and sheets begin, which take the press and the pointer as they do on the web.
-            if (laidPanel?.Element is { } panelAt)
-                input.Add(new AnchoredPanelLayer(laidPanel.Bounds, panelAt, input.HitCount, panelFrom));
+            if (placed is { Panel.Element: { } panelAt } shown)
+            {
+                input.Add(new AnchoredPanelLayer(shown.Bounds, panelAt, input.HitCount, panelFrom, shown.Row));
+                // Scrolled, with nothing in it that takes the keyboard, the panel is a Tab stop, as a scroll view is
+                // (#2433). A list's is not: the keyboard walks it from the anchor, and the row it is on is shown.
+                if (shown.Scroll is { } own && queued.Panel is { Lists: false } && !input.HoldsStop(own.Element, firstStop))
+                    layerInput.Add(new FocusStop(own.Element.Id, own.Element, null, null, shown.Bounds, Scroller: own));
+            }
         }
 
         // The frame's end, for the tree: what a layer did not show this frame leaves it, and what
@@ -618,27 +641,5 @@ public static class PhotonRealizer
             FocusChains = regions.ChainsOrEmpty,
             Regions = regions,
         };
-    }
-
-    /// <summary>The laid-out node of <paramref name="source"/> in <paramref name="node"/>'s tree, or null.</summary>
-    private static LayoutNode? LaidOut(LayoutNode node, VisualNode source)
-    {
-        if (ReferenceEquals(node.Source, source)) return node;
-        foreach (var child in node.Children)
-            if (LaidOut(child, source) is { } found) return found;
-        return null;
-    }
-
-    /// <summary>
-    /// Moves a laid-out anchored panel back inside the viewport's width, <see cref="Anchored.ViewportInset"/> from
-    /// its start and end edges; one wider than the room between them starts at the start edge's inset (#1933).
-    /// </summary>
-    internal static void KeepInside(LayoutNode panel, float viewportWidth)
-    {
-        var inset = Anchored.ViewportInset;
-        var b = panel.Bounds;
-        var x = b.Right > viewportWidth - inset ? viewportWidth - inset - b.Width : b.X;
-        if (x < inset) x = inset;
-        panel.Offset(x - b.X, 0);
     }
 }

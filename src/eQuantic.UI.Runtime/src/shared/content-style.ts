@@ -1,7 +1,7 @@
 import type { TextAlignmentValue, TypeRoleValue } from './enums.generated';
 import { hashesByValue } from '../utils/hash';
+import { requireIconSize } from './icon-size';
 import type { ContentStyleValue, TypeStyleValue } from './nodes';
-import { refusedSingle } from '../utils/guards';
 import { initialize, type Settled } from '../utils/initializer';
 
 /**
@@ -21,8 +21,10 @@ export class ContentStyle implements ContentStyleValue, Settled {
   maxLines?: number | null;
   /** The line alignment a text that names none takes. */
   align?: TextAlignmentValue | null;
-  /** The size an icon that names none takes, on the §07 whitelist (16, 20, 24 or 32). */
+  /** The size an icon that names none takes, in dp: any finite number above zero. */
   iconSize?: number | null;
+  /** The colour of the caret of an entry inside (C# `ContentStyle.Caret`, #3010). */
+  caret?: ContentStyleValue['caret'];
 
   constructor(config?: ContentStyleValue) {
     if (config) initialize(this, config);
@@ -30,10 +32,7 @@ export class ContentStyle implements ContentStyleValue, Settled {
 
   /** The C# `IconSize` init accessor's refusal. */
   $settle(): void {
-    const size = this.iconSize;
-    if (size != null && size !== 16 && size !== 20 && size !== 24 && size !== 32) {
-      throw refusedSingle('IconSize', size, "An icon's size is on the §07 whitelist (16/20/24/32), here as on Icon itself.");
-    }
+    if (this.iconSize != null) requireIconSize(this.iconSize, 'IconSize');
   }
 
   /**
@@ -53,6 +52,7 @@ export class ContentStyle implements ContentStyleValue, Settled {
       maxLines: over.maxLines ?? under.maxLines,
       align: over.align ?? under.align,
       iconSize: over.iconSize ?? under.iconSize,
+      caret: over.caret ?? under.caret,
     });
   }
 }

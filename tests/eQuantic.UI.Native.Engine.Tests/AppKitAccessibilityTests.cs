@@ -390,6 +390,32 @@ public class AppKitAccessibilityTests
         }
     }
 
+    /// <summary>A field's placeholder reaches its element beside its name, as AppKit's placeholder value, and goes when
+    /// the field has none any more (#3010).</summary>
+    [MacFact]
+    public void AFieldsPlaceholderReachesAppKitAsItsPlaceholderValue_AndGoesWithIt()
+    {
+        List<SemanticNode> tree = [new(SemanticRole.TextField, 1, new Rect(0, 0, 120, 24), "Email", "", false,
+            Placeholder: "name@example.com")];
+        var previous = PhotonAccessibility.Source;
+        PhotonAccessibility.Source = () => tree;
+        try
+        {
+            var view = Send(Send(AppKit.Class("NSView"), Sel("alloc")), Sel("init"));
+            var element = ElementsOf(PhotonAccessibility.BuildChildren(view))["1"];
+            FromNSString(Send(element, Sel("accessibilityPlaceholderValue"))).Should().Be("name@example.com");
+            FromNSString(Send(element, Sel("accessibilityLabel"))).Should().Be("Email", "the label still names it");
+
+            tree[0] = tree[0] with { Placeholder = null };
+            ElementsOf(PhotonAccessibility.BuildChildren(view))["1"].Should().Be(element);
+            Send(element, Sel("accessibilityPlaceholderValue")).Should().Be(IntPtr.Zero);
+        }
+        finally
+        {
+            PhotonAccessibility.Source = previous;
+        }
+    }
+
     /// <summary>What describes a node reaches its element as AppKit's help, where WebKit puts <c>aria-describedby</c>
     /// and VoiceOver reads it after the name, and goes when nothing describes the node any more (#1920): a field's
     /// helper, or how to sort the item a stop stands in (#1596).</summary>
@@ -533,7 +559,7 @@ public class AppKitAccessibilityTests
     public void AFieldAListboxHangsFrom_ReachesAppKitAsAComboBox()
     {
         var list = new Column(gap: 0);
-        list.Add(new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }) { Role = PressableRole.Option });
+        list.Add(new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }, role: PressableRole.Option));
         var page = new Anchored(new TextEntry("al", _ => { }, label: "Go to"), list,
             open: true,
             panelRole: AnchorPanelRole.Listbox,

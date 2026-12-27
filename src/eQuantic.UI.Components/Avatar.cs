@@ -72,7 +72,7 @@ public sealed class Avatar : StatelessComponent
         var side = SideIn(theme);
         // Off the ladder, like the side above it: a number that moves with SizeVariant does not
         // live in a component, or the handoff cannot hold it and two components can disagree.
-        var labelSize = ControlMetrics.AtSize(slot?.AvatarLabelSize, Size) ?? Sizing.AvatarInitials(Size);
+        var labelSize = slot?.AvatarLabelSize?.Of(Size) ?? Sizing.AvatarInitials(Size);
 
         if (ImageSource is { } source)
         {
@@ -92,12 +92,14 @@ public sealed class Avatar : StatelessComponent
         // always did, rather than drawing an empty circle in a tint.
         var drawn = Child is Text { PlainContent.Length: 0 } ? null : Child;
         var hasInitials = drawn is not null;
-        var glyphSize = ControlMetrics.AtSize(slot?.AvatarGlyphSize, Size) ?? Size switch
+        var glyphSize = slot?.AvatarGlyphSize?.Of(Size) ?? Size switch
         {
+            SizeVariant.XSmall => IconSize.Sm,
             SizeVariant.Small => IconSize.Sm,
             SizeVariant.Medium => IconSize.Dense,
             SizeVariant.Large => IconSize.Md,
-            _ => IconSize.Lg,
+            SizeVariant.XLarge => IconSize.Lg,
+            _ => throw new ArgumentOutOfRangeException(nameof(Size), Size, "A size an avatar has no glyph for."),
         };
         // The child's look is stated on the box around it, for whatever the developer handed: a string or a bare
         // Text is drawn as the initials always were, in one line. The box is never wider than the circle, so the line's
@@ -132,7 +134,7 @@ public sealed class Avatar : StatelessComponent
     /// <see cref="Sizing.Avatar"/>. A list row whose leading slot is an avatar reads it too, to start its
     /// divider where its text does, so an avatar sized by its own style moves the divider with it.</summary>
     internal float SideIn(IAppTheme theme) =>
-        ControlMetrics.AtSize(BadgeTheme.Merge(theme.Badge, Style)?.AvatarSize, Size) ?? Sizing.Avatar(Size);
+        BadgeTheme.Merge(theme.Badge, Style)?.AvatarSize?.Of(Size) ?? Sizing.Avatar(Size);
 
     private VisualNode WithStatusDot(VisualNode face, float side, IAppTheme theme)
     {
@@ -150,7 +152,8 @@ public sealed class Avatar : StatelessComponent
             Border = new Border(slot?.RingWidth ?? 2f, slot?.RingColor ?? theme.Surface),
         });
 
-        var stack = new Stack();
+        // The face's size, which the dot is anchored in: a line that stretches the avatar widens a stack with none.
+        var stack = new Stack { Width = side, Height = side };
         stack.Add(face);
         stack.Add(new Positioned(dot, bottom: 0, end: 0));
         return stack;

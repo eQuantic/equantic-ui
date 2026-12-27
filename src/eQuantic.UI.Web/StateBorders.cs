@@ -22,25 +22,38 @@ internal readonly struct StateBorders
         _own = style.Padding;
         var moves = false;
         var insets = false;
+        var sides = false;
         var outlined = _resting.IsOutline;
-        foreach (var diff in (ReadOnlySpan<StyleDiff?>)[style.Hover, style.Focus, style.Pressed, style.Scrolled])
+        foreach (var diff in (ReadOnlySpan<StyleDiff?>)[style.Hover, style.Focus, style.Pressed, style.Scrolled, style.Populated])
         {
             if (diff?.Border is not { } border) continue;
             outlined |= new CssBorder(border).IsOutline;
             moves |= PaddingUnder(border) != _resting.Padding(_own);
-            insets |= ExcessOf(border) != EdgeInsets.Zero;
+            var excess = ExcessOf(border);
+            if (excess == EdgeInsets.Zero) continue;
+            insets = true;
+            sides |= !IsSpread(excess, border);
         }
         HoldsPadding = moves;
-        UsesInsetShadow = insets;
+        SlotLayers = insets ? (sides ? 4 : 1) : 0;
         HasOutline = outlined;
     }
 
     /// <summary>Whether a state moves the padding, so every state that states a border writes it.</summary>
     internal bool HoldsPadding { get; }
 
-    /// <summary>Whether a state draws a part of its border with an inset shadow, so every state that states a border
-    /// writes the shadow list, and the lists of the box line up (<see cref="ShadowSlots"/>).</summary>
-    internal bool UsesInsetShadow { get; }
+    /// <summary>
+    /// How many layers the slot the inset sides are drawn in holds (<see cref="TokenCss.BorderSlot"/>): none where no state
+    /// draws a part of its border with an inset shadow, one where each such state's sides are one spread, else one a side.
+    /// It is the same in every state of the box, so that CSS glides between them, and every state that states a border
+    /// writes the slot, blank where it needs none.
+    /// </summary>
+    internal int SlotLayers { get; }
+
+    /// <summary>Whether a state of the box states a border, without which no state draws one with a shadow.</summary>
+    internal static bool StatesABorder(in BoxStyle style) =>
+        (style.Hover?.Border ?? style.Focus?.Border ?? style.Pressed?.Border ?? style.Scrolled?.Border
+            ?? style.Populated?.Border) is not null;
 
     /// <summary>Whether the box draws a border with an outline at rest or in a state.</summary>
     internal bool HasOutline { get; }
@@ -99,35 +112,47 @@ internal readonly struct StateBorders
     }
 
     /// <summary>
-    /// The inset shadows that draw what CSS's border does not of <paramref name="state"/>'s, the first on top: one spread
-    /// where the four sides need the same, a shadow offset from each side otherwise, the start's and the end's mirrored
-    /// with the reading direction. A dashed or a dotted side cannot be drawn so, and is refused.
+    /// The layers of the slot under <paramref name="state"/>, and at rest where there is none: <see cref="SlotLayers"/> of
+    /// them, the first on top, blank where nothing is drawn. One spread where the four sides need the same, a layer offset
+    /// from each side otherwise, the start's and the end's mirrored with the reading direction. A dashed or a dotted side
+    /// cannot be drawn so, and is refused. The TypeScript twin is <c>slot</c>.
     /// </summary>
-    internal List<ShadowLayer> InsetShadows(Border state)
+    internal ShadowLayer[] Slot(Border? state)
     {
-        var excess = ExcessOf(state);
-        var layers = new List<ShadowLayer>();
+        var layers = new ShadowLayer[SlotLayers];
+        Array.Fill(layers, ShadowLayer.Blank(inner: true));
+        if (state is not { } border || SlotLayers == 0) return layers;
+        var excess = ExcessOf(border);
         if (excess == EdgeInsets.Zero) return layers;
-        foreach (var (width, side) in (ReadOnlySpan<(float, BorderSide)>)[(excess.Start, state.Start),
-                     (excess.Top, state.Top), (excess.End, state.End), (excess.Bottom, state.Bottom)])
+        foreach (var (width, side) in (ReadOnlySpan<(float, BorderSide)>)[(excess.Start, border.Start),
+                     (excess.Top, border.Top), (excess.End, border.End), (excess.Bottom, border.Bottom)])
             if (width > 0 && side.Line != BorderLine.Solid)
                 throw new InvalidOperationException(
                     "A state's dashed or dotted border is wider than the box's padding and resting border, which the web "
                     + "cannot draw without moving the content: give the box that much padding, or a resting border.");
 
-        if (excess.Top == excess.Bottom && excess.Top == excess.Start && excess.Top == excess.End
-            && state.Top.Color == state.Bottom.Color && state.Top.Color == state.Start.Color
-            && state.Top.Color == state.End.Color)
+        if (IsSpread(excess, border))
         {
-            layers.Add(Inset(0, 0, excess.Top, state.Top));
+            layers[0] = Inset(0, 0, excess.Top, border.Top);
             return layers;
         }
-        if (excess.Top > 0) layers.Add(Inset(0, excess.Top, 0, state.Top));
-        if (excess.End > 0) layers.Add(Inset(-excess.End, 0, 0, state.End));
-        if (excess.Bottom > 0) layers.Add(Inset(0, -excess.Bottom, 0, state.Bottom));
-        if (excess.Start > 0) layers.Add(Inset(excess.Start, 0, 0, state.Start));
+        if (excess.Top > 0) layers[0] = Inset(0, excess.Top, 0, border.Top);
+        if (excess.End > 0) layers[1] = Inset(-excess.End, 0, 0, border.End);
+        if (excess.Bottom > 0) layers[2] = Inset(0, -excess.Bottom, 0, border.Bottom);
+        if (excess.Start > 0) layers[3] = Inset(excess.Start, 0, 0, border.Start);
         return layers;
     }
+
+    /// <summary>What the slot's property holds under <paramref name="state"/>, or at rest where there is none. The
+    /// TypeScript twin is <c>borderSlotValue</c>.</summary>
+    internal string SlotValue(Border? state) => string.Join(", ", Slot(state).Select(layer => layer.Css()));
+
+    /// <summary>Whether <paramref name="excess"/> on the four sides of <paramref name="state"/> is one spread shadow: the
+    /// same on each, in one colour.</summary>
+    private static bool IsSpread(EdgeInsets excess, Border state) =>
+        excess.Top == excess.Bottom && excess.Top == excess.Start && excess.Top == excess.End
+        && state.Top.Color == state.Bottom.Color && state.Top.Color == state.Start.Color
+        && state.Top.Color == state.End.Color;
 
     private static ShadowLayer Inset(float x, float y, float spread, BorderSide side) =>
         new(true, x, y, 0, spread, TokenCss.Value(side.Color), Mirrors: true);

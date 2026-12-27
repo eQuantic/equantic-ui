@@ -150,6 +150,12 @@ public struct DrawUniforms
             command.Clip is null ? 0 : 1,
             // How the stops mix (#1956): CSS's gradients premultiply, SVG's paint servers do not.
             paint.Interpolation == GradientInterpolation.Premultiplied ? 1 : 0);
+        // A border's gap (#3011): where it starts and ends, which its paint, solid, leaves these two flags for.
+        if (command.Border?.Cut is { } cut)
+        {
+            uniforms.Flags.Y = cut.From;
+            uniforms.Flags.W = cut.To;
+        }
         if (command.Clip is { } clip)
         {
             uniforms.ClipRect = new Float4(clip.Rect.Center.X, clip.Rect.Center.Y, clip.Rect.Width / 2, clip.Rect.Height / 2);
@@ -159,6 +165,8 @@ public struct DrawUniforms
         if (cast is not null)
         {
             var box = command.Shape;
+            // No stops to mix: the slot says how much an outer shadow's box covers its edge.
+            uniforms.Flags.W = cast.Value.Covered;
             uniforms.ColorB = new Float4(box.Rect.Center.X, box.Rect.Center.Y, box.Rect.Width / 2, box.Rect.Height / 2);
             uniforms.Gradient = new Float4(box.Radii.TopLeft, box.Radii.TopRight, box.Radii.BottomRight, box.Radii.BottomLeft);
         }

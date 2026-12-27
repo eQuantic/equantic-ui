@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
 import { NumberEntry } from "./NumberEntry";
 import { SdkStrings } from "./SdkStrings";
 import { TextInput } from "./TextInput";
@@ -16,28 +16,14 @@ export class NumberInput extends StatefulComponent {
     declare placeholder: any;
     declare helper: any;
     declare error: any;
-    declare size: $SizeVariantValue;
+    declare size: any;
     declare style: any;
     declare disabled: boolean;
 
-    constructor(value?: any, onChanged?: any, title?: any, unit: any = '', min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, semanticLabel: any = null, disabled: any = false, props?: any) {
+    constructor(value?: any, onChanged?: any, title?: any, unit: any = '', min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, props?: any) {
         super();
-        if (value !== undefined) this.value = value;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (title !== undefined) this.title = title;
-        if (unit !== undefined) this.unit = unit;
-        if (min !== undefined) this.min = min;
-        if (max !== undefined) this.max = max;
-        if (placeholder !== undefined) this.placeholder = placeholder;
-        if (helper !== undefined) this.helper = helper;
-        if (error !== undefined) this.error = error;
-        if (size !== undefined) this.size = size;
-        if (style !== undefined) this.style = style;
-        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
-        if (disabled !== undefined) this.disabled = disabled;
         if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
-        if (size === 'small') throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A text field has no Small size: text and padding cannot fit 32dp (spec B9).', { paramName: 'size' });
         this.value = value;
         this.onChanged = onChanged;
         this.title = title;
@@ -49,7 +35,7 @@ export class NumberInput extends StatefulComponent {
         this.placeholder = placeholder;
         this.helper = helper;
         this.error = error;
-        this.size = size;
+        this.size = TextInput.fieldSize(size);
         this.style = style;
         this._entry = new NumberEntry(NumberInput.read, NumberInput.write, NumberInput.expected, $eq.delegates.bound(this, this.withUnit));
         if (props && typeof props === 'object') Object.assign(this, props);

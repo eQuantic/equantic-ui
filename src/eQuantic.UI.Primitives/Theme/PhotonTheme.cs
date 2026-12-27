@@ -177,15 +177,25 @@ public sealed class PhotonTheme : IAppTheme
     // Today's constants, now the design system's rather than each component's. The ladder is Sizing's
     // own, read rung by rung, so the slot and the fallback cannot disagree under this theme.
 
-    /// <summary>The control ladder (spec §09): <see cref="Sizing"/>, every rung of it.</summary>
-    public ControlsTheme? Controls { get; } = new()
+    /// <summary>The control ladder (spec §09): <see cref="Sizing"/>, every rung of it, and what every sized control of this
+    /// theme looks like at each size: the icon, the corners as steps of this theme's shape scale, and the label as its
+    /// <see cref="TypeRole.Label"/> at the rung's size, which a segment and a stepper draw, with the sizes a pointer changes
+    /// in the compact table. A button states its own, in <see cref="ButtonTheme.Default"/>.</summary>
+    public ControlsTheme? Controls => field ??= new ControlsTheme
     {
         Height = ByDensity(Sizing.Height),
         PaddingX = ByDensity(Sizing.PaddingX),
-        LabelSize = ByDensity(Sizing.LabelSize),
         Gap = BySize(Sizing.Gap),
-        Icon = BySize(Sizing.Icon),
-        Radius = BySize(Sizing.Radius),
+        Container = SizeStyles.Each(size => new PartStyle
+        {
+            Type = Type(TypeRole.Label).WithSize(Sizing.LabelSize(size, Density.Comfortable)),
+            IconSize = Sizing.Icon(size),
+            Shape = SizeStyles.CornerStep(size),
+        }),
+        CompactContainer = SizeStyles.Each(size => new PartStyle
+        {
+            Type = Type(TypeRole.Label).WithSize(Sizing.LabelSize(size, Density.Compact)),
+        }),
     };
 
     /// <summary>The Button (spec A12): the SDK's own ten kinds, as recipes in roles of this theme (the 64dp floor, the
@@ -200,15 +210,8 @@ public sealed class PhotonTheme : IAppTheme
     // the role (a decorator, or a spread of this theme in the browser) recolours the control, which a
     // copy of the role taken here would not. Cached on first read.
 
-    /// <summary>The IconButton (spec A13): the §07 glyph ladder, a circle, a 1dp outline, and the tonal
-    /// press at 24%.</summary>
-    public IconButtonTheme? IconButton => field ??= new IconButtonTheme
-    {
-        IconSize = new SizeLadder { Small = IconSize.Sm, Medium = IconSize.Dense, Large = IconSize.Md, XLarge = IconSize.Md },
-        Radius = Radius.Full,
-        OutlineWidth = 1,
-        TonalPressOpacity = 0.24f,
-    };
+    /// <summary>The IconButton (spec A13): the SDK's own recipes (<see cref="IconButtonTheme.Default"/>).</summary>
+    public IconButtonTheme? IconButton => IconButtonTheme.Default;
 
     /// <summary>The fields (spec B9, B10): 14 and 10 for a text field's padding and gap, 12 and 8 for
     /// a picker's, a 1dp border that grows to 2 while focused, the medium corner, the search pill, and
@@ -231,27 +234,9 @@ public sealed class PhotonTheme : IAppTheme
         PanelElevation = 2,
     };
 
-    /// <summary>The selection controls (spec B11-B13, C7): Sizing's selection ladder, a 2dp border, the
-    /// extra-small corner, a 44dp radio row, and the slider's 4dp track under a 24dp thumb.</summary>
-    public SelectionControlsTheme? SelectionControls => field ??= new SelectionControlsTheme
-    {
-        Box = ByDensityAlone(Sizing.SelectionBox),
-        BorderWidth = 2,
-        CheckboxRadius = Radius.Xs,
-        RadioDot = ByDensityAlone(Sizing.RadioDot),
-        RadioRowHeight = 44,
-        LabelGap = Space.S3,
-        SwitchWidth = ByDensityAlone(Sizing.SwitchWidth),
-        SwitchHeight = ByDensityAlone(Sizing.SwitchHeight),
-        SwitchThumb = ByDensityAlone(Sizing.SwitchThumb),
-        SwitchInset = Sizing.SwitchInset,
-        SwitchThumbElevation = 1,
-        SliderTrackHeight = 4,
-        SliderThumbSize = 24,
-        SliderThumbBorder = 1,
-        SliderThumbElevation = 2,
-        SliderMinWidth = 120,
-    };
+    /// <summary>The selection controls (spec B11-B13, C7): the SDK's own recipes (<see cref="SelectionControlsTheme.Default"/>).
+    /// </summary>
+    public SelectionControlsTheme? SelectionControls => SelectionControlsTheme.Default;
 
     /// <summary>The segmented controls: a 3dp lip, the selected segment raised on the surface, and
     /// the stepper's 1dp border around 20dp glyphs.</summary>
@@ -263,23 +248,8 @@ public sealed class PhotonTheme : IAppTheme
         IconSize = IconSize.Dense,
     };
 
-    /// <summary>The Chip: a pill padded 12, its label at 13 over 16 semi-bold, and a filter chip's
-    /// 1dp border, the selected one's and the outline of the unselected one.</summary>
-    public ChipTheme? Chip => field ??= new ChipTheme
-    {
-        PaddingX = Space.S3,
-        Gap = 6,
-        LabelSize = 13,
-        LabelLineHeight = 16,
-        LabelWeight = FontWeight.SemiBold,
-        LabelTracking = 0,
-        Radius = Radius.Full,
-        SelectedBorderWidth = 1,
-        OutlineWidth = 1,
-        PressOpacity = 0.24f,
-        IconSize = IconSize.Sm,
-        RemoveIconSize = IconSize.Dense,
-    };
+    /// <summary>The Chip (spec B8): the SDK's own recipes (<see cref="ChipTheme.Default"/>).</summary>
+    public ChipTheme? Chip => ChipTheme.Default;
 
     // The surfaces' slots (E6c) follow the same rule: what each surface drew, a colour it takes from
     // one of the theme's roles left null, so a tooltip, a toast, a track, a skeleton or a filled card
@@ -486,7 +456,7 @@ public sealed class PhotonTheme : IAppTheme
         AvatarSize = BySize(Sizing.Avatar),
         AvatarLabelSize = BySize(Sizing.AvatarInitials),
         AvatarLabelWeight = FontWeight.SemiBold,
-        AvatarGlyphSize = new SizeLadder { Small = IconSize.Sm, Medium = IconSize.Dense, Large = IconSize.Md, XLarge = IconSize.Lg },
+        AvatarGlyphSize = new SizeLadder { Small = IconSize.Sm, Medium = IconSize.Dense, Large = IconSize.Md, XLarge = IconSize.Lg, XSmall = IconSize.Sm },
         WellSize = 64,
         WellIconSize = IconSize.Lg,
         EmptyPaddingX = Space.S4,
@@ -547,18 +517,13 @@ public sealed class PhotonTheme : IAppTheme
         TableCellPaddingY = 11,
     };
 
-    private static DensityPair ByDensityAlone(Func<Density, float> side) => new()
-    {
-        Comfortable = side(Density.Comfortable),
-        Compact = side(Density.Compact),
-    };
-
     private static SizeLadder BySize(Func<SizeVariant, float> rung) => new()
     {
         Small = rung(SizeVariant.Small),
         Medium = rung(SizeVariant.Medium),
         Large = rung(SizeVariant.Large),
         XLarge = rung(SizeVariant.XLarge),
+        XSmall = rung(SizeVariant.XSmall),
     };
 
     private static DensityLadder ByDensity(Func<SizeVariant, Density, float> rung) => new()

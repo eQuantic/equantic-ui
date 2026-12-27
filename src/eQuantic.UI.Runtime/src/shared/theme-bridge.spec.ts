@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { materializeTheme, type ThemeData } from './theme-bridge';
 import { photonTheme } from './design-system.generated';
+import type { SizeVariantValue } from './enums.generated';
 import * as valueTypes from './value-types';
 import * as themeSlots from './theme-slots';
 import * as vocabulary from './vocabulary';
@@ -51,6 +52,20 @@ describe('theme bridge: materializeTheme ∘ ThemeBridge.SerializeJson === photo
     for (let level = 0; level <= 5; level++) {
       expect(theme.elevation(level)).toEqual(photonTheme.elevation(level));
     }
+  });
+
+  // A SizeStyles crosses member by member, and the browser reads the look of each size as C# states it (#2570).
+  it('reads the look of each size from the theme it was sent', () => {
+    const sizes: SizeVariantValue[] = ['xSmall', 'small', 'medium', 'large', 'xLarge'];
+
+    for (const size of sizes) {
+      expect(theme.controls?.container?.of(size)).toEqual(photonTheme.controls!.container!.of(size));
+      expect(theme.controls?.compactContainer?.of(size)).toEqual(
+        photonTheme.controls!.compactContainer!.of(size),
+      );
+    }
+    expect(theme.controls?.container?.of('xSmall').type?.size).toBe(12);
+    expect(theme.controls?.container?.of('xLarge').iconSize).toBe(24);
   });
 
   it('round-trips the shape scale', () => {
@@ -294,12 +309,13 @@ describe('theme bridge: the form control slots cross (E6b, #1242)', () => {
     expect(theme.chip).toEqual(photonTheme.chip);
   });
 
-  it('carries each kind of member: a number, a ladder, a value by density, a colour and an enum', () => {
-    expect(theme.chip?.paddingX).toBe(12);
-    expect(theme.iconButton?.iconSize?.small).toBe(16);
-    expect(theme.selectionControls?.box?.compact).toBe(20);
+  it('carries each kind of member: a number, a table of looks, a value by density, a role and an enum', () => {
+    expect(theme.chip?.gap).toBe(6);
+    expect(theme.iconButton?.controls?.container?.small?.iconSize).toBe(16);
+    expect(theme.selectionControls?.switch?.compact?.handle?.width?.value).toBe(20);
+    expect(theme.selectionControls?.radio?.rowHeight).toBe(44);
     expect(theme.input?.labelRole).toBe('label');
-    expect(theme.chip?.labelWeight).toBe('semiBold');
+    expect(theme.chip?.container?.all?.type?.weight).toBe('semiBold');
   });
 
   // Photon leaves a colour that is one of its roles null, so the control reads the role itself and a
@@ -319,9 +335,9 @@ describe('theme bridge: the form control slots cross (E6b, #1242)', () => {
   });
 
   it("answers a member the server's theme names, and leaves a slot it does not answer null", () => {
-    const custom = materializeTheme({ ...(photonData as unknown as ThemeData), chip: { paddingX: 20 }, input: undefined });
-    expect(custom.chip?.paddingX).toBe(20);
-    expect(custom.chip?.gap).toBeNull();
+    const custom = materializeTheme({ ...(photonData as unknown as ThemeData), chip: { gap: 20 }, input: undefined });
+    expect(custom.chip?.gap).toBe(20);
+    expect(custom.chip?.container).toBeNull();
     expect(custom.input).toBeNull();
   });
 });

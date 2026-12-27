@@ -43,7 +43,8 @@ Under `MaterialTheme` today only the medium rung is Material's: a large button i
   handoff's tokens gain. No pinned cell moves.
 - **`MaterialTheme` states Material's five button sizes** from their token files, with `Small` as its default,
   `MaterialTypeScale` (Material's fifteen type roles under Material's names) and `MaterialButtons.Square`.
-- **The migration**, one line each: `LabelSize = …` is the size's `Type` in `Container`; `Icon = …` is its
+- **The migration**, one line each: `LabelSize = …` is the size's `Type` in `Container`, and a button's is stated in
+  `ButtonTheme.Controls`, since the SDK's own button states its look ahead of the shared sizes; `Icon = …` is its
   `IconSize`; `Radius = …` is its `CornerRadius` or its `Shape`. An app that states no ladder writes nothing.
 
 What changes for an app on `MaterialTheme`, each towards Google's own: a button that names no size keeps its 40dp and

@@ -57,7 +57,7 @@ public class StateShapeNativeTests
         Pressed = pressed ?? new StyleDiff { CornerRadius = new CornerRadii(8) },
     });
 
-    private static Pressable Control(VisualNode child) => new(child, () => { }) { Label = "Control" };
+    private static Pressable Control(VisualNode child) => new(child, () => { }, label: "Control");
 
     /// <summary>The spec's switch: a 52 by 32 track holding, 8 from its top and start, a 16 handle that is 28 when
     /// pressed, with an 8 by 8 box centred in it.</summary>
@@ -93,8 +93,8 @@ public class StateShapeNativeTests
         })));
 
         Fill(pressed, Surface).Shape.Radii.Should().Be(new CornerRadii(8));
-        pressed.Single(c => c.Kind == DrawCommandKind.StrokeRRect).Shape.Radii.Should()
-            .Be(stated.Single(c => c.Kind == DrawCommandKind.StrokeRRect).Shape.Radii);
+        pressed.Single(c => c.Kind == DrawCommandKind.Border).Shape.Radii.Should()
+            .Be(stated.Single(c => c.Kind == DrawCommandKind.Border).Shape.Radii);
         pressed.Single(c => c.Kind == DrawCommandKind.ShadowRRect).Shape.Radii.Should()
             .Be(stated.Single(c => c.Kind == DrawCommandKind.ShadowRRect).Shape.Radii);
     }
@@ -297,8 +297,10 @@ public class StateShapeNativeTests
         Drawn(Frame(host, 1050), Handle).Should().Be(new Rect(5, 5, 22, 22));
         host.PressUp(26, 16);
         Drawn(Frame(host, 1050), Handle).Should().Be(new Rect(5, 5, 22, 22), "the glide back starts from what is drawn");
+        // Sent back half way, it takes half of its 100 ms back, as a browser reverses a transition (#3012): 19 at 25 ms.
         // 19 about (16, 16) is 6.5 to 25.5, and a fill's edges are drawn on whole device pixels, half going up (#1344).
-        Drawn(Frame(host, 1100), Handle).Should().Be(new Rect(7, 7, 19, 19));
+        Drawn(Frame(host, 1075), Handle).Should().Be(new Rect(7, 7, 19, 19));
+        Drawn(Frame(host, 1100), Handle).Should().Be(new Rect(8, 8, 16, 16));
     }
 
     /// <summary>The spec's switch, whose handle rests at <see cref="Resting"/>.</summary>
@@ -391,7 +393,7 @@ public class StateShapeNativeTests
     [Fact]
     public void ADisabledControlsBox_KeepsItsRestingShape()
     {
-        var disabled = new Pressable(Track(), () => { }) { Label = "Off", Disabled = true };
+        var disabled = new Pressable(Track(), () => { }, label: "Off", disabled: true);
 
         Drawn(Frame(new Simulated(SimulatedState.Pressed, disabled)), Handle).Should().Be(new Rect(8, 8, 16, 16));
     }

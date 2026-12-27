@@ -56,7 +56,7 @@ public class SameNamedPagesTests
         builder.WebHost.UseTestServer();
         builder.Services.AddUI(options =>
         {
-            options.EnableSsr = true;
+            options.ServerRendering = true;
             options.ScanAssembly(typeof(SameNamedPagesTests).Assembly);
         });
         var app = builder.Build();

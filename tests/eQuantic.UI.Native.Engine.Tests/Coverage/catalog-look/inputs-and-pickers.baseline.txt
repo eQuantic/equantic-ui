@@ -27,43 +27,208 @@ FileUpload  Column.Gap  8  #2573
 FileUpload  Text.Color  TextSecondary  #2573
 FileUpload  Text.Role  Caption  #2573
 FormInput  draws no look  #815: it draws only a field its form declares, which the census does not build
-InputTheme.Controls.Gap.Large  moves nothing  #815: no component reads it
-InputTheme.Controls.Gap.Medium  moves nothing  #815: no component reads it
-InputTheme.Controls.Gap.Small  moves nothing  #815: no component reads it
-InputTheme.Controls.Gap.XLarge  moves nothing  #815: no component reads it
+InputTheme.Controls.CompactContainer  moves nothing  #815: no component reads it: a field takes its default size and height alone from this ladder
+InputTheme.Controls.Container  moves nothing  #815: no component reads it: a field takes its default size and height alone from this ladder
+InputTheme.Controls.Gap  moves nothing  #815: no component reads it
 InputTheme.Controls.Height.Comfortable.Small  moves nothing  #815: read by SearchField.cs, Select.cs, TextInput.cs, TimePicker.cs, in no cell the census draws
+InputTheme.Controls.Height.Comfortable.XSmall  moves nothing  #815: a field draws no rung under the medium (spec B9), so no field reads it
 InputTheme.Controls.Height.Compact.Small  moves nothing  #815: read by SearchField.cs, Select.cs, TextInput.cs, TimePicker.cs, in no cell the census draws
-InputTheme.Controls.Icon.Large  moves nothing  #815: no component reads it
-InputTheme.Controls.Icon.Medium  moves nothing  #815: no component reads it
-InputTheme.Controls.Icon.Small  moves nothing  #815: no component reads it
-InputTheme.Controls.Icon.XLarge  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Comfortable.Large  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Comfortable.Medium  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Comfortable.Small  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Comfortable.XLarge  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Compact.Large  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Compact.Medium  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Compact.Small  moves nothing  #815: no component reads it
-InputTheme.Controls.LabelSize.Compact.XLarge  moves nothing  #815: no component reads it
-InputTheme.Controls.PaddingX.Comfortable.Large  moves nothing  #815: no component reads it
-InputTheme.Controls.PaddingX.Comfortable.Medium  moves nothing  #815: no component reads it
-InputTheme.Controls.PaddingX.Comfortable.Small  moves nothing  #815: no component reads it
-InputTheme.Controls.PaddingX.Comfortable.XLarge  moves nothing  #815: no component reads it
-InputTheme.Controls.PaddingX.Compact.Large  moves nothing  #815: no component reads it
-InputTheme.Controls.PaddingX.Compact.Medium  moves nothing  #815: no component reads it
-InputTheme.Controls.PaddingX.Compact.Small  moves nothing  #815: no component reads it
-InputTheme.Controls.PaddingX.Compact.XLarge  moves nothing  #815: no component reads it
-InputTheme.Controls.Radius.Large  moves nothing  #815: no component reads it
-InputTheme.Controls.Radius.Medium  moves nothing  #815: no component reads it
-InputTheme.Controls.Radius.Small  moves nothing  #815: no component reads it
-InputTheme.Controls.Radius.XLarge  moves nothing  #815: no component reads it
+InputTheme.Controls.Height.Compact.XSmall  moves nothing  #815: a field draws no rung under the medium (spec B9), so no field reads it
+InputTheme.Controls.OutlineWidth  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX  moves nothing  #815: no component reads it
+InputTheme.Controls.Selected  moves nothing  kept: the selected look of a control that toggles by its ladder, which is the icon button
+SegmentedTheme.Controls.CompactContainer.All.Background  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.All.Border  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.All.Disabled  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.All.Elevation  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.All.Focus  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.All.Foreground  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.All.Height  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.All.Hover  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.All.IconSize  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.All.Opacity  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.All.Padding  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.All.Pressed  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.All.Shadows  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.All.Transition  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.All.Width  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.Background  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.Border  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.Disabled  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.Elevation  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.Focus  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.Foreground  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.Height  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.Hover  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.IconSize  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.Opacity  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.Padding  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.Pressed  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.Shadows  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.Transition  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Large.Width  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.Background  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.Border  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.Disabled  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.Elevation  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.Focus  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.Foreground  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.Height  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.Hover  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.IconSize  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.Opacity  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.Padding  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.Pressed  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.Shadows  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.Transition  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Medium.Width  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.Background  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.Border  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.Disabled  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.Elevation  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.Focus  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.Foreground  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.Height  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.Hover  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.IconSize  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.Opacity  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.Padding  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.Pressed  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.Shadows  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.Transition  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.Small.Width  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.Background  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.Border  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.Disabled  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.Elevation  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.Focus  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.Foreground  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.Height  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.Hover  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.IconSize  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.Opacity  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.Padding  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.Pressed  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.Shadows  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.Transition  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XLarge.Width  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.Background  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.Border  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.Disabled  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.Elevation  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.Focus  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.Foreground  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.Height  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.Hover  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.IconSize  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.Opacity  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.Padding  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.Pressed  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.Shadows  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.Transition  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.CompactContainer.XSmall.Width  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.Background  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.Border  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.Disabled  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.Elevation  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.Focus  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.Foreground  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.Height  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.Hover  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.IconSize  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.Opacity  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.Padding  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.Pressed  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.Shadows  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.Transition  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.All.Width  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.Background  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.Border  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.Disabled  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.Elevation  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.Focus  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.Foreground  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.Height  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.Hover  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.IconSize  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.Opacity  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.Padding  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.Pressed  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.Shadows  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.Transition  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Large.Width  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.Background  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.Border  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.Disabled  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.Elevation  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.Focus  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.Foreground  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.Height  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.Hover  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.IconSize  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.Opacity  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.Padding  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.Pressed  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.Shadows  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.Transition  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Medium.Width  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.Background  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.Border  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.Disabled  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.Elevation  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.Focus  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.Foreground  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.Height  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.Hover  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.IconSize  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.Opacity  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.Padding  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.Pressed  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.Shadows  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.Transition  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.Small.Width  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.Background  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.Border  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.Disabled  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.Elevation  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.Focus  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.Foreground  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.Height  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.Hover  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.IconSize  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.Opacity  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.Padding  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.Pressed  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.Shadows  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.Transition  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XLarge.Width  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.Background  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.Border  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.Disabled  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.Elevation  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.Focus  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.Foreground  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.Height  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.Hover  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.IconSize  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.Opacity  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.Padding  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.Pressed  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.Shadows  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.Transition  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Container.XSmall.Width  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
+SegmentedTheme.Controls.Gap  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.OutlineWidth  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Selected  moves nothing  kept: the selected look of a control that toggles by its ladder, which is the icon button
 SearchField  Box.CornerRadius.BottomLeft  999  #815
 SearchField  Box.CornerRadius.BottomRight  999  #815
 SearchField  Box.CornerRadius.TopLeft  999  #815
 SearchField  Box.CornerRadius.TopRight  999  #815
+SearchField  Box.Foreground  TextPrimary  #815
 SearchField  Box.Pressed.Background  Border  #815
 SearchField  Box.Width  48  #815
 SearchField  Icon.Color  TextMuted  #815
+SearchField  TextEntry.DrawsPlaceholder  True  #815
 SearchField  TextEntry.Role  BodyM  #815
 SegmentedControl  Box.Foreground  TextPrimary  #814
 SegmentedControl  Box.Foreground  TextSecondary  #814
@@ -76,21 +241,10 @@ SegmentedControl  Box.Transition.Easing.Y2  1  #814
 SegmentedControl  Text.Color  TextPrimary  #814
 SegmentedControl  Text.Color  TextSecondary  #814
 SegmentedControl  Text.Role  Label  #814
-SegmentedControl  Text.StyleOverride.Scaling  Linear(1,2)  #814
-SegmentedControl  Text.StyleOverride.Tracking  0.1  #814
-SegmentedControl  Text.StyleOverride.Weight  SemiBold  #814
 SegmentedControl  Text.Transition.Channels  Colors  #814
 SegmentedControl  Text.Transition.DurationMs  100  #814
 SegmentedControl  Text.Transition.Easing.X1  0.2  #814
 SegmentedControl  Text.Transition.Easing.Y2  1  #814
-SegmentedTheme.Controls.Gap.Large  moves nothing  #814: no component reads it
-SegmentedTheme.Controls.Gap.Medium  moves nothing  #814: no component reads it
-SegmentedTheme.Controls.Gap.Small  moves nothing  #814: no component reads it
-SegmentedTheme.Controls.Gap.XLarge  moves nothing  #814: no component reads it
-SegmentedTheme.Controls.Icon.Large  moves nothing  #814: no component reads it
-SegmentedTheme.Controls.Icon.Medium  moves nothing  #814: no component reads it
-SegmentedTheme.Controls.Icon.Small  moves nothing  #814: no component reads it
-SegmentedTheme.Controls.Icon.XLarge  moves nothing  #814: no component reads it
 Select  Anchored.Gap  4  #815
 Select  Box.Background  Colors(Primary).Subtle  #815
 Select  Box.Background  Surface  #815
@@ -121,9 +275,6 @@ Stepper  Icon.Color  TextPrimary  #815
 Stepper  Text.Color  TextMuted  #815
 Stepper  Text.Color  TextPrimary  #815
 Stepper  Text.Role  Label  #815
-Stepper  Text.StyleOverride.Scaling  Linear(1,2)  #815
-Stepper  Text.StyleOverride.Tracking  0.1  #815
-Stepper  Text.StyleOverride.Weight  SemiBold  #815
 Stepper  Text.Tabular  True  #815
 TextInput  Box.Border.Bottom.Color  Colors(Destructive).Base  #815
 TextInput  Box.Border.End.Color  Colors(Destructive).Base  #815
@@ -135,9 +286,11 @@ TextInput  Box.Border.Start.Color  Colors(Primary).Base  #815
 TextInput  Box.Border.Top.Color  Colors(Primary).Base  #815
 TextInput  Box.Foreground  Colors(Destructive).Base  #815
 TextInput  Box.Foreground  TextMuted  #815
+TextInput  Box.Foreground  TextPrimary  #815
 TextInput  Box.Foreground  TextSecondary  #815
 TextInput  Text.Color  TextMuted  #815
 TextInput  Text.Role  BodyL  #815
+TextInput  TextEntry.DrawsPlaceholder  True  #815
 TextInput  TextEntry.Role  BodyL  #815
 TimePicker  Anchored.Gap  4  #2573
 TimePicker  Box.Background  Surface  #2573

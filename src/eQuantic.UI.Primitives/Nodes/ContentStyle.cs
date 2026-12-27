@@ -31,18 +31,24 @@ public sealed record ContentStyle
     public TextAlignment? Align { get; init; }
 
     /// <summary>
-    /// The size an <see cref="Icon"/> that names none takes, in dp, from the §07 whitelist (16, 20, 24 or 32), which
-    /// an <see cref="Icon"/> holds itself to.
+    /// The size an <see cref="Icon"/> that names none takes, in dp: any finite number above zero, which an
+    /// <see cref="Icon"/> holds itself to.
     /// </summary>
     public float? IconSize
     {
         get => _iconSize;
-        init => _iconSize = value is null or 16 or 20 or 24 or 32 ? value
-            : throw new ArgumentOutOfRangeException(nameof(IconSize), value,
-                "An icon's size is on the §07 whitelist (16/20/24/32), here as on Icon itself.");
+        init
+        {
+            if (value is { } size) Primitives.IconSize.Require(size, nameof(IconSize));
+            _iconSize = value;
+        }
     }
 
     private readonly float? _iconSize;
+
+    /// <summary>The colour of the caret of a <see cref="TextEntry"/> inside (#3010): a field's in an error. Null is the
+    /// caret the entry had.</summary>
+    public ColorToken? Caret { get; init; }
 
     /// <summary>
     /// <paramref name="over"/>'s members laid over <paramref name="under"/>'s: what <paramref name="over"/> names
@@ -59,5 +65,6 @@ public sealed record ContentStyle
             MaxLines = over.MaxLines ?? under.MaxLines,
             Align = over.Align ?? under.Align,
             IconSize = over.IconSize ?? under.IconSize,
+            Caret = over.Caret ?? under.Caret,
         };
 }

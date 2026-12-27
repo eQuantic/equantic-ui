@@ -14,7 +14,7 @@ import type { Settled } from '../utils/initializer';
 import { FourSides, sameSide } from './border-sides';
 import { invalidArgument, refused, refusedSingle, singleText, throwIfNull } from '../utils/guards';
 import type { SpaceStepValue } from './enums.generated';
-import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
+import type { ColorValue, SizeKindValue, TransitionSpecValue, TypeStyleValue } from './nodes';
 import type { BorderLineValue, TypeScalingKindValue } from './enums.generated';
 import type { DataPalette } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
@@ -119,7 +119,21 @@ export const StyleChannels = {
   filters: 16,
   size: 32,
   all: 63,
+  corners: 64,
 } as const;
+
+/**
+ * C# `TransitionSpec.MotionOf`: the entry a channel glides on, the last one that covers it, or null when none does. An
+ * entry over `size` or `all` covers the corners, a part of it, and one over the corners covers nothing else (#2728).
+ */
+export function motionOf(spec: TransitionSpecValue, channel: number): TransitionSpecValue | null {
+  const covering = channel === StyleChannels.corners ? StyleChannels.corners | StyleChannels.size : channel;
+  const others = spec.others;
+  if (others) {
+    for (let i = others.length - 1; i >= 0; i--) if ((others[i].channels & covering) !== 0) return others[i];
+  }
+  return ((spec.channels ?? 0) & covering) !== 0 ? spec : null;
+}
 
 /** Paired light/dark color — mirrors `eQuantic.UI.Primitives.ColorToken` (channels are 0–255 bytes). */
 export class ColorToken {
@@ -425,12 +439,14 @@ export class WebContent {
   }
 }
 
-/** The sums of four insets, which C# reads off `EdgeInsets` and `ResolvedInsets` alike. */
+/** Four insets and their sums, which C# reads off `EdgeInsets` and `ResolvedInsets` alike. */
 abstract class InsetSums {
-  abstract readonly start: number;
-  abstract readonly top: number;
-  abstract readonly end: number;
-  abstract readonly bottom: number;
+  constructor(
+    readonly start = 0,
+    readonly top = 0,
+    readonly end = 0,
+    readonly bottom = 0,
+  ) {}
 
   get horizontal(): number {
     return f(this.start + this.end);
@@ -442,13 +458,10 @@ abstract class InsetSums {
 }
 
 export class EdgeInsets extends InsetSums {
-  constructor(
-    readonly start = 0,
-    readonly top = 0,
-    readonly end = 0,
-    readonly bottom = 0,
-  ) {
-    super();
+  // Each held as the C# `float` holds it: the lowering builds insets of its own, to hold the content still under a
+  // state's border.
+  constructor(start = 0, top = 0, end = 0, bottom = 0) {
+    super(Math.fround(start), Math.fround(top), Math.fround(end), Math.fround(bottom));
   }
 
   static all(value: number): EdgeInsets {
@@ -485,20 +498,7 @@ export class LayoutMetrics {
 }
 
 /** Mirror of the C# `ResolvedInsets`: an inset once the theme has said what its steps mean, with the sums a measure reads. */
-export class ResolvedInsets extends InsetSums {
-  readonly start: number;
-  readonly top: number;
-  readonly end: number;
-  readonly bottom: number;
-
-  constructor(start = 0, top = 0, end = 0, bottom = 0) {
-    super();
-    this.start = start;
-    this.top = top;
-    this.end = end;
-    this.bottom = bottom;
-  }
-}
+export class ResolvedInsets extends InsetSums {}
 
 /**
  * Mirror of the C# `Space`: a distance as the theme's spacing scale states it, which is either a STEP of the scale
@@ -1522,11 +1522,12 @@ export class BorderSide implements Settled {
   /** C# `default(BorderSide)`. */
   static readonly $zero = (): BorderSide => new BorderSide();
 
-  /** C# `BorderSide.Width`'s init accessor: zero or more. */
+  /** C# `BorderSide.Width`'s init accessor: zero or more, held as the C# `float` holds it. */
   $settle(): void {
     if (!Number.isFinite(this.width) || this.width < 0) {
       throw refusedSingle('Width', this.width, "A border's width is zero or more.");
     }
+    (this as { width: number }).width = f(this.width);
   }
 
   /** Whether it has no width, so there is nothing to draw. */
@@ -1549,6 +1550,9 @@ export class Border extends FourSides<BorderSide, ColorToken> {
 
   /** C# `default(Border)`. */
   static readonly $zero = (): Border => new Border();
+
+  /** C# `Cutout`, set by an initializer or a `with` (#3011): the border makes way for the child that sits on it. */
+  readonly cutout: boolean = false;
 
   /** C# `Border.Only(sides, width, color, line)`: `sides` alone, a number of the `BorderSides` flags. */
   static only(sides: number, width: number, color: ColorToken, line: BorderLineValue = 'solid'): Border {
@@ -1576,7 +1580,14 @@ export class Border extends FourSides<BorderSide, ColorToken> {
 
   /** C# `WithColor`: the same border in `color`, a side of no width left none. */
   withColor(color: ColorToken): Border {
-    return this.mapped(Border, (side) => (side.isNone ? side : new BorderSide(side.width, color, side.line)));
+    return Object.assign(this.mapped(Border, (side: BorderSide) => (side.isNone ? side : new BorderSide(side.width, color, side.line))), {
+      cutout: this.cutout,
+    });
+  }
+
+  /** C#'s record equality, `Cutout` included. */
+  override equals(other: unknown): boolean {
+    return super.equals(other) && (other as Border).cutout === this.cutout;
   }
 }
 
@@ -1761,7 +1772,7 @@ export interface AppTheme {
   /** The spreadsheet's slot (C# `IAppTheme.Sheet`), absent or null for its own colours. */
   sheet?: SheetTheme | null;
   /** The control ladder (C# `IAppTheme.Controls`), absent or null for `Sizing`'s. */
-  controls?: ControlsTheme | null;
+  controls: ControlsTheme | null;
   /** The Button's slot (C# `IAppTheme.Button`), absent or null for its own defaults. */
   button?: ButtonTheme | null;
   /** The IconButton's slot (C# `IAppTheme.IconButton`), absent or null for its own defaults. */
@@ -2221,6 +2232,8 @@ hashesByValue(
   SizeValue,
   WebContent,
   EdgeInsets,
+  Border,
+  BorderSide,
   Point,
   Size,
   Rect,

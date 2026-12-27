@@ -234,7 +234,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(CameraPreview node, MeasureState s) =>
         _ctx.Node(node, new Rect(0, 0, node.Width, node.Height));
 
-    // Icons are a fixed square em-box (§07 whitelist) and ignore Dynamic Type (spec A10).
+    // Icons are a fixed square em-box and ignore Dynamic Type (spec A10).
     // An icon that names no size takes the one the boxes above it state (#1577).
     public LayoutNode Visit(Icon node, MeasureState s)
     {
@@ -258,7 +258,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         return _ctx.Node(node, new Rect(0, 0, width, node.HeightAt(width)));
     }
 
-    // The Spinner shares the icon em-box contract (spec B15: sizes = the §07 whitelist).
+    // The Spinner shares the icon em-box contract (spec B15).
     public LayoutNode Visit(Spinner node, MeasureState s) => _ctx.Node(node, new Rect(0, 0, node.Size, node.Size));
 
     // A canvas takes the box its SizeValue asks for — Fill by default, because a visualization wants
@@ -428,6 +428,10 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
 
     public LayoutNode Visit(DescriptionPart node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+
+    // The child a border makes way for is the web's host of the same shape, so Photon lays it out the same way (#3011).
+    public LayoutNode Visit(BorderCutout node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
 
     // A part named by its author is the web's semantics host as well (`LowerSemantics`, #1935), laid out the same way.

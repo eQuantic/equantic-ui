@@ -5,21 +5,26 @@ namespace eQuantic.UI.Components;
 
 /// <summary>
 /// The design system's Checkbox (spec B11), CONTROLLED: the owner holds the value and passes
-/// <see cref="Checked"/> + <see cref="OnChanged"/>. Box 22×22 · Radius.Xs — unchecked: 2dp
-/// BorderStrong; checked: Primary fill + 16dp check glyph. The WHOLE row (box + 15/400 title,
-/// gap 12) is the target, hit ≥ 48 via the Pressable contract. Tristate is real: a "select all"
-/// that is only partly true shows the DASH, never a tick. v1 fence: the scale-pop motion joins
-/// later; Error tints the border Destructive.
+/// <see cref="Checked"/> + <see cref="OnChanged"/>. Its box, mark, label and state layer are the parts of its slot
+/// (<see cref="CheckboxTheme"/>), at rest and in each condition. The WHOLE row (box + title) is the target, hit ≥ 48
+/// via the Pressable contract. Tristate is real: a "select all" that is only partly true shows the DASH, never a tick.
+/// v1 fence: the scale-pop motion joins later.
 /// </summary>
 public sealed class Checkbox : StatelessComponent
 {
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2143).</summary>
     public Checkbox(bool @checked, Action? onChanged = null, VisualNode? title = null,
-        SelectionControlsTheme? style = null)
+        SelectionControlsTheme? style = null, bool disabled = false, string? label = null, bool error = false,
+        bool indeterminate = false)
     {
         Checked = @checked;
         OnChanged = onChanged;
         Title = title;
         Style = style;
+        Disabled = disabled;
+        Label = label;
+        Error = error;
+        Indeterminate = indeterminate;
     }
 
     public bool Checked { get; init; }
@@ -36,12 +41,12 @@ public sealed class Checkbox : StatelessComponent
     /// switch: a box in a table's row that selects the row, or one in a toolbar whose purpose its place shows (#2432).
     /// A <see cref="Title"/>, and a part that reaches the box, name it over this. The checked state is announced by the
     /// role's own attribute, so it never goes here.</summary>
-    public string? Label { get; init; }
+    public string? Label { get; }
 
-    public bool Disabled { get; init; }
+    public bool Disabled { get; }
 
-    /// <summary>Validation state (e.g. required terms) — Destructive border while unchecked.</summary>
-    public bool Error { get; init; }
+    /// <summary>Validation state (e.g. required terms): the look's <see cref="CheckboxTheme.Error"/> set.</summary>
+    public bool Error { get; }
 
     /// <summary>
     /// PARTLY true — the "select all" box over a mixed set. It fills like a checked box but shows a
@@ -49,7 +54,7 @@ public sealed class Checkbox : StatelessComponent
     /// Pressing it is the caller's call (usually: select all, then clear). Wins over
     /// <see cref="Checked"/>, since indeterminate is a statement about the whole set.
     /// </summary>
-    public bool Indeterminate { get; init; }
+    public bool Indeterminate { get; }
 
     /// <summary>
     /// This checkbox's own style, member by member ahead of the theme's <see cref="IAppTheme.SelectionControls"/>
@@ -60,29 +65,34 @@ public sealed class Checkbox : StatelessComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var primary = theme.Colors(Variant.Primary);
-        // The checkbox's own style over the theme's Selection slot, then the component's own (§3.10);
-        // the box varies by density alone.
-        var slot = SelectionControlsTheme.Merge(theme.SelectionControls, Style);
-        var side = ControlMetrics.AtDensity(slot?.Box, context.Density) ?? Sizing.SelectionBox(context.Density);
+        var layers = SelectionParts.Layers(theme, Style, slot => slot.Checkbox);
+        var mixed = Indeterminate;
+        var selected = Checked && !mixed;
+        var parts = SelectionParts.Lay(layers, context.Density == Density.Compact,
+            set => set.Rest, set => set.Compact, CheckboxParts.Merge,
+            selected ? set => set.Selected : null,
+            mixed ? set => set.Mixed : null,
+            Error ? set => set.Error : null,
+            Error && (selected || mixed) ? set => set.SelectedError : null);
+        var gap = Style?.Checkbox?.Gap ?? theme.SelectionControls?.Checkbox?.Gap
+            ?? SelectionControlsTheme.Default.Checkbox?.Gap ?? 0;
 
-        var borderColor = Error ? theme.Colors(Variant.Destructive).Base : slot?.BorderColor ?? theme.BorderStrong;
-        var filled = Checked || Indeterminate;
-        VisualNode? glyph = Indeterminate ? new Icon(Icons.Minus, IconSize.Sm, primary.OnBase)
-            : Checked ? new Icon(Icons.Check, IconSize.Sm, primary.OnBase)
-            : null;
-        var boxContent = glyph?.Centered();
-
-        var box = new Box(new BoxStyle
+        var look = (parts?.Box ?? new PartStyle()).ApplyTo(new BoxStyle(), theme, Variant.Primary, Disabled);
+        VisualNode? boxContent = null;
+        if (selected || mixed)
         {
-            Width = side,
-            Height = side,
-            Background = filled ? primary.Base : null,
-            CornerRadius = new CornerRadii(slot?.CheckboxRadius ?? theme.Shape(ShapeScale.ExtraSmall)),
-            Border = new Border(filled ? 0f : slot?.BorderWidth ?? 2f, borderColor),
-        }, boxContent);
+            var mark = (parts?.Mark ?? new PartStyle()).ApplyTo(new BoxStyle(), theme, Variant.Primary, Disabled);
+            // A mark drawn on a box hands the glyph its ink from it.
+            var boxed = SelectionParts.NeedsABox(mark);
+            var glyph = new Icon(mixed ? Icons.Minus : Icons.Check, mark.Content?.IconSize ?? IconSize.Sm,
+                boxed ? null : mark.Foreground);
+            boxContent = (boxed ? new Box(mark, glyph) : (VisualNode)glyph).Centered();
+        }
 
-        var row = new Row(gap: slot?.LabelGap ?? Space.S3) { Cross = CrossAlign.Center };
+        var box = SelectionParts.Around(new Box(look, boxContent), look.Width.Value, look.Height.Value,
+            parts?.StateLayer, theme, Disabled);
+
+        var row = new Row(gap: gap) { Cross = CrossAlign.Center };
         row.Add(box);
         VisualNode content = row;
         if (Title is { } title)
@@ -92,27 +102,22 @@ public sealed class Checkbox : StatelessComponent
             // did when the checkbox carried its words in a string. The part adds no geometry, so a long title still
             // shrinks and wraps inside the row.
             row.Add(new LabelPart(title));
-            // The title's look, stated around the row for whatever the title is (#1607): a string or a bare Text
-            // is drawn as the label always was. A checkbox with no title states no look, having no words to draw.
-            content = new Box(new BoxStyle
-            {
-                Foreground = Disabled ? theme.TextMuted : theme.TextPrimary,
-                Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 2 },
-            }, row);
+            // The title's look, stated around the row for whatever the title is (#1607). A checkbox with no title
+            // states no look, having no words to draw.
+            content = new Box((parts?.Label ?? new PartStyle()).ApplyTo(
+                new BoxStyle { Content = new ContentStyle { MaxLines = 2 } }, theme, Variant.Primary, Disabled), row);
         }
 
         // The STATE goes in aria-checked, never in the name. A label-less checkbox announcing
         // "Checked" twice over was noise, and a name that CHANGED with the state read as a
         // different control to assistive tech every time it toggled.
-        return new Pressable(content, Disabled ? null : OnChanged)
-        {
-            Disabled = Disabled,
-            Role = PressableRole.Checkbox,
-            Selected = Checked,
-            Mixed = Indeterminate,
+        return new Pressable(content, Disabled ? null : OnChanged,
+            disabled: Disabled,
+            role: PressableRole.Checkbox,
+            selected: Checked,
+            mixed: Indeterminate,
             // Named by its title, through the part around it (#1607), over the label a box with no words beside it
             // carries (#2432).
-            Label = Label,
-        };
+            label: Label);
     }
 }

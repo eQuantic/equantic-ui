@@ -393,7 +393,7 @@ public class ThemeSlotsTests
         taller.Controls!.Height!.Comfortable!.Medium.Should().Be(44);
         taller.Controls.Height.Comfortable.Small.Should().Be(Photon.Controls!.Height!.Comfortable!.Small, "a rung left null is the theme's");
         taller.Controls.Height.Compact.Should().Be(Photon.Controls.Height.Compact, "a side left null is the theme's");
-        taller.Controls.Radius.Should().Be(Photon.Controls.Radius, "a ladder left null is the theme's");
+        taller.Controls.Container.Should().Be(Photon.Controls.Container, "a table left null is the theme's");
     }
 
     /// <summary>
@@ -420,7 +420,7 @@ public class ThemeSlotsTests
                      .Where(parameter => slots.Contains(Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType)))
             Collect(Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType);
         records.Should().Contain([typeof(SizeLadder), typeof(DensityLadder), typeof(ControlsTheme), typeof(ButtonTheme),
-            typeof(VariantStyles), typeof(PartStyle), typeof(PartDiff)]);
+            typeof(VariantStyles), typeof(SizeStyles), typeof(PartStyle), typeof(PartDiff)]);
 
         var wrong = new List<string>();
         foreach (var record in records)
@@ -437,12 +437,20 @@ public class ThemeSlotsTests
                 var named = member.GetValue(Populated(record, 2));
                 member.SetValue(over, named);
                 var merged = merge.Invoke(null, [under, over])!;
-                if (!Equals(member.GetValue(merged), named)) wrong.Add($"{record.Name}.{member.Name}: the override's value does not win");
+                // A transition is laid over by channel and never replaced (#2728), here and in the looks that hold one.
+                var type = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
+                var expected = type == typeof(TransitionSpec)
+                    ? TransitionSpec.Merge((TransitionSpec?)member.GetValue(under), (TransitionSpec?)named)
+                    : IsRecord(type)
+                        ? type.GetMethod("Merge", BindingFlags.Public | BindingFlags.Static, [type, type])?
+                            .Invoke(null, [member.GetValue(under), named]) ?? named
+                        : named;
+                if (!Equals(member.GetValue(merged), expected)) wrong.Add($"{record.Name}.{member.Name}: the override's value does not win");
                 foreach (var other in SlotMembers(record).Where(other => other != member))
                 {
                     // The first of three rules that are more than member by member: a type rides the role it was written for, so a look
                     // that names a role drops the type under it (ContentStyle.Merge, #1577).
-                    if (record == typeof(PartStyle) && member.Name == nameof(PartStyle.Role) && other.Name == nameof(PartStyle.Type)) continue;
+                    if ((record == typeof(PartStyle) || record == typeof(PartDiff)) && member.Name == "Role" && other.Name == "Type") continue;
                     // Corners stated outright ride the step of the scale the same way: a look, or a state's diff (#2569), that names
                     // a step drops the corners under it.
                     if ((record == typeof(PartStyle) || record == typeof(PartDiff))
@@ -451,9 +459,10 @@ public class ThemeSlotsTests
                         if (other.GetValue(merged) is not null) wrong.Add($"{record.Name}.{other.Name}: kept over the step that is nearer");
                         continue;
                     }
-                    // And in a table of kinds the nearest layer wins whole: a look stated for every variant is laid over what the
+                    // And in a table of kinds or of sizes (#2570) the nearest layer wins whole: a look stated for every variant is laid over what the
                     // layer beneath states for one, so that variant's member is the two of them and not the one beneath (#2568).
-                    if (record == typeof(VariantStyles) && member.Name == nameof(VariantStyles.All))
+                    if ((record == typeof(VariantStyles) || record == typeof(SizeStyles) || record == typeof(IconButtonStyles) || record == typeof(ChipStyles))
+                        && member.Name == nameof(VariantStyles.All))
                     {
                         if (!Equals(other.GetValue(merged), PartStyle.Merge((PartStyle?)other.GetValue(under), (PartStyle?)named)))
                             wrong.Add($"{record.Name}.{other.Name}: not laid under the All that is nearer");
@@ -470,7 +479,8 @@ public class ThemeSlotsTests
 
     // ---- the ladder --------------------------------------------------------------------------------
 
-    /// <summary>Photon's slot is the ladder rung for rung, which is what keeps every pin byte for byte.</summary>
+    /// <summary>Photon's slot is the ladder rung for rung, its numbers and its looks, which is what keeps every pin byte
+    /// for byte.</summary>
     [Fact]
     public void PhotonsControlsSlot_IsTheLadder()
     {
@@ -479,89 +489,24 @@ public class ThemeSlotsTests
         {
             foreach (var density in Enum.GetValues<Density>())
             {
-                var side = density == Density.Compact ? 0 : 1;
-                Rung(side == 0 ? controls.Height!.Compact : controls.Height!.Comfortable, size).Should().Be(Sizing.Height(size, density));
-                Rung(side == 0 ? controls.PaddingX!.Compact : controls.PaddingX!.Comfortable, size).Should().Be(Sizing.PaddingX(size, density));
-                Rung(side == 0 ? controls.LabelSize!.Compact : controls.LabelSize!.Comfortable, size).Should().Be(Sizing.LabelSize(size, density));
+                controls.Height!.Of(size, density).Should().Be(Sizing.Height(size, density));
+                controls.PaddingX!.Of(size, density).Should().Be(Sizing.PaddingX(size, density));
             }
-            Rung(controls.Gap, size).Should().Be(Sizing.Gap(size));
-            Rung(controls.Icon, size).Should().Be(Sizing.Icon(size));
-            Rung(controls.Radius, size).Should().Be(Sizing.Radius(size));
+            controls.Gap!.Of(size).Should().Be(Sizing.Gap(size));
+
+            var look = controls.Container!.Of(size);
+            look.IconSize.Should().Be(Sizing.Icon(size));
+            Photon.Shape(look.Shape!.Value).Should().Be(Sizing.Radius(size), $"{size}'s corner is a step of the scale");
+            look.Type.Should().Be(Photon.Type(TypeRole.Label).WithSize(Sizing.LabelSize(size)));
+            controls.CompactContainer!.Of(size).Type.Should()
+                .Be(Photon.Type(TypeRole.Label).WithSize(Sizing.LabelSize(size, Density.Compact)));
         }
     }
 
-    private static float? Rung(SizeLadder? ladder, SizeVariant size) => size switch
-    {
-        SizeVariant.Small => ladder?.Small,
-        SizeVariant.Medium => ladder?.Medium,
-        SizeVariant.Large => ladder?.Large,
-        _ => ladder?.XLarge,
-    };
-
     /// <summary>
-    /// The controls that read the control height at their medium rung, and why the others that read it
-    /// are not here. <see cref="EveryControlThatReadsTheHeight_IsMeasured"/> holds the table to the
-    /// sources, so a control that starts reading the ladder joins it.
-    /// </summary>
-    internal static readonly Dictionary<string, Func<VisualNode>?> MediumControls = new(StringComparer.Ordinal)
-    {
-        ["Button"] = () => new Button("Continue"),
-        ["IconButton"] = () => new IconButton(new Icon(Icons.Search), "Search"),
-        ["TextInput"] = () => new TextInput("ana@example.com", _ => { }, title: "Email", size: SizeVariant.Medium),
-        ["SegmentedControl"] = () => new SegmentedControl(["All", "Income"], 0, _ => { }),
-        ["Stepper"] = () => new Stepper(2, _ => { }),
-        ["Select"] = () => new Select(["Lisbon", "Porto"], 0, _ => { }),
-        ["SearchField"] = () => new SearchField("harbour", _ => { }),
-        ["TimePicker"] = () => new TimePicker(new TimeOnly(9, 30), _ => { }),
-        // The rows of every menu, the Menu's and the ContextMenu's, which only an open menu shows (#1531).
-        ["MenuPanel"] = null,
-        // Its small rung, which a chip always is.
-        ["Chip"] = null,
-        // Its small rung too, the height of every row of a tree (#1530).
-        ["TreeView"] = null,
-    };
-
-    [Fact]
-    public void EveryControlThatReadsTheHeight_IsMeasured()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Directory.Build.props"))) dir = dir.Parent;
-        var components = Path.Combine(dir!.FullName, "src", "eQuantic.UI.Components");
-        var readers = Directory.EnumerateFiles(components, "*.cs")
-            .Where(file => !file.EndsWith("ControlMetrics.cs", StringComparison.Ordinal)
-                && File.ReadAllText(file).Contains("ControlMetrics.Height(", StringComparison.Ordinal))
-            .Select(Path.GetFileNameWithoutExtension);
-
-        readers.Should().BeEquivalentTo(MediumControls.Keys, "a control that reads the height is measured below, or says why not");
-    }
-
-    /// <summary>A theme that changes the medium height changes every medium control, on both densities.</summary>
-    [Theory]
-    [InlineData(Density.Comfortable, 52)]
-    [InlineData(Density.Compact, 44)]
-    public void AThemeThatChangesTheMediumHeight_ChangesEveryMediumControl_OnTheWeb(Density density, int height)
-    {
-        var taller = Photon.With(controls: Photon.Controls! with
-        {
-            Height = new DensityLadder { Comfortable = new SizeLadder { Medium = 52 }, Compact = new SizeLadder { Medium = 44 } },
-        });
-
-        var unchanged = new List<string>();
-        foreach (var (name, build) in MediumControls)
-        {
-            if (build is null) continue;
-            var css = Css(build(), taller, density);
-            if (!css.Contains($"height:{height}px", StringComparison.Ordinal)) unchanged.Add(name);
-            Css(build(), Photon, density).Should().NotContain($"height:{height}px", $"{name} is not that tall under Photon");
-        }
-
-        unchanged.Should().BeEmpty("every medium control reads the theme's height");
-    }
-
-    /// <summary>
-    /// An icon is drawn only at a size of the §07 ladder, and refuses any other: a slot that names an icon
-    /// size off it puts every button with an icon behind its boundary's fallback, which a gallery of
-    /// buttons without icons never shows. Every shipped theme, every size, with an icon.
+    /// An icon refuses what is no size, and a slot that named one would put every button with an icon behind its
+    /// boundary's fallback, which a gallery of buttons without icons never shows. Every shipped theme, every size, with
+    /// an icon.
     /// </summary>
     [Fact]
     public void AButtonWithAnIcon_BuildsUnderEveryShippedTheme()

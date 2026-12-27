@@ -1,27 +1,57 @@
 import { describe, it, expect } from 'vitest';
 import { withPatch } from '../eq';
-import { photonTheme } from './design-system.generated';
+import { Sizing, photonTheme } from './design-system.generated';
+import type { SizeVariantValue } from './enums.generated';
 import { Border, Color, ColorToken, CornerRadii, EdgeInsets, NO_COLOR, TypeScaling } from './value-types';
 import {
   AppThemeExtensions,
   ButtonTheme,
+  CheckboxParts,
+  CheckboxTheme,
+  ChipStyles,
+  ChipTheme,
+  IconButtonStyles,
+  IconButtonTheme,
   ColorRoleExtensions,
   ControlsTheme,
   DensityLadder,
   PartDiff,
   PartStyle,
+  RadioParts,
+  RadioTheme,
   SizeLadder,
+  SliderTheme,
+  SwitchParts,
+  SwitchTheme,
   ThemeColor,
   ThemeShadow,
   VariantStyles,
+  SizeStyles,
   mergeSlot,
+  SelectionControlsTheme,
+  selectionControlsTheme,
   sheetTheme,
+  slotBuilders,
+  slotCheckboxParts,
+  slotCheckboxTheme,
+  slotChipStyles,
+  slotIconButtonStyles,
+  slotPartDiff,
+  slotPartStyle,
+  slotRadioParts,
+  slotRadioTheme,
+  slotSizeStyles,
+  slotSliderTheme,
+  slotSwitchParts,
+  slotSwitchTheme,
   slotThemeColor,
+  slotVariantStyles,
   ThemeBorder,
   ThemeBrush,
   slotToken,
   wireToken,
 } from './theme-slots';
+import type { SlotData } from './theme-slots';
 import type { SolidBrush } from './vocabulary';
 import { BoxStyle, ShadowSpec, StyleDiff } from './vocabulary';
 import { hydrate } from '../utils/hydrate';
@@ -54,7 +84,25 @@ describe('theme slots: With lays a slot over the theme, member by member', () =>
     expect(taller.controls?.height?.comfortable?.medium).toBe(44);
     expect(taller.controls?.height?.comfortable?.small).toBe(photonTheme.controls?.height?.comfortable?.small);
     expect(taller.controls?.height?.compact).toEqual(photonTheme.controls?.height?.compact);
-    expect(taller.controls?.radius).toEqual(photonTheme.controls?.radius);
+    expect(taller.controls?.container).toEqual(photonTheme.controls?.container);
+  });
+
+  // What C# states for each size (#2570), read by the browser's twin from the theme it was handed.
+  it("reads each size's look as the theme states it, and refuses a value that is no size", () => {
+    const sizes: SizeVariantValue[] = ['xSmall', 'small', 'medium', 'large', 'xLarge'];
+    const looks = photonTheme.controls!.container!;
+    const compact = photonTheme.controls!.compactContainer!;
+
+    expect(sizes.map((size) => looks.of(size).iconSize)).toEqual([16, 16, 20, 20, 24]);
+    expect(sizes.map((size) => looks.of(size).type?.size)).toEqual([12, 13, 15, 16, 17]);
+    expect(sizes.map((size) => compact.of(size).type?.size)).toEqual([11, 11.5, 13, 14.5, 15.5]);
+    expect(sizes.map((size) => looks.of(size).shape)).toEqual(['small', 'medium', 'medium', 'medium', 'large']);
+    expect(sizes.map((size) => photonTheme.controls!.height!.of(size, 'comfortable'))).toEqual([24, 32, 40, 48, 56]);
+
+    const none = 'huge' as SizeVariantValue;
+    expect(() => looks.of(none)).toThrow('no member for');
+    expect(() => new SizeLadder().of(none)).toThrow('no rung for');
+    expect(() => Sizing.height(none)).toThrow('no rung for');
   });
 
   it('answers the same merged slot on every read, and forwards everything else', () => {
@@ -236,6 +284,35 @@ describe('PartStyle: a look laid over a box, and over another look', () => {
     }
   });
 
+  it('keeps the gap the box states under every border it draws, and states none of its own', () => {
+    const cut = (width: number, cutout = true) => Object.assign(new Border(width, photonTheme.border), { cutout });
+    const look = new PartStyle({
+      border: line(2),
+      hover: new PartDiff({ border: line(3) }),
+      focus: new PartDiff({ border: line(4) }),
+      pressed: new PartDiff({ background: ThemeBrush.fromColorRole('surfaceSubtle') }),
+      populated: new PartDiff({ border: line(5) }),
+      disabled: new PartDiff({ border: line(6) }),
+    });
+    const gaps = (box: BoxStyle) => [box.border, box.hover?.border, box.focus?.border, box.pressed?.border, box.populated?.border]
+      .map((border) => (border ? [border.start.width, border.cutout] : null));
+
+    expect(gaps(look.applyTo(new BoxStyle({ border: cut(1) }), photonTheme)), 'a gap at rest is there in each state')
+      .toEqual([[2, true], [3, true], [4, true], null, [5, true]]);
+    const opening = new BoxStyle({
+      border: cut(1, false),
+      focus: new StyleDiff({ border: cut(1) }),
+      populated: new StyleDiff({ border: cut(1) }),
+    });
+    expect(gaps(look.applyTo(opening, photonTheme)), 'one that opens with a state opens with it')
+      .toEqual([[2, false], [3, false], [4, true], null, [5, true]]);
+    const closing = new BoxStyle({ border: cut(1), hover: new StyleDiff({ border: cut(1, false) }) });
+    expect(gaps(look.applyTo(closing, photonTheme))[1], 'and one a state closes is closed').toEqual([3, false]);
+    expect(gaps(look.applyTo(new BoxStyle({ border: cut(1) }), photonTheme, 'primary', true))[0]).toEqual([6, true]);
+    expect(gaps(new PartStyle({ border: line(2) }).applyTo(new BoxStyle({ border: cut(1, false) }), photonTheme))[0]).toEqual([2, false]);
+    expect(() => ThemeBorder.fromBorder(cut(1))).toThrow('states no gap');
+  });
+
   it('merges a diff member by member, and a type rides the role it was written for', () => {
     const recipe = new PartStyle({
       background: ThemeBrush.fromColorRole('base'),
@@ -399,7 +476,8 @@ describe('ButtonTheme.default: the SDK\'s own button, from the C# value', () => 
     expect(container.of('primary').background?.equals(ThemeBrush.fromColorRole('base'))).toBe(true);
     expect(container.of('outline').border?.start.width).toBe(1);
     expect(container.of('link').padding).toEqual(EdgeInsets.symmetric(6, 0));
-    expect(container.of('primary').type?.weight).toBe('semiBold');
+    // The label's type is the size's, stated on the button's own ladder (#2570), not the kind's.
+    expect(ButtonTheme.default.controls?.container?.of('medium').type?.weight).toBe('semiBold');
   });
 });
 
@@ -455,5 +533,105 @@ describe('theme slots: a shadow that names a role is read from the theme', () =>
 
     expect(() => new BoxStyle({ shadows: negative })).toThrow("A shadow's blur is zero or more. (Parameter 'Shadows')");
     expect(() => new StyleDiff({ shadows: negative })).toThrow("A shadow's blur is zero or more. (Parameter 'Shadows')");
+  });
+});
+
+// #2997: the icon button's and the chip's tables of kinds, their generated defaults, and the midpoint Photon's tonal hover
+// is, which the bridge writes as `mid`.
+describe('the icon button and the chip slots', () => {
+  it('a midpoint resolves as the tokens’ own, and crosses as `mid`', () => {
+    const colors = photonTheme.colors('primary');
+    // The bridge's form: a midpoint is a layer under what it is taken half way to, never a role beside it.
+    const written = slotThemeColor({ color: { role: 'subtle' }, mid: { role: 'base' } })!;
+
+    expect(written.equals(ColorRoleExtensions.midpointWith('subtle', ThemeColor.fromColorRole('base')))).toBe(true);
+    expect(written.resolve(photonTheme, 'primary')).toEqual(colors.subtle.midpointWith(colors.base));
+    expect(written.withOpacity(0.5).resolve(photonTheme, 'primary')).toEqual(
+      colors.subtle.midpointWith(colors.base).withOpacity(0.5),
+    );
+    expect(ThemeColor.fromColorRole('base').midpointWith(written).equals(written)).toBe(false);
+  });
+
+  it('a table gives a kind its own look over all, and the nearest layer wins whole', () => {
+    const under = new ChipStyles({ all: new PartStyle({ elevation: 1 }), filter: new PartStyle({ elevation: 2, opacity: 0.5 }) });
+    const merged = ChipStyles.merge(under, new ChipStyles({ all: new PartStyle({ elevation: 3 }) }))!;
+
+    expect(merged.of('filter').elevation).toBe(3);
+    expect(merged.of('filter').opacity).toBe(0.5);
+    expect(IconButtonStyles.every(new PartStyle({ elevation: 4 })).of('outline').elevation).toBe(4);
+    expect(() => new IconButtonStyles().of('nothing' as never)).toThrow();
+  });
+
+  it('the generated design system hands each record its default, which Photon’s slots are', () => {
+    expect(photonTheme.iconButton).toBe(IconButtonTheme.default);
+    expect(photonTheme.chip).toBe(ChipTheme.default);
+    expect(IconButtonTheme.default.container!.of('tonal').hover!.background).toBeDefined();
+  });
+});
+
+describe('the selection controls\' slot (#2998)', () => {
+  it('reads each control\'s parts by set, and Photon\'s slot is its default', () => {
+    const read = selectionControlsTheme({
+      checkbox: { selectedError: { box: { width: 18 } }, gap: 5 },
+      slider: { handle: { pressed: { width: 2 } }, handleGap: 6 },
+    });
+
+    expect(read.checkbox!.selectedError!.box).toBeInstanceOf(PartStyle);
+    expect(read.checkbox!.gap).toBe(5);
+    expect(read.slider!.handle!.pressed).toBeInstanceOf(PartDiff);
+    expect(read.slider!.handleGap).toBe(6);
+    expect(photonTheme.selectionControls).toBe(SelectionControlsTheme.default);
+  });
+
+  it('reads an empty disabled diff back as one, not as none: the part is drawn as at rest (2.5)', () => {
+    const read = selectionControlsTheme({ switch: { rest: { handle: { disabled: {} }, track: {} } } });
+    const handle = read.switch!.rest!.handle!;
+
+    expect(handle.disabled).toBeInstanceOf(PartDiff);
+    expect(read.switch!.rest!.track!.disabled).toBeNull();
+    const fill = photonTheme.surface;
+    const drawn = new PartStyle({ background: ThemeBrush.fromColorToken(fill), disabled: handle.disabled })
+      .applyTo(new BoxStyle(), photonTheme, 'primary', true);
+    expect((drawn.background as SolidBrush).color).toEqual(fill);
+    expect(drawn.opacity ?? 1).toBe(1);
+  });
+});
+
+// A member a record declares and its reader leaves out reads as null in the browser, so the look the server drew goes when
+// the page's code takes over, and only under a theme that states that member. The readers
+// of the slots are listed here, and those of the records a slot nests.
+describe('a slot is read whole', () => {
+  const nested: Record<string, [object, (data: SlotData) => unknown]> = {
+    PartStyle: [new PartStyle(), slotPartStyle],
+    PartDiff: [new PartDiff(), slotPartDiff],
+    VariantStyles: [new VariantStyles(), slotVariantStyles],
+    SizeStyles: [new SizeStyles(), slotSizeStyles],
+    IconButtonStyles: [new IconButtonStyles(), slotIconButtonStyles],
+    ChipStyles: [new ChipStyles(), slotChipStyles],
+    CheckboxParts: [new CheckboxParts(), slotCheckboxParts],
+    CheckboxTheme: [new CheckboxTheme(), slotCheckboxTheme],
+    RadioParts: [new RadioParts(), slotRadioParts],
+    RadioTheme: [new RadioTheme(), slotRadioTheme],
+    SwitchParts: [new SwitchParts(), slotSwitchParts],
+    SwitchTheme: [new SwitchTheme(), slotSwitchTheme],
+    SliderTheme: [new SliderTheme(), slotSliderTheme],
+  };
+  const slots = Object.entries(slotBuilders).map(
+    ([name, read]) => [name, Object.keys(read({}) as object), read] as const,
+  );
+  const records = Object.entries(nested).map(([name, [record, read]]) => [name, Object.keys(record), read] as const);
+
+  it.each([...slots, ...records])('%s: its reader asks the wire for every member it declares', (_, members, read) => {
+    const asked = new Set<PropertyKey>();
+    read(
+      new Proxy({} as SlotData, {
+        get: (_target, name) => void asked.add(name),
+        ownKeys: () => [...members],
+        getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }),
+      }),
+    );
+
+    expect(members.length).toBeGreaterThan(0);
+    expect(members.filter((member) => !asked.has(member))).toEqual([]);
   });
 });

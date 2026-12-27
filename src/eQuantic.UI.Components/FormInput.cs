@@ -23,7 +23,7 @@ public sealed class FormInput : StatelessComponent
 {
     public FormInput(FormController form, string name, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? leading = null,
-        SizeVariant size = SizeVariant.Large, TextEntryKind kind = TextEntryKind.Text,
+        SizeVariant? size = null, TextEntryKind kind = TextEntryKind.Text,
         string? prefix = null, string? suffix = null, InputTheme? style = null, string? semanticLabel = null,
         ITextInputFormatter? formatter = null)
     {
@@ -62,7 +62,8 @@ public sealed class FormInput : StatelessComponent
     /// <summary>What leads the field's row, handed to <see cref="TextInput.Leading"/>: <c>Icon(Icons.Mail)</c>, or a
     /// node of the developer's own (#2091).</summary>
     public VisualNode? Leading { get; }
-    public SizeVariant Size { get; init; }
+    /// <summary>The field's size, or null for the theme's, as <see cref="TextInput.Size"/>.</summary>
+    public SizeVariant? Size { get; init; }
 
     /// <summary>What the field takes, as <see cref="TextInput.Kind"/>: a form's e-mail or phone field
     /// opens that keyboard.</summary>
@@ -122,7 +123,7 @@ public sealed class FormInput : StatelessComponent
 public sealed class FormSubmit : StatelessComponent
 {
     public FormSubmit(FormController form, VisualNode child, Func<Task> onSubmit,
-        Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium, ButtonTheme? style = null)
+        Variant variant = Variant.Primary, SizeVariant? size = null, ButtonTheme? style = null)
     {
         Form = form;
         Child = child;
@@ -138,7 +139,8 @@ public sealed class FormSubmit : StatelessComponent
     public VisualNode Child { get; init; }
     public Func<Task> OnSubmit { get; init; }
     public Variant Variant { get; init; }
-    public SizeVariant Size { get; init; }
+    /// <summary>The button's size, or null for the theme's, as <see cref="Button.Size"/>.</summary>
+    public SizeVariant? Size { get; init; }
 
     /// <summary>Fills the row it sits in — what a dialog's confirm button does.</summary>
     public bool Wide { get; init; }
@@ -150,10 +152,8 @@ public sealed class FormSubmit : StatelessComponent
     public ButtonTheme? Style { get; init; }
 
     public override VisualNode Build(ComponentContext context) =>
-        new Button(Child, Variant, Size, style: Style)
+        new Button(Child, Variant, Size, style: Style, loading: Form.Submitting, expand: Wide)
         {
-            Loading = Form.Submitting,
-            Expand = Wide,
             OnPressed = () => _ = Form.SubmitAsync(OnSubmit),
         };
 }

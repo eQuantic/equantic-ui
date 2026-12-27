@@ -45,6 +45,18 @@ public sealed record PartDiff
     /// the look's.</summary>
     public float? Height { get; init; }
 
+    /// <summary>The role of the type the part hands down while the state is active (<see cref="StyleDiff.Type"/>), read
+    /// from the theme. Null keeps the look's.</summary>
+    public TypeRole? Role { get; init; }
+
+    /// <summary>The type the part hands down while the state is active, over <see cref="Role"/>'s. Null keeps the look's.
+    /// </summary>
+    public TypeStyle? Type { get; init; }
+
+    /// <summary>How a change glides into the state, laid over the look's by channel (<see cref="StyleDiff.Transition"/>,
+    /// #3012). Null keeps the look's.</summary>
+    public TransitionSpec? Transition { get; init; }
+
     /// <summary>
     /// The corners of two layers merged, here and in <see cref="PartStyle.Merge"/>: corners win over a step of the shape
     /// scale within one layer, so a nearer layer that names a step and no corners drops the corners beneath it, which the
@@ -71,13 +83,17 @@ public sealed record PartDiff
             Shape = over.Shape ?? under.Shape,
             Width = over.Width ?? under.Width,
             Height = over.Height ?? under.Height,
+            Role = over.Role ?? under.Role,
+            // A style rides the role it was written for, as PartStyle.Merge has it.
+            Type = over.Type ?? (over.Role is null ? under.Type : null),
+            Transition = TransitionSpec.Merge(under.Transition, over.Transition),
         };
 
     /// <summary>
     /// The diff the realizers draw: each colour read from <paramref name="theme"/> for <paramref name="variant"/>
     /// (<see cref="ThemeColor.Resolve"/>), the shape's step read from the theme's scale where the diff states no corners of
-    /// its own, every other member as it is. A colour that resolves to nothing keeps the look's, as a member left null
-    /// does.
+    /// its own, every other member as it is. A fill or an ink that resolves to nothing keeps the look's, as a member
+    /// left null does. A border replaces the look's whole, so one whose colour is nothing takes the outline away.
     /// </summary>
     public StyleDiff Resolve(IAppTheme theme, Variant variant = Variant.Primary) => new()
     {
@@ -90,5 +106,7 @@ public sealed record PartDiff
         CornerRadius = CornerRadius ?? (Shape is { } step ? new CornerRadii(theme.Shape(step)) : (CornerRadii?)null),
         Width = Width,
         Height = Height,
+        Type = Type ?? (Role is { } role ? theme.Type(role) : null),
+        Transition = Transition,
     };
 }

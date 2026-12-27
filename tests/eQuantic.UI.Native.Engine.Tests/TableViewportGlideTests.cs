@@ -85,13 +85,35 @@ public class TableViewportGlideTests
         var shape = command.Shape.Rect;
         var from = command.Transform.Transform(new Point(shape.X, shape.Y));
         var to = command.Transform.Transform(new Point(shape.X + shape.Width, shape.Y + shape.Height));
-        var stroke = command.Transform.Transform(new Point(shape.X + command.StrokeWidth, shape.Y));
+        // A border command carries its widths in the paint's gradient points, start and top first.
+        var width = command.Kind == DrawCommandKind.Border ? command.Paint.GradientStart.X : command.StrokeWidth;
+        var stroke = command.Transform.Transform(new Point(shape.X + width, shape.Y));
         return (new Rect(from.X, from.Y, to.X - from.X, to.Y - from.Y), stroke.X - from.X);
     }
 
     /// <summary>The table's column <paramref name="column"/>'s left edge, the grid unscrolled: the first
     /// column is pinned, 96 wide.</summary>
     private static float LeftOf(int column) => column * 96f;
+
+    /// <summary>A mark is followed, as an implicit animation of Flutter's is and as the web plays it: sent back half way,
+    /// it takes its whole duration.</summary>
+    [Fact]
+    public void AMarkSentBack_TakesItsWholeDuration()
+    {
+        var glide = new MotionSpec(150, new Curve(0f, 0f, 1f, 1f));
+        var (host, marks, _) = Open(reducedMotion: false, Cursor(2, 2, glide));
+        DrawnX(host, 100);
+        marks[0] = Cursor(2, 3, glide);
+        host.Invalidate();
+        DrawnX(host, 200);
+
+        var turned = DrawnX(host, 250);
+        marks[0] = Cursor(2, 2, glide);
+        host.Invalidate();
+        DrawnX(host, 250);
+
+        DrawnX(host, 325).Should().BeApproximately((turned + LeftOf(2)) / 2, 1, "half of 150 ms, not of the 50 it had gone");
+    }
 
     [Fact]
     public void AMarkMovedACell_GlidesThere()

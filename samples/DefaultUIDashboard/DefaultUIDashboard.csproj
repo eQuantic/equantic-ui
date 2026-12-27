@@ -14,6 +14,8 @@
     <ItemGroup>
         <ProjectReference Include="../../src/eQuantic.UI.Sheet.Formulas/eQuantic.UI.Sheet.Formulas.csproj" />
         <ProjectReference Include="../../src/eQuantic.UI.Lucide/eQuantic.UI.Lucide.csproj" />
+        <!-- Material, for the button on /control-states that moves as Material's does. -->
+        <ProjectReference Include="../../src/eQuantic.UI.Material/eQuantic.UI.Material.csproj" />
         <ProjectReference Include="../../src/eQuantic.UI.Gtm/eQuantic.UI.Gtm.csproj" />
     </ItemGroup>
 

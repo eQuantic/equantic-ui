@@ -55,7 +55,11 @@ public class FormControlSlotsRealizerTests
         new Case("SelectionControls", () => new Checkbox(true, () => { }, "Remember me"),
             Photon.With(selectionControls: new SelectionControlsTheme
             {
-                Box = new DensityPair { Comfortable = 30, Compact = 24 },
+                Checkbox = new()
+                {
+                    Rest = new() { Box = new() { Width = 30, Height = 30 } },
+                    Compact = new() { Box = new() { Width = 24, Height = 24 } },
+                },
             }),
             ["width:30px", "height:30px"], ["width:24px", "height:24px"]),
         new Case("Segmented", () => new SegmentedControl(["All", "Income"], 0, _ => { }),
@@ -67,7 +71,8 @@ public class FormControlSlotsRealizerTests
         new Case("Chip", () => new Chip("Income", ChipKind.Filter, false, () => { }),
             Photon.With(chip: new ChipTheme
             {
-                Controls = new ControlsTheme { Height = Rung(SizeVariant.Small, 38, 30) },
+                Container = new ChipStyles { All = new PartStyle { Height = 38 } },
+                CompactContainer = new ChipStyles { All = new PartStyle { Height = 30 } },
             }),
             ["height:38px"], ["height:30px"]),
     };
@@ -146,7 +151,7 @@ public class FormControlSlotsRealizerTests
         Expect("the compact search bar", new SearchField("harbour", _ => { }), "height:56px");
         Expect("the compact chip", new Chip("Income", ChipKind.Filter, false, () => { }), "height:32px");
         Expect("the compact small segmented button",
-            new SegmentedControl(["All", "Income"], 0, _ => { }) { Size = SizeVariant.Small }, "height:40px");
+            new SegmentedControl(["All", "Income"], 0, _ => { }, size: SizeVariant.Small), "height:40px");
 
         missing.Should().BeEmpty("Material 3 does not shrink these controls for a dense layout or a size");
     }

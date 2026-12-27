@@ -6,6 +6,9 @@ feature #2452 of epic #1035. It lands before the 1.0 tag by the owner's decision
 #2570 (a size's look and the theme's default size), and its Material proof needs #2571 (a 24dp icon) and #2728 (a
 motion per channel).
 
+**#3010 takes the first part** (`openspec/changes/a-controls-parts-follow-the-text-it-holds`): the populated state, a
+state's type and an entry's look, with their public surface. What this proposal says of them below is delivered there.
+
 ## Why
 
 A text field has one anatomy and writes most of its look itself. Measured on the branch as cut (`582ad3786`):
@@ -45,8 +48,8 @@ above. Cura's design is a white field in a cream card, its label above in 16 ove
   server's first paint of a field with a value shows its label raised.
 - **A state changes a text's type.** `StyleDiff.Type`, with `PartDiff.Role` and `.Type`, gliding on the geometry
   channel.
-- **A border leaves a gap for a child that sits on it.** `Border.Cutout`, and the node `BorderCutout` around the
-  child: the outlined field's notch, on both targets.
+- **A border leaves a gap for a child that sits on it** (`Border.Cutout`, `BorderCutout`), which #3011 delivers
+  (`openspec/changes/a-border-leaves-a-gap-for-a-child-that-sits-on-it`) and `Field` uses.
 - **An entry takes its look from the part it is in**: its ink, its type and its caret's colour
   (`ContentStyle.Caret`, `PartStyle.Caret`). A field draws its own placeholder, as a part, and the entry still
   announces it. `TextInput` takes `lines`, `readOnly` and `counter`.
@@ -73,9 +76,7 @@ None.
 
 ### Modified Capabilities
 
-- `interaction-states`: a control's populated state; a state's type; the order of the states.
-- `box-paint`: a border's gap for a child that sits on it.
-- `text-entry`: an entry's look is handed down; a field draws its placeholder; several lines, read-only.
+- `text-entry`: several lines.
 - `theme-slots`: the field's slot as parts, placements and kinds.
 - `catalog-customization`: `Field`; the style requirement's scenarios in the new members; the name and the
   description unchanged by where the label is drawn.
@@ -86,15 +87,15 @@ None.
 - **Public surface** (`eQuantic.UI.Primitives`): arrive `LabelPlacement`, `FieldParts`, `InputTheme.LabelPlacement`,
   `.LabelAlwaysRaised`, `.Rest`, `.Error`, `.ReadOnly`, `.Search`, `.Picker`, `.SupportingGap`, `.CutoutPadding`,
   `.UnlabelledPadding`, `BoxStyle.Populated`, `PartStyle.Populated`, `PartStyle.Caret`, `ContentStyle.Caret`,
-  `StyleDiff.Type`, `PartDiff.Role`, `PartDiff.Type`, `Border.Cutout`, `BorderCutout`, `Control.Populated`,
-  `TextEntry.DrawsPlaceholder`, `TextEntry.ReadOnly`, `IVisualNodeVisitor.Visit(BorderCutout, …)`. `*REMOVED*`:
+  `StyleDiff.Type`, `PartDiff.Role`, `PartDiff.Type`, `Control.Populated`,
+  `TextEntry.DrawsPlaceholder`, `TextEntry.ReadOnly`. `*REMOVED*`:
   `InputTheme.PaddingX`, `.PickerPaddingX`, `.PickerGap`, `.BorderWidth`, `.FocusBorderWidth`, `.BorderColor`,
   `.Radius`, `.SearchRadius`, `.Fill`, `.DisabledFill`, `.SearchFill`, `.IconSize`, `.CaptionGap`, `.LabelRole`,
   `.CaptionRole`. `TextEntry`'s constructor widens and its `role` becomes nullable.
 - **Public surface** (`eQuantic.UI.Components`): `Field` arrives with its factory; `TextInput` gains `lines`,
   `readOnly` and `counter`. (`eQuantic.UI.Material`): `MaterialFields`.
 - **Realizers**: the web realizer and its TypeScript twin, Photon's layout, emit and semantics walks, the email walk
-  (one more node, drawn as its child; no state).
+  (no state).
 - **The developer surface outside C#**: nothing.
 - **Pins**: the variant matrix, the transpiled pins and the parity fixture move for the field family, by the lines
   `design.md` names, each read; `ThemeBridgeTests`' and `ThemeSlotsTests`' pins by the slot's new shape;

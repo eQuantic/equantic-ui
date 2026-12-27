@@ -43,7 +43,7 @@ export function lowerOverlay(node: OverlayNode, context: LoweringContext, path: 
     // is shown, and its autofocus asks, each time the layer opens, as on Photon, which draws no closed layer.
     if (node.open === false) layer.attributes['inert'] = '';
     appendDeclarations(layer, {
-      transition: motionTransition(node.motion, false),
+      transition: motionTransition(node.motion, false, node.open !== false),
       ...(node.open === false
         ? { opacity: '0', visibility: 'hidden', 'pointer-events': 'none' }
         : {}),
@@ -51,7 +51,8 @@ export function lowerOverlay(node: OverlayNode, context: LoweringContext, path: 
   }
   // A layer of a live tree is SHOWN before it lowers, so its components build in the slot that keeps
   // them (C# twin); a frame that lowers no layer leaves the slot to be taken out at its end.
-  const child = lowerNode(showLayer(node, node.child, context), context, null, path + '/0');
+  // A layer is a room of its own: no box outside it claims a mark inside it (C# twin, #3011).
+  const child = lowerNode(showLayer(node, node.child, context), { ...context, cutout: null }, null, path + '/0');
   if (child) layer.children.push(child);
   return layer;
 }

@@ -325,7 +325,7 @@ public class FlutterParityPinTests
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 43 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 44 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -380,6 +380,10 @@ public class FlutterParityPinTests
         ["DecorationImage"] = () => HasMember("BoxStyle", "Background") && Has("Brush") && Has("DrawingPattern") && Has("ImagePattern")
             && HasMember("ArtworkPattern", "Anchor") && HasMember("ArtworkPattern", "HorizontalRepeat")
             && HasMember("Pattern", "Attachment") && HasMember("DrawingPattern", "Opacity"),
+        ["boxShadow"] = () => HasMember("BoxStyle", "Shadows") && HasMember("ShadowSpec", "Inner")
+            && HasMember("ShadowSpec", "Spread") && HasMember("IAppTheme", "Elevation"),
+        ["Border"] = () => HasMember("BoxStyle", "Border") && HasMember("Border", "Align") && HasMember("Border", "Overlay")
+            && HasMember("BorderSide", "Line") && Has("BorderAlign") && Has("BorderLine"),
         ["ShaderMask"] = () => HasMember("OpacityMask", "Gradient") && Has("LinearOpacityGradient")
             && Has("RadialOpacityGradient") && Has("RadialExtent") && HasMember("OpacityStop", "Opacity"),
         ["WidgetStateProperty"] = () => HasMember("BoxStyle", "Hover") && HasMember("BoxStyle", "Focus")
@@ -400,7 +404,8 @@ public class FlutterParityPinTests
         ["AnimationController"] = () => Has("IFrameTicker") && Has("LoopMotion") && Has("Presence"),
         ["Tween"] = () => Nothing("Tween", "ColorTween"),
         ["Curves"] = () => Has("Curve") && HasMember("Motion", "FastMs"),
-        ["AnimatedContainer"] = () => Has("TransitionSpec"),
+        ["AnimatedContainer"] = () => HasMember("TransitionSpec", "And") && HasMember("BoxStyle", "Transition")
+            && HasMember("StyleDiff", "Transition") && HasMember("PartDiff", "Transition"),
         // The declarative answer (#1559): a node holding the target, run by a value written once, and no widget to
         // subclass and no controller to drive.
         ["AnimatedBuilder"] = () => typeof(AnimatedBuilder).Assembly == typeof(VisualNode).Assembly
@@ -521,6 +526,8 @@ public class FlutterParityPinTests
         ["MediaQuery.viewInsets"] = () => HasMember("PhotonHost", "ViewInsets"),
         ["TextField.keyboardType"] = () => HasMember("TextEntry", "Kind") && Has("TextEntryKind")
             && HasMember("TextEntryKind", "SignedNumber") && HasMember("TextEntryKind", "SignedDecimal"),
+        ["InputDecorator"] = () => HasMember("BoxStyle", "Populated") && HasMember("PartStyle", "Populated")
+            && HasMember("TextEntry", "ReadOnly") && HasMember("ContentStyle", "Caret") && HasMember("StyleDiff", "Type"),
         ["InputDecoration.prefixText"] = () => HasMember("TextInput", "Prefix") && HasMember("TextInput", "Suffix")
             && Has("MoneyInput") && Has("NumberInput"),
 

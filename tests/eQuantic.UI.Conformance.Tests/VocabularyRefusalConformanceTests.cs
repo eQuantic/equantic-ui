@@ -32,6 +32,10 @@ public class VocabularyRefusalConformanceTests
     [InlineData("SizeValue.WindowMinus(-10.5f)")]
     [InlineData("SizeValue.WindowMinus(float.NaN)")]
     [InlineData("SizeValue.WindowMinus(0)")]
+    [InlineData("GridTrack.Flex(1, -1)")]
+    [InlineData("GridTrack.Flex(1, float.NaN)")]
+    [InlineData("GridTrack.Flex(1, float.PositiveInfinity)")]
+    [InlineData("GridTrack.Flex(1, 0)")]
     [InlineData("GridTrack.AutoFill(0.5f)")]
     [InlineData("GridTrack.AutoFill(100, 0.5f)")]
     [InlineData("GridTrack.AutoFill(float.PositiveInfinity)")]
@@ -43,14 +47,22 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new Text(\"a\") { HeadingLevel = -1 }")]
     [InlineData("new MergeSemantics(new Text(\"a\"), 0)")]
     [InlineData("new MergeSemantics(new Text(\"a\"), 6)")]
-    // ---- the scale of an icon ----
+    // ---- the size of an icon ----
     [InlineData("new Icon(Icons.Search, 18.5f)")]
+    [InlineData("new Icon(Icons.Search, 0)")]
+    [InlineData("new Icon(Icons.Search, -0.5f)")]
+    [InlineData("new Icon(Icons.Search, float.NaN)")]
     [InlineData("new Icon(Icons.Search)")]
     [InlineData("new Spinner(18)")]
-    [InlineData("new Spinner(24)")]
+    [InlineData("new Spinner(-1)")]
+    [InlineData("new Spinner(float.PositiveInfinity)")]
     [InlineData("new ContentStyle { IconSize = 18 }")]
+    [InlineData("new ContentStyle { IconSize = 0 }")]
     [InlineData("new Vector(Icons.Search, 0)")]
+    [InlineData("new Vector(Icons.Search, float.NaN)")]
+    [InlineData("new Vector(Icons.Search, float.PositiveInfinity)")]
     [InlineData("new Vector(Icons.Search, 13, height: -1)")]
+    [InlineData("new Vector(Icons.Search, 13, height: float.NaN)")]
     [InlineData("new Vector(Icons.Search, 13)")]
     // ---- the shares of a line ----
     [InlineData("new Flexible(new Text(\"a\"), -1)")]
@@ -120,6 +132,7 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new Border(default, new BorderSide(1, default), default, default) { Align = BorderAlign.Center }")]
     [InlineData("new Border(default, new BorderSide(1, default), default, default) { Overlay = true }")]
     [InlineData("new ThemeBorder(default, new ThemeBorderSide(1, ColorRole.Border), default, default) { Overlay = true }")]
+    [InlineData("new PartStyle { Border = new Border(1, default) { Cutout = true } }")]
     [InlineData("new VectorShape(\"M0 0\", VectorPaint.Inherit) { Hover = new StyleDiff { Border = new Border(1, default, BorderLine.Dashed) } }")]
     [InlineData("new Pinned(new Text(\"a\")) { CollapseExtent = -0.5f }")]
     [InlineData("new Image(\"a.png\", 10, 10, focalPoint: new Point(1.5f, 0.25f))")]
@@ -162,6 +175,9 @@ public class VocabularyRefusalConformanceTests
     [InlineData("Brush.Solid(default).WithColors([default, default])")]
     [InlineData("new ThemeBrush(null, [ColorRole.Background, ColorRole.Surface])")]
     [InlineData("ThemeBrush.Of(new GridPattern(8, default))")]
+    // ---- a control's populated state (#3010): a collapsed look states no type ----
+    [InlineData("new BoxStyle { Collapsed = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) } }")]
+    [InlineData("new BoxStyle() with { Collapsed = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) } }")]
     // ---- layouts and values that need what they are given ----
     [InlineData("new LayoutBuilder(null)")]
     [InlineData("new LayoutId(null, new Text(\"a\"))")]
@@ -193,7 +209,7 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new Spacer(0) { Flex = 2 }")]
     [InlineData("new GridPattern(0, default) { Cell = 5 }")]
     [InlineData("new Text(\"a\", headingLevel: 9) { HeadingLevel = 2 }")]
-    [InlineData("new ContentStyle { IconSize = 20 } with { IconSize = 18 }")]
+    [InlineData("new ContentStyle { IconSize = 20 } with { IconSize = -18 }")]
     public void ARefusal_IsTheExceptionDotNetThrows(string built)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");

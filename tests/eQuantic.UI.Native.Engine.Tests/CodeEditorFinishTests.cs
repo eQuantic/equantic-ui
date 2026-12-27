@@ -76,10 +76,10 @@ public class CodeEditorFinishTests
 
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, 0);
-        // A 1dp border strokes INSIDE the box, so the recorded rect is a dp narrower than asked.
+        // A border's command carries the box's own edge, and the band inside it.
         var outlines = builder.Build().Commands.ToArray()
-            .Where(c => c.Kind == DrawCommandKind.StrokeRRect
-                && MathF.Abs(c.Shape.Rect.Width - surface.Grid().Cell.Width) < 1.5f)
+            .Where(c => c.Kind == DrawCommandKind.Border
+                && MathF.Abs(c.Shape.Rect.Width - surface.Grid().Cell.Width) < 0.5f)
             .ToArray();
 
         // A wash would hide the character the mark is pointing at, which is the whole point of it.
@@ -122,7 +122,7 @@ public class CodeEditorFinishTests
         var editor = new CodeEditor("one two one two one", "csharp")
         {
             ShowLineNumbers = false,
-            Search = "one",
+            Search = new CodeSearch("one"),
             MatchBrackets = false,
         };
         editor.Editor.Selection = new CodeRange(new CodePosition(0, 0), new CodePosition(0, 3));
@@ -136,8 +136,8 @@ public class CodeEditorFinishTests
         var fills = commands.Where(c => c.Kind == DrawCommandKind.FillRRect
             && MathF.Abs(c.Shape.Rect.Width - 3 * surface.Grid().Cell.Width) < 0.5f).ToArray();
         var washes = fills.Where(c => c.Paint.Color != band).ToArray();
-        var outlines = commands.Where(c => c.Kind == DrawCommandKind.StrokeRRect
-            && MathF.Abs(c.Shape.Rect.Width - 3 * surface.Grid().Cell.Width) < 1.5f).ToArray();
+        var outlines = commands.Where(c => c.Kind == DrawCommandKind.Border
+            && MathF.Abs(c.Shape.Rect.Width - 3 * surface.Grid().Cell.Width) < 0.5f).ToArray();
 
         washes.Should().HaveCount(2, "the matches that are not the current one");
         outlines.Should().HaveCount(1, "…and the one the caret is on, so 'next' moves something visible");
@@ -153,11 +153,11 @@ public class CodeEditorFinishTests
         var controller = editor.Editor;
         controller.Selection = new CodeRange(CodePosition.Start);
 
-        controller.FindNext("one")!.Value.Start.Column.Should().Be(0);
+        controller.FindNext(new CodeSearch("one"))!.Value.Start.Column.Should().Be(0);
         controller.Selection = new CodeRange(new CodePosition(0, 3));
-        controller.FindNext("one")!.Value.Start.Column.Should().Be(8);
+        controller.FindNext(new CodeSearch("one"))!.Value.Start.Column.Should().Be(8);
         controller.Selection = new CodeRange(controller.Document.End);
-        controller.FindNext("one")!.Value.Start.Column.Should().Be(0, "past the last it wraps");
+        controller.FindNext(new CodeSearch("one"))!.Value.Start.Column.Should().Be(0, "past the last it wraps");
     }
 
     [Fact]

@@ -150,10 +150,14 @@ and `DensityLadder.Of(SizeVariant, Density)`, so `ControlMetrics.Rung`'s private
 record's members. `Sizing`'s switches name five arms and throw on a sixth, and the generator writes a `case` per
 value and a `default` that throws, the twin of the same refusal.
 
-Two guards hold it, because a discard arm is silent: a test calls every method of `Sizing` that takes a size, and
-both `Of`, with a value outside the enum and expects the refusal; and the matrix asserts that no sized control's extra
-small cell is drawn as another size's cell of the same variant and density, so a component that still falls through
-fails naming itself.
+Two guards hold it, because a discard arm is silent, and each holds its own half. `SizeLookupRefusalTests` holds
+every LOOKUP: it calls every function of `Sizing` that takes a size, the `Of` of both ladders and `SizeStyles.Of` with
+a value outside the enum and expects the refusal, so a discard arm put back in any of them fails naming it. The variant
+matrix holds what is DRAWN: no sized control's extra small cell equals another size's cell of the same variant and
+density, so a component that draws the extra small as another size fails naming itself. The matrix cannot hold a lookup
+by itself, since a cell differs by any one of the values it draws: with `SizeLadder.Of`'s arm discarding to the extra
+large, `Avatar` and `IconButton` fail and the controls that read other values beside it do not. A control every size of
+which draws alike (a culture switcher with one culture) is left out of the comparison, having nothing to fall through to.
 
 ### D2. A size's look is a part look: `SizeStyles`
 
@@ -382,14 +386,37 @@ Read from the authors' sources on 2026-12-26: every number of the tables above.
 Computed by hand from the tree's formulas, not run: the two line boxes of "The start", and that
 `PhotonTheme.Type(TypeRole.Label).WithSize(15)` is 15 on 18.5 (`round(16 × 15 / 13 × 2) / 2`).
 
-Not measured, and each the first task of its group: the bytes of the theme's JSON before and after, under
-`PhotonTheme` and `MaterialTheme`; the frame after a press in `PerfHarnessTests`; the served runtime's delta. Not
-compared: a Compose screenshot of the five sizes, which this repository's CI cannot take; the goldens assert the
-tokens' values.
+Measured before any edit, on the branch with #712 merged (2026-12-26, an Apple silicon Mac), by a temporary test in
+`PerfHarnessTests` that was not committed: the frame after a press over `StatefulDashboard` (the scene of
+`AFrameAfterAPress_StaysUnderItsCeiling`, ceiling 31,744 bytes) and the UTF-8 bytes of `ThemeBridge.SerializeJson`,
+with a record writer that writes `{}` for each of Material's records.
+
+| Before | `PhotonTheme` | `MaterialTheme` |
+|---|---|---|
+| the frame after a press | 30,552 bytes | 31,872 bytes |
+| the theme's JSON | 11,716 bytes | 14,265 bytes |
+| its `controls` member | 567 bytes | none |
+| its `button` member | 9 bytes (`null`, the SDK's default) | 5,324 bytes |
+
+Measured again the same way after groups 2 to 7, on the same Mac:
+
+| | `PhotonTheme` | `MaterialTheme` |
+|---|---|---|
+| the frame after a press | 30,952 bytes | 33,280 bytes |
+| the theme's JSON | 12,234 bytes | 14,942 bytes |
+| its `controls` member | 1,038 bytes | none |
+| its `button` member | 9 bytes | 5,977 bytes |
+
+The frame is within the ceiling; a first build of the button allocated 31,752, eight bytes over, by starting each look
+from an empty `PartStyle`. The JSON's growth is the size looks of `controls` (their types per size and density, icons
+and shape steps), the extra small's rungs, and the extra small on `IconButton`'s and `Badge`'s ladders; Material's is
+its per-size button table. Not compared: a Compose screenshot of the five sizes, which this repository's CI cannot
+take; the goldens assert the tokens' values.
 
 ## Open
 
-The owner's, each with the recommendation this design is written on:
+The owner's, each with the recommendation this design is written on. The implementation takes each with its
+recommendation, as the delivery's brief states; the pull request is where the owner confirms or changes one:
 
 1. **Photon's extra small.** The handoff has four sizes, and the fifth is a design decision of Photon's own system.
    Recommended: the row of D8. The alternative that keeps more room for a finger, 28 and 24 high, breaks the ladder's

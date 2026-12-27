@@ -1,7 +1,7 @@
 # Proposal
 
-Closes #712, slice 7 of `docs/design-systems/2451-the-style-primitives-a-design-system-needs.md`, a sub-issue of
-feature #2451 of epic #1035. It lands before the 1.0 tag by the owner's decision of 2026-12-21: it removes members
+Closes #712, slice 7 of `docs/design-systems/2451-the-style-primitives-a-design-system-needs.md`, the plan of
+feature #2451 of epic #1035 (the issue itself is a sub-issue of #203). It lands before the 1.0 tag by the owner's decision of 2026-12-21: it removes members
 of `BoxStyle` and `StyleDiff`, contract records, which is free in preview and waits for a major afterwards. It was
 designed together with slice 2 (#2482, `a-shadow-is-stated-as-its-author-states-it`) and lands after it.
 

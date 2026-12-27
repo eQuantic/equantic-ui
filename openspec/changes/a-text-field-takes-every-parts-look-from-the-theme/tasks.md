@@ -13,54 +13,22 @@ are one pull request, group 3 a second, and groups 4 to 10 the third, each leavi
 
 - [ ] 1.1 Pin the start on the branch as cut: the variant matrix, the parity fixture, the transpiled pins,
       `ThemeBridgeTests`' and `ThemeSlotsTests`' pins, and `inputs-and-pickers.baseline.txt`. Keep the outputs.
-- [ ] 1.2 In Chrome and Firefox, from one page: whether `:placeholder-shown` matches an empty input whose placeholder
-      is a single space, and an input the browser filled in; and that a rule on
-      `.eq-control:has(:is(input, textarea):not(:placeholder-shown))` applies on a page whose scripts are off. WebKit on
-      the delivery's runner.
-- [ ] 1.3 Whether a `Text` and a `TextEntry` that state no type take `font-size`, `line-height`, `letter-spacing` and
-      `font-weight` from a rule on the box around them, as lowered today.
 - [ ] 1.4 A `TextInput` at twice the text size, on both targets: whether its text is cut by the fixed height.
-- [ ] 1.5 Photon's frame for a text shaped again at each frame of a 300 ms glide, in `PerfHarnessTests`.
 - [ ] 1.6 Whether `Transform2D.Translate`'s x follows the reading direction, on both targets.
-- [ ] 1.7 Photon's frame for a border drawn less an interval, against #712's band: 480 controls, as #712 measured.
-- [ ] 1.8 The gap on the web, two ways, in Chrome and Firefox: three pieces with the label in the middle one, and a
-      `fieldset` with a `legend`; each at rest, open, mid glide, right to left, with a radius of 4 and of 28.
 - [ ] 1.9 Read `openspec/specs/catalog-customization`'s rule for a part's reach, and measure on both targets what a
       `LabelPart` inside a container beside a trailing button names.
-- [ ] 1.10 The owner's answers to `design.md`, Open 1 to 7, written there.
-- [ ] 1.11 Proof: each of 1.2 to 1.9 is a paragraph in `design.md` under "Measured, and not", with the page or the
+- [x] 1.10 The owner's answers to `design.md`, Open 1 to 7, written there.
+- [ ] 1.11 Proof: each of 1.4 to 1.9 is a paragraph in `design.md` under "Measured, and not", with the page or the
       test that showed it kept on the branch.
 
-## 2. A control's populated state, a state's type and an entry's look: the vocabulary, both realizers, the twin
+## 2. A control's populated state, a state's type and an entry's look
 
-- [ ] 2.1 `BoxStyle.Populated`, `PartStyle.Populated` (in `Merge` and `ApplyTo`), `Control.Populated`.
-      `StyleDiff.Type`, `PartDiff.Role` and `.Type` (in `Merge` and `Resolve`). `ContentStyle.Caret`,
-      `PartStyle.Caret`. `TextEntry.DrawsPlaceholder`, `.ReadOnly`, and `role` as `TypeRole?`.
-- [ ] 2.2 The web realizer: the populated family in `StyleAtomizer` beside the three node families, held to the
-      nearest control as the focus is; the placeholder an entry always writes inside a control with a populated diff;
-      a state's type; the caret; `aria-placeholder` and `aria-readonly`.
-- [ ] 2.3 The TypeScript twin in the same commits: `shared/nodes.ts`, `shared/lowering/styles.ts`, the entry's
-      lowering. The twin writes the declarations byte for byte.
-- [ ] 2.4 Photon: the control's populated fact from the entry's editing value, in the type both walks ask; a state's
-      type in shaping, interpolated while it glides; the caret's colour; a read-only entry.
-- [ ] 2.5 The order of the states in both realizers: populated over the collapsed look and under the hover.
-- [ ] 2.6 `PublicAPI.Unshipped.<branch>.txt` through `./scripts/public-api.sh update`; read the diff.
-- [ ] 2.7 Proof: `StyleCoverageSuite` fails on each new member until both realizers draw it, and passes;
-      `PartStyleMirrorTests` passes with the new members; the sample's `/control-states` gains a populated field,
-      and `control-states.spec.ts` asks Chrome and Firefox for it with scripts off and after a keystroke; a Photon
-      frame of the same field before and after a character. Each fails with the rule removed, and with the rule
-      written on the focus's selector.
+Delivered by #3010 (`openspec/changes/a-controls-parts-follow-the-text-it-holds`), which this field is written on,
+with tasks 1.2, 1.3 and 1.5.
 
 ## 3. A border leaves a gap for a child that sits on it
 
-- [ ] 3.1 `Border.Cutout`; the node `BorderCutout`, its `NodeKind` appended; `IVisualNodeVisitor.Visit(BorderCutout, …)`
-      on every realizer, the email walk drawing its child. The refusal of a cutout with no marked child.
-- [ ] 3.2 The web, by the technique 1.8 chose, with its twin; a state's border opening the gap by a rule.
-- [ ] 3.3 Photon: the band less an interval, on Metal, Vulkan and the Reference backend; the gap's length gliding on
-      the geometry channel.
-- [ ] 3.4 Proof: one golden both targets are compared with: the box of the spec's first scenario on a gradient, a
-      pixel asserted inside the gap, 3 inside each end and 1 outside, left to right and right to left;
-      `StyleCoverageTests` for `Border.Cutout`; the frames of an opening gap never shorter than the one before.
+Delivered by #3011 (`openspec/changes/a-border-leaves-a-gap-for-a-child-that-sits-on-it`), with tasks 1.7 and 1.8.
 
 ## 4. The slot
 

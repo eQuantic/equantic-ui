@@ -57,7 +57,7 @@ public class TextInputRealizerTests
             // `.eq-entry.eq-type-*` in the sheet, so it never competes with the face a theme cut
             // the ROLE in. It used to be inline, and inline won — a themed brand reached every
             // Text and no field.
-            $"color: {TokenCss.Value(Theme.TextPrimary)}; " +
+            "color: inherit; " +
             // The field declares itself a hit target: `pointer-events: none` inherits from any
             // transparent row above it, and a field that cannot be clicked cannot be typed into.
             "pointer-events: auto");

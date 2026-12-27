@@ -195,13 +195,20 @@ its padding box for an inner one. The offset, the spread and whether it is inner
 (`Sdf.ShadowShape`, corners by D1's rule): a second rounded rectangle is eight floats, and a solid paint's spare
 slots hold four. The GPU's uniforms carry both rectangles, the box in `ColorB` and `Gradient`.
 
-- outer: `coverage = shadow(shape) × (1 − inside(box))`
+- outer: `coverage = shadow(shape) × (1 − inside(box)) / (1 − inside(box) × covered)`
 - inner: `coverage = (1 − shadow(shape)) × inside(padding box)`
 
 where `shadow` is D5 and `inside` the antialiased coverage every fill uses. An inner shadow of no blur is then
 crisp at half pixels (Polaris's `0px 0.5px 0px 1.5px`), and a pixel wholly inside an opaque box leaves an outer
 shadow's fragment before D5 runs, which is most of a card's area. `Unsafe.SizeOf<DrawCommand>()` is asserted not to
 grow.
+
+`covered` is the alpha of what the box paints along its own edge (its background, and a border drawn on all four
+sides over it), which the command carries, and 0 where the box paints nothing there. Cut by `1 − inside` alone, a
+pixel the rounded edge covers in part loses that part twice, once to the cut and once to the box composited over what
+is left, and the page shows through between an opaque box and its own shadow. A browser draws no seam there. Divided
+so, the box over the shadow adds up to the whole pixel: with an opaque box, `(1 − inside)` of shadow plus `inside` of
+box, and where the box paints nothing the cut is CSS's own.
 
 `EmitStyledChrome` paints the outer layers under the fill from the last to the first, and the inner layers over
 every fill layer and under the border, from the last to the first, so the first of each kind is on top.

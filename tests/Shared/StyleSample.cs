@@ -4,8 +4,8 @@ namespace eQuantic.UI.Tests;
 
 /// <summary>
 /// A value for each type the style vocabulary holds, that differs from the value the stage gives it (#2527). The
-/// candidates come in order, and the stage takes the first its member accepts: a whitelisted size refuses most
-/// numbers, and a tile's fit refuses a tile with lengths. A realizer is asked with each candidate in turn until one
+/// candidates come in order, and the stage takes the first its member accepts: a size refuses
+/// a zero, and a tile's fit refuses a tile with lengths. A realizer is asked with each candidate in turn until one
 /// draws differently, so a sample that happens to change nothing (a minimum under the size the box already has) cannot
 /// report a member as undrawn.
 /// <para>
@@ -138,6 +138,9 @@ internal static class StyleSample
                     new ImagePattern("img/sample.png", 14, 14),
                 },
             ];
+        // A transition's further entries (#2728): one over the colours, four times as long as the stage's.
+        if (StyleSurface.ElementOf(core) == typeof(TransitionSpec))
+            return [new TransitionSpec[] { new(StyleChannels.Colors, 480) }];
         if (StyleSurface.ElementOf(core) is { } element)
         {
             // A list of whole values: the stage's, one longer.

@@ -352,7 +352,7 @@ public sealed class ReferenceBackend : IRenderBackend
     private static float ShadowedCoverage(Point local, float boxDistance, in ShadowCast cast, float scale)
     {
         var inside = Sdf.Coverage(boxDistance);
-        var cut = cast.Inner ? inside : 1 - inside;
+        var cut = cast.Inner ? inside : Sdf.OuterCut(inside, cast.Covered);
         if (cut <= 0) return 0; // most of a card's area: nothing left to blur
         var rect = cast.Shape.Rect;
         var shadow = Sdf.ShadowCoverage(local - rect.Center, new Size(rect.Width / 2, rect.Height / 2), cast.Shape.Radii,

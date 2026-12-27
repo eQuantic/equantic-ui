@@ -13,7 +13,6 @@ import type {
   ITextInputFormatter,
   NavigableMoveValue,
   PositionedNode,
-  PressableNode,
   StyleDiffValue,
   VectorGradientValue,
   VisualNodeValue,
@@ -24,6 +23,7 @@ import type {
   BoxAreaValue,
   GradientDirectionValue,
   ImageFitValue,
+  KeyboardConventionValue,
   LoopEffectValue,
   RadialExtentKindValue,
   TextDirectionValue,
@@ -56,14 +56,13 @@ import type {
   MainAlignValue,
   TypeStyleValue,
 } from './nodes';
-import { CanvasPointer } from './canvas-pointer';
 import type { PickedFile } from './picked-file';
-export { CanvasPointer };
 import { floatText } from './css-values';
 import { initialize, type Settled } from '../utils/initializer';
 import { listAdd, listWalk } from '../utils/list-version';
 import { lowerVisualNode } from './lowering';
 import { requireCollapsedShape } from './lowering/borders';
+import { statesCutout } from './lowering/cutout';
 import { ambientLoweringContext, registerDirectionalityNode, registerThemeNode } from './photon-context';
 import {
   artworkAspect,
@@ -76,13 +75,12 @@ import {
   ScrollRequest,
   ShadowSpec,
   SizeValue,
-  StyleChannels,
   TreePlace,
 } from './value-types';
-import { Curve, Motion } from './design-system.generated';
+import type { TransitionSpec } from './transition-spec';
 import { bindStyleClasses } from './theme-slots';
 import type { ContentStyle } from './content-style';
-import type { MotionSpec } from './primitive-values';
+import { requireIconSize } from './icon-size';
 import { hashesByValue } from '../utils/hash';
 import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import { twinJson } from '../utils/twin-json';
@@ -188,6 +186,10 @@ export class StyleDiff implements Settled {
   width?: StyleDiffValue['width'];
   /** The box's height while active (C# `StyleDiff.Height`, #2569). */
   height?: StyleDiffValue['height'];
+  /** The type the box hands down while active (C# `StyleDiff.Type`, #3010). */
+  type?: StyleDiffValue['type'];
+  /** How a change glides into the state (C# `StyleDiff.Transition`, #3012). */
+  transition?: StyleDiffValue['transition'];
 
   constructor(config?: StyleDiffValue) {
     if (config) initialize(this, config);
@@ -203,6 +205,12 @@ export class StyleDiff implements Settled {
   /** Whether the state changes nothing (C# `StyleDiff.IsEmpty`): every member is null. */
   get isEmpty(): boolean {
     return Object.values(this).every((member) => member == null);
+  }
+
+  /** C# `StyleDiff.ChangesType`: whether a state of `style` changes the type the box hands down (#3010). */
+  static changesType(style: BoxStyle): boolean {
+    return (style.hover?.type ?? style.focus?.type ?? style.pressed?.type ?? style.scrolled?.type ?? style.populated?.type)
+      != null;
   }
 
   /** C# `StyleDiff.RequireStatedSize` (`stated-size.ts`). */
@@ -325,6 +333,8 @@ export class BoxStyle implements Settled {
   hover?: StyleDiff | null;
   focus?: StyleDiff | null;
   pressed?: StyleDiff | null;
+  /** While the control holds text (C# `BoxStyle.Populated`, #3010). */
+  populated?: StyleDiff | null;
   /** The nearest pinned header's scroll (C# `BoxStyle.Scrolled`, #1769). */
   scrolled?: StyleDiff | null;
   /** The nearest collapsing header's collapse (C# `BoxStyle.Collapsed`, #1558). */
@@ -334,6 +344,11 @@ export class BoxStyle implements Settled {
 
   constructor(config?: BoxStyleConfig) {
     if (config) initialize(this, config);
+  }
+
+  /** C# `BoxStyle.StatesCutout`: whether the box's border states a cutout, at rest or in any state (#3011). */
+  get statesCutout(): boolean {
+    return statesCutout(this);
   }
 
   /** C# `BoxStyle.RequireCollapsedBorder`: a collapsed border of another shape than the box's own is refused. */
@@ -361,6 +376,18 @@ export class BoxStyle implements Settled {
     }
     // A collapsed border blends colours alone, so whichever of the two is written second is checked against the other.
     if (!this.border.isNone || (set != null && 'border' in set && !('collapsed' in set))) this.requireCollapsedBorder();
+    if (this.collapsed?.transition != null) {
+      throw invalidArgument(
+        'A collapsed look cannot set Transition: it follows the scroll exactly, and has no motion of its own.',
+        'Collapsed',
+      );
+    }
+    if (this.collapsed?.type != null) {
+      throw invalidArgument(
+        'A collapsed look cannot set Type: a text set again moves layout, and a collapse moves only paint.',
+        'Collapsed',
+      );
+    }
     if (this.collapsed?.width != null || this.collapsed?.height != null) {
       throw exception(
         'System.ArgumentException',
@@ -680,7 +707,7 @@ export class LayoutId extends VisualNode {
 
 /** Mirror of the C# `GridTrack` statics. */
 export class GridTrack {
-  /** The narrowest an auto-fill track may be, in dp; 0 for every other track. */
+  /** The narrowest a flexible or an auto-fill track may be, in dp; 0 for every other track. */
   readonly min: number = 0;
   /** Whether this track repeats as often as it fits (`autoFill`). */
   readonly repeats: boolean = false;
@@ -693,8 +720,10 @@ export class GridTrack {
   static fixed(dp: number): GridTrack {
     return new GridTrack('fixed', dp);
   }
-  static flex(weight = 1): GridTrack {
-    return new GridTrack('fill', weight);
+  static flex(weight = 1, min = 0): GridTrack {
+    // The C# refusal, word for word.
+    if (!(min >= 0) || !Number.isFinite(min)) throw refused('min', 'A flexible track needs a finite minimum of at least 0dp.');
+    return Object.assign(new GridTrack('fill', weight), { min });
   }
   static get auto(): GridTrack {
     return new GridTrack('hug', 0);
@@ -926,9 +955,6 @@ export class Text extends VisualNode implements Settled {
   }
 }
 
-// `onPressed` is also a constructor parameter: an initializer that sets it reaches the config (#1823).
-interface PressableConfig extends SingleChildNodeConfig, ConfigOf<PressableNode, 'child'> {}
-
 export class Pressable extends VisualNode {
   readonly nodeKind = 'pressable';
   child: VisualChild;
@@ -946,10 +972,31 @@ export class Pressable extends VisualNode {
   /** Where a tree item stands (C# `Pressable.TreePlace`), or null. */
   treePlace: TreePlace | null = null;
 
-  constructor(child: VisualChild, onPressed: (() => void) | null = null, config?: PressableConfig) {
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2143).
+  constructor(
+    child: VisualChild,
+    onPressed: (() => void) | null = null,
+    label: string | null = null,
+    selected: boolean | null = null,
+    disabled = false,
+    expanded: boolean | null = null,
+    role = 'button',
+    canRequestFocus = true,
+    mixed = false,
+    treePlace: TreePlace | null = null,
+    config?: SingleChildNodeConfig,
+  ) {
     super();
     this.child = child;
     this.onPressed = onPressed;
+    this.label = label;
+    this.selected = selected;
+    this.disabled = disabled;
+    this.expanded = expanded;
+    this.role = role;
+    this.canRequestFocus = canRequestFocus;
+    this.mixed = mixed;
+    this.treePlace = treePlace;
     if (config) Object.assign(this, config);
   }
 }
@@ -1162,14 +1209,23 @@ export class Link extends VisualNode {
   /** Opens the destination beside the page, in a new tab (C# twin, #941). */
   opensBeside = false;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2143).
   constructor(
     destination: string,
     child: VisualChild,
-    config?: SingleChildNodeConfig & { destination?: string; label?: string | null; keepsPosition?: boolean; current?: boolean; opensBeside?: boolean },
+    label: string | null = null,
+    current = false,
+    opensBeside = false,
+    keepsPosition = false,
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.destination = destination;
     this.child = child;
+    this.label = label;
+    this.current = current;
+    this.opensBeside = opensBeside;
+    this.keepsPosition = keepsPosition;
     if (config) Object.assign(this, config);
   }
 }
@@ -1213,10 +1269,15 @@ export class TextEntry extends VisualNode {
   kind: TextEntryKindValue = 'text';
   /** The rule every edit passes through before it lands (#1966); null takes edits as made. */
   formatter: ITextInputFormatter | null = null;
-  role = 'bodyL';
+  /** The type role it names, else the box's (C# `TextEntry.Role`, #3010). */
+  role: string | null = null;
   autofocus = false;
   selectOnFocus = false;
   lines = 1;
+  /** False where the field draws the placeholder itself (C# `TextEntry.DrawsPlaceholder`). */
+  drawsPlaceholder = true;
+  /** Read and not changed (C# `TextEntry.ReadOnly`). */
+  readOnly = false;
 
   /** Every knob is a parameter, as the C# constructor takes it (#2142); the config carries only a node's own. */
   constructor(
@@ -1232,10 +1293,12 @@ export class TextEntry extends VisualNode {
     onFocusChanged: ((focused: boolean) => void) | null = null,
     kind: TextEntryKindValue = 'text',
     formatter: ITextInputFormatter | null = null,
-    role = 'bodyL',
+    role: string | null = null,
     autofocus = false,
     selectOnFocus = false,
     lines = 1,
+    drawsPlaceholder = true,
+    readOnly = false,
     config?: VisualNodeConfig,
   ) {
     super();
@@ -1255,6 +1318,8 @@ export class TextEntry extends VisualNode {
     this.autofocus = autofocus;
     this.selectOnFocus = selectOnFocus;
     this.lines = lines;
+    this.drawsPlaceholder = drawsPlaceholder;
+    this.readOnly = readOnly;
     if (config) Object.assign(this, config);
   }
 }
@@ -1313,6 +1378,8 @@ export class Shortcut extends VisualNode {
   /** Whether the chord answers at all (C# `Shortcut.Enabled`): off, it stays in the tree and the key
    * goes on to whatever else would take it. */
   enabled = true;
+  /** The keyboard tradition the chord belongs to (C# `Shortcut.Convention`); null for both. */
+  convention: KeyboardConventionValue | null = null;
 
   constructor(
     child: VisualChild,
@@ -1320,6 +1387,7 @@ export class Shortcut extends VisualNode {
     onPressed: () => void,
     focusScoped = false,
     enabled = true,
+    convention: KeyboardConventionValue | null = null,
     config?: EqConfig,
   ) {
     super();
@@ -1328,6 +1396,7 @@ export class Shortcut extends VisualNode {
     this.onPressed = onPressed;
     this.focusScoped = focusScoped;
     this.enabled = enabled;
+    this.convention = convention;
     if (config) Object.assign(this, config);
   }
 }
@@ -1341,40 +1410,6 @@ export const CuratedIcons = {
     return new IconGlyph(glyph, iconPaths[glyph] ?? '', 'fill', '0 0 24 24', 2, false, iconsMatchingTextDirection.has(glyph));
   },
 };
-
-/** Mirror of the C# `TransitionSpec` record struct (spec S6): which channels glide, for how long,
- * along which bezier. `easing` is the curve's own data, as the generated `Curve` exports a preset. */
-export class TransitionSpec {
-  channels: number;
-  durationMs: number;
-  delayMs: number;
-  easing: CurveValue = Curve.standard;
-
-  constructor(
-    channels: number,
-    durationMs: number = Motion.baseMs,
-    delayMs = 0,
-  ) {
-    this.channels = channels;
-    this.durationMs = durationMs;
-    this.delayMs = delayMs;
-  }
-
-  /** C# twin: `TransitionSpec.Of(channels, Motion.Press)` — a NAMED role, duration AND curve. */
-  static of(channels: number, motion: MotionSpec): TransitionSpec {
-    return Object.assign(new TransitionSpec(channels, motion.durationMs, 0), { easing: motion.curve });
-  }
-
-  /** C# twin: `TransitionSpec.Colors()` — the ubiquitous hover-tint glide (fast feedback). */
-  static colors(durationMs: number = Motion.fastMs): TransitionSpec {
-    return new TransitionSpec(StyleChannels.colors, durationMs);
-  }
-
-  /** C# twin: `TransitionSpec.All(200)`. */
-  static all(durationMs: number = Motion.baseMs): TransitionSpec {
-    return new TransitionSpec(StyleChannels.all, durationMs);
-  }
-}
 
 /** Which kind a brush is (the C# `BrushKind`, written by EqJson): what the lowering switches on, with an exhaustive
  * check, so a kind added to the set fails the type check until it is drawn, as the C# visitor fails the build. */
@@ -2481,11 +2516,14 @@ export class Control extends VisualNode {
   readonly nodeKind = 'control';
   child: VisualNode;
   disabled = false;
+  /** Whether it is populated, said; null asks its entries (C# `Control.Populated`, #3010). */
+  populated: boolean | null = null;
 
-  constructor(child: VisualNode, disabled: boolean = false, config?: EqConfig) {
+  constructor(child: VisualNode, disabled: boolean = false, populated: boolean | null = null, config?: EqConfig) {
     super();
     this.child = child;
     this.disabled = disabled;
+    this.populated = populated;
     if (config) Object.assign(this, config);
   }
 }
@@ -2563,6 +2601,23 @@ export class LabelPart extends VisualNode {
     super();
     this.child = child;
     this.namesContainer = namesContainer;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/**
+ * Mirror of the C# `BorderCutout` node (#3011): the child a border makes way for. It lays out as its child and draws
+ * nothing of its own.
+ */
+export class BorderCutout extends VisualNode {
+  readonly nodeKind = 'borderCutout';
+  child: VisualNode;
+  padding = 0;
+
+  constructor(child: VisualNode, padding = 0, config?: SingleChildNodeConfig) {
+    super();
+    this.child = child;
+    this.padding = padding;
     if (config) Object.assign(this, config);
   }
 }
@@ -2725,19 +2780,6 @@ export class IconGlyph {
   }
 }
 
-/** Refuses a size off the §07 whitelist, which `Icon` and `Spinner` share, in the words of the C# constructors. */
-function refuseOffTheScale(node: string, size: number): void {
-  if (size === 16 || size === 20 || size === 24 || size === 32) return;
-  throw refused(
-    'size',
-    `${node} size ${singleText(size)} is not on the §07 whitelist (16/20/24/32 — IconSize.Sm/Dense/Md/Lg). `
-      + 'The scale is for CONTENT. Window chrome is sized by the platform, not by it — a title '
-      + "bar's glyphs at 11 or 13dp are the OS's numbers — and the sanctioned route there is "
-      + '`Vector`, which draws a glyph in a box the caller owns. Rounding 11 up to 16 changes '
-      + 'the design instead of the code.',
-  );
-}
-
 export class Icon extends VisualNode {
   readonly nodeKind = 'icon';
   glyph: IconGlyph;
@@ -2754,7 +2796,7 @@ export class Icon extends VisualNode {
     config?: EqConfig,
   ) {
     super();
-    if (size !== null) refuseOffTheScale('Icon', size);
+    if (size !== null) requireIconSize(size, 'size');
     // A curated glyph arrives through its conversion (`IconGlyph.fromIcons`), a pack glyph as the
     // glyph it is: either way, an IconGlyph.
     this.glyph = glyph;
@@ -2784,8 +2826,8 @@ export class Vector extends VisualNode {
     config?: EqConfig,
   ) {
     super();
-    if (size <= 0) throw refused('size', 'A vector needs a positive size.');
-    if (height < 0) throw refused('height', "A vector's height cannot be negative.");
+    if (!Number.isFinite(size) || size <= 0) throw refused('size', 'A vector needs a positive size.');
+    if (!Number.isFinite(height) || height < 0) throw refused('height', "A vector's height cannot be negative.");
     this.glyph = glyph;
     this.size = size;
     this.height = height > 0 ? height : size;
@@ -3176,7 +3218,7 @@ export class Spinner extends VisualNode {
 
   constructor(size = 20, color: ColorTokenValue | null = null, config?: EqConfig) {
     super();
-    refuseOffTheScale('Spinner', size);
+    requireIconSize(size, 'size');
     this.size = size;
     this.color = color;
     if (config) Object.assign(this, config);
@@ -3237,7 +3279,6 @@ hashesByValue(
   LinearGradient,
   RadialGradient,
   LayeredBrush,
-  TransitionSpec,
   GridPattern,
   DrawingPattern,
   ImagePattern,

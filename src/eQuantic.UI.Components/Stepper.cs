@@ -6,7 +6,7 @@ namespace eQuantic.UI.Components;
 /// <summary>
 /// A bounded numeric field driven by two buttons (spec B14), CONTROLLED: the caller owns
 /// <see cref="Value"/> and applies <see cref="OnChanged"/>. The frame is a control of
-/// <see cref="Size"/> — height, radius and label size come from <see cref="Sizing"/>, so a Stepper
+/// <see cref="Size"/> — height and label come from the theme's control ladder, so a Stepper
 /// lines up with the TextInput beside it. The value reads in TABULAR figures: incrementing must not
 /// make the row jiggle. An end of the range disables its button rather than clamping silently, so
 /// the limit is visible before it is hit.
@@ -15,7 +15,7 @@ public sealed class Stepper : StatelessComponent
 {
     /// <summary>Every knob is a constructor argument, which the factory mirrors (#2144).</summary>
     public Stepper(int value, Action<int>? onChanged = null, SegmentedTheme? style = null, int min = int.MinValue,
-        int max = int.MaxValue, int step = 1, SizeVariant size = SizeVariant.Medium, bool disabled = false,
+        int max = int.MaxValue, int step = 1, SizeVariant? size = null, bool disabled = false,
         string suffix = "", string label = "")
     {
         Value = value;
@@ -40,7 +40,9 @@ public sealed class Stepper : StatelessComponent
     public int Min { get; }
     public int Max { get; }
     public int Step { get; }
-    public SizeVariant Size { get; }
+    /// <summary>The control's size, or null for the theme's (<see cref="ControlsTheme.DefaultSize"/>), and
+    /// <see cref="SizeVariant.Medium"/> where no theme states one.</summary>
+    public SizeVariant? Size { get; }
     public bool Disabled { get; }
 
     /// <summary>Rendered after the number ("2 GB", "3×") — part of the value, not a separate label.</summary>
@@ -61,9 +63,8 @@ public sealed class Stepper : StatelessComponent
     {
         var theme = context.Theme;
         // The instance's style over the theme's Segmented slot, then its control ladder, then the component's own (§3.10).
-        var slot = SegmentedTheme.Merge(theme.Segmented, Style);
-        var ladder = slot?.Controls;
-        var height = ControlMetrics.Height(context, Size, ladder);
+        // The value's label and the frame's corners are the size's look (#2570).
+        var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
         var iconSize = slot?.IconSize ?? IconSize.Dense;
         var canDecrement = !Disabled && Value - Step >= Min;
         var canIncrement = !Disabled && Value + Step <= Max;
@@ -85,7 +86,7 @@ public sealed class Stepper : StatelessComponent
         {
             Align = TextAlignment.Center,
             Tabular = true,
-            StyleOverride = theme.Type(TypeRole.Label).WithSize(ControlMetrics.LabelSize(context, Size, ladder)),
+            StyleOverride = ControlMetrics.LabelType(context, look, size),
         });
         row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));
 
@@ -97,7 +98,7 @@ public sealed class Stepper : StatelessComponent
             Width = SizeValue.Hug,
             Height = height,
             Background = Disabled ? theme.SurfaceSubtle : theme.Surface,
-            CornerRadius = new CornerRadii(ControlMetrics.Radius(context, Size, ladder)),
+            CornerRadius = ControlMetrics.Corners(context, look, size),
             Border = new Border(slot?.BorderWidth ?? 1, slot?.BorderColor ?? theme.BorderStrong),
             Opacity = Disabled ? theme.DisabledOpacity : 1f,
         }, row);
@@ -118,6 +119,6 @@ public sealed class Stepper : StatelessComponent
 
         var box = new Box(new BoxStyle { Width = height, Height = SizeValue.Fill }, centered);
 
-        return new Pressable(box, enabled ? onPressed : null) { Disabled = !enabled, Label = label };
+        return new Pressable(box, enabled ? onPressed : null, disabled: !enabled, label: label);
     }
 }

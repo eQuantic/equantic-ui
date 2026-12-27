@@ -160,6 +160,18 @@ public static class Sdf
     }
 
     /// <summary>
+    /// How much of a pixel's OUTER shadow is left to draw under its box (#2482), where the box covers
+    /// <paramref name="inside"/> of the pixel and then paints over it at the alpha <paramref name="covered"/>. The box is
+    /// composited over the shadow by that coverage, so the shadow keeps what the box leaves,
+    /// <c>(1 − inside) / (1 − inside × covered)</c>: the part of the pixel outside the box is shadow whole, and the page
+    /// does not show through between an opaque box and its shadow. With nothing painted over it that is
+    /// <c>1 − inside</c>, and a pixel wholly inside the box draws none, whatever its box paints. NORMATIVE.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static float OuterCut(float inside, float covered) =>
+        inside >= 1 ? 0 : (1 - inside) / (1 - inside * covered);
+
+    /// <summary>
     /// The coverage of one command of a border (#712) at the point <paramref name="p"/>, relative to the centre of its outer
     /// shape of half-size <paramref name="halfSize"/> and normalized radii <paramref name="radii"/>; everything is LOCAL but
     /// <paramref name="deviceScale"/>. NORMATIVE:
@@ -216,7 +228,15 @@ public static class Sdf
 
         var over = horizontal * (top ? stroke.PaintedOver.Top : stroke.PaintedOver.Bottom)
             + vertical * (left ? stroke.PaintedOver.Start : stroke.PaintedOver.End);
-        return Math.Clamp(band * mine / MathF.Max(1f - band * over, 0.0001f), 0f, 1f);
+        var covered = Math.Clamp(band * mine / MathF.Max(1f - band * over, 0.0001f), 0f, 1f);
+        // The gap a cut side leaves (#3011), in the half of the box that side is in, its ends anti-aliased.
+        if (stroke.Cut is { } cut && (cut.Sides & horizontalSide) != 0)
+        {
+            var x = p.X + halfSize.Width;
+            covered *= 1f - Math.Clamp(0.5f + (x - cut.From) * deviceScale, 0f, 1f)
+                * Math.Clamp(0.5f + (cut.To - x) * deviceScale, 0f, 1f);
+        }
+        return covered;
     }
 
     /// <summary>
@@ -388,17 +408,23 @@ public static class Sdf
     /// <summary>
     /// The coverage of a dashed or dotted line at <paramref name="s"/> along its <paramref name="length"/> and
     /// <paramref name="t"/> across it, as Blink draws one (<c>StyledStrokeData</c>): a dash of three widths and a gap of two
-    /// below 3 wide, of two and one from 3; a dot one width across, a gap one width, square up to 3 wide and round above. The
-    /// gaps give, to the count whose gap is nearest: an open line begins and ends on a whole dash, is whole when no longer
-    /// than two dashes and takes two scaled to fit when no longer than two and a gap; a closed one has as many gaps as
-    /// dashes. NORMATIVE.
+    /// below 3 wide, of two and one from 3; a dot one width across, a gap one width, square up to 3 wide and round above.
+    /// Those widths are device pixels. The gaps give, to the count whose gap is nearest: an open line begins and ends on a
+    /// whole dash, is whole when no longer than two dashes and takes two scaled to fit when no longer than two and a gap; a
+    /// closed one has as many gaps as dashes. An open line of square dots is the exception: its gaps never give, so its
+    /// dots stay one width apart on the pixel grid and it takes what its length leaves at its ends
+    /// (<see cref="ThinDots"/>). NORMATIVE.
     /// </summary>
     private static float Pattern(float s, float t, float length, float width, BorderLine line, bool closed, float deviceScale)
     {
         var dotted = line == BorderLine.Dotted;
-        var dash = dotted ? width : width < 3 ? 3 * width : 2 * width;
-        var gap = dotted ? width : width < 3 ? 2 * width : width;
+        // The thresholds are the width's in device pixels, the pixels Blink paints and picks them in.
+        var pixels = width * deviceScale;
+        var dash = dotted ? width : pixels < 3 ? 3 * width : 2 * width;
+        var gap = dotted ? width : pixels < 3 ? 2 * width : width;
         if (!(dash + gap > 0)) return 1;
+        // Up to 3 device pixels wide a dot is square, and one off the pixel grid reads grey.
+        var square = dotted && pixels <= 3;
 
         if (closed)
         {
@@ -416,7 +442,7 @@ public static class Sdf
             dash *= squeeze;
             gap *= squeeze;
         }
-        else
+        else if (!square)
         {
             var fewest = MathF.Floor((length + gap) / (dash + gap));
             gap = NearestGap((length - fewest * dash) / (fewest - 1), (length - (fewest + 1) * dash) / fewest, gap);
@@ -424,11 +450,18 @@ public static class Sdf
 
         var period = dash + gap;
         float distance;
-        if (dotted && width > 3)
+        if (square && !closed && length > 3 * width)
         {
-            var nearest = MathF.Floor((s - dash / 2) / period + 0.5f);
+            distance = ThinDots(s, length, width, deviceScale);
+        }
+        else if (dotted && !square)
+        {
+            // A closed line's dots are centred from its start, as Blink strokes dashes of no length with round caps; an
+            // open one's from half a dot in, so it begins on a whole dot.
+            var first = closed ? 0 : dash / 2;
+            var nearest = MathF.Floor((s - first) / period + 0.5f);
             if (!closed) nearest = Math.Clamp(nearest, 0f, MathF.Floor((length - dash) / period + 0.5f));
-            var along = s - (nearest * period + dash / 2);
+            var along = s - (nearest * period + first);
             distance = MathF.Sqrt(along * along + t * t) - width / 2;
         }
         else if (!closed && s <= dash)
@@ -445,6 +478,33 @@ public static class Sdf
             distance = phase <= dash ? -MathF.Min(phase, dash - phase) : MathF.Min(phase - dash, period - phase);
         }
         return Coverage(distance * deviceScale);
+    }
+
+    /// <summary>
+    /// The signed distance along an open side of square dots to the nearest one, as Chromium 145 was measured to lay them:
+    /// a whole dot at each end, the ones between a period of two widths apart, and what the length leaves taken in device
+    /// pixels, up to one at the start's gap and two shared between both ends' gaps; where it would take three, both end
+    /// dots are a pixel longer. NORMATIVE.
+    /// </summary>
+    private static float ThinDots(float s, float length, float width, float deviceScale)
+    {
+        var period = 2 * width;
+        var left = length - width - MathF.Floor((length - width) / period) * period;
+        // A remainder of half a period or more is room taken back from the gaps, save 3 wide at its exact half.
+        var spare = (left < width || (left == width && width * deviceScale >= 3) ? left : left - period) * deviceScale;
+        var shift = MathF.Abs(spare) <= 1 ? MathF.Truncate(spare) : MathF.Floor(spare / 2);
+        var end = width + (spare >= 3 ? 1 : 0) / deviceScale;
+
+        var distance = MathF.Min(s - end, length - end - s);
+        var first = period + shift / deviceScale;
+        var last = MathF.Ceiling((length - period - first) / period) - 1;
+        if (last >= 0)
+        {
+            var nearest = Math.Clamp(MathF.Floor((s - first - width / 2) / period + 0.5f), 0f, last);
+            var dot = first + nearest * period;
+            distance = MathF.Min(distance, MathF.Max(dot - s, s - dot - width));
+        }
+        return distance;
     }
 
     /// <summary>Of the two gaps a whole number of dashes leaves, the one nearest the nominal gap, the fewer dashes' where

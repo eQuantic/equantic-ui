@@ -155,7 +155,8 @@ public sealed class FocusScreen : StatefulComponent
     /// <summary>A key of the keypad, wrapped in a <c>Focus</c> with the key's node: three to a row, filling it, and the
     /// 0 as wide as the rows.</summary>
     private VisualNode KeyCap(int key) =>
-        Focus(new Button(Keys[key], Variant.Secondary, onPressed: () => SetState(() => _typed += Keys[key])) { Expand = true },
+        Focus(new Button(Keys[key], Variant.Secondary, onPressed: () => SetState(() => _typed += Keys[key]),
+            expand: true),
             focusNode: _keys[key], onFocusChange: hasFocus => Heard($"the key {Keys[key]}", hasFocus));
 
     /// <summary>An arrow inside the keypad: the key that has the keyboard hands it to the nearest key that way.</summary>

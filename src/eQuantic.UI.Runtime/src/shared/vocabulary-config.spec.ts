@@ -82,6 +82,8 @@ const abstractBases = new Set([
   'Pattern',
   'ArtworkPattern',
   'OpacityGradient',
+  'MultiChildLayoutDelegate',
+  'SingleChildLayoutDelegate',
 ]);
 
 /** The values eqc builds from their arguments alone. One added here is one `VocabularyConfigShapeTests` agrees with. */
@@ -135,6 +137,8 @@ const requiredArguments: Record<string, unknown[]> = {
   LayoutBuilder: [() => leaf],
   CustomMultiChildLayout: [{}],
   CustomSingleChildLayout: [{}, leaf],
+  // A vector refuses a size that is no size, `undefined` included (#2571).
+  Vector: [undefined, 13, undefined, undefined, undefined],
 };
 
 /**

@@ -176,11 +176,6 @@
       "tableBorderColor",
       "tableHeaderFill"
     ],
-    "iconButton": [
-      "outlineColor",
-      "glyphColor",
-      "quietFill"
-    ],
     "input": [
       "borderColor",
       "fill",
@@ -188,22 +183,11 @@
       "searchFill",
       "panelBorderColor"
     ],
-    "selectionControls": [
-      "borderColor",
-      "switchOffTrack",
-      "thumbFill",
-      "sliderThumbBorderColor",
-      "sliderRestTrack"
-    ],
     "segmented": [
       "trackFill",
       "thumbFill",
       "trackBorderColor",
       "borderColor"
-    ],
-    "chip": [
-      "fill",
-      "outlineColor"
     ]
   },
   "lists": {
@@ -235,6 +219,9 @@
       "icon.warning",
       "icon.info",
       "icon.tertiary"
+    ],
+    "chip": [
+      "remove"
     ]
   },
   "lookColours": [
@@ -246,6 +233,9 @@
     "focus.foreground",
     "pressed.background",
     "pressed.foreground",
+    "populated.background",
+    "populated.foreground",
+    "caret",
     "disabled.background",
     "disabled.foreground"
   ]

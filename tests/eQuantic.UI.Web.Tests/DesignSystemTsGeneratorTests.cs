@@ -6,23 +6,27 @@ using eQuantic.UI.Web.Build;
 namespace eQuantic.UI.Web.Tests;
 
 /// <summary>
-/// Pins the runtime's <c>design-system.generated.ts</c> byte-for-byte to the C# generator — the same
+/// Pins the runtime's <c>design-system.generated.ts</c> and <c>motion.generated.ts</c> byte-for-byte to the C# generator — the same
 /// "generated, never hand-written" rule the CSS follows. A drifting file (token change without
 /// regeneration, or a hand edit) fails here. Refresh with <c>EQ_UPDATE_DESIGN_TS=1</c>.
 /// </summary>
 public class DesignSystemTsGeneratorTests
 {
-    private static string GeneratedFilePath([CallerFilePath] string sourcePath = "")
+    private static string GeneratedFilePath(string name, [CallerFilePath] string sourcePath = "")
     {
         var repoRoot = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "..", ".."));
-        return Path.Combine(repoRoot, "src", "eQuantic.UI.Runtime", "src", "shared", "design-system.generated.ts");
+        return Path.Combine(repoRoot, "src", "eQuantic.UI.Runtime", "src", "shared", name);
     }
 
-    [Fact]
-    public void GeneratedModule_MatchesCommittedFile()
+    [Theory]
+    [InlineData("design-system.generated.ts")]
+    [InlineData("motion.generated.ts")]
+    public void GeneratedModule_MatchesCommittedFile(string name)
     {
-        var generated = DesignSystemTsGenerator.Generate(PhotonTheme.Instance);
-        var path = GeneratedFilePath();
+        var generated = name == "motion.generated.ts"
+            ? DesignSystemTsGenerator.GenerateMotion()
+            : DesignSystemTsGenerator.Generate(PhotonTheme.Instance);
+        var path = GeneratedFilePath(name);
 
         if (Environment.GetEnvironmentVariable("EQ_UPDATE_DESIGN_TS") == "1")
         {
@@ -33,7 +37,7 @@ public class DesignSystemTsGeneratorTests
         File.Exists(path).Should().BeTrue(
             $"the runtime ships the generated design system at {path} — run once with EQ_UPDATE_DESIGN_TS=1");
         File.ReadAllText(path).Should().Be(generated,
-            "design-system.generated.ts must be regenerated (EQ_UPDATE_DESIGN_TS=1) whenever the C# tokens change");
+            $"{name} must be regenerated (EQ_UPDATE_DESIGN_TS=1) whenever the C# tokens change");
     }
 
     [Fact]
@@ -60,8 +64,9 @@ public class DesignSystemTsGeneratorTests
             Body(ts, rung).Should().Contain($"case 'medium': return {value};",
                 $"the A12 medium row reaches the browser as `Sizing.{rung}`");
 
-        // XLarge is the C# switch's default arm — unknown sizes resolve the same way on both sides.
-        Body(ts, "height").Should().Contain("default: return 56;");
+        // Every size has a case of its own, and a value that is no size throws, as the C# switch does (#2570).
+        Body(ts, "height").Should().Contain("case 'xLarge': return 56;").And.Contain("case 'xSmall': return 24;")
+            .And.Contain("default: throw refusedValue('size', size,");
 
         // The two that belong to one control rather than to the ladder, and cross with the rest.
         ts.Should().Contain("buttonMinWidth: 64,");

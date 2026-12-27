@@ -394,6 +394,11 @@ public static class TypeSymbolExtensions
     public static INamedTypeSymbol? ExtensionBlockHome(this ISymbol? symbol) =>
         symbol is { ContainingType: { IsExtension: true, ContainingType: { } home } } ? home : null;
 
+    /// <summary>The receiver an extension block declares for <paramref name="symbol"/>, a member of the block's that is
+    /// called on a value: <c>c</c> in <c>extension(ref Cell c) { … }</c>. Null for any other member.</summary>
+    internal static IParameterSymbol? ExtensionBlockReceiver(this ISymbol? symbol) =>
+        symbol is { IsStatic: false, ContainingType: { IsExtension: true, ExtensionParameter: { } receiver } } ? receiver : null;
+
     /// <summary>
     /// The name a twin is written by where the code names it, said once for the import too (#584): every
     /// site that writes a type's twin into the output names it through this, so a twin reached only by
@@ -470,6 +475,23 @@ public static class TypeSymbolExtensions
         // (`CodeBlock$CodeMetrics`). Where the owner said so by the attribute, the reference imported
         // a sibling module nothing writes (found by Copilot's third review of #654).
         || type.ContainingType?.IsRuntimeProvided() == true;
+
+    /// <summary>
+    /// Whether the runtime has the SHAPE of <paramref name="type"/> alone, as <c>[RuntimeProvided(IsShape = true)]</c>
+    /// says: an interface its values are read by, with no value of its name to import. A page that wrote the name, to
+    /// revive a node a Server Action answered or to build one by its target's type, did not load (#2552).
+    /// </summary>
+    internal static bool IsAShape(this ITypeSymbol type) =>
+        type.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "RuntimeProvidedAttribute" && SaysItIsAShape(attribute));
+
+    /// <summary>Whether <paramref name="type"/> is a class that says the runtime exports it under its name
+    /// (<c>[RuntimeProvided]</c>): the web's escape hatch, whose twins are written by hand beside the vocabulary's.</summary>
+    internal static bool IsAnExportedClass(this INamedTypeSymbol type) =>
+        type is { TypeKind: TypeKind.Class, IsStatic: false }
+        && type.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "RuntimeProvidedAttribute" && !SaysItIsAShape(attribute));
+
+    private static bool SaysItIsAShape(AttributeData attribute) =>
+        attribute.NamedArguments.Any(argument => argument is { Key: "IsShape", Value.Value: true });
 
     /// <summary>
     /// Whether <paramref name="type"/> is of the SHARED VOCABULARY: the visual vocabulary and the three

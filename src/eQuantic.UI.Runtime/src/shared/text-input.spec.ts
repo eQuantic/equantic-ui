@@ -69,7 +69,7 @@ describe('text entry primitive (C# cross-pin)', () => {
       // No `font-family` here on purpose: the UA's own font for a form control is overridden by
       // `.eq-entry.eq-type-*` in the sheet, so it never competes with the face a theme cut the
       // ROLE in. It used to be inline, and inline won.
-      `background: none; border: none; color: ${standardTokenValue(photonTheme.textPrimary)}; ` +
+      `background: none; border: none; color: inherit; ` +
         `padding: 0; pointer-events: auto; width: 100%`,
     );
 

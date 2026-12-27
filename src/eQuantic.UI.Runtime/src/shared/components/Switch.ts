@@ -1,5 +1,7 @@
-import { $DensityValue, Box, BoxStyle, BuildContext, CornerRadii, Draggable, Positioned, Pressable, SelectionControlsTheme, Sizing, Stack, StatelessComponent } from "../runtime-exports";
-import { ControlMetrics$atDensity } from "./ControlMetrics$atDensity";
+import { $eq, Box, BoxStyle, BuildContext, Draggable, PartStyle, Positioned, Pressable, Stack, StatelessComponent, SwitchParts } from "../runtime-exports";
+import { SelectionParts$around } from "./SelectionParts$around";
+import { SelectionParts$lay } from "./SelectionParts$lay";
+import { SelectionParts$layers } from "./SelectionParts$layers";
 
 export class Switch extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Switch';
@@ -11,9 +13,6 @@ export class Switch extends StatelessComponent {
 
     constructor(on?: any, onChanged: any = null, style: any = null, props?: any) {
         super();
-        if (on !== undefined) this.on = on;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (style !== undefined) this.style = style;
         if (this.on === undefined) this.on = false;
         if (this.disabled === undefined) this.disabled = false;
         this.on = on;
@@ -24,21 +23,20 @@ export class Switch extends StatelessComponent {
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let slot = SelectionControlsTheme.merge(theme.selectionControls, this.style);
-        let trackFill = this.on ? theme.colors('primary').base : slot?.switchOffTrack ?? theme.borderStrong;
-        if (this.disabled) trackFill = trackFill.withOpacity(theme.disabledOpacity);
-        let density: $DensityValue = context.density;
-        let width = ControlMetrics$atDensity((slot?.switchWidth ?? null), density) ?? Sizing.switchWidth(density);
-        let height = ControlMetrics$atDensity((slot?.switchHeight ?? null), density) ?? Sizing.switchHeight(density);
-        let knob = ControlMetrics$atDensity((slot?.switchThumb ?? null), density) ?? Sizing.switchThumb(density);
-        let inset = slot?.switchInset ?? 3;
-        let travel = Math.fround(Math.fround(width - knob) - Math.fround(inset * 2));
-        let track = new Box(new BoxStyle({ width: width, height: height, background: trackFill, cornerRadius: new CornerRadii(theme.shape('full')) }));
-        let thumb = new Box(new BoxStyle({ width: knob, height: knob, background: slot?.thumbFill ?? theme.surface, cornerRadius: new CornerRadii(theme.shape('full')), elevation: slot?.switchThumbElevation ?? 1 }));
+        let layers = SelectionParts$layers(theme, this.style, (slot) => slot.switch);
+        let parts = SelectionParts$lay(layers, context.density === 'compact', (set) => set.rest, (set) => set.compact, $eq.delegates.bound(SwitchParts, SwitchParts.merge), this.on ? (set) => set.selected : null);
+        let track = (parts?.track ?? new PartStyle()).applyTo(new BoxStyle(), theme, 'primary', this.disabled);
+        let handle = (parts?.handle ?? new PartStyle()).applyTo(new BoxStyle(), theme, 'primary', this.disabled);
+        let width = track.width.value;
+        let height = track.height.value;
+        let side = Math.fround(Math.fround(height - handle.width.value) / 2);
+        let top = Math.fround(Math.fround(height - handle.height.value) / 2);
+        let travel = Math.fround(width - height);
+        let thumb = SelectionParts$around(new Box(handle), handle.width.value, handle.height.value, (parts?.stateLayer ?? null), theme, this.disabled);
         let draggableThumb = this.disabled ? thumb : new Draggable(thumb, (offset: number) => this.release(offset, travel), 'horizontal', this.on ? -travel : 0, this.on ? 0 : travel);
-        let stack = new Stack();
-        stack.add(track);
-        stack.add(this.on ? new Positioned(draggableThumb, inset, inset) : new Positioned(draggableThumb, inset, null, null, inset));
+        let stack = new Stack('topStart', { width: width, height: height });
+        stack.add(new Box(track));
+        stack.add(this.on ? new Positioned(draggableThumb, top, side) : new Positioned(draggableThumb, top, null, null, side));
         return new Pressable(stack, this.disabled ? null : this.onChanged, { disabled: this.disabled, role: 'switch', selected: this.on, label: this.label });
     }
 

@@ -1,6 +1,6 @@
 /**
  * Mirrors of the C# theme slots of `docs/ELEMENT-TREE-PLAN.md` §3.10: the control ladder (`SizeLadder`,
- * `DensityLadder`, `ControlsTheme`), the Button's, the form controls' (`DensityPair`, the IconButton's,
+ * `DensityLadder`, `ControlsTheme`), the Button's, the form controls' (the IconButton's,
  * the fields', the selection controls', the segmented controls' and the Chip's), the surfaces' (modal,
  * menu, notice, card and progress) and the families' (navigation, list, table, badge, calendar and the
  * rendered document's), every member optional. A member left null is the next step of the slot order.
@@ -31,31 +31,55 @@ import {
 import { hydrate, type HydratableConstructor, type HydrationSpec } from '../utils/hydrate';
 import { equals } from '../utils/equals';
 import { exception } from '../utils/exceptions';
-import { invalidArgument } from '../utils/guards';
+import { invalidArgument, refusedValue } from '../utils/guards';
 import { initialize, type Settled } from '../utils/initializer';
 import { FourSides, sameSide } from './border-sides';
 import type { BorderAlignValue, BorderLineValue } from './enums.generated';
 import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue } from './nodes';
+import { TransitionSpec } from './transition-spec';
 import { ContentStyle } from './content-style';
 import { SheetTheme } from './sheet-theme';
 import type { BoxStyle, Brush, SolidBrush } from './vocabulary';
 import type {
+  ChipKindValue,
   ColorRoleValue,
+  DensityValue,
   FontWeightValue,
+  IconButtonKindValue,
   ShapeScaleValue,
+  SizeVariantValue,
   TypeRoleValue,
   VariantValue,
 } from './enums.generated';
 
-/** A value per size, each optional (`small` · `medium` · `large` · `xLarge`). */
+/** A value per size, each optional (`small` · `medium` · `large` · `xLarge` · `xSmall`). */
 export class SizeLadder {
   small: number | null = null;
   medium: number | null = null;
   large: number | null = null;
   xLarge: number | null = null;
+  xSmall: number | null = null;
 
   constructor(config?: Partial<SizeLadder>) {
     if (config) Object.assign(this, config);
+  }
+
+  /** C# `SizeLadder.Of(size)`: the rung, or null where the ladder states none; a value that is no size is refused. */
+  of(size: SizeVariantValue): number | null {
+    switch (size) {
+      case 'small':
+        return this.small;
+      case 'medium':
+        return this.medium;
+      case 'large':
+        return this.large;
+      case 'xLarge':
+        return this.xLarge;
+      case 'xSmall':
+        return this.xSmall;
+      default:
+        throw noSize(size, 'A size this ladder has no rung for.');
+    }
   }
 
   /** C# `SizeLadder.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -73,27 +97,42 @@ export class DensityLadder {
     if (config) Object.assign(this, config);
   }
 
+  /** C# `DensityLadder.Of(size, density)`: the rung on the density's side. */
+  of(size: SizeVariantValue, density: DensityValue): number | null {
+    return ((density === 'compact' ? this.compact : this.comfortable) ?? unstatedLadder).of(size);
+  }
+
   /** C# `DensityLadder.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
   static merge(under: DensityLadder | null, over: DensityLadder | null): DensityLadder | null {
     return mergeSlot(under, over);
   }
 }
 
-/** The theme's control ladder: what `Sizing` holds, which a theme may now say. */
+/** What a `DensityLadder` side left null reads, so a value that is no size is refused there too. */
+const unstatedLadder = new SizeLadder();
+
+const noSize = (size: SizeVariantValue, message: string): Error => refusedValue('size', size, message, String);
+
+/** The theme's control ladder: what a control of each size measures and looks like (C# `ControlsTheme`). */
 export class ControlsTheme {
+  defaultSize: SizeVariantValue | null = null;
   height: DensityLadder | null = null;
   paddingX: DensityLadder | null = null;
-  labelSize: DensityLadder | null = null;
   gap: SizeLadder | null = null;
-  icon: SizeLadder | null = null;
-  radius: SizeLadder | null = null;
+  outlineWidth: SizeLadder | null = null;
+  container: SizeStyles | null = null;
+  compactContainer: SizeStyles | null = null;
+  selected: SizeStyles | null = null;
 
   constructor(config?: Partial<ControlsTheme>) {
     if (config) Object.assign(this, config);
   }
 
   /** C# `ControlsTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: ControlsTheme | null, over: ControlsTheme | null): ControlsTheme | null {
+  static merge(
+    under: ControlsTheme | null | undefined,
+    over: ControlsTheme | null | undefined,
+  ): ControlsTheme | null {
     return mergeSlot(under, over);
   }
 }
@@ -142,6 +181,52 @@ let defaultButtonTheme: ButtonTheme | null = null;
 /** The slot records a merge recurses into: a member holding one is merged member by member, as the C#
  * `Merge` of the record that holds it does. A family adds its records here. */
 export const slotClasses = new Set<unknown>([SizeLadder, DensityLadder, ControlsTheme, ButtonTheme]);
+
+/** C# `SizeStyles`: a part look per size and one laid under them all (#2570). */
+export class SizeStyles {
+  all: PartStyle | null = null;
+  small: PartStyle | null = null;
+  medium: PartStyle | null = null;
+  large: PartStyle | null = null;
+  xLarge: PartStyle | null = null;
+  xSmall: PartStyle | null = null;
+
+  constructor(config?: Partial<SizeStyles>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `Of(size)`: the size's own member laid over `all`, never null; a value that is no size is refused. */
+  of(size: SizeVariantValue): PartStyle {
+    switch (size) {
+      case 'small':
+      case 'medium':
+      case 'large':
+      case 'xLarge':
+      case 'xSmall':
+        return PartStyle.merge(this.all, this[size]) ?? new PartStyle();
+      default:
+        throw noSize(size, 'A size this table has no member for.');
+    }
+  }
+
+  /** C# `SizeStyles.LookOf`: one size read through two tables, `over` the nearer. */
+  static lookOf(
+    under: SizeStyles | null | undefined,
+    over: SizeStyles | null | undefined,
+    size: SizeVariantValue,
+  ): PartStyle {
+    const near = over?.of(size) ?? null;
+    return !under || under === over ? (near ?? new PartStyle()) : PartStyle.merge(under.of(size), near)!;
+  }
+
+  /** C# `SizeStyles.Merge` (`mergeSlot`, then `afterMerge`): the nearest layer wins whole. */
+  static merge(under: SizeStyles | null | undefined, over: SizeStyles | null | undefined): SizeStyles | null {
+    return mergeSlot(under, over);
+  }
+
+  /** What `mergeSlot` adds to a member-by-member merge, as `VariantStyles.afterMerge` does for a table of kinds. */
+  static readonly afterMerge = nearestWins;
+}
 
 
 /**
@@ -220,6 +305,7 @@ interface ThemeColorParts {
   layer?: ThemeColor | null;
   opacity?: number;
   under?: ThemeColor | null;
+  midpoint?: ThemeColor | null;
 }
 
 /**
@@ -234,6 +320,7 @@ export class ThemeColor {
   readonly layer: ThemeColor | null;
   readonly opacity: number;
   readonly under: ThemeColor | null;
+  readonly midpoint: ThemeColor | null;
 
   /**
    * The C# constructor, by position, as a page's own `new ThemeColor(…)` is written: a token, a role or a layer, and
@@ -246,10 +333,12 @@ export class ThemeColor {
     layer: ThemeColor | null = null,
     opacity = 1,
     under: ThemeColor | null = null,
+    midpoint: ThemeColor | null = null,
   ) {
     // A layer or a colour beneath that is none is not stated.
     const layered = layer === null || layer.isNone ? null : layer;
     const beneath = under === null || under.isNone ? null : under;
+    const halfway = midpoint === null || midpoint.isNone ? null : midpoint;
     const stated = [token, role, layered].filter(part => part !== null).length;
     if (stated > 1) {
       throw exception(
@@ -257,7 +346,7 @@ export class ThemeColor {
         "A colour is a token, a role or a layer, not several of them. (Parameter 'token')",
       );
     }
-    if (stated === 0 && (opacity !== 1 || beneath !== null || roleVariant !== null)) {
+    if (stated === 0 && (opacity !== 1 || beneath !== null || halfway !== null || roleVariant !== null)) {
       throw exception(
         'System.ArgumentException',
         "A colour with no token, role or layer has no opacity, variant or colour beneath it. (Parameter 'token')",
@@ -269,11 +358,12 @@ export class ThemeColor {
     this.layer = layered;
     this.opacity = opacity;
     this.under = beneath;
+    this.midpoint = halfway;
   }
 
   /** A colour from the members it is made of, by name: what the operations and the bridge's reader build one with. */
   static from(parts: ThemeColorParts): ThemeColor {
-    return new ThemeColor(parts.token, parts.role, parts.roleVariant, parts.layer, parts.opacity, parts.under);
+    return new ThemeColor(parts.token, parts.role, parts.roleVariant, parts.layer, parts.opacity, parts.under, parts.midpoint);
   }
 
   /** C# `ThemeColor.None`: no colour. */
@@ -282,13 +372,14 @@ export class ThemeColor {
   /**
    * What a colour that crossed the wire (a part look in a page's state, a Server Action's result or a theme's own record) is
    * revived by, as an in-source record's own `$hydration` is: the members EqJson writes (the C# constructor's own, `Token`,
-   * `Role`, `RoleVariant`, `Layer`, `Opacity`, `Under`), the token and the two colours it holds on this twin again, however
+   * `Role`, `RoleVariant`, `Layer`, `Opacity`, `Under`, `Midpoint`), the token and the colours it holds on this twin again, however
    * deep they nest, and the opacity as the single it is. The compiler names this twin for a type that holds itself.
    */
   static readonly $hydration: Readonly<Record<string, HydrationSpec>> = {
     token: ColorToken,
     layer: ThemeColor,
     under: ThemeColor,
+    midpoint: ThemeColor,
     opacity: 'single',
   };
 
@@ -334,12 +425,23 @@ export class ThemeColor {
     return ThemeColor.from({ layer: this, under });
   }
 
+  /** C# `MidpointWith`: half way between the two, leg by leg. A midpoint with no colour is the other one. */
+  midpointWith(other: ThemeColor): ThemeColor {
+    if (other.isNone) return this;
+    if (this.isNone) return other;
+    if (this.token !== null && this.under === null && other.token !== null && other.under === null) {
+      return ThemeColor.from({ token: this.token.midpointWith(other.token) });
+    }
+    return ThemeColor.from({ layer: this, midpoint: other });
+  }
+
   /** C# `Resolve(theme, variant)`: the token this colour is under the theme, null for none. */
   resolve(theme: AppTheme, variant: VariantValue = 'primary'): ColorToken | null {
     if (this.isNone) return null;
     let colour =
       this.token ??
       (this.role !== null ? resolveRole(this.role, theme, this.roleVariant ?? variant) : this.layer!.resolve(theme, variant)!);
+    if (this.midpoint !== null) colour = colour.midpointWith(this.midpoint.resolve(theme, variant)!);
     if (this.opacity !== 1) colour = colour.withOpacity(this.opacity);
     return this.under !== null ? colour.over(this.under.resolve(theme, variant)!) : colour;
   }
@@ -353,7 +455,8 @@ export class ThemeColor {
       this.roleVariant === other.roleVariant &&
       this.opacity === other.opacity &&
       (this.layer?.equals(other.layer) ?? other.layer === null) &&
-      (this.under?.equals(other.under) ?? other.under === null)
+      (this.under?.equals(other.under) ?? other.under === null) &&
+      (this.midpoint?.equals(other.midpoint) ?? other.midpoint === null)
     );
   }
 
@@ -365,6 +468,7 @@ export class ThemeColor {
       layer: this.layer,
       opacity: this.opacity,
       under: this.under,
+      midpoint: this.midpoint,
       ...parts,
     });
   }
@@ -389,6 +493,11 @@ export class ColorRoleExtensions {
 
   static over(role: ColorRoleValue, under: ThemeColor): ThemeColor {
     return ThemeColor.fromColorRole(role).over(under);
+  }
+
+  /** C# `role.MidpointWith(other)`. */
+  static midpointWith(role: ColorRoleValue, other: ThemeColor): ThemeColor {
+    return ThemeColor.fromColorRole(role).midpointWith(other);
   }
 }
 
@@ -589,6 +698,12 @@ export class ThemeBorderSide implements Settled {
     return color === null ? new BorderSide() : new BorderSide(this.width, color, this.line);
   }
 
+  /** C# `WithWidth`, internal: a side with no width stays none, and a width no side can have is refused either way. */
+  withWidth(width: number): ThemeBorderSide {
+    const wide = new ThemeBorderSide(width, this.color, this.line);
+    return this.isNone ? this : wide;
+  }
+
   /** C# `WithOpacity`, internal. */
   withOpacity(opacity: number): ThemeBorderSide {
     return new ThemeBorderSide(this.width, this.color.withOpacity(opacity), this.line);
@@ -608,6 +723,12 @@ export class ThemeBorder extends FourSides<ThemeBorderSide, ThemeColor> {
 
   /** C# `implicit operator ThemeBorder(Border)`: a literal. */
   static fromBorder(border: Border): ThemeBorder {
+    if (border.cutout) {
+      throw invalidArgument(
+        "A look's border states no gap: the box it is laid over states Border.Cutout, and keeps it under any border a look gives it.",
+        'border',
+      );
+    }
     const side = (from: BorderSide) => ThemeBorderSide.fromBorderSide(from);
     return Object.assign(
       new ThemeBorder(side(border.start), side(border.top), side(border.end), side(border.bottom)),
@@ -618,6 +739,11 @@ export class ThemeBorder extends FourSides<ThemeBorderSide, ThemeColor> {
   /** C# `Resolve(theme, variant)`: each side resolved, where it sits as stated. */
   resolve(theme: AppTheme, variant: VariantValue = 'primary'): Border {
     return this.mapped(Border, (side) => side.resolve(theme, variant));
+  }
+
+  /** C# `WithWidth(width)`: every side that has a width at this one. */
+  withWidth(width: number): ThemeBorder {
+    return this.mapped(ThemeBorder, (side) => side.withWidth(width));
   }
 
   /** C# `WithOpacity`, internal: how a disabled part with no look of its own is dimmed. */
@@ -647,6 +773,9 @@ export class PartDiff {
   shape: ShapeScaleValue | null = null;
   width: number | null = null;
   height: number | null = null;
+  role: TypeRoleValue | null = null;
+  type: TypeStyleValue | null = null;
+  transition: TransitionSpec | null = null;
 
   constructor(config?: Partial<PartDiff>) {
     if (config) Object.assign(this, config);
@@ -659,7 +788,10 @@ export class PartDiff {
 
   /** What `mergeSlot` adds to a member-by-member merge: corners the step (`nearerCorners`). */
   static afterMerge(merged: object, under: object, over: object): void {
+    const above = over as PartDiff;
+    (merged as PartDiff).type = above.type ?? (above.role == null ? ((under as PartDiff).type ?? null) : null);
     (merged as PartDiff).cornerRadius = nearerCorners(under as PartDiff, over as PartDiff);
+    (merged as PartDiff).transition = mergedMotion((under as PartDiff).transition, above.transition);
   }
 
   /** C# `Resolve(theme, variant)`: the diff the realizers draw, each colour read from the theme. */
@@ -674,6 +806,8 @@ export class PartDiff {
       cornerRadius: this.cornerRadius ?? (this.shape !== null ? new CornerRadii(theme.shape(this.shape)) : undefined),
       width: this.width ?? undefined,
       height: this.height ?? undefined,
+      type: this.type ?? (this.role !== null ? theme.type(this.role) : undefined),
+      transition: this.transition ?? undefined,
     });
   }
 }
@@ -692,7 +826,36 @@ const sayingSomething = (diff: Record<string, unknown>): boolean =>
     'cornerRadius',
     'width',
     'height',
+    'type',
+    'transition',
   ].some(key => diff[key] != null);
+
+/** Whether a box's border makes way for the child that sits on it, which is the box's to state (#3011). */
+const gapOf = (border: Border | undefined): boolean => border?.cutout ?? false;
+
+/** `border`, one just resolved, with the gap its box states. */
+const withGap = (border: Border, cutout: boolean): Border => Object.assign(border, { cutout });
+
+const mergedMotion = (under: unknown, over: unknown): TransitionSpec | null =>
+  TransitionSpec.merge(under as TransitionSpec | null, over as TransitionSpec | null);
+
+/**
+ * C# `PartStyle.Applied`: the state's diff resolved, or the box's own where the look states none or states nothing. A border
+ * it draws keeps the gap the box states in that state, or else the one it states at rest (#3011). The motion into the state
+ * is laid over the box's own by channel, and a look that states nothing but a motion keeps what the box's state changes.
+ */
+function stateOver(diff: PartDiff | null, own: unknown, atRest: Border | undefined, theme: AppTheme, variant: VariantValue): unknown {
+  if (diff === null) return own;
+  const resolved = diff.resolve(theme, variant) as Record<string, unknown>;
+  if (!sayingSomething(resolved)) return own;
+  const line = resolved.border as Border | undefined;
+  if (line !== undefined && gapOf((own as { border?: Border | null } | null | undefined)?.border ?? atRest)) resolved.border = withGap(line, true);
+  if (own == null) return resolved;
+  const mine = own as Record<string, unknown>;
+  const transition = mergedMotion(mine.transition, resolved.transition) ?? undefined;
+  const changes = sayingSomething({ ...resolved, transition: null });
+  return new (styled().StyleDiff)({ ...(changes ? resolved : mine), transition });
+}
 
 /** C# `PartStyle`: the whole look of one part of a component, at rest and in each state. */
 export class PartStyle implements Settled {
@@ -710,11 +873,15 @@ export class PartStyle implements Settled {
   role: TypeRoleValue | null = null;
   type: TypeStyleValue | null = null;
   iconSize: number | null = null;
-  transition: TransitionSpecValue | null = null;
+  transition: TransitionSpec | null = null;
   hover: PartDiff | null = null;
   focus: PartDiff | null = null;
   pressed: PartDiff | null = null;
   disabled: PartDiff | null = null;
+  /** What a populated control changes (C# `PartStyle.Populated`, #3010). */
+  populated: PartDiff | null = null;
+  /** The colour of the caret of an entry inside the part (C# `PartStyle.Caret`). */
+  caret: ThemeColor | null = null;
 
   constructor(
     config?: Partial<Omit<PartStyle, 'width' | 'height'>> & {
@@ -747,11 +914,49 @@ export class PartStyle implements Settled {
     const above = over as PartStyle;
     (merged as PartStyle).type = above.type ?? (above.role == null ? ((under as PartStyle).type ?? null) : null);
     (merged as PartStyle).cornerRadius = nearerCorners(under as PartStyle, above);
+    (merged as PartStyle).transition = mergedMotion((under as PartStyle).transition, above.transition);
+  }
+
+  /** C# `Dimmed`: what a disabled control shows of its populated look. */
+  private dimmed(populated: PartDiff | null, theme: AppTheme): PartDiff | null {
+    if (populated === null) return null;
+    const stated = this.disabled;
+    if (stated !== null) {
+      return new PartDiff({
+        ...populated,
+        background: populated.background === null ? null : (stated.background ?? populated.background),
+        foreground: populated.foreground === null ? null : (stated.foreground ?? populated.foreground),
+        border: populated.border === null ? null : (stated.border ?? populated.border),
+        elevation: populated.elevation === null ? null : (stated.elevation ?? populated.elevation),
+        opacity: populated.opacity === null ? null : (stated.opacity ?? populated.opacity),
+        shadows: populated.shadows === null ? null : (stated.shadows ?? populated.shadows),
+      });
+    }
+    const dim = theme.disabledOpacity;
+    return new PartDiff({
+      ...populated,
+      background: populated.background?.withOpacity(dim) ?? null,
+      foreground: populated.foreground?.withOpacity(dim) ?? null,
+      border: populated.border?.withOpacity(dim) ?? null,
+    });
+  }
+
+  /** C# `WithOutlineWidth(width)`: the look with its border, and each state's, drawn that wide. */
+  withOutlineWidth(width: number): PartStyle {
+    return Object.assign(new PartStyle(), this, {
+      border: this.border?.withWidth(width) ?? null,
+      hover: widened(this.hover, width),
+      focus: widened(this.focus, width),
+      pressed: widened(this.pressed, width),
+      populated: widened(this.populated, width),
+      disabled: widened(this.disabled, width),
+    });
   }
 
   /** C# `ApplyTo`: the box with the look laid over it; a member the look leaves null keeps the box's. */
   applyTo(box: Partial<BoxStyle>, theme: AppTheme, variant: VariantValue = 'primary', disabled = false): BoxStyle {
     let { background, foreground, border, elevation, opacity, shadows, cornerRadius, shape, width, height } = this;
+    let transition = this.transition as TransitionSpec | null;
     if (disabled) {
       const dimmed = this.disabled;
       if (dimmed !== null) {
@@ -765,6 +970,7 @@ export class PartStyle implements Settled {
         if (dimmed.cornerRadius !== null || dimmed.shape !== null) ({ cornerRadius, shape } = dimmed);
         if (dimmed.width !== null) width = SizeValue.fixed(dimmed.width);
         if (dimmed.height !== null) height = SizeValue.fixed(dimmed.height);
+        transition = mergedMotion(transition, dimmed.transition);
       } else {
         const dim = theme.disabledOpacity;
         background = background?.withOpacity(dim) ?? null;
@@ -775,24 +981,22 @@ export class PartStyle implements Settled {
 
     const corners = cornerRadius ?? (shape !== null ? new CornerRadii(theme.shape(shape)) : (box.cornerRadius as CornerRadii));
     const content =
-      this.role === null && this.type === null && this.iconSize === null
+      this.role === null && this.type === null && this.iconSize === null && this.caret === null
         ? (box.content as ContentStyleValue | null | undefined)
         : ContentStyle.merge(box.content as ContentStyleValue | null | undefined, new ContentStyle({
             role: this.role,
             type: this.type,
             iconSize: this.iconSize,
+            caret: this.caret?.resolve(theme, variant),
           }));
-    const state = (diff: PartDiff | null, own: unknown): unknown => {
-      if (disabled || diff === null) return own;
-      const resolved = diff.resolve(theme, variant);
-      return sayingSomething(resolved as Record<string, unknown>) ? resolved : own;
-    };
+    const state = (diff: PartDiff | null, own: unknown): unknown => stateOver(diff, own, box.border, theme, variant);
     return new (styled().BoxStyle)({
       ...box,
       padding: this.padding ?? box.padding,
       background: background !== null ? background.resolve(theme, variant) : box.background,
       foreground: foreground !== null ? foreground.resolve(theme, variant) : box.foreground,
-      border: border !== null ? border.resolve(theme, variant) : (box.border ?? new Border()),
+      // The gap for a child that sits on the border is the box's anatomy (#3011), and a look only draws the line.
+      border: border !== null ? withGap(border.resolve(theme, variant), gapOf(box.border)) : (box.border ?? new Border()),
       cornerRadius: corners,
       width: width ?? box.width,
       height: height ?? box.height,
@@ -800,13 +1004,18 @@ export class PartStyle implements Settled {
       opacity: opacity ?? box.opacity,
       shadows: resolvedShadows(shadows, theme, variant) ?? box.shadows,
       content,
-      transition: this.transition ?? box.transition,
-      hover: state(this.hover, box.hover),
-      focus: state(this.focus, box.focus),
-      pressed: state(this.pressed, box.pressed),
+      transition: mergedMotion(box.transition, transition),
+      hover: state(disabled ? null : this.hover, box.hover),
+      focus: state(disabled ? null : this.focus, box.focus),
+      pressed: state(disabled ? null : this.pressed, box.pressed),
+      // A disabled control keeps what being populated changes, drawn in the disabled colours (C# `Dimmed`, #3010).
+      populated: state(disabled ? this.dimmed(this.populated, theme) : this.populated, box.populated),
     });
   }
 }
+
+const widened = (diff: PartDiff | null, width: number): PartDiff | null =>
+  diff?.border ? Object.assign(new PartDiff(), diff, { border: diff.border.withWidth(width) }) : diff;
 
 /** C# `VariantStyles`: a part look per variant and one laid under them all. */
 export class VariantStyles {
@@ -870,49 +1079,128 @@ export class VariantStyles {
    * over's own member, then its `all`, then the layer under's own member, then its `all`. Each variant's merged member is the
    * layer under's, laid under by the layer over's `all`, then the layer over's own; `all` stays `all` over `all`.
    */
-  static afterMerge(merged: object, under: object, over: object): void {
-    const table = merged as unknown as Record<string, PartStyle | null>;
-    const beneath = under as unknown as Record<string, PartStyle | null>;
-    const above = over as unknown as Record<string, PartStyle | null>;
-    for (const variant of Object.keys(table).filter(key => key !== 'all')) {
-      const lower = beneath[variant] ?? null;
-      table[variant] = PartStyle.merge(lower === null ? null : PartStyle.merge(lower, above.all), above[variant] ?? null);
+  static readonly afterMerge = nearestWins;
+}
+
+/** C# `IconButtonStyles`: a part look per kind of icon button and one laid under them all (#2997). */
+export class IconButtonStyles {
+  all: PartStyle | null = null;
+  standard: PartStyle | null = null;
+  tonal: PartStyle | null = null;
+  filled: PartStyle | null = null;
+  outline: PartStyle | null = null;
+
+  constructor(config?: Partial<IconButtonStyles>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `Of(kind)`: the kind's own member laid over `all`, never null; a value that is no kind is refused. */
+  of(kind: IconButtonKindValue): PartStyle {
+    switch (kind) {
+      case 'standard':
+      case 'tonal':
+      case 'filled':
+      case 'outline':
+        return PartStyle.merge(this.all, this[kind]) ?? new PartStyle();
+      default:
+        throw noKind(kind);
     }
+  }
+
+  /** C# `Every(look)`: a table with the look in every kind's member. */
+  static every(look: PartStyle): IconButtonStyles {
+    return new IconButtonStyles({ standard: look, tonal: look, filled: look, outline: look });
+  }
+
+  /** C# `IconButtonStyles.Merge` (`mergeSlot`, then `afterMerge`): the nearest layer wins whole. */
+  static merge(
+    under: IconButtonStyles | null | undefined,
+    over: IconButtonStyles | null | undefined,
+  ): IconButtonStyles | null {
+    return mergeSlot(under, over);
+  }
+
+  static readonly afterMerge = nearestWins;
+}
+
+/** C# `ChipStyles`: a part look per kind of chip and one laid under them all (#2997). */
+export class ChipStyles {
+  all: PartStyle | null = null;
+  filter: PartStyle | null = null;
+  input: PartStyle | null = null;
+  tag: PartStyle | null = null;
+
+  constructor(config?: Partial<ChipStyles>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `Of(kind)`: the kind's own member laid over `all`, never null; a value that is no kind is refused. */
+  of(kind: ChipKindValue): PartStyle {
+    switch (kind) {
+      case 'filter':
+      case 'input':
+      case 'tag':
+        return PartStyle.merge(this.all, this[kind]) ?? new PartStyle();
+      default:
+        throw noKind(kind);
+    }
+  }
+
+  /** C# `Every(look)`: a table with the look in every kind's member. */
+  static every(look: PartStyle): ChipStyles {
+    return new ChipStyles({ filter: look, input: look, tag: look });
+  }
+
+  /** C# `ChipStyles.Merge` (`mergeSlot`, then `afterMerge`): the nearest layer wins whole. */
+  static merge(under: ChipStyles | null | undefined, over: ChipStyles | null | undefined): ChipStyles | null {
+    return mergeSlot(under, over);
+  }
+
+  static readonly afterMerge = nearestWins;
+}
+
+const noKind = (kind: string): Error => refusedValue('kind', kind, 'A kind this table has no member for.', String);
+
+/** A table's members after a merge, as C# `VariantStyles.Merge` and `SizeStyles.Merge` lay them: each is the layer
+ * under's, laid under by the layer over's `all`, then the layer over's own. */
+function nearestWins(merged: object, under: object, over: object): void {
+  const table = merged as unknown as Record<string, PartStyle | null>;
+  const beneath = under as unknown as Record<string, PartStyle | null>;
+  const above = over as unknown as Record<string, PartStyle | null>;
+  for (const member of Object.keys(table).filter(key => key !== 'all')) {
+    const lower = beneath[member] ?? null;
+    table[member] = PartStyle.merge(lower === null ? null : PartStyle.merge(lower, above.all), above[member] ?? null);
   }
 }
 slotClasses.add(PartDiff);
 slotClasses.add(PartStyle);
 slotClasses.add(VariantStyles);
+slotClasses.add(SizeStyles);
+slotClasses.add(IconButtonStyles);
+slotClasses.add(ChipStyles);
 
-/** A number per density, each side optional, for a control that varies by density alone (E6b). */
-export class DensityPair {
-  comfortable: number | null = null;
-  compact: number | null = null;
-
-  constructor(config?: Partial<DensityPair>) {
-    if (config) Object.assign(this, config);
-  }
-
-  /** C# `DensityPair.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: DensityPair | null, over: DensityPair | null): DensityPair | null {
-    return mergeSlot(under, over);
-  }
-}
-slotClasses.add(DensityPair);
-
-/** The IconButton's slot (E6b, #1242). */
+/** The IconButton's slot (C# `IconButtonTheme`): its ladder and the look of each kind, at rest, off and on (#2997). */
 export class IconButtonTheme {
   controls: ControlsTheme | null = null;
-  iconSize: SizeLadder | null = null;
-  radius: number | null = null;
-  outlineWidth: number | null = null;
-  outlineColor: ColorToken | null = null;
-  glyphColor: ColorToken | null = null;
-  quietFill: ColorToken | null = null;
-  tonalPressOpacity: number | null = null;
+  container: IconButtonStyles | null = null;
+  unselected: IconButtonStyles | null = null;
+  selected: IconButtonStyles | null = null;
 
   constructor(config?: Partial<IconButtonTheme>) {
     if (config) Object.assign(this, config);
+  }
+
+  /** C# `IconButtonTheme.Default`, the generated design system's copy of the C# value. */
+  static get default(): IconButtonTheme {
+    if (defaultIconButtonTheme === null) {
+      throw new Error("IconButtonTheme.default was read before the design system defined it: import './design-system.generated'.");
+    }
+    return defaultIconButtonTheme;
+  }
+
+  /** The generated design system hands the twin of C# `IconButtonTheme.Default` over, once. */
+  static defineDefault(theme: IconButtonTheme): void {
+    defaultIconButtonTheme = theme;
   }
 
   /** C# `IconButtonTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -920,6 +1208,8 @@ export class IconButtonTheme {
     return mergeSlot(under, over);
   }
 }
+
+let defaultIconButtonTheme: IconButtonTheme | null = null;
 
 /** The fields' slot: TextInput, SearchField, Select and TimePicker (E6b, #1242). */
 export class InputTheme {
@@ -955,33 +1245,161 @@ export class InputTheme {
   }
 }
 
-/** The selection controls' slot: Checkbox, RadioGroup, Switch and Slider (E6b, #1242). */
+/** C# `CheckboxParts`: the parts of a checkbox (#2998). */
+export class CheckboxParts {
+  box: PartStyle | null = null;
+  mark: PartStyle | null = null;
+  label: PartStyle | null = null;
+  stateLayer: PartStyle | null = null;
+
+  constructor(config?: Partial<CheckboxParts>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `CheckboxParts.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: CheckboxParts | null | undefined, over: CheckboxParts | null | undefined): CheckboxParts | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(CheckboxParts);
+
+/** C# `CheckboxTheme`: a set of parts at rest and one per condition. */
+export class CheckboxTheme {
+  rest: CheckboxParts | null = null;
+  compact: CheckboxParts | null = null;
+  selected: CheckboxParts | null = null;
+  mixed: CheckboxParts | null = null;
+  error: CheckboxParts | null = null;
+  selectedError: CheckboxParts | null = null;
+  gap: number | null = null;
+
+  constructor(config?: Partial<CheckboxTheme>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `CheckboxTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: CheckboxTheme | null | undefined, over: CheckboxTheme | null | undefined): CheckboxTheme | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(CheckboxTheme);
+
+/** C# `RadioParts`: the parts of a radio group. */
+export class RadioParts {
+  ring: PartStyle | null = null;
+  dot: PartStyle | null = null;
+  label: PartStyle | null = null;
+  stateLayer: PartStyle | null = null;
+  title: PartStyle | null = null;
+
+  constructor(config?: Partial<RadioParts>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `RadioParts.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: RadioParts | null | undefined, over: RadioParts | null | undefined): RadioParts | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(RadioParts);
+
+/** C# `RadioTheme`: a set of parts at rest and one per condition. */
+export class RadioTheme {
+  rest: RadioParts | null = null;
+  compact: RadioParts | null = null;
+  selected: RadioParts | null = null;
+  gap: number | null = null;
+  rowHeight: number | null = null;
+  optionGap: number | null = null;
+
+  constructor(config?: Partial<RadioTheme>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `RadioTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: RadioTheme | null | undefined, over: RadioTheme | null | undefined): RadioTheme | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(RadioTheme);
+
+/** C# `SwitchParts`: the parts of a switch. */
+export class SwitchParts {
+  track: PartStyle | null = null;
+  handle: PartStyle | null = null;
+  stateLayer: PartStyle | null = null;
+
+  constructor(config?: Partial<SwitchParts>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `SwitchParts.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: SwitchParts | null | undefined, over: SwitchParts | null | undefined): SwitchParts | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(SwitchParts);
+
+/** C# `SwitchTheme`: a set of parts at rest and one per condition. */
+export class SwitchTheme {
+  rest: SwitchParts | null = null;
+  compact: SwitchParts | null = null;
+  selected: SwitchParts | null = null;
+
+  constructor(config?: Partial<SwitchTheme>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `SwitchTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: SwitchTheme | null | undefined, over: SwitchTheme | null | undefined): SwitchTheme | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(SwitchTheme);
+
+/** C# `SliderTheme`: the parts of a slider. */
+export class SliderTheme {
+  container: PartStyle | null = null;
+  activeTrack: PartStyle | null = null;
+  inactiveTrack: PartStyle | null = null;
+  handle: PartStyle | null = null;
+  stop: PartStyle | null = null;
+  handleGap: number | null = null;
+  minWidth: number | null = null;
+
+  constructor(config?: Partial<SliderTheme>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `SliderTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: SliderTheme | null | undefined, over: SliderTheme | null | undefined): SliderTheme | null {
+    return mergeSlot(under, over);
+  }
+}
+slotClasses.add(SliderTheme);
+
+/** The selection controls' slot (C# `SelectionControlsTheme`): each control's parts (#2998). */
 export class SelectionControlsTheme {
-  box: DensityPair | null = null;
-  radioSize: DensityPair | null = null;
-  borderWidth: number | null = null;
-  borderColor: ColorToken | null = null;
-  checkboxRadius: number | null = null;
-  radioDot: DensityPair | null = null;
-  radioRowHeight: number | null = null;
-  labelGap: number | null = null;
-  switchWidth: DensityPair | null = null;
-  switchHeight: DensityPair | null = null;
-  switchThumb: DensityPair | null = null;
-  switchInset: number | null = null;
-  switchOffTrack: ColorToken | null = null;
-  thumbFill: ColorToken | null = null;
-  switchThumbElevation: number | null = null;
-  sliderTrackHeight: number | null = null;
-  sliderThumbSize: number | null = null;
-  sliderThumbBorder: number | null = null;
-  sliderThumbBorderColor: ColorToken | null = null;
-  sliderThumbElevation: number | null = null;
-  sliderRestTrack: ColorToken | null = null;
-  sliderMinWidth: number | null = null;
+  checkbox: CheckboxTheme | null = null;
+  radio: RadioTheme | null = null;
+  switch: SwitchTheme | null = null;
+  slider: SliderTheme | null = null;
 
   constructor(config?: Partial<SelectionControlsTheme>) {
     if (config) Object.assign(this, config);
+  }
+
+  /** C# `SelectionControlsTheme.Default`, the generated design system's copy of the C# value. */
+  static get default(): SelectionControlsTheme {
+    if (defaultSelectionControlsTheme === null) {
+      throw new Error("SelectionControlsTheme.default was read before the design system defined it: import './design-system.generated'.");
+    }
+    return defaultSelectionControlsTheme;
+  }
+
+  /** The generated design system hands the twin of C# `SelectionControlsTheme.Default` over, once. */
+  static defineDefault(theme: SelectionControlsTheme): void {
+    defaultSelectionControlsTheme = theme;
   }
 
   /** C# `SelectionControlsTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -989,6 +1407,9 @@ export class SelectionControlsTheme {
     return mergeSlot(under, over);
   }
 }
+slotClasses.add(SelectionControlsTheme);
+
+let defaultSelectionControlsTheme: SelectionControlsTheme | null = null;
 
 /** The segmented controls' slot: SegmentedControl and Stepper (E6b, #1242). */
 export class SegmentedTheme {
@@ -1013,26 +1434,33 @@ export class SegmentedTheme {
   }
 }
 
-/** The Chip's slot (E6b, #1242). */
+/** The Chip's slot (C# `ChipTheme`): the look of each kind, at rest and selected, and of what it holds (#2997). */
 export class ChipTheme {
-  controls: ControlsTheme | null = null;
-  paddingX: number | null = null;
   gap: number | null = null;
-  labelSize: number | null = null;
-  labelLineHeight: number | null = null;
-  labelWeight: string | null = null;
-  labelTracking: number | null = null;
-  radius: number | null = null;
-  fill: ColorToken | null = null;
-  selectedBorderWidth: number | null = null;
-  outlineWidth: number | null = null;
-  outlineColor: ColorToken | null = null;
-  pressOpacity: number | null = null;
-  iconSize: number | null = null;
-  removeIconSize: number | null = null;
+  container: ChipStyles | null = null;
+  compactContainer: ChipStyles | null = null;
+  selected: ChipStyles | null = null;
+  withLeading: ChipStyles | null = null;
+  withRemove: ChipStyles | null = null;
+  icon: ChipStyles | null = null;
+  selectedIcon: ChipStyles | null = null;
+  remove: PartStyle | null = null;
 
   constructor(config?: Partial<ChipTheme>) {
     if (config) Object.assign(this, config);
+  }
+
+  /** C# `ChipTheme.Default`, the generated design system's copy of the C# value. */
+  static get default(): ChipTheme {
+    if (defaultChipTheme === null) {
+      throw new Error("ChipTheme.default was read before the design system defined it: import './design-system.generated'.");
+    }
+    return defaultChipTheme;
+  }
+
+  /** The generated design system hands the twin of C# `ChipTheme.Default` over, once. */
+  static defineDefault(theme: ChipTheme): void {
+    defaultChipTheme = theme;
   }
 
   /** C# `ChipTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1040,6 +1468,8 @@ export class ChipTheme {
     return mergeSlot(under, over);
   }
 }
+
+let defaultChipTheme: ChipTheme | null = null;
 
 /** The modal surfaces' slot: Dialog, BottomSheet and Drawer (E6c, #1243). */
 export class ModalTheme {
@@ -1474,12 +1904,23 @@ hashesByValue(ButtonTheme);
 hashesByValue(ThemeColor);
 hashesByValue(ThemeBrush);
 hashesByValue(ThemeShadow);
+hashesByValue(ThemeBorder);
+hashesByValue(ThemeBorderSide);
 hashesByValue(PartDiff);
 hashesByValue(PartStyle);
 hashesByValue(VariantStyles);
-hashesByValue(DensityPair);
+hashesByValue(SizeStyles);
+hashesByValue(IconButtonStyles);
+hashesByValue(ChipStyles);
 hashesByValue(IconButtonTheme);
 hashesByValue(InputTheme);
+hashesByValue(CheckboxParts);
+hashesByValue(CheckboxTheme);
+hashesByValue(RadioParts);
+hashesByValue(RadioTheme);
+hashesByValue(SwitchParts);
+hashesByValue(SwitchTheme);
+hashesByValue(SliderTheme);
 hashesByValue(SelectionControlsTheme);
 hashesByValue(SegmentedTheme);
 hashesByValue(ChipTheme);
@@ -1620,12 +2061,14 @@ export const slotDensityLadder = (data: unknown): DensityLadder | null => {
 /** The control ladder the bridge wrote. */
 export function controlsTheme(data: SlotData): ControlsTheme {
   return new ControlsTheme({
+    defaultSize: slotValue<SizeVariantValue>(data.defaultSize),
     height: slotDensityLadder(data.height),
     paddingX: slotDensityLadder(data.paddingX),
-    labelSize: slotDensityLadder(data.labelSize),
     gap: slotSizeLadder(data.gap),
-    icon: slotSizeLadder(data.icon),
-    radius: slotSizeLadder(data.radius),
+    outlineWidth: slotSizeLadder(data.outlineWidth),
+    container: slotSizeStyles(data.container),
+    compactContainer: slotSizeStyles(data.compactContainer),
+    selected: slotSizeStyles(data.selected),
   });
 }
 
@@ -1656,6 +2099,7 @@ export function slotThemeColor(data: unknown): ThemeColor | null {
     // A float the server wrote in decimals, read as the single it was (C# holds the opacity as a float).
     opacity: typeof parts.opacity === 'number' ? Math.fround(parts.opacity) : 1,
     under: slotThemeColor(parts.over),
+    midpoint: slotThemeColor(parts.mid),
   });
 }
 
@@ -1714,6 +2158,14 @@ export function slotThemeBorder(data: unknown): ThemeBorder | null {
   });
 }
 
+/** A transition as the bridge wrote it: its first entry, and the ones after it in `others`. */
+function slotTransition(data: unknown): TransitionSpec | null {
+  if (!data) return null;
+  const { others, easing, channels, durationMs, delayMs } = data as TransitionSpecValue;
+  const entry = Object.assign(new TransitionSpec(channels, durationMs, delayMs), { easing });
+  return (others ?? []).reduce<TransitionSpec>((all, next) => all.and(slotTransition(next)!), entry);
+}
+
 /** A state's diff as the bridge wrote it. */
 export function slotPartDiff(data: unknown): PartDiff | null {
   if (!data) return null;
@@ -1729,6 +2181,9 @@ export function slotPartDiff(data: unknown): PartDiff | null {
     shape: slotValue<ShapeScaleValue>(d.shape),
     width: slotValue<number>(d.width),
     height: slotValue<number>(d.height),
+    role: slotValue<TypeRoleValue>(d.role),
+    type: slotType(d.type),
+    transition: slotTransition(d.transition),
   });
 }
 
@@ -1751,15 +2206,30 @@ export function slotPartStyle(data: unknown): PartStyle | null {
     role: slotValue<TypeRoleValue>(d.role),
     type: slotType(d.type),
     iconSize: slotValue<number>(d.iconSize),
-    transition: slotValue<TransitionSpecValue>(d.transition),
+    transition: slotTransition(d.transition),
     hover: slotPartDiff(d.hover),
     focus: slotPartDiff(d.focus),
     pressed: slotPartDiff(d.pressed),
     disabled: slotPartDiff(d.disabled),
+    populated: slotPartDiff(d.populated),
+    caret: slotThemeColor(d.caret),
   });
 }
 
 /** A table of part looks, one per variant, as the bridge wrote it. */
+export function slotSizeStyles(data: unknown): SizeStyles | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new SizeStyles({
+    all: slotPartStyle(d.all),
+    small: slotPartStyle(d.small),
+    medium: slotPartStyle(d.medium),
+    large: slotPartStyle(d.large),
+    xLarge: slotPartStyle(d.xLarge),
+    xSmall: slotPartStyle(d.xSmall),
+  });
+}
+
 export function slotVariantStyles(data: unknown): VariantStyles | null {
   if (!data) return null;
   const d = data as SlotData;
@@ -1790,22 +2260,40 @@ export function sheetTheme(data: SlotData): SheetTheme {
   return sheet;
 }
 
-export const slotDensityPair = (data: unknown): DensityPair | null =>
-  data ? new DensityPair(data as Partial<DensityPair>) : null;
-
 const slotControls = (data: unknown): ControlsTheme | null => (data ? controlsTheme(data as SlotData) : null);
 
 /** The IconButton slot the bridge wrote. */
 export function iconButtonTheme(data: SlotData): IconButtonTheme {
   return new IconButtonTheme({
     controls: slotControls(data.controls),
-    iconSize: slotSizeLadder(data.iconSize),
-    radius: slotValue<number>(data.radius),
-    outlineWidth: slotValue<number>(data.outlineWidth),
-    outlineColor: slotToken(data.outlineColor),
-    glyphColor: slotToken(data.glyphColor),
-    quietFill: slotToken(data.quietFill),
-    tonalPressOpacity: slotValue<number>(data.tonalPressOpacity),
+    container: slotIconButtonStyles(data.container),
+    unselected: slotIconButtonStyles(data.unselected),
+    selected: slotIconButtonStyles(data.selected),
+  });
+}
+
+/** A table of part looks, one per kind of icon button, as the bridge wrote it. */
+export function slotIconButtonStyles(data: unknown): IconButtonStyles | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new IconButtonStyles({
+    all: slotPartStyle(d.all),
+    standard: slotPartStyle(d.standard),
+    tonal: slotPartStyle(d.tonal),
+    filled: slotPartStyle(d.filled),
+    outline: slotPartStyle(d.outline),
+  });
+}
+
+/** A table of part looks, one per kind of chip, as the bridge wrote it. */
+export function slotChipStyles(data: unknown): ChipStyles | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new ChipStyles({
+    all: slotPartStyle(d.all),
+    filter: slotPartStyle(d.filter),
+    input: slotPartStyle(d.input),
+    tag: slotPartStyle(d.tag),
   });
 }
 
@@ -1836,31 +2324,104 @@ export function inputTheme(data: SlotData): InputTheme {
   });
 }
 
+/** `CheckboxParts` as the bridge wrote it. */
+export function slotCheckboxParts(data: unknown): CheckboxParts | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new CheckboxParts({
+    box: slotPartStyle(d.box),
+    mark: slotPartStyle(d.mark),
+    label: slotPartStyle(d.label),
+    stateLayer: slotPartStyle(d.stateLayer),
+  });
+}
+
+/** `CheckboxTheme` as the bridge wrote it. */
+export function slotCheckboxTheme(data: unknown): CheckboxTheme | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new CheckboxTheme({
+    rest: slotCheckboxParts(d.rest),
+    compact: slotCheckboxParts(d.compact),
+    selected: slotCheckboxParts(d.selected),
+    mixed: slotCheckboxParts(d.mixed),
+    error: slotCheckboxParts(d.error),
+    selectedError: slotCheckboxParts(d.selectedError),
+    gap: slotValue<number>(d.gap),
+  });
+}
+
+/** `RadioParts` as the bridge wrote it. */
+export function slotRadioParts(data: unknown): RadioParts | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new RadioParts({
+    ring: slotPartStyle(d.ring),
+    dot: slotPartStyle(d.dot),
+    label: slotPartStyle(d.label),
+    stateLayer: slotPartStyle(d.stateLayer),
+    title: slotPartStyle(d.title),
+  });
+}
+
+/** `RadioTheme` as the bridge wrote it. */
+export function slotRadioTheme(data: unknown): RadioTheme | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new RadioTheme({
+    rest: slotRadioParts(d.rest),
+    compact: slotRadioParts(d.compact),
+    selected: slotRadioParts(d.selected),
+    gap: slotValue<number>(d.gap),
+    rowHeight: slotValue<number>(d.rowHeight),
+    optionGap: slotValue<number>(d.optionGap),
+  });
+}
+
+/** `SwitchParts` as the bridge wrote it. */
+export function slotSwitchParts(data: unknown): SwitchParts | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new SwitchParts({
+    track: slotPartStyle(d.track),
+    handle: slotPartStyle(d.handle),
+    stateLayer: slotPartStyle(d.stateLayer),
+  });
+}
+
+/** `SwitchTheme` as the bridge wrote it. */
+export function slotSwitchTheme(data: unknown): SwitchTheme | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new SwitchTheme({
+    rest: slotSwitchParts(d.rest),
+    compact: slotSwitchParts(d.compact),
+    selected: slotSwitchParts(d.selected),
+  });
+}
+
+/** `SliderTheme` as the bridge wrote it. */
+export function slotSliderTheme(data: unknown): SliderTheme | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new SliderTheme({
+    container: slotPartStyle(d.container),
+    activeTrack: slotPartStyle(d.activeTrack),
+    inactiveTrack: slotPartStyle(d.inactiveTrack),
+    handle: slotPartStyle(d.handle),
+    stop: slotPartStyle(d.stop),
+    handleGap: slotValue<number>(d.handleGap),
+    minWidth: slotValue<number>(d.minWidth),
+  });
+}
+
 /** The selection controls' slot the bridge wrote. */
 export function selectionControlsTheme(data: SlotData): SelectionControlsTheme {
   return new SelectionControlsTheme({
-    box: slotDensityPair(data.box),
-    radioSize: slotDensityPair(data.radioSize),
-    borderWidth: slotValue<number>(data.borderWidth),
-    borderColor: slotToken(data.borderColor),
-    checkboxRadius: slotValue<number>(data.checkboxRadius),
-    radioDot: slotDensityPair(data.radioDot),
-    radioRowHeight: slotValue<number>(data.radioRowHeight),
-    labelGap: slotValue<number>(data.labelGap),
-    switchWidth: slotDensityPair(data.switchWidth),
-    switchHeight: slotDensityPair(data.switchHeight),
-    switchThumb: slotDensityPair(data.switchThumb),
-    switchInset: slotValue<number>(data.switchInset),
-    switchOffTrack: slotToken(data.switchOffTrack),
-    thumbFill: slotToken(data.thumbFill),
-    switchThumbElevation: slotValue<number>(data.switchThumbElevation),
-    sliderTrackHeight: slotValue<number>(data.sliderTrackHeight),
-    sliderThumbSize: slotValue<number>(data.sliderThumbSize),
-    sliderThumbBorder: slotValue<number>(data.sliderThumbBorder),
-    sliderThumbBorderColor: slotToken(data.sliderThumbBorderColor),
-    sliderThumbElevation: slotValue<number>(data.sliderThumbElevation),
-    sliderRestTrack: slotToken(data.sliderRestTrack),
-    sliderMinWidth: slotValue<number>(data.sliderMinWidth),
+    checkbox: slotCheckboxTheme(data.checkbox),
+    radio: slotRadioTheme(data.radio),
+    switch: slotSwitchTheme(data.switch),
+    slider: slotSliderTheme(data.slider),
   });
 }
 
@@ -1883,21 +2444,15 @@ export function segmentedTheme(data: SlotData): SegmentedTheme {
 /** The Chip slot the bridge wrote. */
 export function chipTheme(data: SlotData): ChipTheme {
   return new ChipTheme({
-    controls: slotControls(data.controls),
-    paddingX: slotValue<number>(data.paddingX),
     gap: slotValue<number>(data.gap),
-    labelSize: slotValue<number>(data.labelSize),
-    labelLineHeight: slotValue<number>(data.labelLineHeight),
-    labelWeight: slotValue<string>(data.labelWeight),
-    labelTracking: slotValue<number>(data.labelTracking),
-    radius: slotValue<number>(data.radius),
-    fill: slotToken(data.fill),
-    selectedBorderWidth: slotValue<number>(data.selectedBorderWidth),
-    outlineWidth: slotValue<number>(data.outlineWidth),
-    outlineColor: slotToken(data.outlineColor),
-    pressOpacity: slotValue<number>(data.pressOpacity),
-    iconSize: slotValue<number>(data.iconSize),
-    removeIconSize: slotValue<number>(data.removeIconSize),
+    container: slotChipStyles(data.container),
+    compactContainer: slotChipStyles(data.compactContainer),
+    selected: slotChipStyles(data.selected),
+    withLeading: slotChipStyles(data.withLeading),
+    withRemove: slotChipStyles(data.withRemove),
+    icon: slotChipStyles(data.icon),
+    selectedIcon: slotChipStyles(data.selectedIcon),
+    remove: slotPartStyle(data.remove),
   });
 }
 
@@ -2064,6 +2619,9 @@ export const slotBuilders: Record<string, (data: SlotData) => unknown> = {
  */
 export const slotDefaults: Record<string, () => unknown> = {
   button: () => ButtonTheme.default,
+  iconButton: () => IconButtonTheme.default,
+  chip: () => ChipTheme.default,
+  selectionControls: () => SelectionControlsTheme.default,
 };
 
 /**

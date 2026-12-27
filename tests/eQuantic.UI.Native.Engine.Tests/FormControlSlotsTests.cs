@@ -58,7 +58,11 @@ public class FormControlSlotsTests
         new Case("SelectionControls", () => new Checkbox(true, () => { }, "Remember me"),
             Photon.With(selectionControls: new SelectionControlsTheme
             {
-                Box = new DensityPair { Comfortable = 30, Compact = 24 },
+                Checkbox = new()
+                {
+                    Rest = new() { Box = new() { Width = 30, Height = 30 } },
+                    Compact = new() { Box = new() { Width = 24, Height = 24 } },
+                },
             }),
             (30, 30), (24, 24)),
         new Case("Segmented", () => new SegmentedControl(["All", "Income"], 0, _ => { }),
@@ -70,7 +74,8 @@ public class FormControlSlotsTests
         new Case("Chip", () => new Chip("Income", ChipKind.Filter, false, () => { }),
             Photon.With(chip: new ChipTheme
             {
-                Controls = new ControlsTheme { Height = Rung(SizeVariant.Small, 38, 30) },
+                Container = new ChipStyles { All = new PartStyle { Height = 38 } },
+                CompactContainer = new ChipStyles { All = new PartStyle { Height = 30 } },
             }),
             null, null, 38, 30),
     };
@@ -107,7 +112,7 @@ public class FormControlSlotsTests
     [Fact]
     public void AMemberLeftNull_IsTheComponentsOwn()
     {
-        var theme = Photon.With(selectionControls: new SelectionControlsTheme { Box = new DensityPair { Comfortable = 22 } });
+        var theme = Photon.With(selectionControls: new SelectionControlsTheme { Checkbox = new() { Rest = new() { Box = new() { Width = 22, Height = 22 } } } });
 
         Boxes(new Checkbox(false, () => { }, "Remember me"), theme, Density.Comfortable)
             .Should().Equal(Boxes(new Checkbox(false, () => { }, "Remember me"), new BareTheme(Photon), Density.Comfortable));
@@ -165,14 +170,14 @@ public class FormControlSlotsTests
         ExpectHeight("the compact search bar", new SearchField("harbour", _ => { }), 56);
         ExpectHeight("the compact chip", new Chip("Income", ChipKind.Filter, false, () => { }), 32);
         ExpectHeight("the compact small segmented button",
-            new SegmentedControl(["All", "Income"], 0, _ => { }) { Size = SizeVariant.Small }, 40);
+            new SegmentedControl(["All", "Income"], 0, _ => { }, size: SizeVariant.Small), 40);
 
         missing.Should().BeEmpty("Material 3 does not shrink these controls for a dense layout or a size");
     }
 
-    /// <summary>Every glyph a slot sizes is held to the §07 whitelist, which an icon enforces by throwing:
-    /// a Material 3 size off it (the chip's 18) turned the control into its boundary's error panel. Each
-    /// control that draws a slot-sized glyph is built under both themes and must not fall back.</summary>
+    /// <summary>Every glyph a slot sizes reaches an icon, which refuses what is no size by throwing, and a control
+    /// that handed it one turned into its boundary's error panel. Each control that draws a slot-sized glyph is built
+    /// under both themes and must not fall back.</summary>
     [Fact]
     public void EveryGlyphASlotSizes_BuildsUnderBothThemes()
     {
@@ -191,7 +196,7 @@ public class FormControlSlotsTests
         foreach (var theme in new IAppTheme[] { Photon, MaterialTheme.Instance })
         {
             var broken = glyphs.Where(node => FellBack(node, theme)).Select(node => node.GetType().Name).ToList();
-            broken.Should().BeEmpty($"every slot-sized glyph is on the §07 whitelist under {theme.GetType().Name}");
+            broken.Should().BeEmpty($"every slot-sized glyph is a size under {theme.GetType().Name}");
         }
     }
 
