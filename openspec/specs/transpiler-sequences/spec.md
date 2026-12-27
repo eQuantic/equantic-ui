@@ -490,8 +490,9 @@ holds none. A source that is a sequence of two types SHALL answer nothing, since
 An element type or a `T` that names a type parameter SHALL answer nothing: the element SHALL be asked, and a
 `T` that is one SHALL be refused with EQ2016. `source.Cast<T>()` SHALL hand each
 element on as `(T)(object)x` reads it, and SHALL refuse one that cast refuses. `OfType` of an enum or a float over a
-sequence that names no element type SHALL fail the build, since nothing says whether its elements are boxed, and so
-SHALL `OfType` of a type the browser has no test for over elements whose type does not answer.
+sequence that names no element type SHALL fail the build with EQ1004, since nothing says whether its elements are boxed, and
+`OfType` of a type the browser has no test for, over elements whose type does not answer, SHALL fail it with EQ2004, as `x is T`
+does.
 `Enum.GetValues(typeof(Tone))` SHALL be read as a sequence of boxed members. Over an array of an integer or of an enum,
 that one included, `OfType` and `Cast` of an integer of the same width, signed or not, or of an enum over one, SHALL hand
 every element on, as .NET does, and `OfType` of one over an interface, which may hold an array or a list, SHALL fail the
@@ -531,7 +532,7 @@ such another number, at any depth. A source that is null SHALL be refused by the
 #### Scenario: A type with no test
 
 - **WHEN** browser-side code runs `OfType<Guid>()` over an `object[]`
-- **THEN** the build fails with EQ1004
+- **THEN** the build fails with EQ2004, as `o is Guid` over an `object` does
 
 #### Scenario: An array of an enum
 

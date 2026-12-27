@@ -179,7 +179,14 @@ type of its value. A `List<T>` SHALL be tested as a JavaScript array, so it is n
 array or from a value tuple held as `object`, which are JavaScript arrays too. An array SHALL be tested so where the type
 the value is held as says what its elements are (`IEnumerable<int>` asked for `int[]`), and is not told from a list there;
 over any other value (an `object`, an `IEnumerable<object>` asked for `string[]`) the test SHALL be refused with EQ2004,
-since no array in the browser says what it holds. A type test against a type parameter (`x is T`, `x as T`,
+since no array in the browser says what it holds. A class of .NET's the
+browser holds as an object of the runtime's (every collection of `System.Collections.Generic` but a list, a `StringBuilder`, a
+`CancellationToken`, its source and its registration) SHALL be tested by the .NET type the value says it is, its type arguments
+left out, with no import of the class. `VisualNode` SHALL be tested as a node of the vocabulary or a component, which the runtime
+holds as classes that share no base, and any other class or struct of the vocabulary (a brush, a size, a style) by its class,
+unless the browser holds it as its data. A value already held as the type SHALL be tested for null alone. Any other type, one no
+value in the browser says it is (`Uri`, `Guid`, `Enum`, `Array`, a delegate, a tuple, a `Task`), SHALL be refused with EQ2004 at
+the line of the C#, and SHALL never be answered as a null check. A type test against a type parameter (`x is T`, `x as T`,
 a type pattern `T t`, a `catch (T e)`) SHALL be refused with EQ2016, which names the parameter, since the browser
 carries no type arguments at run time, and SHALL never be answered as a null check.
 
@@ -222,6 +229,36 @@ carries no type arguments at run time, and SHALL never be answered as a null che
 
 - **WHEN** browser-side code writes `o switch { string[] => "texts", int[] => "numbers", _ => "other" }` over an `object`
 - **THEN** the build fails with EQ2004, naming the array type, since the first arm would take every array
+
+#### Scenario: A class of .NET's
+
+- **WHEN** browser-side code asks `o is StringBuilder` and `o is Dictionary<string, int>` of an `object` holding `"x"`, and `o as StringBuilder` of one holding `1`
+- **THEN** the first two are false and the third null, as in .NET; each took any value that is not null
+
+#### Scenario: Any node
+
+- **WHEN** browser-side code asks `o is VisualNode` of an `object` holding a component of the app's, a `Text` and `"x"`
+- **THEN** the answers are `true`, `true` and `false`, as in .NET; the third was true
+
+#### Scenario: Which brush it is
+
+- **WHEN** browser-side code asks `brush is DrawingPattern` and `brush is Pattern` of a `Brush` holding a `GridPattern`
+- **THEN** the answers are `false` and `true`, as in .NET; the first was true
+
+#### Scenario: The arms of a switch over .NET's classes
+
+- **WHEN** a switch over an `object` holding a `Queue<int>` has an arm for `Stack<int>` and then one for `Queue<int>`
+- **THEN** the second arm runs, as in .NET
+
+#### Scenario: A type no value says it is
+
+- **WHEN** browser-side code asks `o is Uri`, `o is Guid`, `o as Action` or `o is Task` of an `object`
+- **THEN** the build fails with EQ2004, naming the type, at that line
+
+#### Scenario: A value held as the type
+
+- **WHEN** browser-side code asks `id is Guid` of a `Guid?` and `go is Action` of an `Action?`
+- **THEN** it builds, and the answer is whether the value is there, as in .NET
 
 ### Requirement: A named constant in an is test compares with its value
 

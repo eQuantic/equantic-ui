@@ -3,5 +3,5 @@
   took them all. The runtime's collections, `StringBuilder` and cancellation say their .NET names, and a test asks for the name. A type
   no value there says it is (a `Uri`, a `Guid`, a delegate, a tuple, a `Task`) fails the build with EQ2004, and a value held as the type
   is asked for null alone. `o is VisualNode`, which any value passed too, asks for a node or a component, and a type of the vocabulary that is no node
-  (`brush is DrawingPattern`) for its class. `EveryTypeTestIsAnsweredOrRefusedTests` walks every public type of .NET's
+  (`brush is DrawingPattern`) for its class, which the browser's `Navigator` was not. `EveryTypeTestIsAnsweredOrRefusedTests` walks every public type of .NET's
   ([#3163](https://github.com/eQuantic/equantic-ui/issues/3163)).
