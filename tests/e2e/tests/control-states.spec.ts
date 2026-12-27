@@ -71,7 +71,9 @@ test('a pressed handle grows about its own centre, gliding, and moves nothing ar
 
   await page.mouse.up();
   const pictured = page.getByRole('switch', { name: 'Pictured pressed' }).locator('.eq-slot > .eq-box');
-  expect((await rect(pictured)).width).toBe(28);
+  // The click turned it off too: its resting size glides on the slot and its pressed one on the handle, whose sum stays 28
+  // but for the fraction each engine lays a length out in.
+  expect((await rect(pictured)).width).toBeCloseTo(28, 1);
 });
 
 /** The handle's slot and the handle after a change of the resting size, their transitions stopped half way. */

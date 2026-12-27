@@ -181,6 +181,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // the web's is the element carrying eq-pressable; anything else that takes focus (a Link) still draws its ring,
         // and lends its subtree no state.
         var before = press.Enter(node.Element, node.Source);
+        // A Focus whose child drew a control nobody can use now is no stop in its place (#1900).
+        if (disabledControl) s.Input.AddDisabled();
         node.Source.Accept(this, ring is null ? s : s with { Ring = ring });
         if (ring is not null) EndRing(s, ring);
         press.Leave(before);

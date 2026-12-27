@@ -150,7 +150,7 @@ public sealed class CodeFind
     {
         if (!IsOpen) return false;
         IsOpen = false;
-        _editor.RequestFocus();
+        _editor.FocusNode.RequestFocus();
         Changed?.Invoke();
         return true;
     }
@@ -168,7 +168,7 @@ public sealed class CodeFind
     {
         if (Matches.Count == 0) return false;
         _editor.SelectEach(Matches, Math.Max(0, Current));
-        _editor.RequestFocus();
+        _editor.FocusNode.RequestFocus();
         Changed?.Invoke();
         return true;
     }
