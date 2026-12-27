@@ -1,4 +1,3 @@
-    decoratedAlike(was.node, node) &&
 /**
  * The walk: what belongs to the walk and to no node kind. `lowerVisualNode` and `relowerBuilt` are its two doors,
  * `lowerNode` the funnel every node passes through (`decorate`, the lowered records, the naming walk's settle), and
@@ -442,6 +441,7 @@ function standsAt(node: VisualNodeValue, position: Position, context: LoweringCo
 function loweredWith(record: LoweredRecord, node: VisualNodeValue, context: LoweringContext, path: string): boolean {
   const was = record.inputs as LoweringInputs;
   return (
+    decoratedAlike(was.node, node) &&
     (!record.holds || was.path === path) &&
     sameContent(was.context.content, context.content) &&
     was.ambients.simulatedState === walkState.simulatedState &&
