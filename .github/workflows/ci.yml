@@ -12,12 +12,12 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: proof-branch }
       - uses: actions/checkout@v4
-        with: { path: repo, ref: "2f7103760f0525182608859e1d6195caaf5d06bc", fetch-depth: 0 }
+        with: { path: repo, ref: "61fa6ae69ea7213b002a7b577d6a115a6a15cdd5", fetch-depth: 0 }
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
       - name: Prove
         shell: bash
-        env: { EQ_REQUIRE_JS: "1", DOTNET_NOLOGO: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1" }
+        env: { BOUGHT: "a component that loads is built once, so no position is handed a fresh instance while the rounds run", EQ_REQUIRE_JS: "1", DOTNET_NOLOGO: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1" }
         run: |
           mv proof-branch/proof proof; mkdir -p out; git clone -q -b fix/a-page-loads-before-it-is-built https://github.com/eQuantic/equantic-ui.wiki.git equantic-ui.wiki
           cd repo; git log -1 --format='%H %s'; bash ../proof/prove.sh
